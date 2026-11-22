@@ -124,8 +124,10 @@ def main():
                                                 " · ".join(parts), outcome))
     w.append("")
     w.append("(Per-mode detail at s9: `finish` 92% when the command says car, "
-             "`s11` 90% for walk, `s10` 88% for public transport/bus; with no "
-             "or unknown mode the only vote is 10% → ASK MODEL.)")
+             "`s11` 90% for walk, `s10` 88% for public transport/bus, `s50` "
+             "85% for bicycle; no mode mentioned -> `finish` 80% (Google "
+             "Maps' default); a mentioned-but-unsupported mode -> ASK "
+             "MODEL.)")
     w.append("")
     w.append("## Case-by-case details")
     w.append("")

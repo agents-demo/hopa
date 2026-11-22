@@ -1,6 +1,6 @@
 # Anchor Decision Engine — Report
 
-Generated 2026-11-22 14:38 UTC by `anchor_report.py`. Data: `map_tree.json` (63 states, 62 transitions), `anchor_navigation_rules.json` (19 rules), `anchor_navigation_cases.json` (25 cases). Threshold: 20%.
+Generated 2026-11-22 15:14 UTC by `anchor_report.py`. Data: `map_tree.json` (63 states, 65 transitions), `anchor_navigation_rules.json` (24 rules), `anchor_navigation_cases.json` (27 cases). Threshold: 20%.
 
 ## How a decision is made
 
@@ -23,13 +23,14 @@ Generated 2026-11-22 14:38 UTC by `anchor_report.py`. Data: `map_tree.json` (63 
 | s6 (Directions form - start = ${src}, destination empty) | s63 85% | s63 |
 | s7 (Directions form - destination field focused) | s8 90% | s8 |
 | s8 (Search page - destination typed, suggestion listed) | s9 90% | s9 |
-| s9 (Route chosen - car (driving) by default) | finish 92% · s11 90% · s10 88% · ASK MODEL (2 cases) | mode-dependent |
+| s9 (Route chosen - car (driving) by default) | finish 92% · s11 90% · s10 88% · s50 85% · ASK MODEL (2 cases) | mode-dependent |
 | s10 (Method: public transport (1 hr 11 min)) | s9 90% · s49 85% · finish 80% | mode-dependent |
 | s11 (Method: walking (4 hr 47 min)) | finish 90% | finish |
+| s50 (Method: bicycling (1 hr 15 min)) | finish 90% | finish |
 | s62 (Typed, no suggestion (live-discovered 2026-11-19)) | ASK MODEL (1 case) | ASK MODEL |
 | s63 (Destination search (live-discovered 2026-11-19)) | s8 90% | s8 |
 
-(Per-mode detail at s9: `finish` 92% when the command says car, `s11` 90% for walk, `s10` 88% for public transport/bus; with no or unknown mode the only vote is 10% → ASK MODEL.)
+(Per-mode detail at s9: `finish` 92% when the command says car, `s11` 90% for walk, `s10` 88% for public transport/bus, `s50` 85% for bicycle; no mode mentioned -> `finish` 80% (Google Maps' default); a mentioned-but-unsupported mode -> ASK MODEL.)
 
 ## Case-by-case details
 
@@ -256,6 +257,22 @@ Expected: finish → MATCH
 - Question: `Which travel mode?`
 - Options considered: finish, s10, s11, s50
 - Matched rules:
+  - `r21-mode-bicycle` p=85%: 'by bicycle' at the route screen -> tap the Bicycling mode tab
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| s50 — Method: bicycling (1 hr 15 min) | 85% | 100% | click (find desc="Bicycling mode"~prefix) |
+
+**DECISION: s50** (85% ≥ 20%)
+
+Expected: s50 → MATCH
+
+### Case 16 — state s9 (Route chosen - car (driving) by default)
+
+- Command: `navigate from ${src} to ${dst} by helicopter`
+- Question: `Which travel mode?`
+- Options considered: finish, s10, s11, s50
+- Matched rules:
   - (none)
 
 | Next state | Raw vote | Normalized | Action |
@@ -265,7 +282,22 @@ Expected: finish → MATCH
 
 Expected: ask_model → MATCH
 
-### Case 16 — state s9 (Route chosen - car (driving) by default)
+### Case 17 — state s50 (Method: bicycling (1 hr 15 min))
+
+- Command: `navigate from ${src} to ${dst} by bicycle`
+- Options considered: finish, s10, s11, s9
+- Matched rules:
+  - `r25-bicycle-arrived` p=90%: bicycling route shown -> goal reached
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| finish —  | 90% | 100% | stay (goal reached) |
+
+**DECISION: finish** (90% ≥ 20%)
+
+Expected: finish → MATCH
+
+### Case 18 — state s9 (Route chosen - car (driving) by default)
 
 - Command: `navigate from ${src} to ${dst} by car`
 - Question: `Which travel mode?`
@@ -280,7 +312,7 @@ Expected: ask_model → MATCH
 
 Expected: ask_model → MATCH
 
-### Case 17 — state s10 (Method: public transport (1 hr 11 min))
+### Case 19 — state s10 (Method: public transport (1 hr 11 min))
 
 - Command: `navigate from ${src} to ${dst} by public transportation`
 - Options considered: s49
@@ -295,7 +327,7 @@ Expected: ask_model → MATCH
 
 Expected: s49 → MATCH
 
-### Case 18 — state s11 (Method: walking (4 hr 47 min))
+### Case 20 — state s11 (Method: walking (4 hr 47 min))
 
 - Command: `navigate from ${src} to ${dst} by walking`
 - Options considered: finish
@@ -310,7 +342,7 @@ Expected: s49 → MATCH
 
 Expected: finish → MATCH
 
-### Case 19 — state s9 (Route chosen - car (driving) by default)
+### Case 21 — state s9 (Route chosen - car (driving) by default)
 
 - Command: `navigate from ${src} to ${dst}`
 - Question: `Prefer the bus?`
@@ -326,7 +358,7 @@ Expected: finish → MATCH
 
 Expected: s10 → MATCH
 
-### Case 20 — state s1 (Map home (Explore))
+### Case 22 — state s1 (Map home (Explore))
 
 - Command: `play some music`
 - Options considered: s2
@@ -340,7 +372,7 @@ Expected: s10 → MATCH
 
 Expected: ask_model → MATCH
 
-### Case 21 — state s62 (Typed, no suggestion (live-discovered 2026-11-19))
+### Case 23 — state s62 (Typed, no suggestion (live-discovered 2026-11-19))
 
 - Command: `navigate from ${src} to ${dst} by car`
 - Options considered: finish
@@ -354,7 +386,7 @@ Expected: ask_model → MATCH
 
 Expected: ask_model → MATCH
 
-### Case 22 — state s10 (Method: public transport (1 hr 11 min))
+### Case 24 — state s10 (Method: public transport (1 hr 11 min))
 
 - Command: `navigate from ${src} to ${dst} by car`
 - Options considered: s49, s9
@@ -369,7 +401,7 @@ Expected: ask_model → MATCH
 
 Expected: s9 → MATCH
 
-### Case 23 — state s1 (Map home (Explore))
+### Case 25 — state s1 (Map home (Explore))
 
 - Command: `plan a train ride from ${src} to ${dst} at monday morning`
 - Options considered: s2
@@ -384,7 +416,7 @@ Expected: s9 → MATCH
 
 Expected: s2 → MATCH
 
-### Case 24 — state s9 (Route chosen - car (driving) by default)
+### Case 26 — state s9 (Route chosen - car (driving) by default)
 
 - Command: `plan a train ride from ${src} to ${dst} at monday morning`
 - Options considered: finish, s10, s11, s50
@@ -399,7 +431,7 @@ Expected: s2 → MATCH
 
 Expected: s10 → MATCH
 
-### Case 25 — state s10 (Method: public transport (1 hr 11 min))
+### Case 27 — state s10 (Method: public transport (1 hr 11 min))
 
 - Command: `navigate from ${src} to ${dst}`
 - Options considered: finish, s49, s9
@@ -416,7 +448,7 @@ Expected: finish → MATCH
 
 ## Model-fallback cases (where the concept hands over)
 
-- Case 15 (navigate from ${src} to ${dst} by bicycle): no rule fired — ask_model
-- Case 16 (navigate from ${src} to ${dst} by car): no rule fired — ask_model
-- Case 20 (play some music): no rule fired — ask_model
-- Case 21 (navigate from ${src} to ${dst} by car): no rule fired — ask_model
+- Case 16 (navigate from ${src} to ${dst} by helicopter): no rule fired — ask_model
+- Case 18 (navigate from ${src} to ${dst} by car): no rule fired — ask_model
+- Case 22 (play some music): no rule fired — ask_model
+- Case 23 (navigate from ${src} to ${dst} by car): no rule fired — ask_model

@@ -115,12 +115,28 @@
       "expected": "finish"
     },
     {
-      "id": "c14-route-unknown-mode",
+      "id": "c14-route-bicycle",
       "task": "navigate from ${src} to ${dst} by bicycle",
       "question": "Which travel mode?",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"],
       "options": ["s10", "s11", "s50", "finish"],
+      "expected": "s50"
+    },
+    {
+      "id": "c26-route-helicopter",
+      "task": "navigate from ${src} to ${dst} by helicopter",
+      "question": "Which travel mode?",
+      "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"],
+      "options": ["s10", "s11", "s50", "finish"],
       "expected": "ask_model"
+    },
+    {
+      "id": "c27-bicycle-arrived",
+      "task": "navigate from ${src} to ${dst} by bicycle",
+      "question": "",
+      "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s63", "s8", "s9", "s50"],
+      "options": ["s9", "s10", "s11", "finish"],
+      "expected": "finish"
     },
     {
       "id": "c15-route-car-blocked",

@@ -87,11 +87,61 @@
       "decision": "finish",
       "intent_kind": "task_word",
       "intent_value": ["navigate", "route", "plan", "ride", "trip"],
-      "intent_none": ["car", "drive", "driving", "walk", "walking", "foot", "train", "bus", "transit", "public", "transportation", "metro", "bicycle", "bike", "cycling"],
+      "intent_none": ["car", "drive", "driving", "walk", "walking", "foot", "train", "bus", "transit", "public", "transportation", "metro", "bicycle", "bicycling", "bike", "cycling", "helicopter", "plane", "flight", "fly", "scooter", "motorcycle", "motorbike", "tram", "ferry", "taxi", "cab"],
       "progress_kind": "last_call",
       "progress_value": "s10",
       "probability": 0.8,
       "description": "no travel mode mentioned on the transit screen -> accept the shown route as the default (live-discovered)"
+    },
+    {
+      "id": "r21-mode-bicycle",
+      "decision": "s50",
+      "intent_kind": "task_word",
+      "intent_value": ["bicycle", "bicycling", "bike", "cycling"],
+      "progress_kind": "last_call",
+      "progress_value": "s9",
+      "probability": 0.85,
+      "description": "'by bicycle' at the route screen -> tap the Bicycling mode tab"
+    },
+    {
+      "id": "r22-bicycle-to-car",
+      "decision": "s9",
+      "intent_kind": "task_word",
+      "intent_value": ["car", "drive", "driving"],
+      "progress_kind": "last_call",
+      "progress_value": "s50",
+      "probability": 0.9,
+      "description": "bicycling screen shown but the command asks for car -> switch back to the driving tab (live-discovered)"
+    },
+    {
+      "id": "r23-bicycle-to-transit",
+      "decision": "s10",
+      "intent_kind": "task_word",
+      "intent_value": ["train", "bus", "transit", "public", "transportation", "metro"],
+      "progress_kind": "last_call",
+      "progress_value": "s50",
+      "probability": 0.88,
+      "description": "bicycling screen shown but the command asks for public transport -> switch to the transit tab (live-discovered)"
+    },
+    {
+      "id": "r24-bicycle-to-walk",
+      "decision": "s11",
+      "intent_kind": "task_word",
+      "intent_value": ["walk", "walking", "foot"],
+      "progress_kind": "last_call",
+      "progress_value": "s50",
+      "probability": 0.9,
+      "description": "bicycling screen shown but the command asks for walk -> switch to the walking tab (live-discovered)"
+    },
+    {
+      "id": "r25-bicycle-arrived",
+      "decision": "finish",
+      "intent_kind": "task_word",
+      "intent_value": ["bicycle", "bicycling", "bike", "cycling"],
+      "progress_kind": "last_call",
+      "progress_value": "s50",
+      "probability": 0.9,
+      "description": "bicycling route shown -> goal reached"
     },
     {
       "id": "r07-type-destination",
@@ -158,7 +208,7 @@
       "decision": "finish",
       "intent_kind": "task_word",
       "intent_value": ["navigate", "route", "plan", "ride", "trip"],
-      "intent_none": ["car", "drive", "driving", "walk", "walking", "foot", "train", "bus", "transit", "public", "transportation", "metro", "bicycle", "bike", "cycling"],
+      "intent_none": ["car", "drive", "driving", "walk", "walking", "foot", "train", "bus", "transit", "public", "transportation", "metro", "bicycle", "bicycling", "bike", "cycling", "helicopter", "plane", "flight", "fly", "scooter", "motorcycle", "motorbike", "tram", "ferry", "taxi", "cab"],
       "progress_kind": "last_call",
       "progress_value": "s9",
       "probability": 0.8,

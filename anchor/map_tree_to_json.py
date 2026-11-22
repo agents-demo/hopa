@@ -65,6 +65,8 @@ IDENTIFY = {
         {"kind": "clickable_desc", "value": "Public transport"}]},
     "s11": {"priority": 90, "conditions": [
         {"kind": "clickable_desc", "value": "Walk"}]},
+    "s50": {"priority": 90, "conditions": [
+        {"kind": "clickable_desc", "value": "Bicycle"}]},
     "s49": {"priority": 100, "conditions": [
         {"kind": "has_id", "value": "transit_departure_row"}]},
 }
@@ -87,14 +89,33 @@ TRANSFORM = {
     ("s6", "click", "s7"): {"to": "s63"},
 }
 
-# Live-discovered edge (2026-11-19): the app remembers the last mode tab,
-# so a car command can land on the transit screen; switch back to driving.
+# Live-discovered edges (2026-11-19/22): the app remembers the last mode
+# tab, so a command can land on a different mode's route screen; the mode
+# tabs on that screen switch back. s50 (bicycling) gains the three mode
+# switches it was missing; it is no longer terminal.
 POST_TRANSITIONS = {
     "s10": [
         {"to": "s9", "op": "click",
          "action": "ui.click(Driving mode tab)",
          "target": "driving mode tab",
          "find": {"by": "desc", "value": "Driving mode", "match": "prefix"},
+         "live_discovered": True},
+    ],
+    "s50": [
+        {"to": "s9", "op": "click",
+         "action": "ui.click(Driving mode tab)",
+         "target": "driving mode tab",
+         "find": {"by": "desc", "value": "Driving mode", "match": "prefix"},
+         "live_discovered": True},
+        {"to": "s10", "op": "click",
+         "action": "ui.click(Transit mode tab)",
+         "target": "transit mode tab",
+         "find": {"by": "desc", "value": "Transit mode", "match": "prefix"},
+         "live_discovered": True},
+        {"to": "s11", "op": "click",
+         "action": "ui.click(Walking mode tab)",
+         "target": "walking mode tab",
+         "find": {"by": "desc", "value": "Walking mode", "match": "prefix"},
          "live_discovered": True},
     ],
 }
@@ -396,6 +417,7 @@ def main() -> int:
         for st in states_out:
             if st["id"] == sid:
                 st["transitions"].extend(extra_transitions)
+                st["final"] = False  # route screens with mode tabs are not terminal
                 break
     states_out.extend(POST_STATES)
     meta["states"] = str(len(states_out))

@@ -37,6 +37,16 @@ LOCAL_DUMP = os.path.join(os.environ.get("TEMP", "/tmp"), "anchor_ui.xml")
 MAPS_PACKAGE = "com.google.android.apps.maps"
 WAIT_AFTER = {"click": 4.0, "set_text": 2.0, "press": 3.0}
 
+# Final route states that satisfy each mode (or any route state for the
+# default, when no mode was mentioned).
+MODE_TERMINALS = {
+    "car": {"s9"},
+    "transit": {"s10", "s49"},
+    "walk": {"s11"},
+    "bicycle": {"s50"},
+    "default": {"s9", "s10", "s11", "s49", "s50"},
+}
+
 
 def adb(args, timeout=60):
     res = subprocess.run(["adb"] + args, capture_output=True, text=True,
@@ -49,13 +59,25 @@ def adb(args, timeout=60):
 def dump_nodes():
     last = ""
     for attempt in range(6):
-        res = subprocess.run(
-            ["adb", "shell", "uiautomator", "dump", REMOTE_DUMP],
-            capture_output=True, text=True, timeout=60)
+        try:
+            res = subprocess.run(
+                ["adb", "shell", "uiautomator", "dump", REMOTE_DUMP],
+                capture_output=True, text=True, timeout=20)
+        except subprocess.TimeoutExpired:
+            last = "uiautomator dump timed out"
+            subprocess.run(["adb", "shell", "input", "keyevent", "224"],
+                           capture_output=True, timeout=60)
+            time.sleep(2)
+            continue
         last = (res.stdout + res.stderr).strip()
         if "dumped" in last.lower():
             break
-        # known flaky right after boot / when the screen slept: wake and retry
+        # known flaky right after boot / when the screen slept: wake and
+        # retry; drop any stale local file so a failed dump is never read
+        try:
+            os.remove(LOCAL_DUMP)
+        except OSError:
+            pass
         subprocess.run(["adb", "shell", "input", "keyevent", "224"],
                        capture_output=True, timeout=60)
         time.sleep(2)
@@ -192,10 +214,10 @@ def identify(nodes, graph, src, dst):
 
 
 def dismiss_environment_modals(nodes):
-    """One-time system consent dialogs are device setup, not navigation.
+    """One-time system dialogs are device setup, not navigation.
 
-    Dismiss them (e.g. the Play Services location-consent dialog) and
-    return True when something was dismissed.
+    Dismiss them (Play Services location consent, ANR "isn't responding")
+    and return True when something was dismissed.
     """
     if any(n["id"].endswith("com.google.android.gms:id/message") for n in nodes) \
             or any(n["text"] == "Turn on" and n["clickable"] for n in nodes):
@@ -207,6 +229,14 @@ def dismiss_environment_modals(nodes):
             adb(["shell", "input", "tap", str(x), str(y)])
             print("  [environment] dismissed the location-consent dialog "
                   "(Turn on)")
+            time.sleep(3)
+            return True
+    if any("isn't responding" in n["text"] for n in nodes):
+        buttons = [n for n in nodes if n["text"] == "Wait" and n["clickable"]]
+        if buttons:
+            x, y = center(buttons[0]["bounds"])
+            adb(["shell", "input", "tap", str(x), str(y)])
+            print("  [environment] dismissed an ANR dialog (Wait)")
             time.sleep(3)
             return True
     return False
@@ -225,9 +255,11 @@ def ensure_home(graph, src, dst):
     time.sleep(2)
     adb(["shell", "monkey", "-p", MAPS_PACKAGE,
          "-c", "android.intent.category.LAUNCHER", "1"])
-    time.sleep(6)
-    for _ in range(4):  # Maps may restore the last route; back out of it
+    time.sleep(8)
+    for _ in range(6):  # Maps may restore the last route; back out of it
         nodes = dump_nodes()
+        if dismiss_environment_modals(nodes):
+            nodes = dump_nodes()
         if identify(nodes, graph, src, dst) == "s1":
             print("[setup] at s1")
             return nodes
@@ -271,6 +303,7 @@ def derive_mode(text):
         "walk": ("walk", "walking", "foot"),
         "transit": ("train", "bus", "transit", "public", "transportation",
                     "metro"),
+        "bicycle": ("bicycle", "bicycling", "bike", "cycling"),
     }
     tokens = set(words(text))
     for mode, mode_cues in cues.items():
@@ -383,6 +416,37 @@ def run_mission(mission, threshold, max_steps):
         if not (expected.identify
                 and landmarks_hold(expected.identify, nodes, src, dst)):
             actual_next = identify(nodes, graph, src, dst)
+        if actual_next != nxt and tr.op == "set_text":
+            # the suggestion list can lag the typed text; give it one more
+            # chance before treating it as a divergence
+            time.sleep(2.5)
+            nodes = dump_nodes()
+            if dismiss_environment_modals(nodes):
+                nodes = dump_nodes()
+            actual_next = nxt
+            if not (expected.identify
+                    and landmarks_hold(expected.identify, nodes, src, dst)):
+                actual_next = identify(nodes, graph, src, dst)
+        if actual_next != nxt and tr.op == "click":
+            # the screen can still be settling when the selector was
+            # resolved; re-resolve against a fresh dump and retry once
+            time.sleep(2.5)
+            nodes = dump_nodes()
+            if dismiss_environment_modals(nodes):
+                nodes = dump_nodes()
+            retry_node, retry_err = resolve(tr.find, nodes, src, dst)
+            if retry_node is not None:
+                note = execute(tr, retry_node, nodes, src, dst)
+                actions += 1
+                print("  retried: {}".format(note))
+                time.sleep(WAIT_AFTER.get(tr.op, 4.0))
+                nodes = dump_nodes()
+                if dismiss_environment_modals(nodes):
+                    nodes = dump_nodes()
+                actual_next = nxt
+                if not (expected.identify
+                        and landmarks_hold(expected.identify, nodes, src, dst)):
+                    actual_next = identify(nodes, graph, src, dst)
         if actual_next != nxt:
             sig = (current, nxt, note)
             if repeat_guard["signature"] == sig:
@@ -396,6 +460,14 @@ def run_mission(mission, threshold, max_steps):
                 raise SystemExit(
                     "[step {}] FAIL: same action repeated with no state "
                     "change ({}); discuss".format(step, sig))
+            if (actual_next in graph.states
+                    and actual_next in MODE_TERMINALS.get(mode, set())):
+                print("\nSUCCESS: route shown at {} ({})".format(
+                    actual_next, graph.states[actual_next].label))
+                print("  {} actions executed, all derived from the anchor "
+                      "inputs (rules + map_tree.json)".format(actions))
+                screenshot(os.path.join(EVIDENCE, "route_{}.png".format(mode)))
+                return 0
             probe = None
             if actual_next in graph.states:
                 probe = predict(
