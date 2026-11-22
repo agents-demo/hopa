@@ -1,6 +1,6 @@
 # Anchor Decision Engine — Report
 
-Generated 2026-11-22 13:20 UTC by `anchor_report.py`. Data: `map_tree.json` (63 states, 62 transitions), `anchor_navigation_rules.json` (18 rules), `anchor_navigation_cases.json` (24 cases). Threshold: 20%.
+Generated 2026-11-22 14:38 UTC by `anchor_report.py`. Data: `map_tree.json` (63 states, 62 transitions), `anchor_navigation_rules.json` (19 rules), `anchor_navigation_cases.json` (25 cases). Threshold: 20%.
 
 ## How a decision is made
 
@@ -23,8 +23,8 @@ Generated 2026-11-22 13:20 UTC by `anchor_report.py`. Data: `map_tree.json` (63 
 | s6 (Directions form - start = ${src}, destination empty) | s63 85% | s63 |
 | s7 (Directions form - destination field focused) | s8 90% | s8 |
 | s8 (Search page - destination typed, suggestion listed) | s9 90% | s9 |
-| s9 (Route chosen - car (driving) by default) | finish 92% · s11 90% · s10 88% · ASK MODEL (3 cases) | mode-dependent |
-| s10 (Method: public transport (1 hr 11 min)) | s9 90% · s49 85% | mode-dependent |
+| s9 (Route chosen - car (driving) by default) | finish 92% · s11 90% · s10 88% · ASK MODEL (2 cases) | mode-dependent |
+| s10 (Method: public transport (1 hr 11 min)) | s9 90% · s49 85% · finish 80% | mode-dependent |
 | s11 (Method: walking (4 hr 47 min)) | finish 90% | finish |
 | s62 (Typed, no suggestion (live-discovered 2026-11-19)) | ASK MODEL (1 case) | ASK MODEL |
 | s63 (Destination search (live-discovered 2026-11-19)) | s8 90% | s8 |
@@ -53,13 +53,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | yes | no | no | - |
+| `r20-transit-default` | 80% | no | no | no | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
 | `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
-| `r13-mode-unspecified` | 10% | yes | no | no | - |
+| `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
 | `r15-transit-card` | 85% | no | no | no | - |
 | `r16-walk-arrived` | 90% | no | no | no | - |
@@ -94,13 +95,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | yes | no | no | - |
+| `r20-transit-default` | 80% | no | no | no | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
 | `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
-| `r13-mode-unspecified` | 10% | yes | no | no | - |
+| `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
 | `r15-transit-card` | 85% | no | no | no | - |
 | `r16-walk-arrived` | 90% | no | no | no | - |
@@ -135,13 +137,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | yes | no | no | - |
+| `r20-transit-default` | 80% | no | no | no | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
 | `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
-| `r13-mode-unspecified` | 10% | yes | no | no | - |
+| `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
 | `r15-transit-card` | 85% | no | no | no | - |
 | `r16-walk-arrived` | 90% | no | no | no | - |
@@ -176,13 +179,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | yes | no | no | - |
+| `r20-transit-default` | 80% | no | no | no | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
 | `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
-| `r13-mode-unspecified` | 10% | yes | no | no | - |
+| `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
 | `r15-transit-card` | 85% | no | no | no | - |
 | `r16-walk-arrived` | 90% | no | no | no | - |
@@ -217,13 +221,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | yes | no | no | - |
+| `r20-transit-default` | 80% | no | no | no | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
 | `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
-| `r13-mode-unspecified` | 10% | yes | no | no | - |
+| `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
 | `r15-transit-card` | 85% | no | no | no | - |
 | `r16-walk-arrived` | 90% | no | no | no | - |
@@ -258,13 +263,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | yes | yes | YES |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | yes | no | no | - |
+| `r20-transit-default` | 80% | no | no | no | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
 | `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
-| `r13-mode-unspecified` | 10% | yes | no | no | - |
+| `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
 | `r15-transit-card` | 85% | no | no | no | - |
 | `r16-walk-arrived` | 90% | no | no | no | - |
@@ -299,13 +305,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | yes | yes | YES |
 | `r19-back-to-car` | 90% | yes | no | no | - |
+| `r20-transit-default` | 80% | no | no | no | - |
 | `r07-type-destination` | 90% | yes | no | yes | - |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
 | `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
-| `r13-mode-unspecified` | 10% | yes | no | no | - |
+| `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
 | `r15-transit-card` | 85% | no | no | no | - |
 | `r16-walk-arrived` | 90% | no | no | no | - |
@@ -340,13 +347,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | yes | - |
 | `r19-back-to-car` | 90% | yes | no | no | - |
+| `r20-transit-default` | 80% | no | no | no | - |
 | `r07-type-destination` | 90% | yes | yes | yes | YES |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
 | `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
-| `r13-mode-unspecified` | 10% | yes | no | no | - |
+| `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
 | `r15-transit-card` | 85% | no | no | no | - |
 | `r16-walk-arrived` | 90% | no | no | no | - |
@@ -381,13 +389,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | yes | no | yes | - |
+| `r20-transit-default` | 80% | no | no | no | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | yes | yes | YES |
 | `r09-mode-car` | 92% | yes | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
 | `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
-| `r13-mode-unspecified` | 10% | yes | no | no | - |
+| `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
 | `r15-transit-card` | 85% | no | no | no | - |
 | `r16-walk-arrived` | 90% | no | no | no | - |
@@ -410,7 +419,6 @@ Expected: s9 → MATCH
 - Options considered: finish, s10, s11, s50
 - Matched rules:
   - `r09-mode-car` p=92%: 'by car' at the route screen -> car is already active, goal reached
-  - `r13-mode-unspecified` p=10%: mode missing or unknown at the route screen -> low-confidence stay; below threshold, so the model is asked
 
 Rule-by-rule trace (intent / progress / in-options):
 
@@ -424,13 +432,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | yes | no | no | - |
+| `r20-transit-default` | 80% | no | no | yes | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | yes | yes | YES |
 | `r10-mode-walk` | 90% | no | yes | yes | - |
 | `r11-mode-walk-bigram` | 90% | no | yes | yes | - |
 | `r12-mode-transit` | 88% | no | yes | yes | - |
-| `r13-mode-unspecified` | 10% | yes | yes | yes | YES |
+| `r13-mode-unspecified` | 80% | no | yes | yes | - |
 | `r14-mode-question` | 85% | no | yes | yes | - |
 | `r15-transit-card` | 85% | no | no | no | - |
 | `r16-walk-arrived` | 90% | no | no | yes | - |
@@ -451,7 +460,6 @@ Expected: finish → MATCH
 - Options considered: finish, s10, s11, s50
 - Matched rules:
   - `r10-mode-walk` p=90%: 'by walk' at the route screen -> tap the Walking mode tab
-  - `r13-mode-unspecified` p=10%: mode missing or unknown at the route screen -> low-confidence stay; below threshold, so the model is asked
 
 Rule-by-rule trace (intent / progress / in-options):
 
@@ -465,13 +473,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | no | no | no | - |
+| `r20-transit-default` | 80% | no | no | yes | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | yes | yes | - |
 | `r10-mode-walk` | 90% | yes | yes | yes | YES |
 | `r11-mode-walk-bigram` | 90% | no | yes | yes | - |
 | `r12-mode-transit` | 88% | no | yes | yes | - |
-| `r13-mode-unspecified` | 10% | yes | yes | yes | YES |
+| `r13-mode-unspecified` | 80% | no | yes | yes | - |
 | `r14-mode-question` | 85% | no | yes | yes | - |
 | `r15-transit-card` | 85% | no | no | no | - |
 | `r16-walk-arrived` | 90% | yes | no | yes | - |
@@ -479,8 +488,7 @@ Rule-by-rule trace (intent / progress / in-options):
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| s11 — Method: walking (4 hr 47 min) | 90% | 90% | click (find desc="Walking mode"~prefix) |
-| finish —  | 10% | 10% | stay (goal reached) |
+| s11 — Method: walking (4 hr 47 min) | 90% | 100% | click (find desc="Walking mode"~prefix) |
 
 **DECISION: s11** (90% ≥ 20%)
 
@@ -495,7 +503,6 @@ Expected: s11 → MATCH
 - Options considered: finish, s10, s11, s50
 - Matched rules:
   - `r12-mode-transit` p=88%: 'by public transportation' at the route screen -> tap the Transit mode tab
-  - `r13-mode-unspecified` p=10%: mode missing or unknown at the route screen -> low-confidence stay; below threshold, so the model is asked
 
 Rule-by-rule trace (intent / progress / in-options):
 
@@ -509,13 +516,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | no | no | no | - |
+| `r20-transit-default` | 80% | no | no | yes | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | yes | yes | - |
 | `r10-mode-walk` | 90% | no | yes | yes | - |
 | `r11-mode-walk-bigram` | 90% | no | yes | yes | - |
 | `r12-mode-transit` | 88% | yes | yes | yes | YES |
-| `r13-mode-unspecified` | 10% | yes | yes | yes | YES |
+| `r13-mode-unspecified` | 80% | no | yes | yes | - |
 | `r14-mode-question` | 85% | no | yes | yes | - |
 | `r15-transit-card` | 85% | yes | no | no | - |
 | `r16-walk-arrived` | 90% | no | no | yes | - |
@@ -523,8 +531,7 @@ Rule-by-rule trace (intent / progress / in-options):
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| s10 — Method: public transport (1 hr 11 min) | 88% | 90% | click (find desc="Transit mode"~prefix) |
-| finish —  | 10% | 10% | stay (goal reached) |
+| s10 — Method: public transport (1 hr 11 min) | 88% | 100% | click (find desc="Transit mode"~prefix) |
 
 **DECISION: s10** (88% ≥ 20%)
 
@@ -540,7 +547,6 @@ Expected: s10 → MATCH
 - Matched rules:
   - `r10-mode-walk` p=90%: 'by walk' at the route screen -> tap the Walking mode tab
   - `r11-mode-walk-bigram` p=90%: 'on foot' at the route screen -> tap the Walking mode tab
-  - `r13-mode-unspecified` p=10%: mode missing or unknown at the route screen -> low-confidence stay; below threshold, so the model is asked
 
 Rule-by-rule trace (intent / progress / in-options):
 
@@ -554,13 +560,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | no | no | no | - |
+| `r20-transit-default` | 80% | no | no | yes | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | yes | yes | - |
 | `r10-mode-walk` | 90% | yes | yes | yes | YES |
 | `r11-mode-walk-bigram` | 90% | yes | yes | yes | YES |
 | `r12-mode-transit` | 88% | no | yes | yes | - |
-| `r13-mode-unspecified` | 10% | yes | yes | yes | YES |
+| `r13-mode-unspecified` | 80% | no | yes | yes | - |
 | `r14-mode-question` | 85% | no | yes | yes | - |
 | `r15-transit-card` | 85% | no | no | no | - |
 | `r16-walk-arrived` | 90% | yes | no | yes | - |
@@ -568,8 +575,7 @@ Rule-by-rule trace (intent / progress / in-options):
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| s11 — Method: walking (4 hr 47 min) | 90% | 90% | click (find desc="Walking mode"~prefix) |
-| finish —  | 10% | 10% | stay (goal reached) |
+| s11 — Method: walking (4 hr 47 min) | 90% | 100% | click (find desc="Walking mode"~prefix) |
 
 **DECISION: s11** (90% ≥ 20%)
 
@@ -583,7 +589,7 @@ Expected: s11 → MATCH
 - Question: `Which travel mode?`
 - Options considered: finish, s10, s11, s50
 - Matched rules:
-  - `r13-mode-unspecified` p=10%: mode missing or unknown at the route screen -> low-confidence stay; below threshold, so the model is asked
+  - `r13-mode-unspecified` p=80%: no travel mode mentioned at the route screen -> accept Google Maps' default mode (goal reached); a mentioned-but-unsupported mode still goes to the model
 
 Rule-by-rule trace (intent / progress / in-options):
 
@@ -597,13 +603,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | no | no | no | - |
+| `r20-transit-default` | 80% | yes | no | yes | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | yes | yes | - |
 | `r10-mode-walk` | 90% | no | yes | yes | - |
 | `r11-mode-walk-bigram` | 90% | no | yes | yes | - |
 | `r12-mode-transit` | 88% | no | yes | yes | - |
-| `r13-mode-unspecified` | 10% | yes | yes | yes | YES |
+| `r13-mode-unspecified` | 80% | yes | yes | yes | YES |
 | `r14-mode-question` | 85% | no | yes | yes | - |
 | `r15-transit-card` | 85% | no | no | no | - |
 | `r16-walk-arrived` | 90% | no | no | yes | - |
@@ -611,11 +618,11 @@ Rule-by-rule trace (intent / progress / in-options):
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| finish —  | 10% | 100% | stay (goal reached) |
+| finish —  | 80% | 100% | stay (goal reached) |
 
-**ASK MODEL** — max vote 10% < 20% (teacher/SLM fallback)
+**DECISION: finish** (80% ≥ 20%)
 
-Expected: ask_model → MATCH
+Expected: finish → MATCH
 
 ### Case 15 — state s9 (Route chosen - car (driving) by default)
 
@@ -623,7 +630,7 @@ Expected: ask_model → MATCH
 - Question: `Which travel mode?`
 - Options considered: finish, s10, s11, s50
 - Matched rules:
-  - `r13-mode-unspecified` p=10%: mode missing or unknown at the route screen -> low-confidence stay; below threshold, so the model is asked
+  - (none)
 
 Rule-by-rule trace (intent / progress / in-options):
 
@@ -637,13 +644,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | no | no | no | - |
+| `r20-transit-default` | 80% | no | no | yes | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | yes | yes | - |
 | `r10-mode-walk` | 90% | no | yes | yes | - |
 | `r11-mode-walk-bigram` | 90% | no | yes | yes | - |
 | `r12-mode-transit` | 88% | no | yes | yes | - |
-| `r13-mode-unspecified` | 10% | yes | yes | yes | YES |
+| `r13-mode-unspecified` | 80% | no | yes | yes | - |
 | `r14-mode-question` | 85% | no | yes | yes | - |
 | `r15-transit-card` | 85% | no | no | no | - |
 | `r16-walk-arrived` | 90% | no | no | yes | - |
@@ -651,9 +659,8 @@ Rule-by-rule trace (intent / progress / in-options):
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| finish —  | 10% | 100% | stay (goal reached) |
 
-**ASK MODEL** — max vote 10% < 20% (teacher/SLM fallback)
+**ASK MODEL** — no rule fired (teacher/SLM fallback)
 
 Expected: ask_model → MATCH
 
@@ -677,13 +684,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | yes | no | no | - |
+| `r20-transit-default` | 80% | no | no | no | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | yes | no | - |
 | `r10-mode-walk` | 90% | no | yes | yes | - |
 | `r11-mode-walk-bigram` | 90% | no | yes | yes | - |
 | `r12-mode-transit` | 88% | no | yes | yes | - |
-| `r13-mode-unspecified` | 10% | yes | yes | no | - |
+| `r13-mode-unspecified` | 80% | no | yes | no | - |
 | `r14-mode-question` | 85% | no | yes | yes | - |
 | `r15-transit-card` | 85% | no | no | no | - |
 | `r16-walk-arrived` | 90% | no | no | no | - |
@@ -715,13 +723,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | no | yes | no | - |
+| `r20-transit-default` | 80% | no | yes | no | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
 | `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | yes | no | no | - |
-| `r13-mode-unspecified` | 10% | yes | no | no | - |
+| `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
 | `r15-transit-card` | 85% | yes | yes | yes | YES |
 | `r16-walk-arrived` | 90% | no | no | no | - |
@@ -756,13 +765,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | no | no | no | - |
+| `r20-transit-default` | 80% | no | no | yes | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | no | yes | - |
 | `r10-mode-walk` | 90% | yes | no | no | - |
 | `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
-| `r13-mode-unspecified` | 10% | yes | no | yes | - |
+| `r13-mode-unspecified` | 80% | no | no | yes | - |
 | `r14-mode-question` | 85% | no | no | no | - |
 | `r15-transit-card` | 85% | no | no | no | - |
 | `r16-walk-arrived` | 90% | yes | yes | yes | YES |
@@ -782,7 +792,6 @@ Expected: finish → MATCH
 - Question: `Prefer the bus?`
 - Options considered: finish, s10, s11, s50
 - Matched rules:
-  - `r13-mode-unspecified` p=10%: mode missing or unknown at the route screen -> low-confidence stay; below threshold, so the model is asked
   - `r14-mode-question` p=85%: the agent's question mentions transit at the route screen -> tap the Transit mode tab
 
 Rule-by-rule trace (intent / progress / in-options):
@@ -797,13 +806,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | no | no | no | - |
+| `r20-transit-default` | 80% | no | no | yes | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | yes | yes | - |
 | `r10-mode-walk` | 90% | no | yes | yes | - |
 | `r11-mode-walk-bigram` | 90% | no | yes | yes | - |
 | `r12-mode-transit` | 88% | no | yes | yes | - |
-| `r13-mode-unspecified` | 10% | yes | yes | yes | YES |
+| `r13-mode-unspecified` | 80% | no | yes | yes | - |
 | `r14-mode-question` | 85% | yes | yes | yes | YES |
 | `r15-transit-card` | 85% | no | no | no | - |
 | `r16-walk-arrived` | 90% | no | no | yes | - |
@@ -811,8 +821,7 @@ Rule-by-rule trace (intent / progress / in-options):
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| finish —  | 10% | 11% | stay (goal reached) |
-| s10 — Method: public transport (1 hr 11 min) | 85% | 89% | click (find desc="Transit mode"~prefix) |
+| s10 — Method: public transport (1 hr 11 min) | 85% | 100% | click (find desc="Transit mode"~prefix) |
 
 **DECISION: s10** (85% ≥ 20%)
 
@@ -839,13 +848,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | no | no | no | - |
 | `r18-destination-search` | 90% | no | no | no | - |
 | `r19-back-to-car` | 90% | no | no | no | - |
+| `r20-transit-default` | 80% | no | no | no | - |
 | `r07-type-destination` | 90% | no | no | no | - |
 | `r08-commit-destination` | 90% | no | no | no | - |
 | `r09-mode-car` | 92% | no | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
 | `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
-| `r13-mode-unspecified` | 10% | no | no | no | - |
+| `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
 | `r15-transit-card` | 85% | no | no | no | - |
 | `r16-walk-arrived` | 90% | no | no | no | - |
@@ -877,13 +887,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | yes | no | no | - |
+| `r20-transit-default` | 80% | no | no | yes | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | no | yes | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
 | `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
-| `r13-mode-unspecified` | 10% | yes | no | yes | - |
+| `r13-mode-unspecified` | 80% | no | no | yes | - |
 | `r14-mode-question` | 85% | no | no | no | - |
 | `r15-transit-card` | 85% | no | no | no | - |
 | `r16-walk-arrived` | 90% | no | no | yes | - |
@@ -915,13 +926,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | yes | yes | yes | YES |
+| `r20-transit-default` | 80% | no | yes | no | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | no | yes | - |
 | `r09-mode-car` | 92% | yes | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
 | `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
-| `r13-mode-unspecified` | 10% | yes | no | no | - |
+| `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
 | `r15-transit-card` | 85% | no | yes | yes | - |
 | `r16-walk-arrived` | 90% | no | no | no | - |
@@ -956,13 +968,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | no | no | no | - |
+| `r20-transit-default` | 80% | no | no | no | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
 | `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | yes | no | no | - |
-| `r13-mode-unspecified` | 10% | yes | no | no | - |
+| `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
 | `r15-transit-card` | 85% | yes | no | no | - |
 | `r16-walk-arrived` | 90% | no | no | no | - |
@@ -984,7 +997,6 @@ Expected: s2 → MATCH
 - Options considered: finish, s10, s11, s50
 - Matched rules:
   - `r12-mode-transit` p=88%: 'by public transportation' at the route screen -> tap the Transit mode tab
-  - `r13-mode-unspecified` p=10%: mode missing or unknown at the route screen -> low-confidence stay; below threshold, so the model is asked
 
 Rule-by-rule trace (intent / progress / in-options):
 
@@ -998,13 +1010,14 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-destination` | 85% | yes | no | no | - |
 | `r18-destination-search` | 90% | yes | no | no | - |
 | `r19-back-to-car` | 90% | no | no | no | - |
+| `r20-transit-default` | 80% | no | no | yes | - |
 | `r07-type-destination` | 90% | yes | no | no | - |
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | yes | yes | - |
 | `r10-mode-walk` | 90% | no | yes | yes | - |
 | `r11-mode-walk-bigram` | 90% | no | yes | yes | - |
 | `r12-mode-transit` | 88% | yes | yes | yes | YES |
-| `r13-mode-unspecified` | 10% | yes | yes | yes | YES |
+| `r13-mode-unspecified` | 80% | no | yes | yes | - |
 | `r14-mode-question` | 85% | no | yes | yes | - |
 | `r15-transit-card` | 85% | yes | no | no | - |
 | `r16-walk-arrived` | 90% | no | no | yes | - |
@@ -1012,8 +1025,7 @@ Rule-by-rule trace (intent / progress / in-options):
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| s10 — Method: public transport (1 hr 11 min) | 88% | 90% | click (find desc="Transit mode"~prefix) |
-| finish —  | 10% | 10% | stay (goal reached) |
+| s10 — Method: public transport (1 hr 11 min) | 88% | 100% | click (find desc="Transit mode"~prefix) |
 
 **DECISION: s10** (88% ≥ 20%)
 
@@ -1021,10 +1033,49 @@ Action detail: `op=click` `find={'by': 'desc', 'value': 'Transit mode', 'match':
 
 Expected: s10 → MATCH
 
+### Case 25 — state s10 (Method: public transport (1 hr 11 min))
+
+- Command: `navigate from ${src} to ${dst}`
+- Options considered: finish, s49, s9
+- Matched rules:
+  - `r20-transit-default` p=80%: no travel mode mentioned on the transit screen -> accept the shown route as the default (live-discovered)
+
+Rule-by-rule trace (intent / progress / in-options):
+
+| Rule | p | intent | progress | in-options | fires |
+|---|---|---|---|---|---|
+| `r01-open-search` | 95% | yes | no | no | - |
+| `r02-type-origin` | 90% | yes | no | no | - |
+| `r03-commit-origin` | 85% | yes | no | no | - |
+| `r04-open-directions-form` | 90% | yes | no | no | - |
+| `r05-swap-to-start` | 85% | yes | no | no | - |
+| `r06-focus-destination` | 85% | yes | no | no | - |
+| `r18-destination-search` | 90% | yes | no | no | - |
+| `r19-back-to-car` | 90% | no | yes | yes | - |
+| `r20-transit-default` | 80% | yes | yes | yes | YES |
+| `r07-type-destination` | 90% | yes | no | no | - |
+| `r08-commit-destination` | 90% | yes | no | yes | - |
+| `r09-mode-car` | 92% | no | no | yes | - |
+| `r10-mode-walk` | 90% | no | no | no | - |
+| `r11-mode-walk-bigram` | 90% | no | no | no | - |
+| `r12-mode-transit` | 88% | no | no | no | - |
+| `r13-mode-unspecified` | 80% | yes | no | yes | - |
+| `r14-mode-question` | 85% | no | no | no | - |
+| `r15-transit-card` | 85% | no | yes | yes | - |
+| `r16-walk-arrived` | 90% | no | no | yes | - |
+
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| finish —  | 80% | 100% | stay (goal reached) |
+
+**DECISION: finish** (80% ≥ 20%)
+
+Expected: finish → MATCH
+
 ## Model-fallback cases (where the concept hands over)
 
-- Case 14 (navigate from ${src} to ${dst}): max vote 10% < 20% — ask_model
-- Case 15 (navigate from ${src} to ${dst} by bicycle): max vote 10% < 20% — ask_model
+- Case 15 (navigate from ${src} to ${dst} by bicycle): no rule fired — ask_model
 - Case 16 (navigate from ${src} to ${dst} by car): no rule fired — ask_model
 - Case 20 (play some music): no rule fired — ask_model
 - Case 21 (navigate from ${src} to ${dst} by car): no rule fired — ask_model

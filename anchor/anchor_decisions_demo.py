@@ -98,6 +98,9 @@ class AnchorRule:
     description: str
     heldout_correct: int = 0
     heldout_total: int = 0
+    # Optional: cue words that must be ABSENT from task+question for the
+    # intent to match (e.g. "no travel mode mentioned").
+    intent_none: Tuple[str, ...] = ()
 
     def trace(self, case: DecisionCase) -> "RuleTrace":
         """Explain the three matching components without side effects."""
@@ -116,6 +119,10 @@ class AnchorRule:
             intent = any(v in bigrams for v in values)
         else:
             intent = False
+        if intent and self.intent_none:
+            seen = set(words(case.task)) | set(words(case.question))
+            if any(w in seen for w in self.intent_none):
+                intent = False
 
         if self.progress_kind == "last_call":
             progress = bool(case.calls) and case.calls[-1] == self.progress_value
@@ -248,6 +255,11 @@ def load_rules(path: str) -> Tuple[AnchorRule, ...]:
             raise _fail(path, item, "unknown intent_kind {!r} (expected one of {})".format(
                 intent_kind, ", ".join(INTENT_KINDS)))
         intent_value = _coerce_intent_value(path, item, item.get("intent_value"))
+        intent_none = item.get("intent_none", [])
+        if (not isinstance(intent_none, list) or
+                not all(isinstance(w, str) and w for w in intent_none)):
+            raise _fail(path, item, "'intent_none' must be a list of "
+                        "non-empty strings")
         progress_kind = _require_str(path, item, "progress_kind")
         if progress_kind not in PROGRESS_KINDS:
             raise _fail(path, item, "unknown progress_kind {!r} (expected one of {})".format(
@@ -273,6 +285,7 @@ def load_rules(path: str) -> Tuple[AnchorRule, ...]:
             description=_require_str(path, item, "description"),
             heldout_correct=int(item.get("heldout_correct", 0) or 0),
             heldout_total=int(item.get("heldout_total", 0) or 0),
+            intent_none=tuple(intent_none),
         ))
     return tuple(rules)
 

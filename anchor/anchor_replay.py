@@ -276,7 +276,7 @@ def derive_mode(text):
     for mode, mode_cues in cues.items():
         if any(c in tokens for c in mode_cues):
             return mode
-    return "unknown"
+    return "default"  # no mode mentioned: Google Maps' default applies
 
 
 def run_mission(mission, threshold, max_steps):

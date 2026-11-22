@@ -322,6 +322,9 @@ def main() -> int:
     root = tree.getroot()
     meta = dict(root.find("meta").attrib)
     meta["generated_from"] = "map_tree.xml"
+    meta["capture_task"] = meta.get("task", "")
+    meta["task"] = ("Navigate from ${src} to ${dst} [by car | walk | public "
+                    "transport, optional; no mode = Google Maps' default]")
     meta["templating"] = ("${src} = origin, ${dst} = destination; substitute "
                           "real addresses before replaying")
     meta["synthetic_states"] = sorted(SYNTHETIC)

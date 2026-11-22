@@ -1,6 +1,6 @@
 # Anchor Decision Engine — Report
 
-Generated 2026-11-22 13:20 UTC by `anchor_report.py`. Data: `map_tree.json` (63 states, 62 transitions), `anchor_navigation_rules.json` (18 rules), `anchor_navigation_cases.json` (24 cases). Threshold: 20%.
+Generated 2026-11-22 14:38 UTC by `anchor_report.py`. Data: `map_tree.json` (63 states, 62 transitions), `anchor_navigation_rules.json` (19 rules), `anchor_navigation_cases.json` (25 cases). Threshold: 20%.
 
 ## How a decision is made
 
@@ -23,8 +23,8 @@ Generated 2026-11-22 13:20 UTC by `anchor_report.py`. Data: `map_tree.json` (63 
 | s6 (Directions form - start = ${src}, destination empty) | s63 85% | s63 |
 | s7 (Directions form - destination field focused) | s8 90% | s8 |
 | s8 (Search page - destination typed, suggestion listed) | s9 90% | s9 |
-| s9 (Route chosen - car (driving) by default) | finish 92% · s11 90% · s10 88% · ASK MODEL (3 cases) | mode-dependent |
-| s10 (Method: public transport (1 hr 11 min)) | s9 90% · s49 85% | mode-dependent |
+| s9 (Route chosen - car (driving) by default) | finish 92% · s11 90% · s10 88% · ASK MODEL (2 cases) | mode-dependent |
+| s10 (Method: public transport (1 hr 11 min)) | s9 90% · s49 85% · finish 80% | mode-dependent |
 | s11 (Method: walking (4 hr 47 min)) | finish 90% | finish |
 | s62 (Typed, no suggestion (live-discovered 2026-11-19)) | ASK MODEL (1 case) | ASK MODEL |
 | s63 (Destination search (live-discovered 2026-11-19)) | s8 90% | s8 |
@@ -176,7 +176,6 @@ Expected: s9 → MATCH
 - Options considered: finish, s10, s11, s50
 - Matched rules:
   - `r09-mode-car` p=92%: 'by car' at the route screen -> car is already active, goal reached
-  - `r13-mode-unspecified` p=10%: mode missing or unknown at the route screen -> low-confidence stay; below threshold, so the model is asked
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
@@ -193,12 +192,10 @@ Expected: finish → MATCH
 - Options considered: finish, s10, s11, s50
 - Matched rules:
   - `r10-mode-walk` p=90%: 'by walk' at the route screen -> tap the Walking mode tab
-  - `r13-mode-unspecified` p=10%: mode missing or unknown at the route screen -> low-confidence stay; below threshold, so the model is asked
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| s11 — Method: walking (4 hr 47 min) | 90% | 90% | click (find desc="Walking mode"~prefix) |
-| finish —  | 10% | 10% | stay (goal reached) |
+| s11 — Method: walking (4 hr 47 min) | 90% | 100% | click (find desc="Walking mode"~prefix) |
 
 **DECISION: s11** (90% ≥ 20%)
 
@@ -211,12 +208,10 @@ Expected: s11 → MATCH
 - Options considered: finish, s10, s11, s50
 - Matched rules:
   - `r12-mode-transit` p=88%: 'by public transportation' at the route screen -> tap the Transit mode tab
-  - `r13-mode-unspecified` p=10%: mode missing or unknown at the route screen -> low-confidence stay; below threshold, so the model is asked
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| s10 — Method: public transport (1 hr 11 min) | 88% | 90% | click (find desc="Transit mode"~prefix) |
-| finish —  | 10% | 10% | stay (goal reached) |
+| s10 — Method: public transport (1 hr 11 min) | 88% | 100% | click (find desc="Transit mode"~prefix) |
 
 **DECISION: s10** (88% ≥ 20%)
 
@@ -230,12 +225,10 @@ Expected: s10 → MATCH
 - Matched rules:
   - `r10-mode-walk` p=90%: 'by walk' at the route screen -> tap the Walking mode tab
   - `r11-mode-walk-bigram` p=90%: 'on foot' at the route screen -> tap the Walking mode tab
-  - `r13-mode-unspecified` p=10%: mode missing or unknown at the route screen -> low-confidence stay; below threshold, so the model is asked
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| s11 — Method: walking (4 hr 47 min) | 90% | 90% | click (find desc="Walking mode"~prefix) |
-| finish —  | 10% | 10% | stay (goal reached) |
+| s11 — Method: walking (4 hr 47 min) | 90% | 100% | click (find desc="Walking mode"~prefix) |
 
 **DECISION: s11** (90% ≥ 20%)
 
@@ -247,15 +240,15 @@ Expected: s11 → MATCH
 - Question: `Which travel mode?`
 - Options considered: finish, s10, s11, s50
 - Matched rules:
-  - `r13-mode-unspecified` p=10%: mode missing or unknown at the route screen -> low-confidence stay; below threshold, so the model is asked
+  - `r13-mode-unspecified` p=80%: no travel mode mentioned at the route screen -> accept Google Maps' default mode (goal reached); a mentioned-but-unsupported mode still goes to the model
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| finish —  | 10% | 100% | stay (goal reached) |
+| finish —  | 80% | 100% | stay (goal reached) |
 
-**ASK MODEL** — max vote 10% < 20% (teacher/SLM fallback)
+**DECISION: finish** (80% ≥ 20%)
 
-Expected: ask_model → MATCH
+Expected: finish → MATCH
 
 ### Case 15 — state s9 (Route chosen - car (driving) by default)
 
@@ -263,13 +256,12 @@ Expected: ask_model → MATCH
 - Question: `Which travel mode?`
 - Options considered: finish, s10, s11, s50
 - Matched rules:
-  - `r13-mode-unspecified` p=10%: mode missing or unknown at the route screen -> low-confidence stay; below threshold, so the model is asked
+  - (none)
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| finish —  | 10% | 100% | stay (goal reached) |
 
-**ASK MODEL** — max vote 10% < 20% (teacher/SLM fallback)
+**ASK MODEL** — no rule fired (teacher/SLM fallback)
 
 Expected: ask_model → MATCH
 
@@ -324,13 +316,11 @@ Expected: finish → MATCH
 - Question: `Prefer the bus?`
 - Options considered: finish, s10, s11, s50
 - Matched rules:
-  - `r13-mode-unspecified` p=10%: mode missing or unknown at the route screen -> low-confidence stay; below threshold, so the model is asked
   - `r14-mode-question` p=85%: the agent's question mentions transit at the route screen -> tap the Transit mode tab
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| finish —  | 10% | 11% | stay (goal reached) |
-| s10 — Method: public transport (1 hr 11 min) | 85% | 89% | click (find desc="Transit mode"~prefix) |
+| s10 — Method: public transport (1 hr 11 min) | 85% | 100% | click (find desc="Transit mode"~prefix) |
 
 **DECISION: s10** (85% ≥ 20%)
 
@@ -400,21 +390,33 @@ Expected: s2 → MATCH
 - Options considered: finish, s10, s11, s50
 - Matched rules:
   - `r12-mode-transit` p=88%: 'by public transportation' at the route screen -> tap the Transit mode tab
-  - `r13-mode-unspecified` p=10%: mode missing or unknown at the route screen -> low-confidence stay; below threshold, so the model is asked
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| s10 — Method: public transport (1 hr 11 min) | 88% | 90% | click (find desc="Transit mode"~prefix) |
-| finish —  | 10% | 10% | stay (goal reached) |
+| s10 — Method: public transport (1 hr 11 min) | 88% | 100% | click (find desc="Transit mode"~prefix) |
 
 **DECISION: s10** (88% ≥ 20%)
 
 Expected: s10 → MATCH
 
+### Case 25 — state s10 (Method: public transport (1 hr 11 min))
+
+- Command: `navigate from ${src} to ${dst}`
+- Options considered: finish, s49, s9
+- Matched rules:
+  - `r20-transit-default` p=80%: no travel mode mentioned on the transit screen -> accept the shown route as the default (live-discovered)
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| finish —  | 80% | 100% | stay (goal reached) |
+
+**DECISION: finish** (80% ≥ 20%)
+
+Expected: finish → MATCH
+
 ## Model-fallback cases (where the concept hands over)
 
-- Case 14 (navigate from ${src} to ${dst}): max vote 10% < 20% — ask_model
-- Case 15 (navigate from ${src} to ${dst} by bicycle): max vote 10% < 20% — ask_model
+- Case 15 (navigate from ${src} to ${dst} by bicycle): no rule fired — ask_model
 - Case 16 (navigate from ${src} to ${dst} by car): no rule fired — ask_model
 - Case 20 (play some music): no rule fired — ask_model
 - Case 21 (navigate from ${src} to ${dst} by car): no rule fired — ask_model

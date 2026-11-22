@@ -83,6 +83,17 @@
       "description": "transit screen shown but the command asks for car -> switch back to the driving tab (live-discovered)"
     },
     {
+      "id": "r20-transit-default",
+      "decision": "finish",
+      "intent_kind": "task_word",
+      "intent_value": ["navigate", "route", "plan", "ride", "trip"],
+      "intent_none": ["car", "drive", "driving", "walk", "walking", "foot", "train", "bus", "transit", "public", "transportation", "metro", "bicycle", "bike", "cycling"],
+      "progress_kind": "last_call",
+      "progress_value": "s10",
+      "probability": 0.8,
+      "description": "no travel mode mentioned on the transit screen -> accept the shown route as the default (live-discovered)"
+    },
+    {
       "id": "r07-type-destination",
       "decision": "s8",
       "intent_kind": "task_word",
@@ -147,10 +158,11 @@
       "decision": "finish",
       "intent_kind": "task_word",
       "intent_value": ["navigate", "route", "plan", "ride", "trip"],
+      "intent_none": ["car", "drive", "driving", "walk", "walking", "foot", "train", "bus", "transit", "public", "transportation", "metro", "bicycle", "bike", "cycling"],
       "progress_kind": "last_call",
       "progress_value": "s9",
-      "probability": 0.1,
-      "description": "mode missing or unknown at the route screen -> low-confidence stay; below threshold, so the model is asked"
+      "probability": 0.8,
+      "description": "no travel mode mentioned at the route screen -> accept Google Maps' default mode (goal reached); a mentioned-but-unsupported mode still goes to the model"
     },
     {
       "id": "r14-mode-question",
