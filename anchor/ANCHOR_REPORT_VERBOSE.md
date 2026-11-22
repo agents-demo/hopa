@@ -1,6 +1,6 @@
 # Anchor Decision Engine — Report
 
-Generated 2026-11-19 14:51 UTC by `anchor_report.py`. Data: `map_tree.json` (63 states, 62 transitions), `anchor_navigation_rules.json` (18 rules), `anchor_navigation_cases.json` (22 cases). Threshold: 20%.
+Generated 2026-11-22 13:20 UTC by `anchor_report.py`. Data: `map_tree.json` (63 states, 62 transitions), `anchor_navigation_rules.json` (18 rules), `anchor_navigation_cases.json` (24 cases). Threshold: 20%.
 
 ## How a decision is made
 
@@ -936,6 +936,90 @@ Rule-by-rule trace (intent / progress / in-options):
 Action detail: `op=click` `find={'by': 'desc', 'value': 'Driving mode', 'match': 'prefix'}` `text=None` `key=None` `move=None`
 
 Expected: s9 → MATCH
+
+### Case 23 — state s1 (Map home (Explore))
+
+- Command: `plan a train ride from ${src} to ${dst} at monday morning`
+- Options considered: s2
+- Matched rules:
+  - `r01-open-search` p=95%: navigation command at map home -> open the search box
+
+Rule-by-rule trace (intent / progress / in-options):
+
+| Rule | p | intent | progress | in-options | fires |
+|---|---|---|---|---|---|
+| `r01-open-search` | 95% | yes | yes | yes | YES |
+| `r02-type-origin` | 90% | yes | no | no | - |
+| `r03-commit-origin` | 85% | yes | no | no | - |
+| `r04-open-directions-form` | 90% | yes | no | no | - |
+| `r05-swap-to-start` | 85% | yes | no | no | - |
+| `r06-focus-destination` | 85% | yes | no | no | - |
+| `r18-destination-search` | 90% | yes | no | no | - |
+| `r19-back-to-car` | 90% | no | no | no | - |
+| `r07-type-destination` | 90% | yes | no | no | - |
+| `r08-commit-destination` | 90% | yes | no | no | - |
+| `r09-mode-car` | 92% | no | no | no | - |
+| `r10-mode-walk` | 90% | no | no | no | - |
+| `r11-mode-walk-bigram` | 90% | no | no | no | - |
+| `r12-mode-transit` | 88% | yes | no | no | - |
+| `r13-mode-unspecified` | 10% | yes | no | no | - |
+| `r14-mode-question` | 85% | no | no | no | - |
+| `r15-transit-card` | 85% | yes | no | no | - |
+| `r16-walk-arrived` | 90% | no | no | no | - |
+
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| s2 — Search page - search box focused, empty | 95% | 100% | click (find resource-id="com.google.android.apps.maps:id/search_omnibox_text_box"~exact) |
+
+**DECISION: s2** (95% ≥ 20%)
+
+Action detail: `op=click` `find={'by': 'resource-id', 'value': 'com.google.android.apps.maps:id/search_omnibox_text_box', 'match': 'exact'}` `text=None` `key=None` `move=None`
+
+Expected: s2 → MATCH
+
+### Case 24 — state s9 (Route chosen - car (driving) by default)
+
+- Command: `plan a train ride from ${src} to ${dst} at monday morning`
+- Options considered: finish, s10, s11, s50
+- Matched rules:
+  - `r12-mode-transit` p=88%: 'by public transportation' at the route screen -> tap the Transit mode tab
+  - `r13-mode-unspecified` p=10%: mode missing or unknown at the route screen -> low-confidence stay; below threshold, so the model is asked
+
+Rule-by-rule trace (intent / progress / in-options):
+
+| Rule | p | intent | progress | in-options | fires |
+|---|---|---|---|---|---|
+| `r01-open-search` | 95% | yes | no | no | - |
+| `r02-type-origin` | 90% | yes | no | no | - |
+| `r03-commit-origin` | 85% | yes | no | no | - |
+| `r04-open-directions-form` | 90% | yes | no | no | - |
+| `r05-swap-to-start` | 85% | yes | no | no | - |
+| `r06-focus-destination` | 85% | yes | no | no | - |
+| `r18-destination-search` | 90% | yes | no | no | - |
+| `r19-back-to-car` | 90% | no | no | no | - |
+| `r07-type-destination` | 90% | yes | no | no | - |
+| `r08-commit-destination` | 90% | yes | no | no | - |
+| `r09-mode-car` | 92% | no | yes | yes | - |
+| `r10-mode-walk` | 90% | no | yes | yes | - |
+| `r11-mode-walk-bigram` | 90% | no | yes | yes | - |
+| `r12-mode-transit` | 88% | yes | yes | yes | YES |
+| `r13-mode-unspecified` | 10% | yes | yes | yes | YES |
+| `r14-mode-question` | 85% | no | yes | yes | - |
+| `r15-transit-card` | 85% | yes | no | no | - |
+| `r16-walk-arrived` | 90% | no | no | yes | - |
+
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| s10 — Method: public transport (1 hr 11 min) | 88% | 90% | click (find desc="Transit mode"~prefix) |
+| finish —  | 10% | 10% | stay (goal reached) |
+
+**DECISION: s10** (88% ≥ 20%)
+
+Action detail: `op=click` `find={'by': 'desc', 'value': 'Transit mode', 'match': 'prefix'}` `text=None` `key=None` `move=None`
+
+Expected: s10 → MATCH
 
 ## Model-fallback cases (where the concept hands over)
 

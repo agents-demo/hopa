@@ -177,6 +177,22 @@
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s63", "s8", "s10"],
       "options": ["s9", "s49"],
       "expected": "s9"
+    },
+    {
+      "id": "c23-train-prompt-home",
+      "task": "plan a train ride from ${src} to ${dst} at monday morning",
+      "question": "",
+      "calls": ["s1"],
+      "options": ["s2"],
+      "expected": "s2"
+    },
+    {
+      "id": "c24-train-prompt-route",
+      "task": "plan a train ride from ${src} to ${dst} at monday morning",
+      "question": "",
+      "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s63", "s8", "s9"],
+      "options": ["s10", "s11", "s50", "finish"],
+      "expected": "s10"
     }
   ]
 }

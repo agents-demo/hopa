@@ -28,7 +28,7 @@ import time
 import xml.etree.ElementTree as ET
 
 from anchor_decisions_demo import (DecisionCase, FINISH, load_graph,
-                                   load_rules, predict)
+                                   load_rules, predict, words)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EVIDENCE = os.path.join(HERE, "evidence")
@@ -264,17 +264,39 @@ def execute(tr, node, nodes, src, dst):
     raise SystemExit("FAIL: op {!r} not handled by this replay".format(tr.op))
 
 
+def derive_mode(text):
+    """Derive the travel mode from known cue words anywhere in the prompt."""
+    cues = {
+        "car": ("car", "drive", "driving"),
+        "walk": ("walk", "walking", "foot"),
+        "transit": ("train", "bus", "transit", "public", "transportation",
+                    "metro"),
+    }
+    tokens = set(words(text))
+    for mode, mode_cues in cues.items():
+        if any(c in tokens for c in mode_cues):
+            return mode
+    return "unknown"
+
+
 def run_mission(mission, threshold, max_steps):
-    m = re.match(r"^.*?from (.+?) to (.+?) by (.+)$", mission, re.I)
+    m = re.match(r"^.*?\bfrom (.+?) to (.+?)(?:\s+(by|at|on)\s+(.+?))?$",
+                 mission, re.I)
     if not m:
-        raise SystemExit("mission must be 'navigate from <src> to <dst> by <mode>'")
-    src, dst, mode = m.groups()
+        raise SystemExit("mission must contain 'from <src> to <dst>' "
+                         "(optional 'by <mode>' or 'at <time>')")
+    src, dst, clause_kind, clause_value = m.groups()
+    mode = derive_mode(mission)
     rules = load_rules(os.path.join(HERE, "anchor_navigation_rules.json"))
     graph = load_graph(os.path.join(HERE, "map_tree.json"))
     print("=" * 72)
     print("MISSION: {!r}".format(mission))
     print("  src={!r} dst={!r} mode={!r} | threshold={:.0%} | max steps={}".format(
         src, dst, mode, threshold, max_steps))
+    if clause_kind in ("at", "on") and clause_value:
+        print("  NOTE: time constraint {!r} detected; out of scope for now "
+              "(the route is planned without a departure time)".format(
+                  clause_value))
 
     nodes = ensure_home(graph, src, dst)
     current = identify(nodes, graph, src, dst)
