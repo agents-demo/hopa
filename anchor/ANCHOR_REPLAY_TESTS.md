@@ -29,6 +29,7 @@ coordinates. Threshold 20%.
 | 8 | `navigate from Qzzyxx Blorp 9981 to Menahem Begin 48 by car` (unresolvable origin) | **ask-model** | typed origin produced no suggestion → s62 ("Typed, no suggestion") → `DELEGATED TO MODEL` at s62 |
 | 9 | `play some music` (not a navigation mission) | **other** (rejected) | exit 1: `mission must contain 'from <src> to <dst>'` — rejected before any device action |
 | 10 | `plan a train ride from Haharash 4 Hod Hasharon to Menahem Begin 48` (free-form) | **success** | swap step restored s10; s10 ∈ transit terminals (6 actions) |
+| 11 | `search for Italian restaurants` | **success** | new search flow (2026-11-23): s1 → s2 → s3 → **s64 results** in 3 actions (see below) |
 
 ## Ask-model verification — does the replay hand off on ambiguity?
 
@@ -107,6 +108,46 @@ at actual state s10` (exit 0, `delegated_unsupported.png` saved).
 - Below-threshold abstention: all navigation rules carry probabilities
   ≥ 80%, so ask-model only fires on "no rule matched", never on the
   threshold gate in these missions.
+
+## Search intent support (2026-11-23)
+
+`search for <query>` is now a first-class mission template alongside
+navigation. The earlier finding (engine abstained, harness rejected the
+prompt) was superseded: the flow is now planned and live-verified.
+
+**Parser** (`anchor_replay.py`): `parse_mission()` matches
+`search for <query>` and fills **both** `${src}`/`${dst}` slots with the
+query, so the shared search-page landmarks and selectors apply unchanged;
+the navigation template still wins when a prompt matches both. Unknown
+prompts still raise (no device action).
+
+**Tree** (`map_tree.json`): new live-discovered state **s64** "Search
+results - ${src}" (final; landmarks: `has_id search_list_layout` +
+clickable "More filters" + no suggestion rows), plus a s3 → s64 transition
+(tap the top suggestion — same selector as s3 → s4).
+
+**Rules** (`anchor_navigation_rules.json`): r26 (s1 → s2), r27 (s2 → s3,
+type the query), r28 (s3 → s64, tap the top suggestion), r29 (s64 →
+finish). Navigation rules untouched.
+
+**Cases** (`anchor_navigation_cases.json`): c31–c34 pin the search flow;
+the old ask_model case for search was removed (superseded).
+
+**Driver hardening**: the FINISH acceptance is now `current in
+("s9","s10","s11")` **or** the state is in `MODE_TERMINALS[mode]` **or**
+`graph.states[current].final` — required for s64 (final) and also fixes the
+latent bicycle-finish case (r25 voting finish at s50).
+
+**Live verification** (emulator-5554):
+
+| Mission | Result |
+|---|---|
+| `search for Italian restaurants` | **success** — s1 → s2 → s3 → s64 in 3 actions, evidence `route_search.png` |
+| `navigate from ... by car` (backward compat) | **success** at s9, 7 actions ✓ |
+| `navigate from ... by bus` (backward compat) | **success** at s49, 8 actions ✓ |
+
+Host checks: engine self-test 15/15 (33 cases), `test_anchor_replay.py`
+8/8 (adds `parse_mission` coverage), reports regenerated.
 
 ## Environment notes
 
