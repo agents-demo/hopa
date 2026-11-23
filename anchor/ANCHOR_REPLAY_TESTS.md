@@ -1,0 +1,121 @@
+# Anchor Replay — Live Test Matrix (Google Maps navigation)
+
+Live runs of `anchor_replay.py` against `emulator-5554` (Android SDK 36,
+`com.google.android.apps.maps`), one mission at a time, sequential (they
+share the device). Each mission starts from the map home (s1) after a forced
+reset; every action is derived from the anchor inputs
+(`anchor_navigation_rules.json` + `map_tree.json`) — no hard-coded
+coordinates. Threshold 20%.
+
+## Outcome taxonomy
+
+| Outcome | Meaning | Replay behavior |
+|---|---|---|
+| `success` | Route reached a terminal state for the requested mode | `SUCCESS: route shown at ...`, exit 0, evidence screenshot saved |
+| `ask-model` | Engine abstained — no confident rule for the live screen | `DELEGATED TO MODEL ...`, exit 0, screenshot of the ambiguous screen saved; nothing is executed blindly |
+| `other` | Rejection / failure | e.g. non-zero exit, mission rejected before replay |
+
+## Results
+
+| # | Prompt | Final | Detail |
+|---|---|---|---|
+| 1 | `navigate from Haharash 4 Hod Hasharon to Menahem Begin 48 by car` | **success** | swap step diverged to the app's remembered transit route (s10); r19 switched to the driving tab; route shown at s9 (7 actions) |
+| 2 | `navigate from Haharash 4 Hod Hasharon to Menahem Begin 48 by bus` | **success** | swap step diverged to s9; r12 → transit tab; r15 → transit trip card s49 (8 actions) |
+| 3 | `navigate from Haharash 4 Hod Hasharon to Menahem Begin 48 by walking` | **ask-model** | app restored the remembered transit route (s10) at the swap step; s10 is not a walk terminal and no rule covers s10→walk → `DELEGATED TO MODEL` at s10 |
+| 4 | `navigate from Haharash 4 Hod Hasharon to Menahem Begin 48` (no mode) | **success** | app restored s10; s10 ∈ default terminals → accepted as the shown route (6 actions) |
+| 5 | `navigate from Haharash 4 Hod Hasharon to Menahem Begin 48 by bicycle` | **ask-model** | same mechanics as #3; no s10→bicycle rule → `DELEGATED TO MODEL` at s10 |
+| 6 | `navigate from Haharash 4 Hod Hasharon to Menahem Begin 48 by helicopter` | **ask-model** | fixed: parsed as `unsupported` (not `default`) → no auto-accept at s10 → `DELEGATED TO MODEL` at s10 (pre-fix: wrongly accepted as success) |
+| 7 | `navigate from Haharash 4 Hod Hasharon to Menahem Begin 48 by taxi` | **ask-model** | fixed: same as #6 — `DELEGATED TO MODEL` at s10 (pre-fix: wrongly accepted as success) |
+| 8 | `navigate from Qzzyxx Blorp 9981 to Menahem Begin 48 by car` (unresolvable origin) | **ask-model** | typed origin produced no suggestion → s62 ("Typed, no suggestion") → `DELEGATED TO MODEL` at s62 |
+| 9 | `play some music` (not a navigation mission) | **other** (rejected) | exit 1: `mission must contain 'from <src> to <dst>'` — rejected before any device action |
+| 10 | `plan a train ride from Haharash 4 Hod Hasharon to Menahem Begin 48` (free-form) | **success** | swap step restored s10; s10 ∈ transit terminals (6 actions) |
+
+## Ask-model verification — does the replay hand off on ambiguity?
+
+**Yes, verified live in 3 of 10 runs.** Each abstention matched a real
+ambiguity condition and nothing was executed blindly:
+
+1. **Requested mode vs. remembered app state** (#3 walking, #5 bicycle):
+   Google Maps restored the previous run's transit route (s10) when the
+   directions form was swapped. s10 is not a terminal for walk/bicycle and
+   the rules have no s10→walk or s10→bicycle transition, so the engine
+   abstained and printed `DELEGATED TO MODEL: engine abstained at actual
+   state s10` (exit 0, screenshot saved). A model/SLM would be asked how to
+   proceed from the transit screen.
+2. **Unresolvable origin** (#8): the typed address geocodes to no suggestion
+   (s62, `focused_id` + no `Activate to enter suggestion`). s62 has no
+   transitions and no rule fires → `DELEGATED TO MODEL` at s62.
+
+The delegation path is the same one the engine uses offline (`predict(...,
+threshold)` → `ask_model=True` when no rule fires or the top vote is below
+20%), wired into the replay at both the planned-state and
+divergence-recovery points.
+
+### Ambiguity gap found (⚠)
+
+Unsupported modes (`by helicopter`, `by taxi`) were **not** handed to the
+model in the first live run, although the engine-level semantics say they
+should be (case c16: `navigate ... by helicopter` at s9 → ask_model). Two
+mechanisms combined:
+
+1. `derive_mode()` mapped any mode without a known cue word to `default`
+   (`helicopter`/`taxi` are not cues).
+2. On the divergence path the driver accepted the actual screen as success
+   when it is in `MODE_TERMINALS["default"]` — which includes **any** route
+   screen (s9/s10/s11/s49/s50) — **before** probing the engine.
+
+So the run accepted a transit route as the answer to "by helicopter" without
+consulting the model.
+
+### Fix applied (2026-11-23) and re-verified
+
+- `anchor_replay.py`: `derive_mode(text, unsupported_words)` now returns
+  `"unsupported"` when the prompt mentions a mode word no rule plans for.
+  The word list is computed in `run_mission` from the rules' own
+  `intent_none` lists (single source of truth — driver and engine cannot
+  drift). Known cues still win, so `walking`/`bus`/`foot` and mixed tasks
+  are unaffected. `MODE_TERMINALS` has no `"unsupported"` key, so the
+  divergence auto-accept is skipped for those missions and the existing
+  probe runs — the engine abstains and delegates.
+- `anchor_navigation_cases.json`: added `c28-route-taxi` (s9 → ask_model)
+  and `c29-helicopter-on-transit-screen` (s10 → ask_model, the exact live
+  bug screen).
+- `test_anchor_replay.py`: 4 host unit tests for `derive_mode`
+  (`python -m unittest test_anchor_replay -v`); engine self-test
+  (`python anchor_decisions_demo.py --self-test`) 15/15 with the new cases.
+- `ANCHOR_REPORT.md` / `ANCHOR_REPORT_VERBOSE.md` regenerated (29 cases).
+
+Live recheck on `emulator-5554` (same addresses, same remembered-transit
+condition):
+
+| Mission | Before fix | After fix |
+|---|---|---|
+| no mode (default) | success at s10 | **success at s10** (unchanged ✓) |
+| `by bicycle` | ask-model at s10 | **ask-model at s10** (unchanged ✓) |
+| `by helicopter` | success at s10 ⚠ | **ask-model at s10** ✓ fixed |
+| `by taxi` | success at s10 ⚠ | **ask-model at s10** ✓ fixed |
+
+Recheck logs: `%TEMP%\opencode\anchor_recheck\`; the helicopter/taxi runs
+print `mode='unsupported'` and end `DELEGATED TO MODEL ... engine abstained
+at actual state s10` (exit 0, `delegated_unsupported.png` saved).
+
+### Untested in this matrix
+
+- The `FINISH`-at-s50 branch (`finish decided at unexpected state s50`):
+  the bicycle run never reached the bicycling screen because the app
+  remembered transit, so r25's `finish` vote at s50 was not exercised.
+- Below-threshold abstention: all navigation rules carry probabilities
+  ≥ 80%, so ask-model only fires on "no rule matched", never on the
+  threshold gate in these missions.
+
+## Environment notes
+
+- Google Maps persistently remembered the previous mission's route/mode
+  (transit after the bus run); `ensure_home` reset the app each mission, but
+  the remembered route still surfaced at the s5→s6 swap step. The driver
+  re-planned from the actual state each time (r19/r12 recovery) — the
+  "never trusts the prediction" behavior working as designed.
+- Evidence screenshots: `route_car.png` (#1), `route_transit.png` (#2, #10),
+  `route_default.png` (#4, #6, #7), `delegated_walk.png` (#3),
+  `delegated_bicycle.png` (#5), `delegated_car.png` (#8).
+- Full per-mission logs: `%TEMP%\opencode\anchor_tests\NN_<slug>.log`.
