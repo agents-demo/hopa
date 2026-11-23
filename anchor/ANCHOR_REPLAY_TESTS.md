@@ -30,6 +30,8 @@ coordinates. Threshold 20%.
 | 9 | `play some music` (not a navigation mission) | **other** (rejected) | exit 1: `mission must contain 'from <src> to <dst>'` — rejected before any device action |
 | 10 | `plan a train ride from Haharash 4 Hod Hasharon to Menahem Begin 48` (free-form) | **success** | swap step restored s10; s10 ∈ transit terminals (6 actions) |
 | 11 | `search for Italian restaurants` | **success** | new search flow (2026-11-23): s1 → s2 → s3 → **s64 results** in 3 actions (see below) |
+| 12 | `Find a good burger place` | **success** | `find` template (2026-11-23): s1 → s2 → s3 → **s64 results** in 3 actions, evidence `route_find.png` |
+| 13 | `Search for top rated burger restaurants` | **success** | existing `search for` template, no data changes needed: s1 → s2 → s3 → **s64 results** in 3 actions |
 
 ## Ask-model verification — does the replay hand off on ambiguity?
 
@@ -109,17 +111,20 @@ at actual state s10` (exit 0, `delegated_unsupported.png` saved).
   ≥ 80%, so ask-model only fires on "no rule matched", never on the
   threshold gate in these missions.
 
-## Search intent support (2026-11-23)
+## Query intent support (search / find, 2026-11-23)
 
-`search for <query>` is now a first-class mission template alongside
-navigation. The earlier finding (engine abstained, harness rejected the
-prompt) was superseded: the flow is now planned and live-verified.
+`search for <query>` and `find [me] <query>` are first-class mission
+templates alongside navigation. The earlier finding (engine abstained,
+harness rejected the prompt) was superseded: the flow is now planned and
+live-verified.
 
 **Parser** (`anchor_replay.py`): `parse_mission()` matches
-`search for <query>` and fills **both** `${src}`/`${dst}` slots with the
-query, so the shared search-page landmarks and selectors apply unchanged;
-the navigation template still wins when a prompt matches both. Unknown
-prompts still raise (no device action).
+`search for <query>` / `find [me] <query>` and fills **both**
+`${src}`/`${dst}` slots with the query, so the shared search-page
+landmarks and selectors apply unchanged; the navigation template still
+wins when a prompt matches multiple templates (`find` must be followed by
+a space, so `findings ...` does not match). Unknown prompts still raise
+(no device action).
 
 **Tree** (`map_tree.json`): new live-discovered state **s64** "Search
 results - ${src}" (final; landmarks: `has_id search_list_layout` +
@@ -128,10 +133,11 @@ clickable "More filters" + no suggestion rows), plus a s3 → s64 transition
 
 **Rules** (`anchor_navigation_rules.json`): r26 (s1 → s2), r27 (s2 → s3,
 type the query), r28 (s3 → s64, tap the top suggestion), r29 (s64 →
-finish). Navigation rules untouched.
+finish) — intent `["search", "find"]`. Navigation rules untouched.
 
-**Cases** (`anchor_navigation_cases.json`): c31–c34 pin the search flow;
-the old ask_model case for search was removed (superseded).
+**Cases** (`anchor_navigation_cases.json`): c31–c34 pin the search flow,
+c35–c38 the find flow; the old ask_model case for search was removed
+(superseded).
 
 **Driver hardening**: the FINISH acceptance is now `current in
 ("s9","s10","s11")` **or** the state is in `MODE_TERMINALS[mode]` **or**
@@ -143,11 +149,14 @@ latent bicycle-finish case (r25 voting finish at s50).
 | Mission | Result |
 |---|---|
 | `search for Italian restaurants` | **success** — s1 → s2 → s3 → s64 in 3 actions, evidence `route_search.png` |
+| `Search for top rated burger restaurants` | **success** — s1 → s2 → s3 → s64 in 3 actions (any query works; no data change needed) |
+| `Find a good burger place` | **success** — s1 → s2 → s3 → s64 in 3 actions, evidence `route_find.png` |
 | `navigate from ... by car` (backward compat) | **success** at s9, 7 actions ✓ |
 | `navigate from ... by bus` (backward compat) | **success** at s49, 8 actions ✓ |
 
-Host checks: engine self-test 15/15 (33 cases), `test_anchor_replay.py`
-8/8 (adds `parse_mission` coverage), reports regenerated.
+Host checks: engine self-test 15/15 (37 cases), `test_anchor_replay.py`
+10/10 (adds `parse_mission` coverage for both query templates), reports
+regenerated.
 
 ## Environment notes
 
