@@ -107,8 +107,8 @@ The concrete invalid-mode cases and the enumerated invalid-word lists are
 gone. The contract is now structural:
 
 1. The cases file pins the contract with two templated cases:
-   `c26-route-invalid-method` (`... by ${method}` at s9 → ask_model) and
-   `c28-route-invalid-method-transit` (same task at s10 → ask_model).
+   `c16-route-invalid-method` (`... by ${method}` at s9 → ask_model) and
+   `c17-route-invalid-method-transit` (same task at s10 → ask_model).
 2. The rules express "any non-valid method" without enumeration: r13/r20
    carry `intent_none_by`, the list of VALID method words (car, public
    transportation, walking, bicycle) — a `by <method>` / `on <method>`
@@ -160,9 +160,11 @@ clickable "More filters" + no suggestion rows), plus a s3 → s64 transition
 type the query), r28 (s3 → s64, tap the top suggestion), r29 (s64 →
 finish) — intent `["search", "find"]`. Navigation rules untouched.
 
-**Cases** (`anchor_navigation_cases.json`): c31–c34 pin the search flow,
-c35–c38 the find flow; the old ask_model case for search was removed
-(superseded).
+**Cases** (`anchor_navigation_cases.json`): c29–c32 pin the search flow,
+c33–c36 the find flow, all with the generic `${something}` query
+placeholder — the rules match the `search`/`find` intent word, never the
+query text, so any query behaves identically. The old ask_model case for
+search was removed (superseded).
 
 **Driver hardening**: the FINISH acceptance is now `current in
 ("s9","s10","s11")` **or** the state is in `MODE_TERMINALS[mode]` **or**

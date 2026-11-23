@@ -1,6 +1,6 @@
 # Anchor Decision Engine — Report
 
-Generated 2026-11-23 15:38 UTC by `anchor_report.py`. Data: `map_tree.json` (64 states, 66 transitions), `anchor_navigation_rules.json` (28 rules), `anchor_navigation_cases.json` (36 cases). Threshold: 20%.
+Generated 2026-11-23 15:56 UTC by `anchor_report.py`. Data: `map_tree.json` (64 states, 66 transitions), `anchor_navigation_rules.json` (28 rules), `anchor_navigation_cases.json` (36 cases). Threshold: 20%.
 
 ## How a decision is made
 
@@ -463,7 +463,7 @@ Expected: finish → MATCH
 
 ### Case 29 — state s1 (Map home (Explore))
 
-- Command: `search for Italian restaurants`
+- Command: `search for ${something}`
 - Options considered: s2
 - Matched rules:
   - `r26-search-open` p=90%: 'search for ...' / 'find ...' at map home -> open the search box (query intent)
@@ -478,7 +478,7 @@ Expected: s2 → MATCH
 
 ### Case 30 — state s2 (Search page - search box focused, empty)
 
-- Command: `search for Italian restaurants`
+- Command: `search for ${something}`
 - Options considered: s3
 - Matched rules:
   - `r27-search-type` p=90%: search box focused -> type the query (the query fills ${src})
@@ -493,7 +493,7 @@ Expected: s3 → MATCH
 
 ### Case 31 — state s3 (Search page - origin typed, suggestion listed)
 
-- Command: `search for Italian restaurants`
+- Command: `search for ${something}`
 - Options considered: s4, s64
 - Matched rules:
   - `r28-search-results` p=85%: query typed with a suggestion listed -> tap the top suggestion to open the results list (live-discovered)
@@ -508,7 +508,7 @@ Expected: s64 → MATCH
 
 ### Case 32 — state s64 (Search results - ${src})
 
-- Command: `search for Italian restaurants`
+- Command: `search for ${something}`
 - Options considered: finish
 - Matched rules:
   - `r29-search-arrived` p=90%: search results list shown -> goal reached
@@ -523,7 +523,7 @@ Expected: finish → MATCH
 
 ### Case 33 — state s1 (Map home (Explore))
 
-- Command: `find a good burger place`
+- Command: `find ${something}`
 - Options considered: s2
 - Matched rules:
   - `r26-search-open` p=90%: 'search for ...' / 'find ...' at map home -> open the search box (query intent)
@@ -538,7 +538,7 @@ Expected: s2 → MATCH
 
 ### Case 34 — state s2 (Search page - search box focused, empty)
 
-- Command: `find a good burger place`
+- Command: `find ${something}`
 - Options considered: s3
 - Matched rules:
   - `r27-search-type` p=90%: search box focused -> type the query (the query fills ${src})
@@ -553,7 +553,7 @@ Expected: s3 → MATCH
 
 ### Case 35 — state s3 (Search page - origin typed, suggestion listed)
 
-- Command: `find a good burger place`
+- Command: `find ${something}`
 - Options considered: s4, s64
 - Matched rules:
   - `r28-search-results` p=85%: query typed with a suggestion listed -> tap the top suggestion to open the results list (live-discovered)
@@ -568,7 +568,7 @@ Expected: s64 → MATCH
 
 ### Case 36 — state s64 (Search results - ${src})
 
-- Command: `find a good burger place`
+- Command: `find ${something}`
 - Options considered: finish
 - Matched rules:
   - `r29-search-arrived` p=90%: search results list shown -> goal reached

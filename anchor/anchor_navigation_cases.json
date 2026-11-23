@@ -1,6 +1,6 @@
 {
   "name": "Google Maps navigation - next-state cases",
-  "provenance": "Case inputs follow the command template 'navigate from ${src} to ${dst} by ...'; valid modes are car, public transportation (bus/train), walking, bicycle - the modes the graph in map_tree.json can reach. Any other method is represented by the single ${method} template (c26 at the route screen, c28 at the transit screen): the expected outcome is 'ask_model', and the rules' intent_none lists make that hold for concrete unsupported words too. The captured source and destination addresses are templated as ${src} / ${dst}, matching map_tree.json; substitute real addresses to replay a concrete route. 'calls' is the UI operation history; its last element is the current state id from map_tree.json. 'options' is the set of next states the agent is choosing between at that step, taken from the map_tree.json transitions of the current state (s9 cases consider only the mode tabs plus the synthetic 'finish'). 'expected' is the outcome the loaded rules must produce: a next state, or 'ask_model' when the engine must fall back to the model. These cases are illustrative, NOT held-out evaluation data.",
+  "provenance": "Case inputs follow the command templates 'navigate from ${src} to ${dst} by ...' and 'search for ${something}' / 'find ${something}'. Navigation modes are car, public transportation (bus/train), walking, bicycle - the modes the graph in map_tree.json can reach; any other method is represented by the single ${method} template (c16 at the route screen, c17 at the transit screen) with expected 'ask_model'. Query tasks use the generic ${something} placeholder: the rules match the 'search'/'find' intent word, never the query text, so any query behaves identically. The captured source and destination addresses are templated as ${src} / ${dst}, matching map_tree.json; substitute real addresses to replay a concrete route. 'calls' is the UI operation history; its last element is the current state id from map_tree.json. 'options' is the set of next states the agent is choosing between at that step, taken from the map_tree.json transitions of the current state (s9 cases consider only the mode tabs plus the synthetic 'finish'). 'expected' is the outcome the loaded rules must produce: a next state, or 'ask_model' when the engine must fall back to the model. These cases are illustrative, NOT held-out evaluation data.",
   "cases": [
     {
       "id": "c01-home",
@@ -51,7 +51,7 @@
       "expected": "s63"
     },
     {
-      "id": "c21-destination-search",
+      "id": "c07-destination-search",
       "task": "navigate from ${src} to ${dst} by car",
       "question": "",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s63"],
@@ -59,7 +59,7 @@
       "expected": "s8"
     },
     {
-      "id": "c07-destination-focus",
+      "id": "c08-destination-focus",
       "task": "navigate from ${src} to ${dst} by car",
       "question": "",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s7"],
@@ -67,7 +67,7 @@
       "expected": "s8"
     },
     {
-      "id": "c08-destination-typed",
+      "id": "c09-destination-typed",
       "task": "navigate from ${src} to ${dst} by car",
       "question": "",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"],
@@ -75,7 +75,7 @@
       "expected": "s9"
     },
     {
-      "id": "c09-route-car",
+      "id": "c10-route-car",
       "task": "navigate from ${src} to ${dst} by car",
       "question": "Which travel mode?",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"],
@@ -83,7 +83,7 @@
       "expected": "finish"
     },
     {
-      "id": "c10-route-walk",
+      "id": "c11-route-walk",
       "task": "navigate from ${src} to ${dst} by walking",
       "question": "Which travel mode?",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"],
@@ -91,7 +91,7 @@
       "expected": "s11"
     },
     {
-      "id": "c11-route-transit",
+      "id": "c12-route-transit",
       "task": "navigate from ${src} to ${dst} by public transportation",
       "question": "Which travel mode?",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"],
@@ -99,7 +99,7 @@
       "expected": "s10"
     },
     {
-      "id": "c12-route-on-foot",
+      "id": "c13-route-on-foot",
       "task": "navigate from ${src} to ${dst} on foot",
       "question": "Which travel mode?",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"],
@@ -107,7 +107,7 @@
       "expected": "s11"
     },
     {
-      "id": "c13-route-no-mode",
+      "id": "c14-route-no-mode",
       "task": "navigate from ${src} to ${dst}",
       "question": "Which travel mode?",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"],
@@ -115,7 +115,7 @@
       "expected": "finish"
     },
     {
-      "id": "c14-route-bicycle",
+      "id": "c15-route-bicycle",
       "task": "navigate from ${src} to ${dst} by bicycle",
       "question": "Which travel mode?",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"],
@@ -123,7 +123,7 @@
       "expected": "s50"
     },
     {
-      "id": "c26-route-invalid-method",
+      "id": "c16-route-invalid-method",
       "task": "navigate from ${src} to ${dst} by ${method}",
       "question": "Which travel mode?",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"],
@@ -131,7 +131,7 @@
       "expected": "ask_model"
     },
     {
-      "id": "c28-route-invalid-method-transit",
+      "id": "c17-route-invalid-method-transit",
       "task": "navigate from ${src} to ${dst} by ${method}",
       "question": "",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s10"],
@@ -139,7 +139,7 @@
       "expected": "ask_model"
     },
     {
-      "id": "c27-bicycle-arrived",
+      "id": "c18-bicycle-arrived",
       "task": "navigate from ${src} to ${dst} by bicycle",
       "question": "",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s63", "s8", "s9", "s50"],
@@ -147,7 +147,7 @@
       "expected": "finish"
     },
     {
-      "id": "c15-route-car-blocked",
+      "id": "c19-route-car-blocked",
       "task": "navigate from ${src} to ${dst} by car",
       "question": "Which travel mode?",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"],
@@ -155,7 +155,7 @@
       "expected": "ask_model"
     },
     {
-      "id": "c16-transit-card",
+      "id": "c20-transit-card",
       "task": "navigate from ${src} to ${dst} by public transportation",
       "question": "",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10"],
@@ -163,7 +163,7 @@
       "expected": "s49"
     },
     {
-      "id": "c17-walk-arrived",
+      "id": "c21-walk-arrived",
       "task": "navigate from ${src} to ${dst} by walking",
       "question": "",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s11"],
@@ -171,7 +171,7 @@
       "expected": "finish"
     },
     {
-      "id": "c18-route-question-transit",
+      "id": "c22-route-question-transit",
       "task": "navigate from ${src} to ${dst}",
       "question": "Prefer the bus?",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"],
@@ -179,7 +179,7 @@
       "expected": "s10"
     },
     {
-      "id": "c19-home-unrelated",
+      "id": "c23-home-unrelated",
       "task": "play some music",
       "question": "",
       "calls": ["s1"],
@@ -187,7 +187,7 @@
       "expected": "ask_model"
     },
     {
-      "id": "c20-no-suggestion",
+      "id": "c24-no-suggestion",
       "task": "navigate from ${src} to ${dst} by car",
       "question": "",
       "calls": ["s1", "s2", "s3", "s62"],
@@ -195,7 +195,7 @@
       "expected": "ask_model"
     },
     {
-      "id": "c22-transit-memory-car",
+      "id": "c25-transit-memory-car",
       "task": "navigate from ${src} to ${dst} by car",
       "question": "",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s63", "s8", "s10"],
@@ -203,7 +203,7 @@
       "expected": "s9"
     },
     {
-      "id": "c23-train-prompt-home",
+      "id": "c26-train-prompt-home",
       "task": "plan a train ride from ${src} to ${dst} at monday morning",
       "question": "",
       "calls": ["s1"],
@@ -211,7 +211,7 @@
       "expected": "s2"
     },
     {
-      "id": "c24-train-prompt-route",
+      "id": "c27-train-prompt-route",
       "task": "plan a train ride from ${src} to ${dst} at monday morning",
       "question": "",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s63", "s8", "s9"],
@@ -219,7 +219,7 @@
       "expected": "s10"
     },
     {
-      "id": "c25-transit-no-mode",
+      "id": "c28-transit-no-mode",
       "task": "navigate from ${src} to ${dst}",
       "question": "",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s63", "s8", "s10"],
@@ -227,64 +227,64 @@
       "expected": "finish"
     },
     {
-      "id": "c31-search-open",
-      "task": "search for Italian restaurants",
+      "id": "c29-search-open",
+      "task": "search for ${something}",
       "question": "",
       "calls": ["s1"],
       "options": ["s2"],
       "expected": "s2"
     },
     {
-      "id": "c32-search-typed",
-      "task": "search for Italian restaurants",
+      "id": "c30-search-typed",
+      "task": "search for ${something}",
       "question": "",
       "calls": ["s1", "s2"],
       "options": ["s3"],
       "expected": "s3"
     },
     {
-      "id": "c33-search-results",
-      "task": "search for Italian restaurants",
+      "id": "c31-search-results",
+      "task": "search for ${something}",
       "question": "",
       "calls": ["s1", "s2", "s3"],
       "options": ["s4", "s64"],
       "expected": "s64"
     },
     {
-      "id": "c34-search-arrived",
-      "task": "search for Italian restaurants",
+      "id": "c32-search-arrived",
+      "task": "search for ${something}",
       "question": "",
       "calls": ["s1", "s2", "s3", "s64"],
       "options": ["finish"],
       "expected": "finish"
     },
     {
-      "id": "c35-find-open",
-      "task": "find a good burger place",
+      "id": "c33-find-open",
+      "task": "find ${something}",
       "question": "",
       "calls": ["s1"],
       "options": ["s2"],
       "expected": "s2"
     },
     {
-      "id": "c36-find-typed",
-      "task": "find a good burger place",
+      "id": "c34-find-typed",
+      "task": "find ${something}",
       "question": "",
       "calls": ["s1", "s2"],
       "options": ["s3"],
       "expected": "s3"
     },
     {
-      "id": "c37-find-results",
-      "task": "find a good burger place",
+      "id": "c35-find-results",
+      "task": "find ${something}",
       "question": "",
       "calls": ["s1", "s2", "s3"],
       "options": ["s4", "s64"],
       "expected": "s64"
     },
     {
-      "id": "c38-find-arrived",
-      "task": "find a good burger place",
+      "id": "c36-find-arrived",
+      "task": "find ${something}",
       "question": "",
       "calls": ["s1", "s2", "s3", "s64"],
       "options": ["finish"],
