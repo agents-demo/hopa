@@ -603,14 +603,14 @@ def self_test(rules: Tuple[AnchorRule, ...], cases: Tuple[DecisionCase, ...],
                 for tr in state.transitions:
                     self.assertIn(tr.to, ids, "{} -> {!r} missing".format(sid, tr.to))
 
-        def test_graph_single_parent(self):
-            live = {sid for sid, st in graph.states.items() if st.live_discovered}
-            targets = Counter(tr.to for s in graph.states.values()
-                              for tr in s.transitions
-                              if s.state_id not in live and tr.to not in live
-                              and not tr.live_discovered)
-            multi = {k: v for k, v in targets.items() if v > 1}
-            self.assertFalse(multi, "multi-parent targets: {}".format(multi))
+        # No single-parent rule: a real app screen (e.g. Gmail's inbox) is
+        # reached from several others, and forcing a tree made us copy screens.
+
+        def test_graph_each_target_once_per_state(self):
+            for sid, state in graph.states.items():
+                targets = Counter(tr.to for tr in state.transitions)
+                multi = {k: v for k, v in targets.items() if v > 1}
+                self.assertFalse(multi, "{} has several transitions to {}".format(sid, multi))
 
         def test_graph_final_states_have_no_transitions(self):
             for sid, state in graph.states.items():

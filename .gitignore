@@ -106,3 +106,4 @@ out/
 
 # Gmail run screenshots show mailbox contents: keep them local
 anchor/apps/gmail/evidence/
+anchor/apps/*/.runs/

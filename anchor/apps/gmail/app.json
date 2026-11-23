@@ -5,11 +5,19 @@
   "missions": [
     {
       "kind": "send",
-      "pattern": "^(?:please\\s+)?(?:send|write|compose)\\s+(?:an?\\s+)?(?:e-?mail|mail|message)\\s+to\\s+(?P<to>[^\\s,]+@[^\\s,]+)\\s+(?:with\\s+)?subject\\s+(?P<subject>.+?)\\s+(?:saying|that says|with body|body)\\s+(?P<body>.+)$"
+      "pattern": "^(?:please\\s+)?(?:send|write|compose)(?:\\s+and\\s+send)?\\s+(?:an?\\s+)?(?:e-?mail|mail|message)\\s+to\\s+\"?(?P<to>[^\"]+?)\"?\\s+(?:with\\s+)?subject\\s+\"(?P<subject>[^\"]+)\"\\s+saying\\s+\"(?P<body>[^\"]+)\"$",
+      "fields": {"to": "recipient", "subject": "text", "body": "text"}
+    },
+    {
+      "kind": "send",
+      "pattern": "^(?:please\\s+)?(?:send|write|compose)(?:\\s+and\\s+send)?\\s+(?:an?\\s+)?(?:e-?mail|mail|message)\\s+to\\s+(?P<to>.+?)\\s+(?:with\\s+)?subject\\s+(?P<subject>.+?)\\s+saying\\s+(?P<body>.+)$",
+      "unique_words": ["subject", "saying"],
+      "fields": {"to": "recipient", "subject": "text", "body": "text"}
     },
     {
       "kind": "search",
-      "pattern": "^(?:please\\s+)?(?:find|search(?:\\s+for)?|open|look\\s+for|show(?:\\s+me)?)\\s+(?:the\\s+|my\\s+)?(?:latest\\s+|last\\s+|newest\\s+)?(?:e-?mails?|mails?|messages?)\\s+(?:from|about|with)\\s+(?P<query>.+?)$"
+      "pattern": "^(?:please\\s+)?(?:find|search(?:\\s+for)?|open|look\\s+for|show(?:\\s+me)?)\\s+(?:an?\\s+|the\\s+|my\\s+)?(?:e-?mails?|mails?|messages?)\\s+(?:from|about|with)\\s+(?P<query>.+?)$",
+      "fields": {"query": "text"}
     }
   ],
   "label_cues": {
@@ -17,7 +25,14 @@
     "search": ["find", "search", "open", "look", "show"]
   },
   "out_of_scope_vars": {},
-  "finish_states": ["s9", "s13"],
+  "finish_states": ["s8", "s13"],
+  "outcomes": {"s14": "NOT_FOUND"},
+  "verify_send": {
+    "query": "in:sent subject:\"${subject}\"",
+    "row_text_id": "com.google.android.gm:id/subject",
+    "row_text": "${subject}",
+    "timeout_s": 30
+  },
   "error_texts": ["Couldn't send message", "Something went wrong"],
   "evidence_prefix": "gmail"
 }

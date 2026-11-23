@@ -1,6 +1,6 @@
 # Anchor Decision Engine — Report
 
-Generated 2026-11-23 06:36 UTC by `anchor_report.py`. App: `gmail`. Data: `graph.json` (13 states, 12 transitions), `rules.json` (15 rules), `cases.json` (17 cases). Threshold: 20%.
+Generated 2026-11-23 08:38 UTC by `anchor_report.py`. App: `gmail`. Data: `graph.json` (13 states, 13 transitions), `rules.json` (14 rules), `cases.json` (17 cases). Threshold: 20%.
 
 ## How a decision is made
 
@@ -22,14 +22,13 @@ Generated 2026-11-23 06:36 UTC by `anchor_report.py`. App: `gmail`. Data: `graph
 | s5 (Compose - Subject field focused, empty) | s6 90% | s6 |
 | s6 (Compose - subject typed) | s7 90% | s7 |
 | s7 (Compose - body field focused, empty) | s8 90% | s8 |
-| s8 (Compose - draft complete, waiting for a person to approve Send) | s9 90% · finish 15% · ASK MODEL (1 case) | mode-dependent |
-| s9 (Sent - back in the mail list) | finish 95% | finish |
+| s8 (Compose - draft complete: exactly one recipient, subject and body as asked) | s1 90% · finish 90% | mode-dependent |
 | s10 (Search - box focused, empty) | s11 90% | s11 |
 | s11 (Search - query typed, quick results shown) | s12 90% | s12 |
-| s12 (Search results list) | s13 85% | s13 |
+| s12 (Search results list (at least one result)) | s13 85% | s13 |
 | s13 (Email opened (conversation view)) | finish 95% | finish |
 
-**Approval gate:** s8 → s9 (Send button) is outward-facing; the live driver stops there until a person approves (`--approve`).
+**Approval gate:** s8 → s1 (Send button) is outward-facing; the live driver stops there until a person approves (`--approve`).
 
 ## Case-by-case details
 
@@ -52,8 +51,7 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-body` | 90% | yes | no | no | - |
 | `r07-type-body` | 90% | yes | no | no | - |
 | `r08-send` | 90% | yes | no | no | - |
-| `r08b-write-only` | 15% | no | no | no | - |
-| `r09-sent-done` | 95% | yes | no | no | - |
+| `r08b-write-only` | 90% | no | no | no | - |
 | `r10-open-search` | 95% | no | yes | yes | - |
 | `r11-type-query` | 90% | yes | no | no | - |
 | `r12-submit-search` | 90% | no | no | no | - |
@@ -90,8 +88,7 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-body` | 90% | yes | no | no | - |
 | `r07-type-body` | 90% | yes | no | no | - |
 | `r08-send` | 90% | yes | no | no | - |
-| `r08b-write-only` | 15% | no | no | yes | - |
-| `r09-sent-done` | 95% | yes | no | yes | - |
+| `r08b-write-only` | 90% | no | no | yes | - |
 | `r10-open-search` | 95% | no | no | no | - |
 | `r11-type-query` | 90% | yes | no | no | - |
 | `r12-submit-search` | 90% | no | no | no | - |
@@ -128,8 +125,7 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-body` | 90% | yes | no | no | - |
 | `r07-type-body` | 90% | yes | no | no | - |
 | `r08-send` | 90% | yes | no | no | - |
-| `r08b-write-only` | 15% | no | no | yes | - |
-| `r09-sent-done` | 95% | yes | no | yes | - |
+| `r08b-write-only` | 90% | no | no | yes | - |
 | `r10-open-search` | 95% | no | no | no | - |
 | `r11-type-query` | 90% | yes | no | no | - |
 | `r12-submit-search` | 90% | no | no | no | - |
@@ -139,11 +135,11 @@ Rule-by-rule trace (intent / progress / in-options):
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| s4 — Compose - recipient added as a chip, subject empty | 85% | 100% | click (find resource-id="com.google.android.gm:id/peoplekit_listview_contact_method"~exact #0) |
+| s4 — Compose - recipient added as a chip, subject empty | 85% | 100% | click (find recipient="${to}"~exact) |
 
 **DECISION: s4** (85% ≥ 20%)
 
-Action detail: `op=click` `find={'by': 'resource-id', 'value': 'com.google.android.gm:id/peoplekit_listview_contact_method', 'match': 'exact', 'child_index': 0, 'tap': 'clickable_ancestor'}` `text=None` `key=None` `move=None`
+Action detail: `op=click` `find={'by': 'recipient', 'value': '${to}', 'tap': 'clickable_ancestor'}` `text=None` `key=None` `move=None`
 
 Expected: s4 → MATCH
 
@@ -166,8 +162,7 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-body` | 90% | yes | no | no | - |
 | `r07-type-body` | 90% | yes | no | no | - |
 | `r08-send` | 90% | yes | no | no | - |
-| `r08b-write-only` | 15% | no | no | yes | - |
-| `r09-sent-done` | 95% | yes | no | yes | - |
+| `r08b-write-only` | 90% | no | no | yes | - |
 | `r10-open-search` | 95% | no | no | no | - |
 | `r11-type-query` | 90% | yes | no | no | - |
 | `r12-submit-search` | 90% | no | no | no | - |
@@ -204,8 +199,7 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-body` | 90% | yes | no | no | - |
 | `r07-type-body` | 90% | yes | no | no | - |
 | `r08-send` | 90% | yes | no | no | - |
-| `r08b-write-only` | 15% | no | no | yes | - |
-| `r09-sent-done` | 95% | yes | no | yes | - |
+| `r08b-write-only` | 90% | no | no | yes | - |
 | `r10-open-search` | 95% | no | no | no | - |
 | `r11-type-query` | 90% | yes | no | no | - |
 | `r12-submit-search` | 90% | no | no | no | - |
@@ -242,8 +236,7 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-body` | 90% | yes | yes | yes | YES |
 | `r07-type-body` | 90% | yes | no | no | - |
 | `r08-send` | 90% | yes | no | no | - |
-| `r08b-write-only` | 15% | no | no | yes | - |
-| `r09-sent-done` | 95% | yes | no | yes | - |
+| `r08b-write-only` | 90% | no | no | yes | - |
 | `r10-open-search` | 95% | no | no | no | - |
 | `r11-type-query` | 90% | yes | no | no | - |
 | `r12-submit-search` | 90% | no | no | no | - |
@@ -280,8 +273,7 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-body` | 90% | yes | no | no | - |
 | `r07-type-body` | 90% | yes | yes | yes | YES |
 | `r08-send` | 90% | yes | no | no | - |
-| `r08b-write-only` | 15% | no | no | yes | - |
-| `r09-sent-done` | 95% | yes | no | yes | - |
+| `r08b-write-only` | 90% | no | no | yes | - |
 | `r10-open-search` | 95% | no | no | no | - |
 | `r11-type-query` | 90% | yes | no | no | - |
 | `r12-submit-search` | 90% | no | no | no | - |
@@ -291,7 +283,7 @@ Rule-by-rule trace (intent / progress / in-options):
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| s8 — Compose - draft complete, waiting for a person to approve Send | 90% | 100% | set_text (type '${body}') |
+| s8 — Compose - draft complete: exactly one recipient, subject and body as asked | 90% | 100% | set_text (type '${body}') |
 
 **DECISION: s8** (90% ≥ 20%)
 
@@ -299,12 +291,12 @@ Action detail: `op=set_text` `find=None` `text=${body}` `key=None` `move=None`
 
 Expected: s8 → MATCH
 
-### Case 8 — state s8 (Compose - draft complete, waiting for a person to approve Send)
+### Case 8 — state s8 (Compose - draft complete: exactly one recipient, subject and body as asked)
 
 - Command: `send an email to ${to} with subject ${subject} saying ${body}`
-- Options considered: finish, s9
+- Options considered: finish, s1
 - Matched rules:
-  - `r08-send` p=90%: draft complete and the command says send -> Send (the graph requires a person's approval first)
+  - `r08-send` p=90%: draft complete and the command says send -> Send, back to the inbox (the graph requires a person's approval first; the Sent search proves it was sent)
 
 Rule-by-rule trace (intent / progress / in-options):
 
@@ -318,8 +310,7 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-body` | 90% | yes | no | no | - |
 | `r07-type-body` | 90% | yes | no | no | - |
 | `r08-send` | 90% | yes | yes | yes | YES |
-| `r08b-write-only` | 15% | no | yes | yes | - |
-| `r09-sent-done` | 95% | yes | no | yes | - |
+| `r08b-write-only` | 90% | no | yes | yes | - |
 | `r10-open-search` | 95% | no | no | no | - |
 | `r11-type-query` | 90% | yes | no | no | - |
 | `r12-submit-search` | 90% | no | no | no | - |
@@ -329,20 +320,21 @@ Rule-by-rule trace (intent / progress / in-options):
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| s9 — Sent - back in the mail list | 90% | 100% | click (find desc="Send"~exact) |
+| s1 — Inbox (mail list, Compose button, search bar) | 90% | 100% | click (find desc="Send"~exact) |
 
-**DECISION: s9** (90% ≥ 20%)
+**DECISION: s1** (90% ≥ 20%)
 
 Action detail: `op=click` `find={'by': 'desc', 'value': 'Send', 'match': 'exact'}` `text=None` `key=None` `move=None`
 
-Expected: s9 → MATCH
+Expected: s1 → MATCH
 
-### Case 9 — state s9 (Sent - back in the mail list)
+### Case 9 — state s8 (Compose - draft complete: exactly one recipient, subject and body as asked)
 
-- Command: `send an email to ${to} with subject ${subject} saying ${body}`
-- Options considered: finish
+- Command: `compose and send an email to ${to} with subject ${subject} saying ${body}`
+- Options considered: finish, s1
 - Matched rules:
-  - `r09-sent-done` p=95%: back in the mail list after Send -> goal reached
+  - `r08-send` p=90%: draft complete and the command says send -> Send, back to the inbox (the graph requires a person's approval first; the Sent search proves it was sent)
+  - `r08b-write-only` p=90%: write/compose without 'send' -> stop at the finished draft (nothing is sent)
 
 Rule-by-rule trace (intent / progress / in-options):
 
@@ -355,9 +347,8 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r05-type-subject` | 90% | yes | no | no | - |
 | `r06-focus-body` | 90% | yes | no | no | - |
 | `r07-type-body` | 90% | yes | no | no | - |
-| `r08-send` | 90% | yes | no | no | - |
-| `r08b-write-only` | 15% | no | no | yes | - |
-| `r09-sent-done` | 95% | yes | yes | yes | YES |
+| `r08-send` | 90% | yes | yes | yes | YES |
+| `r08b-write-only` | 90% | yes | yes | yes | YES |
 | `r10-open-search` | 95% | no | no | no | - |
 | `r11-type-query` | 90% | yes | no | no | - |
 | `r12-submit-search` | 90% | no | no | no | - |
@@ -367,18 +358,21 @@ Rule-by-rule trace (intent / progress / in-options):
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| finish —  | 95% | 100% | stay (goal reached) |
+| s1 — Inbox (mail list, Compose button, search bar) | 90% | 50% | click (find desc="Send"~exact) |
+| finish —  | 90% | 50% | stay (goal reached) |
 
-**DECISION: finish** (95% ≥ 20%)
+**DECISION: s1** (90% ≥ 20%)
 
-Expected: finish → MATCH
+Action detail: `op=click` `find={'by': 'desc', 'value': 'Send', 'match': 'exact'}` `text=None` `key=None` `move=None`
 
-### Case 10 — state s8 (Compose - draft complete, waiting for a person to approve Send)
+Expected: s1 → MATCH
+
+### Case 10 — state s8 (Compose - draft complete: exactly one recipient, subject and body as asked)
 
 - Command: `write an email to ${to} with subject ${subject} saying ${body}`
-- Options considered: finish, s9
+- Options considered: finish, s1
 - Matched rules:
-  - `r08b-write-only` p=15%: write/compose without 'send' -> weak vote to stop at the draft; below the gate, so the model decides
+  - `r08b-write-only` p=90%: write/compose without 'send' -> stop at the finished draft (nothing is sent)
 
 Rule-by-rule trace (intent / progress / in-options):
 
@@ -392,8 +386,7 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-body` | 90% | yes | no | no | - |
 | `r07-type-body` | 90% | yes | no | no | - |
 | `r08-send` | 90% | no | yes | yes | - |
-| `r08b-write-only` | 15% | yes | yes | yes | YES |
-| `r09-sent-done` | 95% | no | no | yes | - |
+| `r08b-write-only` | 90% | yes | yes | yes | YES |
 | `r10-open-search` | 95% | no | no | no | - |
 | `r11-type-query` | 90% | yes | no | no | - |
 | `r12-submit-search` | 90% | no | no | no | - |
@@ -403,11 +396,11 @@ Rule-by-rule trace (intent / progress / in-options):
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| finish —  | 15% | 100% | stay (goal reached) |
+| finish —  | 90% | 100% | stay (goal reached) |
 
-**ASK MODEL** — max vote 15% < 20% (teacher/SLM fallback)
+**DECISION: finish** (90% ≥ 20%)
 
-Expected: ask_model → MATCH
+Expected: finish → MATCH
 
 ### Case 11 — state s1 (Inbox (mail list, Compose button, search bar))
 
@@ -428,8 +421,7 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-body` | 90% | no | no | no | - |
 | `r07-type-body` | 90% | no | no | no | - |
 | `r08-send` | 90% | no | no | no | - |
-| `r08b-write-only` | 15% | no | no | no | - |
-| `r09-sent-done` | 95% | no | no | no | - |
+| `r08b-write-only` | 90% | no | no | no | - |
 | `r10-open-search` | 95% | yes | yes | yes | YES |
 | `r11-type-query` | 90% | yes | no | no | - |
 | `r12-submit-search` | 90% | yes | no | no | - |
@@ -466,8 +458,7 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-body` | 90% | no | no | no | - |
 | `r07-type-body` | 90% | no | no | no | - |
 | `r08-send` | 90% | no | no | no | - |
-| `r08b-write-only` | 15% | no | no | yes | - |
-| `r09-sent-done` | 95% | no | no | yes | - |
+| `r08b-write-only` | 90% | no | no | yes | - |
 | `r10-open-search` | 95% | yes | no | no | - |
 | `r11-type-query` | 90% | yes | yes | yes | YES |
 | `r12-submit-search` | 90% | yes | no | no | - |
@@ -504,8 +495,7 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-body` | 90% | no | no | no | - |
 | `r07-type-body` | 90% | no | no | no | - |
 | `r08-send` | 90% | no | no | no | - |
-| `r08b-write-only` | 15% | no | no | yes | - |
-| `r09-sent-done` | 95% | no | no | yes | - |
+| `r08b-write-only` | 90% | no | no | yes | - |
 | `r10-open-search` | 95% | yes | no | no | - |
 | `r11-type-query` | 90% | yes | no | no | - |
 | `r12-submit-search` | 90% | yes | yes | yes | YES |
@@ -515,7 +505,7 @@ Rule-by-rule trace (intent / progress / in-options):
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| s12 — Search results list | 90% | 100% | press (press ENTER) |
+| s12 — Search results list (at least one result) | 90% | 100% | press (press ENTER) |
 
 **DECISION: s12** (90% ≥ 20%)
 
@@ -523,7 +513,7 @@ Action detail: `op=press` `find=None` `text=None` `key=ENTER` `move=None`
 
 Expected: s12 → MATCH
 
-### Case 14 — state s12 (Search results list)
+### Case 14 — state s12 (Search results list (at least one result))
 
 - Command: `find the email from ${query}`
 - Options considered: finish, s13
@@ -542,8 +532,7 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-body` | 90% | no | no | no | - |
 | `r07-type-body` | 90% | no | no | no | - |
 | `r08-send` | 90% | no | no | no | - |
-| `r08b-write-only` | 15% | no | no | yes | - |
-| `r09-sent-done` | 95% | no | no | yes | - |
+| `r08b-write-only` | 90% | no | no | yes | - |
 | `r10-open-search` | 95% | yes | no | no | - |
 | `r11-type-query` | 90% | yes | no | no | - |
 | `r12-submit-search` | 90% | yes | no | no | - |
@@ -553,11 +542,11 @@ Rule-by-rule trace (intent / progress / in-options):
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| s13 — Email opened (conversation view) | 85% | 100% | click (find resource-id="com.google.android.gm:id/viewified_conversation_item_view"~exact #0) |
+| s13 — Email opened (conversation view) | 85% | 100% | click (find text="${query}"~icontains #0) |
 
 **DECISION: s13** (85% ≥ 20%)
 
-Action detail: `op=click` `find={'by': 'resource-id', 'value': 'com.google.android.gm:id/viewified_conversation_item_view', 'match': 'exact', 'child_index': 0, 'tap': 'clickable_ancestor'}` `text=None` `key=None` `move=None`
+Action detail: `op=click` `find={'by': 'text', 'value': '${query}', 'match': 'icontains', 'within_ids': ['com.google.android.gm:id/senders', 'com.google.android.gm:id/subject'], 'child_index': 0, 'tap': 'clickable_ancestor'}` `text=None` `key=None` `move=None`
 
 Expected: s13 → MATCH
 
@@ -580,8 +569,7 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-body` | 90% | no | no | no | - |
 | `r07-type-body` | 90% | no | no | no | - |
 | `r08-send` | 90% | no | no | no | - |
-| `r08b-write-only` | 15% | no | no | yes | - |
-| `r09-sent-done` | 95% | no | no | yes | - |
+| `r08b-write-only` | 90% | no | no | yes | - |
 | `r10-open-search` | 95% | yes | no | no | - |
 | `r11-type-query` | 90% | yes | no | no | - |
 | `r12-submit-search` | 90% | yes | no | no | - |
@@ -616,8 +604,7 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-body` | 90% | no | no | no | - |
 | `r07-type-body` | 90% | no | no | no | - |
 | `r08-send` | 90% | no | no | no | - |
-| `r08b-write-only` | 15% | no | no | no | - |
-| `r09-sent-done` | 95% | no | no | no | - |
+| `r08b-write-only` | 90% | no | no | no | - |
 | `r10-open-search` | 95% | no | yes | yes | - |
 | `r11-type-query` | 90% | no | no | no | - |
 | `r12-submit-search` | 90% | no | no | no | - |
@@ -651,8 +638,7 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r06-focus-body` | 90% | no | no | no | - |
 | `r07-type-body` | 90% | no | no | no | - |
 | `r08-send` | 90% | no | no | no | - |
-| `r08b-write-only` | 15% | no | no | no | - |
-| `r09-sent-done` | 95% | no | no | no | - |
+| `r08b-write-only` | 90% | no | no | no | - |
 | `r10-open-search` | 95% | no | yes | yes | - |
 | `r11-type-query` | 90% | yes | no | no | - |
 | `r12-submit-search` | 90% | no | no | no | - |
@@ -669,6 +655,5 @@ Expected: ask_model → MATCH
 
 ## Model-fallback cases (where the concept hands over)
 
-- Case 10 (write an email to ${to} with subject ${subject} saying ${body}): max vote 15% < 20% — ask_model
 - Case 16 (reply to the last email): no rule fired — ask_model
 - Case 17 (delete all emails from ${query}): no rule fired — ask_model
