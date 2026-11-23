@@ -1,0 +1,51 @@
+{
+  "name": "Google Maps",
+  "package": "com.google.android.apps.maps",
+  "home_state": "s1",
+  "missions": [
+    {
+      "kind": "navigate",
+      "pattern": "^.*?\\bfrom (?P<src>.+?) to (?P<dst>.+?)(?:\\s+by\\s+(?P<mode>.+?)|\\s+(?:at|on)\\s+(?P<time>.+?))?$"
+    }
+  ],
+  "label_cues": {
+    "car": [
+      "car",
+      "drive",
+      "driving"
+    ],
+    "walk": [
+      "walk",
+      "walking",
+      "foot"
+    ],
+    "transit": [
+      "train",
+      "bus",
+      "transit",
+      "public",
+      "transportation",
+      "metro"
+    ],
+    "bicycle": [
+      "bicycle",
+      "bicycling",
+      "bike",
+      "cycling"
+    ]
+  },
+  "out_of_scope_vars": {
+    "time": "departure time is not applied yet; the route is planned without it"
+  },
+  "finish_states": [
+    "s9",
+    "s10",
+    "s11",
+    "s49",
+    "s50"
+  ],
+  "error_texts": [
+    "Something went wrong"
+  ],
+  "evidence_prefix": "route"
+}

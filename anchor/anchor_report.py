@@ -12,11 +12,10 @@ import argparse
 import os
 from datetime import datetime, timezone
 
-from anchor_decisions_demo import (ASK_MODEL, FINISH, load_cases, load_graph,
-                                   load_rules, predict)
+from anchor_decisions_demo import (ASK_MODEL, FINISH, app_paths, load_cases,
+                                   load_graph, load_rules, predict)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "ANCHOR_REPORT.md")
 
 
 def action_for(graph, current, decision):
@@ -48,26 +47,29 @@ def action_for(graph, current, decision):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--app", default="maps", help="app data folder under apps/")
     parser.add_argument("--threshold", type=float, default=0.2)
     parser.add_argument("--verbose", action="store_true",
                         help="add a rule-by-rule evaluation trace (intent / "
                              "progress / option gate) and full action detail "
                              "to every case")
     args = parser.parse_args()
-    rules = load_rules(os.path.join(HERE, "anchor_navigation_rules.json"))
-    cases = load_cases(os.path.join(HERE, "anchor_navigation_cases.json"))
-    graph = load_graph(os.path.join(HERE, "map_tree.json"))
+    paths = app_paths(args.app)
+    out_dir = os.path.dirname(paths["rules"])
+    rules = load_rules(paths["rules"])
+    cases = load_cases(paths["cases"])
+    graph = load_graph(paths["graph"])
     n_transitions = sum(len(s.transitions) for s in graph.states.values())
 
     w = []
     w.append("# Anchor Decision Engine — Report")
     w.append("")
-    w.append("Generated {} by `anchor_report.py`. Data: `map_tree.json` "
-             "({} states, {} transitions), `anchor_navigation_rules.json` "
-             "({} rules), `anchor_navigation_cases.json` ({} cases). "
+    w.append("Generated {} by `anchor_report.py`. App: `{}`. Data: `graph.json` "
+             "({} states, {} transitions), `rules.json` "
+             "({} rules), `cases.json` ({} cases). "
              "Threshold: {:.0%}.".format(
                  datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
-                 len(graph.states), n_transitions, len(rules), len(cases),
+                 args.app, len(graph.states), n_transitions, len(rules), len(cases),
                  args.threshold))
     w.append("")
     w.append("## How a decision is made")
@@ -122,12 +124,20 @@ def main():
             outcome = "mode-dependent"
         w.append("| {} ({}) | {} | {} |".format(current, label,
                                                 " · ".join(parts), outcome))
-    w.append("")
-    w.append("(Per-mode detail at s9: `finish` 92% when the command says car, "
-             "`s11` 90% for walk, `s10` 88% for public transport/bus, `s50` "
-             "85% for bicycle; no mode mentioned -> `finish` 80% (Google "
-             "Maps' default); a mentioned-but-unsupported mode -> ASK "
-             "MODEL.)")
+    if args.app == "maps":
+        w.append("")
+        w.append("(Per-mode detail at s9: `finish` 92% when the command says car, "
+                 "`s11` 90% for walk, `s10` 88% for public transport/bus, `s50` "
+                 "85% for bicycle; no mode mentioned -> `finish` 80% (Google "
+                 "Maps' default); a mentioned-but-unsupported mode -> ASK "
+                 "MODEL.)")
+    for sid, st in graph.states.items():
+        for tr in st.transitions:
+            if tr.approval:
+                w.append("")
+                w.append("**Approval gate:** {} → {} ({}) is outward-facing; the "
+                         "live driver stops there until a person approves "
+                         "(`--approve`).".format(sid, tr.to, tr.target))
     w.append("")
     w.append("## Case-by-case details")
     w.append("")
@@ -206,7 +216,7 @@ def main():
                                                       case.expected))
     w.append("")
 
-    out = os.path.join(HERE, "ANCHOR_REPORT_VERBOSE.md" if args.verbose
+    out = os.path.join(out_dir, "ANCHOR_REPORT_VERBOSE.md" if args.verbose
                        else "ANCHOR_REPORT.md")
     with open(out, "w", encoding="utf-8", newline="\n") as handle:
         handle.write("\n".join(w))

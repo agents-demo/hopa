@@ -9,7 +9,7 @@
     "transitions": "65",
     "task": "Navigate from ${src} to ${dst} [by car | walk | public transport, optional; no mode = Google Maps' default]",
     "note": "Origin = ${src}; destination = ${dst}. Addresses are templated: replace the placeholders with real addresses before replaying.",
-    "generated_from": "map_tree.xml",
+    "generated_from": "capture.xml",
     "capture_task": "Route from \"${src}\" to \"${dst}\"",
     "templating": "${src} = origin, ${dst} = destination; substitute real addresses before replaying",
     "synthetic_states": [

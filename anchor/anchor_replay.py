@@ -1,25 +1,47 @@
 #!/usr/bin/env python3
-"""Replay decision anchors against a live Android emulator via adb.
+"""Replay decision anchors against a live Android device or emulator via adb.
 
-Everything the driver does is derived from the anchor inputs:
-  - the next state comes from the rules (anchor_navigation_rules.json),
-  - the concrete action comes from the graph transition (map_tree.json):
-    op + selector / text / key / move.delta,
-  - the tap point comes from resolving the selector in the live
-    uiautomator dump -- no hard-coded coordinates,
+App-generic: everything app-specific lives in apps/<app>/ (rules.json,
+graph.json, app.json). Everything the driver does is derived from those
+inputs:
+  - the next state comes from the rules,
+  - the concrete action comes from the graph transition: op + selector /
+    text / key,
+  - the tap point comes from resolving the selector in the live uiautomator
+    dump -- no hard-coded coordinates,
   - the actual state is identified with the graph's per-state landmarks
-    ("identify") with signature overlap as fallback.
+    ("identify") with signature overlap as fallback,
+  - mission parsing (which ${vars} the prompt fills, and how each field is
+    checked) comes from app.json; an ambiguous or invalid prompt is never
+    acted on.
 
 The driver never trusts the prediction: after every action it re-reads the
-screen and stops with a report if the actual state differs from the
-predicted one. On success it saves a screenshot of the route the app
-produced as evidence.
+screen and re-plans from the actual state, stops on unrecoverable
+divergence, and delegates to the model when the rules abstain.
+
+Approval gate: transitions marked "approval": true in the graph (e.g.
+tapping Send in Gmail) are outward-facing. Nothing outward runs without a
+person's approval of the exact draft on screen:
+  - in an interactive terminal it asks "Approve? [y/N]";
+  - otherwise it stops (NEEDS_APPROVAL) and saves a checkpoint in
+    apps/<app>/.runs/. After a person has looked at the draft,
+    --resume --approve executes that one action, only while the same draft is
+    on screen, and only once (the checkpoint then says sending/sent).
+  - --approve without --resume is refused.
+A send is SUCCESS only when it shows up in Sent (rows compared before and
+after); otherwise UNCONFIRMED.
+
+Exit codes: 0 SUCCESS, 1 FAILED, 3 NEEDS_MODEL, 4 NEEDS_APPROVAL,
+5 NEEDS_USER, 6 UNCONFIRMED, 7 NOT_FOUND.
 
 Usage:
-    python anchor_replay.py "navigate from <src> to <dst> by car"
-    python anchor_replay.py "navigate from <src> to <dst> by bus"
+    python anchor_replay.py --app maps "navigate from <src> to <dst> by car"
+    python anchor_replay.py --app gmail "send an email to <to> with subject <subject> saying <body>"
+    python anchor_replay.py --app gmail --resume --approve "send an email to ..."
+    python anchor_replay.py --app gmail "find the email from <sender>"
 """
 import argparse
+import json
 import os
 import re
 import subprocess
@@ -27,26 +49,20 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
-from anchor_decisions_demo import (DecisionCase, FINISH, load_graph,
+from anchor_decisions_demo import (DecisionCase, FINISH, app_paths, load_graph,
                                    load_rules, predict, words)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-EVIDENCE = os.path.join(HERE, "evidence")
 REMOTE_DUMP = "/sdcard/anchor_ui.xml"
 LOCAL_DUMP = os.path.join(os.environ.get("TEMP", "/tmp"), "anchor_ui.xml")
-MAPS_PACKAGE = "com.google.android.apps.maps"
 WAIT_AFTER = {"click": 4.0, "set_text": 2.0, "press": 3.0}
+KEYCODES = {"ENTER": "66", "BACK": "4", "TAB": "61"}
+_VAR = re.compile(r"\$\{(\w+)\}")
 
-# Final route states that satisfy each mode (or any route state for the
-# default, when no mode was mentioned).
-MODE_TERMINALS = {
-    "car": {"s9"},
-    "transit": {"s10", "s49"},
-    "walk": {"s11"},
-    "bicycle": {"s50"},
-    "default": {"s9", "s10", "s11", "s49", "s50"},
-}
 
+def fill(text, variables):
+    """Substitute ${name} placeholders with mission values."""
+    return _VAR.sub(lambda m: variables.get(m.group(1), m.group(0)), text or "")
 
 def adb(args, timeout=60):
     res = subprocess.run(["adb"] + args, capture_output=True, text=True,
@@ -126,16 +142,24 @@ def center(bounds):
     return (x1 + x2) // 2, (y1 + y2) // 2
 
 
-def resolve(find, nodes, src, dst):
+def resolve(find, nodes, variables):
     """Resolve a selector against the live dump; (node, error)."""
     if not find:
         return None, "transition has no selector"
-    value = find["value"].replace("${src}", src).replace("${dst}", dst)
+    value = fill(find["value"], variables)
     field = {"resource-id": "id", "text": "text", "desc": "desc"}[find["by"]]
-    if find.get("match", "exact") == "exact":
+    match = find.get("match", "exact")
+    if match == "exact":
         hits = [n for n in nodes if n[field] == value]
-    else:
+    elif match == "prefix":
         hits = [n for n in nodes if n[field].startswith(value)]
+    elif match == "icontains":
+        hits = [n for n in nodes if value and value.lower() in n[field].lower()]
+    else:  # contains
+        hits = [n for n in nodes if value and value in n[field]]
+    within = find.get("within_ids")
+    if within:  # only nodes with one of these ids (e.g. a result's sender/subject)
+        hits = [n for n in hits if any(n["id"].endswith(i) for i in within)]
     idx = find.get("child_index")
     if idx is not None:
         hits = hits[idx:idx + 1] if len(hits) > idx else []
@@ -148,32 +172,93 @@ def resolve(find, nodes, src, dst):
     return None, "selector matched {} nodes".format(len(hits))
 
 
+_ADDRESS = re.compile(r"[^\s,;<>()\"']+@[^\s,;<>()\"']+")
+
+
+def addresses(text):
+    """Every email address written in a text, lowercased."""
+    return {a.lower().rstrip(".") for a in _ADDRESS.findall(text or "")}
+
+
+def squash(text):
+    """Lowercase, no whitespace: Gmail rewrites "in:sent" as "in: sent"."""
+    return re.sub(r"\s+", "", text or "").lower()
+
+
+ADD_RECIPIENT = "Add recipient"  # Gmail's row for "use what was typed"
+
+
+def resolve_recipient(nodes, wanted):
+    """The one suggestion row for `wanted`; (address node, address, error).
+
+    `wanted` is an exact address (matched against the row's address) or an
+    exact contact name (matched against the row's name, never the
+    "Add recipient" row, whose address is just the typed text). Rows that
+    lead to the same address count once; two different addresses for the
+    same name is ambiguous and nothing is picked.
+    """
+    by_email = bool(_EMAIL.match(wanted))
+    hits = []
+    for method in nodes:
+        if not method["id"].endswith("peoplekit_listview_contact_method"):
+            continue
+        name = next((n for n in nodes if n["parent"] == method["parent"]
+                     and n["id"].endswith("peoplekit_listview_contact_name")), None)
+        name_text = name["text"] if name else ""
+        address = method["text"].strip()
+        if by_email:
+            if address.lower() == wanted.lower():
+                hits.append((method, address))
+        elif (name_text.strip().lower() == wanted.lower() and name_text != ADD_RECIPIENT
+              and _EMAIL.match(address)):
+            hits.append((method, address))
+    distinct = sorted({a.lower() for _, a in hits})
+    if not hits:
+        return None, None, "no suggestion is exactly {!r}".format(wanted)
+    if len(distinct) > 1:
+        return None, None, "{!r} matches several addresses: {}".format(wanted, ", ".join(distinct))
+    return hits[0][0], hits[0][1], None
+
+
 def signature_ratio(sid, nodes, graph):
     st = graph.states[sid]
     if not st.resource_ids:
-        return 1.0
+        return 0.0
     live = {n["id"] for n in nodes if n["id"]}
     return len(live & set(st.resource_ids)) / len(st.resource_ids)
 
 
-def landmarks_hold(identify, nodes, src, dst):
+def landmarks_hold(identify, nodes, variables):
     """All conditions of a state's 'identify' list must hold."""
+    all_nodes = nodes
     for cond in identify:
         kind = cond["kind"]
         raw = cond["value"]
-        values = raw if isinstance(raw, list) else [raw]
-        values = [v.replace("${src}", src).replace("${dst}", dst) for v in values]
+        values = [fill(v, variables) for v in (raw if isinstance(raw, list) else [raw])]
+        # "id" ties a text condition to one field (e.g. the search box), so
+        # the same words elsewhere on screen (recent searches) do not count
+        nodes = ([n for n in all_nodes if n["id"].endswith(cond["id"])]
+                 if cond.get("id") else all_nodes)
         if kind == "clickable_desc":
-            ok = any(n["clickable"] and n["desc"] == v for n in nodes
-                     for v in values)
+            ok = any(n["clickable"] and n["desc"] == v for n in nodes for v in values)
         elif kind == "desc":
             ok = any(n["desc"] == v for n in nodes for v in values)
         elif kind == "desc_prefix":
             ok = any(n["desc"].startswith(v) for n in nodes for v in values)
-        elif kind == "text":
+        elif kind == "desc_has_address":
+            # the exact address, not a substring: "a@b.com" must not match
+            # "dana@b.com"
+            ok = any(v and v.lower() in addresses(n["desc"]) for n in nodes for v in values)
+        elif kind == "exactly_one_id":
+            ok = all(sum(1 for n in nodes if n["id"].endswith(v)) == 1 for v in values)
+        elif kind == "text_squashed":
+            ok = any(v and squash(n["text"]) == squash(v) for n in nodes for v in values)
+        elif kind in ("text", "text_any"):
             ok = any(n["text"] == v for n in nodes for v in values)
-        elif kind == "text_any":
-            ok = any(n["text"] == v for n in nodes for v in values)
+        elif kind == "text_prefix":
+            ok = any(n["text"].startswith(v) for n in nodes for v in values)
+        elif kind == "text_contains":
+            ok = any(v and v.lower() in n["text"].lower() for n in nodes for v in values)
         elif kind == "none_text":
             ok = not any(n["text"] == v for n in nodes for v in values)
         elif kind == "none_desc":
@@ -182,12 +267,12 @@ def landmarks_hold(identify, nodes, src, dst):
             ok = not any(n["desc"].startswith(v) for n in nodes for v in values)
         elif kind == "has_id":
             ok = any(n["id"].endswith(v) for n in nodes for v in values)
+        elif kind == "none_id":
+            ok = not any(n["id"].endswith(v) for n in nodes for v in values)
         elif kind == "focused_id":
-            ok = any(n["id"].endswith(v) and n["focused"] for n in nodes
-                     for v in values)
+            ok = any(n["id"].endswith(v) and n["focused"] for n in nodes for v in values)
         elif kind == "none_focused_id":
-            ok = not any(n["id"].endswith(v) and n["focused"] for n in nodes
-                         for v in values)
+            ok = not any(n["id"].endswith(v) and n["focused"] for n in nodes for v in values)
         else:
             ok = False
         if not ok:
@@ -195,7 +280,7 @@ def landmarks_hold(identify, nodes, src, dst):
     return True
 
 
-def identify(nodes, graph, src, dst):
+def identify(nodes, graph, variables):
     """Identify the ACTUAL state: priority-ordered graph landmarks, then
     signature overlap as fallback."""
     candidates = sorted(
@@ -203,7 +288,7 @@ def identify(nodes, graph, src, dst):
          if st.identify and st.identify_priority],
         reverse=True)
     for _, sid in candidates:
-        if landmarks_hold(graph.states[sid].identify, nodes, src, dst):
+        if landmarks_hold(graph.states[sid].identify, nodes, variables):
             return sid
     best, ratio = None, 0.0
     for sid in graph.states:
@@ -227,8 +312,7 @@ def dismiss_environment_modals(nodes):
         if buttons:
             x, y = center(buttons[0]["bounds"])
             adb(["shell", "input", "tap", str(x), str(y)])
-            print("  [environment] dismissed the location-consent dialog "
-                  "(Turn on)")
+            print("  [environment] dismissed the location-consent dialog (Turn on)")
             time.sleep(3)
             return True
     if any("isn't responding" in n["text"] for n in nodes):
@@ -242,39 +326,47 @@ def dismiss_environment_modals(nodes):
     return False
 
 
-def ensure_home(graph, src, dst):
-    """Get Google Maps to the map home (s1), resetting the app if needed."""
+def ensure_home(app, graph, variables):
+    """Get the app to its home state, resetting the app if needed."""
+    home = app["home_state"]
     nodes = dump_nodes()
-    if identify(nodes, graph, src, dst) == "s1":
-        print("[setup] at s1 ({} {:.0%})".format(
-            "s1", signature_ratio("s1", nodes, graph)))
+    if identify(nodes, graph, variables) == home:
+        print("[setup] at {}".format(home))
         return nodes
-    print("[setup] screen identified as {}; resetting Maps".format(
-        identify(nodes, graph, src, dst)))
-    adb(["shell", "am", "force-stop", MAPS_PACKAGE])
+    print("[setup] screen identified as {}; resetting {}".format(
+        identify(nodes, graph, variables), app["name"]))
+    adb(["shell", "am", "force-stop", app["package"]])
     time.sleep(2)
-    adb(["shell", "monkey", "-p", MAPS_PACKAGE,
+    adb(["shell", "monkey", "-p", app["package"],
          "-c", "android.intent.category.LAUNCHER", "1"])
     time.sleep(8)
-    for _ in range(6):  # Maps may restore the last route; back out of it
+    in_app = app["package"] + ":id/"
+    for _ in range(5):  # the app may restore its last screen; back out of it
         nodes = dump_nodes()
         if dismiss_environment_modals(nodes):
             nodes = dump_nodes()
-        if identify(nodes, graph, src, dst) == "s1":
-            print("[setup] at s1")
+        if identify(nodes, graph, variables) == home:
+            print("[setup] at {}".format(home))
             return nodes
+        if not any(n["id"].startswith(in_app) for n in nodes):
+            # still loading, or BACK left the app: (re)launch it, never back
+            # out of whatever else is on screen
+            adb(["shell", "monkey", "-p", app["package"],
+                 "-c", "android.intent.category.LAUNCHER", "1"])
+            time.sleep(4)
+            continue
         adb(["shell", "input", "keyevent", "4"])
         time.sleep(2)
     raise SystemExit(
-        "[setup] FAIL: could not reach map home (identified {}); "
-        "discuss how to reset manually".format(identify(nodes, graph, src, dst)))
+        "[setup] FAIL: could not reach {} home (identified {}); "
+        "discuss how to reset manually".format(app["name"], identify(nodes, graph, variables)))
 
 
-def execute(tr, node, nodes, src, dst):
+def execute(tr, node, nodes, variables):
     if tr.op == "click":
         target = node
         if tr.find and tr.find.get("tap") == "clickable_ancestor":
-            # the selector matched an icon inside a row; tap the row itself
+            # the selector matched an icon/label inside a row; tap the row
             idx = node.get("parent", -1)
             while idx != -1:
                 anc = nodes[idx]
@@ -286,69 +378,353 @@ def execute(tr, node, nodes, src, dst):
         adb(["shell", "input", "tap", str(x), str(y)])
         return "tap ({}, {})".format(x, y)
     if tr.op == "set_text":
-        text = tr.text.replace("${src}", src).replace("${dst}", dst)
-        adb(["shell", "input", "text", text.replace(" ", "%s")])
+        text = fill(tr.text, variables)
+        # adb input text: spaces as %s; shell metacharacters escaped
+        escaped = re.sub(r"([\\'\"`$&|;<>()!*?~#])", r"\\\1", text).replace(" ", "%s")
+        adb(["shell", "input", "text", escaped])
         return "input text {!r}".format(text)
     if tr.op == "press":
-        keycode = {"ENTER": "66"}.get(tr.key, tr.key)
+        keycode = KEYCODES.get(tr.key, tr.key)
         adb(["shell", "input", "keyevent", str(keycode)])
         return "keyevent {}".format(tr.key)
     raise SystemExit("FAIL: op {!r} not handled by this replay".format(tr.op))
 
 
-def derive_mode(text):
-    """Derive the travel mode from known cue words anywhere in the prompt."""
-    cues = {
-        "car": ("car", "drive", "driving"),
-        "walk": ("walk", "walking", "foot"),
-        "transit": ("train", "bus", "transit", "public", "transportation",
-                    "metro"),
-        "bicycle": ("bicycle", "bicycling", "bike", "cycling"),
-    }
-    tokens = set(words(text))
-    for mode, mode_cues in cues.items():
-        if any(c in tokens for c in mode_cues):
-            return mode
-    return "default"  # no mode mentioned: Google Maps' default applies
+_EMAIL = re.compile(r"^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$")
+_NAME = re.compile(r"^[A-Za-z][A-Za-z .'-]{0,59}$")
+# adb `input text` can type printable ASCII only, and turns "%s" into a space
+_TYPABLE = re.compile(r"^[ -~]*$")
 
 
-def run_mission(mission, threshold, max_steps):
-    m = re.match(r"^.*?\bfrom (.+?) to (.+?)(?:\s+(by|at|on)\s+(.+?))?$",
-                 mission, re.I)
-    if not m:
-        raise SystemExit("mission must contain 'from <src> to <dst>' "
-                         "(optional 'by <mode>' or 'at <time>')")
-    src, dst, clause_kind, clause_value = m.groups()
-    mode = derive_mode(mission)
-    rules = load_rules(os.path.join(HERE, "anchor_navigation_rules.json"))
-    graph = load_graph(os.path.join(HERE, "map_tree.json"))
+def check_field(name, value, kind):
+    """Problem with one mission value, or None when it is fine."""
+    if not value.strip():
+        return "{} is empty".format(name)
+    if kind == "email" and not _EMAIL.match(value):
+        return "{} {!r} is not an email address".format(name, value)
+    if kind == "recipient" and "@" in value and not _EMAIL.match(value):
+        return "{} {!r} is not an email address".format(name, value)
+    if kind == "recipient" and "@" not in value and not _NAME.match(value):
+        return "{} {!r} is neither an email address nor a contact name".format(name, value)
+    if '"' in value:
+        return "{} contains a double quote".format(name)
+    if kind in ("text", "email", "recipient"):
+        if not _TYPABLE.match(value):
+            return "{} has characters that cannot be typed (English text only)".format(name)
+        if "%" in value:
+            return "{} contains '%', which adb typing changes".format(name)
+        if len(value) > 500:
+            return "{} is longer than 500 characters".format(name)
+    return None
+
+
+def parse_mission(app, mission):
+    """Read the prompt with the app's mission patterns.
+
+    Returns (status, kind, variables, reason), never raises:
+      - OK          the prompt matched one pattern and every field is valid;
+      - NEEDS_USER  it matched, but a value is ambiguous or invalid: ask the
+                    person instead of acting on a guess;
+      - NEEDS_MODEL no pattern matched: the rules do not cover this prompt.
+    A pattern may list "unique_words": each must appear exactly once outside
+    quoted text, otherwise the split between fields is ambiguous (e.g. the
+    subject itself contains "saying").
+    """
+    text = mission.strip()
+    if not _TYPABLE.match(text):
+        return "NEEDS_USER", None, {}, "only English text is supported"
+    for spec in app["missions"]:
+        m = re.match(spec["pattern"], text, re.I)
+        if not m:
+            continue
+        kind = spec.get("kind", "mission")
+        unquoted = re.sub(r'"[^"]*"', " ", text)
+        tokens = words(unquoted)
+        for word in spec.get("unique_words", []):
+            count = tokens.count(word)
+            if count != 1:
+                return ("NEEDS_USER", kind, {},
+                        "the word {!r} appears {} times, so the fields cannot be "
+                        "split safely; put the values in quotes".format(word, count))
+        variables = {k: v.strip() for k, v in m.groupdict().items() if v is not None}
+        problems = [p for p in (check_field(k, variables.get(k, ""), t)
+                                for k, t in spec.get("fields", {}).items()) if p]
+        if problems:
+            return "NEEDS_USER", kind, variables, "; ".join(problems)
+        return "OK", kind, variables, ""
+    return ("NEEDS_MODEL", None, {},
+            "the prompt matches none of the {} patterns".format(app["name"]))
+
+
+def mission_label(app, mission, kind):
+    tokens = set(words(mission))
+    for label, cues in app.get("label_cues", {}).items():
+        if any(c in tokens for c in cues):
+            return label
+    return kind
+
+
+def on_screen_summary(nodes, limit=12):
+    seen, out = set(), []
+    for n in nodes:
+        for value in (n["text"], n["desc"]):
+            value = value.strip()
+            if value and value not in seen:
+                seen.add(value)
+                out.append(value)
+    return out[:limit]
+
+
+# ---------------------------------------------------------------------------
+# Results: every run ends with one explicit status (and its exit code)
+# ---------------------------------------------------------------------------
+
+STATUS_CODES = {
+    "SUCCESS": 0,         # goal reached and, for a send, proven in Sent
+    "FAILED": 1,          # the app did something unexpected; see the message
+    "NEEDS_MODEL": 3,     # the rules have no confident plan: hand over to a model
+    "NEEDS_APPROVAL": 4,  # stopped before an outward action; nothing was sent
+    "NEEDS_USER": 5,      # the prompt or the screen is ambiguous: ask the person
+    "UNCONFIRMED": 6,     # Send was tapped but Sent does not show it (yet)
+    "NOT_FOUND": 7,       # e.g. the search has no matches
+}
+
+
+def result(status, detail):
+    print("\nRESULT: {} - {}".format(status, detail))
+    return STATUS_CODES[status]
+
+
+# ---------------------------------------------------------------------------
+# Approval checkpoint: one reviewed draft, one send
+# ---------------------------------------------------------------------------
+
+def checkpoint_path(app_name, mission):
+    import hashlib
+    key = hashlib.sha1("{}|{}".format(app_name, " ".join(mission.lower().split()))
+                       .encode("utf-8")).hexdigest()[:16]
+    return os.path.join(os.path.dirname(app_paths(app_name)["app"]), ".runs", key + ".json")
+
+
+def load_checkpoint(path):
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+    except (OSError, ValueError):
+        return None
+
+
+def save_checkpoint(path, data):
+    data = dict(data, updated=time.strftime("%Y-%m-%d %H:%M:%S"))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(data, handle, indent=2)
+    return data
+
+
+def approval_allowed(checkpoint, current_state):
+    """May --approve run the outward action now? (allowed, reason)
+
+    Only for the exact draft a person already saw: the run that stopped for
+    approval saved a checkpoint, the screen is still that draft, and the
+    checkpoint was not used before (no second send of the same draft).
+    """
+    if checkpoint is None:
+        return False, ("no draft was reviewed for this mission: run it without "
+                       "--approve first, look at the draft, then approve")
+    if checkpoint.get("status") != "awaiting_approval":
+        return False, ("this mission's draft is already '{}' (since {}); nothing was "
+                       "done. Start a new run to send again".format(
+                           checkpoint.get("status"), checkpoint.get("updated")))
+    if checkpoint.get("state") != current_state:
+        return False, ("the screen is {}, not the reviewed draft ({}); nothing was "
+                       "done".format(current_state, checkpoint.get("state")))
+    return True, ""
+
+
+# ---------------------------------------------------------------------------
+# Send proof: compare the matching rows in Sent before and after
+# ---------------------------------------------------------------------------
+
+def sent_rows(nodes, row_text_id, row_text):
+    """Fingerprint of the result rows whose subject is exactly `row_text`.
+
+    Gmail groups same-subject mails into one conversation, so a new send may
+    update a row (time, snippet, count) instead of adding one: compare the
+    rows' whole text, not their number.
+    """
+    rows = []
+    for n in nodes:
+        if n["id"].endswith(row_text_id) and n["text"] == row_text:
+            idx = n["parent"]
+            while idx != -1 and not nodes[idx]["clickable"]:
+                idx = nodes[idx]["parent"]
+            if idx != -1:
+                rows.append(nodes[idx]["text"] or nodes[idx]["desc"])
+    return sorted(rows)
+
+
+def send_proven(before, after):
+    return before is not None and bool(after) and after != before
+
+
+def search_snapshot(app, graph, spec, variables):
+    """From the inbox: search Sent, read the matching rows, go back. None on failure."""
+    query = fill(spec["query"], variables)
+    local = dict(variables, query=query)
+    path = spec.get("path", ["s1", "s10", "s11"])
+    results_state = spec.get("results", "s12")
+    empty_state = spec.get("empty", "s14")
+    nodes = dump_nodes()
+    if identify(nodes, graph, local) != path[0]:
+        adb(["shell", "input", "keyevent", "4"])
+        time.sleep(2)
+        nodes = dump_nodes()
+        if identify(nodes, graph, local) != path[0]:
+            return None
+    for here, there in zip(path, path[1:] + [results_state]):
+        tr = next((t for t in graph.states[here].transitions if t.to == there), None)
+        if tr is None:
+            return None
+        el = None
+        if tr.op == "click":
+            el, _ = resolve(tr.find, nodes, local)
+            if el is None:
+                return None
+        execute(tr, el, nodes, local)
+        time.sleep(WAIT_AFTER.get(tr.op, 2.5))
+        nodes = dump_nodes()
+    found = identify(nodes, graph, local)
+    for _ in range(5):  # results can take a few seconds to load
+        if found in (results_state, empty_state):
+            break
+        time.sleep(2)
+        nodes = dump_nodes()
+        found = identify(nodes, graph, local)
+    if found not in (results_state, empty_state):
+        print("  [verify] search ended on {}, not results".format(found))
+        return None
+    rows = (sent_rows(nodes, spec["row_text_id"], fill(spec["row_text"], variables))
+            if found == results_state else [])
+    back_to(app, graph, path[0], local)
+    return rows
+
+
+def back_to(app, graph, home, variables):
+    """Return to `home` after a side trip: Back while inside the app, reopen
+    the app if Back left it (Gmail sometimes closes from search results)."""
+    in_app = app["package"] + ":id/"
+    for _ in range(4):
+        adb(["shell", "input", "keyevent", "4"])
+        time.sleep(2)
+        nodes = dump_nodes()
+        if identify(nodes, graph, variables) == home:
+            return True
+        if not any(n["id"].startswith(in_app) for n in nodes):
+            adb(["shell", "monkey", "-p", app["package"],
+                 "-c", "android.intent.category.LAUNCHER", "1"])
+            time.sleep(5)
+            if identify(dump_nodes(), graph, variables) == home:
+                return True
+    return False
+
+
+def ask_approval(tr, nodes, approve_flag):
+    """Return True if the outward-facing action may run."""
+    print("\n  APPROVAL NEEDED before: {} ({})".format(tr.op, tr.target))
+    print("  On screen now:")
+    for value in on_screen_summary(nodes, limit=40):
+        print("    - {}".format(value[:200]))
+    if approve_flag:
+        print("  approved by --approve (for this reviewed draft only)")
+        return True
+    if sys.stdin is not None and sys.stdin.isatty():
+        try:
+            answer = input("  Approve? [y/N] ").strip().lower()
+        except EOFError:  # no person at the keyboard: not approved
+            return False
+        return answer in ("y", "yes")
+    return False
+
+
+def run_mission(app_name, mission, threshold, max_steps, resume, approve):
+    paths = app_paths(app_name)
+    with open(paths["app"], encoding="utf-8") as handle:
+        app = json.load(handle)
+    rules = load_rules(paths["rules"])
+    graph = load_graph(paths["graph"])
+    evidence = os.path.join(os.path.dirname(paths["app"]), "evidence")
+    status, kind, variables, reason = parse_mission(app, mission)
     print("=" * 72)
-    print("MISSION: {!r}".format(mission))
-    print("  src={!r} dst={!r} mode={!r} | threshold={:.0%} | max steps={}".format(
-        src, dst, mode, threshold, max_steps))
-    if clause_kind in ("at", "on") and clause_value:
-        print("  NOTE: time constraint {!r} detected; out of scope for now "
-              "(the route is planned without a departure time)".format(
-                  clause_value))
+    print("APP: {} | MISSION: {!r}".format(app["name"], mission))
+    if status != "OK":
+        return result(status, reason)
+    label = mission_label(app, mission, kind)
+    prefix = app.get("evidence_prefix", "result")
+    if "to" in variables and _EMAIL.match(variables["to"]):
+        variables["to_address"] = variables["to"]
+    sends = "send" in words(mission)
+    verify = app.get("verify_send") if sends else None
+    ckpt_path = checkpoint_path(app_name, mission)
+    checkpoint = load_checkpoint(ckpt_path) if approve else None
+    before = None
 
-    nodes = ensure_home(graph, src, dst)
-    current = identify(nodes, graph, src, dst)
+    print("  kind={} label={} vars={} | threshold={:.0%} | max steps={}".format(
+        kind, label, variables, threshold, max_steps))
+    for var, note in app.get("out_of_scope_vars", {}).items():
+        if variables.get(var):
+            print("  NOTE: {}={!r} detected; {}".format(var, variables[var], note))
+
+    if resume:
+        nodes = dump_nodes()
+        print("[setup] --resume: continuing from the current screen")
+    else:
+        nodes = ensure_home(app, graph, variables)
+    if approve:
+        if checkpoint and checkpoint.get("to_address"):
+            variables["to_address"] = checkpoint["to_address"]
+        ok, why = approval_allowed(checkpoint, identify(nodes, graph, variables))
+        if not ok:
+            return result("NEEDS_USER", why)
+        before = checkpoint.get("sent_before")
+    elif verify and not resume:
+        print("[setup] reading Sent before anything is written (proof of sending later)")
+        before = search_snapshot(app, graph, verify, variables)
+        if before is None:
+            return result("FAILED", "could not read the Sent search before composing")
+        print("  {} matching row(s) in Sent now".format(len(before)))
+        nodes = dump_nodes()
+    current = identify(nodes, graph, variables)
     calls = [current]
     actions = 0
-    repeat_guard = {"signature": None, "count": 0}
+    repeats = {}  # (from, to, action) -> times it did not lead where expected
+
+    def reached(state, how):
+        outcome = app.get("outcomes", {}).get(state)
+        screenshot(os.path.join(evidence, "{}_{}.png".format(prefix, label)))
+        if outcome:
+            return result(outcome, "{} at {} ({})".format(how, state, graph.states[state].label))
+        print("  {} actions executed, all derived from the anchor inputs "
+              "(apps/{}/rules.json + graph.json)".format(actions, app_name))
+        return result("SUCCESS", "{} at {} ({})".format(how, state, graph.states[state].label))
+
+    def delegated(state, why="the rules have no confident plan for this state"):
+        screenshot(os.path.join(evidence, "delegated_{}.png".format(label)))
+        return result("NEEDS_MODEL", "engine abstained at {} ({}): {}; hand this step to "
+                      "the model".format(state, graph.states[state].label
+                                         if state in graph.states else "?", why))
+
     for step in range(1, max_steps + 1):
         nodes = dump_nodes()  # fresh dump: the app may have moved on its own
         if dismiss_environment_modals(nodes):
             nodes = dump_nodes()
-        # Trust the tracked state while its landmarks still hold (some live
-        # screens are indistinguishable from others, e.g. the destination
-        # search looks exactly like the origin search); identify globally
-        # only when the tracked state no longer fits the screen.
-        tracked = graph.states[current]
+        # Trust the tracked state while its landmarks still hold (some screens
+        # look alike); identify globally only when it no longer fits.
+        tracked = graph.states.get(current)
         actual = current
-        if not (tracked.identify
-                and landmarks_hold(tracked.identify, nodes, src, dst)):
-            actual = identify(nodes, graph, src, dst)
+        if not (tracked and tracked.identify
+                and landmarks_hold(tracked.identify, nodes, variables)):
+            actual = identify(nodes, graph, variables)
         print("\n[step {}] actual state: {} ({})".format(
             step, actual, graph.states[actual].label if actual in graph.states else "?"))
         if actual != current:
@@ -356,66 +732,91 @@ def run_mission(mission, threshold, max_steps):
                   "from actual".format(actual, current))
             current = actual
             calls.append(actual)
+        if current not in graph.states:
+            return delegated(current)
         options = {t.to for t in graph.states[current].transitions} | {FINISH}
         case = DecisionCase(task=mission, question="", calls=tuple(calls),
                             options=frozenset(options))
         pred = predict(case, rules, threshold)
         matched = ", ".join("{} p={:.0%}".format(r.rule_id, r.probability)
                             for r in pred.matched) or "(none)"
-        print("  engine from {}: matched {} -> {}".format(current, matched,
-                                                          pred.chosen))
+        print("  engine from {}: matched {} -> {}".format(current, matched, pred.chosen))
         if pred.ask_model:
-            print("\nDELEGATED TO MODEL: engine abstained at {} ({}) - the "
-                  "rules have no confident plan for this state; the "
-                  "model/SLM is asked instead".format(
-                      current, graph.states[current].label))
-            screenshot(os.path.join(EVIDENCE, "delegated_{}.png".format(mode)))
-            return 0
+            return delegated(current)
         nxt = pred.chosen
         print("  predicted next: {} ({:.0%})".format(nxt, pred.confidence))
         if nxt == FINISH:
-            if current in ("s9", "s10", "s11"):
-                print("\nSUCCESS: route shown at {} ({})".format(
-                    current, graph.states[current].label))
-                print("  {} actions executed, all derived from the anchor "
-                      "inputs (rules + map_tree.json)".format(actions))
-                screenshot(os.path.join(EVIDENCE, "route_{}.png".format(mode)))
-                return 0
+            if current in app.get("finish_states", []) or graph.states[current].final:
+                return reached(current, "goal reached")
             raise SystemExit("FAIL: finish decided at unexpected state {}".format(current))
         tr = next(t for t in graph.states[current].transitions if t.to == nxt)
-        print("  action: {} | {}".format(tr.op, tr.target[:64]))
+        print("  action: {} | {}".format(tr.op, fill(tr.target, variables)[:64]))
         if tr.needs_review:
-            raise SystemExit(
-                "FAIL: transition {} -> {} flagged needs_review ({})".format(
-                    current, nxt, tr.review_reason))
+            raise SystemExit("FAIL: transition {} -> {} flagged needs_review ({})".format(
+                current, nxt, tr.review_reason))
         el = None
-        if tr.op in ("click",):
-            el, err = resolve(tr.find, nodes, src, dst)
+        if tr.op == "click" and tr.find and tr.find.get("by") == "recipient":
+            el, address, err = resolve_recipient(nodes, fill(tr.find["value"], variables))
             if el is None:
-                raise SystemExit(
-                    "[step {}] FAIL: cannot resolve selector for {} -> {} ({}); "
-                    "discuss".format(step, current, nxt, err))
-        note = execute(tr, el, nodes, src, dst)
+                return result("NEEDS_USER", "recipient: {}".format(err))
+            variables["to_address"] = address
+            print("  recipient resolved to {}".format(address))
+        elif tr.op == "click":
+            el, err = resolve(tr.find, nodes, variables)
+            if el is None:
+                return delegated(current, "no element matches the selector for {} -> {} "
+                                 "({})".format(current, nxt, err))
+        if tr.approval:
+            screenshot(os.path.join(evidence, "approval_{}.png".format(label)))
+            if verify and before is None:
+                return result("NEEDS_USER", "no Sent snapshot from before the draft, so a "
+                              "send could not be proven; start a fresh run")
+            if not ask_approval(tr, nodes, approve):
+                save_checkpoint(ckpt_path, {"app": app_name, "mission": mission,
+                                            "state": current, "status": "awaiting_approval",
+                                            "to_address": variables.get("to_address"),
+                                            "sent_before": before})
+                return result("NEEDS_APPROVAL", "stopped at {} ({}); nothing was sent. Look at "
+                              "the draft, then re-run with --resume --approve".format(
+                                  current, graph.states[current].label))
+            ckpt = save_checkpoint(ckpt_path, {"app": app_name, "mission": mission,
+                                               "state": current, "status": "sending",
+                                               "to_address": variables.get("to_address"),
+                                               "sent_before": before})
+            note = execute(tr, el, nodes, variables)
+            actions += 1
+            print("  executed: {}".format(note))
+            if not verify:
+                save_checkpoint(ckpt_path, dict(ckpt, status="done"))
+                return result("UNCONFIRMED", "outward action executed; this app has no proof check")
+            time.sleep(4)
+            deadline = time.time() + verify.get("timeout_s", 30)
+            while time.time() < deadline:
+                after = search_snapshot(app, graph, verify, variables)
+                print("  Sent check: {} matching row(s)".format(len(after or [])))
+                if send_proven(before, after):
+                    save_checkpoint(ckpt_path, dict(ckpt, status="sent"))
+                    screenshot(os.path.join(evidence, "{}_{}.png".format(prefix, label)))
+                    return result("SUCCESS", "sent, and the mail is in Sent")
+                time.sleep(3)
+            save_checkpoint(ckpt_path, dict(ckpt, status="unconfirmed"))
+            return result("UNCONFIRMED", "Send was tapped, but Sent does not show the mail; "
+                          "check the Outbox before trying again (nothing will be re-sent)")
+        note = execute(tr, el, nodes, variables)
         actions += 1
         print("  executed: {}".format(note))
         time.sleep(WAIT_AFTER.get(tr.op, 2.5))
         nodes = dump_nodes()
         if dismiss_environment_modals(nodes):
             nodes = dump_nodes()
-        if any(n["text"] == "Something went wrong" for n in nodes):
-            screenshot(os.path.join(EVIDENCE,
-                                    "failure_step{}_{}.png".format(step, mode)))
-            raise SystemExit(
-                "[step {}] FAIL: app error dialog on screen (network/geocode "
-                "failure); discuss".format(step))
+        if any(n["text"] in app.get("error_texts", []) for n in nodes):
+            screenshot(os.path.join(evidence, "failure_step{}_{}.png".format(step, label)))
+            raise SystemExit("[step {}] FAIL: app error dialog on screen; discuss".format(step))
         # verify the EXPECTED state: accept it while its landmarks hold
-        # (identical-looking screens are disambiguated by the plan, not by
-        # the pixels alone); identify globally only when it does not hold
         expected = graph.states[nxt]
         actual_next = nxt
-        if not (expected.identify
-                and landmarks_hold(expected.identify, nodes, src, dst)):
-            actual_next = identify(nodes, graph, src, dst)
+        if not (expected.identify and landmarks_hold(expected.identify, nodes, variables)):
+            actual_next = identify(nodes, graph, variables)
         if actual_next != nxt and tr.op == "set_text":
             # the suggestion list can lag the typed text; give it one more
             # chance before treating it as a divergence
@@ -424,19 +825,18 @@ def run_mission(mission, threshold, max_steps):
             if dismiss_environment_modals(nodes):
                 nodes = dump_nodes()
             actual_next = nxt
-            if not (expected.identify
-                    and landmarks_hold(expected.identify, nodes, src, dst)):
-                actual_next = identify(nodes, graph, src, dst)
-        if actual_next != nxt and tr.op == "click":
+            if not (expected.identify and landmarks_hold(expected.identify, nodes, variables)):
+                actual_next = identify(nodes, graph, variables)
+        if actual_next != nxt and tr.op == "click" and tr.find and tr.find.get("by") != "recipient":
             # the screen can still be settling when the selector was
             # resolved; re-resolve against a fresh dump and retry once
             time.sleep(2.5)
             nodes = dump_nodes()
             if dismiss_environment_modals(nodes):
                 nodes = dump_nodes()
-            retry_node, retry_err = resolve(tr.find, nodes, src, dst)
+            retry_node, _ = resolve(tr.find, nodes, variables)
             if retry_node is not None:
-                note = execute(tr, retry_node, nodes, src, dst)
+                note = execute(tr, retry_node, nodes, variables)
                 actions += 1
                 print("  retried: {}".format(note))
                 time.sleep(WAIT_AFTER.get(tr.op, 4.0))
@@ -444,30 +844,18 @@ def run_mission(mission, threshold, max_steps):
                 if dismiss_environment_modals(nodes):
                     nodes = dump_nodes()
                 actual_next = nxt
-                if not (expected.identify
-                        and landmarks_hold(expected.identify, nodes, src, dst)):
-                    actual_next = identify(nodes, graph, src, dst)
+                if not (expected.identify and landmarks_hold(expected.identify, nodes, variables)):
+                    actual_next = identify(nodes, graph, variables)
         if actual_next != nxt:
+            if actual_next in graph.states and graph.states[actual_next].final:
+                return reached(actual_next, "terminal state reached")
+            # count across the whole run: an A -> B -> A loop repeats too
             sig = (current, nxt, note)
-            if repeat_guard["signature"] == sig:
-                repeat_guard["count"] += 1
-            else:
-                repeat_guard["signature"] = sig
-                repeat_guard["count"] = 1
-            if repeat_guard["count"] >= 2:
-                screenshot(os.path.join(EVIDENCE,
-                                        "failure_step{}_{}.png".format(step, mode)))
-                raise SystemExit(
-                    "[step {}] FAIL: same action repeated with no state "
-                    "change ({}); discuss".format(step, sig))
-            if (actual_next in graph.states
-                    and actual_next in MODE_TERMINALS.get(mode, set())):
-                print("\nSUCCESS: route shown at {} ({})".format(
-                    actual_next, graph.states[actual_next].label))
-                print("  {} actions executed, all derived from the anchor "
-                      "inputs (rules + map_tree.json)".format(actions))
-                screenshot(os.path.join(EVIDENCE, "route_{}.png".format(mode)))
-                return 0
+            repeats[sig] = repeats.get(sig, 0) + 1
+            if repeats[sig] >= 2:
+                screenshot(os.path.join(evidence, "failure_step{}_{}.png".format(step, label)))
+                raise SystemExit("[step {}] FAIL: same action repeated with no state "
+                                 "change ({}); discuss".format(step, sig))
             probe = None
             if actual_next in graph.states:
                 probe = predict(
@@ -478,56 +866,46 @@ def run_mission(mission, threshold, max_steps):
                                      | {FINISH})),
                     rules, threshold)
             if probe is not None and not probe.ask_model:
-                print("  NOTE: actual state {} differs from predicted {}; "
-                      "continuing from actual (engine can plan from it: "
-                      "{})".format(actual_next, nxt, probe.chosen))
-                if graph.states[actual_next].final:
-                    print("\nSUCCESS: terminal route state {} reached ({})".format(
-                        actual_next, graph.states[actual_next].label))
-                    print("  {} actions executed, all derived from the anchor "
-                          "inputs (rules + map_tree.json)".format(actions))
-                    screenshot(os.path.join(EVIDENCE, "route_{}.png".format(mode)))
-                    return 0
+                print("  NOTE: actual state {} differs from predicted {}; continuing "
+                      "from actual (engine can plan from it: {})".format(
+                          actual_next, nxt, probe.chosen))
                 current = actual_next
                 calls.append(actual_next)
                 continue
             if probe is not None and probe.ask_model:
-                print("\nDELEGATED TO MODEL: engine abstained at actual "
-                      "state {}; the model/SLM is asked instead".format(
-                          actual_next))
-                screenshot(os.path.join(EVIDENCE,
-                                        "delegated_{}.png".format(mode)))
-                return 0
-            screenshot(os.path.join(EVIDENCE,
-                                    "failure_step{}_{}.png".format(step, mode)))
-            raise SystemExit(
-                "[step {}] FAIL: actual state {} differs from predicted {} and "
-                "the engine cannot plan from it; discuss".format(
-                    step, actual_next, nxt))
+                return delegated(actual_next)
+            screenshot(os.path.join(evidence, "failure_step{}_{}.png".format(step, label)))
+            raise SystemExit("[step {}] FAIL: actual state {} differs from predicted {} "
+                             "and the engine cannot plan from it; discuss".format(
+                                 step, actual_next, nxt))
         print("  verified: actual state matches predicted {}".format(nxt))
-        repeat_guard["signature"] = None
-        repeat_guard["count"] = 0
         if graph.states[nxt].final:
-            print("\nSUCCESS: terminal route state {} reached ({})".format(
-                nxt, graph.states[nxt].label))
-            print("  {} actions executed, all derived from the anchor "
-                  "inputs (rules + map_tree.json)".format(actions))
-            screenshot(os.path.join(EVIDENCE, "route_{}.png".format(mode)))
-            return 0
+            return reached(nxt, "terminal state reached")
         current = nxt
         calls.append(current)
     raise SystemExit("FAIL: max steps ({}) reached".format(max_steps))
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mission", help="'navigate from <src> to <dst> by <mode>'")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("mission", help="the user prompt, e.g. 'navigate from A to B by car'")
+    parser.add_argument("--app", default="maps", help="app data folder under apps/")
     parser.add_argument("--threshold", type=float, default=0.2)
-    parser.add_argument("--max-steps", type=int, default=20)
+    parser.add_argument("--max-steps", type=int, default=25)
+    parser.add_argument("--resume", action="store_true",
+                        help="do not reset the app; continue from the current screen")
+    parser.add_argument("--approve", action="store_true",
+                        help="a person has looked at the draft this mission stopped on and "
+                             "approves that one action (needs --resume)")
     args = parser.parse_args()
     if not 0.0 <= args.threshold <= 1.0:
         parser.error("--threshold must be in [0, 1]")
-    raise SystemExit(run_mission(args.mission, args.threshold, args.max_steps))
+    if args.approve and not args.resume:
+        parser.error("--approve only approves a draft a person has already seen: run the "
+                     "mission first, look at the draft, then use --resume --approve")
+    raise SystemExit(run_mission(args.app, args.mission, args.threshold,
+                                 args.max_steps, args.resume, args.approve))
 
 
 if __name__ == "__main__":
