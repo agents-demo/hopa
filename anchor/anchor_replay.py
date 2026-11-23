@@ -18,6 +18,7 @@ produced as evidence.
 Usage:
     python anchor_replay.py "navigate from <src> to <dst> by car"
     python anchor_replay.py "navigate from <src> to <dst> by bus"
+    python anchor_replay.py "search for Italian restaurants"
 """
 import argparse
 import os
@@ -46,6 +47,32 @@ MODE_TERMINALS = {
     "bicycle": {"s50"},
     "default": {"s9", "s10", "s11", "s49", "s50"},
 }
+
+NAV_MISSION = re.compile(
+    r"^.*?\bfrom (.+?) to (.+?)(?:\s+(by|at|on)\s+(.+?))?$", re.I)
+SEARCH_MISSION = re.compile(
+    r"^.*?\bsearch for (.+?)(?:\s+(by|at|on)\s+(.+?))?$", re.I)
+
+
+def parse_mission(mission):
+    """Parse a mission prompt into (src, dst, clause_kind, clause_value).
+
+    Navigation template: 'from <src> to <dst>' with an optional
+    'by/at/on ...' clause. Search template: 'search for <query>' -- the
+    query fills BOTH address slots, so the shared search-page landmarks and
+    selectors (templated on ${src}/${dst}) apply unchanged. Navigation wins
+    when a prompt matches both templates.
+    """
+    m = NAV_MISSION.match(mission)
+    if m:
+        return m.groups()
+    m = SEARCH_MISSION.match(mission)
+    if m:
+        query, clause_kind, clause_value = m.groups()
+        return query, query, clause_kind, clause_value
+    raise ValueError("mission must contain 'from <src> to <dst>' or "
+                     "'search for <query>' (optional 'by <mode>' or "
+                     "'at <time>')")
 
 
 def adb(args, timeout=60):
@@ -322,12 +349,10 @@ def derive_mode(text, unsupported_words=()):
 
 
 def run_mission(mission, threshold, max_steps):
-    m = re.match(r"^.*?\bfrom (.+?) to (.+?)(?:\s+(by|at|on)\s+(.+?))?$",
-                 mission, re.I)
-    if not m:
-        raise SystemExit("mission must contain 'from <src> to <dst>' "
-                         "(optional 'by <mode>' or 'at <time>')")
-    src, dst, clause_kind, clause_value = m.groups()
+    try:
+        src, dst, clause_kind, clause_value = parse_mission(mission)
+    except ValueError as exc:
+        raise SystemExit(str(exc))
     rules = load_rules(os.path.join(HERE, "anchor_navigation_rules.json"))
     graph = load_graph(os.path.join(HERE, "map_tree.json"))
     # Words the rules explicitly do NOT plan for (the intent_none lists of
@@ -340,6 +365,13 @@ def run_mission(mission, threshold, max_steps):
     print("MISSION: {!r}".format(mission))
     print("  src={!r} dst={!r} mode={!r} | threshold={:.0%} | max steps={}".format(
         src, dst, mode, threshold, max_steps))
+    if SEARCH_MISSION.match(mission) and not NAV_MISSION.match(mission):
+        print("  NOTE: search template; query={!r} (fills both address "
+              "slots)".format(src))
+    # search missions derive mode "default"; tag their evidence separately
+    screenshot_tag = ("search" if (SEARCH_MISSION.match(mission)
+                                   and not NAV_MISSION.match(mission))
+                      else mode)
     if clause_kind in ("at", "on") and clause_value:
         print("  NOTE: time constraint {!r} detected; out of scope for now "
               "(the route is planned without a departure time)".format(
@@ -383,17 +415,19 @@ def run_mission(mission, threshold, max_steps):
                   "rules have no confident plan for this state; the "
                   "model/SLM is asked instead".format(
                       current, graph.states[current].label))
-            screenshot(os.path.join(EVIDENCE, "delegated_{}.png".format(mode)))
+            screenshot(os.path.join(EVIDENCE, "delegated_{}.png".format(screenshot_tag)))
             return 0
         nxt = pred.chosen
         print("  predicted next: {} ({:.0%})".format(nxt, pred.confidence))
         if nxt == FINISH:
-            if current in ("s9", "s10", "s11"):
+            if (current in ("s9", "s10", "s11")
+                    or current in MODE_TERMINALS.get(mode, set())
+                    or graph.states[current].final):
                 print("\nSUCCESS: route shown at {} ({})".format(
                     current, graph.states[current].label))
                 print("  {} actions executed, all derived from the anchor "
                       "inputs (rules + map_tree.json)".format(actions))
-                screenshot(os.path.join(EVIDENCE, "route_{}.png".format(mode)))
+                screenshot(os.path.join(EVIDENCE, "route_{}.png".format(screenshot_tag)))
                 return 0
             raise SystemExit("FAIL: finish decided at unexpected state {}".format(current))
         tr = next(t for t in graph.states[current].transitions if t.to == nxt)
@@ -418,7 +452,7 @@ def run_mission(mission, threshold, max_steps):
             nodes = dump_nodes()
         if any(n["text"] == "Something went wrong" for n in nodes):
             screenshot(os.path.join(EVIDENCE,
-                                    "failure_step{}_{}.png".format(step, mode)))
+                                    "failure_step{}_{}.png".format(step, screenshot_tag)))
             raise SystemExit(
                 "[step {}] FAIL: app error dialog on screen (network/geocode "
                 "failure); discuss".format(step))
@@ -470,7 +504,7 @@ def run_mission(mission, threshold, max_steps):
                 repeat_guard["count"] = 1
             if repeat_guard["count"] >= 2:
                 screenshot(os.path.join(EVIDENCE,
-                                        "failure_step{}_{}.png".format(step, mode)))
+                                        "failure_step{}_{}.png".format(step, screenshot_tag)))
                 raise SystemExit(
                     "[step {}] FAIL: same action repeated with no state "
                     "change ({}); discuss".format(step, sig))
@@ -480,7 +514,7 @@ def run_mission(mission, threshold, max_steps):
                     actual_next, graph.states[actual_next].label))
                 print("  {} actions executed, all derived from the anchor "
                       "inputs (rules + map_tree.json)".format(actions))
-                screenshot(os.path.join(EVIDENCE, "route_{}.png".format(mode)))
+                screenshot(os.path.join(EVIDENCE, "route_{}.png".format(screenshot_tag)))
                 return 0
             probe = None
             if actual_next in graph.states:
@@ -500,7 +534,7 @@ def run_mission(mission, threshold, max_steps):
                         actual_next, graph.states[actual_next].label))
                     print("  {} actions executed, all derived from the anchor "
                           "inputs (rules + map_tree.json)".format(actions))
-                    screenshot(os.path.join(EVIDENCE, "route_{}.png".format(mode)))
+                    screenshot(os.path.join(EVIDENCE, "route_{}.png".format(screenshot_tag)))
                     return 0
                 current = actual_next
                 calls.append(actual_next)
@@ -510,10 +544,10 @@ def run_mission(mission, threshold, max_steps):
                       "state {}; the model/SLM is asked instead".format(
                           actual_next))
                 screenshot(os.path.join(EVIDENCE,
-                                        "delegated_{}.png".format(mode)))
+                                        "delegated_{}.png".format(screenshot_tag)))
                 return 0
             screenshot(os.path.join(EVIDENCE,
-                                    "failure_step{}_{}.png".format(step, mode)))
+                                    "failure_step{}_{}.png".format(step, screenshot_tag)))
             raise SystemExit(
                 "[step {}] FAIL: actual state {} differs from predicted {} and "
                 "the engine cannot plan from it; discuss".format(
@@ -526,7 +560,7 @@ def run_mission(mission, threshold, max_steps):
                 nxt, graph.states[nxt].label))
             print("  {} actions executed, all derived from the anchor "
                   "inputs (rules + map_tree.json)".format(actions))
-            screenshot(os.path.join(EVIDENCE, "route_{}.png".format(mode)))
+            screenshot(os.path.join(EVIDENCE, "route_{}.png".format(screenshot_tag)))
             return 0
         current = nxt
         calls.append(current)

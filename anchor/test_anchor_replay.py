@@ -9,7 +9,7 @@ import os
 import unittest
 
 from anchor_decisions_demo import load_rules
-from anchor_replay import derive_mode
+from anchor_replay import derive_mode, parse_mission
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 RULES = load_rules(os.path.join(_HERE, "anchor_navigation_rules.json"))
@@ -47,6 +47,35 @@ class DeriveModeTests(unittest.TestCase):
         self.assertEqual(
             derive_mode("navigate from Ferry Building to B by car", UNSUPPORTED),
             "car")
+
+
+class ParseMissionTests(unittest.TestCase):
+    def test_navigation_template(self):
+        self.assertEqual(
+            parse_mission("navigate from A to B by car"),
+            ("A", "B", "by", "car"))
+        self.assertEqual(
+            parse_mission("navigate from A to B"),
+            ("A", "B", None, None))
+
+    def test_search_template_fills_both_slots(self):
+        # the query fills both address slots so the shared ${src}/${dst}
+        # landmarks and selectors apply unchanged
+        self.assertEqual(
+            parse_mission("search for Italian restaurants"),
+            ("Italian restaurants", "Italian restaurants", None, None))
+        self.assertEqual(
+            parse_mission("search for pizza near me"),
+            ("pizza near me", "pizza near me", None, None))
+
+    def test_navigation_wins_over_search_words(self):
+        self.assertEqual(
+            parse_mission("search for Italian restaurants from A to B"),
+            ("A", "B", None, None))
+
+    def test_unknown_prompt_raises(self):
+        with self.assertRaises(ValueError):
+            parse_mission("play some music")
 
 
 if __name__ == "__main__":

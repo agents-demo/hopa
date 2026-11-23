@@ -5,10 +5,10 @@
     "device": "medium_phone (emulator-5554)",
     "screen": "1080x2400",
     "sdk": "36",
-    "states": "63",
-    "transitions": "65",
-    "task": "Navigate from ${src} to ${dst} [by car | walk | public transport, optional; no mode = Google Maps' default]",
-    "note": "Origin = ${src}; destination = ${dst}. Addresses are templated: replace the placeholders with real addresses before replaying.",
+    "states": "64",
+    "transitions": "66",
+    "task": "Navigate from ${src} to ${dst} [by car | walk | public transport, optional; no mode = Google Maps' default] or Search for ${query} (the query fills both address slots)",
+    "note": "Origin = ${src}; destination = ${dst}. Addresses are templated: replace the placeholders with real addresses before replaying. The search results state s64 is live-discovered (2026-11-23).",
     "generated_from": "map_tree.xml",
     "capture_task": "Route from \"${src}\" to \"${dst}\"",
     "templating": "${src} = origin, ${dst} = destination; substitute real addresses before replaying",
@@ -199,6 +199,20 @@
             "child_index": 0,
             "tap": "clickable_ancestor"
           }
+        },
+        {
+          "to": "s64",
+          "op": "click",
+          "action": "ui.click(first suggestion '${src}')",
+          "target": "top suggestion row for '${src}' (search results)",
+          "find": {
+            "by": "desc",
+            "value": "Activate to enter suggestion",
+            "match": "prefix",
+            "child_index": 0,
+            "tap": "clickable_ancestor"
+          },
+          "live_discovered": true
         }
       ],
       "explored": []
@@ -3069,6 +3083,57 @@
         }
       ],
       "explored": []
+    },
+    {
+      "id": "s64",
+      "label": "Search results - ${src}",
+      "final": true,
+      "live_discovered": true,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "search_list_layout"
+          },
+          {
+            "kind": "none_desc_prefix",
+            "value": "Activate to enter suggestion"
+          },
+          {
+            "kind": "clickable_desc",
+            "value": "More filters"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "com.google.android.apps.maps:id/action_bar_root",
+          "com.google.android.apps.maps:id/compass_container",
+          "com.google.android.apps.maps:id/content_container",
+          "com.google.android.apps.maps:id/custom_slider_container",
+          "com.google.android.apps.maps:id/fullscreens_group",
+          "com.google.android.apps.maps:id/gmmactivity_root_layout",
+          "com.google.android.apps.maps:id/grippy",
+          "com.google.android.apps.maps:id/home_bottom_sheet_container",
+          "com.google.android.apps.maps:id/mainmap_container",
+          "com.google.android.apps.maps:id/map_controls_container",
+          "com.google.android.apps.maps:id/map_frame",
+          "com.google.android.apps.maps:id/mod_search_omnibox_layout",
+          "com.google.android.apps.maps:id/recycler_view",
+          "com.google.android.apps.maps:id/search_list_layout",
+          "com.google.android.apps.maps:id/search_omnibox_container",
+          "com.google.android.apps.maps:id/search_omnibox_text_box",
+          "com.google.android.apps.maps:id/search_omnibox_text_clear",
+          "com.google.android.apps.maps:id/sidequest_container",
+          "com.google.android.apps.maps:id/terra_navigation_header_close_button"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "search goal reached; the results list is the terminal (live-discovered 2026-11-23)"
+      ]
     }
   ]
 }

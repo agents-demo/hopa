@@ -243,6 +243,46 @@
       "progress_value": "s11",
       "probability": 0.9,
       "description": "walking route shown -> goal reached"
+    },
+    {
+      "id": "r26-search-open",
+      "decision": "s2",
+      "intent_kind": "task_word",
+      "intent_value": "search",
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.9,
+      "description": "'search for ...' at map home -> open the search box (search intent)"
+    },
+    {
+      "id": "r27-search-type",
+      "decision": "s3",
+      "intent_kind": "task_word",
+      "intent_value": "search",
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.9,
+      "description": "search box focused -> type the query (the query fills ${src})"
+    },
+    {
+      "id": "r28-search-results",
+      "decision": "s64",
+      "intent_kind": "task_word",
+      "intent_value": "search",
+      "progress_kind": "last_call",
+      "progress_value": "s3",
+      "probability": 0.85,
+      "description": "query typed with a suggestion listed -> tap the top suggestion to open the results list (live-discovered)"
+    },
+    {
+      "id": "r29-search-arrived",
+      "decision": "finish",
+      "intent_kind": "task_word",
+      "intent_value": "search",
+      "progress_kind": "last_call",
+      "progress_value": "s64",
+      "probability": 0.9,
+      "description": "search results list shown -> goal reached"
     }
   ]
 }

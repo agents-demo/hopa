@@ -13,7 +13,8 @@ rules, cases and graph.
 
 The files shipped as DEFAULTS implement one example data set only: a Google
 Maps navigation flow ("navigate from ${src} to ${dst} by ...", mode = car /
-walk / public transport). That default graph is converted from the captured
+walk / public transport) plus a search flow ("search for ${query}" -> the
+results list, live-discovered state s64). That default graph is converted from the captured
 UI state tree in map_tree.xml (see map_tree_to_json.py): addresses are
 templated as ${src} / ${dst}, and transitions carry selectors ("find")
 instead of hard-coded tap points, so the engine locates the button at
