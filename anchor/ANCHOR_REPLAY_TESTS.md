@@ -58,8 +58,8 @@ divergence-recovery points.
 
 Unsupported modes (`by helicopter`, `by taxi`) were **not** handed to the
 model in the first live run, although the engine-level semantics say they
-should be (case c16: `navigate ... by helicopter` at s9 → ask_model). Two
-mechanisms combined:
+should be (the data set expects ask_model for any method outside the graph's
+modes). Two mechanisms combined:
 
 1. `derive_mode()` mapped any mode without a known cue word to `default`
    (`helicopter`/`taxi` are not cues).
@@ -80,13 +80,12 @@ consulting the model.
   are unaffected. `MODE_TERMINALS` has no `"unsupported"` key, so the
   divergence auto-accept is skipped for those missions and the existing
   probe runs — the engine abstains and delegates.
-- `anchor_navigation_cases.json`: added `c28-route-taxi` (s9 → ask_model)
-  and `c29-helicopter-on-transit-screen` (s10 → ask_model, the exact live
-  bug screen).
-- `test_anchor_replay.py`: 4 host unit tests for `derive_mode`
+- `anchor_navigation_cases.json`: added ask_model cases for the invalid
+  modes (later generalized, see below).
+- `test_anchor_replay.py`: host unit tests for `derive_mode`
   (`python -m unittest test_anchor_replay -v`); engine self-test
   (`python anchor_decisions_demo.py --self-test`) 15/15 with the new cases.
-- `ANCHOR_REPORT.md` / `ANCHOR_REPORT_VERBOSE.md` regenerated (29 cases).
+- `ANCHOR_REPORT.md` / `ANCHOR_REPORT_VERBOSE.md` regenerated.
 
 Live recheck on `emulator-5554` (same addresses, same remembered-transit
 condition):
@@ -101,6 +100,32 @@ condition):
 Recheck logs: `%TEMP%\opencode\anchor_recheck\`; the helicopter/taxi runs
 print `mode='unsupported'` and end `DELEGATED TO MODEL ... engine abstained
 at actual state s10` (exit 0, `delegated_unsupported.png` saved).
+
+### ${method} template + intent_none_by (2026-11-23)
+
+The concrete invalid-mode cases and the enumerated invalid-word lists are
+gone. The contract is now structural:
+
+1. The cases file pins the contract with two templated cases:
+   `c26-route-invalid-method` (`... by ${method}` at s9 → ask_model) and
+   `c28-route-invalid-method-transit` (same task at s10 → ask_model).
+2. The rules express "any non-valid method" without enumeration: r13/r20
+   carry `intent_none_by`, the list of VALID method words (car, public
+   transportation, walking, bicycle) — a `by <method>` / `on <method>`
+   clause whose method word is not valid blocks the no-mode default rule,
+   so `by helicopter`, `by spaceship`, `by anything-else` all abstain
+   → ask_model, and the `${method}` template token is covered
+   automatically. `intent_none` now only lists the valid mode cues that a
+   no-mode task must not contain; no invalid-method names appear anywhere
+   in the rules file. `at <time>` clauses are unaffected.
+3. The driver mirrors it in `derive_mode`: a `by`/`on` clause with no valid
+   cue → mode `unsupported` → no divergence auto-accept → the engine
+   abstains and the replay delegates.
+
+Verified: engine self-test 16/16 (36 cases), driver unit tests 14/14,
+engine spot-check (valid modes planned; helicopter/taxi/spaceship/rocket/
+submarine/skateboard/boat/hot-air-balloon/method → ask_model; `at Monday
+morning` still default).
 
 ### Untested in this matrix
 
