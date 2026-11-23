@@ -9,7 +9,7 @@
     "transitions": "62",
     "task": "Route from \"${src}\" to \"${dst}\"",
     "note": "Origin = ${src}; destination = ${dst}. Addresses are templated: replace the placeholders with real addresses before replaying.",
-    "generated_from": "map_tree.xml",
+    "generated_from": "capture.xml",
     "templating": "${src} = origin, ${dst} = destination; substitute real addresses before replaying",
     "synthetic_states": [
       "finish"

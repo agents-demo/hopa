@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convert the captured map_tree.xml into the operational map_tree.json graph.
+"""Convert the captured capture.xml into the operational graph.json for Maps.
 
 - Drops the giant uiautomator DOMs; keeps a compact per-state signature
   (distinct resource-ids) for future runtime state matching.
@@ -13,9 +13,9 @@
   "needs_review": true and listed at the end; see OVERRIDES for hand-
   resolved ones.
 
-Usage: python map_tree_to_json.py
-Input:  map_tree.xml   (same directory, ${src}/${dst} templated)
-Output: map_tree.json  (2-space indent)
+Usage: python apps/maps/build_graph.py
+Input:  capture.xml    (same directory, ${src}/${dst} templated)
+Output: graph.json    (2-space indent)
 """
 import json
 import os
@@ -24,8 +24,8 @@ import sys
 import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "map_tree.xml")
-DST = os.path.join(HERE, "map_tree.json")
+SRC = os.path.join(HERE, "capture.xml")
+DST = os.path.join(HERE, "graph.json")
 
 SYNTHETIC = {"finish"}
 
@@ -321,7 +321,7 @@ def main() -> int:
     tree = ET.parse(SRC)
     root = tree.getroot()
     meta = dict(root.find("meta").attrib)
-    meta["generated_from"] = "map_tree.xml"
+    meta["generated_from"] = "capture.xml"
     meta["templating"] = ("${src} = origin, ${dst} = destination; substitute "
                           "real addresses before replaying")
     meta["synthetic_states"] = sorted(SYNTHETIC)

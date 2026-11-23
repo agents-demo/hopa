@@ -1,0 +1,23 @@
+{
+  "name": "Gmail",
+  "package": "com.google.android.gm",
+  "home_state": "s1",
+  "missions": [
+    {
+      "kind": "send",
+      "pattern": "^(?:please\\s+)?(?:send|write|compose)\\s+(?:an?\\s+)?(?:e-?mail|mail|message)\\s+to\\s+(?P<to>[^\\s,]+@[^\\s,]+)\\s+(?:with\\s+)?subject\\s+(?P<subject>.+?)\\s+(?:saying|that says|with body|body)\\s+(?P<body>.+)$"
+    },
+    {
+      "kind": "search",
+      "pattern": "^(?:please\\s+)?(?:find|search(?:\\s+for)?|open|look\\s+for|show(?:\\s+me)?)\\s+(?:the\\s+|my\\s+)?(?:latest\\s+|last\\s+|newest\\s+)?(?:e-?mails?|mails?|messages?)\\s+(?:from|about|with)\\s+(?P<query>.+?)$"
+    }
+  ],
+  "label_cues": {
+    "send": ["send", "write", "compose"],
+    "search": ["find", "search", "open", "look", "show"]
+  },
+  "out_of_scope_vars": {},
+  "finish_states": ["s9", "s13"],
+  "error_texts": ["Couldn't send message", "Something went wrong"],
+  "evidence_prefix": "gmail"
+}

@@ -4,14 +4,13 @@
 Python 3.8+; stdlib only (json, argparse, dataclasses, unittest, statistics,
 time, os). No installs, model, GPU, network, or online learning required.
 
-Rules, cases and the UI state graph are NOT hardcoded: they are loaded from
-external JSON files (see --rules / --cases / --graph). The data set
-implements Google Maps navigation ("navigate from ${src} to ${dst} by ...",
-mode = car / walk / public transport). The graph is converted from the
-captured UI state tree in map_tree.xml (see map_tree_to_json.py): addresses
-are templated as ${src} / ${dst}, and transitions carry selectors ("find")
-instead of hard-coded tap points, so the engine locates the button at
-runtime (substitute real addresses before replaying).
+Rules, cases and the UI state graph are NOT hardcoded: each app keeps its
+data in apps/<app>/ (rules.json, cases.json, graph.json, app.json), picked
+with --app (default: maps). Apps today: maps (Google Maps navigation,
+"navigate from ${src} to ${dst} by ..."), gmail (compose/send and search).
+Graph values are templated (${src}, ${dst}, ${to}, ...) and transitions
+carry selectors ("find") instead of hard-coded tap points, so the button is
+located at runtime.
 
 Semantics: the current state is the last element of `calls`; every firing
 rule votes for a next state with a probability. Votes for the same state are
@@ -26,6 +25,7 @@ Run:
     python anchor_decisions_demo.py --iterations 10000 --teacher-ms 400
     python anchor_decisions_demo.py --threshold 0.1 --case 13
     python anchor_decisions_demo.py --self-test
+    python anchor_decisions_demo.py --app gmail --self-test
 
 Importable API: DecisionCase, AnchorRule, Prediction, Transition, GraphState,
 Graph, words, load_rules, load_cases, load_graph, validate_data, decide,
@@ -36,7 +36,7 @@ AnchorDecisionsDemo-0.1.0 (Nov 5, 2026), extended with (1) rules/cases/graph
 from external JSON, (2) intent_value lists ("any word of"), (3) a per-rule
 probability, and (4) a confidence threshold that falls back to the model.
 The navigation probabilities are ILLUSTRATIVE: assigned by hand from the
-map_tree.json transition structure, not estimated from a held-out evaluation.
+graph transition structure, not estimated from a held-out evaluation.
 The original APK's historical figures (152/2364 = 6.43% coverage, 0 observed
 disagreements) were exploratory and belong to that demo's data only, not to
 this navigation data set. The benchmark uses perf_counter_ns rather than
@@ -55,9 +55,20 @@ from dataclasses import dataclass, replace
 from typing import Dict, FrozenSet, Optional, Sequence, Tuple, Union
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_RULES = os.path.join(_HERE, "anchor_navigation_rules.json")
-DEFAULT_CASES = os.path.join(_HERE, "anchor_navigation_cases.json")
-DEFAULT_GRAPH = os.path.join(_HERE, "map_tree.json")
+APPS_DIR = os.path.join(_HERE, "apps")
+DEFAULT_APP = "maps"
+
+
+def app_paths(app: str) -> Dict[str, str]:
+    """Data files of one app: apps/<app>/{rules,cases,graph,app}.json."""
+    base = os.path.join(APPS_DIR, app)
+    return {name: os.path.join(base, name + ".json")
+            for name in ("rules", "cases", "graph", "app")}
+
+
+DEFAULT_RULES = app_paths(DEFAULT_APP)["rules"]
+DEFAULT_CASES = app_paths(DEFAULT_APP)["cases"]
+DEFAULT_GRAPH = app_paths(DEFAULT_APP)["graph"]
 DEFAULT_THRESHOLD = 0.2
 ASK_MODEL = "ask_model"
 FINISH = "finish"  # synthetic "goal reached, stay" state (not in the graph)
@@ -320,6 +331,9 @@ class Transition:
     # Live-discovered edges may fork any captured state; exempt from the
     # single-parent invariant.
     live_discovered: bool = False
+    # Outward-facing action (e.g. sending an email): the driver shows the
+    # result and executes it only after a person approves.
+    approval: bool = False
 
 
 @dataclass(frozen=True)
@@ -347,7 +361,7 @@ class Graph:
 
 
 def load_graph(path: str) -> Graph:
-    """Load the UI state graph (map_tree.json); returns a Graph."""
+    """Load the UI state graph (apps/<app>/graph.json); returns a Graph."""
     data = _load_json(path)
     meta = data.get("meta")
     raw_states = data.get("states")
@@ -381,6 +395,7 @@ def load_graph(path: str) -> Graph:
                 needs_review=bool(tr.get("needs_review", False)),
                 review_reason=tr.get("review_reason", ""),
                 live_discovered=bool(tr.get("live_discovered", False)),
+                approval=bool(tr.get("approval", False)),
             ))
         explored = item.get("explored", [])
         if not isinstance(explored, list) or not all(isinstance(e, str) for e in explored):
@@ -681,13 +696,15 @@ def main() -> None:
     import math
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--rules", default=DEFAULT_RULES,
-                        help="rules JSON file (default: %(default)s)")
-    parser.add_argument("--cases", default=DEFAULT_CASES,
-                        help="cases JSON file (default: %(default)s)")
-    parser.add_argument("--graph", default=DEFAULT_GRAPH,
-                        help="UI state graph JSON, converted from map_tree.xml "
-                             "(default: %(default)s)")
+    parser.add_argument("--app", default=DEFAULT_APP,
+                        help="app data folder under apps/ (default: %(default)s; "
+                             "available: {})".format(", ".join(sorted(
+                                 d for d in os.listdir(APPS_DIR)
+                                 if os.path.isdir(os.path.join(APPS_DIR, d))))))
+    parser.add_argument("--rules", help="rules JSON (default: apps/<app>/rules.json)")
+    parser.add_argument("--cases", help="cases JSON (default: apps/<app>/cases.json)")
+    parser.add_argument("--graph", help="UI state graph JSON "
+                                        "(default: apps/<app>/graph.json)")
     parser.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD,
                         help="confidence threshold in [0, 1] (default: %(default)s)")
     parser.add_argument("--case", type=int, help="show just one case, 1..N")
@@ -706,6 +723,11 @@ def main() -> None:
         parser.error("--teacher-ms must be finite and nonnegative")
     if not math.isfinite(args.threshold) or not 0.0 <= args.threshold <= 1.0:
         parser.error("--threshold must be a finite number in [0, 1]")
+
+    paths = app_paths(args.app)
+    args.rules = args.rules or paths["rules"]
+    args.cases = args.cases or paths["cases"]
+    args.graph = args.graph or paths["graph"]
 
     global RULES, CASES, GRAPH
     RULES = load_rules(args.rules)

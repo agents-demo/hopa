@@ -103,3 +103,6 @@ out/
 
 # Superpowers execution workspace (ledger and briefs, never committed)
 .superpowers/
+
+# Gmail run screenshots show mailbox contents: keep them local
+anchor/apps/gmail/evidence/

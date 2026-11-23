@@ -1,6 +1,6 @@
 # Anchor Decision Engine — Report
 
-Generated 2026-11-22 13:20 UTC by `anchor_report.py`. Data: `map_tree.json` (63 states, 62 transitions), `anchor_navigation_rules.json` (18 rules), `anchor_navigation_cases.json` (24 cases). Threshold: 20%.
+Generated 2026-11-23 06:36 UTC by `anchor_report.py`. App: `maps`. Data: `graph.json` (63 states, 62 transitions), `rules.json` (18 rules), `cases.json` (24 cases). Threshold: 20%.
 
 ## How a decision is made
 

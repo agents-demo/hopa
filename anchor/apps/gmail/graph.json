@@ -1,0 +1,562 @@
+{
+  "meta": {
+    "app": "Gmail",
+    "package": "com.google.android.gm",
+    "device": "Huawei LYA-L29 (physical phone)",
+    "screen": "1080x2340 (override)",
+    "states": "13",
+    "transitions": "12",
+    "task": "send an email to ${to} with subject ${subject} saying ${body} | find the email from ${query}",
+    "note": "Hand-built from uiautomator dumps of Gmail on a real phone (dumps not committed: they contain inbox contents). Selectors only, no coordinates. s8 -> s9 (Send) is marked approval: a person must see the draft and approve before it runs.",
+    "generated_from": "live uiautomator dumps (not committed)",
+    "templating": "${to} recipient address, ${subject}, ${body}, ${query} search text",
+    "synthetic_states": [
+      "finish"
+    ]
+  },
+  "states": [
+    {
+      "id": "s1",
+      "label": "Inbox (mail list, Compose button, search bar)",
+      "final": false,
+      "identify": {
+        "priority": 10,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.gm:id/compose_button"
+          },
+          {
+            "kind": "text",
+            "value": "Search in mail"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.gm:id/sort_dropdown"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.gm:id/compose_button",
+          "com.google.android.gm:id/open_search",
+          "com.google.android.gm:id/thread_list_view",
+          "com.google.android.gm:id/selected_account_disc_gmail"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(Compose button)",
+          "target": "Compose button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.gm:id/compose_button",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(search bar 'Search in mail')",
+          "target": "search bar 'Search in mail'",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.gm:id/open_search",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s2",
+      "label": "Compose - empty, To field focused",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.gm:id/send"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.gm:id/peoplekit_chip"
+          },
+          {
+            "kind": "none_text",
+            "value": "${to}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.gm:id/send",
+          "com.google.android.gm:id/subject",
+          "com.google.android.gm:id/peoplekit_autocomplete_chip_group",
+          "com.google.android.gm:id/from_account_name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3",
+          "op": "set_text",
+          "action": "ui.setText('${to}')",
+          "target": "To field (focused on open)",
+          "text": "${to}"
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s3",
+      "label": "Compose - recipient typed, suggestion list open",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.gm:id/send"
+          },
+          {
+            "kind": "text",
+            "value": "${to}"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.gm:id/peoplekit_listview_contact_method"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.gm:id/peoplekit_chip"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.gm:id/send",
+          "com.google.android.gm:id/peoplekit_autocomplete_results_recyclerview",
+          "com.google.android.gm:id/peoplekit_listview_contact_method"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "click",
+          "action": "ui.click(top suggestion row for '${to}')",
+          "target": "top suggestion row for '${to}'",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.gm:id/peoplekit_listview_contact_method",
+            "match": "exact",
+            "child_index": 0,
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s4",
+      "label": "Compose - recipient added as a chip, subject empty",
+      "final": false,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.gm:id/peoplekit_chip"
+          },
+          {
+            "kind": "desc_contains",
+            "value": "${to}"
+          },
+          {
+            "kind": "text",
+            "value": "Subject"
+          },
+          {
+            "kind": "none_focused_id",
+            "value": "com.google.android.gm:id/subject"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.gm:id/send",
+          "com.google.android.gm:id/peoplekit_chip",
+          "com.google.android.gm:id/subject"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(Subject field)",
+          "target": "Subject field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.gm:id/subject",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s5",
+      "label": "Compose - Subject field focused, empty",
+      "final": false,
+      "identify": {
+        "priority": 85,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.gm:id/peoplekit_chip"
+          },
+          {
+            "kind": "desc_contains",
+            "value": "${to}"
+          },
+          {
+            "kind": "focused_id",
+            "value": "com.google.android.gm:id/subject"
+          },
+          {
+            "kind": "none_text",
+            "value": "${subject}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.gm:id/send",
+          "com.google.android.gm:id/peoplekit_chip",
+          "com.google.android.gm:id/subject"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "set_text",
+          "action": "ui.setText('${subject}')",
+          "target": "Subject field (focused)",
+          "text": "${subject}"
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s6",
+      "label": "Compose - subject typed",
+      "final": false,
+      "identify": {
+        "priority": 90,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.gm:id/peoplekit_chip"
+          },
+          {
+            "kind": "desc_contains",
+            "value": "${to}"
+          },
+          {
+            "kind": "text",
+            "value": "${subject}"
+          },
+          {
+            "kind": "none_focused_id",
+            "value": "editor"
+          },
+          {
+            "kind": "none_text",
+            "value": "${body}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.gm:id/send",
+          "com.google.android.gm:id/peoplekit_chip",
+          "com.google.android.gm:id/subject"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s7",
+          "op": "click",
+          "action": "ui.click(message body field)",
+          "target": "message body field",
+          "find": {
+            "by": "resource-id",
+            "value": "editor",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s7",
+      "label": "Compose - body field focused, empty",
+      "final": false,
+      "identify": {
+        "priority": 95,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.gm:id/peoplekit_chip"
+          },
+          {
+            "kind": "text",
+            "value": "${subject}"
+          },
+          {
+            "kind": "focused_id",
+            "value": "editor"
+          },
+          {
+            "kind": "none_text",
+            "value": "${body}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.gm:id/send",
+          "com.google.android.gm:id/peoplekit_chip",
+          "com.google.android.gm:id/subject"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s8",
+          "op": "set_text",
+          "action": "ui.setText('${body}')",
+          "target": "message body (focused)",
+          "text": "${body}"
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s8",
+      "label": "Compose - draft complete, waiting for a person to approve Send",
+      "final": false,
+      "identify": {
+        "priority": 100,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.gm:id/send"
+          },
+          {
+            "kind": "desc_contains",
+            "value": "${to}"
+          },
+          {
+            "kind": "text",
+            "value": "${subject}"
+          },
+          {
+            "kind": "text",
+            "value": "${body}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.gm:id/send",
+          "com.google.android.gm:id/peoplekit_chip",
+          "com.google.android.gm:id/subject"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(Send button)",
+          "target": "Send button",
+          "find": {
+            "by": "desc",
+            "value": "Send",
+            "match": "exact"
+          },
+          "approval": true
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s9",
+      "label": "Sent - back in the mail list",
+      "final": true,
+      "identify": {
+        "priority": 0,
+        "conditions": [
+          {
+            "kind": "none_id",
+            "value": "com.google.android.gm:id/send"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.gm:id/compose_button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.gm:id/compose_button",
+          "com.google.android.gm:id/thread_list_view"
+        ]
+      },
+      "transitions": [],
+      "explored": []
+    },
+    {
+      "id": "s10",
+      "label": "Search - box focused, empty",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "focused_id",
+            "value": "com.google.android.gm:id/open_search_view_edit_text"
+          },
+          {
+            "kind": "none_text",
+            "value": "${query}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.gm:id/open_search_view_edit_text",
+          "com.google.android.gm:id/open_search_suggestions_list_view"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s11",
+          "op": "set_text",
+          "action": "ui.setText('${query}')",
+          "target": "search box (focused)",
+          "text": "${query}"
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s11",
+      "label": "Search - query typed, quick results shown",
+      "final": false,
+      "identify": {
+        "priority": 45,
+        "conditions": [
+          {
+            "kind": "focused_id",
+            "value": "com.google.android.gm:id/open_search_view_edit_text"
+          },
+          {
+            "kind": "text",
+            "value": "${query}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.gm:id/open_search_view_edit_text",
+          "com.google.android.gm:id/open_search_suggestions_list_view"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s12",
+          "op": "press",
+          "action": "ui.press(ENTER)",
+          "target": "submit the search",
+          "key": "ENTER"
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s12",
+      "label": "Search results list",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.gm:id/sort_dropdown"
+          },
+          {
+            "kind": "text",
+            "value": "${query}"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.gm:id/viewified_conversation_item_view"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.gm:id/sort_dropdown",
+          "com.google.android.gm:id/thread_list_view",
+          "com.google.android.gm:id/open_search"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s13",
+          "op": "click",
+          "action": "ui.click(first result row)",
+          "target": "first result row",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.gm:id/viewified_conversation_item_view",
+            "match": "exact",
+            "child_index": 0,
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s13",
+      "label": "Email opened (conversation view)",
+      "final": true,
+      "identify": {
+        "priority": 55,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.gm:id/conversation_header"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.gm:id/reply_button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.gm:id/conversation_header",
+          "com.google.android.gm:id/subject_and_folder_view",
+          "com.google.android.gm:id/reply_button",
+          "com.google.android.gm:id/forward_button"
+        ]
+      },
+      "transitions": [],
+      "explored": []
+    }
+  ]
+}
