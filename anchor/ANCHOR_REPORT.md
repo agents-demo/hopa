@@ -1,6 +1,6 @@
 # Anchor Decision Engine — Report
 
-Generated 2026-11-23 11:30 UTC by `anchor_report.py`. Data: `map_tree.json` (64 states, 66 transitions), `anchor_navigation_rules.json` (28 rules), `anchor_navigation_cases.json` (33 cases). Threshold: 20%.
+Generated 2026-11-23 12:34 UTC by `anchor_report.py`. Data: `map_tree.json` (64 states, 66 transitions), `anchor_navigation_rules.json` (28 rules), `anchor_navigation_cases.json` (37 cases). Threshold: 20%.
 
 ## How a decision is made
 
@@ -29,7 +29,7 @@ Generated 2026-11-23 11:30 UTC by `anchor_report.py`. Data: `map_tree.json` (64 
 | s50 (Method: bicycling (1 hr 15 min)) | finish 90% | finish |
 | s62 (Typed, no suggestion (live-discovered 2026-11-19)) | ASK MODEL (1 case) | ASK MODEL |
 | s63 (Destination search (live-discovered 2026-11-19)) | s8 90% | s8 |
-| s64 (Search results - ${src}) | finish 90% | finish |
+| s64 (Search results - ${src}) | finish 90% | mode-dependent |
 
 (Per-mode detail at s9: `finish` 92% when the command says car, `s11` 90% for walk, `s10` 88% for public transport/bus, `s50` 85% for bicycle; no mode mentioned -> `finish` 80% (Google Maps' default); a mentioned-but-unsupported mode -> ASK MODEL.)
 
@@ -481,7 +481,7 @@ Expected: finish → MATCH
 - Command: `search for Italian restaurants`
 - Options considered: s2
 - Matched rules:
-  - `r26-search-open` p=90%: 'search for ...' at map home -> open the search box (search intent)
+  - `r26-search-open` p=90%: 'search for ...' / 'find ...' at map home -> open the search box (query intent)
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
@@ -524,6 +524,66 @@ Expected: s64 → MATCH
 ### Case 33 — state s64 (Search results - ${src})
 
 - Command: `search for Italian restaurants`
+- Options considered: finish
+- Matched rules:
+  - `r29-search-arrived` p=90%: search results list shown -> goal reached
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| finish —  | 90% | 100% | stay (goal reached) |
+
+**DECISION: finish** (90% ≥ 20%)
+
+Expected: finish → MATCH
+
+### Case 34 — state s1 (Map home (Explore))
+
+- Command: `find a good burger place`
+- Options considered: s2
+- Matched rules:
+  - `r26-search-open` p=90%: 'search for ...' / 'find ...' at map home -> open the search box (query intent)
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| s2 — Search page - search box focused, empty | 90% | 100% | click (find resource-id="com.google.android.apps.maps:id/search_omnibox_text_box"~exact) |
+
+**DECISION: s2** (90% ≥ 20%)
+
+Expected: s2 → MATCH
+
+### Case 35 — state s2 (Search page - search box focused, empty)
+
+- Command: `find a good burger place`
+- Options considered: s3
+- Matched rules:
+  - `r27-search-type` p=90%: search box focused -> type the query (the query fills ${src})
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| s3 — Search page - origin typed, suggestion listed | 90% | 100% | set_text (find resource-id="com.google.android.apps.maps:id/search_omnibox_edit_text"~exact) |
+
+**DECISION: s3** (90% ≥ 20%)
+
+Expected: s3 → MATCH
+
+### Case 36 — state s3 (Search page - origin typed, suggestion listed)
+
+- Command: `find a good burger place`
+- Options considered: s4, s64
+- Matched rules:
+  - `r28-search-results` p=85%: query typed with a suggestion listed -> tap the top suggestion to open the results list (live-discovered)
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| s64 — Search results - ${src} | 85% | 100% | click (find desc="Activate to enter suggestion"~prefix #0) |
+
+**DECISION: s64** (85% ≥ 20%)
+
+Expected: s64 → MATCH
+
+### Case 37 — state s64 (Search results - ${src})
+
+- Command: `find a good burger place`
 - Options considered: finish
 - Matched rules:
   - `r29-search-arrived` p=90%: search results list shown -> goal reached

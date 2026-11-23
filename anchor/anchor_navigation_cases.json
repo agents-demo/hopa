@@ -265,6 +265,38 @@
       "calls": ["s1", "s2", "s3", "s64"],
       "options": ["finish"],
       "expected": "finish"
+    },
+    {
+      "id": "c35-find-open",
+      "task": "find a good burger place",
+      "question": "",
+      "calls": ["s1"],
+      "options": ["s2"],
+      "expected": "s2"
+    },
+    {
+      "id": "c36-find-typed",
+      "task": "find a good burger place",
+      "question": "",
+      "calls": ["s1", "s2"],
+      "options": ["s3"],
+      "expected": "s3"
+    },
+    {
+      "id": "c37-find-results",
+      "task": "find a good burger place",
+      "question": "",
+      "calls": ["s1", "s2", "s3"],
+      "options": ["s4", "s64"],
+      "expected": "s64"
+    },
+    {
+      "id": "c38-find-arrived",
+      "task": "find a good burger place",
+      "question": "",
+      "calls": ["s1", "s2", "s3", "s64"],
+      "options": ["finish"],
+      "expected": "finish"
     }
   ]
 }

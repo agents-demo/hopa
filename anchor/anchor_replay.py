@@ -19,6 +19,7 @@ Usage:
     python anchor_replay.py "navigate from <src> to <dst> by car"
     python anchor_replay.py "navigate from <src> to <dst> by bus"
     python anchor_replay.py "search for Italian restaurants"
+    python anchor_replay.py "find a good burger place"
 """
 import argparse
 import os
@@ -52,27 +53,31 @@ NAV_MISSION = re.compile(
     r"^.*?\bfrom (.+?) to (.+?)(?:\s+(by|at|on)\s+(.+?))?$", re.I)
 SEARCH_MISSION = re.compile(
     r"^.*?\bsearch for (.+?)(?:\s+(by|at|on)\s+(.+?))?$", re.I)
+FIND_MISSION = re.compile(
+    r"^.*?\bfind (?:me )?(.+?)(?:\s+(by|at|on)\s+(.+?))?$", re.I)
 
 
 def parse_mission(mission):
     """Parse a mission prompt into (src, dst, clause_kind, clause_value).
 
     Navigation template: 'from <src> to <dst>' with an optional
-    'by/at/on ...' clause. Search template: 'search for <query>' -- the
-    query fills BOTH address slots, so the shared search-page landmarks and
-    selectors (templated on ${src}/${dst}) apply unchanged. Navigation wins
-    when a prompt matches both templates.
+    'by/at/on ...' clause. Query templates: 'search for <query>' or
+    'find [me] <query>' -- the query fills BOTH address slots, so the
+    shared search-page landmarks and selectors (templated on ${src}/${dst})
+    apply unchanged. The navigation template wins when a prompt matches
+    multiple templates.
     """
     m = NAV_MISSION.match(mission)
     if m:
         return m.groups()
-    m = SEARCH_MISSION.match(mission)
-    if m:
-        query, clause_kind, clause_value = m.groups()
-        return query, query, clause_kind, clause_value
-    raise ValueError("mission must contain 'from <src> to <dst>' or "
-                     "'search for <query>' (optional 'by <mode>' or "
-                     "'at <time>')")
+    for template in (SEARCH_MISSION, FIND_MISSION):
+        m = template.match(mission)
+        if m:
+            query, clause_kind, clause_value = m.groups()
+            return query, query, clause_kind, clause_value
+    raise ValueError("mission must contain 'from <src> to <dst>', "
+                     "'search for <query>', or 'find <query>' "
+                     "(optional 'by <mode>' or 'at <time>')")
 
 
 def adb(args, timeout=60):
@@ -365,13 +370,15 @@ def run_mission(mission, threshold, max_steps):
     print("MISSION: {!r}".format(mission))
     print("  src={!r} dst={!r} mode={!r} | threshold={:.0%} | max steps={}".format(
         src, dst, mode, threshold, max_steps))
-    if SEARCH_MISSION.match(mission) and not NAV_MISSION.match(mission):
-        print("  NOTE: search template; query={!r} (fills both address "
-              "slots)".format(src))
-    # search missions derive mode "default"; tag their evidence separately
-    screenshot_tag = ("search" if (SEARCH_MISSION.match(mission)
-                                   and not NAV_MISSION.match(mission))
-                      else mode)
+    is_query = (not NAV_MISSION.match(mission)
+                and (SEARCH_MISSION.match(mission)
+                     or FIND_MISSION.match(mission)))
+    screenshot_tag = mode
+    if is_query:
+        screenshot_tag = ("search" if SEARCH_MISSION.match(mission)
+                          else "find")
+        print("  NOTE: {} template; query={!r} (fills both address "
+              "slots)".format(screenshot_tag, src))
     if clause_kind in ("at", "on") and clause_value:
         print("  NOTE: time constraint {!r} detected; out of scope for now "
               "(the route is planned without a departure time)".format(

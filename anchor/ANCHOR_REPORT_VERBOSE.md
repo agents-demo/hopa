@@ -1,6 +1,6 @@
 # Anchor Decision Engine — Report
 
-Generated 2026-11-23 11:30 UTC by `anchor_report.py`. Data: `map_tree.json` (64 states, 66 transitions), `anchor_navigation_rules.json` (28 rules), `anchor_navigation_cases.json` (33 cases). Threshold: 20%.
+Generated 2026-11-23 12:34 UTC by `anchor_report.py`. Data: `map_tree.json` (64 states, 66 transitions), `anchor_navigation_rules.json` (28 rules), `anchor_navigation_cases.json` (37 cases). Threshold: 20%.
 
 ## How a decision is made
 
@@ -29,7 +29,7 @@ Generated 2026-11-23 11:30 UTC by `anchor_report.py`. Data: `map_tree.json` (64 
 | s50 (Method: bicycling (1 hr 15 min)) | finish 90% | finish |
 | s62 (Typed, no suggestion (live-discovered 2026-11-19)) | ASK MODEL (1 case) | ASK MODEL |
 | s63 (Destination search (live-discovered 2026-11-19)) | s8 90% | s8 |
-| s64 (Search results - ${src}) | finish 90% | finish |
+| s64 (Search results - ${src}) | finish 90% | mode-dependent |
 
 (Per-mode detail at s9: `finish` 92% when the command says car, `s11` 90% for walk, `s10` 88% for public transport/bus, `s50` 85% for bicycle; no mode mentioned -> `finish` 80% (Google Maps' default); a mentioned-but-unsupported mode -> ASK MODEL.)
 
@@ -1503,7 +1503,7 @@ Expected: finish → MATCH
 - Command: `search for Italian restaurants`
 - Options considered: s2
 - Matched rules:
-  - `r26-search-open` p=90%: 'search for ...' at map home -> open the search box (search intent)
+  - `r26-search-open` p=90%: 'search for ...' / 'find ...' at map home -> open the search box (query intent)
 
 Rule-by-rule trace (intent / progress / in-options):
 
@@ -1654,6 +1654,208 @@ Expected: s64 → MATCH
 ### Case 33 — state s64 (Search results - ${src})
 
 - Command: `search for Italian restaurants`
+- Options considered: finish
+- Matched rules:
+  - `r29-search-arrived` p=90%: search results list shown -> goal reached
+
+Rule-by-rule trace (intent / progress / in-options):
+
+| Rule | p | intent | progress | in-options | fires |
+|---|---|---|---|---|---|
+| `r01-open-search` | 95% | no | no | no | - |
+| `r02-type-origin` | 90% | no | no | no | - |
+| `r03-commit-origin` | 85% | no | no | no | - |
+| `r04-open-directions-form` | 90% | no | no | no | - |
+| `r05-swap-to-start` | 85% | no | no | no | - |
+| `r06-focus-destination` | 85% | no | no | no | - |
+| `r18-destination-search` | 90% | no | no | no | - |
+| `r19-back-to-car` | 90% | no | no | no | - |
+| `r20-transit-default` | 80% | no | no | yes | - |
+| `r21-mode-bicycle` | 85% | no | no | no | - |
+| `r22-bicycle-to-car` | 90% | no | no | no | - |
+| `r23-bicycle-to-transit` | 88% | no | no | no | - |
+| `r24-bicycle-to-walk` | 90% | no | no | no | - |
+| `r25-bicycle-arrived` | 90% | no | no | yes | - |
+| `r07-type-destination` | 90% | no | no | no | - |
+| `r08-commit-destination` | 90% | no | no | no | - |
+| `r09-mode-car` | 92% | no | no | yes | - |
+| `r10-mode-walk` | 90% | no | no | no | - |
+| `r11-mode-walk-bigram` | 90% | no | no | no | - |
+| `r12-mode-transit` | 88% | no | no | no | - |
+| `r13-mode-unspecified` | 80% | no | no | yes | - |
+| `r14-mode-question` | 85% | no | no | no | - |
+| `r15-transit-card` | 85% | no | no | no | - |
+| `r16-walk-arrived` | 90% | no | no | yes | - |
+| `r26-search-open` | 90% | yes | no | no | - |
+| `r27-search-type` | 90% | yes | no | no | - |
+| `r28-search-results` | 85% | yes | no | no | - |
+| `r29-search-arrived` | 90% | yes | yes | yes | YES |
+
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| finish —  | 90% | 100% | stay (goal reached) |
+
+**DECISION: finish** (90% ≥ 20%)
+
+Expected: finish → MATCH
+
+### Case 34 — state s1 (Map home (Explore))
+
+- Command: `find a good burger place`
+- Options considered: s2
+- Matched rules:
+  - `r26-search-open` p=90%: 'search for ...' / 'find ...' at map home -> open the search box (query intent)
+
+Rule-by-rule trace (intent / progress / in-options):
+
+| Rule | p | intent | progress | in-options | fires |
+|---|---|---|---|---|---|
+| `r01-open-search` | 95% | no | yes | yes | - |
+| `r02-type-origin` | 90% | no | no | no | - |
+| `r03-commit-origin` | 85% | no | no | no | - |
+| `r04-open-directions-form` | 90% | no | no | no | - |
+| `r05-swap-to-start` | 85% | no | no | no | - |
+| `r06-focus-destination` | 85% | no | no | no | - |
+| `r18-destination-search` | 90% | no | no | no | - |
+| `r19-back-to-car` | 90% | no | no | no | - |
+| `r20-transit-default` | 80% | no | no | no | - |
+| `r21-mode-bicycle` | 85% | no | no | no | - |
+| `r22-bicycle-to-car` | 90% | no | no | no | - |
+| `r23-bicycle-to-transit` | 88% | no | no | no | - |
+| `r24-bicycle-to-walk` | 90% | no | no | no | - |
+| `r25-bicycle-arrived` | 90% | no | no | no | - |
+| `r07-type-destination` | 90% | no | no | no | - |
+| `r08-commit-destination` | 90% | no | no | no | - |
+| `r09-mode-car` | 92% | no | no | no | - |
+| `r10-mode-walk` | 90% | no | no | no | - |
+| `r11-mode-walk-bigram` | 90% | no | no | no | - |
+| `r12-mode-transit` | 88% | no | no | no | - |
+| `r13-mode-unspecified` | 80% | no | no | no | - |
+| `r14-mode-question` | 85% | no | no | no | - |
+| `r15-transit-card` | 85% | no | no | no | - |
+| `r16-walk-arrived` | 90% | no | no | no | - |
+| `r26-search-open` | 90% | yes | yes | yes | YES |
+| `r27-search-type` | 90% | yes | no | no | - |
+| `r28-search-results` | 85% | yes | no | no | - |
+| `r29-search-arrived` | 90% | yes | no | no | - |
+
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| s2 — Search page - search box focused, empty | 90% | 100% | click (find resource-id="com.google.android.apps.maps:id/search_omnibox_text_box"~exact) |
+
+**DECISION: s2** (90% ≥ 20%)
+
+Action detail: `op=click` `find={'by': 'resource-id', 'value': 'com.google.android.apps.maps:id/search_omnibox_text_box', 'match': 'exact'}` `text=None` `key=None` `move=None`
+
+Expected: s2 → MATCH
+
+### Case 35 — state s2 (Search page - search box focused, empty)
+
+- Command: `find a good burger place`
+- Options considered: s3
+- Matched rules:
+  - `r27-search-type` p=90%: search box focused -> type the query (the query fills ${src})
+
+Rule-by-rule trace (intent / progress / in-options):
+
+| Rule | p | intent | progress | in-options | fires |
+|---|---|---|---|---|---|
+| `r01-open-search` | 95% | no | no | no | - |
+| `r02-type-origin` | 90% | no | yes | yes | - |
+| `r03-commit-origin` | 85% | no | no | no | - |
+| `r04-open-directions-form` | 90% | no | no | no | - |
+| `r05-swap-to-start` | 85% | no | no | no | - |
+| `r06-focus-destination` | 85% | no | no | no | - |
+| `r18-destination-search` | 90% | no | no | no | - |
+| `r19-back-to-car` | 90% | no | no | no | - |
+| `r20-transit-default` | 80% | no | no | no | - |
+| `r21-mode-bicycle` | 85% | no | no | no | - |
+| `r22-bicycle-to-car` | 90% | no | no | no | - |
+| `r23-bicycle-to-transit` | 88% | no | no | no | - |
+| `r24-bicycle-to-walk` | 90% | no | no | no | - |
+| `r25-bicycle-arrived` | 90% | no | no | no | - |
+| `r07-type-destination` | 90% | no | no | no | - |
+| `r08-commit-destination` | 90% | no | no | no | - |
+| `r09-mode-car` | 92% | no | no | no | - |
+| `r10-mode-walk` | 90% | no | no | no | - |
+| `r11-mode-walk-bigram` | 90% | no | no | no | - |
+| `r12-mode-transit` | 88% | no | no | no | - |
+| `r13-mode-unspecified` | 80% | no | no | no | - |
+| `r14-mode-question` | 85% | no | no | no | - |
+| `r15-transit-card` | 85% | no | no | no | - |
+| `r16-walk-arrived` | 90% | no | no | no | - |
+| `r26-search-open` | 90% | yes | no | no | - |
+| `r27-search-type` | 90% | yes | yes | yes | YES |
+| `r28-search-results` | 85% | yes | no | no | - |
+| `r29-search-arrived` | 90% | yes | no | no | - |
+
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| s3 — Search page - origin typed, suggestion listed | 90% | 100% | set_text (find resource-id="com.google.android.apps.maps:id/search_omnibox_edit_text"~exact) |
+
+**DECISION: s3** (90% ≥ 20%)
+
+Action detail: `op=set_text` `find={'by': 'resource-id', 'value': 'com.google.android.apps.maps:id/search_omnibox_edit_text', 'match': 'exact'}` `text=${src}` `key=None` `move=None`
+
+Expected: s3 → MATCH
+
+### Case 36 — state s3 (Search page - origin typed, suggestion listed)
+
+- Command: `find a good burger place`
+- Options considered: s4, s64
+- Matched rules:
+  - `r28-search-results` p=85%: query typed with a suggestion listed -> tap the top suggestion to open the results list (live-discovered)
+
+Rule-by-rule trace (intent / progress / in-options):
+
+| Rule | p | intent | progress | in-options | fires |
+|---|---|---|---|---|---|
+| `r01-open-search` | 95% | no | no | no | - |
+| `r02-type-origin` | 90% | no | no | no | - |
+| `r03-commit-origin` | 85% | no | yes | yes | - |
+| `r04-open-directions-form` | 90% | no | no | no | - |
+| `r05-swap-to-start` | 85% | no | no | no | - |
+| `r06-focus-destination` | 85% | no | no | no | - |
+| `r18-destination-search` | 90% | no | no | no | - |
+| `r19-back-to-car` | 90% | no | no | no | - |
+| `r20-transit-default` | 80% | no | no | no | - |
+| `r21-mode-bicycle` | 85% | no | no | no | - |
+| `r22-bicycle-to-car` | 90% | no | no | no | - |
+| `r23-bicycle-to-transit` | 88% | no | no | no | - |
+| `r24-bicycle-to-walk` | 90% | no | no | no | - |
+| `r25-bicycle-arrived` | 90% | no | no | no | - |
+| `r07-type-destination` | 90% | no | no | no | - |
+| `r08-commit-destination` | 90% | no | no | no | - |
+| `r09-mode-car` | 92% | no | no | no | - |
+| `r10-mode-walk` | 90% | no | no | no | - |
+| `r11-mode-walk-bigram` | 90% | no | no | no | - |
+| `r12-mode-transit` | 88% | no | no | no | - |
+| `r13-mode-unspecified` | 80% | no | no | no | - |
+| `r14-mode-question` | 85% | no | no | no | - |
+| `r15-transit-card` | 85% | no | no | no | - |
+| `r16-walk-arrived` | 90% | no | no | no | - |
+| `r26-search-open` | 90% | yes | no | no | - |
+| `r27-search-type` | 90% | yes | no | no | - |
+| `r28-search-results` | 85% | yes | yes | yes | YES |
+| `r29-search-arrived` | 90% | yes | no | no | - |
+
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| s64 — Search results - ${src} | 85% | 100% | click (find desc="Activate to enter suggestion"~prefix #0) |
+
+**DECISION: s64** (85% ≥ 20%)
+
+Action detail: `op=click` `find={'by': 'desc', 'value': 'Activate to enter suggestion', 'match': 'prefix', 'child_index': 0, 'tap': 'clickable_ancestor'}` `text=None` `key=None` `move=None`
+
+Expected: s64 → MATCH
+
+### Case 37 — state s64 (Search results - ${src})
+
+- Command: `find a good burger place`
 - Options considered: finish
 - Matched rules:
   - `r29-search-arrived` p=90%: search results list shown -> goal reached

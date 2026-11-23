@@ -68,6 +68,21 @@ class ParseMissionTests(unittest.TestCase):
             parse_mission("search for pizza near me"),
             ("pizza near me", "pizza near me", None, None))
 
+    def test_find_template_fills_both_slots(self):
+        self.assertEqual(
+            parse_mission("Find a good burger place"),
+            ("a good burger place", "a good burger place", None, None))
+        # 'find me X' is stripped to the bare query
+        self.assertEqual(
+            parse_mission("find me a good burger place"),
+            ("a good burger place", "a good burger place", None, None))
+
+    def test_findings_is_not_find(self):
+        # 'find' must be followed by a space, so 'findings ...' does not
+        # silently match the query template
+        with self.assertRaises(ValueError):
+            parse_mission("findings about burgers")
+
     def test_navigation_wins_over_search_words(self):
         self.assertEqual(
             parse_mission("search for Italian restaurants from A to B"),
