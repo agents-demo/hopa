@@ -4,14 +4,21 @@
 Python 3.8+; stdlib only (json, argparse, dataclasses, unittest, statistics,
 time, os). No installs, model, GPU, network, or online learning required.
 
-Rules, cases and the UI state graph are NOT hardcoded: they are loaded from
-external JSON files (see --rules / --cases / --graph). The data set
-implements Google Maps navigation ("navigate from ${src} to ${dst} by ...",
-mode = car / walk / public transport). The graph is converted from the
-captured UI state tree in map_tree.xml (see map_tree_to_json.py): addresses
-are templated as ${src} / ${dst}, and transitions carry selectors ("find")
+The engine is generic: it is not built for any particular application and
+knows nothing about screens, apps, or domains. Rules, cases and the UI state
+graph are NOT hardcoded; they are loaded from external JSON files (see
+--rules / --cases / --graph), and the engine decides purely from whatever
+those files contain. Any application can be driven by supplying its own
+rules, cases and graph.
+
+The files shipped as DEFAULTS implement one example data set only: a Google
+Maps navigation flow ("navigate from ${src} to ${dst} by ...", mode = car /
+walk / public transport). That default graph is converted from the captured
+UI state tree in map_tree.xml (see map_tree_to_json.py): addresses are
+templated as ${src} / ${dst}, and transitions carry selectors ("find")
 instead of hard-coded tap points, so the engine locates the button at
-runtime (substitute real addresses before replaying).
+runtime (substitute real addresses before replaying). Swap in another
+application's JSON files and the same engine decides for that application.
 
 Semantics: the current state is the last element of `calls`; every firing
 rule votes for a next state with a probability. Votes for the same state are
@@ -35,8 +42,9 @@ Provenance: ports the rule/decision engine embedded in the Android
 AnchorDecisionsDemo-0.1.0 (Nov 5, 2026), extended with (1) rules/cases/graph
 from external JSON, (2) intent_value lists ("any word of"), (3) a per-rule
 probability, and (4) a confidence threshold that falls back to the model.
-The navigation probabilities are ILLUSTRATIVE: assigned by hand from the
-map_tree.json transition structure, not estimated from a held-out evaluation.
+The DEFAULT navigation data set's probabilities are ILLUSTRATIVE: assigned
+by hand from the map_tree.json transition structure, not estimated from a
+held-out evaluation.
 The original APK's historical figures (152/2364 = 6.43% coverage, 0 observed
 disagreements) were exploratory and belong to that demo's data only, not to
 this navigation data set. The benchmark uses perf_counter_ns rather than
@@ -360,7 +368,11 @@ class Graph:
 
 
 def load_graph(path: str) -> Graph:
-    """Load the UI state graph (map_tree.json); returns a Graph."""
+    """Load a UI state graph JSON file; returns a Graph.
+
+    The default file is map_tree.json, but any application's graph in the
+    same schema works.
+    """
     data = _load_json(path)
     meta = data.get("meta")
     raw_states = data.get("states")
@@ -699,8 +711,8 @@ def main() -> None:
     parser.add_argument("--cases", default=DEFAULT_CASES,
                         help="cases JSON file (default: %(default)s)")
     parser.add_argument("--graph", default=DEFAULT_GRAPH,
-                        help="UI state graph JSON, converted from map_tree.xml "
-                             "(default: %(default)s)")
+                        help="UI state graph JSON (default: map_tree.json, "
+                             "converted from map_tree.xml; any app's graph works)")
     parser.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD,
                         help="confidence threshold in [0, 1] (default: %(default)s)")
     parser.add_argument("--case", type=int, help="show just one case, 1..N")
