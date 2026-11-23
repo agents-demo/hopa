@@ -43,7 +43,10 @@ predict.
 Provenance: ports the rule/decision engine embedded in the Android
 AnchorDecisionsDemo-0.1.0 (Nov 5, 2026), extended with (1) rules/cases/graph
 from external JSON, (2) intent_value lists ("any word of"), (3) a per-rule
-probability, and (4) a confidence threshold that falls back to the model.
+probability, (4) a confidence threshold that falls back to the model, and
+(5) intent_none_by: a 'by <method>' / 'on <method>' clause whose method word
+is outside a rule's valid-method list cancels the intent, so non-valid
+methods abstain without being enumerated.
 The DEFAULT navigation data set's probabilities are ILLUSTRATIVE: assigned
 by hand from the map_tree.json transition structure, not estimated from a
 held-out evaluation.
@@ -111,6 +114,11 @@ class AnchorRule:
     # Optional: cue words that must be ABSENT from task+question for the
     # intent to match (e.g. "no travel mode mentioned").
     intent_none: Tuple[str, ...] = ()
+    # Optional: VALID method words for a 'by <word>' / 'on <word>' clause in
+    # the task. When set, a clause whose method word is NOT in this list
+    # cancels the intent - so ANY non-valid method (not just an enumerated
+    # one) is treated as a mode mention instead of "no mode mentioned".
+    intent_none_by: Tuple[str, ...] = ()
 
     def trace(self, case: DecisionCase) -> "RuleTrace":
         """Explain the three matching components without side effects."""
@@ -133,6 +141,16 @@ class AnchorRule:
             seen = set(words(case.task)) | set(words(case.question))
             if any(w in seen for w in self.intent_none):
                 intent = False
+        if intent and self.intent_none_by:
+            valid = set(self.intent_none_by)
+            tokens = words(case.task)
+            bigrams = {a + "_" + b for a, b in zip(tokens, tokens[1:])}
+            for prefix in ("by_", "on_"):
+                if any(big.startswith(prefix)
+                       and big[len(prefix):] not in valid
+                       for big in bigrams):
+                    intent = False
+                    break
 
         if self.progress_kind == "last_call":
             progress = bool(case.calls) and case.calls[-1] == self.progress_value
@@ -270,6 +288,11 @@ def load_rules(path: str) -> Tuple[AnchorRule, ...]:
                 not all(isinstance(w, str) and w for w in intent_none)):
             raise _fail(path, item, "'intent_none' must be a list of "
                         "non-empty strings")
+        intent_none_by = item.get("intent_none_by", [])
+        if (not isinstance(intent_none_by, list) or
+                not all(isinstance(w, str) and w for w in intent_none_by)):
+            raise _fail(path, item, "'intent_none_by' must be a list of "
+                        "non-empty strings")
         progress_kind = _require_str(path, item, "progress_kind")
         if progress_kind not in PROGRESS_KINDS:
             raise _fail(path, item, "unknown progress_kind {!r} (expected one of {})".format(
@@ -296,6 +319,7 @@ def load_rules(path: str) -> Tuple[AnchorRule, ...]:
             heldout_correct=int(item.get("heldout_correct", 0) or 0),
             heldout_total=int(item.get("heldout_total", 0) or 0),
             intent_none=tuple(intent_none),
+            intent_none_by=tuple(intent_none_by),
         ))
     return tuple(rules)
 
@@ -697,6 +721,23 @@ def self_test(rules: Tuple[AnchorRule, ...], cases: Tuple[DecisionCase, ...],
             self.assertEqual(dict(prediction.distribution), {"s10": 0.8, "s11": 0.6})
             self.assertAlmostEqual(sum(p for _, p in prediction.normalized), 1.0)
             self.assertEqual(prediction.chosen, "s10")
+
+        def test_intent_none_by_blocks_unknown_method(self):
+            rule = AnchorRule("t", FINISH, "task_word", "navigate",
+                              "last_call", "s9", 0.8, "no-mode default",
+                              intent_none_by=("car", "bus", "walk", "foot",
+                                              "bicycle"))
+
+            def case(task):
+                return DecisionCase(task, "", ("s9",), frozenset((FINISH,)))
+
+            self.assertTrue(rule.fires(case("navigate from A to B")))
+            self.assertTrue(rule.fires(case("navigate from A to B by car")))
+            self.assertTrue(rule.fires(case("navigate from A to B by bus")))
+            self.assertFalse(rule.fires(case("navigate from A to B by spaceship")))
+            self.assertFalse(rule.fires(case("navigate from A to B by rocket")))
+            self.assertFalse(rule.fires(case("navigate from A to B on Monday")))
+            self.assertTrue(rule.fires(case("navigate from A to B on foot")))
 
     result = unittest.TextTestRunner(verbosity=2).run(
         unittest.defaultTestLoader.loadTestsFromTestCase(Tests))

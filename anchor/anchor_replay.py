@@ -328,14 +328,17 @@ def execute(tr, node, nodes, src, dst):
     raise SystemExit("FAIL: op {!r} not handled by this replay".format(tr.op))
 
 
-def derive_mode(text, unsupported_words=()):
+def derive_mode(text, clause_kind=None, clause_value=None):
     """Derive the travel mode from known cue words anywhere in the prompt.
 
-    Returns "unsupported" when the prompt mentions a mode word that no rule
-    plans for (e.g. helicopter, taxi): such a mission must not be
-    auto-accepted as the app's default on the divergence path -- the engine
-    abstains and the model is asked instead. Known cues win over unsupported
-    words, so a task that mentions both is driven by the cue.
+    Returns "unsupported" for ANY 'by <method>' / 'on <method>' clause
+    whose method word is not a valid cue (the ${method} template token
+    included) - the rules block the no-mode default for such clauses via
+    intent_none_by, so the mission must not be auto-accepted as the app's
+    default on the divergence path: the engine abstains and the model is
+    asked instead. 'at <time>' clauses are time constraints, not methods.
+    Known cues win, so a task that mentions both a cue and another word is
+    driven by the cue.
     """
     cues = {
         "car": ("car", "drive", "driving"),
@@ -348,7 +351,9 @@ def derive_mode(text, unsupported_words=()):
     for mode, mode_cues in cues.items():
         if any(c in tokens for c in mode_cues):
             return mode
-    if any(w in tokens for w in unsupported_words):
+    if clause_kind in ("by", "on") and clause_value:
+        # a method clause was given but no valid cue matched -> unsupported
+        # (covers words no rule enumerates, e.g. 'spaceship')
         return "unsupported"
     return "default"  # no mode mentioned: Google Maps' default applies
 
@@ -360,12 +365,7 @@ def run_mission(mission, threshold, max_steps):
         raise SystemExit(str(exc))
     rules = load_rules(os.path.join(HERE, "anchor_navigation_rules.json"))
     graph = load_graph(os.path.join(HERE, "map_tree.json"))
-    # Words the rules explicitly do NOT plan for (the intent_none lists of
-    # r13/r20): the replay must abstain on them too, so an unsupported mode
-    # is never treated as "no mode mentioned" (which would auto-accept any
-    # route screen on the divergence path instead of asking the model).
-    unsupported = {w for rule in rules for w in rule.intent_none}
-    mode = derive_mode(mission, unsupported)
+    mode = derive_mode(mission, clause_kind, clause_value)
     print("=" * 72)
     print("MISSION: {!r}".format(mission))
     print("  src={!r} dst={!r} mode={!r} | threshold={:.0%} | max steps={}".format(

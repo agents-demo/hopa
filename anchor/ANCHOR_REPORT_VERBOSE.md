@@ -1,6 +1,6 @@
 # Anchor Decision Engine — Report
 
-Generated 2026-11-23 12:34 UTC by `anchor_report.py`. Data: `map_tree.json` (64 states, 66 transitions), `anchor_navigation_rules.json` (28 rules), `anchor_navigation_cases.json` (37 cases). Threshold: 20%.
+Generated 2026-11-23 15:38 UTC by `anchor_report.py`. Data: `map_tree.json` (64 states, 66 transitions), `anchor_navigation_rules.json` (28 rules), `anchor_navigation_cases.json` (36 cases). Threshold: 20%.
 
 ## How a decision is made
 
@@ -23,7 +23,7 @@ Generated 2026-11-23 12:34 UTC by `anchor_report.py`. Data: `map_tree.json` (64 
 | s6 (Directions form - start = ${src}, destination empty) | s63 85% | s63 |
 | s7 (Directions form - destination field focused) | s8 90% | s8 |
 | s8 (Search page - destination typed, suggestion listed) | s9 90% | s9 |
-| s9 (Route chosen - car (driving) by default) | finish 92% · s11 90% · s10 88% · s50 85% · ASK MODEL (3 cases) | mode-dependent |
+| s9 (Route chosen - car (driving) by default) | finish 92% · s11 90% · s10 88% · s50 85% · ASK MODEL (2 cases) | mode-dependent |
 | s10 (Method: public transport (1 hr 11 min)) | s9 90% · s49 85% · finish 80% · ASK MODEL (1 case) | mode-dependent |
 | s11 (Method: walking (4 hr 47 min)) | finish 90% | finish |
 | s50 (Method: bicycling (1 hr 15 min)) | finish 90% | finish |
@@ -708,7 +708,7 @@ Expected: s11 → MATCH
 - Question: `Which travel mode?`
 - Options considered: finish, s10, s11, s50
 - Matched rules:
-  - `r13-mode-unspecified` p=80%: no travel mode mentioned at the route screen -> accept Google Maps' default mode (goal reached); a mentioned-but-unsupported mode still goes to the model
+  - `r13-mode-unspecified` p=80%: no travel mode mentioned at the route screen -> accept Google Maps' default mode (goal reached); ANY 'by/on <method>' whose method is not a valid mode goes to the model
 
 Rule-by-rule trace (intent / progress / in-options):
 
@@ -806,7 +806,7 @@ Expected: s50 → MATCH
 
 ### Case 16 — state s9 (Route chosen - car (driving) by default)
 
-- Command: `navigate from ${src} to ${dst} by helicopter`
+- Command: `navigate from ${src} to ${dst} by ${method}`
 - Question: `Which travel mode?`
 - Options considered: finish, s10, s11, s50
 - Matched rules:
@@ -853,58 +853,9 @@ Rule-by-rule trace (intent / progress / in-options):
 
 Expected: ask_model → MATCH
 
-### Case 17 — state s9 (Route chosen - car (driving) by default)
+### Case 17 — state s10 (Method: public transport (1 hr 11 min))
 
-- Command: `navigate from ${src} to ${dst} by taxi`
-- Question: `Which travel mode?`
-- Options considered: finish, s10, s11, s50
-- Matched rules:
-  - (none)
-
-Rule-by-rule trace (intent / progress / in-options):
-
-| Rule | p | intent | progress | in-options | fires |
-|---|---|---|---|---|---|
-| `r01-open-search` | 95% | yes | no | no | - |
-| `r02-type-origin` | 90% | yes | no | no | - |
-| `r03-commit-origin` | 85% | yes | no | no | - |
-| `r04-open-directions-form` | 90% | yes | no | no | - |
-| `r05-swap-to-start` | 85% | yes | no | no | - |
-| `r06-focus-destination` | 85% | yes | no | no | - |
-| `r18-destination-search` | 90% | yes | no | no | - |
-| `r19-back-to-car` | 90% | no | no | no | - |
-| `r20-transit-default` | 80% | no | no | yes | - |
-| `r21-mode-bicycle` | 85% | no | yes | yes | - |
-| `r22-bicycle-to-car` | 90% | no | no | no | - |
-| `r23-bicycle-to-transit` | 88% | no | no | yes | - |
-| `r24-bicycle-to-walk` | 90% | no | no | yes | - |
-| `r25-bicycle-arrived` | 90% | no | no | yes | - |
-| `r07-type-destination` | 90% | yes | no | no | - |
-| `r08-commit-destination` | 90% | yes | no | no | - |
-| `r09-mode-car` | 92% | no | yes | yes | - |
-| `r10-mode-walk` | 90% | no | yes | yes | - |
-| `r11-mode-walk-bigram` | 90% | no | yes | yes | - |
-| `r12-mode-transit` | 88% | no | yes | yes | - |
-| `r13-mode-unspecified` | 80% | no | yes | yes | - |
-| `r14-mode-question` | 85% | no | yes | yes | - |
-| `r15-transit-card` | 85% | no | no | no | - |
-| `r16-walk-arrived` | 90% | no | no | yes | - |
-| `r26-search-open` | 90% | no | no | no | - |
-| `r27-search-type` | 90% | no | no | no | - |
-| `r28-search-results` | 85% | no | no | no | - |
-| `r29-search-arrived` | 90% | no | no | yes | - |
-
-
-| Next state | Raw vote | Normalized | Action |
-|---|---|---|---|
-
-**ASK MODEL** — no rule fired (teacher/SLM fallback)
-
-Expected: ask_model → MATCH
-
-### Case 18 — state s10 (Method: public transport (1 hr 11 min))
-
-- Command: `navigate from ${src} to ${dst} by helicopter`
+- Command: `navigate from ${src} to ${dst} by ${method}`
 - Options considered: finish, s49, s9
 - Matched rules:
   - (none)
@@ -950,7 +901,7 @@ Rule-by-rule trace (intent / progress / in-options):
 
 Expected: ask_model → MATCH
 
-### Case 19 — state s50 (Method: bicycling (1 hr 15 min))
+### Case 18 — state s50 (Method: bicycling (1 hr 15 min))
 
 - Command: `navigate from ${src} to ${dst} by bicycle`
 - Options considered: finish, s10, s11, s9
@@ -999,7 +950,7 @@ Rule-by-rule trace (intent / progress / in-options):
 
 Expected: finish → MATCH
 
-### Case 20 — state s9 (Route chosen - car (driving) by default)
+### Case 19 — state s9 (Route chosen - car (driving) by default)
 
 - Command: `navigate from ${src} to ${dst} by car`
 - Question: `Which travel mode?`
@@ -1048,7 +999,7 @@ Rule-by-rule trace (intent / progress / in-options):
 
 Expected: ask_model → MATCH
 
-### Case 21 — state s10 (Method: public transport (1 hr 11 min))
+### Case 20 — state s10 (Method: public transport (1 hr 11 min))
 
 - Command: `navigate from ${src} to ${dst} by public transportation`
 - Options considered: s49
@@ -1099,7 +1050,7 @@ Action detail: `op=click` `find={'by': 'desc', 'value': 'Duration', 'match': 'pr
 
 Expected: s49 → MATCH
 
-### Case 22 — state s11 (Method: walking (4 hr 47 min))
+### Case 21 — state s11 (Method: walking (4 hr 47 min))
 
 - Command: `navigate from ${src} to ${dst} by walking`
 - Options considered: finish
@@ -1148,7 +1099,7 @@ Rule-by-rule trace (intent / progress / in-options):
 
 Expected: finish → MATCH
 
-### Case 23 — state s9 (Route chosen - car (driving) by default)
+### Case 22 — state s9 (Route chosen - car (driving) by default)
 
 - Command: `navigate from ${src} to ${dst}`
 - Question: `Prefer the bus?`
@@ -1200,7 +1151,7 @@ Action detail: `op=click` `find={'by': 'desc', 'value': 'Transit mode', 'match':
 
 Expected: s10 → MATCH
 
-### Case 24 — state s1 (Map home (Explore))
+### Case 23 — state s1 (Map home (Explore))
 
 - Command: `play some music`
 - Options considered: s2
@@ -1248,7 +1199,7 @@ Rule-by-rule trace (intent / progress / in-options):
 
 Expected: ask_model → MATCH
 
-### Case 25 — state s62 (Typed, no suggestion (live-discovered 2026-11-19))
+### Case 24 — state s62 (Typed, no suggestion (live-discovered 2026-11-19))
 
 - Command: `navigate from ${src} to ${dst} by car`
 - Options considered: finish
@@ -1296,7 +1247,7 @@ Rule-by-rule trace (intent / progress / in-options):
 
 Expected: ask_model → MATCH
 
-### Case 26 — state s10 (Method: public transport (1 hr 11 min))
+### Case 25 — state s10 (Method: public transport (1 hr 11 min))
 
 - Command: `navigate from ${src} to ${dst} by car`
 - Options considered: s49, s9
@@ -1347,7 +1298,7 @@ Action detail: `op=click` `find={'by': 'desc', 'value': 'Driving mode', 'match':
 
 Expected: s9 → MATCH
 
-### Case 27 — state s1 (Map home (Explore))
+### Case 26 — state s1 (Map home (Explore))
 
 - Command: `plan a train ride from ${src} to ${dst} at monday morning`
 - Options considered: s2
@@ -1398,7 +1349,7 @@ Action detail: `op=click` `find={'by': 'resource-id', 'value': 'com.google.andro
 
 Expected: s2 → MATCH
 
-### Case 28 — state s9 (Route chosen - car (driving) by default)
+### Case 27 — state s9 (Route chosen - car (driving) by default)
 
 - Command: `plan a train ride from ${src} to ${dst} at monday morning`
 - Options considered: finish, s10, s11, s50
@@ -1449,12 +1400,12 @@ Action detail: `op=click` `find={'by': 'desc', 'value': 'Transit mode', 'match':
 
 Expected: s10 → MATCH
 
-### Case 29 — state s10 (Method: public transport (1 hr 11 min))
+### Case 28 — state s10 (Method: public transport (1 hr 11 min))
 
 - Command: `navigate from ${src} to ${dst}`
 - Options considered: finish, s49, s9
 - Matched rules:
-  - `r20-transit-default` p=80%: no travel mode mentioned on the transit screen -> accept the shown route as the default (live-discovered)
+  - `r20-transit-default` p=80%: no travel mode mentioned on the transit screen -> accept the shown route as the default (live-discovered); ANY 'by/on <method>' whose method is not a valid mode goes to the model
 
 Rule-by-rule trace (intent / progress / in-options):
 
@@ -1498,7 +1449,7 @@ Rule-by-rule trace (intent / progress / in-options):
 
 Expected: finish → MATCH
 
-### Case 30 — state s1 (Map home (Explore))
+### Case 29 — state s1 (Map home (Explore))
 
 - Command: `search for Italian restaurants`
 - Options considered: s2
@@ -1549,7 +1500,7 @@ Action detail: `op=click` `find={'by': 'resource-id', 'value': 'com.google.andro
 
 Expected: s2 → MATCH
 
-### Case 31 — state s2 (Search page - search box focused, empty)
+### Case 30 — state s2 (Search page - search box focused, empty)
 
 - Command: `search for Italian restaurants`
 - Options considered: s3
@@ -1600,7 +1551,7 @@ Action detail: `op=set_text` `find={'by': 'resource-id', 'value': 'com.google.an
 
 Expected: s3 → MATCH
 
-### Case 32 — state s3 (Search page - origin typed, suggestion listed)
+### Case 31 — state s3 (Search page - origin typed, suggestion listed)
 
 - Command: `search for Italian restaurants`
 - Options considered: s4, s64
@@ -1651,7 +1602,7 @@ Action detail: `op=click` `find={'by': 'desc', 'value': 'Activate to enter sugge
 
 Expected: s64 → MATCH
 
-### Case 33 — state s64 (Search results - ${src})
+### Case 32 — state s64 (Search results - ${src})
 
 - Command: `search for Italian restaurants`
 - Options considered: finish
@@ -1700,7 +1651,7 @@ Rule-by-rule trace (intent / progress / in-options):
 
 Expected: finish → MATCH
 
-### Case 34 — state s1 (Map home (Explore))
+### Case 33 — state s1 (Map home (Explore))
 
 - Command: `find a good burger place`
 - Options considered: s2
@@ -1751,7 +1702,7 @@ Action detail: `op=click` `find={'by': 'resource-id', 'value': 'com.google.andro
 
 Expected: s2 → MATCH
 
-### Case 35 — state s2 (Search page - search box focused, empty)
+### Case 34 — state s2 (Search page - search box focused, empty)
 
 - Command: `find a good burger place`
 - Options considered: s3
@@ -1802,7 +1753,7 @@ Action detail: `op=set_text` `find={'by': 'resource-id', 'value': 'com.google.an
 
 Expected: s3 → MATCH
 
-### Case 36 — state s3 (Search page - origin typed, suggestion listed)
+### Case 35 — state s3 (Search page - origin typed, suggestion listed)
 
 - Command: `find a good burger place`
 - Options considered: s4, s64
@@ -1853,7 +1804,7 @@ Action detail: `op=click` `find={'by': 'desc', 'value': 'Activate to enter sugge
 
 Expected: s64 → MATCH
 
-### Case 37 — state s64 (Search results - ${src})
+### Case 36 — state s64 (Search results - ${src})
 
 - Command: `find a good burger place`
 - Options considered: finish
@@ -1904,9 +1855,8 @@ Expected: finish → MATCH
 
 ## Model-fallback cases (where the concept hands over)
 
-- Case 16 (navigate from ${src} to ${dst} by helicopter): no rule fired — ask_model
-- Case 17 (navigate from ${src} to ${dst} by taxi): no rule fired — ask_model
-- Case 18 (navigate from ${src} to ${dst} by helicopter): no rule fired — ask_model
-- Case 20 (navigate from ${src} to ${dst} by car): no rule fired — ask_model
-- Case 24 (play some music): no rule fired — ask_model
-- Case 25 (navigate from ${src} to ${dst} by car): no rule fired — ask_model
+- Case 16 (navigate from ${src} to ${dst} by ${method}): no rule fired — ask_model
+- Case 17 (navigate from ${src} to ${dst} by ${method}): no rule fired — ask_model
+- Case 19 (navigate from ${src} to ${dst} by car): no rule fired — ask_model
+- Case 23 (play some music): no rule fired — ask_model
+- Case 24 (navigate from ${src} to ${dst} by car): no rule fired — ask_model

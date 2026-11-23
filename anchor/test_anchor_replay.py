@@ -5,47 +5,66 @@ Run from anchor/:
     python -m unittest test_anchor_replay -v
     python -m pytest test_anchor_replay.py
 """
-import os
 import unittest
 
-from anchor_decisions_demo import load_rules
 from anchor_replay import derive_mode, parse_mission
-
-_HERE = os.path.dirname(os.path.abspath(__file__))
-RULES = load_rules(os.path.join(_HERE, "anchor_navigation_rules.json"))
-# Single source of truth: the words the rules explicitly do NOT plan for.
-UNSUPPORTED = {w for rule in RULES for w in rule.intent_none}
 
 
 class DeriveModeTests(unittest.TestCase):
     def test_known_cues_win(self):
-        self.assertEqual(derive_mode("navigate from A to B by car", UNSUPPORTED), "car")
-        self.assertEqual(derive_mode("navigate from A to B by bus", UNSUPPORTED), "transit")
-        self.assertEqual(derive_mode("navigate from A to B on foot", UNSUPPORTED), "walk")
-        self.assertEqual(derive_mode("navigate from A to B by bicycle", UNSUPPORTED), "bicycle")
+        self.assertEqual(derive_mode("navigate from A to B by car"), "car")
+        self.assertEqual(derive_mode("navigate from A to B by bus"), "transit")
+        self.assertEqual(derive_mode("navigate from A to B on foot"), "walk")
+        self.assertEqual(derive_mode("navigate from A to B by bicycle"), "bicycle")
 
     def test_no_mode_is_default(self):
-        self.assertEqual(derive_mode("navigate from A to B", UNSUPPORTED), "default")
+        self.assertEqual(derive_mode("navigate from A to B"), "default")
         self.assertEqual(
-            derive_mode("plan a trip from A to B at Monday morning", UNSUPPORTED),
-            "default")
+            derive_mode("plan a trip from A to B at Monday morning"), "default")
 
-    def test_unsupported_modes_are_not_default(self):
-        # These must NOT map to "default": the divergence path would accept
-        # any route screen without asking the model (live bug: helicopter,
-        # taxi accepted a remembered transit route).
-        for mode_word in ("helicopter", "taxi", "ferry", "scooter", "cab"):
+    def test_invalid_method_clauses_are_unsupported(self):
+        # ANY 'by <method>' whose method is not a valid cue is unsupported -
+        # nothing is enumerated anywhere (rules use intent_none_by)
+        for mode_word in ("helicopter", "taxi", "ferry", "scooter", "cab",
+                          "spaceship", "rocket"):
             with self.subTest(mode=mode_word):
                 self.assertEqual(
                     derive_mode("navigate from A to B by " + mode_word,
-                                UNSUPPORTED),
+                                "by", mode_word),
                     "unsupported")
 
-    def test_cue_beats_unsupported_word(self):
-        # matches the rules' own semantics: a car task mentions a car cue,
-        # so the intent_none words do not block it.
+    def test_method_template_token_is_unsupported(self):
+        # the ${method} case template: 'by ${method}' has no valid cue
         self.assertEqual(
-            derive_mode("navigate from Ferry Building to B by car", UNSUPPORTED),
+            derive_mode("navigate from ${src} to ${dst} by ${method}",
+                        "by", "${method}"),
+            "unsupported")
+
+    def test_on_clause_without_cue_is_unsupported(self):
+        self.assertEqual(
+            derive_mode("navigate from A to B on Monday", "on", "Monday"),
+            "unsupported")
+
+    def test_time_clause_stays_default(self):
+        # 'at <time>' is a time constraint, not a method clause
+        self.assertEqual(
+            derive_mode("navigate from A to B at Monday morning",
+                        "at", "Monday morning"),
+            "default")
+
+    def test_valid_clause_still_wins(self):
+        self.assertEqual(
+            derive_mode("navigate from A to B by train", "by", "train"),
+            "transit")
+        self.assertEqual(
+            derive_mode("navigate from A to B on foot", "on", "foot"),
+            "walk")
+
+    def test_cue_beats_other_words(self):
+        # a valid cue anywhere in the prompt drives the mode, even when the
+        # addresses contain other words (e.g. a 'Ferry' street name)
+        self.assertEqual(
+            derive_mode("navigate from Ferry Building to B by car", "by", "car"),
             "car")
 
 

@@ -1,6 +1,6 @@
 {
   "name": "Google Maps navigation - next-state cases",
-  "provenance": "Case inputs follow the command template 'navigate from ${src} to ${dst} by ...' (mode = car, walk, public transportation). The captured source and destination addresses are templated as ${src} / ${dst}, matching map_tree.json; substitute real addresses to replay a concrete route. 'calls' is the UI operation history; its last element is the current state id from map_tree.json. 'options' is the set of next states the agent is choosing between at that step, taken from the map_tree.json transitions of the current state (s9 cases consider only the mode tabs plus the synthetic 'finish'). 'expected' is the outcome the loaded rules must produce: a next state, or 'ask_model' when the engine must fall back to the model. These cases are illustrative, NOT held-out evaluation data.",
+  "provenance": "Case inputs follow the command template 'navigate from ${src} to ${dst} by ...'; valid modes are car, public transportation (bus/train), walking, bicycle - the modes the graph in map_tree.json can reach. Any other method is represented by the single ${method} template (c26 at the route screen, c28 at the transit screen): the expected outcome is 'ask_model', and the rules' intent_none lists make that hold for concrete unsupported words too. The captured source and destination addresses are templated as ${src} / ${dst}, matching map_tree.json; substitute real addresses to replay a concrete route. 'calls' is the UI operation history; its last element is the current state id from map_tree.json. 'options' is the set of next states the agent is choosing between at that step, taken from the map_tree.json transitions of the current state (s9 cases consider only the mode tabs plus the synthetic 'finish'). 'expected' is the outcome the loaded rules must produce: a next state, or 'ask_model' when the engine must fall back to the model. These cases are illustrative, NOT held-out evaluation data.",
   "cases": [
     {
       "id": "c01-home",
@@ -123,24 +123,16 @@
       "expected": "s50"
     },
     {
-      "id": "c26-route-helicopter",
-      "task": "navigate from ${src} to ${dst} by helicopter",
+      "id": "c26-route-invalid-method",
+      "task": "navigate from ${src} to ${dst} by ${method}",
       "question": "Which travel mode?",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"],
       "options": ["s10", "s11", "s50", "finish"],
       "expected": "ask_model"
     },
     {
-      "id": "c28-route-taxi",
-      "task": "navigate from ${src} to ${dst} by taxi",
-      "question": "Which travel mode?",
-      "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"],
-      "options": ["s10", "s11", "s50", "finish"],
-      "expected": "ask_model"
-    },
-    {
-      "id": "c29-helicopter-on-transit-screen",
-      "task": "navigate from ${src} to ${dst} by helicopter",
+      "id": "c28-route-invalid-method-transit",
+      "task": "navigate from ${src} to ${dst} by ${method}",
       "question": "",
       "calls": ["s1", "s2", "s3", "s4", "s5", "s10"],
       "options": ["s9", "s49", "finish"],
