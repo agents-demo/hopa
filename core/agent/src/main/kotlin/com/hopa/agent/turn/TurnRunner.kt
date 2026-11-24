@@ -4,6 +4,7 @@ import com.hopa.agent.action.ActionExecutor
 import com.hopa.agent.decision.DecisionPolicy
 import com.hopa.agent.decision.DecisionRuntime
 import com.hopa.agent.decision.StepPolicy
+import com.hopa.agent.decision.anchor.AnchorDecisionPolicy
 import com.hopa.agent.decision.command.CommandDecisionPolicy
 import com.hopa.agent.decision.graph.ChainDecisionPolicy
 import com.hopa.agent.decision.graph.HandGraphDecisionPolicy
@@ -22,6 +23,8 @@ import com.hopa.contracts.ports.Clock
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.turn.TurnContext
 import com.hopa.contracts.turn.TurnResult
+import com.hopa.decision.anchor.AnchorApp
+import com.hopa.decision.anchor.MissionParser
 import com.hopa.decision.classifier.IntentClassifier
 import com.hopa.decision.graph.GraphStepSource
 import com.hopa.runlog.store.RunRecorder
@@ -61,6 +64,8 @@ class TurnRunner(
     private val commands: IntentClassifier? = null,
     /** Hand-written known-app graphs; null disables the path. */
     private val graphs: GraphStepSource? = null,
+    /** Decision-anchor apps (ADR-0027): the graph slot, after the hand-written graph; empty disables it. */
+    private val anchors: List<AnchorApp> = emptyList(),
 ) {
     suspend fun run(request: TurnRequest, isCancelled: () -> Boolean = { false }): TurnOutcome {
         val started = clock.nowMillis()
@@ -99,6 +104,14 @@ class TurnRunner(
         } else {
             null
         }
+        // The anchors share the graph slot: the hand-written graph first, then
+        // the anchor apps. They take the steps they are sure of; NoPath hands a
+        // step to the next rung, so an unsure anchor never answers for the model.
+        val anchor = if (request.useGraphs && coveredByAnchors(request.goal)) {
+            AnchorDecisionPolicy(request.goal, anchors)
+        } else {
+            null
+        }
         val command = commands
             ?.takeIf { request.instantCommands }
             ?.let { CommandDecisionPolicy(it) }
@@ -112,7 +125,9 @@ class TurnRunner(
                     .getOrNull() != null
         } == true
         // A goal a graph covers needs no plan: its steps are written already.
-        if (!graphOnly && request.planFirst && !request.planApproved && known == null && !commandCanAnswer) {
+        if (!graphOnly && request.planFirst && !request.planApproved && known == null && !commandCanAnswer &&
+            anchor == null
+        ) {
             return plan(request, started)
         }
 
@@ -134,15 +149,21 @@ class TurnRunner(
             graphOnly -> ChainDecisionPolicy(
                 listOfNotNull(
                     graph,
+                    anchor,
                     SayDecisionPolicy(
                         answer = GRAPH_ONLY_ANSWER,
                         error = HopaError(ErrorCodes.BLOCKED, "no graph for this goal"),
                     ),
                 ),
             )
-            else -> ChainDecisionPolicy(listOfNotNull(recipe, graph, command, model, cloud))
+            else -> ChainDecisionPolicy(listOfNotNull(recipe, graph, anchor, command, model, cloud))
         }
-        return fromModel(request, started, isCancelled, tables, policy, graph != null)
+        return fromModel(request, started, isCancelled, tables, policy, graph != null || anchor != null)
+    }
+
+    /** True when some anchor app has a pattern this goal fully matches. */
+    private fun coveredByAnchors(goal: String): Boolean = anchors.any { app ->
+        runCatching { MissionParser.parse(app, goal).status == "OK" }.getOrDefault(false)
     }
 
 /** Answers with the steps to approve; the person's yes sends a new request. */

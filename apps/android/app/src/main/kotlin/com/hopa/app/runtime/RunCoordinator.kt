@@ -39,6 +39,7 @@ class RunCoordinator(
             decisions = container.decisions,
             commands = container.commands,
             graphs = container.graphs,
+            anchors = container.anchors,
         )
     }
 

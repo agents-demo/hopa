@@ -23,10 +23,26 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 }
 
+// Decision anchors (ADR-0027): the Python prototype and this module read the
+// same files in anchor/apps/<app>/. The app gets the graph, rules and app
+// description; the tests also get the shared cases and prompts.
+val anchorData = tasks.register<Sync>("anchorData") {
+    from(file("../../anchor/apps")) { include("*/app.json", "*/graph.json", "*/rules.json") }
+    into(layout.buildDirectory.dir("anchor-data/main/anchors"))
+}
+val anchorFixtures = tasks.register<Sync>("anchorFixtures") {
+    from(file("../../anchor/apps")) { include("*/cases.json", "*/prompts.json") }
+    into(layout.buildDirectory.dir("anchor-data/test/anchors"))
+}
+
 // The conformance and comparison tests read the shared corpus.
 sourceSets {
+    main {
+        resources.srcDir(anchorData.map { layout.buildDirectory.dir("anchor-data/main").get() })
+    }
     test {
         resources.srcDir(file("../../spec"))
+        resources.srcDir(anchorFixtures.map { layout.buildDirectory.dir("anchor-data/test").get() })
     }
 }
 
