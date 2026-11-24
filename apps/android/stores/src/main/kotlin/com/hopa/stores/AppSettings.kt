@@ -29,10 +29,15 @@ data class AppSettings(
     /** Run a recognized command (open, back, home, scroll, wait) without a model. */
     val instantCommands: Boolean = true,
     /**
-     * Where a step comes from: `auto` (a written graph for known apps, the model
-     * otherwise), `model` (the model only) or `graph` (written paths only).
+     * Where a step comes from: `auto` (a graph for known apps, the model
+     * otherwise), `model` (the model only) or `graph` (graphs only).
      */
     val stepSource: String = "auto",
+    /**
+     * When the on-device model is not sure, ask the API model with the same
+     * request. Off by default: it means the screen and the goal leave the phone.
+     */
+    val cloudFallback: Boolean = false,
     /** Attach a screenshot to each model call (needs a model that sees images). */
     val vision: Boolean = false,
     /**

@@ -1,16 +1,44 @@
 # HOPA for Windows
 
-Status: **W0 spike**, the engine seam works; the shell is next
-([plan](../../docs/project/plan/windows/README.md), [ADR-0021](../../docs/design/decisions/0021-windows-client-stack.md)).
+Status: **P1–P4 code complete; the P4 hardware gate is pending.** The
+shared engine runs headless through the real gate, the PC adapter implements the
+whole `DevicePort` contract, a settings launch becomes a URI before any
+click, and a PC action can ask the paired phone for approval. The desktop leg of
+the Android program
+([plan](../../docs/project/plan/windows/README.md),
+[protocol](../../docs/project/plan/windows/protocol.md),
+[parity](../../docs/project/plan/windows/parity.md), [ADR-0021](../../docs/design/decisions/0021-windows-client-stack.md)).
 
 ```
-Hopa.Windows/   WPF app: window, sidecar client, one UIA action (FlaUI)
-sidecar/        Kotlin host for packages/engine + packages/transport (NDJSON over stdio)
+Hopa.Windows/   WPF app: Shell (window), Host (coordination), Panes (rail,
+                sidebar, chat), Chat, Dialogs, Device (FlaUI/UIA), Engine
+                (Kotlin engine host client), Gateway (phone link), Voice,
+                Storage, Checks
+sidecar/        Kotlin engine host for packages/ (NDJSON over stdio)
+installer/      WiX MSI
 ```
 
-This folder used to describe a *thin* client that would not run the loop. That
-was superseded: clients own the loop (ADR-0016), so the loop runs here in the
-Kotlin sidecar and the C# app is the host around it (ADR-0021).
+Inside `Hopa.Windows/`:
+
+| Folder | What the reader finds |
+|---|---|
+| `Cli/` | how the process starts and which mode it runs |
+| `Shell/` | the main window, its parts, the tray and the placement |
+| `Host/` | the app's coordination: `ChatController`, `ApprovalRouter`, `TurnReport` |
+| `Panes/` | the window's panes and their view models: run rail, sidebar and chat |
+| `Chat/` | the rows and the mark a conversation is drawn from |
+| `Dialogs/` | approval, settings, rename, run details |
+| `Device/` | this PC as a device: screen, input, apps, observation rules |
+| `Engine/` | the Kotlin engine host: client, `IChatEngine`, process, turn result |
+| `Gateway/` | the phone link: credentials, pairing, socket |
+| `Voice/` | microphone, bridge speech, WAV |
+| `Storage/` | settings and Windows Credential Manager |
+| `Checks/` | the developer checks behind the `--…-check` flags |
+
+The C# app is the host; the loop, the gate and the records run in the Kotlin
+sidecar from `packages/` (ADR-0016, ADR-0021). There is no second brain. The
+sidecar folder has its own [README](sidecar/README.md) with its layout and
+message families.
 
 ## Build
 
@@ -31,17 +59,79 @@ set `HOPA_SIDECAR_LIB` to override.
 .\bin\Debug\net8.0-windows\Hopa.Windows.exe
 ```
 
-Type a goal and press Send. The spike goals:
+## Headless: the P1 gate
 
-- `say hello` - one turn through the loop and back;
-- `click the notepad text area` - the engine asks the host for a UI Automation
-  click and the host performs it.
-
-Headless verification:
+The sidecar runs one turn without a window. No host is attached, so there is no
+screen and no device; actions fail honestly instead of pretending. Approvals
+deny by default.
 
 ```powershell
-.\bin\Debug\net8.0-windows\Hopa.Windows.exe --turn "say hello" --out result.txt --shot shot.png
+cd apps\android
+.\gradlew.bat -p ..\windows\sidecar installDist --no-daemon
+
+java -cp "..\windows\sidecar\build\install\hopa-windows-sidecar\lib\*" `
+  com.hopa.sidecar.MainKt --turn "say hello" --data-dir .\tmp\p1
 ```
+
+The envelope is printed on stdout and logs go to stderr. `--conversation <id>`
+continues a thread. Headless always uses the scripted proposer: no model key is
+loaded, and no host is attached, so there is nothing to allow an action.
+
+The deny path:
+
+```powershell
+java -cp "..\windows\sidecar\build\install\hopa-windows-sidecar\lib\*" `
+  com.hopa.sidecar.MainKt --turn "pay 100 for the order" --data-dir .\tmp\p1-deny
+```
+
+The envelope reports `executed=0`, `denied=1`, and the step carries
+`approved=false`, `executed=false`, `error=E_REFUSED`. The device is never
+called.
+
+## Test the PC target (P2)
+
+The full first-run guide is
+[`docs/guides/windows/p2-testing.md`](../../docs/guides/windows/p2-testing.md).
+The short version, after building the sidecar:
+
+```powershell
+cd apps\windows\Hopa.Windows
+New-Item -ItemType Directory -Force -Path "$env:TEMP\hopa-p2" | Out-Null
+dotnet run -c Debug -- --p2-check "$env:TEMP\hopa-p2\p2-check.txt"
+```
+
+That opens Notepad with a scratch file, observes, stops it, relaunches, types
+and reads back, refuses a stale ref, captures a frame, lists the Start-menu apps,
+and drives Calculator through the UIA pattern path. Two refusals need a human:
+
+```powershell
+dotnet run -c Debug -- --p2-wait "$env:TEMP\hopa-p2\lock.txt" 60            # press Win+L
+dotnet run -c Debug -- --p2-wait "$env:TEMP\hopa-p2\uac.txt" 60 elevated    # approve the UAC prompt
+```
+
+## Test the path selector (P3)
+
+```powershell
+dotnet run -c Debug -- --p3-check "$env:TEMP\hopa-p3\check.txt"
+dotnet run -c Debug -- --turn "open wifi settings" --out "$env:TEMP\hopa-p3\turn.txt"
+```
+
+The first refuses `file:` and `shell:` and opens `ms-settings:network-wifi`; the
+second must log `step 0: system.openLink tier=intent` and verify against the
+Settings window. `--turn` starts the sidecar, so `JAVA_HOME` must be set.
+
+## Pair the phone (P4)
+
+Open **Settings → Phone link**, paste the `hopa://pair?...` link the backend
+printed for this PC, and press **Pair this PC**. The PC claims its own credential
+with `platform=windows`; the token pair is stored in Windows Credential Manager.
+When the phone is online, an approval for a PC action is sent to it, and the
+answer is written to the run record as `approver.device = "phone"`. A dead link
+or a late answer denies, never allows.
+
+The gateway flow is in `GatewayClient.cs`; the phone side is
+`RemoteApprovalRunner.kt`. The implementation record is
+[`docs/project/evidence/P4-phonelink.md`](../../docs/project/evidence/P4-phonelink.md).
 
 ## Rules
 
@@ -51,9 +141,9 @@ Headless verification:
    `observe` must say when it only has window titles.
 3. Payment and destructive actions go through the same ask-first gate; the
    adapter only reports.
-4. Sealing is one-way: nothing here may be imported by `services/` or `evals/`.
+4. A stub may be dumb, never permissive: the headless approval gateway denies,
+   the scripted model only proposes, and a missing host means "cannot act", not
+   "done".
 5. Keys stay in Windows Credential Manager; the sidecar receives them in memory
-   only (W2).
-
-The protocol is in [`docs/project/plan/windows/protocol.md`](../../docs/project/plan/windows/protocol.md);
-the W0 evidence is in [`docs/project/evidence/W0-spike.md`](../../docs/project/evidence/W0-spike.md).
+   only.
+6. Sealing is one-way: nothing here may be imported by `services/` or `evals/`.

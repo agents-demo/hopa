@@ -21,11 +21,15 @@
         "device.hello.ack",
         "presence",
         "task.create",
+        "task.needs_approval",
         "task.ack",
         "task.progress",
         "task.result",
         "task.error",
         "task.cancel",
+        "diag.ping",
+        "diag.state",
+        "diag.reset",
         "error",
         "ping",
         "pong"
@@ -45,7 +49,7 @@
     "from": {
       "type": "string",
       "minLength": 1,
-      "description": "Server-set device id. A client value is ignored."
+      "description": "Server-set device id, or the literal \"server\" on a server-authored diagnostic frame. A client value is ignored."
     },
     "to": {
       "type": "string",
@@ -54,11 +58,11 @@
     "task": {
       "type": "string",
       "minLength": 1,
-      "description": "Server-assigned task id, copied on every message after the first task.create."
+      "description": "Server-assigned task id, copied on every message after the first task.create or task.needs_approval."
     },
     "body": {
       "type": "object",
-      "description": "Type-specific payload. Ciphertext from week 2; the server never renders it.",
+      "description": "Type-specific payload. Ciphertext from week 2 for task types; the server never renders those. The three diag types (diag.ping, diag.state, diag.reset) are the only plaintext payloads, authored by the admin console and capped at 32 KiB.",
       "default": {}
     }
   },
@@ -67,7 +71,7 @@
       "if": {
         "required": ["type"],
         "properties": {
-          "type": { "pattern": "^task\\." }
+          "type": { "pattern": "^(task|diag)\\." }
         }
       },
       "then": {

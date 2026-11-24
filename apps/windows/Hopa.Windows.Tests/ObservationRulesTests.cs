@@ -1,4 +1,4 @@
-using Hopa.Windows;
+using Hopa.Windows.Device;
 using Xunit;
 
 namespace Hopa.Windows.Tests;
@@ -78,5 +78,24 @@ public sealed class ObservationRulesTests
         var text = ObservationRules.JoinText(lines, out _);
         Assert.DoesNotContain("hunter2", text);
         Assert.Contains("password field (dropped)", text);
+    }
+
+    [Fact]
+    public void AWindowWithNoNameAndNoChildrenIsAnEmptyTree()
+    {
+        Assert.True(ObservationRules.IsTreeOnlyRoot(1, ""));
+        Assert.True(ObservationRules.IsTreeOnlyRoot(1, "   "));
+    }
+
+    [Fact]
+    public void ATitleOnlyWindowIsStillObservable()
+    {
+        Assert.False(ObservationRules.IsTreeOnlyRoot(1, "e1 window Notepad"));
+    }
+
+    [Fact]
+    public void ARealTreeIsNotCalledEmpty()
+    {
+        Assert.False(ObservationRules.IsTreeOnlyRoot(12, "e1 window Notepad"));
     }
 }

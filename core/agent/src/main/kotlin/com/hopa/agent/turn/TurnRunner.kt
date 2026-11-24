@@ -1,31 +1,30 @@
 package com.hopa.agent.turn
 
 import com.hopa.agent.action.ActionExecutor
+import com.hopa.agent.decision.DecisionPolicy
 import com.hopa.agent.decision.DecisionRuntime
 import com.hopa.agent.decision.StepPolicy
+import com.hopa.agent.decision.command.CommandDecisionPolicy
+import com.hopa.agent.decision.graph.ChainDecisionPolicy
+import com.hopa.agent.decision.graph.HandGraphDecisionPolicy
+import com.hopa.agent.decision.graph.SayDecisionPolicy
+import com.hopa.agent.decision.model.ModelDecisionPolicy
 import com.hopa.agent.goal.GoalVerification
 import com.hopa.agent.goal.GoalVerifier
 import com.hopa.agent.loop.AgentLoop
-import com.hopa.agent.loop.RunNarrator
 import com.hopa.agent.plan.PlanSource
-import com.hopa.agent.recipe.Recipe
+import com.hopa.agent.recipe.RecipeDecisionPolicy
 import com.hopa.agent.recipe.RecipeStore
-import com.hopa.agent.recipe.ReplayAnswer
-import com.hopa.agent.recipe.Replayer
 import com.hopa.catalog.store.CatalogSnapshot
 import com.hopa.contracts.error.ErrorCodes
 import com.hopa.contracts.error.HopaError
-import com.hopa.contracts.model.ModelUsage
 import com.hopa.contracts.ports.Clock
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.turn.TurnContext
 import com.hopa.contracts.turn.TurnResult
-import com.hopa.contracts.wire.RunRecord
-import com.hopa.decision.ActionSignature
 import com.hopa.decision.classifier.IntentClassifier
 import com.hopa.decision.graph.GraphStepSource
 import com.hopa.runlog.store.RunRecorder
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -46,11 +45,12 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 class TurnRunner(
     private val steps: StepPolicy,
+    /** The API model, used only when the request allows cloud fallback. */
+    private val fallbackSteps: StepPolicy? = null,
     private val executorFor: (DevicePort) -> ActionExecutor,
     private val recorder: RunRecorder,
     private val clock: Clock,
     private val recipes: RecipeStore? = null,
-    private val replayAnswer: ReplayAnswer? = null,
     private val plans: PlanSource? = null,
     private val verifier: GoalVerifier = GoalVerifier(),
     /** The tables this client uses; read per turn, so an update applies next time. */
@@ -61,8 +61,6 @@ class TurnRunner(
     private val commands: IntentClassifier? = null,
     /** Hand-written known-app graphs; null disables the path. */
     private val graphs: GraphStepSource? = null,
-    /** How long the screen gets between replayed steps; a test passes a no-op. */
-    private val settle: suspend (Long) -> Unit = { delay(it) },
 ) {
     suspend fun run(request: TurnRequest, isCancelled: () -> Boolean = { false }): TurnOutcome {
         val started = clock.nowMillis()
@@ -82,91 +80,72 @@ class TurnRunner(
                 millis = clock.nowMillis() - started,
             )
         }
-        val written = if (request.useGraphs) {
+        val known = if (request.useGraphs) {
             runCatching { graphs?.target(request.goal) }.getOrNull()
         } else {
             null
         }
-        // Graph only: the person asked for written paths, so neither a command
-        // nor the model may answer in their place.
-        if (request.useGraphs && graphs != null && !request.graphFallback) {
-            graph(request, started, tables, isCancelled)?.let { return it }
-            return TurnOutcome(
-                source = TurnSource.GRAPH,
-                answer = "I only have written paths for a few apps. " +
-                    "Switch Steps to Auto or Model for this goal.",
-                error = HopaError(ErrorCodes.BLOCKED, "no written path for this goal"),
-                surfaceName = request.surfaceName,
-                millis = clock.nowMillis() - started,
-            )
+        val graphOnly = request.useGraphs && graphs != null && !request.graphFallback
+
+        // The loop decides every step. These only choose which rungs it gets:
+        // the graph, a canonical command, the model, and the API last when the
+        // person allowed it. A graph-only turn ends with the refusal.
+        val model = ModelDecisionPolicy(steps = steps, knowledge = { tables })
+        val cloud = fallbackSteps
+            ?.takeIf { request.cloudFallback }
+            ?.let { ModelDecisionPolicy(steps = it, knowledge = { tables }) }
+        val graph = if (request.useGraphs && graphs != null) {
+            HandGraphDecisionPolicy(graphs)
+        } else {
+            null
         }
-        // A goal the graph can finish goes first: its steps are written, its
-        // receipt says Graph, and no model is asked for something already known.
-        val graphFirst = written?.completes == true
-        if (!graphFirst && request.instantCommands && commands != null) {
-            command(request, started, tables)?.let { return it }
-        }
-        if (request.useGraphs && graphs != null) {
-            graph(request, started, tables, isCancelled)?.let { return it }
-        }
-        if (graphFirst && request.instantCommands && commands != null) {
-            command(request, started, tables)?.let { return it }
-        }
+        val command = commands
+            ?.takeIf { request.instantCommands }
+            ?.let { CommandDecisionPolicy(it) }
+        // The plan gate comes before any of this: it needs no screen.
         // A canonical command needs no plan: asking a model to write steps for
         // "open settings" is slower and less predictable than opening it. The
-        // path still falls through to the plan gate on any doubt.
-        if (request.planFirst && !request.planApproved) {
+        // policy runs it inside the loop; this only skips the plan gate.
+        val commandCanAnswer = commands?.let { classifier ->
+            request.instantCommands &&
+                runCatching { classifier.classify(request.goal, request.installedApps) }
+                    .getOrNull() != null
+        } == true
+        // A goal a graph covers needs no plan: its steps are written already.
+        if (!graphOnly && request.planFirst && !request.planApproved && known == null && !commandCanAnswer) {
             return plan(request, started)
         }
-        if (request.replay) {
-            val recipe = runCatching { recipes?.find(request.goal) }.getOrNull()
-            if (recipe != null) {
-                replay(recipe, request, started, tables)?.let { return it }
-            }
+
+        // A stored recipe is the first rung: its steps already worked once. It
+        // asks the same loop for one recorded action per pass and gives up
+        // quietly when an anchor is gone.
+        val recipe = if (!graphOnly && request.replay) {
+            runCatching { recipes?.find(request.goal) }.getOrNull()
+                ?.takeIf { it.replayable }
+                ?.takeIf { stored ->
+                    stored.app.isBlank() ||
+                        request.installedApps.any { it.packageName.equals(stored.app, ignoreCase = true) }
+                }
+                ?.let { RecipeDecisionPolicy(it) }
+        } else {
+            null
         }
-        return fromModel(request, started, isCancelled, tables)
-    }
-
-    /**
-     * A canonical command, executed without a model.
-     *
-     * The classifier returns null for anything it is not sure about, and so
-     * does this path when the screen cannot be read or the step throws: the
-     * model then handles the turn exactly as before. One step, one record, no
-     * tokens, and the answer names what happened.
-     */
-    private suspend fun command(request: TurnRequest, started: Long, tables: CatalogSnapshot): TurnOutcome? {
-        val classifier = commands ?: return null
-        val match = runCatching { classifier.classify(request.goal, request.installedApps) }
-            .getOrNull() ?: return null
-        val before = runCatching { request.device.observe() }.getOrNull() ?: return null
-        val result = runCatching {
-            executorFor(request.device).execute(
-                runId = request.runId,
-                step = 0,
-                traceId = request.traceId,
-                action = match.intent.action,
-                before = before,
+        val policy = when {
+            graphOnly -> ChainDecisionPolicy(
+                listOfNotNull(
+                    graph,
+                    SayDecisionPolicy(
+                        answer = GRAPH_ONLY_ANSWER,
+                        error = HopaError(ErrorCodes.BLOCKED, "no graph for this goal"),
+                    ),
+                ),
             )
-        }.getOrNull() ?: return null
-        val error = result.record.error
-        return TurnOutcome(
-            source = TurnSource.COMMAND,
-            knowledgeVersion = tables.version,
-            answer = match.intent.answer,
-            records = listOf(result.record),
-            narration = RunNarrator.lines(listOf(result.record)),
-            error = if (result.record.executed && error.isNullOrBlank()) {
-                null
-            } else {
-                HopaError(ErrorCodes.BLOCKED, error ?: "the step did not run")
-            },
-            surfaceName = request.surfaceName,
-            millis = clock.nowMillis() - started,
-        )
+            else -> ChainDecisionPolicy(listOfNotNull(recipe, graph, command, model, cloud))
+        }
+        return fromModel(request, started, isCancelled, tables, policy, graph != null)
     }
 
-    /** Answers with the steps to approve; the person's yes sends a new request. */
+/** Answers with the steps to approve; the person's yes sends a new request. */
     private suspend fun plan(request: TurnRequest, started: Long): TurnOutcome {
         val steps = plans
             ?.let { source -> runCatching { source.plan(request.goal) }.getOrDefault(emptyList()) }
@@ -180,151 +159,16 @@ class TurnRunner(
         )
     }
 
-    /** Null when the recipe did not run to the end; the caller uses the model. */
-    private suspend fun replay(
-        recipe: Recipe,
-        request: TurnRequest,
-        started: Long,
-        tables: CatalogSnapshot,
-    ): TurnOutcome? {
-        val installed = request.installedApps.map { it.packageName }
-        val outcome = runCatching {
-            Replayer(
-                executorFor = executorFor,
-                installedApps = { installed },
-                settle = settle,
-            ).replay(recipe, request.device)
-        }.getOrNull() ?: return null
-        if (!outcome.trustworthy) {
-            return null
-        }
-
-        // The recipe knows the taps, not the words: one cheap call reads the
-        // final screen, so the person gets an answer and not a step count.
-        val spoken = outcome.screen?.let { screen ->
-            replayAnswer?.let { answer ->
-                runCatching { answer.answer(request.goal, screen) }.getOrNull()
-            }
-        }
-        return TurnOutcome(
-            source = TurnSource.RECIPE,
-            knowledgeVersion = tables.version,
-            answer = spoken?.first ?: "Repeated the ${outcome.done} steps that worked last time.",
-            usage = ModelUsage(totalTokens = spoken?.second ?: 0),
-            surfaceName = request.surfaceName,
-            finalScreen = outcome.screen,
-            replaySteps = recipe.steps.mapIndexed { index, action -> "${index + 1}. ${action.kind}" },
-            millis = clock.nowMillis() - started,
-        )
-    }
-
-    /**
-     * A hand-written path for a known app.
-     *
-     * It executes at most a few steps, each through the normal executor, so an
-     * approval or a failed tap stops it honestly. A miss on the first screen
-     * returns null and the model handles the turn; a miss after some progress
-     * returns a partial outcome that names what was opened.
-     */
-    private suspend fun graph(
-        request: TurnRequest,
-        started: Long,
-        tables: CatalogSnapshot,
-        isCancelled: () -> Boolean,
-    ): TurnOutcome? {
-        val source = graphs ?: return null
-        var observation = runCatching { request.device.observe() }.getOrNull() ?: return null
-        val executor = executorFor(request.device)
-        val records = mutableListOf<RunRecord>()
-        val narration = mutableListOf<String>()
-        val seen = mutableSetOf<String>()
-        var answer: String = ""
-        for (step in 0 until MAX_GRAPH_STEPS) {
-            if (isCancelled()) {
-                break
-            }
-            val next = runCatching { source.next(observation, request.goal) }.getOrNull()
-                ?: break
-            val signature = ActionSignature.of(next.action)
-            // Back is how a graph walks out of a screen it did not expect; a
-            // second identical tap or scroll is a loop, a second back is not.
-            if (next.action.kind != "ui.back" && !seen.add(signature)) {
-                break
-            }
-            val result = runCatching {
-                executor.execute(
-                    runId = request.runId,
-                    step = step,
-                    traceId = request.traceId,
-                    action = next.action,
-                    before = observation,
-                )
-            }.getOrNull() ?: break
-            records += result.record
-            narration += RunNarrator.lines(listOf(result.record))
-            observation = result.observation
-            if (!result.record.executed || !result.record.error.isNullOrBlank()) {
-                return TurnOutcome(
-                    source = TurnSource.GRAPH,
-                    knowledgeVersion = tables.version,
-                    answer = "I could not finish that in ${next.graph}.",
-                    records = records,
-                    narration = narration,
-                    error = HopaError(
-                        ErrorCodes.BLOCKED,
-                        result.record.error ?: "the graph step did not run",
-                    ),
-                    surfaceName = request.surfaceName,
-                    finalScreen = observation,
-                    millis = clock.nowMillis() - started,
-                )
-            }
-            if (next.answer.isNotBlank()) {
-                answer = next.answer
-            }
-            if (next.done) {
-                return TurnOutcome(
-                    source = TurnSource.GRAPH,
-                    knowledgeVersion = tables.version,
-                    answer = answer.ifBlank { "Done." },
-                    records = records,
-                    narration = narration,
-                    surfaceName = request.surfaceName,
-                    finalScreen = observation,
-                    millis = clock.nowMillis() - started,
-                )
-            }
-            // The executor reads the screen the instant the tap lands, often
-            // before the next page has drawn. Read again after the settle, or the
-            // graph judges a transition and finds nothing to do.
-            settle(GRAPH_SETTLE_MS)
-            observation = runCatching { request.device.observe() }.getOrNull() ?: observation
-        }
-        if (records.isEmpty()) {
-            return null
-        }
-        return TurnOutcome(
-            source = TurnSource.GRAPH,
-            knowledgeVersion = tables.version,
-            answer = answer.ifBlank {
-                "I opened the app, but I do not know the next step for that goal."
-            },
-            records = records,
-            narration = narration,
-            surfaceName = request.surfaceName,
-            finalScreen = observation,
-            millis = clock.nowMillis() - started,
-        )
-    }
-
     private suspend fun fromModel(
         request: TurnRequest,
         started: Long,
         isCancelled: () -> Boolean,
         tables: CatalogSnapshot,
+        policy: DecisionPolicy,
+        graphInChain: Boolean = false,
     ): TurnOutcome {
         val loop = AgentLoop(
-            stepPolicy = steps,
+            policy = policy,
             device = request.device,
             executor = executorFor(request.device),
             recorder = recorder,
@@ -354,7 +198,7 @@ class TurnRunner(
 
         if (result == null) {
             return TurnOutcome(
-                source = TurnSource.MODEL,
+                source = sourceOf(graphInChain, emptySet()),
                 knowledgeVersion = tables.version,
                 answer = stoppedAfter(request.timeoutMillis),
                 error = HopaError(ErrorCodes.TIMEOUT, "the turn ran out of time"),
@@ -376,8 +220,9 @@ class TurnRunner(
             verifier.verify(screen, request.checkpoints)
         }
 
+        val source = sourceOf(graphInChain, result.sources)
         return TurnOutcome(
-            source = TurnSource.MODEL,
+            source = source,
             knowledgeVersion = tables.version,
             answer = result.answer,
             records = result.records,
@@ -388,6 +233,13 @@ class TurnRunner(
             surfaceName = request.surfaceName,
             checkpoints = verification,
             finalScreen = screen,
+            // The recipe is a policy now, but its receipt still lists the steps
+            // it replayed, exactly as the old fast path did.
+            replaySteps = if (source == TurnSource.RECIPE) {
+                result.records.mapIndexed { index, record -> "${index + 1}. ${record.action.kind}" }
+            } else {
+                emptyList()
+            },
             recipeSaved = saveRecipe(request, result, verification),
             millis = clock.nowMillis() - started,
         )
@@ -434,8 +286,25 @@ class TurnRunner(
     }
 
     private companion object {
-        /** A hand-written path is five edges at most; beyond that it is a plan. */
-        const val MAX_GRAPH_STEPS = 5
-        const val GRAPH_SETTLE_MS = 800L
+        /**
+         * A graph step spends no tokens, so a turn that never asked a model is a
+         * graph turn: the receipt can say Graph without a per-step source.
+         */
+        /**
+         * The path the receipt may name: a model rung outranks a command, a
+         * command outranks anchors, and anchors outranks the refusal sentence.
+         */
+        fun sourceOf(graphInChain: Boolean, sources: Set<String>): TurnSource = when {
+            "recipe" in sources -> TurnSource.RECIPE
+            "model" in sources -> TurnSource.MODEL
+            "command" in sources -> TurnSource.COMMAND
+            "anchors" in sources -> TurnSource.GRAPH
+            sources.isEmpty() && graphInChain -> TurnSource.GRAPH
+            sources.isEmpty() -> TurnSource.MODEL
+            else -> TurnSource.GRAPH
+        }
+
+        const val GRAPH_ONLY_ANSWER =
+            "I only have graphs for a few apps. Switch Steps to Auto or Model for this goal."
     }
 }
