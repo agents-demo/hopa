@@ -15,7 +15,12 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import com.hopa.sidecar.turn.TurnOutcome
 import com.hopa.sidecar.store.HandoffTask
+import com.hopa.sidecar.store.HistoryEntry
+import com.hopa.sidecar.store.UsageStats
+import com.hopa.sidecar.capabilities.CapabilitiesSummary
+import com.hopa.agent.recipe.Recipe
 import com.hopa.stores.Skill
+import com.hopa.stores.Profile
 
 /** The NDJSON messages between the .NET host and this sidecar. */
 object Protocol {
@@ -263,6 +268,97 @@ object Protocol {
         put("ok", false)
         put("code", code)
         put("error", error)
+    }
+
+    fun historyList(id: String, entries: List<HistoryEntry>): JsonObject = buildJsonObject {
+        put("type", "history.list")
+        put("id", id)
+        put("ok", true)
+        put("items", buildJsonArray {
+            entries.forEach { entry ->
+                add(buildJsonObject {
+                    put("conversationId", entry.conversationId)
+                    put("title", entry.title)
+                    put("runId", entry.runId)
+                    put("createdAt", entry.createdAt)
+                    put("steps", entry.steps)
+                    put("executed", entry.executed)
+                    put("failed", entry.failed)
+                })
+            }
+        })
+    }
+
+    fun usageSummary(id: String, stats: UsageStats): JsonObject = buildJsonObject {
+        put("type", "usage.summary")
+        put("id", id)
+        put("ok", true)
+        put("total", stats.total)
+        put("executed", stats.executed)
+        put("failed", stats.failed)
+        put("payments", stats.payments)
+        put("lastSevenDays", stats.lastSevenDays)
+        put("topActions", buildJsonArray {
+            stats.topActions.forEach { (kind, count) ->
+                add(buildJsonObject {
+                    put("kind", kind)
+                    put("count", count)
+                })
+            }
+        })
+    }
+
+    fun recipeList(id: String, recipes: List<Recipe>): JsonObject = buildJsonObject {
+        put("type", "recipes.list")
+        put("id", id)
+        put("ok", true)
+        put("items", buildJsonArray {
+            recipes.forEach { recipe ->
+                add(buildJsonObject {
+                    put("goal", recipe.goal)
+                    put("app", recipe.app)
+                    put("steps", recipe.steps.size)
+                    put("at", recipe.at)
+                    put("replayable", recipe.replayable)
+                    put("screenHash", recipe.screenHash)
+                    put("endHash", recipe.endHash)
+                })
+            }
+        })
+    }
+
+    fun profileList(id: String, profiles: List<Profile>, selected: String): JsonObject = buildJsonObject {
+        put("type", "profiles.list")
+        put("id", id)
+        put("ok", true)
+        put("selected", selected)
+        put("items", buildJsonArray {
+            profiles.forEach { profile ->
+                add(buildJsonObject {
+                    put("key", profile.key)
+                    put("label", profile.label)
+                })
+            }
+        })
+    }
+
+    fun capabilities(id: String, summary: CapabilitiesSummary): JsonObject = buildJsonObject {
+        put("type", "capabilities.summary")
+        put("id", id)
+        put("ok", true)
+        put("platform", summary.platform)
+        put("profile", summary.profile)
+        put("modelProvider", summary.modelProvider)
+        put("modelName", summary.modelName)
+        put("modelReady", summary.modelReady)
+        put("bridge", summary.bridge)
+        put("gatewayPaired", summary.gatewayPaired)
+        put("phoneOnline", summary.phoneOnline)
+        put("memory", summary.memory)
+        put("skills", summary.skills)
+        put("recipes", summary.recipes)
+        put("runs", summary.runs)
+        put("windowsApps", summary.windowsApps)
     }
 
     fun conversationExported(id: String, conversation: Conversation?): JsonObject = buildJsonObject {

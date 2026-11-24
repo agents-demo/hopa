@@ -30,6 +30,11 @@ graph live in `core/`.
 | `file.attach`, `file.remove` | `FileHandler` |
 | `memory.*` | `MemoryHandler` |
 | `skills.*` | `SkillHandler` |
+| `history.list` | `HistoryHandler` |
+| `usage.summary` | `UsageHandler` |
+| `recipes.*` | `RecipesHandler` |
+| `profiles.*` | `ProfilesHandler` |
+| `capabilities.summary` | `CapabilitiesHandler` |
 | `configure` | `ConfigHandler` |
 | `task.*` | `TaskHandler` |
 | `device.result`, `gateway.state` | `DeviceHandler` |

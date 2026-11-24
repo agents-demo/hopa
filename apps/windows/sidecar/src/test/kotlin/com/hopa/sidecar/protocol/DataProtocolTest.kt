@@ -3,6 +3,7 @@ package com.hopa.sidecar.protocol
 import com.hopa.sidecar.protocol.Protocol
 import com.hopa.sidecar.protocol.Protocol.text
 import com.hopa.sidecar.protocol.handler.MemoryHandler
+import com.hopa.sidecar.protocol.handler.ProfilesHandler
 import com.hopa.sidecar.protocol.handler.SkillHandler
 import com.hopa.sidecar.store.MemoryFileStore
 import com.hopa.sidecar.store.SkillFileStore
@@ -38,6 +39,56 @@ class DataProtocolTest {
         assertEquals("memory.error", error.text("type"))
         assertEquals("false", error["ok"].toString())
         assertEquals("E_SCHEMA", error.text("code"))
+    }
+
+    @Test
+    fun history_usage_and_recipes_have_stable_shapes() {
+        val history = Protocol.historyList("h-1", listOf(
+            com.hopa.sidecar.store.HistoryEntry("c1", "Say hello", "run-1", 123, 2, 1, 1),
+        ))
+        assertEquals("history.list", history.text("type"))
+        assertTrue(history["items"].toString().contains("\"steps\":2"))
+
+        val usage = Protocol.usageSummary("u-1", com.hopa.sidecar.store.UsageStats(
+            total = 2, executed = 1, failed = 1, payments = 0, lastSevenDays = 2,
+            topActions = listOf("ui.tap" to 1),
+        ))
+        assertEquals("usage.summary", usage.text("type"))
+        assertTrue(usage["topActions"].toString().contains("\"kind\":\"ui.tap\""))
+
+        val recipes = Protocol.recipeList("r-1", listOf(
+            com.hopa.agent.recipe.Recipe(
+                goal = "open mail",
+                steps = emptyList(),
+                at = 123,
+                screenHash = "sha256:before",
+                endHash = "sha256:after",
+            ),
+        ))
+        assertEquals("recipes.list", recipes.text("type"))
+        assertTrue(recipes["items"].toString().contains("\"goal\":\"open mail\""))
+    }
+
+    @Test
+    fun the_profile_handler_lists_and_selects_a_shared_profile() {
+        val config = com.hopa.sidecar.turn.RuntimeConfig()
+        val handler = ProfilesHandler(Stdio(), config)
+
+        val listed = capture { handler.handle("profiles.list", message("profiles.list", "id" to "p-1")) }
+        val first = listed.single()
+        assertEquals("profiles.list", first.text("type"))
+        assertEquals("everyday", first.text("selected"))
+        assertTrue(first["items"].toString().contains("\"key\":\"power\""))
+
+        val selected = capture {
+            handler.handle("profiles.select", message("profiles.select", "id" to "p-2", "profile" to "power"))
+        }
+        assertEquals("power", selected.single().text("selected"))
+
+        val refused = capture {
+            handler.handle("profiles.select", message("profiles.select", "id" to "p-3", "profile" to "nope"))
+        }
+        assertEquals("profiles.error", refused.single().text("type"))
     }
 
     @Test
