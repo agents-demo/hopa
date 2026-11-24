@@ -4,12 +4,12 @@
     "package": "com.google.android.gm",
     "device": "Huawei LYA-L29 (physical phone)",
     "screen": "1080x2340 (override)",
-    "states": "13",
-    "transitions": "13",
-    "task": "send an email to ${to} with subject ${subject} saying ${body} | find the email from ${query}",
+    "states": "16",
+    "transitions": "18",
+    "task": "send an email to ${to} with subject ${subject} saying ${body} | find the email from ${query} | check my gmail | find ${folder} emails | find the most recent email from ${query}",
     "note": "Hand-built from uiautomator dumps of Gmail on a real phone (dumps not committed: they contain inbox contents). Selectors only, no coordinates. A screen may be reached from several others (the inbox s1 after start, Send and Back). s8 -> s1 (Send) needs a person's approval; success is proven by the Sent search, not by returning to s1.",
     "generated_from": "live uiautomator dumps (not committed)",
-    "templating": "${to} recipient (exact address or exact contact name), ${to_address} the address actually picked in s3, ${subject}, ${body}, ${query} search text",
+    "templating": "${to} recipient (exact address or exact contact name), ${to_address} the address actually picked in s3, ${subject}, ${body}, ${query} search text, ${folder} a drawer folder's name as Gmail shows it (Starred, Snoozed, Drafts, All mail)",
     "synthetic_states": [
       "finish"
     ],
@@ -69,6 +69,17 @@
           "find": {
             "by": "resource-id",
             "value": "com.google.android.gm:id/open_search",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s15",
+          "op": "click",
+          "action": "ui.click(desc='Open navigation drawer')",
+          "target": "navigation drawer button",
+          "find": {
+            "by": "desc",
+            "value": "Open navigation drawer",
             "match": "exact"
           }
         }
@@ -404,7 +415,7 @@
             "value": "Send",
             "match": "exact"
           },
-          "approval": true
+          "outward": true
         }
       ],
       "explored": []
@@ -471,16 +482,40 @@
       "transitions": [
         {
           "to": "s12",
+          "op": "click",
+          "action": "ui.click(suggestion row 'Suggestion: ${query}')",
+          "target": "submit the search (the suggestion row for the typed text, same as the keyboard's search key)",
+          "find": {
+            "by": "desc",
+            "value": "Suggestion: ${query}",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s12",
           "op": "press",
           "action": "ui.press(ENTER)",
-          "target": "submit the search",
+          "target": "submit the search with the keyboard's search key (Enter), when no suggestion row shows the typed text",
           "key": "ENTER"
+        },
+        {
+          "to": "s14",
+          "op": "click",
+          "action": "ui.click(suggestion row 'Suggestion: ${query}')",
+          "target": "submit the search (no matches) (the suggestion row for the typed text, same as the keyboard's search key)",
+          "find": {
+            "by": "desc",
+            "value": "Suggestion: ${query}",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
         },
         {
           "to": "s14",
           "op": "press",
           "action": "ui.press(ENTER)",
-          "target": "submit the search (no matches)",
+          "target": "submit the search (no matches) with the keyboard's search key (Enter), when no suggestion row shows the typed text",
           "key": "ENTER"
         }
       ],
@@ -587,6 +622,123 @@
         "resource_ids": [
           "com.google.android.gm:id/thread_list_view",
           "com.google.android.gm:id/open_search"
+        ]
+      },
+      "transitions": [],
+      "explored": []
+    },
+    {
+      "id": "s15",
+      "label": "Navigation drawer open (folders and labels)",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.gm:id/hub_drawer_label_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.gm:id/hub_drawer_label_container"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.gm:id/hub_drawer_app_header",
+          "com.google.android.gm:id/hub_drawer_label_container",
+          "com.google.android.gm:id/hub_drawer_label_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s16",
+          "op": "click",
+          "action": "ui.click(drawer row '${folder}')",
+          "target": "drawer row '${folder}'",
+          "find": {
+            "by": "text",
+            "value": "${folder}",
+            "match": "exact",
+            "within_ids": [
+              "com.google.android.gm:id/hub_drawer_label_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s17",
+          "op": "click",
+          "action": "ui.click(drawer row '${folder}')",
+          "target": "drawer row '${folder}' (empty folder)",
+          "find": {
+            "by": "text",
+            "value": "${folder}",
+            "match": "exact",
+            "within_ids": [
+              "com.google.android.gm:id/hub_drawer_label_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s16",
+      "label": "Folder list: the folder's name as the list header, at least one mail",
+      "final": false,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "${folder}"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.gm:id/subject"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.gm:id/compose_button"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.gm:id/hub_drawer_label_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.gm:id/compose_button",
+          "com.google.android.gm:id/senders",
+          "com.google.android.gm:id/subject",
+          "com.google.android.gm:id/date"
+        ]
+      },
+      "transitions": [],
+      "explored": []
+    },
+    {
+      "id": "s17",
+      "label": "Folder empty ('Nothing in ${folder}')",
+      "final": true,
+      "identify": {
+        "priority": 32,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Nothing in ${folder}",
+            "id": "com.google.android.gm:id/empty_text"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.gm:id/empty_text",
+          "com.google.android.gm:id/compose_button"
         ]
       },
       "transitions": [],

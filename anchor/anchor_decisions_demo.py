@@ -96,6 +96,9 @@ class DecisionCase:
     # Test metadata: the expected next state, or "ask_model" when the
     # engine must fall back to the model. Not part of the decision input.
     expected: Optional[str] = None
+    # The mission kind the prompt parsed as (e.g. "search", "inbox"), for
+    # rules with intent_kind "mission_kind".
+    kind: str = ""
 
 
 @dataclass(frozen=True)
@@ -129,6 +132,8 @@ class AnchorRule:
             tokens = words(case.task)
             bigrams = {a + "_" + b for a, b in zip(tokens, tokens[1:])}
             intent = any(v in bigrams for v in values)
+        elif self.intent_kind == "mission_kind":
+            intent = case.kind in values
         else:
             intent = False
         if intent and self.intent_none:
@@ -211,7 +216,7 @@ def predict(case: DecisionCase, rules: Sequence[AnchorRule] = None,
 # External data loading
 # ---------------------------------------------------------------------------
 
-INTENT_KINDS = ("question_word", "task_word", "task_bigram")
+INTENT_KINDS = ("question_word", "task_word", "task_bigram", "mission_kind")
 PROGRESS_KINDS = ("last_call", "history_has", "no_calls")
 
 
@@ -326,7 +331,10 @@ def load_cases(path: str) -> Tuple[DecisionCase, ...]:
         options_set = frozenset(options)
         if isinstance(expected, str) and expected != ASK_MODEL and expected not in options_set:
             raise _fail(path, item, "expected {!r} is not one of the options".format(expected))
-        cases.append(DecisionCase(task, question, tuple(calls), options_set, expected))
+        kind = item.get("kind", "")
+        if not isinstance(kind, str):
+            raise _fail(path, item, "'kind' must be a string or absent")
+        cases.append(DecisionCase(task, question, tuple(calls), options_set, expected, kind))
     return tuple(cases)
 
 
@@ -345,9 +353,12 @@ class Transition:
     # Live-discovered edges may fork any captured state; exempt from the
     # single-parent invariant.
     live_discovered: bool = False
-    # Outward-facing action (e.g. sending an email): the driver shows the
-    # result and executes it only after a person approves.
+    # Needs a person's yes before it runs (e.g. deleting mail). Sending is
+    # outward but runs without a yes (Shira's rule, 2026-11-23).
     approval: bool = False
+    # Outward-facing action (e.g. sending an email): runs, then the app's
+    # proof check (verify_send) must confirm it.
+    outward: bool = False
 
 
 @dataclass(frozen=True)
@@ -410,6 +421,7 @@ def load_graph(path: str) -> Graph:
                 review_reason=tr.get("review_reason", ""),
                 live_discovered=bool(tr.get("live_discovered", False)),
                 approval=bool(tr.get("approval", False)),
+                outward=bool(tr.get("outward", False)),
             ))
         explored = item.get("explored", [])
         if not isinstance(explored, list) or not all(isinstance(e, str) for e in explored):
@@ -576,10 +588,11 @@ def _case_for_rule(rule: AnchorRule) -> DecisionCase:
         task = "x " + first + " y"
     elif rule.intent_kind == "task_bigram":
         task = first.replace("_", " ")
+    kind = first if rule.intent_kind == "mission_kind" else ""
     calls: Tuple[str, ...] = ()
     if rule.progress_kind in ("last_call", "history_has"):
         calls = (rule.progress_value or "",)
-    return DecisionCase(task, question, calls, frozenset((rule.decision,)))
+    return DecisionCase(task, question, calls, frozenset((rule.decision,)), kind=kind)
 
 
 def self_test(rules: Tuple[AnchorRule, ...], cases: Tuple[DecisionCase, ...],
@@ -620,11 +633,15 @@ def self_test(rules: Tuple[AnchorRule, ...], cases: Tuple[DecisionCase, ...],
         # No single-parent rule: a real app screen (e.g. Gmail's inbox) is
         # reached from several others, and forcing a tree made us copy screens.
 
-        def test_graph_each_target_once_per_state(self):
+        def test_graph_alternatives_differ(self):
+            # Several transitions to one state are alternatives, tried in order
+            # (tap the suggestion, else press Enter); two identical ones are a
+            # copy-paste slip.
             for sid, state in graph.states.items():
-                targets = Counter(tr.to for tr in state.transitions)
-                multi = {k: v for k, v in targets.items() if v > 1}
-                self.assertFalse(multi, "{} has several transitions to {}".format(sid, multi))
+                seen = Counter((tr.to, tr.op, json.dumps(tr.find, sort_keys=True), tr.key)
+                               for tr in state.transitions)
+                same = [k for k, v in seen.items() if v > 1]
+                self.assertFalse(same, "{} repeats a transition: {}".format(sid, same))
 
         def test_graph_final_states_have_no_transitions(self):
             for sid, state in graph.states.items():

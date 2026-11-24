@@ -31,7 +31,8 @@
      "status": "OK", "kind": "search", "vars": {"query": "Google"}},
     {"prompt": "search for emails about Anchor test",
      "status": "OK", "kind": "search", "vars": {"query": "Anchor test"}},
-    {"prompt": "open the latest email from Google", "status": "NEEDS_MODEL"},
+    {"prompt": "open the latest email from Google",
+     "status": "OK", "kind": "most_recent", "vars": {"query": "Google"}},
     {"prompt": "reply to the last email", "status": "NEEDS_MODEL"},
     {"prompt": "שלח מייל לדנה", "status": "NEEDS_USER"}
   ]

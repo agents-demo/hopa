@@ -19,9 +19,12 @@ The driver never trusts the prediction: after every action it re-reads the
 screen and re-plans from the actual state, stops on unrecoverable
 divergence, and delegates to the model when the rules abstain.
 
-Approval gate: transitions marked "approval": true in the graph (e.g.
-tapping Send in Gmail) are outward-facing. Nothing outward runs without a
-person's approval of the exact draft on screen:
+Outward actions: transitions marked "outward": true (tapping Send in Gmail)
+run without asking, and the app's proof check (Gmail: the Sent search before
+and after) must confirm them, or the run ends UNCONFIRMED.
+
+Approval gate: transitions marked "approval": true (destructive ones, such
+as deleting mail) never run without a person's approval of the screen:
   - in an interactive terminal it asks "Approve? [y/N]";
   - otherwise it stops (NEEDS_APPROVAL) and saves a checkpoint in
     apps/<app>/.runs/. After a person has looked at the draft,
@@ -100,7 +103,12 @@ def dump_nodes():
     else:
         raise SystemExit("uiautomator dump failed after retries: {}".format(last))
     adb(["pull", REMOTE_DUMP, LOCAL_DUMP])
-    tree = ET.parse(LOCAL_DUMP)
+    return nodes_from_xml(LOCAL_DUMP)
+
+
+def nodes_from_xml(path):
+    """A uiautomator dump as a flat list of nodes, each with its parent index."""
+    tree = ET.parse(path)
     nodes = []
 
     def walk(elem, parent_idx):
@@ -423,14 +431,16 @@ def parse_mission(app, mission):
 
     Returns (status, kind, variables, reason), never raises:
       - OK          the prompt matched one pattern and every field is valid;
-      - NEEDS_USER  it matched, but a value is ambiguous or invalid: ask the
-                    person instead of acting on a guess;
+      - NEEDS_USER  it matched, but a value is ambiguous or invalid: the anchors
+                    do not act on a guess. run_mission hands it to the model
+                    first (anchor -> model -> person); only the model asks;
       - NEEDS_MODEL no pattern matched: the rules do not cover this prompt.
     A pattern may list "unique_words": each must appear exactly once outside
     quoted text, otherwise the split between fields is ambiguous (e.g. the
     subject itself contains "saying").
     """
-    text = mission.strip()
+    # tabs and runs of spaces are layout, not content (AitW prompts carry tabs)
+    text = " ".join(mission.split())
     if not _TYPABLE.match(text):
         return "NEEDS_USER", None, {}, "only English text is supported"
     for spec in app["missions"]:
@@ -449,6 +459,16 @@ def parse_mission(app, mission):
         variables = {k: v.strip() for k, v in m.groupdict().items() if v is not None}
         problems = [p for p in (check_field(k, variables.get(k, ""), t)
                                 for k, t in spec.get("fields", {}).items()) if p]
+        # a "choice" field names one of a few screens (e.g. a folder): map the
+        # words of the prompt to the name the app shows
+        for field, choices in spec.get("choices", {}).items():
+            said = variables.get(field, "").lower()
+            if said:
+                if said in choices:
+                    variables[field] = choices[said]
+                else:
+                    problems.append("{} {!r} is not one of {}".format(
+                        field, variables[field], ", ".join(sorted(set(choices.values())))))
         if problems:
             return "NEEDS_USER", kind, variables, "; ".join(problems)
         return "OK", kind, variables, ""
@@ -484,7 +504,7 @@ STATUS_CODES = {
     "FAILED": 1,          # the app did something unexpected; see the message
     "NEEDS_MODEL": 3,     # the rules have no confident plan: hand over to a model
     "NEEDS_APPROVAL": 4,  # stopped before an outward action; nothing was sent
-    "NEEDS_USER": 5,      # the prompt or the screen is ambiguous: ask the person
+    "NEEDS_USER": 5,      # an approval cannot go ahead (no checkpoint): the person decides
     "UNCONFIRMED": 6,     # Send was tapped but Sent does not show it (yet)
     "NOT_FOUND": 7,       # e.g. the search has no matches
 }
@@ -647,6 +667,58 @@ def ask_approval(tr, nodes, approve_flag):
     return False
 
 
+def list_rows(nodes, spec):
+    """The rows of a mail list on this screen: [{field: text}], top to bottom.
+
+    A row is the nearest clickable ancestor of a node carrying the spec's key
+    field (e.g. the subject); its other fields are read from its descendants.
+    """
+    fields = spec["fields"]
+    key = fields[spec.get("key", "subject")]
+    rows, order = {}, []
+    for i, n in enumerate(nodes):
+        if not n["id"].endswith(key):
+            continue
+        row = n["parent"]
+        while row != -1 and not nodes[row]["clickable"]:
+            row = nodes[row]["parent"]
+        if row == -1 or row in rows:
+            continue
+        rows[row] = {}
+        order.append(row)
+    for i, n in enumerate(nodes):
+        up = n["parent"]
+        while up != -1 and up not in rows:
+            up = nodes[up]["parent"]
+        if up == -1:
+            continue
+        for name, field_id in fields.items():
+            if n["id"].endswith(field_id) and n["text"].strip():
+                rows[up].setdefault(name, n["text"].strip())
+    return [rows[r] for r in order]
+
+
+def collect_list(spec, nodes):
+    """Every row of the list, scrolling until no new row shows (or the cap)."""
+    limit = spec.get("max", 50)
+    seen, out = set(), []
+    for page in range(spec.get("max_scrolls", 10) + 1):
+        fresh = 0
+        for row in list_rows(nodes, spec):
+            sig = tuple(row.get(f, "") for f in spec["fields"])
+            if sig not in seen:
+                seen.add(sig)
+                out.append(row)
+                fresh += 1
+        if len(out) >= limit or (page and not fresh):
+            break
+        x, y1, y2 = spec.get("swipe", [540, 1900, 800])
+        adb(["shell", "input", "swipe", str(x), str(y1), str(x), str(y2), "400"])
+        time.sleep(1.5)
+        nodes = dump_nodes()
+    return out[:limit], len(out) >= limit
+
+
 def run_mission(app_name, mission, threshold, max_steps, resume, approve):
     paths = app_paths(app_name)
     with open(paths["app"], encoding="utf-8") as handle:
@@ -657,6 +729,9 @@ def run_mission(app_name, mission, threshold, max_steps, resume, approve):
     status, kind, variables, reason = parse_mission(app, mission)
     print("=" * 72)
     print("APP: {} | MISSION: {!r}".format(app["name"], mission))
+    if status == "NEEDS_USER":
+        # Ambiguity goes to the model first; the model may ask the person.
+        return result("NEEDS_MODEL", "ambiguous prompt ({}); hand it to the model".format(reason))
     if status != "OK":
         return result(status, reason)
     label = mission_label(app, mission, kind)
@@ -706,6 +781,14 @@ def run_mission(app_name, mission, threshold, max_steps, resume, approve):
             return result(outcome, "{} at {} ({})".format(how, state, graph.states[state].label))
         print("  {} actions executed, all derived from the anchor inputs "
               "(apps/{}/rules.json + graph.json)".format(actions, app_name))
+        spec = app.get("collect")
+        if spec and state in spec.get("states", []):
+            rows, capped = collect_list(spec, dump_nodes())
+            print("  {} item(s){}:".format(len(rows), " (the first {})".format(len(rows)) if capped else ""))
+            for i, row in enumerate(rows, 1):
+                print("   {:>2}. {}".format(i, " | ".join(row.get(f, "") for f in spec["fields"])))
+            return result("SUCCESS", "{} at {} ({}); listed {} item(s){}".format(
+                how, state, graph.states[state].label, len(rows), ", more not read" if capped else ""))
         return result("SUCCESS", "{} at {} ({})".format(how, state, graph.states[state].label))
 
     def delegated(state, why="the rules have no confident plan for this state"):
@@ -736,7 +819,7 @@ def run_mission(app_name, mission, threshold, max_steps, resume, approve):
             return delegated(current)
         options = {t.to for t in graph.states[current].transitions} | {FINISH}
         case = DecisionCase(task=mission, question="", calls=tuple(calls),
-                            options=frozenset(options))
+                            options=frozenset(options), kind=kind)
         pred = predict(case, rules, threshold)
         matched = ", ".join("{} p={:.0%}".format(r.rule_id, r.probability)
                             for r in pred.matched) or "(none)"
@@ -749,36 +832,50 @@ def run_mission(app_name, mission, threshold, max_steps, resume, approve):
             if current in app.get("finish_states", []) or graph.states[current].final:
                 return reached(current, "goal reached")
             raise SystemExit("FAIL: finish decided at unexpected state {}".format(current))
-        tr = next(t for t in graph.states[current].transitions if t.to == nxt)
+        # Several transitions may lead to the chosen state (e.g. tap the
+        # suggestion, else press Enter): try them in the graph's order and take
+        # the first whose control is on screen.
+        candidates = [t for t in graph.states[current].transitions if t.to == nxt]
+        tr, el, misses = None, None, []
+        for cand in candidates:
+            if cand.needs_review:
+                raise SystemExit("FAIL: transition {} -> {} flagged needs_review ({})".format(
+                    current, nxt, cand.review_reason))
+            if cand.op == "click" and cand.find and cand.find.get("by") == "recipient":
+                el, address, err = resolve_recipient(nodes, fill(cand.find["value"], variables))
+                if el is None:
+                    return delegated(current, "recipient is ambiguous: {}".format(err))
+                variables["to_address"] = address
+                print("  recipient resolved to {}".format(address))
+            elif cand.op == "click":
+                el, err = resolve(cand.find, nodes, variables)
+                if el is None:
+                    misses.append("{} ({})".format(fill(cand.target, variables)[:40], err))
+                    continue
+            tr = cand
+            break
+        if tr is None:
+            return delegated(current, "no way to reach {} is on screen: {}".format(
+                nxt, "; ".join(misses)))
+        if misses:
+            print("  not on screen, skipped: {}".format("; ".join(misses)))
         print("  action: {} | {}".format(tr.op, fill(tr.target, variables)[:64]))
-        if tr.needs_review:
-            raise SystemExit("FAIL: transition {} -> {} flagged needs_review ({})".format(
-                current, nxt, tr.review_reason))
-        el = None
-        if tr.op == "click" and tr.find and tr.find.get("by") == "recipient":
-            el, address, err = resolve_recipient(nodes, fill(tr.find["value"], variables))
-            if el is None:
-                return result("NEEDS_USER", "recipient: {}".format(err))
-            variables["to_address"] = address
-            print("  recipient resolved to {}".format(address))
-        elif tr.op == "click":
-            el, err = resolve(tr.find, nodes, variables)
-            if el is None:
-                return delegated(current, "no element matches the selector for {} -> {} "
-                                 "({})".format(current, nxt, err))
         if tr.approval:
+            # destructive (e.g. delete): never without a person's yes
             screenshot(os.path.join(evidence, "approval_{}.png".format(label)))
-            if verify and before is None:
-                return result("NEEDS_USER", "no Sent snapshot from before the draft, so a "
-                              "send could not be proven; start a fresh run")
             if not ask_approval(tr, nodes, approve):
                 save_checkpoint(ckpt_path, {"app": app_name, "mission": mission,
                                             "state": current, "status": "awaiting_approval",
                                             "to_address": variables.get("to_address"),
                                             "sent_before": before})
-                return result("NEEDS_APPROVAL", "stopped at {} ({}); nothing was sent. Look at "
-                              "the draft, then re-run with --resume --approve".format(
+                return result("NEEDS_APPROVAL", "stopped at {} ({}); nothing was done. Look at "
+                              "the screen, then re-run with --resume --approve".format(
                                   current, graph.states[current].label))
+        if tr.outward:
+            # outward (e.g. Send): runs without asking, but must be proven
+            if verify and before is None:
+                return result("NEEDS_USER", "no Sent snapshot from before the draft, so a "
+                              "send could not be proven; start a fresh run")
             ckpt = save_checkpoint(ckpt_path, {"app": app_name, "mission": mission,
                                                "state": current, "status": "sending",
                                                "to_address": variables.get("to_address"),
@@ -859,7 +956,7 @@ def run_mission(app_name, mission, threshold, max_steps, resume, approve):
             probe = None
             if actual_next in graph.states:
                 probe = predict(
-                    DecisionCase(task=mission, question="",
+                    DecisionCase(task=mission, question="", kind=kind,
                                  calls=tuple(calls + [actual_next]),
                                  options=frozenset(
                                      {t.to for t in graph.states[actual_next].transitions}
