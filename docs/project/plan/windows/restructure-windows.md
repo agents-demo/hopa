@@ -79,7 +79,7 @@ com.hopa.sidecar/
 
 Main.kt
 
-cli/
+startup/
   CliOptions.kt
   Paths.kt
   Usage.kt
@@ -260,6 +260,15 @@ Adopted:
 - Kotlin: `SidecarKnowledge` -> `SidecarCatalog`, `StubModel` -> `ScriptedModel`,
   `WindowMode.kt` -> `ProtocolMode.kt`, sidecar `BackendPairing` ->
   `BackendAdmission`, `protocol/handlers/` -> `protocol/handler/`.
+- `cli/` -> `startup/`: it parses the flags and chooses a mode; the normal path
+  is the NDJSON protocol with the window, not a command line.
+- `turn/Engine.kt` -> `turn/TurnEngine.kt`: the class is the turn engine; the
+  name says so and no longer collides with the C# `Engine/` folder. The test is
+  `TurnEngineEndTest`.
+- Top-level groups: `Ui/` (shell, panes, chat, dialogs), `Integrations/`
+  (engine, gateway, voice, device), `Host/`, `Storage/`, `Cli/`, `Checks/`.
+  No single-file folders; the smallest groups are `Cli/` and `Voice/` with two
+  files each.
 - C#: `HopaMark` -> `HopaAvatar`.
 - First testable UI rules: `ConversationRow`, `RunStepRow` and
   `ConversationFilter` now have unit tests; the sidebar filter is a pure class,
@@ -280,7 +289,7 @@ Adopted:
   a temp file instead of the user's settings, and every documented CLI flag has
   a parser test (74 tests).
 - The pane and controller tests cover rows, filters, attachments, drafts, turn
-  reports, approvals and errors; the client suite is 74.
+  reports, approvals and errors; the client suite is 89.
 
 Not adopted, with reasons:
 
@@ -299,12 +308,42 @@ Not adopted, with reasons:
   (`Panes/RunRailView`, `Panes/ConversationsView`, `Panes/ChatView`).
   `ChatController` now owns send/select/create and the running flag; the window
   keeps lifecycle, chrome, tray, client and event routing.
-- `MainWindow.Checks.cs` is split by family: `MainWindow.Headless.cs` (turn and
-  list modes, screenshots), `MainWindow.Screenshots.cs` (W4/W6 and the controls)
-  and `MainWindow.Checks.cs` (engine and bridge checks).
+- `MainWindow` no longer carries the developer checks. `Hopa.Windows.Checks`
+  owns the windowless gates, `Hopa.Windows.DevTools` owns every `--…-check`,
+  W4/W6 and the screenshots, and the product keeps only `--turn`, `--list` and a
+  narrow harness API for the dev exe. An assembly test guards the split.
 - `MainWindow.Chat` is split into `MainWindow.Connection` (client, gateway,
   settings, bridge status) and `MainWindow.Chat` (refresh, select, send, new
   chat, keyboard). It is a readability split; behaviour is unchanged.
 - `Shell/` is the window again; `Host/` holds `ChatController`, `ApprovalRouter`
   and `TurnReport`, so `Hopa.Windows.Shell` no longer covers app-level
   coordination.
+- `DeviceRequestRouter` + `DeviceResult` map an engine device request through an
+  `IDevice` seam and send exactly one reply; five tests.
+- `EngineSession` owns the `EngineHostClient` and `GatewayClient` construction,
+  event plumbing, gateway restart and shutdown; the window only reacts.
+- `GatewayClient` is split into the main lifecycle, `GatewayClient.Requests.cs`
+  and `GatewayClient.Socket.cs`; `WindowsDevice.Apps` uses a top-level
+  `DeviceApp` instead of a nested record.
+- `GatewayFrames` parses the frame type and fields once; the socket loop switches
+  on the parsed kind. Six tests cover the frame contract without a socket.
+- `EngineTransport` owns the NDJSON request/reply map, events and read loop over
+  any two text streams; `EngineHostClient` keeps the process and stderr. Four
+  tests cover a reply by id, events, a malformed line and a timeout.
+- `WindowsDevice` is now a composition of `IUiTree`/`IUiNode`, `IInput`,
+  `IDesktopSession`, `IAppCatalog` and `IAppLauncher`. FlaUI, Win32, the shell and
+  the Start menu live in adapters; observation, refs and input have unit tests
+  against fakes, and a fake tree needs no interactive desktop.
+- `Hopa.Windows.IntegrationTests` runs the NDJSON transport against a real
+  fake-engine child process and `GatewayClient` against a loopback WebSocket
+  server, so the protocol is covered on the wire, not only through mocks.
+- The suites are **104 unit** (89 + 13 device + 2 separation) and **2 integration**
+  tests.
+- `.github/workflows/windows-desktop.yml` targets a self-hosted Windows runner
+  with a logged-in, unlocked desktop. It runs the W3/P2/matrix/W4/keyboard checks
+  and the W6 screenshots through `tools/scripts/windows-desktop-checks.ps1`,
+  asserts the transcripts, and uploads the artifacts. It is manual or
+  `ENABLE_WINDOWS_DESKTOP=true` only, and never runs fork PRs.
+- Packaging is product-only: `windows-package.ps1` fails if DevTools, Checks,
+  FakeEngine or test assemblies appear in the stage, and the MSI consumes that
+  stage. DevTools is published as its own `hopa-windows-devtools` artifact.

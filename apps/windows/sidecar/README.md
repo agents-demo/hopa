@@ -12,12 +12,12 @@ graph live in `core/`.
 
 | Folder | What the reader finds |
 |---|---|
-| `cli/` | how the process starts: `CliOptions`, `Usage`, `Paths`, `HeadlessMode`, `ProtocolMode` |
+| `startup/` | how the process starts: `CliOptions`, `Usage`, `Paths`, `HeadlessMode`, `ProtocolMode` |
 | `protocol/` | the wire: `Protocol` (version and envelopes), `Stdio`, `Dispatcher` |
 | `protocol/handler/` | one message family per class, behind `MessageHandler` |
-| `turn/` | one turn: `Engine`, `TurnOutcome`, `TurnRecorder`, `RuntimeConfig`, `ScriptedModel`, `SidecarCatalog`, `SystemClock` |
+| `turn/` | one turn: `TurnEngine`, `TurnOutcome`, `TurnRecorder`, `RuntimeConfig`, `ScriptedModel`, `SidecarCatalog`, `SystemClock` |
 | `device/` | this PC as a device: `HostDevice`, `HeadlessDevice`, `HostSystem`, `WindowsIntents`, `WindowsPathSelector` |
-| `store/` | what lives on disk: conversations, records, tasks, pending approvals, attachments |
+| `store/` | what lives on disk: conversations, records, tasks, pending approvals, attachments, memory, skills |
 | `backend/` | the backend link: `BackendAdmission`, `BackendGateway`, `BackendSessionStore`, `GatewayHost`, `EngineTaskRunner`, `ContentKey`, `QrRender` |
 | `approval/` | who allowed an action: `HostApproval`, `DenyAllApproval` |
 
@@ -28,6 +28,8 @@ graph live in `core/`.
 | `conversations.*`, `conversation.*` | `ConversationHandler` |
 | `turn.start`, `turn.cancel` | `TurnHandler` |
 | `file.attach`, `file.remove` | `FileHandler` |
+| `memory.*` | `MemoryHandler` |
+| `skills.*` | `SkillHandler` |
 | `configure` | `ConfigHandler` |
 | `task.*` | `TaskHandler` |
 | `device.result`, `gateway.state` | `DeviceHandler` |
@@ -58,7 +60,7 @@ engine uses `ScriptedModel`, and no host is attached, so approvals deny and
 actions refuse. `--data-dir` and `HOPA_DATA_DIR` choose where conversations and
 records go.
 
-The full flag list is in `cli/Usage.kt`; unknown flags fail closed.
+The full flag list is in `startup/Usage.kt`; unknown flags fail closed.
 
 ## Stability
 

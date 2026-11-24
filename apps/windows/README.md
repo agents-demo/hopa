@@ -10,30 +10,38 @@ the Android program
 [parity](../../docs/project/plan/windows/parity.md), [ADR-0021](../../docs/design/decisions/0021-windows-client-stack.md)).
 
 ```
-Hopa.Windows/   WPF app: Shell (window), Host (coordination), Panes (rail,
-                sidebar, chat), Chat, Dialogs, Device (FlaUI/UIA), Engine
-                (Kotlin engine host client), Gateway (phone link), Voice,
-                Storage, Checks
-sidecar/        Kotlin engine host for packages/ (NDJSON over stdio)
-installer/      WiX MSI
+Hopa.Windows/               WPF app: Ui (shell, panes, chat, dialogs), Themes,
+                            Integrations (engine, gateway, voice, device), Host,
+                            Storage, Cli (--turn, --list)
+Hopa.Windows.Checks/        windowless developer gates (device, intent, voice)
+Hopa.Windows.DevTools/      dev WPF exe: every --…-check, W4/W6 and screenshots
+Hopa.Windows.Tests/         unit tests
+Hopa.Windows.IntegrationTests/  a real engine process and a loopback WebSocket
+Hopa.Windows.FakeEngine/    the tiny NDJSON host those integration tests start
+sidecar/                    Kotlin engine host for packages/ (NDJSON over stdio)
+installer/                  WiX MSI
 ```
 
 Inside `Hopa.Windows/`:
 
 | Folder | What the reader finds |
 |---|---|
-| `Cli/` | how the process starts and which mode it runs |
-| `Shell/` | the main window, its parts, the tray and the placement |
-| `Host/` | the app's coordination: `ChatController`, `ApprovalRouter`, `TurnReport` |
-| `Panes/` | the window's panes and their view models: run rail, sidebar and chat |
-| `Chat/` | the rows and the mark a conversation is drawn from |
-| `Dialogs/` | approval, settings, rename, run details |
-| `Device/` | this PC as a device: screen, input, apps, observation rules |
-| `Engine/` | the Kotlin engine host: client, `IChatEngine`, process, turn result |
-| `Gateway/` | the phone link: credentials, pairing, socket |
-| `Voice/` | microphone, bridge speech, WAV |
+| `Ui/Shell/` | the main window, its parts, the tray, placement and the automation harness |
+| `Ui/Panes/` | the window's panes and their view models: rail, sidebar, chat |
+| `Ui/Chat/` | the rows and the mark a conversation is drawn from |
+| `Ui/Dialogs/` | approval, settings, rename, run details |
+| `Themes/` | the shared product styles, merged by the app and by DevTools |
+| `Integrations/Engine/` | the Kotlin engine host: client, transport, `IChatEngine`, process, turn result |
+| `Integrations/Gateway/` | the phone/backend link: credentials, pairing, socket |
+| `Integrations/Voice/` | microphone, bridge speech, WAV |
+| `Integrations/Device/` | this PC as a device: UI tree, input, desktop, apps, observation rules |
+| `Host/` | app coordination: `EngineSession`, `ChatController`, `ApprovalRouter`, `DeviceRequestRouter`, reports |
 | `Storage/` | settings and Windows Credential Manager |
-| `Checks/` | the developer checks behind the `--…-check` flags |
+| `Cli/` | the two product modes: `--turn` and `--list` |
+
+`Hopa.Windows.Checks` has no window; `Hopa.Windows.DevTools` owns the developer
+flags, the W4/W6 checks and the screenshots, so the shipped exe does not carry
+them.
 
 The C# app is the host; the loop, the gate and the records run in the Kotlin
 sidecar from `packages/` (ADR-0016, ADR-0021). There is no second brain. The
@@ -48,6 +56,12 @@ cd apps\android
 
 cd ..\windows\Hopa.Windows
 dotnet build -c Debug
+```
+
+The developer tools build against the product:
+
+```powershell
+dotnet build apps\windows\Hopa.Windows.DevTools -c Debug
 ```
 
 The app finds the sidecar at `sidecar/build/install/hopa-windows-sidecar/lib`;
@@ -92,10 +106,12 @@ called.
 
 The full first-run guide is
 [`docs/guides/windows/p2-testing.md`](../../docs/guides/windows/p2-testing.md).
+The self-hosted desktop run is
+[`docs/guides/windows/desktop-ci.md`](../../docs/guides/windows/desktop-ci.md).
 The short version, after building the sidecar:
 
 ```powershell
-cd apps\windows\Hopa.Windows
+cd apps\windows\Hopa.Windows.DevTools
 New-Item -ItemType Directory -Force -Path "$env:TEMP\hopa-p2" | Out-Null
 dotnet run -c Debug -- --p2-check "$env:TEMP\hopa-p2\p2-check.txt"
 ```
@@ -113,6 +129,7 @@ dotnet run -c Debug -- --p2-wait "$env:TEMP\hopa-p2\uac.txt" 60 elevated    # ap
 
 ```powershell
 dotnet run -c Debug -- --p3-check "$env:TEMP\hopa-p3\check.txt"
+cd ..\Hopa.Windows
 dotnet run -c Debug -- --turn "open wifi settings" --out "$env:TEMP\hopa-p3\turn.txt"
 ```
 
@@ -132,6 +149,49 @@ or a late answer denies, never allows.
 The gateway flow is in `GatewayClient.cs`; the phone side is
 `RemoteApprovalRunner.kt`. The implementation record is
 [`docs/project/evidence/P4-phonelink.md`](../../docs/project/evidence/P4-phonelink.md).
+
+## Run the tests
+
+```powershell
+dotnet test apps\windows\Hopa.Windows.Tests -c Debug
+dotnet test apps\windows\Hopa.Windows.IntegrationTests -c Debug
+```
+
+The unit suite covers rules, rows, view models, approvals, settings, the CLI,
+the gateway frame contract, the NDJSON transport and the device ports through
+fakes. The integration suite starts a real engine child process and a loopback
+WebSocket server; it needs no interactive desktop.
+
+## Package
+
+The product zip and MSI contain only `Hopa.Windows`:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\scripts\windows-package.ps1 -SkipMsi
+```
+
+`tools/scripts/windows-package.ps1` publishes the product, builds the jlink
+runtime, and refuses to continue if any DevTools, Checks, FakeEngine or test
+assembly leaked into the stage. The MSI consumes the same product-only stage.
+
+The developer tools are a separate build (and a separate CI artifact):
+
+```powershell
+dotnet publish apps\windows\Hopa.Windows.DevTools -c Debug -o out\windows-devtools
+```
+
+## Icon
+
+The app, window, dialogs and tray all use `Assets/hopa.ico`, generated from
+`Assets/mascot.png`:
+
+```powershell
+powershell -File tools\scripts\build-windows-icon.ps1
+```
+
+Small sizes use a face crop so the icon still reads in the title bar and tray;
+128/256 use the full character. The script writes a multi-size PNG-compressed
+ICO.
 
 ## Rules
 
