@@ -166,10 +166,15 @@ placeholder — the rules match the `search`/`find` intent word, never the
 query text, so any query behaves identically. The old ask_model case for
 search was removed (superseded).
 
-**Driver hardening**: the FINISH acceptance is now `current in
-("s9","s10","s11")` **or** the state is in `MODE_TERMINALS[mode]` **or**
-`graph.states[current].final` — required for s64 (final) and also fixes the
-latent bicycle-finish case (r25 voting finish at s50).
+**Driver hardening**: the FINISH acceptance is now `terminal_accepted()`:
+a navigation mission succeeds only when the current state is in
+`MODE_TERMINALS[mode]` **and** the destination was actually typed
+(`"s8" in calls`); a query mission succeeds only on a final state (s64).
+The old unconditional `current in ("s9","s10","s11")` bypass is gone.
+Required for s64 (final), fixes the latent bicycle-finish case (r25
+voting finish at s50), and rejects the false-success mode of BUG-01
+(below) where the route on screen came from `"Your location"` instead of
+`${src}` → `${dst}`.
 
 **Live verification** (emulator-5554):
 
@@ -196,3 +201,31 @@ regenerated.
   `route_default.png` (#4, #6, #7), `delegated_walk.png` (#3),
   `delegated_bicycle.png` (#5), `delegated_car.png` (#8).
 - Full per-mission logs: `%TEMP%\opencode\anchor_tests\NN_<slug>.log`.
+
+## Correction (2026-11-24) — the "success" runs above were false successes
+
+Post-run review of the evidence (`route_car.png`, `route_transit.png`,
+`delegated_walk.png`, `route_default.png`) shows the destination
+`Menahem Begin 48` was **never typed** in these runs: the route on screen
+is from `Your location` to the *origin* `HaHarash St 4` (see `bug-00.md`
+BUG-01). The driver declared success because (1) tapping `Turn on` on the
+location-consent dialog enabled Location Services, so Google Maps
+auto-filled the start with `Your location` and computed a route
+immediately; (2) the `s5` landmarks also matched the route screens; (3)
+the tracked-state check never consulted the higher-priority route states;
+(4) the click retry re-tapped the `Swap start and destination` toggle,
+swapping the route back; and (5) no terminal check verified the
+destination was ever entered.
+
+All five mechanisms are now fixed (decline/back the consent dialog, `s5`
+requires `Choose start location`, `resolve_actual()` follows the
+higher-priority state, retries only when the screen still shows the
+pre-click state, and `terminal_accepted()` requires `"s8" in calls` for
+navigation success). With these fixes the runs above would end in
+`DELEGATED TO MODEL` / `FAIL` (destination never typed) instead of
+`success`. Live re-verification on the emulator is pending.
+
+The ask-model gaps from #3 (`by walking`) and #5 (`by bicycle`) are also
+closed: `s10` now carries walking/bicycling mode-tab edges (`r30`/`r31`),
+and `s11` is a full route screen (mode tabs + `r32`–`r35`) instead of a
+terminal.

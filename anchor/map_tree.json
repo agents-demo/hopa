@@ -6,7 +6,7 @@
     "screen": "1080x2400",
     "sdk": "36",
     "states": "64",
-    "transitions": "66",
+    "transitions": "71",
     "task": "Navigate from ${src} to ${dst} [by car | walk | public transport, optional; no mode = Google Maps' default] or Search for ${query} (the query fills both address slots)",
     "note": "Origin = ${src}; destination = ${dst}. Addresses are templated: replace the placeholders with real addresses before replaying. The search results state s64 is live-discovered (2026-11-23).",
     "generated_from": "map_tree.xml",
@@ -22,8 +22,21 @@
       "label": "Map home (Explore)",
       "final": false,
       "identify": {
-        "priority": 0,
-        "conditions": []
+        "priority": 10,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "explore_tab_strip_button"
+          },
+          {
+            "kind": "has_id",
+            "value": "search_omnibox_text_box"
+          },
+          {
+            "kind": "none_focused_id",
+            "value": "search_omnibox_edit_text"
+          }
+        ]
       },
       "signature": {
         "resource_ids": [
@@ -292,6 +305,10 @@
           {
             "kind": "desc",
             "value": "Swap start and destination"
+          },
+          {
+            "kind": "text",
+            "value": "Choose start location"
           },
           {
             "kind": "none_text",
@@ -755,6 +772,30 @@
             "match": "prefix"
           },
           "live_discovered": true
+        },
+        {
+          "to": "s11",
+          "op": "click",
+          "action": "ui.click(Walking mode tab)",
+          "target": "walking mode tab",
+          "find": {
+            "by": "desc",
+            "value": "Walking mode",
+            "match": "prefix"
+          },
+          "live_discovered": true
+        },
+        {
+          "to": "s50",
+          "op": "click",
+          "action": "ui.click(Bicycling mode tab)",
+          "target": "bicycling mode tab",
+          "find": {
+            "by": "desc",
+            "value": "Bicycling mode",
+            "match": "prefix"
+          },
+          "live_discovered": true
         }
       ],
       "explored": [
@@ -765,7 +806,7 @@
     {
       "id": "s11",
       "label": "Method: walking (4 hr 47 min)",
-      "final": true,
+      "final": false,
       "identify": {
         "priority": 90,
         "conditions": [
@@ -805,7 +846,44 @@
           "com.google.android.apps.maps:id/trip_details_summary_header"
         ]
       },
-      "transitions": [],
+      "transitions": [
+        {
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(Driving mode tab)",
+          "target": "driving mode tab",
+          "find": {
+            "by": "desc",
+            "value": "Driving mode",
+            "match": "prefix"
+          },
+          "live_discovered": true
+        },
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(Transit mode tab)",
+          "target": "transit mode tab",
+          "find": {
+            "by": "desc",
+            "value": "Transit mode",
+            "match": "prefix"
+          },
+          "live_discovered": true
+        },
+        {
+          "to": "s50",
+          "op": "click",
+          "action": "ui.click(Bicycling mode tab)",
+          "target": "bicycling mode tab",
+          "find": {
+            "by": "desc",
+            "value": "Bicycling mode",
+            "match": "prefix"
+          },
+          "live_discovered": true
+        }
+      ],
       "explored": [
         "mode tabs (Driving/Transit/Bicycling) -> s9/s10/s50 (not re-recorded)",
         "Options/Share/Close, steps, footer: not pressed"

@@ -35,6 +35,10 @@ SYNTHETIC = {"finish"}
 # search box can hold the geocoded canonical form while a place page is
 # opening, so s4 must outrank the generic empty-search states).
 IDENTIFY = {
+    "s1": {"priority": 10, "conditions": [
+        {"kind": "has_id", "value": "explore_tab_strip_button"},
+        {"kind": "has_id", "value": "search_omnibox_text_box"},
+        {"kind": "none_focused_id", "value": "search_omnibox_edit_text"}]},
     "s2": {"priority": 10, "conditions": [
         {"kind": "focused_id", "value": "search_omnibox_edit_text"},
         {"kind": "none_text", "value": "${src}"},
@@ -48,6 +52,7 @@ IDENTIFY = {
         {"kind": "desc_prefix", "value": "Directions to"}]},
     "s5": {"priority": 70, "conditions": [
         {"kind": "desc", "value": "Swap start and destination"},
+        {"kind": "text", "value": "Choose start location"},
         {"kind": "none_text", "value": "Choose destination"}]},
     "s6": {"priority": 70, "conditions": [
         {"kind": "text", "value": "Choose destination"},
@@ -94,11 +99,55 @@ TRANSFORM = {
 # tabs on that screen switch back. s50 (bicycling) gains the three mode
 # switches it was missing; it is no longer terminal.
 POST_TRANSITIONS = {
+    "s3": [
+        # Live-discovered (2026-11-23): tapping the top suggestion on a
+        # query opens the search RESULTS LIST (s64) when the query is a
+        # category, or the place page (s4) when it geocodes to one entity.
+        # Same selector, different outcome -- the driver treats the
+        # divergence by delegating to the model.
+        {"to": "s64", "op": "click",
+         "action": "ui.click(first suggestion '${src}')",
+         "target": "top suggestion row for '${src}' (search results)",
+         "find": {"by": "desc", "value": "Activate to enter suggestion",
+                  "match": "prefix", "child_index": 0,
+                  "tap": "clickable_ancestor"},
+         "live_discovered": True},
+    ],
     "s10": [
         {"to": "s9", "op": "click",
          "action": "ui.click(Driving mode tab)",
          "target": "driving mode tab",
          "find": {"by": "desc", "value": "Driving mode", "match": "prefix"},
+         "live_discovered": True},
+        {"to": "s11", "op": "click",
+         "action": "ui.click(Walking mode tab)",
+         "target": "walking mode tab",
+         "find": {"by": "desc", "value": "Walking mode", "match": "prefix"},
+         "live_discovered": True},
+        {"to": "s50", "op": "click",
+         "action": "ui.click(Bicycling mode tab)",
+         "target": "bicycling mode tab",
+         "find": {"by": "desc", "value": "Bicycling mode", "match": "prefix"},
+         "live_discovered": True},
+    ],
+    # s11 (walking) has the same mode tab bar as every other route screen;
+    # it is no longer terminal (the app can land here from a remembered
+    # state and the mode tabs switch back).
+    "s11": [
+        {"to": "s9", "op": "click",
+         "action": "ui.click(Driving mode tab)",
+         "target": "driving mode tab",
+         "find": {"by": "desc", "value": "Driving mode", "match": "prefix"},
+         "live_discovered": True},
+        {"to": "s10", "op": "click",
+         "action": "ui.click(Transit mode tab)",
+         "target": "transit mode tab",
+         "find": {"by": "desc", "value": "Transit mode", "match": "prefix"},
+         "live_discovered": True},
+        {"to": "s50", "op": "click",
+         "action": "ui.click(Bicycling mode tab)",
+         "target": "bicycling mode tab",
+         "find": {"by": "desc", "value": "Bicycling mode", "match": "prefix"},
          "live_discovered": True},
     ],
     "s50": [
@@ -156,6 +205,44 @@ POST_STATES = [
                       "value": "com.google.android.apps.maps:id/search_omnibox_edit_text"}},
         ],
         "explored": [],
+    },
+    {
+        "id": "s64",
+        "label": "Search results - ${src}",
+        "final": True,
+        "live_discovered": True,
+        "identify": {"priority": 70, "conditions": [
+            {"kind": "has_id", "value": "search_list_layout"},
+            {"kind": "none_desc_prefix", "value": "Activate to enter suggestion"},
+            {"kind": "clickable_desc", "value": "More filters"},
+        ]},
+        "signature": {"resource_ids": [
+            "android:id/content",
+            "com.google.android.apps.maps:id/action_bar_root",
+            "com.google.android.apps.maps:id/compass_container",
+            "com.google.android.apps.maps:id/content_container",
+            "com.google.android.apps.maps:id/custom_slider_container",
+            "com.google.android.apps.maps:id/fullscreens_group",
+            "com.google.android.apps.maps:id/gmmactivity_root_layout",
+            "com.google.android.apps.maps:id/grippy",
+            "com.google.android.apps.maps:id/home_bottom_sheet_container",
+            "com.google.android.apps.maps:id/mainmap_container",
+            "com.google.android.apps.maps:id/map_controls_container",
+            "com.google.android.apps.maps:id/map_frame",
+            "com.google.android.apps.maps:id/mod_search_omnibox_layout",
+            "com.google.android.apps.maps:id/recycler_view",
+            "com.google.android.apps.maps:id/search_list_layout",
+            "com.google.android.apps.maps:id/search_omnibox_container",
+            "com.google.android.apps.maps:id/search_omnibox_text_box",
+            "com.google.android.apps.maps:id/search_omnibox_text_clear",
+            "com.google.android.apps.maps:id/sidequest_container",
+            "com.google.android.apps.maps:id/terra_navigation_header_close_button",
+        ]},
+        "transitions": [],
+        "explored": [
+            "search goal reached; the results list is the terminal "
+            "(live-discovered 2026-11-23)",
+        ],
     },
 ]
 
@@ -345,7 +432,12 @@ def main() -> int:
     meta["generated_from"] = "map_tree.xml"
     meta["capture_task"] = meta.get("task", "")
     meta["task"] = ("Navigate from ${src} to ${dst} [by car | walk | public "
-                    "transport, optional; no mode = Google Maps' default]")
+                    "transport, optional; no mode = Google Maps' default] "
+                    "or Search for ${query} (the query fills both address "
+                    "slots)")
+    meta["note"] = (meta.get("note", "")
+                    + " The search results state s64 is live-discovered "
+                      "(2026-11-23).")
     meta["templating"] = ("${src} = origin, ${dst} = destination; substitute "
                           "real addresses before replaying")
     meta["synthetic_states"] = sorted(SYNTHETIC)
@@ -376,7 +468,6 @@ def main() -> int:
             target = re.sub(r"\s*\(bounds=\[[0-9,\]\[]+\]\)", "",
                             (tr.findtext("target") or "").strip())
             point = (tr.findtext("point") or "").strip()
-            seen_as_target[to] = seen_as_target.get(to, 0) + 1
             key = (sid, op, to)
             transform = TRANSFORM.get(key)
             if transform:
@@ -386,6 +477,10 @@ def main() -> int:
                 op = transform.get("op", op)
                 action = transform.get("action", action)
                 target = transform.get("target", target)
+            # Record the target AFTER TRANSFORM rewrites it: the
+            # single-parent check must validate the emitted graph, not the
+            # pre-transform capture.
+            seen_as_target[to] = seen_as_target.get(to, 0) + 1
             if key in OVERRIDES:
                 override = OVERRIDES[key]
                 item = {"to": to, "op": op, "action": action, "target": target}

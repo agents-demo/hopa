@@ -1,13 +1,13 @@
 # Anchor Decision Engine — Report
 
-Generated 2026-11-23 15:56 UTC by `anchor_report.py`. Data: `map_tree.json` (64 states, 66 transitions), `anchor_navigation_rules.json` (28 rules), `anchor_navigation_cases.json` (36 cases). Threshold: 20%.
+Generated 2026-11-24 10:55 UTC by `anchor_report.py`. Data: `map_tree.json` (64 states, 71 transitions), `anchor_navigation_rules.json` (34 rules), `anchor_navigation_cases.json` (43 cases). Threshold: 20%.
 
 ## How a decision is made
 
 1. **Current state** = last element of `calls` (the UI history).
 2. **Rules fire** when all three hold: the intent cue matches the command (`question_word` / `task_word` / `task_bigram`, any-of lists allowed), the progress cue matches the history (`last_call` / `history_has` / `no_calls`), and the rule's decision is among the case's `options` (available-option gate).
 3. **Votes are max-aggregated** per next state.
-4. **Chosen** = state with the highest RAW vote (ties keep rule order).
+4. **Chosen** = state with the highest RAW vote; when two DIFFERENT states tie at the top vote the engine has no confident winner and abstains (rule order never breaks a tie).
 5. **Gate**: no rule fired, or highest raw vote < 20% → **ASK MODEL** (teacher/SLM fallback); nothing is executed blindly.
 6. **Action selection**: the graph transition `current → chosen` supplies the operation + selector (`find` / `text` / `key` / `move.delta`); `anchor_replay.py` resolves the selector against the live uiautomator dump at runtime — no hard-coded coordinates.
 
@@ -16,7 +16,7 @@ Generated 2026-11-23 15:56 UTC by `anchor_report.py`. Data: `map_tree.json` (64 
 | Current state | Next-state scores | Outcome |
 |---|---|---|
 | s1 (Map home (Explore)) | s2 95% · ASK MODEL (1 case) | mode-dependent |
-| s2 (Search page - search box focused, empty) | s3 90% | mode-dependent |
+| s2 (Search page - search box focused, empty) | s3 90% | s3 |
 | s3 (Search page - origin typed, suggestion listed) | s4 85% · s64 85% | mode-dependent |
 | s4 (Place page - ${src}) | s5 90% | s5 |
 | s5 (Directions form - ${src} filled as destination, start empty) | s6 85% | s6 |
@@ -24,12 +24,12 @@ Generated 2026-11-23 15:56 UTC by `anchor_report.py`. Data: `map_tree.json` (64 
 | s7 (Directions form - destination field focused) | s8 90% | s8 |
 | s8 (Search page - destination typed, suggestion listed) | s9 90% | s9 |
 | s9 (Route chosen - car (driving) by default) | finish 92% · s11 90% · s10 88% · s50 85% · ASK MODEL (2 cases) | mode-dependent |
-| s10 (Method: public transport (1 hr 11 min)) | s9 90% · s49 85% · finish 80% · ASK MODEL (1 case) | mode-dependent |
-| s11 (Method: walking (4 hr 47 min)) | finish 90% | finish |
+| s10 (Method: public transport (1 hr 11 min)) | s9 90% · s11 90% · s49 85% · s50 85% · finish 80% · ASK MODEL (1 case) | mode-dependent |
+| s11 (Method: walking (4 hr 47 min)) | finish 90% · s9 90% · s10 88% · s50 85% | mode-dependent |
 | s50 (Method: bicycling (1 hr 15 min)) | finish 90% | finish |
 | s62 (Typed, no suggestion (live-discovered 2026-11-19)) | ASK MODEL (1 case) | ASK MODEL |
 | s63 (Destination search (live-discovered 2026-11-19)) | s8 90% | s8 |
-| s64 (Search results - ${src}) | finish 90% | mode-dependent |
+| s64 (Search results - ${src}) | finish 90% | finish |
 
 (Per-mode detail at s9: `finish` 92% when the command says car, `s11` 90% for walk, `s10` 88% for public transport/bus, `s50` 85% for bicycle; no mode mentioned -> `finish` 80% (Google Maps' default); a mentioned-but-unsupported mode -> ASK MODEL.)
 
@@ -65,7 +65,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -75,6 +74,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | no | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | yes | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | no | - |
+| `r36-bicycle-default` | 80% | no | no | no | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -116,7 +122,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -126,11 +131,18 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | yes | yes | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | no | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | yes | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | no | - |
+| `r36-bicycle-default` | 80% | no | no | no | - |
 
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| s3 — Search page - origin typed, suggestion listed | 90% | 100% | set_text (find resource-id="com.google.android.apps.maps:id/search_omnibox_edit_text"~exact) |
+| s3 — Search page - origin typed, suggestion listed | 90% | 100% | set_text (find resource-id="com.google.android.apps.maps:id/search_omnibox_edit_text"~exact + type '${src}') |
 
 **DECISION: s3** (90% ≥ 20%)
 
@@ -167,7 +179,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -177,6 +188,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | yes | no | - |
 | `r29-search-arrived` | 90% | no | no | no | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | yes | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | no | - |
+| `r36-bicycle-default` | 80% | no | no | no | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -218,7 +236,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -228,6 +245,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | no | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | yes | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | no | - |
+| `r36-bicycle-default` | 80% | no | no | no | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -269,7 +293,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -279,6 +302,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | no | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | yes | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | no | - |
+| `r36-bicycle-default` | 80% | no | no | no | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -320,7 +350,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -330,6 +359,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | no | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | yes | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | no | - |
+| `r36-bicycle-default` | 80% | no | no | no | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -371,7 +407,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -381,11 +416,18 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | no | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | yes | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | no | - |
+| `r36-bicycle-default` | 80% | no | no | no | - |
 
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| s8 — Search page - destination typed, suggestion listed | 90% | 100% | set_text (find resource-id="com.google.android.apps.maps:id/search_omnibox_edit_text"~exact) |
+| s8 — Search page - destination typed, suggestion listed | 90% | 100% | set_text (find resource-id="com.google.android.apps.maps:id/search_omnibox_edit_text"~exact + type '${dst}') |
 
 **DECISION: s8** (90% ≥ 20%)
 
@@ -422,7 +464,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -432,11 +473,18 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | no | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | yes | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | no | - |
+| `r36-bicycle-default` | 80% | no | no | no | - |
 
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| s8 — Search page - destination typed, suggestion listed | 90% | 100% | set_text (find resource-id="com.google.android.apps.maps:id/search_omnibox_edit_text"~exact) |
+| s8 — Search page - destination typed, suggestion listed | 90% | 100% | set_text (find resource-id="com.google.android.apps.maps:id/search_omnibox_edit_text"~exact + type '${dst}') |
 
 **DECISION: s8** (90% ≥ 20%)
 
@@ -473,7 +521,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | yes | yes | YES |
 | `r09-mode-car` | 92% | yes | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -483,6 +530,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | no | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | yes | no | yes | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | no | - |
+| `r36-bicycle-default` | 80% | no | no | no | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -525,7 +579,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | yes | yes | YES |
 | `r10-mode-walk` | 90% | no | yes | yes | - |
-| `r11-mode-walk-bigram` | 90% | no | yes | yes | - |
 | `r12-mode-transit` | 88% | no | yes | yes | - |
 | `r13-mode-unspecified` | 80% | no | yes | yes | - |
 | `r14-mode-question` | 85% | no | yes | yes | - |
@@ -535,6 +588,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | no | no | yes | - |
+| `r31-transit-to-bicycle` | 85% | no | no | yes | - |
+| `r32-walk-to-car` | 90% | yes | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | yes | - |
+| `r34-walk-to-bicycle` | 85% | no | no | yes | - |
+| `r35-walk-default` | 80% | no | no | yes | - |
+| `r36-bicycle-default` | 80% | no | no | yes | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -575,7 +635,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | yes | yes | - |
 | `r10-mode-walk` | 90% | yes | yes | yes | YES |
-| `r11-mode-walk-bigram` | 90% | no | yes | yes | - |
 | `r12-mode-transit` | 88% | no | yes | yes | - |
 | `r13-mode-unspecified` | 80% | no | yes | yes | - |
 | `r14-mode-question` | 85% | no | yes | yes | - |
@@ -585,6 +644,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | yes | no | yes | - |
+| `r31-transit-to-bicycle` | 85% | no | no | yes | - |
+| `r32-walk-to-car` | 90% | no | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | yes | - |
+| `r34-walk-to-bicycle` | 85% | no | no | yes | - |
+| `r35-walk-default` | 80% | no | no | yes | - |
+| `r36-bicycle-default` | 80% | no | no | yes | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -627,7 +693,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | yes | yes | - |
 | `r10-mode-walk` | 90% | no | yes | yes | - |
-| `r11-mode-walk-bigram` | 90% | no | yes | yes | - |
 | `r12-mode-transit` | 88% | yes | yes | yes | YES |
 | `r13-mode-unspecified` | 80% | no | yes | yes | - |
 | `r14-mode-question` | 85% | no | yes | yes | - |
@@ -637,6 +702,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | no | no | yes | - |
+| `r31-transit-to-bicycle` | 85% | no | no | yes | - |
+| `r32-walk-to-car` | 90% | no | no | no | - |
+| `r33-walk-to-transit` | 88% | yes | no | yes | - |
+| `r34-walk-to-bicycle` | 85% | no | no | yes | - |
+| `r35-walk-default` | 80% | no | no | yes | - |
+| `r36-bicycle-default` | 80% | no | no | yes | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -656,7 +728,6 @@ Expected: s10 → MATCH
 - Options considered: finish, s10, s11, s50
 - Matched rules:
   - `r10-mode-walk` p=90%: 'by walk' at the route screen -> tap the Walking mode tab
-  - `r11-mode-walk-bigram` p=90%: 'on foot' at the route screen -> tap the Walking mode tab
 
 Rule-by-rule trace (intent / progress / in-options):
 
@@ -680,7 +751,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | yes | yes | - |
 | `r10-mode-walk` | 90% | yes | yes | yes | YES |
-| `r11-mode-walk-bigram` | 90% | yes | yes | yes | YES |
 | `r12-mode-transit` | 88% | no | yes | yes | - |
 | `r13-mode-unspecified` | 80% | no | yes | yes | - |
 | `r14-mode-question` | 85% | no | yes | yes | - |
@@ -690,6 +760,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | yes | no | yes | - |
+| `r31-transit-to-bicycle` | 85% | no | no | yes | - |
+| `r32-walk-to-car` | 90% | no | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | yes | - |
+| `r34-walk-to-bicycle` | 85% | no | no | yes | - |
+| `r35-walk-default` | 80% | no | no | yes | - |
+| `r36-bicycle-default` | 80% | no | no | yes | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -732,7 +809,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | yes | yes | - |
 | `r10-mode-walk` | 90% | no | yes | yes | - |
-| `r11-mode-walk-bigram` | 90% | no | yes | yes | - |
 | `r12-mode-transit` | 88% | no | yes | yes | - |
 | `r13-mode-unspecified` | 80% | yes | yes | yes | YES |
 | `r14-mode-question` | 85% | no | yes | yes | - |
@@ -742,6 +818,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | no | no | yes | - |
+| `r31-transit-to-bicycle` | 85% | no | no | yes | - |
+| `r32-walk-to-car` | 90% | no | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | yes | - |
+| `r34-walk-to-bicycle` | 85% | no | no | yes | - |
+| `r35-walk-default` | 80% | yes | no | yes | - |
+| `r36-bicycle-default` | 80% | yes | no | yes | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -782,7 +865,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | yes | yes | - |
 | `r10-mode-walk` | 90% | no | yes | yes | - |
-| `r11-mode-walk-bigram` | 90% | no | yes | yes | - |
 | `r12-mode-transit` | 88% | no | yes | yes | - |
 | `r13-mode-unspecified` | 80% | no | yes | yes | - |
 | `r14-mode-question` | 85% | no | yes | yes | - |
@@ -792,6 +874,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | no | no | yes | - |
+| `r31-transit-to-bicycle` | 85% | yes | no | yes | - |
+| `r32-walk-to-car` | 90% | no | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | yes | - |
+| `r34-walk-to-bicycle` | 85% | yes | no | yes | - |
+| `r35-walk-default` | 80% | no | no | yes | - |
+| `r36-bicycle-default` | 80% | no | no | yes | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -834,7 +923,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | yes | yes | - |
 | `r10-mode-walk` | 90% | no | yes | yes | - |
-| `r11-mode-walk-bigram` | 90% | no | yes | yes | - |
 | `r12-mode-transit` | 88% | no | yes | yes | - |
 | `r13-mode-unspecified` | 80% | no | yes | yes | - |
 | `r14-mode-question` | 85% | no | yes | yes | - |
@@ -844,6 +932,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | no | no | yes | - |
+| `r31-transit-to-bicycle` | 85% | no | no | yes | - |
+| `r32-walk-to-car` | 90% | no | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | yes | - |
+| `r34-walk-to-bicycle` | 85% | no | no | yes | - |
+| `r35-walk-default` | 80% | no | no | yes | - |
+| `r36-bicycle-default` | 80% | no | no | yes | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -882,7 +977,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | yes | - |
 | `r09-mode-car` | 92% | no | no | yes | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | yes | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -892,6 +986,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | no | yes | no | - |
+| `r31-transit-to-bicycle` | 85% | no | yes | no | - |
+| `r32-walk-to-car` | 90% | no | no | yes | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | yes | - |
+| `r36-bicycle-default` | 80% | no | no | yes | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -930,7 +1031,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | yes | - |
 | `r09-mode-car` | 92% | no | no | yes | - |
 | `r10-mode-walk` | 90% | no | no | yes | - |
-| `r11-mode-walk-bigram` | 90% | no | no | yes | - |
 | `r12-mode-transit` | 88% | no | no | yes | - |
 | `r13-mode-unspecified` | 80% | no | no | yes | - |
 | `r14-mode-question` | 85% | no | no | yes | - |
@@ -940,6 +1040,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | no | no | yes | - |
+| `r31-transit-to-bicycle` | 85% | yes | no | no | - |
+| `r32-walk-to-car` | 90% | no | no | yes | - |
+| `r33-walk-to-transit` | 88% | no | no | yes | - |
+| `r34-walk-to-bicycle` | 85% | yes | no | no | - |
+| `r35-walk-default` | 80% | no | no | yes | - |
+| `r36-bicycle-default` | 80% | no | yes | yes | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -980,7 +1087,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | yes | no | - |
 | `r10-mode-walk` | 90% | no | yes | yes | - |
-| `r11-mode-walk-bigram` | 90% | no | yes | yes | - |
 | `r12-mode-transit` | 88% | no | yes | yes | - |
 | `r13-mode-unspecified` | 80% | no | yes | no | - |
 | `r14-mode-question` | 85% | no | yes | yes | - |
@@ -990,6 +1096,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | no | - |
+| `r30-transit-to-walk` | 90% | no | no | yes | - |
+| `r31-transit-to-bicycle` | 85% | no | no | yes | - |
+| `r32-walk-to-car` | 90% | yes | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | yes | - |
+| `r34-walk-to-bicycle` | 85% | no | no | yes | - |
+| `r35-walk-default` | 80% | no | no | no | - |
+| `r36-bicycle-default` | 80% | no | no | no | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -1028,7 +1141,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | yes | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -1038,6 +1150,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | no | - |
+| `r30-transit-to-walk` | 90% | no | yes | no | - |
+| `r31-transit-to-bicycle` | 85% | no | yes | no | - |
+| `r32-walk-to-car` | 90% | no | no | no | - |
+| `r33-walk-to-transit` | 88% | yes | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | no | - |
+| `r36-bicycle-default` | 80% | no | no | no | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -1079,7 +1198,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | no | yes | - |
 | `r10-mode-walk` | 90% | yes | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | yes | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -1089,6 +1207,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | yes | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | no | yes | no | - |
+| `r33-walk-to-transit` | 88% | no | yes | no | - |
+| `r34-walk-to-bicycle` | 85% | no | yes | no | - |
+| `r35-walk-default` | 80% | no | yes | yes | - |
+| `r36-bicycle-default` | 80% | no | no | yes | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -1129,7 +1254,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | yes | yes | - |
 | `r10-mode-walk` | 90% | no | yes | yes | - |
-| `r11-mode-walk-bigram` | 90% | no | yes | yes | - |
 | `r12-mode-transit` | 88% | no | yes | yes | - |
 | `r13-mode-unspecified` | 80% | no | yes | yes | - |
 | `r14-mode-question` | 85% | yes | yes | yes | YES |
@@ -1139,6 +1263,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | no | no | yes | - |
+| `r31-transit-to-bicycle` | 85% | no | no | yes | - |
+| `r32-walk-to-car` | 90% | no | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | yes | - |
+| `r34-walk-to-bicycle` | 85% | no | no | yes | - |
+| `r35-walk-default` | 80% | no | no | yes | - |
+| `r36-bicycle-default` | 80% | no | no | yes | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -1180,7 +1311,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | no | no | no | - |
 | `r09-mode-car` | 92% | no | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -1190,6 +1320,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | no | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | no | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | no | - |
+| `r36-bicycle-default` | 80% | no | no | no | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -1228,7 +1365,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | yes | no | yes | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | yes | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -1238,6 +1374,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | yes | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | yes | - |
+| `r36-bicycle-default` | 80% | no | no | yes | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -1276,7 +1419,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | yes | - |
 | `r09-mode-car` | 92% | yes | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -1286,6 +1428,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | no | - |
+| `r30-transit-to-walk` | 90% | no | yes | no | - |
+| `r31-transit-to-bicycle` | 85% | no | yes | no | - |
+| `r32-walk-to-car` | 90% | yes | no | yes | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | no | - |
+| `r36-bicycle-default` | 80% | no | no | no | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -1327,7 +1476,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | yes | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -1337,6 +1485,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | no | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | no | no | no | - |
+| `r33-walk-to-transit` | 88% | yes | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | no | - |
+| `r36-bicycle-default` | 80% | no | no | no | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -1378,7 +1533,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | no | - |
 | `r09-mode-car` | 92% | no | yes | yes | - |
 | `r10-mode-walk` | 90% | no | yes | yes | - |
-| `r11-mode-walk-bigram` | 90% | no | yes | yes | - |
 | `r12-mode-transit` | 88% | yes | yes | yes | YES |
 | `r13-mode-unspecified` | 80% | no | yes | yes | - |
 | `r14-mode-question` | 85% | no | yes | yes | - |
@@ -1388,6 +1542,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | no | no | yes | - |
+| `r31-transit-to-bicycle` | 85% | no | no | yes | - |
+| `r32-walk-to-car` | 90% | no | no | no | - |
+| `r33-walk-to-transit` | 88% | yes | no | yes | - |
+| `r34-walk-to-bicycle` | 85% | no | no | yes | - |
+| `r35-walk-default` | 80% | no | no | yes | - |
+| `r36-bicycle-default` | 80% | no | no | yes | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -1429,7 +1590,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | yes | no | yes | - |
 | `r09-mode-car` | 92% | no | no | yes | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | yes | no | yes | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -1439,6 +1599,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | no | no | no | - |
 | `r28-search-results` | 85% | no | no | no | - |
 | `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | no | yes | no | - |
+| `r31-transit-to-bicycle` | 85% | no | yes | no | - |
+| `r32-walk-to-car` | 90% | no | no | yes | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | yes | no | yes | - |
+| `r36-bicycle-default` | 80% | yes | no | yes | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -1478,7 +1645,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | no | no | no | - |
 | `r09-mode-car` | 92% | no | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -1488,6 +1654,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | yes | no | no | - |
 | `r28-search-results` | 85% | yes | no | no | - |
 | `r29-search-arrived` | 90% | yes | no | no | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | no | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | no | - |
+| `r36-bicycle-default` | 80% | no | no | no | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -1529,7 +1702,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | no | no | no | - |
 | `r09-mode-car` | 92% | no | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -1539,11 +1711,18 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | yes | yes | yes | YES |
 | `r28-search-results` | 85% | yes | no | no | - |
 | `r29-search-arrived` | 90% | yes | no | no | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | no | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | no | - |
+| `r36-bicycle-default` | 80% | no | no | no | - |
 
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| s3 — Search page - origin typed, suggestion listed | 90% | 100% | set_text (find resource-id="com.google.android.apps.maps:id/search_omnibox_edit_text"~exact) |
+| s3 — Search page - origin typed, suggestion listed | 90% | 100% | set_text (find resource-id="com.google.android.apps.maps:id/search_omnibox_edit_text"~exact + type '${src}') |
 
 **DECISION: s3** (90% ≥ 20%)
 
@@ -1580,7 +1759,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | no | no | no | - |
 | `r09-mode-car` | 92% | no | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -1590,6 +1768,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | yes | no | no | - |
 | `r28-search-results` | 85% | yes | yes | yes | YES |
 | `r29-search-arrived` | 90% | yes | no | no | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | no | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | no | - |
+| `r36-bicycle-default` | 80% | no | no | no | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -1631,7 +1816,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | no | no | no | - |
 | `r09-mode-car` | 92% | no | no | yes | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | yes | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -1641,6 +1825,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | yes | no | no | - |
 | `r28-search-results` | 85% | yes | no | no | - |
 | `r29-search-arrived` | 90% | yes | yes | yes | YES |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | no | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | yes | - |
+| `r36-bicycle-default` | 80% | no | no | yes | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -1680,7 +1871,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | no | no | no | - |
 | `r09-mode-car` | 92% | no | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -1690,6 +1880,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | yes | no | no | - |
 | `r28-search-results` | 85% | yes | no | no | - |
 | `r29-search-arrived` | 90% | yes | no | no | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | no | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | no | - |
+| `r36-bicycle-default` | 80% | no | no | no | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -1731,7 +1928,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | no | no | no | - |
 | `r09-mode-car` | 92% | no | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -1741,11 +1937,18 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | yes | yes | yes | YES |
 | `r28-search-results` | 85% | yes | no | no | - |
 | `r29-search-arrived` | 90% | yes | no | no | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | no | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | no | - |
+| `r36-bicycle-default` | 80% | no | no | no | - |
 
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| s3 — Search page - origin typed, suggestion listed | 90% | 100% | set_text (find resource-id="com.google.android.apps.maps:id/search_omnibox_edit_text"~exact) |
+| s3 — Search page - origin typed, suggestion listed | 90% | 100% | set_text (find resource-id="com.google.android.apps.maps:id/search_omnibox_edit_text"~exact + type '${src}') |
 
 **DECISION: s3** (90% ≥ 20%)
 
@@ -1782,7 +1985,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | no | no | no | - |
 | `r09-mode-car` | 92% | no | no | no | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | no | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -1792,6 +1994,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | yes | no | no | - |
 | `r28-search-results` | 85% | yes | yes | yes | YES |
 | `r29-search-arrived` | 90% | yes | no | no | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | no | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | no | - |
+| `r36-bicycle-default` | 80% | no | no | no | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -1833,7 +2042,6 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r08-commit-destination` | 90% | no | no | no | - |
 | `r09-mode-car` | 92% | no | no | yes | - |
 | `r10-mode-walk` | 90% | no | no | no | - |
-| `r11-mode-walk-bigram` | 90% | no | no | no | - |
 | `r12-mode-transit` | 88% | no | no | no | - |
 | `r13-mode-unspecified` | 80% | no | no | yes | - |
 | `r14-mode-question` | 85% | no | no | no | - |
@@ -1843,6 +2051,13 @@ Rule-by-rule trace (intent / progress / in-options):
 | `r27-search-type` | 90% | yes | no | no | - |
 | `r28-search-results` | 85% | yes | no | no | - |
 | `r29-search-arrived` | 90% | yes | yes | yes | YES |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | no | no | no | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | no | no | yes | - |
+| `r36-bicycle-default` | 80% | no | no | yes | - |
 
 
 | Next state | Raw vote | Normalized | Action |
@@ -1850,6 +2065,401 @@ Rule-by-rule trace (intent / progress / in-options):
 | finish —  | 90% | 100% | stay (goal reached) |
 
 **DECISION: finish** (90% ≥ 20%)
+
+Expected: finish → MATCH
+
+### Case 37 — state s10 (Method: public transport (1 hr 11 min))
+
+- Command: `navigate from ${src} to ${dst} by walking`
+- Options considered: finish, s11, s49, s50, s9
+- Matched rules:
+  - `r30-transit-to-walk` p=90%: transit screen shown but the command asks for walk -> switch to the walking tab (live-discovered)
+
+Rule-by-rule trace (intent / progress / in-options):
+
+| Rule | p | intent | progress | in-options | fires |
+|---|---|---|---|---|---|
+| `r01-open-search` | 95% | yes | no | no | - |
+| `r02-type-origin` | 90% | yes | no | no | - |
+| `r03-commit-origin` | 85% | yes | no | no | - |
+| `r04-open-directions-form` | 90% | yes | no | no | - |
+| `r05-swap-to-start` | 85% | yes | no | no | - |
+| `r06-focus-destination` | 85% | yes | no | no | - |
+| `r18-destination-search` | 90% | yes | no | no | - |
+| `r19-back-to-car` | 90% | no | yes | yes | - |
+| `r20-transit-default` | 80% | no | yes | yes | - |
+| `r21-mode-bicycle` | 85% | no | no | yes | - |
+| `r22-bicycle-to-car` | 90% | no | no | yes | - |
+| `r23-bicycle-to-transit` | 88% | no | no | no | - |
+| `r24-bicycle-to-walk` | 90% | yes | no | yes | - |
+| `r25-bicycle-arrived` | 90% | no | no | yes | - |
+| `r07-type-destination` | 90% | yes | no | no | - |
+| `r08-commit-destination` | 90% | yes | no | yes | - |
+| `r09-mode-car` | 92% | no | no | yes | - |
+| `r10-mode-walk` | 90% | yes | no | yes | - |
+| `r12-mode-transit` | 88% | no | no | no | - |
+| `r13-mode-unspecified` | 80% | no | no | yes | - |
+| `r14-mode-question` | 85% | no | no | no | - |
+| `r15-transit-card` | 85% | no | yes | yes | - |
+| `r16-walk-arrived` | 90% | yes | no | yes | - |
+| `r26-search-open` | 90% | no | no | no | - |
+| `r27-search-type` | 90% | no | no | no | - |
+| `r28-search-results` | 85% | no | no | no | - |
+| `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | yes | yes | yes | YES |
+| `r31-transit-to-bicycle` | 85% | no | yes | yes | - |
+| `r32-walk-to-car` | 90% | no | no | yes | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | no | no | yes | - |
+| `r35-walk-default` | 80% | no | no | yes | - |
+| `r36-bicycle-default` | 80% | no | no | yes | - |
+
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| s11 — Method: walking (4 hr 47 min) | 90% | 100% | click (find desc="Walking mode"~prefix) |
+
+**DECISION: s11** (90% ≥ 20%)
+
+Action detail: `op=click` `find={'by': 'desc', 'value': 'Walking mode', 'match': 'prefix'}` `text=None` `key=None` `move=None`
+
+Expected: s11 → MATCH
+
+### Case 38 — state s10 (Method: public transport (1 hr 11 min))
+
+- Command: `navigate from ${src} to ${dst} by bicycle`
+- Options considered: finish, s11, s49, s50, s9
+- Matched rules:
+  - `r31-transit-to-bicycle` p=85%: transit screen shown but the command asks for bicycle -> switch to the bicycling tab (live-discovered)
+
+Rule-by-rule trace (intent / progress / in-options):
+
+| Rule | p | intent | progress | in-options | fires |
+|---|---|---|---|---|---|
+| `r01-open-search` | 95% | yes | no | no | - |
+| `r02-type-origin` | 90% | yes | no | no | - |
+| `r03-commit-origin` | 85% | yes | no | no | - |
+| `r04-open-directions-form` | 90% | yes | no | no | - |
+| `r05-swap-to-start` | 85% | yes | no | no | - |
+| `r06-focus-destination` | 85% | yes | no | no | - |
+| `r18-destination-search` | 90% | yes | no | no | - |
+| `r19-back-to-car` | 90% | no | yes | yes | - |
+| `r20-transit-default` | 80% | no | yes | yes | - |
+| `r21-mode-bicycle` | 85% | yes | no | yes | - |
+| `r22-bicycle-to-car` | 90% | no | no | yes | - |
+| `r23-bicycle-to-transit` | 88% | no | no | no | - |
+| `r24-bicycle-to-walk` | 90% | no | no | yes | - |
+| `r25-bicycle-arrived` | 90% | yes | no | yes | - |
+| `r07-type-destination` | 90% | yes | no | no | - |
+| `r08-commit-destination` | 90% | yes | no | yes | - |
+| `r09-mode-car` | 92% | no | no | yes | - |
+| `r10-mode-walk` | 90% | no | no | yes | - |
+| `r12-mode-transit` | 88% | no | no | no | - |
+| `r13-mode-unspecified` | 80% | no | no | yes | - |
+| `r14-mode-question` | 85% | no | no | no | - |
+| `r15-transit-card` | 85% | no | yes | yes | - |
+| `r16-walk-arrived` | 90% | no | no | yes | - |
+| `r26-search-open` | 90% | no | no | no | - |
+| `r27-search-type` | 90% | no | no | no | - |
+| `r28-search-results` | 85% | no | no | no | - |
+| `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | no | yes | yes | - |
+| `r31-transit-to-bicycle` | 85% | yes | yes | yes | YES |
+| `r32-walk-to-car` | 90% | no | no | yes | - |
+| `r33-walk-to-transit` | 88% | no | no | no | - |
+| `r34-walk-to-bicycle` | 85% | yes | no | yes | - |
+| `r35-walk-default` | 80% | no | no | yes | - |
+| `r36-bicycle-default` | 80% | no | no | yes | - |
+
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| s50 — Method: bicycling (1 hr 15 min) | 85% | 100% | click (find desc="Bicycling mode"~prefix) |
+
+**DECISION: s50** (85% ≥ 20%)
+
+Action detail: `op=click` `find={'by': 'desc', 'value': 'Bicycling mode', 'match': 'prefix'}` `text=None` `key=None` `move=None`
+
+Expected: s50 → MATCH
+
+### Case 39 — state s11 (Method: walking (4 hr 47 min))
+
+- Command: `navigate from ${src} to ${dst} by car`
+- Options considered: finish, s10, s50, s9
+- Matched rules:
+  - `r32-walk-to-car` p=90%: walking screen shown but the command asks for car -> switch back to the driving tab (live-discovered)
+
+Rule-by-rule trace (intent / progress / in-options):
+
+| Rule | p | intent | progress | in-options | fires |
+|---|---|---|---|---|---|
+| `r01-open-search` | 95% | yes | no | no | - |
+| `r02-type-origin` | 90% | yes | no | no | - |
+| `r03-commit-origin` | 85% | yes | no | no | - |
+| `r04-open-directions-form` | 90% | yes | no | no | - |
+| `r05-swap-to-start` | 85% | yes | no | no | - |
+| `r06-focus-destination` | 85% | yes | no | no | - |
+| `r18-destination-search` | 90% | yes | no | no | - |
+| `r19-back-to-car` | 90% | yes | no | yes | - |
+| `r20-transit-default` | 80% | no | no | yes | - |
+| `r21-mode-bicycle` | 85% | no | no | yes | - |
+| `r22-bicycle-to-car` | 90% | yes | no | yes | - |
+| `r23-bicycle-to-transit` | 88% | no | no | yes | - |
+| `r24-bicycle-to-walk` | 90% | no | no | no | - |
+| `r25-bicycle-arrived` | 90% | no | no | yes | - |
+| `r07-type-destination` | 90% | yes | no | no | - |
+| `r08-commit-destination` | 90% | yes | no | yes | - |
+| `r09-mode-car` | 92% | yes | no | yes | - |
+| `r10-mode-walk` | 90% | no | no | no | - |
+| `r12-mode-transit` | 88% | no | no | yes | - |
+| `r13-mode-unspecified` | 80% | no | no | yes | - |
+| `r14-mode-question` | 85% | no | no | yes | - |
+| `r15-transit-card` | 85% | no | no | no | - |
+| `r16-walk-arrived` | 90% | no | yes | yes | - |
+| `r26-search-open` | 90% | no | no | no | - |
+| `r27-search-type` | 90% | no | no | no | - |
+| `r28-search-results` | 85% | no | no | no | - |
+| `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | yes | - |
+| `r32-walk-to-car` | 90% | yes | yes | yes | YES |
+| `r33-walk-to-transit` | 88% | no | yes | yes | - |
+| `r34-walk-to-bicycle` | 85% | no | yes | yes | - |
+| `r35-walk-default` | 80% | no | yes | yes | - |
+| `r36-bicycle-default` | 80% | no | no | yes | - |
+
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| s9 — Route chosen - car (driving) by default | 90% | 100% | click (find desc="Driving mode"~prefix) |
+
+**DECISION: s9** (90% ≥ 20%)
+
+Action detail: `op=click` `find={'by': 'desc', 'value': 'Driving mode', 'match': 'prefix'}` `text=None` `key=None` `move=None`
+
+Expected: s9 → MATCH
+
+### Case 40 — state s11 (Method: walking (4 hr 47 min))
+
+- Command: `navigate from ${src} to ${dst} by bus`
+- Options considered: finish, s10, s50, s9
+- Matched rules:
+  - `r33-walk-to-transit` p=88%: walking screen shown but the command asks for public transport -> switch to the transit tab (live-discovered)
+
+Rule-by-rule trace (intent / progress / in-options):
+
+| Rule | p | intent | progress | in-options | fires |
+|---|---|---|---|---|---|
+| `r01-open-search` | 95% | yes | no | no | - |
+| `r02-type-origin` | 90% | yes | no | no | - |
+| `r03-commit-origin` | 85% | yes | no | no | - |
+| `r04-open-directions-form` | 90% | yes | no | no | - |
+| `r05-swap-to-start` | 85% | yes | no | no | - |
+| `r06-focus-destination` | 85% | yes | no | no | - |
+| `r18-destination-search` | 90% | yes | no | no | - |
+| `r19-back-to-car` | 90% | no | no | yes | - |
+| `r20-transit-default` | 80% | no | no | yes | - |
+| `r21-mode-bicycle` | 85% | no | no | yes | - |
+| `r22-bicycle-to-car` | 90% | no | no | yes | - |
+| `r23-bicycle-to-transit` | 88% | yes | no | yes | - |
+| `r24-bicycle-to-walk` | 90% | no | no | no | - |
+| `r25-bicycle-arrived` | 90% | no | no | yes | - |
+| `r07-type-destination` | 90% | yes | no | no | - |
+| `r08-commit-destination` | 90% | yes | no | yes | - |
+| `r09-mode-car` | 92% | no | no | yes | - |
+| `r10-mode-walk` | 90% | no | no | no | - |
+| `r12-mode-transit` | 88% | yes | no | yes | - |
+| `r13-mode-unspecified` | 80% | no | no | yes | - |
+| `r14-mode-question` | 85% | no | no | yes | - |
+| `r15-transit-card` | 85% | yes | no | no | - |
+| `r16-walk-arrived` | 90% | no | yes | yes | - |
+| `r26-search-open` | 90% | no | no | no | - |
+| `r27-search-type` | 90% | no | no | no | - |
+| `r28-search-results` | 85% | no | no | no | - |
+| `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | yes | - |
+| `r32-walk-to-car` | 90% | no | yes | yes | - |
+| `r33-walk-to-transit` | 88% | yes | yes | yes | YES |
+| `r34-walk-to-bicycle` | 85% | no | yes | yes | - |
+| `r35-walk-default` | 80% | no | yes | yes | - |
+| `r36-bicycle-default` | 80% | no | no | yes | - |
+
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| s10 — Method: public transport (1 hr 11 min) | 88% | 100% | click (find desc="Transit mode"~prefix) |
+
+**DECISION: s10** (88% ≥ 20%)
+
+Action detail: `op=click` `find={'by': 'desc', 'value': 'Transit mode', 'match': 'prefix'}` `text=None` `key=None` `move=None`
+
+Expected: s10 → MATCH
+
+### Case 41 — state s11 (Method: walking (4 hr 47 min))
+
+- Command: `navigate from ${src} to ${dst} by bicycle`
+- Options considered: finish, s10, s50, s9
+- Matched rules:
+  - `r34-walk-to-bicycle` p=85%: walking screen shown but the command asks for bicycle -> switch to the bicycling tab (live-discovered)
+
+Rule-by-rule trace (intent / progress / in-options):
+
+| Rule | p | intent | progress | in-options | fires |
+|---|---|---|---|---|---|
+| `r01-open-search` | 95% | yes | no | no | - |
+| `r02-type-origin` | 90% | yes | no | no | - |
+| `r03-commit-origin` | 85% | yes | no | no | - |
+| `r04-open-directions-form` | 90% | yes | no | no | - |
+| `r05-swap-to-start` | 85% | yes | no | no | - |
+| `r06-focus-destination` | 85% | yes | no | no | - |
+| `r18-destination-search` | 90% | yes | no | no | - |
+| `r19-back-to-car` | 90% | no | no | yes | - |
+| `r20-transit-default` | 80% | no | no | yes | - |
+| `r21-mode-bicycle` | 85% | yes | no | yes | - |
+| `r22-bicycle-to-car` | 90% | no | no | yes | - |
+| `r23-bicycle-to-transit` | 88% | no | no | yes | - |
+| `r24-bicycle-to-walk` | 90% | no | no | no | - |
+| `r25-bicycle-arrived` | 90% | yes | no | yes | - |
+| `r07-type-destination` | 90% | yes | no | no | - |
+| `r08-commit-destination` | 90% | yes | no | yes | - |
+| `r09-mode-car` | 92% | no | no | yes | - |
+| `r10-mode-walk` | 90% | no | no | no | - |
+| `r12-mode-transit` | 88% | no | no | yes | - |
+| `r13-mode-unspecified` | 80% | no | no | yes | - |
+| `r14-mode-question` | 85% | no | no | yes | - |
+| `r15-transit-card` | 85% | no | no | no | - |
+| `r16-walk-arrived` | 90% | no | yes | yes | - |
+| `r26-search-open` | 90% | no | no | no | - |
+| `r27-search-type` | 90% | no | no | no | - |
+| `r28-search-results` | 85% | no | no | no | - |
+| `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | yes | no | yes | - |
+| `r32-walk-to-car` | 90% | no | yes | yes | - |
+| `r33-walk-to-transit` | 88% | no | yes | yes | - |
+| `r34-walk-to-bicycle` | 85% | yes | yes | yes | YES |
+| `r35-walk-default` | 80% | no | yes | yes | - |
+| `r36-bicycle-default` | 80% | no | no | yes | - |
+
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| s50 — Method: bicycling (1 hr 15 min) | 85% | 100% | click (find desc="Bicycling mode"~prefix) |
+
+**DECISION: s50** (85% ≥ 20%)
+
+Action detail: `op=click` `find={'by': 'desc', 'value': 'Bicycling mode', 'match': 'prefix'}` `text=None` `key=None` `move=None`
+
+Expected: s50 → MATCH
+
+### Case 42 — state s11 (Method: walking (4 hr 47 min))
+
+- Command: `navigate from ${src} to ${dst}`
+- Options considered: finish, s10, s50, s9
+- Matched rules:
+  - `r35-walk-default` p=80%: no travel mode mentioned on the walking screen -> accept the shown route as the default (live-discovered); ANY 'by/on <method>' whose method is not a valid mode goes to the model
+
+Rule-by-rule trace (intent / progress / in-options):
+
+| Rule | p | intent | progress | in-options | fires |
+|---|---|---|---|---|---|
+| `r01-open-search` | 95% | yes | no | no | - |
+| `r02-type-origin` | 90% | yes | no | no | - |
+| `r03-commit-origin` | 85% | yes | no | no | - |
+| `r04-open-directions-form` | 90% | yes | no | no | - |
+| `r05-swap-to-start` | 85% | yes | no | no | - |
+| `r06-focus-destination` | 85% | yes | no | no | - |
+| `r18-destination-search` | 90% | yes | no | no | - |
+| `r19-back-to-car` | 90% | no | no | yes | - |
+| `r20-transit-default` | 80% | yes | no | yes | - |
+| `r21-mode-bicycle` | 85% | no | no | yes | - |
+| `r22-bicycle-to-car` | 90% | no | no | yes | - |
+| `r23-bicycle-to-transit` | 88% | no | no | yes | - |
+| `r24-bicycle-to-walk` | 90% | no | no | no | - |
+| `r25-bicycle-arrived` | 90% | no | no | yes | - |
+| `r07-type-destination` | 90% | yes | no | no | - |
+| `r08-commit-destination` | 90% | yes | no | yes | - |
+| `r09-mode-car` | 92% | no | no | yes | - |
+| `r10-mode-walk` | 90% | no | no | no | - |
+| `r12-mode-transit` | 88% | no | no | yes | - |
+| `r13-mode-unspecified` | 80% | yes | no | yes | - |
+| `r14-mode-question` | 85% | no | no | yes | - |
+| `r15-transit-card` | 85% | no | no | no | - |
+| `r16-walk-arrived` | 90% | no | yes | yes | - |
+| `r26-search-open` | 90% | no | no | no | - |
+| `r27-search-type` | 90% | no | no | no | - |
+| `r28-search-results` | 85% | no | no | no | - |
+| `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | no | no | no | - |
+| `r31-transit-to-bicycle` | 85% | no | no | yes | - |
+| `r32-walk-to-car` | 90% | no | yes | yes | - |
+| `r33-walk-to-transit` | 88% | no | yes | yes | - |
+| `r34-walk-to-bicycle` | 85% | no | yes | yes | - |
+| `r35-walk-default` | 80% | yes | yes | yes | YES |
+| `r36-bicycle-default` | 80% | yes | no | yes | - |
+
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| finish —  | 80% | 100% | stay (goal reached) |
+
+**DECISION: finish** (80% ≥ 20%)
+
+Expected: finish → MATCH
+
+### Case 43 — state s50 (Method: bicycling (1 hr 15 min))
+
+- Command: `navigate from ${src} to ${dst}`
+- Options considered: finish, s10, s11, s9
+- Matched rules:
+  - `r36-bicycle-default` p=80%: no travel mode mentioned on the bicycling screen -> accept the shown route as the default (live-discovered); ANY 'by/on <method>' whose method is not a valid mode goes to the model
+
+Rule-by-rule trace (intent / progress / in-options):
+
+| Rule | p | intent | progress | in-options | fires |
+|---|---|---|---|---|---|
+| `r01-open-search` | 95% | yes | no | no | - |
+| `r02-type-origin` | 90% | yes | no | no | - |
+| `r03-commit-origin` | 85% | yes | no | no | - |
+| `r04-open-directions-form` | 90% | yes | no | no | - |
+| `r05-swap-to-start` | 85% | yes | no | no | - |
+| `r06-focus-destination` | 85% | yes | no | no | - |
+| `r18-destination-search` | 90% | yes | no | no | - |
+| `r19-back-to-car` | 90% | no | no | yes | - |
+| `r20-transit-default` | 80% | yes | no | yes | - |
+| `r21-mode-bicycle` | 85% | no | no | no | - |
+| `r22-bicycle-to-car` | 90% | no | yes | yes | - |
+| `r23-bicycle-to-transit` | 88% | no | yes | yes | - |
+| `r24-bicycle-to-walk` | 90% | no | yes | yes | - |
+| `r25-bicycle-arrived` | 90% | no | yes | yes | - |
+| `r07-type-destination` | 90% | yes | no | no | - |
+| `r08-commit-destination` | 90% | yes | no | yes | - |
+| `r09-mode-car` | 92% | no | no | yes | - |
+| `r10-mode-walk` | 90% | no | no | yes | - |
+| `r12-mode-transit` | 88% | no | no | yes | - |
+| `r13-mode-unspecified` | 80% | yes | no | yes | - |
+| `r14-mode-question` | 85% | no | no | yes | - |
+| `r15-transit-card` | 85% | no | no | no | - |
+| `r16-walk-arrived` | 90% | no | no | yes | - |
+| `r26-search-open` | 90% | no | no | no | - |
+| `r27-search-type` | 90% | no | no | no | - |
+| `r28-search-results` | 85% | no | no | no | - |
+| `r29-search-arrived` | 90% | no | no | yes | - |
+| `r30-transit-to-walk` | 90% | no | no | yes | - |
+| `r31-transit-to-bicycle` | 85% | no | no | no | - |
+| `r32-walk-to-car` | 90% | no | no | yes | - |
+| `r33-walk-to-transit` | 88% | no | no | yes | - |
+| `r34-walk-to-bicycle` | 85% | no | no | no | - |
+| `r35-walk-default` | 80% | yes | no | yes | - |
+| `r36-bicycle-default` | 80% | yes | yes | yes | YES |
+
+
+| Next state | Raw vote | Normalized | Action |
+|---|---|---|---|
+| finish —  | 80% | 100% | stay (goal reached) |
+
+**DECISION: finish** (80% ≥ 20%)
 
 Expected: finish → MATCH
 

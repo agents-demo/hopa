@@ -24,6 +24,7 @@ Usage:
 import argparse
 import os
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -56,6 +57,50 @@ SEARCH_MISSION = re.compile(
 FIND_MISSION = re.compile(
     r"^.*?\bfind (?:me )?(.+?)(?:\s+(by|at|on)\s+(.+?))?$", re.I)
 
+# Trailing app-name suffixes from benchmark prompts ("... on Maps",
+# "... on Google Maps", "... in Google Maps"): not part of the task.
+_APP_SUFFIX = re.compile(r"\s+(?:on|in)\s+(?:google\s+)?maps\s*$", re.I)
+
+# 'on <word>' clauses that are TIME constraints, not travel methods.
+TIME_WORDS = (
+    "monday", "tuesday", "wednesday", "thursday", "friday", "saturday",
+    "sunday", "mon", "tue", "wed", "thu", "fri", "sat", "sun", "weekend",
+    "today", "tomorrow", "tonight", "morning", "afternoon", "evening",
+    "noon", "midnight",
+)
+
+_TEMPLATE_RE = re.compile(r"\$\{(src|dst)\}")
+
+_DECLINE_BUTTONS = ("No thanks", "Not now", "Skip", "Maybe later", "No")
+
+
+def fill_template(text, src, dst):
+    """Replace ${src}/${dst} in ONE pass (a literal '${dst}' inside src is
+    not double-substituted)."""
+    return _TEMPLATE_RE.sub(
+        lambda m: src if m.group(1) == "src" else dst, text)
+
+
+def mask_addresses(text, src, dst):
+    """Replace the address spans with ${src}/${dst} so street/place names
+    cannot leak into intent or travel-mode matching (e.g. 'Ocean Drive'
+    must not trigger the car mode, 'Bus Station' must not trigger
+    transit)."""
+    if not src and not dst:
+        return text
+    terms = sorted({t for t in (src, dst) if t}, key=len, reverse=True)
+    pattern = "|".join(re.escape(t) for t in terms)
+
+    def repl(match):
+        return "${src}" if match.group(0) == src else "${dst}"
+
+    return re.sub(pattern, repl, text)
+
+
+def is_time_clause(clause_value):
+    """'on Monday' / 'on Sunday morning' is a time constraint, not a method."""
+    return all(w in TIME_WORDS for w in words(clause_value or ""))
+
 
 def parse_mission(mission):
     """Parse a mission prompt into (src, dst, clause_kind, clause_value).
@@ -64,9 +109,12 @@ def parse_mission(mission):
     'by/at/on ...' clause. Query templates: 'search for <query>' or
     'find [me] <query>' -- the query fills BOTH address slots, so the
     shared search-page landmarks and selectors (templated on ${src}/${dst})
-    apply unchanged. The navigation template wins when a prompt matches
-    multiple templates.
+    apply unchanged. A trailing app-name suffix ('... on Maps',
+    '... on Google Maps', '... in Google Maps') is stripped before
+    matching so it is never parsed as a travel-method clause. The
+    navigation template wins when a prompt matches multiple templates.
     """
+    mission = _APP_SUFFIX.sub("", mission or "")
     m = NAV_MISSION.match(mission)
     if m:
         return m.groups()
@@ -162,7 +210,7 @@ def resolve(find, nodes, src, dst):
     """Resolve a selector against the live dump; (node, error)."""
     if not find:
         return None, "transition has no selector"
-    value = find["value"].replace("${src}", src).replace("${dst}", dst)
+    value = fill_template(find["value"], src, dst)
     field = {"resource-id": "id", "text": "text", "desc": "desc"}[find["by"]]
     if find.get("match", "exact") == "exact":
         hits = [n for n in nodes if n[field] == value]
@@ -181,11 +229,16 @@ def resolve(find, nodes, src, dst):
 
 
 def signature_ratio(sid, nodes, graph):
+    """Jaccard overlap of the state's captured resource-ids with the live
+    dump. A state with an EMPTY signature scores 0.0 -- it cannot claim a
+    100% match on every screen (live-discovered states may carry no
+    signature at all)."""
     st = graph.states[sid]
-    if not st.resource_ids:
-        return 1.0
+    sig = set(st.resource_ids)
     live = {n["id"] for n in nodes if n["id"]}
-    return len(live & set(st.resource_ids)) / len(st.resource_ids)
+    if not sig:
+        return 0.0
+    return len(live & sig) / len(live | sig)
 
 
 def landmarks_hold(identify, nodes, src, dst):
@@ -194,7 +247,7 @@ def landmarks_hold(identify, nodes, src, dst):
         kind = cond["kind"]
         raw = cond["value"]
         values = raw if isinstance(raw, list) else [raw]
-        values = [v.replace("${src}", src).replace("${dst}", dst) for v in values]
+        values = [fill_template(v, src, dst) for v in values]
         if kind == "clickable_desc":
             ok = any(n["clickable"] and n["desc"] == v for n in nodes
                      for v in values)
@@ -245,28 +298,63 @@ def identify(nodes, graph, src, dst):
     return best
 
 
+def resolve_actual(nodes, graph, tracked_id, src, dst):
+    """Resolve the ACTUAL state for a tracked plan step.
+
+    The tracked state wins while its landmarks hold (some live screens are
+    indistinguishable, e.g. the destination search looks exactly like the
+    origin search, so the plan disambiguates them) -- UNLESS a strictly
+    HIGHER-priority state's landmarks also hold (e.g. a route screen
+    outranks the swap form it resembles). In that case the more specific
+    state wins and the driver replans from it.
+    """
+    tracked = graph.states[tracked_id]
+    if tracked.identify and landmarks_hold(tracked.identify, nodes, src, dst):
+        found = identify(nodes, graph, src, dst)
+        if (found is not None and found != tracked_id
+                and graph.states[found].identify_priority
+                > tracked.identify_priority):
+            return found
+        return tracked_id
+    return identify(nodes, graph, src, dst)
+
+
 def dismiss_environment_modals(nodes):
     """One-time system dialogs are device setup, not navigation.
 
-    Dismiss them (Play Services location consent, ANR "isn't responding")
-    and return True when something was dismissed.
+    Dismiss them WITHOUT changing device behavior: declining the Play
+    Services location-consent dialog (or backing out of it) keeps Location
+    Services OFF, so Google Maps shows the captured directions form with an
+    empty start field instead of auto-filling 'Your location' and computing
+    a route on its own. Returns True when something was dismissed.
     """
     if any(n["id"].endswith("com.google.android.gms:id/message") for n in nodes) \
             or any(n["text"] == "Turn on" and n["clickable"] for n in nodes):
-        buttons = [n for n in nodes
-                   if n["text"] == "Turn on" and n["clickable"]
-                   or n["desc"] == "Turn on" and n["clickable"]]
-        if buttons:
-            x, y = center(buttons[0]["bounds"])
-            adb(["shell", "input", "tap", str(x), str(y)])
-            print("  [environment] dismissed the location-consent dialog "
-                  "(Turn on)")
-            time.sleep(3)
-            return True
+        decline = [n for n in nodes
+                   if n["clickable"]
+                   and (n["text"] in _DECLINE_BUTTONS
+                        or n["desc"] in _DECLINE_BUTTONS)]
+        if decline:
+            point = center(decline[0]["bounds"])
+            if point is not None:
+                x, y = point
+                adb(["shell", "input", "tap", str(x), str(y)])
+                print("  [environment] declined the location-consent dialog "
+                      "({})".format(decline[0]["text"] or decline[0]["desc"]))
+                time.sleep(3)
+                return True
+        # No decline affordance: back out instead of enabling location.
+        adb(["shell", "input", "keyevent", "4"])
+        print("  [environment] backed out of the location-consent dialog")
+        time.sleep(3)
+        return True
     if any("isn't responding" in n["text"] for n in nodes):
         buttons = [n for n in nodes if n["text"] == "Wait" and n["clickable"]]
         if buttons:
-            x, y = center(buttons[0]["bounds"])
+            point = center(buttons[0]["bounds"])
+            if point is None:
+                return False
+            x, y = point
             adb(["shell", "input", "tap", str(x), str(y)])
             print("  [environment] dismissed an ANR dialog (Wait)")
             time.sleep(3)
@@ -314,31 +402,61 @@ def execute(tr, node, nodes, src, dst):
                     target = anc
                     break
                 idx = anc.get("parent", -1)
-        x, y = center(target["bounds"])
+        point = center(target["bounds"])
+        if point is None:
+            raise SystemExit(
+                "FAIL: node bounds {!r} cannot be parsed; cannot tap".format(
+                    target.get("bounds")))
+        x, y = point
         adb(["shell", "input", "tap", str(x), str(y)])
         return "tap ({}, {})".format(x, y)
     if tr.op == "set_text":
-        text = tr.text.replace("${src}", src).replace("${dst}", dst)
-        adb(["shell", "input", "text", text.replace(" ", "%s")])
+        text = fill_template(tr.text, src, dst)
+        # Shell-quote the text for the on-device `sh -c` that `adb shell`
+        # spawns: `input text` then receives ONE argument (spaces included),
+        # so apostrophes ("Macy's") and shell metacharacters in addresses or
+        # queries can neither crash the shell nor execute commands.
+        adb(["shell", "input", "text", shlex.quote(text)])
         return "input text {!r}".format(text)
     if tr.op == "press":
         keycode = {"ENTER": "66"}.get(tr.key, tr.key)
         adb(["shell", "input", "keyevent", str(keycode)])
         return "keyevent {}".format(tr.key)
+    if tr.op in ("swipe", "drag"):
+        # The graph stores move.delta from the captured points; apply it
+        # from the resolved node's center, or the screen center when the
+        # transition carries no selector.
+        if node is not None:
+            point = center(node["bounds"])
+            if point is None:
+                raise SystemExit(
+                    "FAIL: node bounds {!r} cannot be parsed; cannot {}".format(
+                        node.get("bounds"), tr.op))
+            x, y = point
+        else:
+            x, y = 540, 1200
+        dx, dy = (tr.move or {}).get("delta", [0, 0])
+        duration = 1000 if tr.op == "drag" else 300
+        adb(["shell", "input", "swipe", str(x), str(y),
+             str(x + dx), str(y + dy), str(duration)])
+        return "{} delta {} ({} ms)".format(tr.op, (dx, dy), duration)
     raise SystemExit("FAIL: op {!r} not handled by this replay".format(tr.op))
 
 
-def derive_mode(text, clause_kind=None, clause_value=None):
-    """Derive the travel mode from known cue words anywhere in the prompt.
+def derive_mode(text, clause_kind=None, clause_value=None, src=None, dst=None):
+    """Derive the travel mode from the prompt.
 
-    Returns "unsupported" for ANY 'by <method>' / 'on <method>' clause
-    whose method word is not a valid cue (the ${method} template token
-    included) - the rules block the no-mode default for such clauses via
-    intent_none_by, so the mission must not be auto-accepted as the app's
-    default on the divergence path: the engine abstains and the model is
-    asked instead. 'at <time>' clauses are time constraints, not methods.
-    Known cues win, so a task that mentions both a cue and another word is
-    driven by the cue.
+    The explicit 'by <method>' / 'on <method>' clause is the most specific
+    signal and is checked FIRST: an address word ('Drive' in 'Ocean Drive')
+    must not override 'by bicycle'. Without a method clause, known cue
+    words anywhere in the prompt decide, with the address spans masked so a
+    street or place named 'Bus Station' does not trigger transit.
+    'on <day/time>' clauses are time constraints (like 'at <time>'), not
+    methods -- 'on foot' is the method. Returns "unsupported" for a
+    'by/on <method>' clause whose method word is not a valid cue (the
+    ${method} template token included): the rules block the no-mode default
+    for such clauses via intent_none_by, so the mission must not be
+    auto-accepted as the app's default on the divergence path.
     """
     cues = {
         "car": ("car", "drive", "driving"),
@@ -347,15 +465,45 @@ def derive_mode(text, clause_kind=None, clause_value=None):
                     "metro"),
         "bicycle": ("bicycle", "bicycling", "bike", "cycling"),
     }
-    tokens = set(words(text))
-    for mode, mode_cues in cues.items():
-        if any(c in tokens for c in mode_cues):
-            return mode
+
+    def scan(tokens):
+        for mode, mode_cues in cues.items():
+            if any(c in tokens for c in mode_cues):
+                return mode
+        return None
+
+    text = _APP_SUFFIX.sub("", text or "")
     if clause_kind in ("by", "on") and clause_value:
+        clause_mode = scan(set(words(clause_value)))
+        if clause_mode is not None:
+            return clause_mode
+    masked = mask_addresses(text, src, dst) if (src or dst) else text
+    text_mode = scan(set(words(masked)))
+    if text_mode is not None:
+        return text_mode
+    if clause_kind == "by" and clause_value:
         # a method clause was given but no valid cue matched -> unsupported
         # (covers words no rule enumerates, e.g. 'spaceship')
         return "unsupported"
+    if clause_kind == "on" and clause_value:
+        if is_time_clause(clause_value):
+            return "default"  # 'on Monday': a time constraint, not a method
+        return "unsupported"
     return "default"  # no mode mentioned: Google Maps' default applies
+
+
+def terminal_accepted(state_id, mode, calls, is_query, graph):
+    """A terminal screen only counts as mission success when the mission's
+    data actually made it onto that screen: query missions must be on a
+    final state (s64), navigation missions must be on a mode terminal AND
+    the destination must have been typed (s8 in the history) -- a route
+    restored from the app's memory (or auto-filled from 'Your location')
+    never qualifies.
+    """
+    if is_query:
+        return state_id in graph.states and graph.states[state_id].final
+    return ("s8" in calls
+            and state_id in MODE_TERMINALS.get(mode, set()))
 
 
 def run_mission(mission, threshold, max_steps):
@@ -365,21 +513,33 @@ def run_mission(mission, threshold, max_steps):
         raise SystemExit(str(exc))
     rules = load_rules(os.path.join(HERE, "anchor_navigation_rules.json"))
     graph = load_graph(os.path.join(HERE, "map_tree.json"))
-    mode = derive_mode(mission, clause_kind, clause_value)
+    mode = derive_mode(mission, clause_kind, clause_value, src, dst)
     print("=" * 72)
     print("MISSION: {!r}".format(mission))
     print("  src={!r} dst={!r} mode={!r} | threshold={:.0%} | max steps={}".format(
         src, dst, mode, threshold, max_steps))
-    is_query = (not NAV_MISSION.match(mission)
-                and (SEARCH_MISSION.match(mission)
-                     or FIND_MISSION.match(mission)))
+    stripped = _APP_SUFFIX.sub("", mission)
+    is_query = (not NAV_MISSION.match(stripped)
+                and (SEARCH_MISSION.match(stripped)
+                     or FIND_MISSION.match(stripped)))
+    # The engine matches on the masked task: real addresses are replaced by
+    # ${src}/${dst} so street/place names cannot hijack intent or mode
+    # words, and 'on <day/time>' clauses are rewritten as 'at <time>' so
+    # the engine's by_/on_ method check does not treat them as travel
+    # methods. The engine then sees the same shape as the case templates.
+    engine_task = mask_addresses(stripped, src, dst)
+    if clause_kind == "on" and clause_value and is_time_clause(clause_value):
+        engine_task = re.sub(r"\bon\s+" + re.escape(clause_value) + r"\b",
+                             "at " + clause_value, engine_task, count=1)
     screenshot_tag = mode
     if is_query:
-        screenshot_tag = ("search" if SEARCH_MISSION.match(mission)
+        screenshot_tag = ("search" if SEARCH_MISSION.match(stripped)
                           else "find")
         print("  NOTE: {} template; query={!r} (fills both address "
               "slots)".format(screenshot_tag, src))
-    if clause_kind in ("at", "on") and clause_value:
+    if (clause_kind == "at"
+            or (clause_kind == "on" and is_time_clause(clause_value))) \
+            and clause_value:
         print("  NOTE: time constraint {!r} detected; out of scope for now "
               "(the route is planned without a departure time)".format(
                   clause_value))
@@ -393,15 +553,18 @@ def run_mission(mission, threshold, max_steps):
         nodes = dump_nodes()  # fresh dump: the app may have moved on its own
         if dismiss_environment_modals(nodes):
             nodes = dump_nodes()
-        # Trust the tracked state while its landmarks still hold (some live
+        # The tracked state wins while its landmarks hold (some live
         # screens are indistinguishable from others, e.g. the destination
-        # search looks exactly like the origin search); identify globally
-        # only when the tracked state no longer fits the screen.
-        tracked = graph.states[current]
-        actual = current
-        if not (tracked.identify
-                and landmarks_hold(tracked.identify, nodes, src, dst)):
-            actual = identify(nodes, graph, src, dst)
+        # search looks exactly like the origin search) -- unless a strictly
+        # higher-priority state also matches, in which case the more
+        # specific state wins and the driver replans from it.
+        actual = resolve_actual(nodes, graph, current, src, dst)
+        if actual is None:
+            screenshot(os.path.join(EVIDENCE,
+                                    "failure_step{}_{}.png".format(step, screenshot_tag)))
+            raise SystemExit(
+                "[step {}] FAIL: the screen matches no known state; "
+                "discuss".format(step))
         print("\n[step {}] actual state: {} ({})".format(
             step, actual, graph.states[actual].label if actual in graph.states else "?"))
         if actual != current:
@@ -410,7 +573,7 @@ def run_mission(mission, threshold, max_steps):
             current = actual
             calls.append(actual)
         options = {t.to for t in graph.states[current].transitions} | {FINISH}
-        case = DecisionCase(task=mission, question="", calls=tuple(calls),
+        case = DecisionCase(task=engine_task, question="", calls=tuple(calls),
                             options=frozenset(options))
         pred = predict(case, rules, threshold)
         matched = ", ".join("{} p={:.0%}".format(r.rule_id, r.probability)
@@ -427,16 +590,25 @@ def run_mission(mission, threshold, max_steps):
         nxt = pred.chosen
         print("  predicted next: {} ({:.0%})".format(nxt, pred.confidence))
         if nxt == FINISH:
-            if (current in ("s9", "s10", "s11")
-                    or current in MODE_TERMINALS.get(mode, set())
-                    or graph.states[current].final):
+            if terminal_accepted(current, mode, calls, is_query, graph):
                 print("\nSUCCESS: route shown at {} ({})".format(
                     current, graph.states[current].label))
                 print("  {} actions executed, all derived from the anchor "
                       "inputs (rules + map_tree.json)".format(actions))
                 screenshot(os.path.join(EVIDENCE, "route_{}.png".format(screenshot_tag)))
                 return 0
-            raise SystemExit("FAIL: finish decided at unexpected state {}".format(current))
+            if is_query:
+                raise SystemExit(
+                    "FAIL: finish decided at non-final state {} ({})".format(
+                        current, graph.states[current].label))
+            if current not in MODE_TERMINALS.get(mode, set()):
+                raise SystemExit(
+                    "FAIL: finish decided at unexpected state {} for mode "
+                    "{}".format(current, mode))
+            raise SystemExit(
+                "FAIL: route terminal {} reached but the destination was "
+                "never typed (calls: {}) - the route on screen is not the "
+                "requested one; discuss".format(current, calls))
         tr = next(t for t in graph.states[current].transitions if t.to == nxt)
         print("  action: {} | {}".format(tr.op, tr.target[:64]))
         if tr.needs_review:
@@ -444,9 +616,12 @@ def run_mission(mission, threshold, max_steps):
                 "FAIL: transition {} -> {} flagged needs_review ({})".format(
                     current, nxt, tr.review_reason))
         el = None
-        if tr.op in ("click",):
+        if tr.find:
+            # resolve the selector for every op that carries one; click and
+            # set_text REQUIRE it (the edit field must be on screen before
+            # typing), swipe/drag only use it when present
             el, err = resolve(tr.find, nodes, src, dst)
-            if el is None:
+            if el is None and tr.op in ("click", "set_text"):
                 raise SystemExit(
                     "[step {}] FAIL: cannot resolve selector for {} -> {} ({}); "
                     "discuss".format(step, current, nxt, err))
@@ -465,12 +640,8 @@ def run_mission(mission, threshold, max_steps):
                 "failure); discuss".format(step))
         # verify the EXPECTED state: accept it while its landmarks hold
         # (identical-looking screens are disambiguated by the plan, not by
-        # the pixels alone); identify globally only when it does not hold
-        expected = graph.states[nxt]
-        actual_next = nxt
-        if not (expected.identify
-                and landmarks_hold(expected.identify, nodes, src, dst)):
-            actual_next = identify(nodes, graph, src, dst)
+        # the pixels alone); a strictly higher-priority match wins
+        actual_next = resolve_actual(nodes, graph, nxt, src, dst)
         if actual_next != nxt and tr.op == "set_text":
             # the suggestion list can lag the typed text; give it one more
             # chance before treating it as a divergence
@@ -478,30 +649,28 @@ def run_mission(mission, threshold, max_steps):
             nodes = dump_nodes()
             if dismiss_environment_modals(nodes):
                 nodes = dump_nodes()
-            actual_next = nxt
-            if not (expected.identify
-                    and landmarks_hold(expected.identify, nodes, src, dst)):
-                actual_next = identify(nodes, graph, src, dst)
+            actual_next = resolve_actual(nodes, graph, nxt, src, dst)
         if actual_next != nxt and tr.op == "click":
             # the screen can still be settling when the selector was
-            # resolved; re-resolve against a fresh dump and retry once
+            # resolved; retry once -- but ONLY when the fresh dump still
+            # shows the pre-click state. A screen that already moved
+            # somewhere else must not be blindly re-clicked (re-tapping a
+            # toggle like 'Swap start and destination' would undo it).
             time.sleep(2.5)
             nodes = dump_nodes()
             if dismiss_environment_modals(nodes):
                 nodes = dump_nodes()
-            retry_node, retry_err = resolve(tr.find, nodes, src, dst)
-            if retry_node is not None:
-                note = execute(tr, retry_node, nodes, src, dst)
-                actions += 1
-                print("  retried: {}".format(note))
-                time.sleep(WAIT_AFTER.get(tr.op, 4.0))
-                nodes = dump_nodes()
-                if dismiss_environment_modals(nodes):
+            if resolve_actual(nodes, graph, current, src, dst) == current:
+                retry_node, retry_err = resolve(tr.find, nodes, src, dst)
+                if retry_node is not None:
+                    note = execute(tr, retry_node, nodes, src, dst)
+                    actions += 1
+                    print("  retried: {}".format(note))
+                    time.sleep(WAIT_AFTER.get(tr.op, 4.0))
                     nodes = dump_nodes()
-                actual_next = nxt
-                if not (expected.identify
-                        and landmarks_hold(expected.identify, nodes, src, dst)):
-                    actual_next = identify(nodes, graph, src, dst)
+                    if dismiss_environment_modals(nodes):
+                        nodes = dump_nodes()
+                    actual_next = resolve_actual(nodes, graph, nxt, src, dst)
         if actual_next != nxt:
             sig = (current, nxt, note)
             if repeat_guard["signature"] == sig:
@@ -516,7 +685,8 @@ def run_mission(mission, threshold, max_steps):
                     "[step {}] FAIL: same action repeated with no state "
                     "change ({}); discuss".format(step, sig))
             if (actual_next in graph.states
-                    and actual_next in MODE_TERMINALS.get(mode, set())):
+                    and terminal_accepted(actual_next, mode, calls,
+                                          is_query, graph)):
                 print("\nSUCCESS: route shown at {} ({})".format(
                     actual_next, graph.states[actual_next].label))
                 print("  {} actions executed, all derived from the anchor "
@@ -526,7 +696,7 @@ def run_mission(mission, threshold, max_steps):
             probe = None
             if actual_next in graph.states:
                 probe = predict(
-                    DecisionCase(task=mission, question="",
+                    DecisionCase(task=engine_task, question="",
                                  calls=tuple(calls + [actual_next]),
                                  options=frozenset(
                                      {t.to for t in graph.states[actual_next].transitions}
@@ -536,7 +706,8 @@ def run_mission(mission, threshold, max_steps):
                 print("  NOTE: actual state {} differs from predicted {}; "
                       "continuing from actual (engine can plan from it: "
                       "{})".format(actual_next, nxt, probe.chosen))
-                if graph.states[actual_next].final:
+                if terminal_accepted(actual_next, mode, calls, is_query,
+                                     graph):
                     print("\nSUCCESS: terminal route state {} reached ({})".format(
                         actual_next, graph.states[actual_next].label))
                     print("  {} actions executed, all derived from the anchor "
@@ -562,7 +733,12 @@ def run_mission(mission, threshold, max_steps):
         print("  verified: actual state matches predicted {}".format(nxt))
         repeat_guard["signature"] = None
         repeat_guard["count"] = 0
-        if graph.states[nxt].final:
+        # A VERIFIED transition only ends the mission at a final state
+        # (s49 trip card, s64 results list) -- non-final route screens keep
+        # the plan running (e.g. s10 -> r15 -> s49). The endpoint gate
+        # still applies: a navigation mission whose destination was never
+        # typed is never accepted.
+        if graph.states[nxt].final and (is_query or "s8" in calls):
             print("\nSUCCESS: terminal route state {} reached ({})".format(
                 nxt, graph.states[nxt].label))
             print("  {} actions executed, all derived from the anchor "

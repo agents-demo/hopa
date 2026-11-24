@@ -97,6 +97,9 @@ class DecisionCase:
     # Test metadata: the expected next state, or "ask_model" when the
     # engine must fall back to the model. Not part of the decision input.
     expected: Optional[str] = None
+    # The case's own id from the cases file ("c01-home", ...), kept so
+    # failures and reports can name the case instead of only its task.
+    case_id: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -206,7 +209,10 @@ def predict(case: DecisionCase, rules: Sequence[AnchorRule] = None,
     Votes for the same decision are max-aggregated. The gate uses the RAW
     highest vote (not the normalized share): if no rule fires, or the highest
     raw vote is below `threshold`, the engine abstains (ask_model=True) and
-    the teacher/model is asked instead. Executes no action.
+    the teacher/model is asked instead. When two DIFFERENT decisions tie at
+    the top raw vote the engine has no confident winner either and abstains
+    instead of letting JSON rule order silently break the tie. Executes no
+    action.
     """
     if rules is None:
         rules = RULES
@@ -217,8 +223,14 @@ def predict(case: DecisionCase, rules: Sequence[AnchorRule] = None,
             raw[rule.decision] = rule.probability
     total = sum(raw.values())
     normalized = tuple((d, p / total) for d, p in raw.items()) if total > 0 else ()
-    chosen = max(raw, key=lambda d: raw[d]) if raw else None  # ties keep rule order
-    confidence = raw[chosen] if chosen is not None else 0.0
+    chosen = None
+    confidence = 0.0
+    if raw:
+        top = max(raw.values())
+        leaders = [d for d, p in raw.items() if p == top]
+        if len(leaders) == 1:
+            chosen = leaders[0]
+            confidence = top
     ask_model = chosen is None or confidence < threshold
     return Prediction(tuple(raw.items()), normalized, chosen, confidence, ask_model, matched)
 
@@ -274,9 +286,14 @@ def load_rules(path: str) -> Tuple[AnchorRule, ...]:
     if not isinstance(raw_rules, list) or not raw_rules:
         raise ValueError("{}: 'rules' must be a non-empty list".format(path))
     rules = []
+    seen_ids = set()
     for item in raw_rules:
         if not isinstance(item, dict):
             raise ValueError("{}: every rule must be an object".format(path))
+        rule_id = _require_str(path, item, "id")
+        if rule_id in seen_ids:
+            raise _fail(path, item, "duplicate rule id {!r}".format(rule_id))
+        seen_ids.add(rule_id)
         decision = _require_str(path, item, "decision")
         intent_kind = _require_str(path, item, "intent_kind")
         if intent_kind not in INTENT_KINDS:
@@ -308,7 +325,7 @@ def load_rules(path: str) -> Tuple[AnchorRule, ...]:
                 or not 0.0 <= probability <= 1.0):
             raise _fail(path, item, "'probability' must be a number in [0, 1]")
         rules.append(AnchorRule(
-            rule_id=item.get("id", ""),
+            rule_id=rule_id,
             decision=decision,
             intent_kind=intent_kind,
             intent_value=intent_value,
@@ -334,6 +351,7 @@ def load_cases(path: str) -> Tuple[DecisionCase, ...]:
     for item in raw_cases:
         if not isinstance(item, dict):
             raise ValueError("{}: every case must be an object".format(path))
+        case_id = _require_str(path, item, "id")
         task = _require_str(path, item, "task")
         question = _require_str(path, item, "question", allow_empty=True)
         calls = item.get("calls", [])
@@ -348,7 +366,8 @@ def load_cases(path: str) -> Tuple[DecisionCase, ...]:
         options_set = frozenset(options)
         if isinstance(expected, str) and expected != ASK_MODEL and expected not in options_set:
             raise _fail(path, item, "expected {!r} is not one of the options".format(expected))
-        cases.append(DecisionCase(task, question, tuple(calls), options_set, expected))
+        cases.append(DecisionCase(task, question, tuple(calls), options_set,
+                                  expected, case_id))
     return tuple(cases)
 
 
@@ -450,6 +469,8 @@ def load_graph(path: str) -> Graph:
         priority = identify.get("priority", 0)
         if isinstance(priority, bool) or not isinstance(priority, (int, float)):
             raise _fail(path, item, "'identify.priority' must be a number")
+        if sid in states:
+            raise _fail(path, item, "duplicate state id {!r}".format(sid))
         states[sid] = GraphState(
             state_id=sid,
             label=_require_str(path, item, "label"),
@@ -476,11 +497,20 @@ def validate_data(graph: Graph, rules: Sequence[AnchorRule],
         if rule.progress_kind != "no_calls" and rule.progress_value not in allowed:
             problems.append("rule {!r}: progress {!r} is not a graph state".format(
                 rule.rule_id, rule.progress_value))
+        if (rule.progress_kind == "last_call"
+                and rule.progress_value in graph.states
+                and rule.decision != FINISH
+                and rule.decision not in {
+                    t.to for t in graph.states[rule.progress_value].transitions}):
+            problems.append(
+                "rule {!r}: decision {!r} is not a transition of its "
+                "progress state {}".format(
+                    rule.rule_id, rule.decision, rule.progress_value))
     for case in cases:
         for call in case.calls:
             if call not in allowed:
                 problems.append("case {!r}: call {!r} is not a graph state".format(
-                    case.task, call))
+                    case.case_id or case.task, call))
         if case.calls:
             current = case.calls[-1]
             if current in graph.states:
@@ -489,7 +519,8 @@ def validate_data(graph: Graph, rules: Sequence[AnchorRule],
                 if extra:
                     problems.append(
                         "case {!r}: options {} are not transitions of {} "
-                        "(children: {})".format(case.task, sorted(extra), current,
+                        "(children: {})".format(case.case_id or case.task,
+                                                sorted(extra), current,
                                                 sorted(children)))
     if problems:
         raise ValueError("data/graph drift:\n  " + "\n  ".join(problems))
@@ -628,10 +659,21 @@ def self_test(rules: Tuple[AnchorRule, ...], cases: Tuple[DecisionCase, ...],
             for case in cases:
                 if case.expected is None:
                     continue
-                with self.subTest(task=case.task):
+                with self.subTest(case=case.case_id or case.task):
                     prediction = predict(case, rules, threshold)
                     actual = ASK_MODEL if prediction.ask_model else prediction.chosen
                     self.assertEqual(actual, case.expected)
+
+        def test_exact_tie_abstains(self):
+            # two DIFFERENT decisions tied at the top raw vote have no
+            # confident winner; the engine must abstain, not let rule order
+            # silently break the tie
+            r1 = mini_rule(decision="s9", intent_kind="task_word",
+                           intent_value="x", probability=0.9)
+            r2 = mini_rule(decision="finish", intent_kind="task_word",
+                           intent_value="y", probability=0.9)
+            case = DecisionCase("x y", "", (), frozenset(("s9", FINISH)))
+            self.assertTrue(predict(case, (r1, r2), threshold).ask_model)
 
         def test_graph_transition_targets_exist(self):
             ids = set(graph.states)

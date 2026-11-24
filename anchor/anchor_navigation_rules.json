@@ -1,6 +1,6 @@
 {
   "name": "Google Maps navigation - next-state rules",
-  "provenance": "Rules hand-written for the command template 'navigate from ${src} to ${dst} by ...', valid modes = car, public transportation (bus/train/metro), walking, bicycle (anchored on the UI state graph in map_tree.json, converted from the captured Google Maps state tree in map_tree.xml, emulator-5554, Android SDK 36; addresses templated as ${src} / ${dst}). ANY other travel method goes to the model without being enumerated: r13/r20 carry intent_none_by, the list of VALID method words - a 'by <method>' / 'on <method>' clause whose method word is not valid blocks the no-mode default rule, so every non-valid method (the ${method} template token included) abstains -> ASK MODEL. intent_none only lists the valid mode cues that must be absent from a no-mode task. State ids and transitions come from that graph: s1 -> s2 -> s3 -> s4 -> s5 -> s6 -> s7 -> s8 -> s9 (route chosen, car by default), and s9 -> s10 (Transit mode tab), s9 -> s11 (Walking mode tab), s9 -> s50 (Bicycling mode tab), s10 -> s49 (transit trip card). State labels live in the graph, not here. Probabilities are ILLUSTRATIVE: assigned by hand from the transition structure, not estimated from any held-out evaluation. 'finish' is a synthetic next state meaning 'goal reached, stay'; it is not a state id in map_tree.json.",
+  "provenance": "Rules hand-written for the command template 'navigate from ${src} to ${dst} by ...', valid modes = car, public transportation (bus/train/metro), walking, bicycle (anchored on the UI state graph in map_tree.json, converted from the captured Google Maps state tree in map_tree.xml, emulator-5554, Android SDK 36; addresses templated as ${src} / ${dst}). ANY other travel method goes to the model without being enumerated: r13/r20/r35/r36 carry intent_none_by, the list of VALID method words - a 'by <method>' / 'on <method>' clause whose method word is not valid blocks the no-mode default rule, so every non-valid method (the ${method} template token included) abstains -> ASK MODEL. intent_none only lists the valid mode cues that must be absent from a no-mode task. State ids and transitions come from that graph: s1 -> s2 -> s3 -> s4 -> s5 -> s6 -> s63 -> s8 -> s9 (route chosen, car by default), and the route screens s9/s10/s11/s50 each carry the full mode tab bar (Driving/Transit/Walking/Bicycling) with symmetric switch rules in both directions plus a no-mode default per screen; s10 -> s49 (transit trip card). State labels live in the graph, not here. Probabilities are ILLUSTRATIVE: assigned by hand from the transition structure, not estimated from any held-out evaluation. 'finish' is a synthetic next state meaning 'goal reached, stay'; it is not a state id in map_tree.json.",
   "rules": [
     {
       "id": "r01-open-search",
@@ -185,16 +185,6 @@
       "description": "'by walk' at the route screen -> tap the Walking mode tab"
     },
     {
-      "id": "r11-mode-walk-bigram",
-      "decision": "s11",
-      "intent_kind": "task_bigram",
-      "intent_value": "on_foot",
-      "progress_kind": "last_call",
-      "progress_value": "s9",
-      "probability": 0.9,
-      "description": "'on foot' at the route screen -> tap the Walking mode tab"
-    },
-    {
       "id": "r12-mode-transit",
       "decision": "s10",
       "intent_kind": "task_word",
@@ -220,7 +210,7 @@
       "id": "r14-mode-question",
       "decision": "s10",
       "intent_kind": "question_word",
-      "intent_value": ["transit", "public", "bus", "train"],
+      "intent_value": ["transit", "public", "bus", "train", "metro", "transportation"],
       "progress_kind": "last_call",
       "progress_value": "s9",
       "probability": 0.85,
@@ -230,7 +220,7 @@
       "id": "r15-transit-card",
       "decision": "s49",
       "intent_kind": "task_word",
-      "intent_value": ["transit", "public", "bus", "train"],
+      "intent_value": ["transit", "public", "bus", "train", "metro", "transportation"],
       "progress_kind": "last_call",
       "progress_value": "s10",
       "probability": 0.85,
@@ -285,6 +275,80 @@
       "progress_value": "s64",
       "probability": 0.9,
       "description": "search results list shown -> goal reached"
+    },
+    {
+      "id": "r30-transit-to-walk",
+      "decision": "s11",
+      "intent_kind": "task_word",
+      "intent_value": ["walk", "walking", "foot"],
+      "progress_kind": "last_call",
+      "progress_value": "s10",
+      "probability": 0.9,
+      "description": "transit screen shown but the command asks for walk -> switch to the walking tab (live-discovered)"
+    },
+    {
+      "id": "r31-transit-to-bicycle",
+      "decision": "s50",
+      "intent_kind": "task_word",
+      "intent_value": ["bicycle", "bicycling", "bike", "cycling"],
+      "progress_kind": "last_call",
+      "progress_value": "s10",
+      "probability": 0.85,
+      "description": "transit screen shown but the command asks for bicycle -> switch to the bicycling tab (live-discovered)"
+    },
+    {
+      "id": "r32-walk-to-car",
+      "decision": "s9",
+      "intent_kind": "task_word",
+      "intent_value": ["car", "drive", "driving"],
+      "progress_kind": "last_call",
+      "progress_value": "s11",
+      "probability": 0.9,
+      "description": "walking screen shown but the command asks for car -> switch back to the driving tab (live-discovered)"
+    },
+    {
+      "id": "r33-walk-to-transit",
+      "decision": "s10",
+      "intent_kind": "task_word",
+      "intent_value": ["transit", "public", "transportation", "bus", "train", "metro"],
+      "progress_kind": "last_call",
+      "progress_value": "s11",
+      "probability": 0.88,
+      "description": "walking screen shown but the command asks for public transport -> switch to the transit tab (live-discovered)"
+    },
+    {
+      "id": "r34-walk-to-bicycle",
+      "decision": "s50",
+      "intent_kind": "task_word",
+      "intent_value": ["bicycle", "bicycling", "bike", "cycling"],
+      "progress_kind": "last_call",
+      "progress_value": "s11",
+      "probability": 0.85,
+      "description": "walking screen shown but the command asks for bicycle -> switch to the bicycling tab (live-discovered)"
+    },
+    {
+      "id": "r35-walk-default",
+      "decision": "finish",
+      "intent_kind": "task_word",
+      "intent_value": ["navigate", "route", "plan", "ride", "trip"],
+      "intent_none": ["car", "drive", "driving", "walk", "walking", "foot", "train", "bus", "transit", "public", "transportation", "metro", "bicycle", "bicycling", "bike", "cycling"],
+      "intent_none_by": ["car", "drive", "driving", "walk", "walking", "foot", "train", "bus", "transit", "public", "transportation", "metro", "bicycle", "bicycling", "bike", "cycling"],
+      "progress_kind": "last_call",
+      "progress_value": "s11",
+      "probability": 0.8,
+      "description": "no travel mode mentioned on the walking screen -> accept the shown route as the default (live-discovered); ANY 'by/on <method>' whose method is not a valid mode goes to the model"
+    },
+    {
+      "id": "r36-bicycle-default",
+      "decision": "finish",
+      "intent_kind": "task_word",
+      "intent_value": ["navigate", "route", "plan", "ride", "trip"],
+      "intent_none": ["car", "drive", "driving", "walk", "walking", "foot", "train", "bus", "transit", "public", "transportation", "metro", "bicycle", "bicycling", "bike", "cycling"],
+      "intent_none_by": ["car", "drive", "driving", "walk", "walking", "foot", "train", "bus", "transit", "public", "transportation", "metro", "bicycle", "bicycling", "bike", "cycling"],
+      "progress_kind": "last_call",
+      "progress_value": "s50",
+      "probability": 0.8,
+      "description": "no travel mode mentioned on the bicycling screen -> accept the shown route as the default (live-discovered); ANY 'by/on <method>' whose method is not a valid mode goes to the model"
     }
   ]
 }

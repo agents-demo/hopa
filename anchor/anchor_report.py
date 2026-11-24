@@ -29,18 +29,20 @@ def action_for(graph, current, decision):
     for tr in state.transitions:
         if tr.to != decision:
             continue
+        parts = []
         if tr.find:
             match = "~{}".format(tr.find.get("match", "exact"))
             if "child_index" in tr.find:
                 match += " #{}".format(tr.find["child_index"])
-            sel = "find {}=\"{}\"{}".format(tr.find["by"], tr.find["value"], match)
-        elif tr.text is not None:
-            sel = "type {!r}".format(tr.text)
+            parts.append("find {}=\"{}\"{}".format(tr.find["by"],
+                                                   tr.find["value"], match))
+        if tr.text is not None:
+            parts.append("type {!r}".format(tr.text))
         elif tr.key:
-            sel = "press {}".format(tr.key)
-        else:
-            sel = "swipe/drag delta {}".format(tr.move.get("delta")
-                                               if tr.move else "?")
+            parts.append("press {}".format(tr.key))
+        elif tr.move:
+            parts.append("swipe/drag delta {}".format(tr.move.get("delta")))
+        sel = " + ".join(parts) if parts else "?"
         return "{}{} ({})".format(tr.op, " [NEEDS REVIEW]" if tr.needs_review else "",
                                   sel)
     return "(no transition)"
@@ -79,8 +81,10 @@ def main():
              "(`last_call` / `history_has` / `no_calls`), and the rule's "
              "decision is among the case's `options` (available-option gate).")
     w.append("3. **Votes are max-aggregated** per next state.")
-    w.append("4. **Chosen** = state with the highest RAW vote (ties keep rule "
-             "order).")
+    w.append("4. **Chosen** = state with the highest RAW vote; when two "
+             "DIFFERENT states tie at the top vote the engine has no "
+             "confident winner and abstains (rule order never breaks a "
+             "tie).")
     w.append("5. **Gate**: no rule fired, or highest raw vote < {:.0%} → "
              "**ASK MODEL** (teacher/SLM fallback); nothing is executed "
              "blindly.".format(args.threshold))
@@ -102,22 +106,27 @@ def main():
     for current in sorted(by_state, key=lambda s: (len(s), s)):
         entries = {}
         abstained = 0
-        single_outcome = None
+        outcomes = set()
         for case, pred in by_state[current]:
             for decision, p in pred.distribution:
                 entries[decision] = max(entries.get(decision, 0.0), p)
             if pred.ask_model:
                 abstained += 1
-            elif single_outcome is None:
-                single_outcome = pred.chosen
+            else:
+                outcomes.add(pred.chosen)
         label = graph.states[current].label if current in graph.states else ""
         parts = ["{} {:.0%}".format(d, p)
                  for d, p in sorted(entries.items(), key=lambda kv: -kv[1])]
         if abstained:
             parts.append("ASK MODEL ({} case{})".format(
                 abstained, "s" if abstained > 1 else ""))
-        if len(by_state[current]) == 1:
-            outcome = single_outcome or "ASK MODEL"
+        # A state is deterministic only when EVERY case at it produced the
+        # same non-abstaining outcome; a single-case count is not enough
+        # (s2 and s64 have several cases, all identical).
+        if len(by_state[current]) == abstained:
+            outcome = "ASK MODEL"
+        elif len(outcomes) == 1 and abstained == 0:
+            outcome = sorted(outcomes)[0]
         else:
             outcome = "mode-dependent"
         w.append("| {} ({}) | {} | {} |".format(current, label,

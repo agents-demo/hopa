@@ -289,6 +289,62 @@
       "calls": ["s1", "s2", "s3", "s64"],
       "options": ["finish"],
       "expected": "finish"
+    },
+    {
+      "id": "c37-transit-to-walk",
+      "task": "navigate from ${src} to ${dst} by walking",
+      "question": "",
+      "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s63", "s8", "s10"],
+      "options": ["s9", "s11", "s50", "s49", "finish"],
+      "expected": "s11"
+    },
+    {
+      "id": "c38-transit-to-bicycle",
+      "task": "navigate from ${src} to ${dst} by bicycle",
+      "question": "",
+      "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s63", "s8", "s10"],
+      "options": ["s9", "s11", "s50", "s49", "finish"],
+      "expected": "s50"
+    },
+    {
+      "id": "c39-walk-to-car",
+      "task": "navigate from ${src} to ${dst} by car",
+      "question": "",
+      "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s63", "s8", "s9", "s11"],
+      "options": ["s9", "s10", "s50", "finish"],
+      "expected": "s9"
+    },
+    {
+      "id": "c40-walk-to-transit",
+      "task": "navigate from ${src} to ${dst} by bus",
+      "question": "",
+      "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s63", "s8", "s9", "s11"],
+      "options": ["s9", "s10", "s50", "finish"],
+      "expected": "s10"
+    },
+    {
+      "id": "c41-walk-to-bicycle",
+      "task": "navigate from ${src} to ${dst} by bicycle",
+      "question": "",
+      "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s63", "s8", "s9", "s11"],
+      "options": ["s9", "s10", "s50", "finish"],
+      "expected": "s50"
+    },
+    {
+      "id": "c42-walk-no-mode",
+      "task": "navigate from ${src} to ${dst}",
+      "question": "",
+      "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s63", "s8", "s9", "s11"],
+      "options": ["s9", "s10", "s50", "finish"],
+      "expected": "finish"
+    },
+    {
+      "id": "c43-bicycle-no-mode",
+      "task": "navigate from ${src} to ${dst}",
+      "question": "",
+      "calls": ["s1", "s2", "s3", "s4", "s5", "s6", "s63", "s8", "s9", "s50"],
+      "options": ["s9", "s10", "s11", "finish"],
+      "expected": "finish"
     }
   ]
 }
