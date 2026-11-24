@@ -126,6 +126,82 @@ class ParseMissionTests(unittest.TestCase):
             parse_mission("find me a good burger place"),
             ("a good burger place", "a good burger place", None, None))
 
+    def test_conversational_query_templates(self):
+        # 'what's ...' / 'where is ...' / 'show me ...' / 'recommend ...' /
+        # 'suggest ...' / 'looking for ...' are members of the search/find
+        # query family; the query fills both address slots
+        self.assertEqual(
+            parse_mission("What's a good restaurant in Atlanta"),
+            ("a good restaurant in Atlanta", "a good restaurant in Atlanta",
+             None, None))
+        self.assertEqual(
+            parse_mission("what is the best pizza place"),
+            ("the best pizza place", "the best pizza place", None, None))
+        self.assertEqual(
+            parse_mission("Where's the nearest gas station"),
+            ("the nearest gas station", "the nearest gas station", None, None))
+        self.assertEqual(
+            parse_mission("where is a cheap hotel"),
+            ("a cheap hotel", "a cheap hotel", None, None))
+        self.assertEqual(
+            parse_mission("show me coffee shops"),
+            ("coffee shops", "coffee shops", None, None))
+        self.assertEqual(
+            parse_mission("recommend a good burger place"),
+            ("a good burger place", "a good burger place", None, None))
+        self.assertEqual(
+            parse_mission("recommend me a good burger place"),
+            ("a good burger place", "a good burger place", None, None))
+        self.assertEqual(
+            parse_mission("suggest some sushi places"),
+            ("some sushi places", "some sushi places", None, None))
+        self.assertEqual(
+            parse_mission("looking for hotels in London"),
+            ("hotels in London", "hotels in London", None, None))
+
+    def test_conversational_queries_keep_clauses(self):
+        self.assertEqual(
+            parse_mission("what's the weather in Boston on Monday"),
+            ("the weather in Boston", "the weather in Boston", "on", "Monday"))
+
+    def test_conversational_verb_is_canonicalized(self):
+        from anchor_replay import normalize_query_verb
+        self.assertEqual(normalize_query_verb("What's ${src}"),
+                         "search for ${src}")
+        self.assertEqual(normalize_query_verb("where is ${src}"),
+                         "search for ${src}")
+        self.assertEqual(normalize_query_verb("recommend me ${src}"),
+                         "search for ${src}")
+        self.assertEqual(normalize_query_verb("looking for ${src}"),
+                         "search for ${src}")
+        # canonical templates pass through untouched
+        self.assertEqual(normalize_query_verb("search for ${src}"),
+                         "search for ${src}")
+        self.assertEqual(normalize_query_verb("find ${src}"), "find ${src}")
+
+    def test_conversational_query_engine_trace(self):
+        # the full driver normalization ('What's ...' -> masked ->
+        # canonical 'search for ${src}') drives the search flow without any
+        # rule changes: s1 -> s2 -> s3 -> s64 -> finish
+        from anchor_decisions_demo import (FINISH, DecisionCase, load_rules,
+                                           predict)
+        from anchor_replay import mask_addresses, normalize_query_verb
+        rules = load_rules(os.path.join(HERE, "anchor_navigation_rules.json"))
+        prompt = "What's a good restaurant in Atlanta"
+        src, dst, _, _ = parse_mission(prompt)
+        engine_task = normalize_query_verb(mask_addresses(prompt, src, dst))
+        self.assertEqual(engine_task, "search for ${src}")
+        for current, options, expected in (
+                ("s1", ("s2",), "s2"),
+                ("s2", ("s3",), "s3"),
+                ("s3", ("s4", "s64"), "s64"),
+                ("s64", (FINISH,), FINISH)):
+            with self.subTest(current=current):
+                pred = predict(DecisionCase(engine_task, "", (current,),
+                                            frozenset(options)), rules, 0.2)
+                self.assertFalse(pred.ask_model)
+                self.assertEqual(pred.chosen, expected)
+
     def test_findings_is_not_find(self):
         # 'find' must be followed by a space, so 'findings ...' does not
         # silently match the query template

@@ -190,6 +190,41 @@ Host checks: engine self-test 15/15 (37 cases), `test_anchor_replay.py`
 10/10 (adds `parse_mission` coverage for both query templates), reports
 regenerated.
 
+## Conversational query support (what's / where's / show me / …, 2026-11-24)
+
+`What's a good restaurant in Atlanta` used to be rejected before any
+decision: it matches neither `search for` nor `find`, and the engine has no
+word for it. It is now a first-class query prompt — without widening the
+engine's vocabulary.
+
+**Parser** (`anchor_replay.py`): a new `QUERY_MISSION` template covers the
+conversational verb family — `what's` / `what is`, `where's` / `where is`,
+`show me`, `recommend [me]`, `suggest [me]`, `looking for` — with the same
+`by/at/on` clause handling and app-suffix stripping as the other
+templates. The navigation template still wins when a prompt matches
+several (`what route from A to B` parses as navigation).
+
+**Canonicalization** (`run_mission`): after masking the query to `${src}`
+(`What's ${src}`), `normalize_query_verb()` rewrites the conversational
+verb to the canonical `search for` shape (`search for ${src}`). The engine
+therefore sees exactly the c29–c32 template and fires r26 → r27 → r28 →
+r29 unchanged. The rules, cases and graph files are untouched: the
+engine's word space stays minimal (`search` / `find`), so query text can
+never introduce new intent words (the BUG-04 class of leakage) and the
+driver/engine cannot drift.
+
+**Coverage decision**: the family is verb-anchored only. Free-form noun
+phrases with no verb (`best burger in town`) still raise and the replay
+rejects them before any device action — no silent guessing.
+
+**Checks** (host, no device): `python anchor_decisions_demo.py --self-test`
+17/17 (engine contract unchanged), `python -m unittest test_anchor_replay`
+27/27 (new: conversational parse cases, clause handling, verb
+canonicalization, and a full s1 → s2 → s3 → s64 → finish engine trace for
+`What's a good restaurant in Atlanta`). Live emulator verification pending
+(same flow as `search for Italian restaurants` — expected evidence
+`route_query.png`).
+
 ## Environment notes
 
 - Google Maps persistently remembered the previous mission's route/mode

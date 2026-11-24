@@ -20,6 +20,7 @@ Usage:
     python anchor_replay.py "navigate from <src> to <dst> by bus"
     python anchor_replay.py "search for Italian restaurants"
     python anchor_replay.py "find a good burger place"
+    python anchor_replay.py "what's a good restaurant in Atlanta"
 """
 import argparse
 import os
@@ -56,6 +57,23 @@ SEARCH_MISSION = re.compile(
     r"^.*?\bsearch for (.+?)(?:\s+(by|at|on)\s+(.+?))?$", re.I)
 FIND_MISSION = re.compile(
     r"^.*?\bfind (?:me )?(.+?)(?:\s+(by|at|on)\s+(.+?))?$", re.I)
+# Conversational query phrasings: 'what's ...', 'where is ...', 'show me
+# ...', 'recommend (me) ...', 'suggest (me) ...', 'looking for ...'. They
+# are members of the same query family as 'search for' / 'find', NOT a
+# free-form intent: only prompts matching this template (plus the
+# by/at/on clause handling) are accepted.
+QUERY_MISSION = re.compile(
+    r"^.*?\b(?:what'?s|what is|where'?s|where is|show me|"
+    r"recommend(?: me)?|suggest(?: me)?|looking for)"
+    r"\s+(.+?)(?:\s+(by|at|on)\s+(.+?))?$", re.I)
+
+# The same verb family, used to rewrite a conversational query task to the
+# canonical 'search for' shape before the rule engine sees it -- the engine
+# vocabulary stays minimal ("search"/"find") and query text can never leak
+# new intent words in (BUG-04 class).
+QUERY_VERB_RE = re.compile(
+    r"\b(?:what'?s|what is|where'?s|where is|show me|"
+    r"recommend(?: me)?|suggest(?: me)?|looking for)\s+", re.I)
 
 # Trailing app-name suffixes from benchmark prompts ("... on Maps",
 # "... on Google Maps", "... in Google Maps"): not part of the task.
@@ -102,14 +120,26 @@ def is_time_clause(clause_value):
     return all(w in TIME_WORDS for w in words(clause_value or ""))
 
 
+def normalize_query_verb(text):
+    """Rewrite a conversational query verb to the canonical 'search for'
+    shape ('What's X' -> 'search for X'), first occurrence only. The engine
+    then sees the same masked template as the search/find cases, so no rule
+    changes are needed and query words cannot widen the engine vocabulary."""
+    return QUERY_VERB_RE.sub("search for ", text, count=1)
+
+
 def parse_mission(mission):
     """Parse a mission prompt into (src, dst, clause_kind, clause_value).
 
     Navigation template: 'from <src> to <dst>' with an optional
-    'by/at/on ...' clause. Query templates: 'search for <query>' or
-    'find [me] <query>' -- the query fills BOTH address slots, so the
-    shared search-page landmarks and selectors (templated on ${src}/${dst})
-    apply unchanged. A trailing app-name suffix ('... on Maps',
+    'by/at/on ...' clause. Query templates: 'search for <query>',
+    'find [me] <query>', or a conversational query ('what's <query>',
+    'where is <query>', 'show me <query>', 'recommend [me] <query>',
+    'suggest [me] <query>', 'looking for <query>') -- the query fills BOTH
+    address slots, so the shared search-page landmarks and selectors
+    (templated on ${src}/${dst}) apply unchanged; run_mission rewrites the
+    conversational verbs to the canonical 'search for' shape before the
+    engine sees the task. A trailing app-name suffix ('... on Maps',
     '... on Google Maps', '... in Google Maps') is stripped before
     matching so it is never parsed as a travel-method clause. The
     navigation template wins when a prompt matches multiple templates.
@@ -118,13 +148,15 @@ def parse_mission(mission):
     m = NAV_MISSION.match(mission)
     if m:
         return m.groups()
-    for template in (SEARCH_MISSION, FIND_MISSION):
+    for template in (SEARCH_MISSION, FIND_MISSION, QUERY_MISSION):
         m = template.match(mission)
         if m:
             query, clause_kind, clause_value = m.groups()
             return query, query, clause_kind, clause_value
     raise ValueError("mission must contain 'from <src> to <dst>', "
-                     "'search for <query>', or 'find <query>' "
+                     "'search for <query>', 'find <query>', or a "
+                     "conversational query ('what's ...', 'where's ...', "
+                     "'show me ...', 'recommend ...', 'looking for ...') "
                      "(optional 'by <mode>' or 'at <time>')")
 
 
@@ -520,21 +552,27 @@ def run_mission(mission, threshold, max_steps):
         src, dst, mode, threshold, max_steps))
     stripped = _APP_SUFFIX.sub("", mission)
     is_query = (not NAV_MISSION.match(stripped)
-                and (SEARCH_MISSION.match(stripped)
-                     or FIND_MISSION.match(stripped)))
+                and any(t.match(stripped) for t in (
+                    SEARCH_MISSION, FIND_MISSION, QUERY_MISSION)))
     # The engine matches on the masked task: real addresses are replaced by
     # ${src}/${dst} so street/place names cannot hijack intent or mode
     # words, and 'on <day/time>' clauses are rewritten as 'at <time>' so
     # the engine's by_/on_ method check does not treat them as travel
     # methods. The engine then sees the same shape as the case templates.
     engine_task = mask_addresses(stripped, src, dst)
+    # Conversational query verbs are rewritten to the canonical 'search
+    # for' shape so the rules see the same masked template as the
+    # search/find cases ('What's ${src}' -> 'search for ${src}').
+    if is_query and QUERY_MISSION.match(stripped):
+        engine_task = normalize_query_verb(engine_task)
     if clause_kind == "on" and clause_value and is_time_clause(clause_value):
         engine_task = re.sub(r"\bon\s+" + re.escape(clause_value) + r"\b",
                              "at " + clause_value, engine_task, count=1)
     screenshot_tag = mode
     if is_query:
         screenshot_tag = ("search" if SEARCH_MISSION.match(stripped)
-                          else "find")
+                          else "find" if FIND_MISSION.match(stripped)
+                          else "query")
         print("  NOTE: {} template; query={!r} (fills both address "
               "slots)".format(screenshot_tag, src))
     if (clause_kind == "at"
