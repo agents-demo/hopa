@@ -1,6 +1,7 @@
 package com.hopa.app
 
 import android.Manifest
+import dagger.hilt.android.AndroidEntryPoint
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
@@ -15,9 +16,13 @@ import androidx.lifecycle.lifecycleScope
 import com.hopa.app.di.AppContainer
 import com.hopa.app.service.ScreenCaptureRequester
 import com.hopa.app.service.ScreenCaptureService
-import com.hopa.net.bridge.BridgeClient
+import com.hopa.bridge.session.BridgeClient
 import kotlinx.coroutines.launch
+import com.hopa.app.link.session.BackendLaunchName
+import com.hopa.app.navigation.LaunchPairing
+import com.hopa.app.service.AppVisibility
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     // Screen-capture consent (Android 10 screenshots). Only an Activity can ask;
     // on OK the token goes to the foreground service that holds the projection.
@@ -33,7 +38,10 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         com.hopa.app.service.AppVisibility.foreground = true
-        (application as HopaApplication).container.backend.onForeground()
+        val container = (application as HopaApplication).container
+        container.backend.onForeground()
+        // Quietly, in the background: a newer catalog, if the backend has one.
+        lifecycleScope.launch { container.knowledgeUpdater.refresh() }
         ScreenCaptureRequester.launch = {
             val manager = getSystemService(MediaProjectionManager::class.java)
             runCatching { screenCapture.launch(manager.createScreenCaptureIntent()) }
@@ -108,7 +116,7 @@ class MainActivity : ComponentActivity() {
             val previous = container.pendingAttachment.value
             val result = container.intake.accept(uri, hint = intent.type)
             if (previous != null && previous.path != result.attachment?.path) {
-                container.intake.delete(previous)
+                container.deleteAttachment(previous)
             }
             container.pendingNotice.value = result.notice
             container.pendingAttachment.value = result.attachment
@@ -147,7 +155,7 @@ class MainActivity : ComponentActivity() {
         // test may pair the backend while leaving the PC bridge untouched.
         val backendName = intent.getStringExtra(EXTRA_BACKEND_NAME)
         if (!backendName.isNullOrBlank()) {
-            com.hopa.app.backend.BackendLaunchName.value = backendName.trim()
+            com.hopa.app.link.session.BackendLaunchName.value = backendName.trim()
         }
         if (pairBackend) {
             val backendUrl = intent.getStringExtra(EXTRA_BACKEND_URL)

@@ -7,11 +7,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hopa.app.di.AppContainer
-import com.hopa.app.feature.history.ActivityRoute
-import com.hopa.app.feature.capabilities.CapabilitiesRoute
+import com.hopa.feature.history.ActivityRoute
+import com.hopa.feature.capabilities.CapabilitiesRoute
 import com.hopa.app.feature.chat.ChatRoute
-import com.hopa.app.feature.conversations.EasyHistoryRoute
-import com.hopa.app.feature.power.PowerHomeRoute
+import com.hopa.feature.easy.EasyHistoryRoute
+import com.hopa.feature.power.PowerHomeRoute
 import com.hopa.stores.AppSettings
 
 /**
@@ -26,6 +26,8 @@ fun HomeShell(
     onOpenSettings: () -> Unit,
     onOpenRuns: () -> Unit,
     onOpenUsage: () -> Unit,
+    onOpenHistory: () -> Unit = {},
+    onOpenRecipes: () -> Unit = {},
     onOpenMemory: () -> Unit,
     onOpenSkills: () -> Unit = onOpenMemory,
     onOpenRunningApps: () -> Unit,
@@ -55,6 +57,8 @@ fun HomeShell(
             onOpenSettings = onOpenSettings,
             onOpenRuns = onOpenRuns,
             onOpenUsage = onOpenUsage,
+            onOpenHistory = onOpenHistory,
+            onOpenRecipes = onOpenRecipes,
             onOpenMemory = onOpenMemory,
             onOpenSkills = onOpenSkills,
             onOpenRunningApps = onOpenRunningApps,
@@ -80,20 +84,19 @@ fun HomeShell(
 
     when (tab) {
         "activity" -> ActivityRoute(
-            container = container,
             activeTab = tab,
             onSelectTab = selectTab,
             onOpenRuns = onOpenRuns,
             onOpenUsage = onOpenUsage,
+            onOpenHistory = onOpenHistory,
+            onOpenRecipes = onOpenRecipes,
         )
 
         "capabilities" -> CapabilitiesRoute(
-            container = container,
             activeTab = tab,
             onSelectTab = selectTab,
             onOpenSettings = onOpenSettings,
             onOpenRuns = onOpenRuns,
-            onOpenUsage = onOpenUsage,
             onOpenMemory = onOpenMemory,
             onOpenSkills = onOpenSkills,
             onOpenRunningApps = onOpenRunningApps,
@@ -101,7 +104,6 @@ fun HomeShell(
         )
 
         else -> ChatRoute(
-            container = container,
             activeTab = tab,
             onSelectTab = selectTab,
             onOpenActMode = onOpenActMode,
@@ -133,7 +135,6 @@ private fun EasyShell(
 
     if (tab == "history") {
         EasyHistoryRoute(
-            container = container,
             active = tab,
             onSelectTab = select,
             onOpen = { id ->
@@ -143,7 +144,6 @@ private fun EasyShell(
         )
     } else {
         ChatRoute(
-            container = container,
             activeTab = tab,
             onSelectTab = select,
             onOpenActMode = onOpenActMode,
@@ -160,6 +160,8 @@ private fun PowerShell(
     onOpenSettings: () -> Unit,
     onOpenRuns: () -> Unit,
     onOpenUsage: () -> Unit,
+    onOpenHistory: () -> Unit = {},
+    onOpenRecipes: () -> Unit = {},
     onOpenMemory: () -> Unit,
     onOpenSkills: () -> Unit,
     onOpenRunningApps: () -> Unit,
@@ -190,20 +192,19 @@ private fun PowerShell(
 
     when {
         tab == "activity" -> ActivityRoute(
-            container = container,
             activeTab = tab,
             onSelectTab = select,
             onOpenRuns = onOpenRuns,
             onOpenUsage = onOpenUsage,
+            onOpenHistory = onOpenHistory,
+            onOpenRecipes = onOpenRecipes,
         )
 
         tab == "capabilities" -> CapabilitiesRoute(
-            container = container,
             activeTab = tab,
             onSelectTab = select,
             onOpenSettings = onOpenSettings,
             onOpenRuns = onOpenRuns,
-            onOpenUsage = onOpenUsage,
             onOpenMemory = onOpenMemory,
             onOpenSkills = onOpenSkills,
             onOpenRunningApps = onOpenRunningApps,
@@ -211,7 +212,6 @@ private fun PowerShell(
         )
 
         chatStarted -> ChatRoute(
-            container = container,
             activeTab = tab,
             onSelectTab = select,
             onOpenActMode = onOpenActMode,
@@ -219,7 +219,6 @@ private fun PowerShell(
         )
 
         else -> PowerHomeRoute(
-            container = container,
             active = "chat",
             onSelectTab = select,
             onRun = { goal ->

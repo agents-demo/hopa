@@ -11,19 +11,74 @@ apps/android/
 ├─ app/            Compose UI, navigation, ViewModels, state holders
 ├─ capabilities/   DevicePort adapters: accessibility, hidden display,
 │                  wireless shell, system intents, package inventory
+├─ core/ui/        shared Compose chrome: theme, bars, sheets, page scaffolds, the mascot
+├─ core/privacy/   the turn log: what left the phone, kept on the phone
+├─ core/share/     inbound shares turned into an attachment
+├─ core/approval/  the prompt gateway that waits for a person
+├─ feature/usage/  the usage screen, as the first feature module
+├─ feature/memory/ the facts page
+├─ feature/skills/ the procedures page
+├─ feature/profiles/ the everyday / easy / power choice
+├─ feature/history/ activity, run history and the saved repeats
+├─ feature/runs/    the audit trail of every action
+├─ feature/browser/ the in-app browser
+├─ feature/easy/    the Easy profile history
+├─ feature/power/   the Power profile home
+├─ feature/launchpad/ apps, sites and the app card
+├─ feature/capabilities/ what HOPA can use and how it acts
+├─ feature/conversations/ the chats sheet
+├─ feature/settings/ the settings hub, model, alerts and diagnostics
+├─ feature/execution/ Act, run setup, preferences and the computer link
+├─ feature/chat/    the conversation, composer and plan sheet
 └─ data/           Room and DataStore: sessions, settings, secrets, history
 
-packages/
-├─ contracts/      wire types, port interfaces, model types, approval data classes
-├─ engine/         loop, prompt blocks, router, gate, records
-├─ net/            model client, bridge client (AdbDevice)
-├─ stores/         store interfaces and session models
-└─ knowledge/      generated catalog, policy data and prompt rules
+core/
+|-- contracts/     wire types and port interfaces, JSON helpers
+|-- catalog/       app catalogue, approval data, router
+|-- observation/   the screen model and the source that feeds it
+|-- runlog/        a run as records and their chain
+|-- runtime/       the run gate: who owns the phone right now
+|-- inference/     model adapters
+|-- bridge/        the PC companion link
+|-- backend/       the backend link: pairing, tasks, catalog fetch
+`-- agent/         the turn, the loop, the approval check, recipes
 ```
 
-`contracts` and `engine` have no Android imports, so they are unit-testable on
-the JVM and reusable by the Windows sidecar. `capabilities` and `data` keep
-Android and Room behind their edges.
+The eight core modules and the ports have no Android imports, so they are
+unit-testable on the JVM and reusable by the Windows sidecar. `capabilities` and
+`data` keep Android and Room behind their edges.
+
+## App packages
+
+| package | what lives there |
+|---|---|
+| `navigation/` | destinations, the nav host, launch deep links |
+| `di/` | containers and ViewModel factories |
+| `runtime/` | run coordinator, gate, state, parallel runners, remote adapter |
+| `link/session/` | the backend socket and its pairing lifecycle |
+| `link/remote/` | remote run planning and execution, task dedup |
+| `link/push/` | FCM token, messaging service, wake |
+| `link/sync/` | catalog updates and chat sync |
+| `feature/` | one package per feature: screens, routes, ViewModels |
+| `service/` | Android foreground services |
+| `ui/` | shared chrome, theme, and the approval dialog gateway |
+
+## Tabs
+
+The three bottom-bar tabs are navigation, not ownership: a feature module may be
+reached from more than one tab.
+
+| tab | opens |
+|---|---|
+| Chat | `chat`, `conversations`, `profiles` (the mode), `easy` / `power` shells |
+| Activity | `history`, `runs`, `usage` |
+| Capabilities | `capabilities`, `execution` (Act), `browser`, `memory`, `skills`, `launchpad` |
+| overlay | `settings` opens from Capabilities; About lives inside it |
+
+A feature package may use `runtime`, `link`, `catalog`, `ui`, `service` and the
+libraries; it never imports another feature, except `feature/shell`, which owns
+the navigation shell. No package holds a single file; the bundled catalog source
+lives in the `data` module, not in the app.
 
 ## What runs where
 
@@ -76,10 +131,57 @@ reached from Act.
 
 ## Testing
 
-- JVM: `:engine:test`, `:net:test`, `:stores:test`, `:app:testDebugUnitTest`.
+- JVM: `:catalog:test`, `:agent:test`, `:stores:test`, `:app:testDebugUnitTest`.
+- Screenshots: `:screenshots` renders Settings, Activity and Runs through
+  Robolectric on the JVM, so a layout regression fails without a device. CI runs
+  `:screenshots:verifyRoborazziDebug`; after an intended change, re-record with
+  `:screenshots:recordRoborazziDebug` and review the PNGs in the diff.
 - Device: `app/src/androidTest` (background display, certificate, scroll
   geometry), one command in `tools/scripts/android-device-checks.ps1`.
-- Evals and shared fixtures live in `contracts/` and `services/evals`.
+- Evals and shared fixtures live in `spec/` and `services/evals`.
+
+## State
+
+A route is a thin adapter: it asks Hilt for the screen's view model, collects
+one `StateFlow<UiState>` with `collectAsStateWithLifecycle`, and passes plain
+callbacks down. It holds no screen data.
+
+- Screen data lives in the module's `@HiltViewModel` state holder as one
+  immutable `UiState`; every mutation is a method on that holder.
+- `remember` is for genuine UI-local state only: a dialog, an expanded row, a
+  text field, the page depth inside Settings.
+- The holder that needs Android (the self check, the accessibility switch) lives
+  in `app` and takes the container; the rest take their narrow interface.
+
+## Toolchain
+
+The build is on the 2026 line and the versions are not incidental: a newer
+AndroidX artifact refuses to build below them.
+
+| Piece | Version | Why |
+|---|---|---|
+| Gradle | 9.6.0 | the minimum the Android Gradle plugin 9.5 accepts |
+| Android Gradle plugin | 9.5.1 | new DSL only; supports API 37 |
+| Kotlin | 2.4.21 | KGP that the built-in Kotlin support uses |
+| KSP | 2.3.14 | KSP2; speaks to built-in Kotlin (2.2.x does not) |
+| Hilt | 2.60.1 | first line that applies on the AGP 9 DSL |
+| Compose BOM | 2026.11.01 | Compose 1.13, Material 3 1.5 |
+| Navigation | 2.10.2 | type-safe destinations |
+| Lifecycle | 2.11.1 | `collectAsStateWithLifecycle`, view model scopes |
+| compileSdk | 37 minor 1 | Compose 1.13 declares a 37.1 floor |
+| targetSdk | 36 | the level Play asks for in 2026; 37 runtime behaviour is untested here |
+
+Built-in Kotlin means no module applies `org.jetbrains.kotlin.android`; the
+`compileOptions` target (17) is the Kotlin JVM target too. KSP and the Compose
+compiler stay as plugins because they are compilers, not the Kotlin plugin.
+
+The configuration cache is on (`org.gradle.configuration-cache=true`) together
+with the build cache, so CI reuses one configured build across the checks,
+ktlint and screenshot tasks instead of re-running configuration each time.
+
+OkHttp stays on 4.x on purpose: version 5 is a major with a renamed test server
+artifact and API moves, and that migration needs a device to run against, so it
+is its own change rather than part of a version sweep.
 
 ## Minimum version
 

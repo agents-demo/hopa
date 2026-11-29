@@ -1,5 +1,9 @@
 # Android backend connection and FCM wake — implementation plan
 
+> Archived: this records a past state. The module names have changed since
+> (`core/`, `catalog`, `runlog`, `inference`, `bridge`, `backend`); see
+> [../restructure-modules.md](../restructure-modules.md).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Pair the HOPA Android app with the deployed backend, connect it to the gateway, run a delivered task on the configured surface, and prove an FCM wake on the Xiaomi 15T Pro.
@@ -19,7 +23,7 @@
 - Deployed gateway: `wss://hopa-backend-test.onrender.com/v1/gateway`; HTTP base derived by `https` + stripping `/v1/gateway`.
 - Android: `minSdk 29`, `targetSdk 35`, applicationId `com.hopa.android`, Kotlin `jvmTarget 17`.
 - Run cap 170 s inside `RunService` (`shortService`, 3-minute platform limit); approval wait 120 s inside it.
-- Test commands: `apps\android\gradlew.bat -p apps/android :net:test`, `apps\android\gradlew.bat -p apps/android :app:testDebugUnitTest`, `apps\android\gradlew.bat -p apps/android :app:assembleDebug`.
+- Test commands: `apps\android\gradlew.bat -p apps/android :transport:test`, `apps\android\gradlew.bat -p apps/android :app:testDebugUnitTest`, `apps\android\gradlew.bat -p apps/android :app:assembleDebug`.
 
 ## Review Focus
 
@@ -34,13 +38,13 @@
 ### Task 1: Pairing link, credentials and X25519 keys
 
 **Files:**
-- Create: `packages/net/src/main/kotlin/com/hopa/net/backend/BackendCredentials.kt`
-- Create: `packages/net/src/main/kotlin/com/hopa/net/backend/PairingLink.kt`
-- Create: `packages/net/src/main/kotlin/com/hopa/net/backend/PairingLinks.kt`
-- Create: `packages/net/src/main/kotlin/com/hopa/net/backend/X25519Keys.kt`
-- Create: `packages/net/src/main/kotlin/com/hopa/net/backend/BackendPairing.kt`
-- Test: `packages/net/src/test/kotlin/com/hopa/net/backend/PairingLinksTest.kt`
-- Test: `packages/net/src/test/kotlin/com/hopa/net/backend/BackendPairingTest.kt`
+- Create: `packages/transport/src/main/kotlin/com/hopa/net/backend/BackendCredentials.kt`
+- Create: `packages/transport/src/main/kotlin/com/hopa/net/backend/PairingLink.kt`
+- Create: `packages/transport/src/main/kotlin/com/hopa/net/backend/PairingLinks.kt`
+- Create: `packages/transport/src/main/kotlin/com/hopa/net/backend/X25519Keys.kt`
+- Create: `packages/transport/src/main/kotlin/com/hopa/net/backend/BackendPairing.kt`
+- Test: `packages/transport/src/test/kotlin/com/hopa/net/backend/PairingLinksTest.kt`
+- Test: `packages/transport/src/test/kotlin/com/hopa/net/backend/BackendPairingTest.kt`
 
 **Interfaces:**
 - Produces:
@@ -82,7 +86,7 @@
 
 - [ ] **Step 2: Run the tests and watch them fail**
 
-Run: `apps\android\gradlew.bat -p apps/android :net:test --tests "*PairingLinksTest*"`
+Run: `apps\android\gradlew.bat -p apps/android :transport:test --tests "*PairingLinksTest*"`
 Expected: FAIL, unresolved reference `PairingLinks`.
 
 - [ ] **Step 3: Implement `PairingLinks` and `BackendUrls`**
@@ -116,7 +120,7 @@ Use `java.net.URI`; read query parameters by splitting on `&` and `=`, decoding 
 
 - [ ] **Step 5: Run the tests and watch them fail**
 
-Run: `apps\android\gradlew.bat -p apps/android :net:test --tests "*BackendPairingTest*"`
+Run: `apps\android\gradlew.bat -p apps/android :transport:test --tests "*BackendPairingTest*"`
 Expected: FAIL, unresolved reference `BackendPairing`.
 
 - [ ] **Step 6: Implement `BackendPairing` and `X25519Keys`**
@@ -135,13 +139,13 @@ Expected: FAIL, unresolved reference `BackendPairing`.
 
 - [ ] **Step 8: Run the package tests**
 
-Run: `apps\android\gradlew.bat -p apps/android :net:test`
+Run: `apps\android\gradlew.bat -p apps/android :transport:test`
 Expected: PASS.
 
 - [ ] **Step 9: Commit**
 
 ```bash
-git add packages/net/src/main/kotlin/com/hopa/net/backend packages/net/src/test/kotlin/com/hopa/net/backend
+git add packages/transport/src/main/kotlin/com/hopa/net/backend packages/transport/src/test/kotlin/com/hopa/net/backend
 git commit -m "feat(backend-client): parse pairing links, claim a session, generate x25519 keys"
 ```
 
@@ -150,9 +154,9 @@ git commit -m "feat(backend-client): parse pairing links, claim a session, gener
 ### Task 2: Envelope codec
 
 **Files:**
-- Create: `packages/net/src/main/kotlin/com/hopa/net/backend/BackendEnvelope.kt`
-- Create: `packages/net/src/main/kotlin/com/hopa/net/backend/BackendCodec.kt`
-- Test: `packages/net/src/test/kotlin/com/hopa/net/backend/BackendCodecTest.kt`
+- Create: `packages/transport/src/main/kotlin/com/hopa/net/backend/BackendEnvelope.kt`
+- Create: `packages/transport/src/main/kotlin/com/hopa/net/backend/BackendCodec.kt`
+- Test: `packages/transport/src/test/kotlin/com/hopa/net/backend/BackendCodecTest.kt`
 
 **Interfaces:**
 - Produces:
@@ -189,7 +193,7 @@ git commit -m "feat(backend-client): parse pairing links, claim a session, gener
 
 - [ ] **Step 2: Run the tests and watch them fail**
 
-Run: `apps\android\gradlew.bat -p apps/android :net:test --tests "*BackendCodecTest*"`
+Run: `apps\android\gradlew.bat -p apps/android :transport:test --tests "*BackendCodecTest*"`
 Expected: FAIL, unresolved reference `BackendCodec`.
 
 - [ ] **Step 3: Implement the codec**
@@ -198,13 +202,13 @@ Build the JSON with `buildJsonObject` and ignore unknown keys on decode; `decode
 
 - [ ] **Step 4: Run the tests**
 
-Run: `apps\android\gradlew.bat -p apps/android :net:test --tests "*BackendCodecTest*"`
+Run: `apps\android\gradlew.bat -p apps/android :transport:test --tests "*BackendCodecTest*"`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add packages/net/src/main/kotlin/com/hopa/net/backend/BackendEnvelope.kt packages/net/src/main/kotlin/com/hopa/net/backend/BackendCodec.kt packages/net/src/test/kotlin/com/hopa/net/backend/BackendCodecTest.kt
+git add packages/transport/src/main/kotlin/com/hopa/net/backend/BackendEnvelope.kt packages/transport/src/main/kotlin/com/hopa/net/backend/BackendCodec.kt packages/transport/src/test/kotlin/com/hopa/net/backend/BackendCodecTest.kt
 git commit -m "feat(backend-client): encode and decode the v1 gateway envelope"
 ```
 
@@ -213,10 +217,10 @@ git commit -m "feat(backend-client): encode and decode the v1 gateway envelope"
 ### Task 3: Client connects, says hello, and reports live
 
 **Files:**
-- Create: `packages/net/src/main/kotlin/com/hopa/net/backend/BackendState.kt`
-- Create: `packages/net/src/main/kotlin/com/hopa/net/backend/BackendLink.kt`
-- Create: `packages/net/src/main/kotlin/com/hopa/net/backend/BackendClient.kt`
-- Test: `packages/net/src/test/kotlin/com/hopa/net/backend/BackendClientTest.kt`
+- Create: `packages/transport/src/main/kotlin/com/hopa/net/backend/BackendState.kt`
+- Create: `packages/transport/src/main/kotlin/com/hopa/net/backend/BackendLink.kt`
+- Create: `packages/transport/src/main/kotlin/com/hopa/net/backend/BackendClient.kt`
+- Test: `packages/transport/src/test/kotlin/com/hopa/net/backend/BackendClientTest.kt`
 
 **Interfaces:**
 - Consumes: `BackendCodec`, `BackendEnvelope`, `BackendCredentials`.
@@ -252,7 +256,7 @@ git commit -m "feat(backend-client): encode and decode the v1 gateway envelope"
 
 - [ ] **Step 2: Run it and watch it fail**
 
-Run: `apps\android\gradlew.bat -p apps/android :net:test --tests "*BackendClientTest*"`
+Run: `apps\android\gradlew.bat -p apps/android :transport:test --tests "*BackendClientTest*"`
 Expected: FAIL, unresolved reference `BackendClient`.
 
 - [ ] **Step 3: Implement connect + hello**
@@ -261,7 +265,7 @@ Expected: FAIL, unresolved reference `BackendClient`.
 
 - [ ] **Step 4: Run the test**
 
-Run: `apps\android\gradlew.bat -p apps/android :net:test --tests "*BackendClientTest*"`
+Run: `apps\android\gradlew.bat -p apps/android :transport:test --tests "*BackendClientTest*"`
 Expected: PASS.
 
 - [ ] **Step 5: Add the malformed-frame test (Review Focus 1)**
@@ -274,11 +278,11 @@ Expected: PASS.
 
 - [ ] **Step 6: Run it, then commit**
 
-Run: `apps\android\gradlew.bat -p apps/android :net:test --tests "*BackendClientTest*"`
+Run: `apps\android\gradlew.bat -p apps/android :transport:test --tests "*BackendClientTest*"`
 Expected: PASS.
 
 ```bash
-git add packages/net/src/main/kotlin/com/hopa/net/backend/BackendState.kt packages/net/src/main/kotlin/com/hopa/net/backend/BackendClient.kt packages/net/src/test/kotlin/com/hopa/net/backend/BackendClientTest.kt
+git add packages/transport/src/main/kotlin/com/hopa/net/backend/BackendState.kt packages/transport/src/main/kotlin/com/hopa/net/backend/BackendClient.kt packages/transport/src/test/kotlin/com/hopa/net/backend/BackendClientTest.kt
 git commit -m "feat(backend-client): connect to the gateway and go live on hello.ack"
 ```
 
@@ -287,9 +291,9 @@ git commit -m "feat(backend-client): connect to the gateway and go live on hello
 ### Task 4: Deliveries, acks and replies
 
 **Files:**
-- Modify: `packages/net/src/main/kotlin/com/hopa/net/backend/BackendClient.kt`
-- Create: `packages/net/src/main/kotlin/com/hopa/net/backend/BackendReplies.kt`
-- Test: `packages/net/src/test/kotlin/com/hopa/net/backend/BackendDeliveriesTest.kt`
+- Modify: `packages/transport/src/main/kotlin/com/hopa/net/backend/BackendClient.kt`
+- Create: `packages/transport/src/main/kotlin/com/hopa/net/backend/BackendReplies.kt`
+- Test: `packages/transport/src/test/kotlin/com/hopa/net/backend/BackendDeliveriesTest.kt`
 
 **Interfaces:**
 - Produces:
@@ -331,7 +335,7 @@ git commit -m "feat(backend-client): connect to the gateway and go live on hello
 
 - [ ] **Step 2: Run it and watch it fail**
 
-Run: `apps\android\gradlew.bat -p apps/android :net:test --tests "*BackendDeliveriesTest*"`
+Run: `apps\android\gradlew.bat -p apps/android :transport:test --tests "*BackendDeliveriesTest*"`
 Expected: FAIL, unresolved `onTask`/`ack`.
 
 - [ ] **Step 3: Implement delivery dispatch, ack and the reply builders**
@@ -340,7 +344,7 @@ Dispatch `task.create` on a coroutine so a slow handler cannot stall the reader;
 
 - [ ] **Step 4: Run the tests**
 
-Run: `apps\android\gradlew.bat -p apps/android :net:test`
+Run: `apps\android\gradlew.bat -p apps/android :transport:test`
 Expected: PASS.
 
 - [ ] **Step 5: Add the "unknown type is ignored" test**
@@ -350,7 +354,7 @@ Server sends `type:"task.needs_approval"`, then a valid hello.ack; assert `Live`
 - [ ] **Step 6: Commit**
 
 ```bash
-git add packages/net/src/main/kotlin/com/hopa/net/backend packages/net/src/test/kotlin/com/hopa/net/backend
+git add packages/transport/src/main/kotlin/com/hopa/net/backend packages/transport/src/test/kotlin/com/hopa/net/backend
 git commit -m "feat(backend-client): dispatch delivered tasks, ack them, and build result frames"
 ```
 
@@ -359,10 +363,10 @@ git commit -m "feat(backend-client): dispatch delivered tasks, ack them, and bui
 ### Task 5: Refresh once, reconnect, wake window, and the processed log
 
 **Files:**
-- Modify: `packages/net/src/main/kotlin/com/hopa/net/backend/BackendClient.kt`
-- Create: `packages/net/src/main/kotlin/com/hopa/net/backend/ProcessedTaskLog.kt`
-- Test: `packages/net/src/test/kotlin/com/hopa/net/backend/BackendReconnectTest.kt`
-- Test: `packages/net/src/test/kotlin/com/hopa/net/backend/ProcessedTaskLogTest.kt`
+- Modify: `packages/transport/src/main/kotlin/com/hopa/net/backend/BackendClient.kt`
+- Create: `packages/transport/src/main/kotlin/com/hopa/net/backend/ProcessedTaskLog.kt`
+- Test: `packages/transport/src/test/kotlin/com/hopa/net/backend/BackendReconnectTest.kt`
+- Test: `packages/transport/src/test/kotlin/com/hopa/net/backend/ProcessedTaskLogTest.kt`
 
 **Interfaces:**
 - Produces:
@@ -385,7 +389,7 @@ git commit -m "feat(backend-client): dispatch delivered tasks, ack them, and bui
 
 - [ ] **Step 2: Run it and watch it fail**
 
-Run: `apps\android\gradlew.bat -p apps/android :net:test --tests "*BackendReconnectTest*"`
+Run: `apps\android\gradlew.bat -p apps/android :transport:test --tests "*BackendReconnectTest*"`
 Expected: FAIL.
 
 - [ ] **Step 3: Implement backoff and the single refresh**
@@ -409,13 +413,13 @@ Reconnect delays 1/2/4/8 s capped at 30 s; a refresh happens at most once per `E
 
 - [ ] **Step 5: Implement `ProcessedTaskLog` and run all client tests**
 
-Run: `apps\android\gradlew.bat -p apps/android :net:test`
+Run: `apps\android\gradlew.bat -p apps/android :transport:test`
 Expected: PASS.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add packages/net/src/main/kotlin/com/hopa/net/backend packages/net/src/test/kotlin/com/hopa/net/backend
+git add packages/transport/src/main/kotlin/com/hopa/net/backend packages/transport/src/test/kotlin/com/hopa/net/backend
 git commit -m "feat(backend-client): reconnect with backoff, refresh once per auth close, and dedupe tasks"
 ```
 
@@ -797,7 +801,7 @@ Add to `B1-gateway.md` row 4: phone model, Android version, pairing, the awake r
 
 - [ ] **Step 6: Full verification**
 
-Run: `apps\android\gradlew.bat -p apps/android :net:test :app:testDebugUnitTest`, `apps\android\gradlew.bat -p services/backend :test` (Docker up), `.\.venv\Scripts\python.exe tools/checks/check-android-structure.py`, `check-structure.py`, `check-links.py`.
+Run: `apps\android\gradlew.bat -p apps/android :transport:test :app:testDebugUnitTest`, `apps\android\gradlew.bat -p services/backend :test` (Docker up), `.\.venv\Scripts\python.exe tools/checks/check-android-structure.py`, `check-structure.py`, `check-links.py`.
 Expected: all green; only the known `check-tree.py` stale-folder warnings remain.
 
 - [ ] **Step 7: Commit**

@@ -11,10 +11,16 @@ import com.hopa.backend.protocol.Envelope
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.server.testing.testApplication
 import java.util.UUID
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 class TaskRoutingTest {
     private val identities = listOf(
@@ -49,6 +55,25 @@ class TaskRoutingTest {
         ts = 1,
         to = to,
         body = buildJsonObject { put("goal", "open the settings app") },
+    )
+
+    private fun needsApproval(to: String, id: String = UUID.randomUUID().toString()) = Envelope(
+        v = 1,
+        id = id,
+        type = "task.needs_approval",
+        ts = 1,
+        to = to,
+        body = buildJsonObject {
+            put("goal", "approve the payment")
+            put(
+                "approval",
+                buildJsonObject {
+                    put("title", "Confirm payment")
+                    put("isPayment", true)
+                    put("action", buildJsonObject { put("kind", "payment.pay") })
+                },
+            )
+        },
     )
 
     @Test
@@ -109,6 +134,34 @@ class TaskRoutingTest {
         assertEquals("true", second.bodyString("duplicate"))
         pc.expectNothing("task.create")
     }
+
+    @Test
+    fun `a task already sent on the live socket is not delivered again by the hello catch-up`() =
+        runBlocking {
+            val phone = identities.first { it.deviceId == "dev-phone" }
+            val pc = identities.first { it.deviceId == "dev-pc" }
+            val registry = DeviceRegistry()
+            val frames = Channel<String>(Channel.UNLIMITED)
+            registry.join(DeviceRegistry.Session(pc, frames))
+            val router = TaskRouter(
+                store = InMemoryTaskStore(),
+                registry = registry,
+                devices = MapDirectory(mapOf("dev-pc" to pc)),
+            )
+
+            val routed = router.route(phone, create("dev-pc"))
+            assertFalse((routed as RouteResult.Accepted).duplicate)
+            assertNotNull(frames.tryReceive().getOrNull())
+
+            // The hello catch-up runs after the hello ack, so on a slow runner
+            // it can see the task `delivered` while the client already has the
+            // frame: the same socket must not get a second task.create.
+            router.deliverPending("dev-pc", "hh-1")
+            assertNull(
+                frames.tryReceive().getOrNull(),
+                "the task was delivered twice on one socket",
+            )
+        }
 
     @Test
     fun `a target in another household is refused and never delivered`() = testApplication {
@@ -200,6 +253,50 @@ class TaskRoutingTest {
     }
 
     @Test
+    fun `a late ack after a result leaves the task done`() = runBlocking {
+        val phone = identities.first { it.deviceId == "dev-phone" }
+        val pc = identities.first { it.deviceId == "dev-pc" }
+        val store = InMemoryTaskStore()
+        val router = TaskRouter(
+            store = store,
+            registry = DeviceRegistry(),
+            devices = MapDirectory(mapOf("dev-pc" to pc)),
+        )
+        val created = router.route(phone, create("dev-pc")) as RouteResult.Accepted
+        val taskId = created.task.id
+
+        val result = router.route(
+            pc,
+            Envelope(
+                v = 1,
+                id = UUID.randomUUID().toString(),
+                type = "task.result",
+                ts = 2,
+                to = "dev-phone",
+                task = taskId,
+                body = buildJsonObject { put("summary", "done") },
+            ),
+        )
+        assertTrue(result is RouteResult.Accepted)
+        assertEquals("done", store.find(taskId, "hh-1")!!.state)
+
+        val lateAck = router.route(
+            pc,
+            Envelope(
+                v = 1,
+                id = UUID.randomUUID().toString(),
+                type = "task.ack",
+                ts = 3,
+                to = "dev-phone",
+                task = taskId,
+                body = buildJsonObject { put("state", "delivered") },
+            ),
+        )
+        assertTrue(lateAck is RouteResult.Accepted)
+        assertEquals("done", store.find(taskId, "hh-1")!!.state)
+    }
+
+    @Test
     fun `a replayed task does not get a second queued copy`() = testApplication {
         application { module(config()) }
         val http = createClient { install(WebSockets) }
@@ -222,5 +319,46 @@ class TaskRoutingTest {
         pc.expect("device.hello.ack")
         pc.expect("task.create")
         pc.expectNothing("task.create")
+    }
+
+    @Test
+    fun `an approval request reaches the phone and its decision returns to the pc`() = testApplication {
+        application { module(config()) }
+        val http = createClient { install(WebSockets) }
+        val phone = FakeDevice("dev-phone", "tok-dev-phone")
+        val pc = FakeDevice("dev-pc", "tok-dev-pc")
+        phone.connect(http)
+        phone.send(hello("dev-phone"))
+        phone.expect("device.hello.ack")
+        pc.connect(http)
+        pc.send(hello("dev-pc"))
+        pc.expect("device.hello.ack")
+        phone.expect("presence")
+
+        pc.send(needsApproval("dev-phone"))
+        val ack = pc.expect("task.ack")
+        val taskId = ack.bodyString("task")
+        val request = phone.expect("task.needs_approval")
+        assertEquals(taskId, request.task)
+        assertEquals("approve the payment", request.bodyString("goal"))
+
+        phone.send(
+            Envelope(
+                v = 1,
+                id = UUID.randomUUID().toString(),
+                type = "task.result",
+                ts = 2,
+                to = "dev-pc",
+                task = taskId,
+                body = buildJsonObject {
+                    put("approval", buildJsonObject { put("allow", true) })
+                    put("summary", "approved")
+                },
+            ),
+        )
+
+        val result = pc.expect("task.result")
+        assertEquals(taskId, result.task)
+        assertEquals("approved", result.bodyString("summary"))
     }
 }

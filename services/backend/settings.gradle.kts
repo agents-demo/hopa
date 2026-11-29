@@ -21,12 +21,17 @@ dependencyResolutionManagement {
 
 rootProject.name = "hopa-backend"
 
-include(":knowledge")
-project(":knowledge").projectDir = file("../../packages/knowledge")
+include(":catalog")
+project(":catalog").projectDir = file("../../core/catalog")
 include(":contracts")
-project(":contracts").projectDir = file("../../packages/contracts")
-include(":engine")
-project(":engine").projectDir = file("../../packages/engine")
-
-include(":stores")
-project(":stores").projectDir = file("../../packages/stores")
+project(":contracts").projectDir = file("../../core/contracts")
+include(":observation")
+project(":observation").projectDir = file("../../core/observation")
+include(":runlog")
+project(":runlog").projectDir = file("../../core/runlog")
+include(":agent")
+project(":agent").projectDir = file("../../core/agent")
+include(":decision")
+project(":decision").projectDir = file("../../core/decision")
+include(":inference")
+project(":inference").projectDir = file("../../core/inference")

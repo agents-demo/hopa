@@ -97,7 +97,7 @@ same observation, action, policy, executor and record contracts, in Python.
 
 `hopa-baseline observe` is the reference observation producer. `hopa-bridge dump`
 stays the raw `uitest` command. The ArkTS port follows the same contracts and
-uses the same golden files (`contracts/schemas/`, `services/evals/baseline/tests/test_schemas.py`).
+uses the same golden files (`spec/schemas/`, `services/evals/baseline/tests/test_schemas.py`).
 
 ## 3. Perception: tree + OCR + vision
 
@@ -254,7 +254,7 @@ interface ModelClient {
   not written to preferences and never logged. The Authorization header is the
   only place it is used. Persistent secure storage (Asset Store Kit / HUKS) is
   not implemented yet.
-- A `StubModelClient` is used by tests and `bench` so the pipeline runs with no
+- A `DemoModelClient` is used by tests and `bench` so the pipeline runs with no
   network.
 - The model only proposes actions/plans; it never executes and never decides
   payment approval.
@@ -290,3 +290,10 @@ user: "Order the usual coffee"
 ```
 
 If the user denies any payment step, the loop stops that branch and reports it.
+
+## 10. One turn today
+
+The diagrams above describe the shared contract. The **current** per-turn flow on
+the phone - the source ladder (graph, command, recipe, plan, model), the decision
+layers, the on-device models and the receipt - is drawn in
+[`turn-flow.md`](turn-flow.md).

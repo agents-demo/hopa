@@ -10,49 +10,30 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.launch
-import com.hopa.app.di.AppContainer
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.hopa.feature.settings.PAGE_NOTIFICATIONS
+import com.hopa.feature.settings.PAGE_PRIVACY
+import com.hopa.feature.settings.SettingsNotificationsScreen
+import com.hopa.feature.settings.SettingsScreen
+import com.hopa.feature.settings.SettingsViewModel
 
 @Composable
 fun SettingsRoute(
-    container: AppContainer,
     onBack: () -> Unit,
-    onOpenCapabilities: () -> Unit,
     onOpenProfiles: () -> Unit,
     onOpenSelfCheck: () -> Unit,
     onOpenAbout: () -> Unit,
 ) {
-    val viewModel: SettingsViewModel = viewModel(factory = SettingsViewModelFactory(container))
+    val viewModel: SettingsViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var page by rememberSaveable { mutableStateOf("") }
-    val privacy by com.hopa.app.privacy.TurnLog.entries.collectAsStateWithLifecycle()
-    var recipes by rememberSaveable { mutableStateOf(emptyList<com.hopa.app.recipes.Recipe>()) }
-    var history by rememberSaveable {
-        mutableStateOf(emptyList<com.hopa.data.database.entity.RunHistoryEntity>())
-    }
-    var historyFilter by rememberSaveable { mutableStateOf("") }
-    var appNames by rememberSaveable { mutableStateOf(emptyMap<String, String>()) }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // Always open on the hub: the screen keeps the page only while the person
+    // walks inside Settings, not after they leave it.
+    var page by remember { mutableStateOf("") }
+    val privacy by com.hopa.privacy.TurnLog.entries.collectAsStateWithLifecycle()
     val backToHub = { page = "" }
-
-    androidx.compose.runtime.LaunchedEffect(page) {
-        if (page == PAGE_RECIPES) {
-            recipes = container.recipes.all()
-            appNames = runCatching {
-                val installed = container.packages.installed()
-                com.hopa.engine.router.CatalogRoutes.targets(installed, "android")
-                    .filter { it.bundle.isNotBlank() }
-                    .associate { it.bundle.lowercase() to it.display }
-            }.getOrDefault(emptyMap())
-        }
-        if (page == PAGE_HISTORY) {
-            history = container.runHistory.latest(historyFilter.ifBlank { null })
-        }
-    }
 
     // A page slides in from the side it belongs to: deeper to the right, back to
     // the left, with the hub itself as depth zero.
@@ -69,49 +50,6 @@ fun SettingsRoute(
         label = "settings-page",
     ) { current ->
         when (current) {
-            PAGE_MODEL -> SettingsModelScreen(
-                state = state,
-                onBack = backToHub,
-                onSave = viewModel::save,
-                onTestModel = viewModel::testModel,
-            )
-
-            PAGE_CHARACTER -> SettingsCharacterScreen(
-                state = state,
-                onBack = backToHub,
-                onTone = viewModel::setTone,
-                onChattiness = viewModel::setChattiness,
-                onOpenProfiles = onOpenProfiles,
-            )
-
-            PAGE_HISTORY -> SettingsHistoryScreen(
-                rows = history,
-                selected = historyFilter,
-                onFilter = {
-                    historyFilter = it
-                    scope.launch {
-                        history = container.runHistory.latest(it.ifBlank { null })
-                    }
-                },
-                onBack = backToHub,
-                onClear = {
-                    scope.launch {
-                        container.runHistory.clear()
-                        history = emptyList()
-                    }
-                },
-            )
-
-            PAGE_RECIPES -> SettingsRecipesScreen(
-                recipes = recipes,
-                names = appNames,
-                onBack = backToHub,
-                onDelete = { goal ->
-                    container.recipes.delete(goal)
-                    recipes = container.recipes.all()
-                },
-            )
-
             PAGE_PRIVACY -> SettingsPrivacyScreen(
                 entries = privacy,
                 onBack = backToHub,
@@ -120,7 +58,6 @@ fun SettingsRoute(
             PAGE_NOTIFICATIONS -> SettingsNotificationsScreen(
                 state = state,
                 onBack = backToHub,
-                onSave = viewModel::save,
                 onTestNotification = viewModel::testNotification,
             )
 
@@ -130,8 +67,8 @@ fun SettingsRoute(
                 onOpenPage = { page = it },
                 onTone = viewModel::setTone,
                 onChattiness = viewModel::setChattiness,
+                onMascot = viewModel::setMascotFramed,
                 onToggleAlerts = viewModel::setNotifications,
-                onOpenCapabilities = onOpenCapabilities,
                 onOpenProfiles = onOpenProfiles,
                 onOpenSelfCheck = onOpenSelfCheck,
                 onOpenAbout = onOpenAbout,

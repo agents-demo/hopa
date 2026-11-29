@@ -1,21 +1,20 @@
 package com.hopa.app.feature.chat
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.hopa.app.di.AppContainer
-import com.hopa.app.feature.conversations.ChatsSheet
-import com.hopa.app.feature.conversations.ConversationsViewModel
-import com.hopa.app.feature.conversations.ConversationsViewModelFactory
-import com.hopa.stores.AppSettings
+import com.hopa.feature.chat.ChatScreen
+import com.hopa.feature.chat.ChatViewModel
+import com.hopa.feature.conversations.ChatsSheet
+import com.hopa.feature.conversations.ConversationsViewModel
 
 @Composable
 fun ChatRoute(
-    container: AppContainer,
     activeTab: String,
     onSelectTab: (String) -> Unit,
     onOpenActMode: () -> Unit = {},
@@ -23,26 +22,16 @@ fun ChatRoute(
     easy: Boolean = false,
     onOpenSettings: () -> Unit = {},
 ) {
-    val viewModel: ChatViewModel = viewModel(factory = ChatViewModelFactory(container))
-    val conversationsViewModel: ConversationsViewModel =
-        viewModel(factory = ConversationsViewModelFactory(container))
+    val viewModel: ChatViewModel = hiltViewModel()
+    val conversationsViewModel: ConversationsViewModel = hiltViewModel()
+    val localModels: com.hopa.app.feature.settings.LocalModelViewModel = hiltViewModel()
+    val localState by localModels.state.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val settings by container.settings.settings.collectAsStateWithLifecycle(
-        initialValue = AppSettings(),
-    )
-    val tasks by container.runner.tasks.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val tasks by viewModel.tasks.collectAsStateWithLifecycle()
     var chatsOpen by remember { mutableStateOf(false) }
 
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        for (goal in container.pendingGoals) {
-            viewModel.prefill(goal)
-            // send() marks the app busy before it returns, so the next queued
-            // goal is routed to the parallel runner instead of replacing this one.
-            viewModel.send()
-        }
-    }
-
-    androidx.compose.runtime.LaunchedEffect(initialGoal) {
+    LaunchedEffect(initialGoal) {
         if (initialGoal.isNotBlank()) {
             viewModel.prefill(initialGoal)
         }
@@ -55,6 +44,7 @@ fun ChatRoute(
         onOpenActMode = onOpenActMode,
         onInput = viewModel::onInput,
         onSend = viewModel::send,
+        onStop = viewModel::stop,
         onOption = viewModel::sendOption,
         onQuick = viewModel::sendQuick,
         onNewChat = viewModel::newChat,
@@ -67,6 +57,13 @@ fun ChatRoute(
         onUndo = viewModel::undoLast,
         onDiscardAttachment = viewModel::discardAttachment,
         onDismissAttachmentNotice = viewModel::dismissAttachmentNotice,
+        modelLabel = if (settings.provider.trim().equals("on-device", ignoreCase = true)) {
+            localState.installed.firstOrNull()?.let { model ->
+                localState.installedSpecs[model.id]?.name ?: model.id
+            } ?: "On-device (no model)"
+        } else {
+            listOf(settings.provider, settings.model).filter { it.isNotBlank() }.joinToString(" · ")
+        },
         easy = easy,
         onOpenSettings = onOpenSettings,
         accessAllowed = settings.accessibilityAllowed,
@@ -75,12 +72,11 @@ fun ChatRoute(
         onSaveSkill = viewModel::saveSkill,
         tasks = tasks,
         onOpenTask = { conversationsViewModel.select(it.conversationId) },
-        onDismissTask = { container.runner.dismiss(it) },
+        onDismissTask = viewModel::dismissTask,
     )
 
     if (chatsOpen) {
         ChatsSheet(
-            container = container,
             currentId = state.current?.id,
             onDismiss = { chatsOpen = false },
             onSelect = { id ->

@@ -1,13 +1,15 @@
-package com.hopa.data.store
+﻿package com.hopa.data.store
 
 import android.content.Context
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.hopa.stores.SecretStore
 import com.hopa.stores.AppSettings
+import com.hopa.stores.DEFAULT_BACKEND_URL
+import com.hopa.stores.SecretStore
 import com.hopa.stores.SettingsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -19,30 +21,8 @@ class DataStoreSettingsRepository(
     private val context: Context,
     private val secrets: SecretStore,
 ) : SettingsRepository {
-    override val settings: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
-        AppSettings(
-            provider = prefs[PROVIDER] ?: "stub",
-            endpoint = prefs[ENDPOINT] ?: "https://api.deepseek.com/v1",
-            model = prefs[MODEL] ?: "deepseek-v4-flash",
-            profile = prefs[PROFILE] ?: "everyday",
-            notifyAnswers = prefs[NOTIFY] ?: true,
-            webEnabled = prefs[WEB] ?: true,
-            selectedConversation = prefs[SELECTED] ?: "",
-            bridgeUrl = prefs[BRIDGE_URL] ?: "",
-            useBridge = prefs[USE_BRIDGE] ?: true,
-            accessibilityAllowed = prefs[ACCESSIBILITY_ALLOWED] ?: true,
-            tone = prefs[TONE] ?: "friendly",
-            chattiness = prefs[CHATTINESS] ?: "balanced",
-            screenPath = prefs[SCREEN_PATH] ?: "auto",
-            planFirst = prefs[PLAN_FIRST] ?: false,
-            replaySkills = prefs[REPLAY_SKILLS] ?: true,
-            vision = prefs[VISION] ?: false,
-            trustedApps = prefs[TRUSTED_APPS] ?: emptySet(),
-            backendUrl = prefs[BACKEND_URL] ?: "",
-            backendDeviceId = prefs[BACKEND_DEVICE_ID] ?: "",
-            backendHouseholdId = prefs[BACKEND_HOUSEHOLD_ID] ?: "",
-        )
-    }
+    override val settings: Flow<AppSettings> =
+        context.settingsDataStore.data.map(DataStoreSettingsRepository::settingsFrom)
 
     override suspend fun update(transform: (AppSettings) -> AppSettings) {
         val next = transform(settings.first())
@@ -50,9 +30,9 @@ class DataStoreSettingsRepository(
             prefs[PROVIDER] = next.provider
             prefs[ENDPOINT] = next.endpoint
             prefs[MODEL] = next.model
+            prefs[ACTIVE_MODEL_ID] = next.activeModelId
             prefs[PROFILE] = next.profile
             prefs[NOTIFY] = next.notifyAnswers
-            prefs[WEB] = next.webEnabled
             prefs[SELECTED] = next.selectedConversation
             prefs[BRIDGE_URL] = next.bridgeUrl
             prefs[USE_BRIDGE] = next.useBridge
@@ -62,8 +42,15 @@ class DataStoreSettingsRepository(
             prefs[SCREEN_PATH] = next.screenPath
             prefs[PLAN_FIRST] = next.planFirst
             prefs[REPLAY_SKILLS] = next.replaySkills
+            prefs[INSTANT_COMMANDS] = next.instantCommands
+            prefs[STEP_SOURCE] = next.stepSource
+            prefs[CLOUD_FALLBACK] = next.cloudFallback
             prefs[VISION] = next.vision
+            prefs[MASCOT_FRAMED] = next.mascotFramed
             prefs[TRUSTED_APPS] = next.trustedApps
+            prefs[DECISION_MODE] = next.decisionMode
+            prefs[SHADOW_DECISIONS] = next.shadowDecisions
+            prefs[ACCEPTED_MODEL_LICENCES] = next.acceptedModelLicences
             prefs[BACKEND_URL] = next.backendUrl
             prefs[BACKEND_DEVICE_ID] = next.backendDeviceId
             prefs[BACKEND_HOUSEHOLD_ID] = next.backendHouseholdId
@@ -106,16 +93,56 @@ class DataStoreSettingsRepository(
         secrets.clear(BACKEND_ACCESS)
         secrets.clear(BACKEND_REFRESH)
         secrets.clear(BACKEND_PRIVATE_KEY)
-        update { it.copy(backendUrl = "", backendDeviceId = "", backendHouseholdId = "") }
+        update {
+            it.copy(
+                backendUrl = DEFAULT_BACKEND_URL,
+                backendDeviceId = "",
+                backendHouseholdId = "",
+            )
+        }
     }
 
-    private companion object {
+    internal companion object {
+        /**
+         * The stored settings. A key that was never written falls back to the
+         * value the app ships with; an empty string is a written value and wins.
+         */
+        fun settingsFrom(prefs: Preferences): AppSettings = AppSettings(
+            provider = prefs[PROVIDER] ?: "stub",
+            endpoint = prefs[ENDPOINT] ?: "https://api.deepseek.com/v1",
+            model = prefs[MODEL] ?: "deepseek-v4-flash",
+            activeModelId = prefs[ACTIVE_MODEL_ID] ?: "",
+            profile = prefs[PROFILE] ?: "everyday",
+            notifyAnswers = prefs[NOTIFY] ?: true,
+            selectedConversation = prefs[SELECTED] ?: "",
+            bridgeUrl = prefs[BRIDGE_URL] ?: "",
+            useBridge = prefs[USE_BRIDGE] ?: true,
+            accessibilityAllowed = prefs[ACCESSIBILITY_ALLOWED] ?: true,
+            tone = prefs[TONE] ?: "friendly",
+            chattiness = prefs[CHATTINESS] ?: "balanced",
+            screenPath = prefs[SCREEN_PATH] ?: "auto",
+            planFirst = prefs[PLAN_FIRST] ?: false,
+            replaySkills = prefs[REPLAY_SKILLS] ?: true,
+            instantCommands = prefs[INSTANT_COMMANDS] ?: true,
+            stepSource = prefs[STEP_SOURCE] ?: if (prefs[KNOWN_GRAPHS] == false) "model" else "auto",
+            cloudFallback = prefs[CLOUD_FALLBACK] ?: false,
+            vision = prefs[VISION] ?: false,
+            mascotFramed = prefs[MASCOT_FRAMED] ?: false,
+            trustedApps = prefs[TRUSTED_APPS] ?: emptySet(),
+            decisionMode = prefs[DECISION_MODE] ?: "off",
+            shadowDecisions = prefs[SHADOW_DECISIONS] ?: false,
+            acceptedModelLicences = prefs[ACCEPTED_MODEL_LICENCES] ?: emptySet(),
+            backendUrl = prefs[BACKEND_URL] ?: DEFAULT_BACKEND_URL,
+            backendDeviceId = prefs[BACKEND_DEVICE_ID] ?: "",
+            backendHouseholdId = prefs[BACKEND_HOUSEHOLD_ID] ?: "",
+        )
+
         val PROVIDER = stringPreferencesKey("provider")
         val ENDPOINT = stringPreferencesKey("endpoint")
         val MODEL = stringPreferencesKey("model")
+        val ACTIVE_MODEL_ID = stringPreferencesKey("active_model_id")
         val PROFILE = stringPreferencesKey("profile")
         val NOTIFY = booleanPreferencesKey("notify_answers")
-        val WEB = booleanPreferencesKey("web_enabled")
         val SELECTED = stringPreferencesKey("selected_conversation")
         val BRIDGE_URL = stringPreferencesKey("bridge_url")
         val USE_BRIDGE = booleanPreferencesKey("use_bridge")
@@ -125,8 +152,16 @@ class DataStoreSettingsRepository(
         val SCREEN_PATH = stringPreferencesKey("screen_path")
         val PLAN_FIRST = booleanPreferencesKey("plan_first")
         val REPLAY_SKILLS = booleanPreferencesKey("replay_skills")
+        val INSTANT_COMMANDS = booleanPreferencesKey("instant_commands")
+        val KNOWN_GRAPHS = booleanPreferencesKey("known_graphs")
+        val STEP_SOURCE = stringPreferencesKey("step_source")
+val CLOUD_FALLBACK = booleanPreferencesKey("cloud_fallback")
         val VISION = booleanPreferencesKey("vision")
+        val MASCOT_FRAMED = booleanPreferencesKey("mascot_framed")
         val TRUSTED_APPS = stringSetPreferencesKey("trusted_apps")
+        val DECISION_MODE = stringPreferencesKey("decision_mode")
+        val SHADOW_DECISIONS = booleanPreferencesKey("shadow_decisions")
+        val ACCEPTED_MODEL_LICENCES = stringSetPreferencesKey("accepted_model_licences")
         val BACKEND_URL = stringPreferencesKey("backend_url")
         val BACKEND_DEVICE_ID = stringPreferencesKey("backend_device_id")
         val BACKEND_HOUSEHOLD_ID = stringPreferencesKey("backend_household_id")

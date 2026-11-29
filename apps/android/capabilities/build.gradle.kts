@@ -1,32 +1,33 @@
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
+    id("hopa.ktlint")
     alias(libs.plugins.kotlin.serialization)
 }
 
 android {
     namespace = "com.hopa.capabilities"
-    compileSdk = 35
+    compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         minSdk = 29
+    }
+
+    testOptions {
+        unitTests.all { it.useJUnitPlatform() }
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
-    kotlinOptions {
-        jvmTarget = "17"
-    }
 }
 
 dependencies {
     // The client-side capabilities (bridge, model clients) are a plain JVM
     // module in packages/; this module adds the Android-only ones.
-    api(project(":net"))
-    api(project(":engine"))
+    api(project(":bridge"))
+    api(project(":observation"))
     api(project(":contracts"))
 
     implementation(libs.androidx.core.ktx)
@@ -35,13 +36,18 @@ dependencies {
 
     // Wireless-debugging pairing inside the app: adb pair (SPAKE2) and the TLS
     // connection to adbd. Apache-2.0 (dual licensed with GPL).
-    implementation("com.github.MuntashirAkon:libadb-android:3.1.1")
+    implementation("com.github.MuntashirAkon:libadb-android:3.1.1") {
+        // libadb pins bcprov-jdk15to18; core/backend supplies bcprov-jdk18on.
+        // Both jars carry the same org.bouncycastle classes, so keep one.
+        exclude(group = "org.bouncycastle", module = "bcprov-jdk15to18")
+    }
     // Pairing derives a key with a Conscrypt method that Android 17 removed from
     // the platform jar. The public library keeps it, and libadb uses it when it
     // is on the classpath (SslUtils.isCustomConscrypt).
     implementation("org.conscrypt:conscrypt-android:2.9.0")
 
     testImplementation(libs.junit)
+    testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.kotlinx.coroutines.core)
 
     // BackgroundDisplayTest drives the helper on a real phone from this module,

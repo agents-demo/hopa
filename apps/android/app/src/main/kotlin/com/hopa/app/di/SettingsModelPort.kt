@@ -1,8 +1,8 @@
 package com.hopa.app.di
 
-import com.hopa.net.llm.ModelFactory
-import com.hopa.net.llm.ProviderChoice
-import com.hopa.net.llm.ProviderChoiceRules
+import com.hopa.inference.client.ModelFactory
+import com.hopa.inference.choice.ProviderChoice
+import com.hopa.inference.choice.ProviderChoiceRules
 import com.hopa.contracts.model.ModelPort
 import com.hopa.contracts.model.ModelReply
 import com.hopa.contracts.model.ModelRequest

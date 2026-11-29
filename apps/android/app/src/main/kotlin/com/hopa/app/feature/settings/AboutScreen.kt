@@ -1,4 +1,4 @@
-package com.hopa.app.feature.settings
+﻿package com.hopa.app.feature.settings
 
 import android.content.Intent
 import android.net.Uri
@@ -27,8 +27,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hopa.app.ui.component.HopaTopBar
-import com.hopa.app.ui.theme.HopaColor
+import com.hopa.ui.component.HopaTopBar
+import com.hopa.ui.theme.HopaColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,6 +89,11 @@ fun AboutScreen(onBack: () -> Unit) {
                     fontSize = 12.sp,
                     color = HopaColor.TextHint,
                     modifier = Modifier.padding(top = 8.dp),
+                )
+                Text(
+                    "Built ${com.hopa.app.BuildConfig.BUILD_TIME}",
+                    fontSize = 12.sp,
+                    color = HopaColor.TextHint,
                 )
                 Text(
                     context.packageName,

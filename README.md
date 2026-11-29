@@ -33,7 +33,7 @@ hello, then the real Bilibili app and a real Weibo post, end to end.
 <tr>
 <td width="25%" align="center" valign="top">
 
-<img src="docs/media/home-2026.jpeg" alt="HOPA home: the smiling living-phone mascot and three example asks" height="420" />
+<img src="docs/media/android-plush-empty-2026-11-19.png" alt="HOPA home: the plush mascot and two example asks" height="420" />
 
 <br/><sub><b>Home.</b> One sentence, three gentle suggestions.</sub>
 
@@ -73,12 +73,12 @@ hello, then the real Bilibili app and a real Weibo post, end to end.
 <tr>
 <td width="26%" align="center" valign="middle">
 
-<img src="docs/media/mascot.svg" alt="HOPA, the little coral phone with feet" width="160" />
+<img src="docs/media/mascot-plush-2026.png" alt="HOPA, the round plush mascot with a cream belly" width="160" />
 
 </td>
 <td valign="middle">
 
-**The little phone with feet.** HOPA stands for *HarmonyOS Personal Assistant*.
+**The plush behind the loop.** HOPA stands for *HarmonyOS Personal Assistant*.
 It blinks while it waits, taps while it works, and hops only when something is
 actually done. In Chinese, the idea is **动口不动手** — speak, don’t tap.
 
@@ -287,18 +287,19 @@ and a secret/license scan.
 - `apps/harmony/core/` — the ArkTS core: loop, gate, executor, run records.
 - `apps/harmony/phone/` — the phone app (module `entry`).
 - `apps/harmony/laptop/` — the laptop app (module `laptop`); frozen.
-- `packages/contracts/` — shared wire types, port interfaces, model types and
+- `core/contracts/` — shared wire types, port interfaces, model types and
   approval data classes; no logic, no Android imports.
-- `packages/engine/`, `packages/stores/`, `packages/net/`, `packages/knowledge/` —
-  the Kotlin client engine shared by the Android and Windows clients: the loop
-  and gate, the storage contracts, the network clients, and the generated
-  catalog and rules.
+- `core/` - the Kotlin client engine shared by the Android and Windows
+  clients: `contracts` (wire types and ports), `codec` (JSON helpers),
+  `catalog` (the generated app catalogue and the router), `observation` (the
+  screen model), `records` (run history), `prompt`, `agent` (the turn and the
+  loop), `providers` (model adapters) and `transport` (bridge and gateway).
 - `services/bridge/` — the PC companion and bridge: device control, store,
   images, relay.
 - `services/brain/` — the Kotlin reference brain for routing and knowledge.
 - `services/evals/` — the reference loop and HOPA-Bench.
 - `build-logic/` — the Gradle convention plugins that the Android, Windows and
-  backend builds share, since all three include `packages/`.
+  backend builds share, since all three include `core/`.
 - `docs/` — setup, architecture, contracts and the status.
 
 **Links**

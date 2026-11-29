@@ -1,26 +1,77 @@
 package com.hopa.app.navigation
 
-object HopaDestination {
-    const val CHAT = "chat"
-    const val SETTINGS = "settings"
-    const val PROFILES = "profiles"
-    const val RUNS = "runs"
-    const val USAGE = "usage"
-    const val MEMORY = "memory"
-    const val SKILLS = "skills"
-    const val RUNNING_APPS = "runningapps"
-    const val ACT_MODE = "actmode"
-    const val RUN_SETUP = "runsetup"
-    const val RUN_PREFS = "runprefs"
-    const val COMPUTER = "computer"
-    const val BROWSER = "browser"
-    const val SELF_CHECK = "selfcheck"
-    const val ABOUT = "about"
-    const val CAPABILITIES = "capabilities"
-    const val ACCESSIBILITY = "accessibility"
-    const val LAUNCHPAD = "launchpad"
+import kotlinx.serialization.Serializable
 
-    /** The catalog, opened on Apps or Sites. */
-    fun launchpad(section: String): String = "$LAUNCHPAD?section=$section"
-    const val APP_CARD = "appcard"
+/**
+ * Every destination as a type. A route carries its arguments as properties, so
+ * a wrong argument is a compile error instead of a missing `?section=` at run
+ * time. Plain screens are objects; screens with arguments are data classes.
+ */
+@Serializable
+sealed interface HopaDestination {
+    @Serializable
+    data object Chat : HopaDestination
+
+    @Serializable
+    data object Settings : HopaDestination
+
+    @Serializable
+    data object Profiles : HopaDestination
+
+    @Serializable
+    data object Runs : HopaDestination
+
+    @Serializable
+    data object Usage : HopaDestination
+
+    @Serializable
+    data object History : HopaDestination
+
+    @Serializable
+    data object Recipes : HopaDestination
+
+    @Serializable
+    data object Memory : HopaDestination
+
+    @Serializable
+    data object Skills : HopaDestination
+
+    @Serializable
+    data object RunningApps : HopaDestination
+
+    @Serializable
+    data object ActMode : HopaDestination
+
+    @Serializable
+    data object Answers : HopaDestination
+
+    @Serializable
+    data object Decisions : HopaDestination
+
+    @Serializable
+    data object RunSetup : HopaDestination
+
+    @Serializable
+    data object RunPrefs : HopaDestination
+
+    @Serializable
+    data object Computer : HopaDestination
+
+    @Serializable
+    data object SelfCheck : HopaDestination
+
+    @Serializable
+    data object About : HopaDestination
+
+    @Serializable
+    data object Accessibility : HopaDestination
+
+    @Serializable
+    data class Browser(val url: String = "") : HopaDestination
+
+    @Serializable
+    data class Launchpad(val section: String = "apps") : HopaDestination
+
+    @Serializable
+    data class AppCard(val name: String) : HopaDestination
 }

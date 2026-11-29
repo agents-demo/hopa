@@ -2,16 +2,16 @@ package com.hopa.app.di
 
 import android.app.KeyguardManager
 import android.os.PowerManager
-import com.hopa.app.backend.RemoteScreenState
-import com.hopa.app.backend.ScreenAccess
-import com.hopa.capabilities.accessibility.AccessibilityState
-import com.hopa.capabilities.accessibility.HopaAccessibilityService
+import com.hopa.app.link.remote.RemoteScreenState
+import com.hopa.runtime.ScreenAccess
+import com.hopa.capabilities.accessibility.state.AccessibilityState
+import com.hopa.capabilities.accessibility.state.HopaAccessibilityService
 import com.hopa.capabilities.device.UnavailableDevicePort
-import com.hopa.capabilities.display.ShellDisplayDevice
-import com.hopa.engine.observation.ScreenPath
-import com.hopa.engine.observation.ScreenPathOrder
-import com.hopa.engine.observation.ScreenSource
-import com.hopa.engine.observation.ScreenSourceDevice
+import com.hopa.capabilities.display.client.ShellDisplayDevice
+import com.hopa.observation.produce.ScreenPath
+import com.hopa.observation.produce.ScreenPathOrder
+import com.hopa.observation.source.ScreenSource
+import com.hopa.observation.source.ScreenSourceDevice
 import com.hopa.stores.AppSettings
 import kotlinx.coroutines.CancellationException
 
@@ -45,10 +45,18 @@ object Surfaces {
             },
             close = { device -> (device as? ShellDisplayDevice)?.stop() },
             body = { hidden ->
+                val enabled = AccessibilityState.isEnabled(container.context)
+                // A rebind after an update can still be in flight; give it a
+                // moment before deciding this phone has no screen to read.
+                val bound = if (enabled && settings.accessibilityAllowed) {
+                    AccessibilityState.awaitConnected()
+                } else {
+                    HopaAccessibilityService.instance != null
+                }
                 val onscreen = ScreenAccess.available(
                     allowed = settings.accessibilityAllowed,
-                    enabled = AccessibilityState.isEnabled(container.context),
-                    bound = HopaAccessibilityService.instance != null,
+                    enabled = enabled,
+                    bound = bound,
                 )
                 // The order is a setting: the background display leaves the
                 // person's screen alone, so AUTO tries it first, then the

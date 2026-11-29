@@ -11,9 +11,9 @@ Rules:
     file, since they carry no behaviour. A plain ``class``, an ``object`` or top
     level functions never share;
   * no ``Utils``/``Helpers``/``Common``/``Manager`` file names;
-  * everything under ``packages/`` (the client engine) imports no ``android.*``
+  * everything under ``core/`` (the client engine) imports no ``android.*``
     or ``androidx.*``;
-  * everything under ``packages/`` stays out of ``com.hopa.capabilities.*``,
+  * everything under ``core/`` stays out of ``com.hopa.capabilities.*``,
     which names the Android platform adapters only;
   * only ``CatalogRoutes`` picks a catalog platform target, so no client can
     read another platform's identifier by accident.
@@ -30,11 +30,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ANDROID = ROOT / "apps" / "android"
-PACKAGES = ROOT / "packages"
+PACKAGES = ROOT / "core"
 BANNED = {"Utils", "Helpers", "Common", "Manager", "Misc"}
 DECL = re.compile(
     r"^(?:public |internal |private |protected )?"
-    r"(?:data |sealed |enum |abstract |open |annotation )?"
+    r"(?:data |sealed |enum |abstract |open |annotation |fun )?"
     r"(class|interface|object|fun) ([A-Za-z_][A-Za-z0-9_]*)",
 )
 PACKAGE = re.compile(r"^package ([A-Za-z0-9_.]+)")
@@ -46,7 +46,13 @@ CONTRACT = re.compile(r"^(?:public |internal )?(?:data |sealed |enum )+(?:class|
 # Test-only packages with no production namesake: shared fakes and the fixtures
 # the conformance tests read. Anything else under src/test belongs to a package
 # production code ships.
-TEST_SUPPORT = {"com.hopa.engine.testing", "com.hopa.engine.conformance"}
+TEST_SUPPORT = {
+    "com.hopa.contracts.testing",
+    "com.hopa.catalog.testing",
+    "com.hopa.agent.conformance",
+    # The screenshot module is tests only: it renders screens other modules own.
+    "com.hopa.screenshots",
+}
 
 
 def is_contract(line: str) -> bool:
@@ -57,11 +63,25 @@ def is_contract(line: str) -> bool:
     return bool(CONTRACT.match(text))
 
 
+# Third-party sources copied verbatim. They are not ours to restyle, they ship
+# with their own file layout and several declarations per file, and the adapter
+# around them is the only code this repository owns. See core/decision/LAIX.md.
+VENDORED = (
+    "core/decision/src/main/kotlin/dev/laix/",
+)
+
+
+def is_vendored(path: Path) -> bool:
+    relative = path.relative_to(ROOT).as_posix()
+    return any(relative.startswith(prefix) for prefix in VENDORED)
+
+
 def kotlin_files() -> list[Path]:
-    return sorted(
+    files = sorted(
         list(ANDROID.glob("**/src/*/kotlin/**/*.kt"))
         + list(PACKAGES.glob("*/src/*/kotlin/**/*.kt"))
     )
+    return [path for path in files if not is_vendored(path)]
 
 
 def relative_package(path: Path) -> str | None:
@@ -155,7 +175,7 @@ def check() -> list[str]:
                         f"{path.relative_to(ROOT)}: file name does not match {kind} {name}"
                     )
         relative = path.relative_to(ROOT)
-        if path.name != PLATFORM_OWNER and relative.parts[0] in {"packages", "apps"}:
+        if path.name != PLATFORM_OWNER and relative.parts[0] in {"core", "apps"}:
             for number, line in enumerate(text.splitlines(), 1):
                 match = PLATFORM_READ.search(line)
                 if match:
@@ -163,7 +183,7 @@ def check() -> list[str]:
                         f"{relative}:{number}: reads a {match.group(1)} target outside "
                         f"{PLATFORM_OWNER}"
                     )
-        if relative.parts[0] == "packages":
+        if relative.parts[0] == "core":
             for number, line in enumerate(text.splitlines(), 1):
                 stripped = line.strip()
                 if stripped.startswith("import android.") or stripped.startswith("import androidx."):
@@ -177,6 +197,28 @@ def check() -> list[str]:
                         f"{relative}:{number}: a client package uses the platform adapter "
                         "namespace com.hopa.capabilities"
                     )
+
+    # A feature module never imports another feature, and never imports the
+    # app composition root.
+    feature_root = ANDROID / "feature"
+    if feature_root.exists():
+        for module_dir in sorted(p for p in feature_root.iterdir() if p.is_dir()):
+            own = module_dir.name
+            for path in module_dir.rglob("*.kt"):
+                text = path.read_text(encoding="utf-8")
+                relative = path.relative_to(ROOT)
+                for number, line in enumerate(text.splitlines(), 1):
+                    if line.startswith("import com.hopa.feature."):
+                        target = line.split(".")[3] if len(line.split(".")) > 3 else ""
+                        allowed = (own, target) == ("execution", "settings")
+                        if target and target != own and not allowed:
+                            problems.append(
+                                f"{relative}:{number}: feature {own} imports feature {target}"
+                            )
+                    if line.startswith("import com.hopa.app."):
+                        problems.append(
+                            f"{relative}:{number}: a feature imports the app module"
+                        )
     return problems
 
 

@@ -39,12 +39,12 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Before
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 
 class PgTaskRoutingTest {
     private val db = PostgresHarness.appDatabase()
@@ -56,10 +56,10 @@ class PgTaskRoutingTest {
     private lateinit var store: PgTaskStore
     private val events = mutableListOf<Pair<String, Map<String, String>>>()
 
-    @Before
+    @BeforeEach
     fun setUp() {
         auth = PgAuth(db, clock = clock::get)
-        tokens = TokenIssuer(db, clock = clock::get, onRevoke = auth::revoke)
+        tokens = TokenIssuer(db, clock = clock::get, onRevoke = { deviceId, _ -> auth.revoke(deviceId) })
         pairing = PairingService(db, clock = clock::get, tokens = tokens)
         devices = PgDevices(db)
         store = PgTaskStore(db, clock = clock::get)
@@ -147,6 +147,17 @@ class PgTaskRoutingTest {
         return device
     }
 
+    /** A frame can arrive before the durable marker; wait for the row. */
+    private fun awaitState(taskId: String, household: String, expected: String): String? {
+        val deadline = System.currentTimeMillis() + 2_000
+        var state = taskState(taskId, household)
+        while (state != expected && System.currentTimeMillis() < deadline) {
+            Thread.sleep(20)
+            state = taskState(taskId, household)
+        }
+        return state
+    }
+
     private fun taskState(taskId: String, household: String): String? =
         db.tenant(household) { connection ->
             connection.prepareStatement("select state from tasks where id = ?::uuid").use {
@@ -194,7 +205,7 @@ class PgTaskRoutingTest {
         assertEquals(message.id, delivered.id)
         assertEquals(taskId, delivered.task)
         assertEquals(message.body, delivered.body)
-        assertEquals("delivered", taskState(taskId, phone.householdId))
+        assertEquals("delivered", awaitState(taskId, phone.householdId, "delivered"))
         assertTrue(eventCount(taskId, phone.householdId, "create") >= 1)
     }
 
@@ -254,7 +265,7 @@ class PgTaskRoutingTest {
 
         val delivered = pcWs.expect("task.create")
         assertEquals(taskId, delivered.task)
-        assertEquals("delivered", taskState(taskId, phone.householdId))
+        assertEquals("delivered", awaitState(taskId, phone.householdId, "delivered"))
     }
 
     @Test
@@ -343,7 +354,7 @@ class PgTaskRoutingTest {
         assertNull(tasks.recall(household, messageId))
 
         val second = task.copy(id = UUID.randomUUID().toString())
-        assertTrue("an expired key must accept a new task", tasks.remember(household, messageId, second))
+        assertTrue(tasks.remember(household, messageId, second), "an expired key must accept a new task")
         assertEquals(second.id, tasks.recall(household, messageId)?.id)
         assertEquals(2, taskCountForMessage(household, messageId))
     }

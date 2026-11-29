@@ -9,9 +9,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "tools" / "scripts" / "build-policy-data.py"
-SOURCE = ROOT / "contracts" / "policy" / "approval.v1.json"
+SOURCE = ROOT / "spec" / "policy" / "approval.v1.json"
 GENERATED = ROOT / "apps" / "harmony" / "core" / "src" / "main" / "ets" / "gate" / "PolicyData.ets"
-SCHEMA = ROOT / "contracts" / "schemas" / "action.schema.json"
+SCHEMA = ROOT / "spec" / "schemas" / "action.schema.json"
 POLICY = ROOT / "apps" / "harmony" / "core" / "src" / "main" / "ets" / "gate" / "ApprovalPolicy.ets"
 
 # Names the Harmony parser still emits that the JSON Schema does not (yet) list.
@@ -90,7 +90,7 @@ def test_kotlin_rendering_uses_the_same_values() -> None:
     module = _module()
     data = _data()
     output = module.render_kotlin(data)
-    assert "package com.hopa.knowledge" in output
+    assert "package com.hopa.catalog" in output
     assert "object ApprovalPolicyData" in output
     for kind in data["paymentKinds"]:
         assert module.kotlin_string(kind) in output

@@ -11,14 +11,12 @@ application {
 sourceSets {
     test {
         // The contracts are the test data: the same fixtures CI replays in Python.
-        resources.srcDir(file("../../contracts"))
+        resources.srcDir(file("../../spec"))
     }
 }
 
 dependencies {
-    implementation(project(":engine"))
-    implementation(project(":stores"))
-
+    implementation(project(":inference"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
 
@@ -43,9 +41,11 @@ dependencies {
 }
 
 tasks.test {
-    useJUnit()
     testLogging {
         events("passed", "failed", "skipped")
+        // A comparison failure must say what it compared: the short format
+        // prints only "ComparisonFailure at Assert.java:117".
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
 }
 

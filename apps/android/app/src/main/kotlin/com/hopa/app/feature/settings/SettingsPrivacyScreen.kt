@@ -1,4 +1,4 @@
-package com.hopa.app.feature.settings
+﻿package com.hopa.app.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,11 +7,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.hopa.app.privacy.TurnLogEntry
-import com.hopa.app.ui.theme.HopaColor
+import com.hopa.privacy.TurnLogEntry
+import com.hopa.ui.theme.HopaColor
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.hopa.ui.settings.SettingsPage
+import com.hopa.ui.settings.SettingsPanel
 
 /**
  * What left the phone, per turn: which surface, how many steps, characters and

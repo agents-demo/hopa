@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "tools" / "scripts" / "build-prompt-rules.py"
-SOURCE = ROOT / "contracts" / "prompts" / "rules.v1.json"
+SOURCE = ROOT / "spec" / "prompts" / "rules.v1.json"
 GENERATED = ROOT / "apps" / "harmony" / "core" / "src" / "main" / "ets" / "agent" / "PromptRules.ets"
 PROMPT = ROOT / "apps" / "harmony" / "core" / "src" / "main" / "ets" / "agent" / "PromptBuilder.ets"
 TEST = ROOT / "apps" / "harmony" / "core" / "src" / "test" / "PromptContract.test.ets"
@@ -50,7 +50,7 @@ def test_kotlin_rendering_uses_the_same_rules() -> None:
     module = _module()
     data = json.loads(SOURCE.read_text(encoding="utf-8"))
     output = module.render_kotlin(data)
-    assert "package com.hopa.knowledge" in output
+    assert "package com.hopa.catalog" in output
     assert "data class PromptRule" in output
     for rule in data["rules"]:
         assert module.kotlin_string(rule["id"]) in output

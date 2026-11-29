@@ -1,16 +1,25 @@
 package com.hopa.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hopa.app.di.AppContainer
 import com.hopa.app.navigation.HopaNavHost
-import com.hopa.app.ui.component.ApprovalSheet
-import com.hopa.app.ui.theme.HopaTheme
+import com.hopa.ui.component.ApprovalSheet
+import com.hopa.ui.component.MascotAppearance
+import com.hopa.ui.theme.HopaTheme
 
 @Composable
 fun HopaApp(container: AppContainer, initialGoal: String = "") {
-    val pending by container.approval.pending.collectAsStateWithLifecycle()
+    val pending by container.pendingApproval.collectAsStateWithLifecycle()
+    // Null until the stored value arrives, so the mascot does not flash the
+    // default look for one frame when a person prefers the framed one.
+    val settings by container.settings.settings.collectAsState(initial = null)
+    LaunchedEffect(settings?.mascotFramed) {
+        settings?.let { MascotAppearance.framed = it.mascotFramed }
+    }
     HopaTheme {
         HopaNavHost(container = container, initialGoal = initialGoal)
         // One sheet for every tab: a remote run may ask while the person is on
@@ -18,8 +27,8 @@ fun HopaApp(container: AppContainer, initialGoal: String = "") {
         pending?.let { request ->
             ApprovalSheet(
                 request = request,
-                onDeny = { container.approval.resolve(false) },
-                onAllow = { container.approval.resolve(true) },
+                onDeny = { container.resolveApproval(false) },
+                onAllow = { container.resolveApproval(true) },
             )
         }
     }

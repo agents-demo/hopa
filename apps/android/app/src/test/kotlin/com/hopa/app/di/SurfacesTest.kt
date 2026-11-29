@@ -1,7 +1,7 @@
 package com.hopa.app.di
 
 import com.hopa.capabilities.device.UnavailableDevicePort
-import com.hopa.engine.observation.ScreenSourceDevice
+import com.hopa.observation.source.ScreenSourceDevice
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -11,9 +11,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 
 class SurfacesTest {
     @Test

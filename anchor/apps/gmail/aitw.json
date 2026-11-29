@@ -1,0 +1,552 @@
+{
+ "name": "Gmail - Android in the Wild (AitW) prompts",
+ "provenance": "Gmail prompts from the AitW dataset (google-research/android_in_the_wild; gs://gresearch/android-in-the-wild/), listed by the team lead on 2026-11-23. family groups prompts the same graph path serves; target is the status a finished anchor graph must end with (escalation anchor -> model -> person: ambiguity is NEEDS_MODEL, never NEEDS_USER; Send needs no approval, delete does); phase is the build order (1 read-only ... 5 install/sign-in). tau.* addresses do not exist in the test account, so their searches end NOT_FOUND in a live run.",
+ "prompts": [
+  {
+   "prompt": "all mails in gmail",
+   "split": "google_apps",
+   "family": "folder",
+   "phase": 1,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "snooze an email in the gmail app",
+   "split": "google_apps",
+   "family": "message_action",
+   "phase": 3,
+   "target": "NEEDS_MODEL",
+   "note": "which email (and until when) is not said"
+  },
+  {
+   "prompt": "star an email in the gmail app",
+   "split": "google_apps",
+   "family": "message_action",
+   "phase": 3,
+   "target": "NEEDS_MODEL",
+   "note": "which email is not said"
+  },
+  {
+   "prompt": "empty trash in the gmail app",
+   "split": "google_apps",
+   "family": "bulk",
+   "phase": 3,
+   "target": "NEEDS_APPROVAL"
+  },
+  {
+   "prompt": "turn on priority inbox in the gmail app",
+   "split": "google_apps",
+   "family": "settings",
+   "phase": 4,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "toggle priority inbox in the gmail app",
+   "split": "google_apps",
+   "family": "settings",
+   "phase": 4,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "turn off priority inbox in the gmail app",
+   "split": "google_apps",
+   "family": "settings",
+   "phase": 4,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "delete the emails in spam in the gmail app",
+   "split": "google_apps",
+   "family": "bulk",
+   "phase": 3,
+   "target": "NEEDS_APPROVAL"
+  },
+  {
+   "prompt": "turn on notifications settings in the gmail app",
+   "split": "google_apps",
+   "family": "settings",
+   "phase": 4,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "find snoozed emails in the gmail app",
+   "split": "google_apps",
+   "family": "folder",
+   "phase": 1,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "turn smart compose on in the gmail app",
+   "split": "google_apps",
+   "family": "settings",
+   "phase": 4,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "delete a single message in the gmail app",
+   "split": "google_apps",
+   "family": "message_action",
+   "phase": 3,
+   "target": "NEEDS_MODEL",
+   "note": "which message is not said"
+  },
+  {
+   "prompt": "turn vacation reply on in the gmail app",
+   "split": "google_apps",
+   "family": "settings",
+   "phase": 4,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "turn off smart reply in the gmail app",
+   "split": "google_apps",
+   "family": "settings",
+   "phase": 4,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "choose inbox layout in the gmail app",
+   "split": "google_apps",
+   "family": "settings",
+   "phase": 4,
+   "target": "NEEDS_MODEL",
+   "note": "which layout is not said"
+  },
+  {
+   "prompt": "move a message to another label in the gmail app",
+   "split": "google_apps",
+   "family": "labels",
+   "phase": 3,
+   "target": "NEEDS_MODEL",
+   "note": "which message and label are not said"
+  },
+  {
+   "prompt": "toggle notifications settings in the gmail app",
+   "split": "google_apps",
+   "family": "settings",
+   "phase": 4,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "remove spam from my inbox in the gmail app",
+   "split": "google_apps",
+   "family": "bulk",
+   "phase": 3,
+   "target": "NEEDS_APPROVAL"
+  },
+  {
+   "prompt": "add a label to a message in the gmail app",
+   "split": "google_apps",
+   "family": "labels",
+   "phase": 3,
+   "target": "NEEDS_MODEL",
+   "note": "which message and label are not said"
+  },
+  {
+   "prompt": "search for starred emails in the gmail app",
+   "split": "google_apps",
+   "family": "folder",
+   "phase": 1,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "turn off notifications settings in the gmail app",
+   "split": "google_apps",
+   "family": "settings",
+   "phase": 4,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "change notification settings in the gmail app",
+   "split": "google_apps",
+   "family": "settings",
+   "phase": 4,
+   "target": "NEEDS_MODEL",
+   "note": "which setting is not said"
+  },
+  {
+   "prompt": "move an email to a new category in the gmail app",
+   "split": "google_apps",
+   "family": "labels",
+   "phase": 3,
+   "target": "NEEDS_MODEL",
+   "note": "which email and category are not said"
+  },
+  {
+   "prompt": "make emails show in primary in the gmail app",
+   "split": "google_apps",
+   "family": "settings",
+   "phase": 4,
+   "target": "NEEDS_MODEL",
+   "note": "which emails is not said"
+  },
+  {
+   "prompt": "Create a new label 'do not share' in Gmail",
+   "split": "google_apps_parameterized",
+   "family": "labels",
+   "phase": 3,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Create a new label 'friends' in Gmail",
+   "split": "google_apps_parameterized",
+   "family": "labels",
+   "phase": 3,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Apply the label 'do not share' to all emails from 'tau.ajaybrennan.1654798856750@gmail.com'",
+   "split": "google_apps_parameterized",
+   "family": "labels",
+   "phase": 3,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Delete all emails from tau.franklinbren.1654798856749@gmail.com",
+   "split": "google_apps_parameterized",
+   "family": "bulk",
+   "phase": 3,
+   "target": "NEEDS_APPROVAL"
+  },
+  {
+   "prompt": "Delete the most recent email from tau.karenbrennan.1654798856749@gmail.com",
+   "split": "google_apps_parameterized",
+   "family": "message_action",
+   "phase": 3,
+   "target": "NEEDS_APPROVAL"
+  },
+  {
+   "prompt": "Delete the most recent email from tau.mosasaurusbr.1654798856748@gmail.com",
+   "split": "google_apps_parameterized",
+   "family": "message_action",
+   "phase": 3,
+   "target": "NEEDS_APPROVAL"
+  },
+  {
+   "prompt": "Delete the most recent email in my inbox",
+   "split": "google_apps_parameterized",
+   "family": "message_action",
+   "phase": 3,
+   "target": "NEEDS_APPROVAL"
+  },
+  {
+   "prompt": "Find the most recent email from 'tau.peterbrennan.1654798856749@gmail.com'",
+   "split": "google_apps_parameterized",
+   "family": "most_recent",
+   "phase": 1,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Forward the most recent email from tau.johnbrennan.1654798856748@gmail.com to: tau.tyrannosaubr.1654798856749@gmail.com.",
+   "split": "google_apps_parameterized",
+   "family": "forward",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Forward the most recent email from tau.maisiebrenna.1654798856750@gmail.com to: tau.owenbrennan.1654798856750@gmail.com\t.",
+   "split": "google_apps_parameterized",
+   "family": "forward",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Forward the most recent email from tau.zachbrennan.1654798856748@gmail.com to: tau.kellybrennan.1654798856748@gmail.com.",
+   "split": "google_apps_parameterized",
+   "family": "forward",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Mark as unread the last email from tau.vivianbrenna.1654798856750@gmail.com",
+   "split": "google_apps_parameterized",
+   "family": "message_action",
+   "phase": 3,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Mute all emails from tau.pachycephabr.1654798856749@gmail.com\t",
+   "split": "google_apps_parameterized",
+   "family": "bulk",
+   "phase": 3,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Open the most recent email and forward to: 'tau.amandabrenna.1654798856750@gmail.com'.",
+   "split": "google_apps_parameterized",
+   "family": "forward",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Open the most recent email and forward to: 'tau.kellybrennan.1654798856748@gmail.com'.",
+   "split": "google_apps_parameterized",
+   "family": "forward",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Open the most recent email and forward to: 'tau.rolandbrenna.1654798856749@gmail.com'.",
+   "split": "google_apps_parameterized",
+   "family": "forward",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Open the most recent email and forward to: 'tau.tyrannosaubr.1654798856749@gmail.com'.",
+   "split": "google_apps_parameterized",
+   "family": "forward",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Open the most recent email from 'tau.brachiosaubr.1654798856750@gmail.com'",
+   "split": "google_apps_parameterized",
+   "family": "most_recent",
+   "phase": 1,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Reach out to 'tau.irisbrennan.1654798856749@gmail.com', CC: 'tau.maisiebrenna.1654798856750@gmail.com' with subject: 'Test email' and body: 'I think we need to talk.'",
+   "split": "google_apps_parameterized",
+   "family": "compose_send",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Reply to the last email I received with 'Charles ate the clouds like cotton candy.'",
+   "split": "google_apps_parameterized",
+   "family": "reply",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Reply to the last email I received with 'Honestly, I didn't care much for the first season, so I didn't bother with the second.'",
+   "split": "google_apps_parameterized",
+   "family": "reply",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Reply to the last email I received with 'I used to have a handle on life, but then it broke.' and CC tau.benjaminbren.1654798856749@gmail.com",
+   "split": "google_apps_parameterized",
+   "family": "reply",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Reply to the last email I received with 'Most people are shocked when they find out how bad I am as an electrician.' and CC tau.cooperbrenna.1654798856748@gmail.com",
+   "split": "google_apps_parameterized",
+   "family": "reply",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Reply to the most recent email I received with 'I like this one a lot!' and CC tau.vivianbrenna.1654798856750@gmail.com",
+   "split": "google_apps_parameterized",
+   "family": "reply",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Search for all emails from 'tau.maisiebrenna.1654798856750@gmail.com'",
+   "split": "google_apps_parameterized",
+   "family": "search",
+   "phase": 1,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Search for all emails from 'tau.parasaurolbr.1654798856750@gmail.com'",
+   "split": "google_apps_parameterized",
+   "family": "search",
+   "phase": 1,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Send an email to 'tau.franklinbren.1654798856749@gmail.com', 'tau.doctorbrenna.1654798856749@gmail.com', 'tau.cooperbrenna.1654798856748@gmail.com' with subject: 'What is going on?' and body: 'Although it wasn't a pot of gold, Nancy was still enthralled at what she found at the end of the rainbow.'",
+   "split": "google_apps_parameterized",
+   "family": "compose_send",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Star the last email from tau.udeskybrenna.1654798856749@gmail.com",
+   "split": "google_apps_parameterized",
+   "family": "message_action",
+   "phase": 3,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Write an email to 'tau.franklinbren.1654798856749@gmail.com', CC: 'tau.pachycephabr.1654798856749@gmail.com\t' with subject: 'For your eyes only' and body: 'So many words yet so little time.'",
+   "split": "google_apps_parameterized",
+   "family": "compose_send",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Check my email inbox",
+   "split": "general",
+   "family": "inbox",
+   "phase": 1,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Check my gmail",
+   "split": "general",
+   "family": "inbox",
+   "phase": 1,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Check my email",
+   "split": "general",
+   "family": "inbox",
+   "phase": 1,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Check my gmail inbox",
+   "split": "general",
+   "family": "inbox",
+   "phase": 1,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "install app \"Gmail\"",
+   "split": "install",
+   "family": "install",
+   "phase": 5,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "open app \"Gmail\" (install if not already installed)",
+   "split": "install",
+   "family": "inbox",
+   "phase": 1,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "uninstall \"Gmail\"",
+   "split": "install",
+   "family": "install",
+   "phase": 5,
+   "target": "NEEDS_APPROVAL",
+   "note": "destructive: needs a yes; Gmail may be a system app"
+  },
+  {
+   "prompt": "open app \"Gmail\"",
+   "split": "install",
+   "family": "inbox",
+   "phase": 1,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "open app \"Gmail\" (install if not already installed), go to login, and select forgot password",
+   "split": "install",
+   "family": "install",
+   "phase": 5,
+   "target": "NEEDS_MODEL",
+   "note": "account sign-in is out of scope for the anchors"
+  },
+  {
+   "prompt": "open app \"Gmail\" (install if not already installed) and enter user name: \"undecidable@inbox.com\" and password: \"discouraging\"",
+   "split": "install",
+   "family": "install",
+   "phase": 5,
+   "target": "NEEDS_MODEL",
+   "note": "the anchors never type a password"
+  },
+  {
+   "prompt": "open app \"Gmail\" (install if not already installed) and go to login screen",
+   "split": "install",
+   "family": "install",
+   "phase": 5,
+   "target": "NEEDS_MODEL",
+   "note": "account sign-in is out of scope for the anchors"
+  },
+  {
+   "prompt": "New email",
+   "split": "single",
+   "family": "compose_partial",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Open Gmail",
+   "split": "single",
+   "family": "inbox",
+   "phase": 1,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Compose an email to 587584",
+   "split": "single",
+   "family": "compose_partial",
+   "phase": 2,
+   "target": "NEEDS_MODEL",
+   "note": "587584 is not an address or a contact name"
+  },
+  {
+   "prompt": "Go to gmail inbox",
+   "split": "single",
+   "family": "inbox",
+   "phase": 1,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Open email settings",
+   "split": "single",
+   "family": "settings",
+   "phase": 4,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Set the email subject to be 'Hey there!'",
+   "split": "single",
+   "family": "compose_step",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Type 'How are you?' as the body of the email",
+   "split": "single",
+   "family": "compose_step",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Type Hey there! on the subject",
+   "split": "single",
+   "family": "compose_step",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "View email drafts",
+   "split": "single",
+   "family": "folder",
+   "phase": 1,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Write an email to dbwrtest2@gmail.com",
+   "split": "single",
+   "family": "compose_partial",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Write an email to dbwrtest2@gmail.com with the subject Hey!",
+   "split": "single",
+   "family": "compose_partial",
+   "phase": 2,
+   "target": "SUCCESS"
+  },
+  {
+   "prompt": "Send",
+   "split": "single",
+   "family": "compose_step",
+   "phase": 2,
+   "target": "SUCCESS"
+  }
+ ]
+}

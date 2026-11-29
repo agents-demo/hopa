@@ -4,7 +4,7 @@ A **run record** is one append-only, hash-chained line about one step. It is wha
 the run pane shows, what the evaluation scores, and what makes a claim about an
 action auditable after the fact.
 
-- Schema: [`contracts/schemas/run-record.schema.json`](../../../contracts/schemas/run-record.schema.json)
+- Schema: [`spec/schemas/run-record.schema.json`](../../../spec/schemas/run-record.schema.json)
 - Action schema: [`action.md`](action.md)
 
 ## Shape
@@ -18,7 +18,9 @@ action auditable after the fact.
 | `traceId` | string | correlates the record with logs |
 | `action` | action | the step that ran (or was refused) |
 | `classification` | `read` / `sensitive` / `payment` | decided by the gate, never by the model |
+| `tier` | `api` / `intent` / `uia` / `input` (optional) | the path the selector chose; absent when the client has no selector |
 | `approved` | boolean or `null` | `null` when no approval was needed |
+| `approver` | `{device, at}` (optional) | who answered the approval and when (P4, ADR-0024); `device` is `pc` or `phone`, absent when no approval was asked |
 | `observationHash` | string | hash of the observation the step saw |
 | `beforeHash` / `afterHash` | string | optional screen hashes around the action |
 | `targetKey` | string | optional; what the `ref` pointed at (type, text, description, id), so a recipe can find the same control after a redraw |

@@ -8,8 +8,9 @@ Rules (ADR-0007):
    decision, not an accident, so it has to be added here and in the ADR.
 2. `harness/` must not exist: it was renamed to `evals/`.
 3. No junk drawers anywhere: `utils`, `helpers`, `common`, `misc`, `shared`.
-4. `packages/` holds only the client engine (`contracts`, `engine`,
-   `knowledge`, `stores`, `net`); the old Python `packages/wire` lives in
+4. `core/` holds the client engine, one folder per role: `contracts`,
+   `codec`, `catalog`, `observation`, `records`, `prompt`, `agent`,
+   `providers`, `transport`; the old Python `packages/wire` lives in
    `services/wire`.
 
 Generated and vendor directories are skipped, and dot-directories are ignored
@@ -24,16 +25,25 @@ ROOT = Path(__file__).resolve().parents[2]
 TOP_LEVEL = {
     "apps",
     "services",
-    "packages",
+    "core",
     "evals",
-    "contracts",
+    "spec",
     "build-logic",
     "tools",
     "docs",
     ".github",
 }
 JUNK = {"utils", "helpers", "common", "misc", "shared"}
-ENGINE_PACKAGES = {"contracts", "engine", "knowledge", "stores", "net"}
+ENGINE_PACKAGES = {
+    "contracts",
+    "catalog",
+    "providers",
+    "transport",
+    "observation",
+    "records",
+    "prompt",
+    "agent",
+}
 SKIP = {
     "build",
     "oh_modules",

@@ -19,6 +19,8 @@ data class TaskRecord(
     val body: JsonObject,
     val state: String,
     val deadlineAt: Long,
+    /** The envelope type this task is delivered as; server diagnostics set it. */
+    val type: String = "task.create",
 )
 
 interface TaskStore {
@@ -65,7 +67,7 @@ class InMemoryTaskStore : TaskStore {
             .filter {
                 it.to == deviceId &&
                     it.householdId == householdId &&
-                    it.state in setOf("queued", "delivered") &&
+                    it.state in setOf("queued", "delivered", "needs_approval") &&
                     it.deadlineAt > now
             }
             .sortedBy { it.ts }

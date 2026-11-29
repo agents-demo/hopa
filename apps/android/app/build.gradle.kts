@@ -1,13 +1,14 @@
-import java.util.Properties
-
 import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
+    id("hopa.ktlint")
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
 }
 
 val keystorePropertiesFile = rootProject.file("keystore.properties")
@@ -21,14 +22,22 @@ val hasReleaseSigning = releaseKeystore?.exists() == true
 
 android {
     namespace = "com.hopa.app"
-    compileSdk = 35
+    compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "com.hopa.android"
         minSdk = 29
-        targetSdk = 35
-        versionCode = 1
+        targetSdk = 36
+        // Every build is a new version: a static code made Android treat the
+        // next APK as a reinstall of the same app and refuse it from the picker.
+        versionCode = (System.currentTimeMillis() / 1000L).toInt()
         versionName = "0.1.0-" + SimpleDateFormat("yyMMdd-HHmm").format(Date())
+        buildConfigField(
+            "String",
+            "BUILD_TIME",
+            "\"" + SimpleDateFormat("yyyy-MM-dd HH:mm").format(Date()) + "\"",
+        )
     }
 
     signingConfigs {
@@ -69,20 +78,21 @@ android {
     }
 
     defaultConfig {
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"    }
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
 
     buildFeatures {
         compose = true
         buildConfig = true
     }
 
+    testOptions {
+        unitTests.all { it.useJUnitPlatform() }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
     }
 
     packaging {
@@ -93,11 +103,42 @@ android {
 }
 
 dependencies {
-    implementation(project(":engine"))
+    implementation(project(":agent"))
+    implementation(project(":decision"))
+    implementation(project(":observation"))
+    implementation(project(":runlog"))
+    implementation(project(":runtime"))
+    implementation(project(":catalog"))
     implementation(project(":capabilities"))
+    implementation(project(":platform:ui"))
+    implementation(project(":platform:privacy"))
+    implementation(project(":platform:share"))
+    implementation(project(":engine:llama"))
+    implementation(project(":platform:approval"))
+    implementation(project(":feature:usage"))
+    implementation(project(":feature:memory"))
+    implementation(project(":feature:skills"))
+    implementation(project(":feature:profiles"))
+    implementation(project(":feature:history"))
+    implementation(project(":feature:runs"))
+    implementation(project(":feature:capabilities"))
+    implementation(project(":feature:conversations"))
+    implementation(project(":feature:settings"))
+    implementation(project(":feature:execution"))
+    implementation(project(":feature:chat"))
+
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+    implementation(libs.hilt.navigation.compose)
+    implementation(project(":feature:launchpad"))
+    implementation(project(":feature:power"))
+    implementation(project(":feature:easy"))
+    implementation(project(":feature:browser"))
     implementation(project(":data"))
     implementation(project(":contracts"))
-    implementation(project(":net"))
+    implementation(project(":inference"))
+    implementation(project(":bridge"))
+    implementation(project(":backend"))
     implementation(project(":stores"))
 
     implementation(platform(libs.androidx.compose.bom))
@@ -119,6 +160,8 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.mockwebserver)
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")

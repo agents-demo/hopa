@@ -6,27 +6,22 @@ time, os). No installs, model, GPU, network, or online learning required.
 
 The engine is generic: it is not built for any particular application and
 knows nothing about screens, apps, or domains. Rules, cases and the UI state
-graph are NOT hardcoded; they are loaded from external JSON files (see
---rules / --cases / --graph), and the engine decides purely from whatever
-those files contain. Any application can be driven by supplying its own
-rules, cases and graph.
-
-The files shipped as DEFAULTS implement one example data set only: a Google
-Maps navigation flow ("navigate from ${src} to ${dst} by ...", mode = car /
-walk / public transport) plus a query flow ("search for ${query}" /
-"find ${query}" -> the results list, live-discovered state s64). That
-default graph is converted from the captured
-UI state tree in map_tree.xml (see map_tree_to_json.py): addresses are
-templated as ${src} / ${dst}, and transitions carry selectors ("find")
-instead of hard-coded tap points, so the engine locates the button at
-runtime (substitute real addresses before replaying). Swap in another
-application's JSON files and the same engine decides for that application.
+graph are NOT hardcoded: each app keeps its data in apps/<app>/ (rules.json,
+cases.json, graph.json, app.json), picked with --app (default: maps).
+Apps today: maps (Google Maps navigation and search,
+"navigate from ${src} to ${dst} by ..." / "search for ${query}"), gmail
+(compose/send and search). Graph values are templated (${src}, ${dst}, ${to},
+...) and transitions carry selectors ("find") instead of hard-coded tap
+points, so the button is located at runtime.
 
 Semantics: the current state is the last element of `calls`; every firing
 rule votes for a next state with a probability. Votes for the same state are
 max-aggregated. If the highest raw probability is below --threshold (default
 0.2 = 20%) the engine abstains ("ASK MODEL") and the teacher is asked
-instead. No action is ever executed here; a match is not approval to act.
+instead. When two DIFFERENT decisions tie at the top raw vote the engine has
+no confident winner either and abstains instead of letting JSON rule order
+silently break the tie. No action is ever executed here; a match is not
+approval to act.
 
 Run:
     python anchor_decisions_demo.py
@@ -35,24 +30,26 @@ Run:
     python anchor_decisions_demo.py --iterations 10000 --teacher-ms 400
     python anchor_decisions_demo.py --threshold 0.1 --case 13
     python anchor_decisions_demo.py --self-test
+    python anchor_decisions_demo.py --app gmail --self-test
 
 Importable API: DecisionCase, AnchorRule, Prediction, Transition, GraphState,
 Graph, words, load_rules, load_cases, load_graph, validate_data, decide,
-predict.
+predict, app_paths.
 
 Provenance: ports the rule/decision engine embedded in the Android
 AnchorDecisionsDemo-0.1.0 (Nov 5, 2026), extended with (1) rules/cases/graph
 from external JSON, (2) intent_value lists ("any word of"), (3) a per-rule
-probability, (4) a confidence threshold that falls back to the model, and
+probability, (4) a confidence threshold that falls back to the model,
 (5) intent_none_by: a 'by <method>' / 'on <method>' clause whose method word
 is outside a rule's valid-method list cancels the intent, so non-valid
-methods abstain without being enumerated.
-The DEFAULT navigation data set's probabilities are ILLUSTRATIVE: assigned
-by hand from the map_tree.json transition structure, not estimated from a
-held-out evaluation.
+methods abstain without being enumerated, and (6) a per-case mission kind
+("mission_kind" intent rules) plus the approval/outward transition flags the
+live replay driver needs.
+The probabilities are ILLUSTRATIVE: assigned by hand from the graph
+transition structure, not estimated from a held-out evaluation.
 The original APK's historical figures (152/2364 = 6.43% coverage, 0 observed
 disagreements) were exploratory and belong to that demo's data only, not to
-this navigation data set. The benchmark uses perf_counter_ns rather than
+the shipped data sets. The benchmark uses perf_counter_ns rather than
 Java System.nanoTime; timings are Python on YOUR CPU, not Android timings
 or a model comparison.
 """
@@ -68,9 +65,20 @@ from dataclasses import dataclass, replace
 from typing import Dict, FrozenSet, Optional, Sequence, Tuple, Union
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_RULES = os.path.join(_HERE, "anchor_navigation_rules.json")
-DEFAULT_CASES = os.path.join(_HERE, "anchor_navigation_cases.json")
-DEFAULT_GRAPH = os.path.join(_HERE, "map_tree.json")
+APPS_DIR = os.path.join(_HERE, "apps")
+DEFAULT_APP = "maps"
+
+
+def app_paths(app: str) -> Dict[str, str]:
+    """Data files of one app: apps/<app>/{rules,cases,graph,app}.json."""
+    base = os.path.join(APPS_DIR, app)
+    return {name: os.path.join(base, name + ".json")
+            for name in ("rules", "cases", "graph", "app")}
+
+
+DEFAULT_RULES = app_paths(DEFAULT_APP)["rules"]
+DEFAULT_CASES = app_paths(DEFAULT_APP)["cases"]
+DEFAULT_GRAPH = app_paths(DEFAULT_APP)["graph"]
 DEFAULT_THRESHOLD = 0.2
 ASK_MODEL = "ask_model"
 FINISH = "finish"  # synthetic "goal reached, stay" state (not in the graph)
@@ -100,6 +108,9 @@ class DecisionCase:
     # The case's own id from the cases file ("c01-home", ...), kept so
     # failures and reports can name the case instead of only its task.
     case_id: Optional[str] = None
+    # The mission kind the prompt parsed as (e.g. "search", "inbox"), for
+    # rules with intent_kind "mission_kind".
+    kind: str = ""
 
 
 @dataclass(frozen=True)
@@ -138,6 +149,8 @@ class AnchorRule:
             tokens = words(case.task)
             bigrams = {a + "_" + b for a, b in zip(tokens, tokens[1:])}
             intent = any(v in bigrams for v in values)
+        elif self.intent_kind == "mission_kind":
+            intent = case.kind in values
         else:
             intent = False
         if intent and self.intent_none:
@@ -239,7 +252,7 @@ def predict(case: DecisionCase, rules: Sequence[AnchorRule] = None,
 # External data loading
 # ---------------------------------------------------------------------------
 
-INTENT_KINDS = ("question_word", "task_word", "task_bigram")
+INTENT_KINDS = ("question_word", "task_word", "task_bigram", "mission_kind")
 PROGRESS_KINDS = ("last_call", "history_has", "no_calls")
 
 
@@ -351,7 +364,9 @@ def load_cases(path: str) -> Tuple[DecisionCase, ...]:
     for item in raw_cases:
         if not isinstance(item, dict):
             raise ValueError("{}: every case must be an object".format(path))
-        case_id = _require_str(path, item, "id")
+        case_id = item.get("id")
+        if case_id is not None and (not isinstance(case_id, str) or not case_id):
+            raise _fail(path, item, "'id' must be a non-empty string or absent")
         task = _require_str(path, item, "task")
         question = _require_str(path, item, "question", allow_empty=True)
         calls = item.get("calls", [])
@@ -366,8 +381,11 @@ def load_cases(path: str) -> Tuple[DecisionCase, ...]:
         options_set = frozenset(options)
         if isinstance(expected, str) and expected != ASK_MODEL and expected not in options_set:
             raise _fail(path, item, "expected {!r} is not one of the options".format(expected))
+        kind = item.get("kind", "")
+        if not isinstance(kind, str):
+            raise _fail(path, item, "'kind' must be a string or absent")
         cases.append(DecisionCase(task, question, tuple(calls), options_set,
-                                  expected, case_id))
+                                  expected, case_id, kind))
     return tuple(cases)
 
 
@@ -386,6 +404,12 @@ class Transition:
     # Live-discovered edges may fork any captured state; exempt from the
     # single-parent invariant.
     live_discovered: bool = False
+    # Needs a person's yes before it runs (e.g. deleting mail). Sending is
+    # outward but runs without a yes (Shira's rule, 2026-11-23).
+    approval: bool = False
+    # Outward-facing action (e.g. sending an email): runs, then the app's
+    # proof check (verify_send) must confirm it.
+    outward: bool = False
 
 
 @dataclass(frozen=True)
@@ -413,11 +437,7 @@ class Graph:
 
 
 def load_graph(path: str) -> Graph:
-    """Load a UI state graph JSON file; returns a Graph.
-
-    The default file is map_tree.json, but any application's graph in the
-    same schema works.
-    """
+    """Load the UI state graph (apps/<app>/graph.json); returns a Graph."""
     data = _load_json(path)
     meta = data.get("meta")
     raw_states = data.get("states")
@@ -430,6 +450,8 @@ def load_graph(path: str) -> Graph:
         if not isinstance(item, dict):
             raise ValueError("{}: every state must be an object".format(path))
         sid = _require_str(path, item, "id")
+        if sid in states:
+            raise _fail(path, item, "duplicate state id {!r}".format(sid))
         transitions = []
         for tr in item.get("transitions", []):
             if not isinstance(tr, dict):
@@ -451,6 +473,8 @@ def load_graph(path: str) -> Graph:
                 needs_review=bool(tr.get("needs_review", False)),
                 review_reason=tr.get("review_reason", ""),
                 live_discovered=bool(tr.get("live_discovered", False)),
+                approval=bool(tr.get("approval", False)),
+                outward=bool(tr.get("outward", False)),
             ))
         explored = item.get("explored", [])
         if not isinstance(explored, list) or not all(isinstance(e, str) for e in explored):
@@ -469,8 +493,6 @@ def load_graph(path: str) -> Graph:
         priority = identify.get("priority", 0)
         if isinstance(priority, bool) or not isinstance(priority, (int, float)):
             raise _fail(path, item, "'identify.priority' must be a number")
-        if sid in states:
-            raise _fail(path, item, "duplicate state id {!r}".format(sid))
         states[sid] = GraphState(
             state_id=sid,
             label=_require_str(path, item, "label"),
@@ -629,10 +651,11 @@ def _case_for_rule(rule: AnchorRule) -> DecisionCase:
         task = "x " + first + " y"
     elif rule.intent_kind == "task_bigram":
         task = first.replace("_", " ")
+    kind = first if rule.intent_kind == "mission_kind" else ""
     calls: Tuple[str, ...] = ()
     if rule.progress_kind in ("last_call", "history_has"):
         calls = (rule.progress_value or "",)
-    return DecisionCase(task, question, calls, frozenset((rule.decision,)))
+    return DecisionCase(task, question, calls, frozenset((rule.decision,)), kind=kind)
 
 
 def self_test(rules: Tuple[AnchorRule, ...], cases: Tuple[DecisionCase, ...],
@@ -659,7 +682,7 @@ def self_test(rules: Tuple[AnchorRule, ...], cases: Tuple[DecisionCase, ...],
             for case in cases:
                 if case.expected is None:
                     continue
-                with self.subTest(case=case.case_id or case.task):
+                with self.subTest(task=case.case_id or case.task):
                     prediction = predict(case, rules, threshold)
                     actual = ASK_MODEL if prediction.ask_model else prediction.chosen
                     self.assertEqual(actual, case.expected)
@@ -681,14 +704,18 @@ def self_test(rules: Tuple[AnchorRule, ...], cases: Tuple[DecisionCase, ...],
                 for tr in state.transitions:
                     self.assertIn(tr.to, ids, "{} -> {!r} missing".format(sid, tr.to))
 
-        def test_graph_single_parent(self):
-            live = {sid for sid, st in graph.states.items() if st.live_discovered}
-            targets = Counter(tr.to for s in graph.states.values()
-                              for tr in s.transitions
-                              if s.state_id not in live and tr.to not in live
-                              and not tr.live_discovered)
-            multi = {k: v for k, v in targets.items() if v > 1}
-            self.assertFalse(multi, "multi-parent targets: {}".format(multi))
+        # No single-parent rule: a real app screen (e.g. Gmail's inbox) is
+        # reached from several others, and forcing a tree made us copy screens.
+
+        def test_graph_alternatives_differ(self):
+            # Several transitions to one state are alternatives, tried in order
+            # (tap the suggestion, else press Enter); two identical ones are a
+            # copy-paste slip.
+            for sid, state in graph.states.items():
+                seen = Counter((tr.to, tr.op, json.dumps(tr.find, sort_keys=True), tr.key)
+                               for tr in state.transitions)
+                same = [k for k, v in seen.items() if v > 1]
+                self.assertFalse(same, "{} repeats a transition: {}".format(sid, same))
 
         def test_graph_final_states_have_no_transitions(self):
             for sid, state in graph.states.items():
@@ -791,13 +818,15 @@ def main() -> None:
     import math
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--rules", default=DEFAULT_RULES,
-                        help="rules JSON file (default: %(default)s)")
-    parser.add_argument("--cases", default=DEFAULT_CASES,
-                        help="cases JSON file (default: %(default)s)")
-    parser.add_argument("--graph", default=DEFAULT_GRAPH,
-                        help="UI state graph JSON (default: map_tree.json, "
-                             "converted from map_tree.xml; any app's graph works)")
+    parser.add_argument("--app", default=DEFAULT_APP,
+                        help="app data folder under apps/ (default: %(default)s; "
+                             "available: {})".format(", ".join(sorted(
+                                 d for d in os.listdir(APPS_DIR)
+                                 if os.path.isdir(os.path.join(APPS_DIR, d))))))
+    parser.add_argument("--rules", help="rules JSON (default: apps/<app>/rules.json)")
+    parser.add_argument("--cases", help="cases JSON (default: apps/<app>/cases.json)")
+    parser.add_argument("--graph", help="UI state graph JSON "
+                                        "(default: apps/<app>/graph.json)")
     parser.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD,
                         help="confidence threshold in [0, 1] (default: %(default)s)")
     parser.add_argument("--case", type=int, help="show just one case, 1..N")
@@ -816,6 +845,11 @@ def main() -> None:
         parser.error("--teacher-ms must be finite and nonnegative")
     if not math.isfinite(args.threshold) or not 0.0 <= args.threshold <= 1.0:
         parser.error("--threshold must be a finite number in [0, 1]")
+
+    paths = app_paths(args.app)
+    args.rules = args.rules or paths["rules"]
+    args.cases = args.cases or paths["cases"]
+    args.graph = args.graph or paths["graph"]
 
     global RULES, CASES, GRAPH
     RULES = load_rules(args.rules)

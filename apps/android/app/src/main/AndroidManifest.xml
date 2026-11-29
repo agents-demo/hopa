@@ -17,6 +17,8 @@
     <application
         android:name=".HopaApplication"
         android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@mipmap/ic_launcher"
@@ -66,7 +68,7 @@
             android:resource="@xml/shortcuts" />
 
         <service
-            android:name="com.hopa.capabilities.accessibility.HopaAccessibilityService"
+            android:name="com.hopa.capabilities.accessibility.state.HopaAccessibilityService"
             android:exported="true"
             android:label="@string/accessibility_label"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
@@ -91,7 +93,7 @@
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
         <service
-            android:name=".backend.HopaMessagingService"
+            android:name=".link.push.HopaMessagingService"
             android:exported="false">
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />

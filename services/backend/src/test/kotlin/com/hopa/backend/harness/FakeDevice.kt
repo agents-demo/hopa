@@ -13,7 +13,9 @@ import io.ktor.http.HttpHeaders
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
@@ -46,19 +48,35 @@ class FakeDevice(
     /** The next frame of [type]; non-matching frames are buffered for later. */
     suspend fun expect(type: String, timeoutMs: Long = 2_000): Envelope {
         take(type)?.let { return it }
-        return withTimeout(timeoutMs) {
-            while (true) {
-                val frame = session.incoming.receive()
-                if (frame !is Frame.Text) continue
-                val decoded = GatewayCodec.decode(frame.readText())
-                if (decoded is DecodeResult.Ok) {
-                    if (decoded.envelope.type == type) return@withTimeout decoded.envelope
-                    pending += decoded.envelope
+        return try {
+            withTimeout(timeoutMs) {
+                while (true) {
+                    val frame = session.incoming.receive()
+                    if (frame !is Frame.Text) continue
+                    val decoded = GatewayCodec.decode(frame.readText())
+                    if (decoded is DecodeResult.Ok) {
+                        if (decoded.envelope.type == type) return@withTimeout decoded.envelope
+                        pending += decoded.envelope
+                    }
                 }
+                @Suppress("UNREACHABLE_CODE")
+                error("the socket closed before a $type frame arrived")
             }
-            @Suppress("UNREACHABLE_CODE")
-            error("the socket closed before a $type frame arrived")
+        } catch (timeout: TimeoutCancellationException) {
+            // A bare timeout says nothing about which frame was lost; name the
+            // device, the expectation and what did arrive.
+            val buffered = pending.joinToString { summary(it) }.ifBlank { "nothing" }
+            throw AssertionError(
+                "$deviceId: no $type within $timeoutMs ms; buffered: $buffered",
+                timeout,
+            )
         }
+    }
+
+    /** `error(E_RATE)` is more useful in a failure than plain `error`. */
+    private fun summary(envelope: Envelope): String {
+        val code = envelope.body["code"]?.jsonPrimitive?.contentOrNull
+        return if (code == null) envelope.type else "${envelope.type}($code)"
     }
 
     private fun take(type: String): Envelope? {
@@ -71,6 +89,10 @@ class FakeDevice(
     suspend fun expectNothing(type: String, withinMs: Long = 300) {
         try {
             expect(type, withinMs)
+        } catch (_: AssertionError) {
+            // expect() reports its timeout as an AssertionError; here it is the
+            // expected outcome.
+            return
         } catch (_: Exception) {
             return
         }
@@ -79,6 +101,24 @@ class FakeDevice(
 
     suspend fun close() {
         session.close()
+    }
+
+    /**
+     * Waits for the server to close this socket. A revocation must end the
+     * live connection, not merely refuse the next one.
+     */
+    suspend fun awaitClosed(timeoutMs: Long = 5_000) {
+        try {
+            withTimeout(timeoutMs) {
+                while (true) {
+                    val result = session.incoming.receiveCatching()
+                    if (result.isClosed) return@withTimeout
+                    if (result.getOrNull() is Frame.Close) return@withTimeout
+                }
+            }
+        } catch (timeout: TimeoutCancellationException) {
+            throw AssertionError("$deviceId: socket did not close within $timeoutMs ms", timeout)
+        }
     }
 }
 

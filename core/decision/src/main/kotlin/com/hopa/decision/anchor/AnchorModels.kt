@@ -1,0 +1,122 @@
+package com.hopa.decision.anchor
+
+import com.hopa.contracts.wire.ObservationNode
+
+/**
+ * Decision-anchor data for one app, loaded from `spec/anchors/<app>/`
+ * (ADR-0027). The Python prototype in `anchor/` reads the same files.
+ */
+data class AnchorApp(
+    val name: String,
+    val packageName: String,
+    val homeState: String,
+    val missions: List<MissionSpec>,
+    val finishStates: Set<String>,
+    val outcomes: Map<String, String>,
+    val labelCues: Map<String, List<String>>,
+    val graph: AnchorGraph,
+    val rules: List<AnchorRule>,
+    /** How to read the mail list on the states that end with one; null when the app has none. */
+    val collect: ListSpec? = null,
+)
+
+/** A list to read at the end (Gmail's inbox, a folder, search results): one row per item. */
+data class ListSpec(
+    val states: Set<String>,
+    /** The field whose node marks a row (its nearest clickable ancestor is the row). */
+    val key: String,
+    /** Field name -> resource id suffix, in reading order. */
+    val fields: Map<String, String>,
+    val max: Int = 50,
+    val maxScrolls: Int = 10,
+)
+
+/** One prompt shape: a pattern with named groups, and how each field is checked. */
+data class MissionSpec(
+    val kind: String,
+    val pattern: Regex,
+    val groups: List<String>,
+    val uniqueWords: List<String>,
+    val fields: Map<String, String>,
+    /** For a "choice" field: what the prompt may say -> the name the app shows. */
+    val choices: Map<String, Map<String, String>> = emptyMap(),
+)
+
+data class AnchorRule(
+    val id: String,
+    val decision: String,
+    val intentKind: String,
+    val intentValues: List<String>,
+    val progressKind: String,
+    val progressValue: String?,
+    val probability: Double,
+    val description: String,
+    /** Words that must be absent from the task and question for the intent to match. */
+    val intentNone: List<String> = emptyList(),
+    /**
+     * VALID method words for a 'by <word>' / 'on <word>' clause in the task.
+     * When set, a clause whose method word is NOT in this list cancels the
+     * intent -- so ANY non-valid method (not just an enumerated one) is
+     * treated as a mode mention instead of "no mode mentioned".
+     */
+    val intentNoneBy: List<String> = emptyList(),
+)
+
+data class AnchorGraph(val states: Map<String, AnchorState>)
+
+data class AnchorState(
+    val id: String,
+    val label: String,
+    val final: Boolean,
+    val priority: Int,
+    val conditions: List<Condition>,
+    val transitions: List<AnchorTransition>,
+)
+
+/** A landmark: all of a state's conditions must hold on the screen. */
+data class Condition(
+    val kind: String,
+    val values: List<String>,
+    /** Ties a text condition to one field, so the same words elsewhere do not count. */
+    val id: String? = null,
+)
+
+data class AnchorTransition(
+    val to: String,
+    val op: String,
+    val target: String,
+    val find: Selector?,
+    val text: String?,
+    val key: String?,
+    /** A destructive action (delete): never executed without a person's yes. */
+    val approval: Boolean,
+    /** An outward action (Send): runs without asking; the result is checked afterwards. */
+    val outward: Boolean = false,
+)
+
+data class Selector(
+    val by: String,
+    val value: String,
+    val match: String = "exact",
+    val childIndex: Int? = null,
+    val withinIds: List<String> = emptyList(),
+    val tapAncestor: Boolean = false,
+)
+
+data class AnchorPrediction(
+    val chosen: String?,
+    val confidence: Double,
+    val askModel: Boolean,
+    val matched: List<AnchorRule>,
+)
+
+/** OK: act on it. NEEDS_USER: ask the person. NEEDS_MODEL: no pattern covers it. */
+data class ParsedMission(
+    val status: String,
+    val kind: String? = null,
+    val variables: Map<String, String> = emptyMap(),
+    val reason: String = "",
+)
+
+/** A tree node with its parent, so a matched label can tap its clickable row. */
+data class FlatNode(val node: ObservationNode, val index: Int, val parent: Int)

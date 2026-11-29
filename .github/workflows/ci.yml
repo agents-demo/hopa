@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 # Honest constraints of this workflow:
 #
@@ -23,6 +23,43 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Android and Windows are the two expensive jobs. They are gated by the paths
+  # they actually build: core/build-logic changes both, while a WPF-only change
+  # skips Android and an Android-only change skips Windows.
+  changes:
+    name: Changed paths
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      android: ${{ steps.filter.outputs.android }}
+      windows: ${{ steps.filter.outputs.windows }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            android:
+              - 'apps/android/**'
+              - 'core/**'
+              - 'build-logic/**'
+              - 'tools/checks/check-android-structure.py'
+              - '.github/workflows/ci.yml'
+            windows:
+              - 'apps/windows/**'
+              - 'core/**'
+              - 'build-logic/**'
+              - 'apps/android/gradle/libs.versions.toml'
+              - 'apps/android/gradle/wrapper/**'
+              - 'apps/android/gradlew'
+              - 'apps/android/gradlew.bat'
+              - 'tools/scripts/windows-package.ps1'
+              - '.github/workflows/ci.yml'
+
   python:
     name: bridge + evals (Linux)
     runs-on: ubuntu-latest
@@ -34,7 +71,7 @@ jobs:
       - name: Install packages
         run: |
           python -m pip install -U pip
-          python -m pip install -e "./services/wire" -e "./services/bridge" -e "./services/relay" -e "./services/evals/bench[dev]" -e "./services/evals/baseline[dev]" "ruff>=0.6" "pytest>=8" "jsonschema>=4"
+          python -m pip install -e "./services/wire" -e "./services/bridge" -e "./services/relay" -e "./services/evals/bench[dev]" -e "./services/evals/baseline[dev]" "ruff>=0.6" "pytest>=8" "jsonschema>=4" "Pillow>=10" "numpy>=1.26"
       - name: Ruff
         run: ruff check services/wire services/bridge services/relay services/evals/bench services/evals/baseline
       - name: Ruff format
@@ -61,6 +98,8 @@ jobs:
         run: python tools/checks/check-conformance.py
       - name: Gateway fixtures
         run: python tools/checks/check-gateway-fixtures.py
+      - name: Wire types match the schemas
+        run: python tools/checks/check-wire-types.py
       - name: Routing fixtures
         run: python tools/checks/check-routing.py
       - name: Android structure
@@ -79,6 +118,8 @@ jobs:
         run: python tools/checks/check-links.py
       - name: Generated app catalogue is current
         run: python tools/scripts/build-app-catalog.py --check
+      - name: Generated knowledge bundle is current
+        run: python tools/scripts/build-knowledge-bundle.py --check
       - name: Generated policy data is current
         run: python tools/scripts/build-policy-data.py --check
       - name: Generated prompt rules are current
@@ -245,27 +286,31 @@ jobs:
   android:
     name: Android (JDK 17)
     runs-on: ubuntu-latest
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.android == 'true'
     steps:
       - uses: actions/checkout@v7
+      # Seconds, not minutes: a structure mistake must fail before the SDK and
+      # the Gradle build pay for it.
+      - name: Android structure
+        run: python3 tools/checks/check-android-structure.py
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v6
-      - name: Ensure Android SDK 35
+      - name: Ensure Android SDK 37.1
         run: |
-          if [ ! -d "$ANDROID_HOME/platforms/android-35" ]; then
+          if [ ! -d "$ANDROID_HOME/platforms/android-37.1" ]; then
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
-            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.0.0"
           fi
       - name: Core checks and debug APK
         working-directory: apps/android
-        run: ./gradlew :contracts:check :engine:ktlintCheck :engine:check :net:test :capabilities:testDebugUnitTest :stores:test :data:testDebugUnitTest :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :capabilities:compileDebugAndroidTestKotlin :app:assembleDebug --no-daemon
-      - name: Windows sidecar tests
+        run: ./gradlew ktlintCheck :contracts:check :contracts:test :catalog:check :catalog:test :observation:check :observation:ktlintCheck :observation:test :runlog:check :runlog:ktlintCheck :runlog:test :runtime:check :runtime:ktlintCheck :runtime:test :inference:check :inference:ktlintCheck :inference:test :bridge:check :bridge:ktlintCheck :bridge:test :backend:check :backend:ktlintCheck :backend:test :agent:check :agent:ktlintCheck :agent:test :decision:test :capabilities:testDebugUnitTest :stores:test :feature:launchpad:test :feature:conversations:test :feature:settings:test :feature:execution:test :platform:approval:test :data:testDebugUnitTest :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :capabilities:compileDebugAndroidTestKotlin :app:assembleDebug --no-daemon
+      - name: Screenshot tests
         working-directory: apps/android
-        run: ./gradlew -p ../windows/sidecar test --no-daemon
-      - name: Android structure
-        run: python3 tools/checks/check-android-structure.py
+        run: ./gradlew :screenshots:verifyRoborazziDebug --no-daemon
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
@@ -292,6 +337,8 @@ jobs:
   windows:
     name: Windows client (dotnet)
     runs-on: windows-latest
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.windows == 'true'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -305,11 +352,54 @@ jobs:
       - name: Sidecar tests
         working-directory: apps/android
         run: .\gradlew.bat -p ../windows/sidecar test --no-daemon
+      - name: Headless turn and task protocol (P1/P4 gates)
+        working-directory: apps/android
+        shell: pwsh
+        run: |
+          .\gradlew.bat -p ../windows/sidecar installDist --no-daemon
+          $cp = "..\windows\sidecar\build\install\hopa-windows-sidecar\lib\*"
+          $dir = Join-Path $env:RUNNER_TEMP "hopa-p1"
+          $hello = & java -cp $cp com.hopa.sidecar.MainKt --turn "say hello" --data-dir $dir
+          if ($hello -notmatch '"records":0') { throw "a plain turn wrote a record: $hello" }
+          $pay = & java -cp $cp com.hopa.sidecar.MainKt --turn "pay 100 for the order" --data-dir $dir
+          if ($pay -notmatch '"denied":1') { throw "the payment gate did not deny: $pay" }
+          if ($pay -notmatch '"executed":0') { throw "a denied payment executed: $pay" }
+          $tasks = @('{"type":"task.list","id":"ci-1"}') | & java -cp $cp com.hopa.sidecar.MainKt --data-dir $dir
+          if (($tasks -join "`n") -notmatch '"type":"task.list".*"ok":true') { throw "task.list was not answered: $tasks" }
+          $missing = @('{"type":"task.get","id":"ci-2","task":"missing"}') | & java -cp $cp com.hopa.sidecar.MainKt --data-dir $dir
+          if (($missing -join "`n") -notmatch '"code":"E_SCHEMA"') { throw "an unknown task was not refused: $missing" }
       - name: Build the client
         working-directory: apps/windows/Hopa.Windows
         run: dotnet build -c Debug
+      - name: Build the developer tools
+        run: dotnet build apps/windows/Hopa.Windows.DevTools -c Debug
+      - name: PowerShell scripts parse
+        shell: pwsh
+        run: |
+          foreach ($script in @(
+            "tools/scripts/build-windows-icon.ps1",
+            "tools/scripts/windows-desktop-checks.ps1",
+            "tools/scripts/windows-package.ps1")) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile(
+              $script, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              throw "$($script): " + ($errors | ForEach-Object { $_.Message } | Out-String)
+            }
+          }
       - name: Client tests (observation rules)
         run: dotnet test apps/windows/Hopa.Windows.Tests -c Debug
+      - name: Integration tests (engine process, local WebSocket)
+        run: dotnet test apps/windows/Hopa.Windows.IntegrationTests -c Debug
+      - name: Publish the developer tools
+        run: dotnet publish apps/windows/Hopa.Windows.DevTools -c Debug -o out/windows-devtools
+      - name: Upload developer tools
+        uses: actions/upload-artifact@v7
+        with:
+          name: hopa-windows-devtools
+          path: out/windows-devtools
+          if-no-files-found: error
       - name: Package (zip)
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/scripts/windows-package.ps1 -SkipMsi
       - name: Upload package

@@ -1,5 +1,12 @@
 # Anchor Replay — Live Test Matrix (Google Maps navigation)
 
+> **Layout note (2026-11-29):** since the multi-app restructure, the data this
+> log names (`anchor_navigation_rules.json` + `map_tree.json`) lives in
+> `anchor/apps/maps/` as `rules.json` + `graph.json`, and the driver is run
+> with `python anchor_replay.py --app maps "<mission>"`. Every outcome below
+> was re-verified after the merge by `test_anchor_replay.py` (the same
+> rules/graph/cases the live runs used), which passes 49 host tests.
+
 Live runs of `anchor_replay.py` against `emulator-5554` (Android SDK 36,
 `com.google.android.apps.maps`), one mission at a time, sequential (they
 share the device). Each mission starts from the map home (s1) after a forced
