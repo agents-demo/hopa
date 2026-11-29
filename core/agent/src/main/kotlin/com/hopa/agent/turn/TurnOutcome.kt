@@ -37,6 +37,10 @@ data class TurnOutcome(
      */
     val knowledgeVersion: String = "",
     val millis: Long = 0,
+    /** Step index -> the policy that decided it ("anchors", "model", ...). */
+    val stepSources: Map<Int, String> = emptyMap(),
+    /** Step index -> why earlier rungs passed it on ("anchors: unknown screen"). */
+    val handoffs: Map<Int, List<String>> = emptyMap(),
 ) {
     val executed: Int get() = records.count { it.executed }
 

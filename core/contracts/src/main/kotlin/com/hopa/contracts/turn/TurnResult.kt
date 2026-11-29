@@ -16,4 +16,8 @@ data class TurnResult(
      * "command", "model". The receipt names the path from this, not from a guess.
      */
     val sources: Set<String> = emptySet(),
+    /** Step index -> the policy that decided it ("anchors", "model", ...). */
+    val stepSources: Map<Int, String> = emptyMap(),
+    /** Step index -> why earlier rungs passed it on ("anchors: unknown screen"). */
+    val handoffs: Map<Int, List<String>> = emptyMap(),
 )

@@ -3,7 +3,7 @@ package com.hopa.decision.anchor
 import com.hopa.contracts.wire.ObservationNode
 
 /**
- * Decision-anchor data for one app, loaded from `anchor/apps/<app>/`
+ * Decision-anchor data for one app, loaded from `spec/anchors/<app>/`
  * (ADR-0027). The Python prototype in `anchor/` reads the same files.
  */
 data class AnchorApp(

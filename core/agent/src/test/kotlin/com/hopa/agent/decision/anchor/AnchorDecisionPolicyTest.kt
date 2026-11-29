@@ -137,6 +137,33 @@ class AnchorDecisionPolicyTest {
     }
 
     @Test
+    fun `the step the model takes says why the anchors passed it on`() = runBlocking {
+        val model = object : com.hopa.agent.decision.DecisionPolicy {
+            override val name = "model"
+
+            override suspend fun decide(input: DecisionInput) = com.hopa.agent.decision.DecisionOutcome(
+                Decision.Act(com.hopa.contracts.wire.Action(kind = "ui.back")),
+                policy = name,
+            )
+        }
+        val other = screen(gmail, ObservationNode(ref = "e9", text = "Something else"))
+        val chain = com.hopa.agent.decision.graph.ChainDecisionPolicy(listOf(policy(send), model))
+
+        val outcome = chain.decide(DecisionInput(context = TurnContext(goal = send), observation = other, step = 0))
+
+        assertEquals("model", outcome.policy)
+        assertEquals(listOf("anchors: unknown screen"), outcome.handoffs)
+    }
+
+    @Test
+    fun `a step the anchors take carries no handoff`() = runBlocking {
+        val input = DecisionInput(context = TurnContext(goal = send), observation = inbox(), step = 0)
+        val outcome = policy(send).decide(input)
+        assertEquals("anchors", outcome.policy)
+        assertTrue(outcome.handoffs.isEmpty())
+    }
+
+    @Test
     fun `no screen is NoPath`() {
         assertEquals(Decision.NoPath, policy(send).on(send, null))
     }

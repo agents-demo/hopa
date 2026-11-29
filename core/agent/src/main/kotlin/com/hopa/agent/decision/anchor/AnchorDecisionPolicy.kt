@@ -229,7 +229,7 @@ class AnchorDecisionPolicy(
 
     private fun pass(why: String): DecisionOutcome {
         lastReason = why
-        return DecisionOutcome(Decision.NoPath, policy = name)
+        return DecisionOutcome(Decision.NoPath, policy = name, handoffs = listOf("$name: $why"))
     }
 
     private companion object {

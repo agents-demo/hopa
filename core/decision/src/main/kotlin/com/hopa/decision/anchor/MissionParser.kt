@@ -3,7 +3,7 @@ package com.hopa.decision.anchor
 /**
  * Reads a prompt with an app's mission patterns and checks every field before
  * anything runs. Same semantics as `parse_mission` in `anchor/anchor_replay.py`;
- * `anchor/apps/<app>/prompts.json` holds the shared cases.
+ * `spec/anchors/<app>/prompts.json` holds the shared cases.
  */
 object MissionParser {
     val EMAIL = Regex("""^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$""")

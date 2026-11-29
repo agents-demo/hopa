@@ -569,6 +569,22 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /** " · Anchors" or " · Model (anchors: unknown screen)": who chose this step, and who passed it on. */
+    private fun whoDecided(result: TurnOutcome, step: Int): String {
+        val source = result.stepSources[step] ?: return ""
+        val label = source.replaceFirstChar { it.uppercase() }
+        val passed = result.handoffs[step].orEmpty()
+        return " · $label" + if (passed.isEmpty()) "" else " (${passed.joinToString("; ")})"
+    }
+
+    /** The decision that ended the turn without a step (an answer, a question, a stop), when a rung passed it on. */
+    private fun endedBy(result: TurnOutcome): List<String> {
+        val acted = result.records.map { it.step }.toSet()
+        return result.handoffs.keys.filter { it !in acted }.sorted().map { step ->
+            "End" + whoDecided(result, step).ifEmpty { " (${result.handoffs.getValue(step).joinToString("; ")})" }
+        }
+    }
+
     /** Persists the turn result and publishes the final state to the UI. */
     private suspend fun recordTurn(
         result: TurnOutcome,
@@ -585,8 +601,9 @@ class ChatViewModel @Inject constructor(
                 ?: record.action.url
                 ?: record.action.text?.take(40)
                 ?: ""
-            "${record.step}. ${record.action.kind}${if (target.isBlank()) "" else " $target"}"
-        }
+            "${record.step}. ${record.action.kind}${if (target.isBlank()) "" else " $target"}" +
+                whoDecided(result, record.step)
+        } + endedBy(result)
         val proof = com.hopa.contracts.chat.MessageProof(
             path = result.surfaceName,
             executed = result.executed,

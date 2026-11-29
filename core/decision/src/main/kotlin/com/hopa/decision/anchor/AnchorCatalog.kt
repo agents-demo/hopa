@@ -3,7 +3,7 @@ package com.hopa.decision.anchor
 import com.hopa.decision.graph.GraphTarget
 
 /**
- * The anchor apps shipped in the build: `anchor/apps/<app>/{app,graph,rules}.json`,
+ * The anchor apps shipped in the build: `spec/anchors/<app>/{app,graph,rules}.json`,
  * copied into the module resources under `anchors/<app>/` by the build.
  *
  * A missing or broken app is left out, not a crash: the turn then uses the

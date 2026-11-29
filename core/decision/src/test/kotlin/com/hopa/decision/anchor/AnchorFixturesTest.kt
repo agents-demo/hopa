@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 /**
- * The shared fixtures in `anchor/apps/gmail/`: the Kotlin port
+ * The shared fixtures in `spec/anchors/gmail/`: the Kotlin port
  * must give the answers the Python prototype gives.
  */
 class AnchorFixturesTest {

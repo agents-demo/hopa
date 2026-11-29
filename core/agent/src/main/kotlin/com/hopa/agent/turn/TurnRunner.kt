@@ -251,6 +251,8 @@ class TurnRunner(
             options = result.options,
             error = result.error,
             usage = result.usage,
+            stepSources = result.stepSources,
+            handoffs = result.handoffs,
             surfaceName = request.surfaceName,
             checkpoints = verification,
             finalScreen = screen,
