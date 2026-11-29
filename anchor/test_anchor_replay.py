@@ -274,6 +274,26 @@ class StateResolutionTests(unittest.TestCase):
         nodes = self._nodes(desc="Drive", clickable=True)
         self.assertEqual(resolve_actual(nodes, GRAPH, "s9", "A", "B"), "s9")
 
+    def test_typed_no_suggestion_requires_focused_text(self):
+        # s62 = "Typed, no suggestion": the query text must sit in the
+        # FOCUSED edit field itself
+        from anchor_replay import identify
+        typed = self._nodes(
+            id="com.google.android.apps.maps:id/search_omnibox_edit_text",
+            text="A", focused=True)
+        self.assertEqual(identify(typed, GRAPH, "A", "A"), "s62")
+
+    def test_recent_suggestion_row_is_not_typed_no_suggestion(self):
+        # a recent-history row below an empty (hint-only) focused search box
+        # echoes the query text; that must NOT be identified as s62, or the
+        # driver abstains before typing anything
+        from anchor_replay import identify
+        nodes = (self._nodes(
+                     id="com.google.android.apps.maps:id/search_omnibox_edit_text",
+                     text="Search here", focused=True)
+                 + self._nodes(text="A"))
+        self.assertNotEqual(identify(nodes, GRAPH, "A", "A"), "s62")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -24,13 +24,14 @@
 | **BUG-13** | Medium | Data Validation | `validate_data()` never verifies that a rule's `progress_value -> decision` edge exists in `graph` | `anchor_decisions_demo.py:467-495` |
 | **BUG-14** | Low | Report Generator | `anchor_report.py` mislabels deterministic states (`s2`, `s64`) as `"mode-dependent"` and omits `set_text` payloads | `anchor_report.py:32-44, 119-124`, `ANCHOR_REPORT.md` |
 | **BUG-15** | Low | Schema & Loaders | Dropped case `id`s, unvalidated duplicate state/rule IDs, sequential `${src}`/`${dst}` replacement, redundant `r11` | `anchor_decisions_demo.py:270-464`, `anchor_replay.py:165, 197, 321` |
+| **BUG-16** | High | State Identification | s62 `text_any` matches a recents row echoing the query under an empty search box → query mission abstains before typing anything | `map_tree.json` (s62), `anchor_replay.py` (`landmarks_hold`), `map_tree_to_json.py` (`POST_STATES`) |
 
 ---
 
 ## Verification & Resolution (2026-11-24)
 
 Every claim was checked against the code/data and reproduced where possible.
-All 15 bugs are **confirmed**; fixes are applied as follows:
+All 16 bugs are **confirmed**; fixes are applied as follows:
 
 | ID | Verdict | Fix applied |
 |---|---|---|
@@ -49,10 +50,12 @@ All 15 bugs are **confirmed**; fixes are applied as follows:
 | **BUG-13** | Confirmed (bogus `s2 → s9` rule passed `validate_data`) | `validate_data()` rejects `last_call` rules whose decision is not an outgoing transition of their progress state |
 | **BUG-14** | Confirmed (`s2`/`s64` mislabeled in the report; `set_text` payloads hidden) | Outcome is deterministic only when every case at the state chose the same non-abstaining outcome; `action_for()` shows `find` **and** `type '${src}'/'${dst}'`; reports regenerated (`s2 → s3`, `s64 → finish`) |
 | **BUG-15** | Confirmed | `DecisionCase.case_id` retained (`load_cases` requires `id`); `load_rules` requires unique non-empty rule ids; `load_graph` rejects duplicate state ids; `fill_template()` substitutes `${src}`/`${dst}` in one pass; redundant `r11-mode-walk-bigram` removed (its bigram always implies `r10`'s word match) |
+| **BUG-16** | Confirmed live (2026-11-24): re-runs of `what's the nearest gas station` delegated at s62 after the first run put the query into the app's recents; the dump showed the focused edit field text = "Search here" (hint) while a recents ROW echoed `the nearest gas station` — `text_any` matched the row | New `focused_text` landmark kind (the value must sit in the FOCUSED node); s62 now uses it instead of `text_any`; unit tests pin both directions (typed-no-suggestion still s62, recents-echo not s62); live re-run succeeded (s64 in 3 actions) |
 
 Residual items outside this fix round (documented, not silently dropped):
 
 - **Live re-verification**: the fixes above are host-verified (engine self-test, driver unit tests, regenerated reports). The emulator was not driven in this session; `ANCHOR_REPLAY_TESTS.md` now carries a correction note for the historical runs that BUG-01 shows were false successes.
+- **Live re-verification (query flows, 2026-11-24)**: the emulator was relaunched later the same day and the query flow was driven live: `Search for hotels in London`, `looking for hotels in London`, `what's the nearest gas station` (after the BUG-16 fix) and `recommend a burger place` all succeeded at s64 in 3 actions; `What's a good restaurant in Atlanta` delegated at s4 (BUG-11 entity divergence, as designed). Navigation re-verification is still pending.
 - **BUG-11's graph duplication** stays (it models reality); the driver response to it is now delegation instead of a blind retry.
 - **BUG-12's gesture physics** (`swipe` duration) is a reasonable default, not device-verified.
 

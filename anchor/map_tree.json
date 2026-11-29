@@ -3102,7 +3102,7 @@
             "value": "search_omnibox_edit_text"
           },
           {
-            "kind": "text_any",
+            "kind": "focused_text",
             "value": [
               "${src}",
               "${dst}"

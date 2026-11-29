@@ -291,6 +291,12 @@ def landmarks_hold(identify, nodes, src, dst):
             ok = any(n["text"] == v for n in nodes for v in values)
         elif kind == "text_any":
             ok = any(n["text"] == v for n in nodes for v in values)
+        elif kind == "focused_text":
+            # the text sits in the FOCUSED node itself (e.g. the typed
+            # query in the search edit field) -- a recent-history row that
+            # echoes the same text below an empty box does NOT match
+            ok = any(n["text"] == v and n["focused"] for n in nodes
+                     for v in values)
         elif kind == "none_text":
             ok = not any(n["text"] == v for n in nodes for v in values)
         elif kind == "none_desc":

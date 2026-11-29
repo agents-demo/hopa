@@ -178,7 +178,7 @@ POST_STATES = [
         "live_discovered": True,
         "identify": {"priority": 55, "conditions": [
             {"kind": "focused_id", "value": "search_omnibox_edit_text"},
-            {"kind": "text_any", "value": ["${src}", "${dst}"]},
+            {"kind": "focused_text", "value": ["${src}", "${dst}"]},
             {"kind": "none_desc_prefix", "value": "Activate to enter suggestion"},
         ]},
         "signature": {"resource_ids": []},

@@ -32,6 +32,10 @@ coordinates. Threshold 20%.
 | 11 | `search for Italian restaurants` | **success** | new search flow (2026-11-23): s1 → s2 → s3 → **s64 results** in 3 actions (see below) |
 | 12 | `Find a good burger place` | **success** | `find` template (2026-11-23): s1 → s2 → s3 → **s64 results** in 3 actions, evidence `route_find.png` |
 | 13 | `Search for top rated burger restaurants` | **success** | existing `search for` template, no data changes needed: s1 → s2 → s3 → **s64 results** in 3 actions |
+| 14 | `What's a good restaurant in Atlanta` | **ask-model** | conversational query template (2026-11-24): s1 → s2 → s3 verified live, but the top suggestion for the literal text resolved to an entity place page (s4, the "A Nice Restaurant" business) instead of the results list (s64) → `DELEGATED TO MODEL` at s4, evidence `delegated_query.png` / `delegated_query_atlanta.png` (the BUG-11 entity-vs-category divergence, handled as designed) |
+| 15 | `looking for hotels in London` | **success** | conversational query template (2026-11-24): s1 → s2 → s3 → **s64 results** in 3 actions, evidence `route_query.png` |
+| 16 | `what's the nearest gas station` | **success** | conversational query template (2026-11-24): s1 → s2 → s3 → **s64 results** in 3 actions, evidence `route_query_gas_station.png`. Re-runs first flaked at s62 (recents echo — BUG-16) and are fixed; see below |
+| 17 | `recommend a burger place` | **success** | conversational query template (2026-11-24): s1 → s2 → s3 → **s64 results** in 3 actions, evidence `route_query_burger.png` |
 
 ## Ask-model verification — does the replay hand off on ambiguity?
 
@@ -221,9 +225,44 @@ rejects them before any device action — no silent guessing.
 17/17 (engine contract unchanged), `python -m unittest test_anchor_replay`
 27/27 (new: conversational parse cases, clause handling, verb
 canonicalization, and a full s1 → s2 → s3 → s64 → finish engine trace for
-`What's a good restaurant in Atlanta`). Live emulator verification pending
-(same flow as `search for Italian restaurants` — expected evidence
-`route_query.png`).
+`What's a good restaurant in Atlanta`).
+
+**Live verification** (emulator-5554, 2026-11-24): `looking for hotels in
+London`, `what's the nearest gas station` and `recommend a burger place`
+all succeeded — s1 → s2 → s3 → **s64** in 3 actions, evidence
+`route_query.png` / `route_query_gas_station.png` /
+`route_query_burger.png` (every state verified against the live dump).
+`What's a good restaurant in Atlanta` drove s1 → s2 → s3 live, but Google
+Maps' top suggestion for the literal text resolved to an entity place
+page (s4, the "A Nice Restaurant" business in New Albany, IN) instead of
+the results list (s64) — the documented BUG-11 entity-vs-category
+divergence (same tap selector; Google decides). The driver detected the
+divergence, found no rule at s4 (the masked `search for ${src}` task
+never fires r03/r04 — BUG-04 fix) and delegated to the model, evidence
+`delegated_query.png` / `delegated_query_atlanta.png`. This is the
+designed outcome for entity-resolving queries: the model is asked,
+nothing is executed blindly.
+
+### BUG-16 found and fixed live (2026-11-24) — s62 recents echo
+
+Re-runs of `what's the nearest gas station` flaked: after step 1 (open
+the search box) the screen was identified as s62 ("Typed, no
+suggestion") and the run delegated before typing anything. The dump
+showed the focused edit field text was the hint `Search here` (query NOT
+typed) while a **Recent**-history row echoed `the nearest gas station`
+(the first run had added the query to the app's recents). s62's landmark
+`text_any ${src}` matched the recents row, so the empty-recents screen
+was misidentified as the typed-no-suggestion dead end.
+
+Fix: a new landmark kind `focused_text` (the value must sit in the
+FOCUSED node itself) replaced `text_any` in s62's identify conditions
+(`anchor_replay.py` `landmarks_hold`, `map_tree.json` s62,
+`map_tree_to_json.py` `POST_STATES`). Unit tests pin both directions:
+a typed-no-suggestion screen still identifies as s62, a recents-echo
+screen does not. The live re-run then succeeded at s64 in 3 actions
+(evidence `route_query_gas_station.png`); the pre-fix flake screenshot is
+kept as `delegated_query_gas_station_flake.png`. Host counts: engine
+self-test 17/17, `test_anchor_replay.py` 29/29.
 
 ## Environment notes
 
@@ -234,7 +273,12 @@ canonicalization, and a full s1 → s2 → s3 → s64 → finish engine trace fo
   "never trusts the prediction" behavior working as designed.
 - Evidence screenshots: `route_car.png` (#1), `route_transit.png` (#2, #10),
   `route_default.png` (#4, #6, #7), `delegated_walk.png` (#3),
-  `delegated_bicycle.png` (#5), `delegated_car.png` (#8).
+  `delegated_bicycle.png` (#5), `delegated_car.png` (#8),
+  `route_search.png` (#11, #13), `route_find.png` (#12),
+  `delegated_query.png` / `delegated_query_atlanta.png` (#14),
+  `route_query.png` (#15, rolling query tag), `route_query_gas_station.png`
+  (#16), `delegated_query_gas_station_flake.png` (#16 pre-fix BUG-16),
+  `route_query_burger.png` (#17).
 - Full per-mission logs: `%TEMP%\opencode\anchor_tests\NN_<slug>.log`.
 
 ## Correction (2026-11-24) — the "success" runs above were false successes
