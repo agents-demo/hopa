@@ -21,6 +21,10 @@ MAPS_APP = json.load(open(os.path.join(HERE, "apps", "maps", "app.json"),
                           encoding="utf-8"))
 MAPS_GRAPH = load_graph(os.path.join(HERE, "apps", "maps", "graph.json"))
 
+CALENDAR_APP = json.load(open(os.path.join(HERE, "apps", "calander", "app.json"),
+                              encoding="utf-8"))
+CALENDAR_GRAPH = load_graph(os.path.join(HERE, "apps", "calander", "graph.json"))
+
 
 def parse(app, prompt):
     """Parse a prompt; the tests expect OK."""
@@ -473,6 +477,163 @@ class SendProof(unittest.TestCase):
         self.assertFalse(ar.send_proven(before, list(before)))
         self.assertFalse(ar.send_proven(None, before))
         self.assertFalse(ar.send_proven([], []))
+
+
+class DateContextTests(unittest.TestCase):
+    """The calendar's date-derived selectors, pinned to the capture date
+    (2026-11-29, a Sunday) and locale-independent (fixed English lists)."""
+
+    def test_capture_date_templates(self):
+        from datetime import datetime
+        ctx = ar.date_context(datetime(2026, 11, 29))
+        self.assertEqual(ctx["current_month"], "November")
+        self.assertEqual(ctx["next_month"], "December")
+        self.assertEqual(ctx["prev_month"], "October")
+        self.assertEqual(ctx["next_month_header"], "December 2026")
+        self.assertEqual(ctx["first_cell_day"], "Sunday 01 November")
+        self.assertEqual(ctx["next_first_cell_day"], "Tuesday 01 December")
+        self.assertEqual(ctx["today"], "Sunday 29 November")
+        self.assertEqual(ctx["today_prefix"], "Sunday 29 November 2026,")
+        self.assertEqual(ctx["tomorrow_prefix"], "Monday 30 November 2026,")
+        self.assertEqual(ctx["day_after_prefix"], "Tuesday 01 December 2026,")
+        self.assertEqual(ctx["week_start_prefix"], "Sunday 29 November 2026,")
+        self.assertEqual(ctx["week_end_prefix"], "Saturday 05 December 2026,")
+        self.assertEqual(ctx["next_week_start_prefix"], "Sunday 06 December 2026,")
+        self.assertEqual(ctx["next_week_end_prefix"], "Saturday 12 December 2026,")
+
+    def test_midweek_and_year_boundary(self):
+        from datetime import datetime
+        # Wednesday: the week still starts on the previous Sunday
+        ctx = ar.date_context(datetime(2026, 12, 2))
+        self.assertEqual(ctx["current_month"], "December")
+        self.assertEqual(ctx["week_start_prefix"], "Sunday 29 November 2026,")
+        self.assertEqual(ctx["week_end_prefix"], "Saturday 05 December 2026,")
+        self.assertEqual(ctx["next_month"], "January")
+        self.assertEqual(ctx["next_month_header"], "January 2027")
+        self.assertEqual(ctx["first_cell_day"], "Tuesday 01 December")
+        self.assertEqual(ctx["next_first_cell_day"], "Friday 01 January")
+
+
+class CalendarParseTests(unittest.TestCase):
+    def test_prompt_kinds(self):
+        for prompt, kind in (
+                ("Show me the second week of next month", "show_month"),
+                ("Show me the fourth week of next month", "show_month"),
+                ("Show me the first week of next month", "show_month"),
+                ("Open calendar and show me the third week of next month",
+                 "show_month"),
+                ("Do I have any events today?", "events_today"),
+                ("What's on my calendar today?", "events_today"),
+                ("Do I have any events tomorrow?", "events_tomorrow"),
+                ("What's on my calendar tomorrow?", "events_tomorrow"),
+                ("Do I have any events this weekend?", "events_weekend"),
+                ("Show me this week's events?", "events_this_week"),
+                ("Show me events next week", "events_next_week"),
+                ("When is my next appointment?", "next_event"),
+                ("When is my next meeting?", "next_event")):
+            with self.subTest(prompt=prompt):
+                status, kind_out, _, _, reason = ar.parse_mission(
+                    CALENDAR_APP, prompt)
+                self.assertEqual(status, "OK", "{}: {}".format(prompt, reason))
+                self.assertEqual(kind_out, kind, prompt)
+
+    def test_week_number_is_captured(self):
+        _, _, variables, _, _ = ar.parse_mission(
+            CALENDAR_APP, "Show me the third week of next month")
+        self.assertEqual(variables["week"], "third")
+
+    def test_unknown_prompts_need_model(self):
+        for prompt in ("Show me the fifth week of next month",
+                       "Show me next month's first week",
+                       "Play some music"):
+            with self.subTest(prompt=prompt):
+                status, _, _, _, _ = ar.parse_mission(CALENDAR_APP, prompt)
+                self.assertEqual(status, "NEEDS_MODEL")
+
+    def test_kind_terminals_gate(self):
+        graph = CALENDAR_GRAPH
+        self.assertTrue(ar.finish_accepted(
+            CALENDAR_APP, graph, "s4", {}, ("s1", "s2", "s4"), "events_today"))
+        # the day view of today must not satisfy a tomorrow/next-week mission
+        self.assertFalse(ar.finish_accepted(
+            CALENDAR_APP, graph, "s4", {}, ("s1", "s2", "s4"), "events_tomorrow"))
+        self.assertFalse(ar.finish_accepted(
+            CALENDAR_APP, graph, "s7", {}, ("s1", "s2", "s7"), "events_next_week"))
+        self.assertTrue(ar.finish_accepted(
+            CALENDAR_APP, graph, "s8", {}, ("s1", "s2", "s7", "s8"),
+            "events_next_week"))
+        self.assertTrue(ar.finish_accepted(
+            CALENDAR_APP, graph, "s3", {}, ("s1", "s3"), "show_month"))
+
+
+class CalendarStateTests(unittest.TestCase):
+    """State identification against synthetic dumps; the week view's header
+    suffix flips between 'Open Day View' and 'Open Schedule View' across
+    sessions, so the conditions only anchor on the date prefix."""
+
+    def _nodes(self, *fields):
+        out = []
+        for f in fields:
+            n = {"id": "", "text": "", "desc": "", "bounds": "[0,0][10,10]",
+                 "clickable": False, "focused": False, "parent": -1}
+            n.update(f)
+            out.append(n)
+        return out
+
+    def test_month_grids_are_distinct(self):
+        ctx = ar.date_context(__import__("datetime").datetime(2026, 11, 29))
+        nov = self._nodes(
+            {"id": "com.google.android.calendar:id/date_picker_button"},
+            {"desc": ctx["first_cell_day"] + ": 0 items"})
+        self.assertEqual(ar.identify(nov, CALENDAR_GRAPH, ctx), "s1")
+        dec = self._nodes(
+            {"id": "com.google.android.calendar:id/date_picker_button"},
+            {"desc": ctx["next_first_cell_day"] + ": 0 items"})
+        self.assertEqual(ar.identify(dec, CALENDAR_GRAPH, ctx), "s3")
+
+    def test_week_view_suffix_agnostic(self):
+        import datetime
+        ctx = ar.date_context(datetime.datetime(2026, 11, 29))
+        for suffix in ("Open Day View", "Open Schedule View"):
+            nodes = self._nodes(
+                {"desc": ctx["week_start_prefix"] + " " + suffix},
+                {"desc": ctx["tomorrow_prefix"] + " " + suffix},
+                {"desc": ctx["day_after_prefix"] + " " + suffix},
+                {"desc": ctx["week_end_prefix"] + " " + suffix})
+            self.assertEqual(ar.identify(nodes, CALENDAR_GRAPH, ctx), "s7",
+                             suffix)
+
+    def test_schedule_is_not_the_week_view(self):
+        import datetime
+        ctx = ar.date_context(datetime.datetime(2026, 11, 29))
+        # the fresh-launch schedule shows today's row, the Dec 5 row and the
+        # month section header; it must be the schedule, not the week view
+        nodes = self._nodes(
+            {"desc": ctx["week_start_prefix"] + " Open Day View"},
+            {"desc": ctx["week_end_prefix"] + " Open Day View"},
+            {"desc": ctx["next_month_header"]})
+        self.assertEqual(ar.identify(nodes, CALENDAR_GRAPH, ctx), "s6")
+
+    def test_day_today_is_not_the_three_days_view(self):
+        import datetime
+        ctx = ar.date_context(datetime.datetime(2026, 11, 29))
+        today = self._nodes(
+            {"desc": ctx["today_prefix"] + " Open Schedule View"})
+        self.assertEqual(ar.identify(today, CALENDAR_GRAPH, ctx), "s4")
+        three = self._nodes(
+            {"desc": ctx["today_prefix"] + " Open Schedule View"},
+            {"desc": ctx["tomorrow_prefix"] + " Open Schedule View"},
+            {"desc": ctx["day_after_prefix"] + " Open Schedule View"})
+        self.assertEqual(ar.identify(three, CALENDAR_GRAPH, ctx), "s14")
+
+    def test_schedule_cannot_be_mistaken_for_todays_day_view(self):
+        import datetime
+        ctx = ar.date_context(datetime.datetime(2026, 11, 29))
+        # today's row + the month header: the schedule, not the day view
+        nodes = self._nodes(
+            {"desc": ctx["today_prefix"] + " Open Day View"},
+            {"desc": ctx["next_month_header"]})
+        self.assertEqual(ar.identify(nodes, CALENDAR_GRAPH, ctx), "s6")
 
 
 if __name__ == "__main__":

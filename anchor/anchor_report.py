@@ -40,7 +40,12 @@ def action_for(graph, current, decision):
         elif tr.key:
             parts.append("press {}".format(tr.key))
         elif tr.move:
-            parts.append("swipe/drag delta {}".format(tr.move.get("delta")))
+            if tr.move.get("from"):
+                parts.append("drag {}->{} {}ms".format(
+                    tr.move["from"], tr.move["to"],
+                    tr.move.get("duration_ms", 1000)))
+            else:
+                parts.append("swipe/drag delta {}".format(tr.move.get("delta")))
         sel = " + ".join(parts) if parts else "?"
         return "{}{} ({})".format(tr.op, " [NEEDS REVIEW]" if tr.needs_review else "",
                                   sel)

@@ -82,6 +82,74 @@ LOCAL_DUMP = os.path.join(os.environ.get("TEMP", "/tmp"), "anchor_ui.xml")
 WAIT_AFTER = {"click": 4.0, "set_text": 2.0, "press": 3.0}
 KEYCODES = {"ENTER": "66", "BACK": "4", "TAB": "61"}
 _VAR = re.compile(r"\$\{(\w+)\}")
+_WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday",
+             "Saturday", "Sunday")
+_MONTHS = ("January", "February", "March", "April", "May", "June", "July",
+           "August", "September", "October", "November", "December")
+
+
+def date_context(now):
+    """The calendar UI strings the graph templates reference, derived from
+    the device date (`now`, a datetime). Capture date 2026-11-29 (Sunday).
+
+    Pure and locale-independent: weekday and month names come from fixed
+    English lists, never from strftime, so the host's locale cannot drift
+    the selectors. The week starts on Sunday (the calendar's grid).
+    """
+    from datetime import timedelta
+
+    def cell(day):
+        return "{} {:02d} {}".format(_WEEKDAYS[day.weekday()], day.day,
+                                     _MONTHS[day.month - 1])
+
+    def header(day):
+        # day-view / week-view header desc: "Sunday 29 November 2026,"
+        return "{} {:02d} {} {},".format(_WEEKDAYS[day.weekday()], day.day,
+                                         _MONTHS[day.month - 1], day.year)
+    today = now
+    tomorrow = today + timedelta(days=1)
+    day_after = today + timedelta(days=2)
+    week_start = today - timedelta(days=(today.weekday() + 1) % 7)
+    week_end = week_start + timedelta(days=6)
+    next_week_start = week_start + timedelta(days=7)
+    next_week_end = week_start + timedelta(days=13)
+    first_of_month = today.replace(day=1)
+    next_first = (first_of_month.replace(day=28) + timedelta(days=4)).replace(day=1)
+    return {
+        "current_month": _MONTHS[today.month - 1],
+        "next_month": _MONTHS[next_first.month - 1],
+        "prev_month": _MONTHS[(first_of_month - timedelta(days=1)).month - 1],
+        "year": str(today.year),
+        "next_month_header": "{} {}".format(_MONTHS[next_first.month - 1],
+                                            next_first.year),
+        "first_cell_day": cell(first_of_month),
+        "next_first_cell_day": cell(next_first),
+        "today": cell(today),
+        "today_prefix": header(today),
+        "tomorrow_prefix": header(tomorrow),
+        "day_after_prefix": header(day_after),
+        "week_start_prefix": header(week_start),
+        "week_end_prefix": header(week_end),
+        "next_week_start_prefix": header(next_week_start),
+        "next_week_end_prefix": header(next_week_end),
+    }
+
+
+def device_date():
+    """The device's date as a datetime, or the host's when adb fails.
+
+    The calendar's selectors are relative to the DEVICE date ("today" must
+    mean the device's today), so the device is asked first.
+    """
+    from datetime import datetime
+    try:
+        res = subprocess.run(["adb", "shell", "date", "+%Y-%m-%d"],
+                             capture_output=True, text=True, timeout=20)
+        parts = res.stdout.strip().split("\n")[-1].strip()
+        year, month, day = (int(p) for p in parts.split("-"))
+        return datetime(year, month, day)
+    except (ValueError, subprocess.SubprocessError):
+        return datetime.now()
 
 _DECLINE_BUTTONS = ("No thanks", "Not now", "Skip", "Maybe later", "No")
 
@@ -393,6 +461,20 @@ def dismiss_environment_modals(nodes):
         print("  [environment] backed out of the location-consent dialog")
         time.sleep(3)
         return True
+    # One-time app promo cards (e.g. Calendar's "Add birthdays" card) carry
+    # a secondary 'Not now' button; decline without changing app behavior.
+    not_now = [n for n in nodes
+               if n["clickable"] and n["text"] in _DECLINE_BUTTONS
+               and n["id"].endswith(":id/secondary_button")]
+    if not_now:
+        point = center(not_now[0]["bounds"])
+        if point is not None:
+            x, y = point
+            adb(["shell", "input", "tap", str(x), str(y)])
+            print("  [environment] dismissed a one-time app card "
+                  "({})".format(not_now[0]["text"]))
+            time.sleep(3)
+            return True
     if any("isn't responding" in n["text"] for n in nodes):
         buttons = [n for n in nodes if n["text"] == "Wait" and n["clickable"]]
         if buttons:
@@ -407,6 +489,67 @@ def dismiss_environment_modals(nodes):
     return False
 
 
+def _tap(tr, el, nodes, variables):
+    """The tap part of execute(): returns a log line."""
+    target = el
+    if tr.find and tr.find.get("tap") == "clickable_ancestor":
+        idx = el.get("parent", -1)
+        while idx != -1:
+            anc = nodes[idx]
+            if anc["clickable"]:
+                target = anc
+                break
+            idx = anc.get("parent", -1)
+    point = center(target["bounds"])
+    if point is None:
+        raise SystemExit(
+            "FAIL: node bounds {!r} cannot be parsed; cannot tap".format(
+                target.get("bounds")))
+    x, y = point
+    adb(["shell", "input", "tap", str(x), str(y)])
+    return "tap ({}, {})".format(x, y)
+
+
+def go_home_via(app, graph, variables, home, drawer_state, back_states,
+                drawer_button, home_row, today_button):
+    """App-driven reset (calendar): every content view has the drawer
+    button; the drawer has a home row; search/settings/event screens go
+    BACK first. Returns the home nodes, or None when it gives up."""
+    import types
+    tr_click = types.SimpleNamespace(op="click", find=drawer_button)
+    for _ in range(10):
+        nodes = dump_nodes()
+        if dismiss_environment_modals(nodes):
+            nodes = dump_nodes()
+        state = identify(nodes, graph, variables)
+        if state == home:
+            print("[setup] at {}".format(home))
+            return nodes
+        if state in back_states:
+            adb(["shell", "input", "keyevent", "4"])
+            time.sleep(2)
+            continue
+        if state == drawer_state:
+            el, _ = resolve(home_row, nodes, variables)
+            if el is None:
+                break
+            _tap(tr_click, el, nodes, variables)
+            time.sleep(3)
+            nodes = dump_nodes()
+            el2, _ = resolve(today_button, nodes, variables)
+            if el2 is not None:
+                _tap(tr_click, el2, nodes, variables)
+                time.sleep(3)
+            continue
+        el, err = resolve(drawer_button, nodes, variables)
+        if el is None:
+            print("[setup] home_via: drawer button not on screen ({})".format(err))
+            break
+        _tap(tr_click, el, nodes, variables)
+        time.sleep(2)
+    return None
+
+
 def ensure_home(app, graph, variables):
     """Get the app to its home state, resetting the app if needed."""
     home = app["home_state"]
@@ -414,6 +557,17 @@ def ensure_home(app, graph, variables):
     if identify(nodes, graph, variables) == home:
         print("[setup] at {}".format(home))
         return nodes
+    home_via = app.get("home_via")
+    if home_via:
+        got = go_home_via(app, graph, variables, home,
+                          home_via.get("drawer_state", ""),
+                          home_via.get("back_states", ()),
+                          home_via.get("drawer_button"),
+                          home_via.get("home_row"),
+                          home_via.get("today_button"))
+        if got is not None:
+            return got
+        print("[setup] home_via failed; resetting {} the hard way".format(app["name"]))
     print("[setup] screen identified as {}; resetting {}".format(
         identify(nodes, graph, variables), app["name"]))
     adb(["shell", "am", "force-stop", app["package"]])
@@ -477,23 +631,32 @@ def execute(tr, node, nodes, variables):
         adb(["shell", "input", "keyevent", str(keycode)])
         return "keyevent {}".format(tr.key)
     if tr.op in ("swipe", "drag"):
-        # The graph stores move.delta from the captured points; apply it
-        # from the resolved node's center, or the screen center when the
-        # transition carries no selector.
-        if node is not None:
-            point = center(node["bounds"])
-            if point is None:
-                raise SystemExit(
-                    "FAIL: node bounds {!r} cannot be parsed; cannot {}".format(
-                        node.get("bounds"), tr.op))
-            x, y = point
+        # The graph may pin explicit endpoints ("from"/"to": the calendar's
+        # month/week/day paging needs full-width drags that a center-anchored
+        # delta cannot produce) and a duration ("duration_ms": month paging
+        # only reacts to a slow drag). Otherwise the captured delta is
+        # applied from the resolved node's center, or the screen center.
+        move = tr.move or {}
+        duration = move.get("duration_ms") or (1000 if tr.op == "drag" else 300)
+        if move.get("from"):
+            x, y = move["from"]
+            x2, y2 = move["to"]
         else:
-            x, y = 540, 1200
-        dx, dy = (tr.move or {}).get("delta", [0, 0])
-        duration = 1000 if tr.op == "drag" else 300
+            if node is not None:
+                point = center(node["bounds"])
+                if point is None:
+                    raise SystemExit(
+                        "FAIL: node bounds {!r} cannot be parsed; cannot {}".format(
+                            node.get("bounds"), tr.op))
+                x, y = point
+            else:
+                x, y = 540, 1200
+            dx, dy = move.get("delta", [0, 0])
+            x2, y2 = x + dx, y + dy
         adb(["shell", "input", "swipe", str(x), str(y),
-             str(x + dx), str(y + dy), str(duration)])
-        return "{} delta {} ({} ms)".format(tr.op, (dx, dy), duration)
+             str(x2), str(y2), str(duration)])
+        return "{} ({},{})->({},{}) ({} ms)".format(
+            tr.op, x, y, x2, y2, duration)
     raise SystemExit("FAIL: op {!r} not handled by this replay".format(tr.op))
 
 
@@ -690,6 +853,9 @@ def finish_accepted(app, graph, state, variables, calls, kind):
       (maps search: s64 results list).
     - "mode_terminals": a navigation mission must end on a terminal of its
       own derived mode.
+    - "kind_terminals": a mission kind must end on one of its own terminal
+      states (calendar: today at the day view, next week at the next-week
+      view, ...); no kind ever qualifies on another kind's screen.
     Apps without these keys keep the plain finish_states/final gate.
     """
     requires = app.get("requires_typed", {})
@@ -697,6 +863,9 @@ def finish_accepted(app, graph, state, variables, calls, kind):
         return False
     if kind in app.get("require_final_kinds", ()) and not graph.states[state].final:
         return False
+    kind_terminals = app.get("kind_terminals")
+    if kind_terminals:
+        return state in kind_terminals.get(kind, ())
     mode_terminals = app.get("mode_terminals")
     if mode_terminals and kind in app.get("mode_terminal_kinds", ("navigate",)):
         return state in mode_terminals.get(variables.get("mode", "default"), ())
@@ -959,6 +1128,13 @@ def run_mission(app_name, mission, threshold, max_steps, resume, approve):
         if mode == "unsupported":
             print("  NOTE: the method clause is not a valid mode; the rules "
                   "abstain and the model is asked")
+    if app.get("date_vars"):
+        # The calendar's selectors are relative to the device date: fill the
+        # ${...} templates the graph's identify/selectors reference.
+        now = device_date()
+        variables.update({k: v for k, v in date_context(now).items()
+                          if k not in variables})
+        print("  date context: device date {}".format(now.isoformat()))
     task = engine_task(app, spec, mission, variables)
     # The label comes from the ENGINE task (masked): an address word like
     # 'Drive' in 'Ocean Drive' must not name the car mode on the evidence.

@@ -1,0 +1,1062 @@
+{
+  "meta": {
+    "app": "Google Calendar",
+    "package": "com.google.android.calendar",
+    "device": "medium_phone (emulator-5554)",
+    "screen": "1080x2400",
+    "sdk": "36",
+    "app_version": "2026.44.0-1016863050-release",
+    "states": "14",
+    "transitions": "29",
+    "task": "Calendar navigation: show the month grid (a month shows every week at once, so 'the Nth week of next month' resolves to the next-month grid), the day view for today/tomorrow, the week view for this week / next week / this weekend, the schedule for the next appointment or meeting",
+    "note": "Captured with the device date 2026-11-29 (Sunday). Date literals in DOMs are capture-stamped; the operational graph.json generalizes them via template variables the driver computes from the device date (app.json date_vars). Date-dependent identify conditions use ${...} templates computed by the replay driver from the device date (app.json date_vars); capture date 2026-11-29 (Sunday).",
+    "generated_from": "capture.xml",
+    "capture_task": "Calendar navigation: show a month/week/day or the agenda for today / tomorrow / this weekend / this week / next week / the Nth week of next month / the next event",
+    "templating": "${first_cell_day}/${next_first_cell_day} month grid cells; ${today_prefix}/${tomorrow_prefix}/${day_after_prefix} day-view headers; ${week_start_prefix}/${week_end_prefix} and ${next_week_start_prefix}/${next_week_end_prefix} week-view headers; ${next_month_header} the schedule's month section header",
+    "synthetic_states": [
+      "finish"
+    ]
+  },
+  "states": [
+    {
+      "id": "s1",
+      "label": "Month view - current month (home)",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "date_picker_button"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "${first_cell_day}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "com.google.android.calendar:id/action_bar_root",
+          "com.google.android.calendar:id/action_search",
+          "com.google.android.calendar:id/action_tasks",
+          "com.google.android.calendar:id/action_today",
+          "com.google.android.calendar:id/alternate_timeline_fragment_container",
+          "com.google.android.calendar:id/alternate_timeline_holder",
+          "com.google.android.calendar:id/bottom_sheet_frame",
+          "com.google.android.calendar:id/coordinator_layout",
+          "com.google.android.calendar:id/custom_action_bar",
+          "com.google.android.calendar:id/date_picker_arrow",
+          "com.google.android.calendar:id/date_picker_button",
+          "com.google.android.calendar:id/date_picker_content",
+          "com.google.android.calendar:id/date_picker_text_view",
+          "com.google.android.calendar:id/drag_up_view",
+          "com.google.android.calendar:id/drawer_layout",
+          "com.google.android.calendar:id/fab_container",
+          "com.google.android.calendar:id/header",
+          "com.google.android.calendar:id/main_content_view",
+          "com.google.android.calendar:id/main_content_without_overlays",
+          "com.google.android.calendar:id/main_pane",
+          "com.google.android.calendar:id/og_apd_internal_image_view",
+          "com.google.android.calendar:id/og_selected_account_disc_apd",
+          "com.google.android.calendar:id/selected_account_disc",
+          "com.google.android.calendar:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(hamburger, desc='Show Calendar List and Settings drawer')",
+          "target": "navigation drawer button",
+          "find": {
+            "by": "desc",
+            "value": "Show Calendar List and Settings drawer"
+          }
+        },
+        {
+          "to": "s3",
+          "op": "drag",
+          "action": "ui.drag(month grid one month forward)",
+          "target": "month grid (next month)",
+          "move": {
+            "from": [
+              1000,
+              1000
+            ],
+            "to": [
+              100,
+              1000
+            ],
+            "duration_ms": 1000
+          }
+        },
+        {
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(desc='Search')",
+          "target": "search button",
+          "find": {
+            "by": "desc",
+            "value": "Search"
+          }
+        }
+      ],
+      "explored": [
+        "drawer row 'Month view' -> s1 itself (cycle, not re-recorded)",
+        "Jump to Today at the current month -> no change",
+        "date picker button (the month title): no reaction in this build",
+        "BACK exits the app to the launcher (not a graph edge)"
+      ]
+    },
+    {
+      "id": "s2",
+      "label": "Navigation drawer open (views, calendars, Settings)",
+      "final": false,
+      "identify": {
+        "priority": 95,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "logo_lockup_container"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "3-days",
+          "Birthdays",
+          "Day",
+          "Help",
+          "Holidays",
+          "Month",
+          "My calendar",
+          "Refresh",
+          "Schedule",
+          "Settings",
+          "Tasks",
+          "Week",
+          "android:id/content",
+          "com.google.android.calendar:id/action_bar_root",
+          "com.google.android.calendar:id/action_search",
+          "com.google.android.calendar:id/action_tasks",
+          "com.google.android.calendar:id/action_today",
+          "com.google.android.calendar:id/alternate_timeline_fragment_container",
+          "com.google.android.calendar:id/alternate_timeline_holder",
+          "com.google.android.calendar:id/bottom_sheet_frame",
+          "com.google.android.calendar:id/coordinator_layout",
+          "com.google.android.calendar:id/custom_action_bar",
+          "com.google.android.calendar:id/date_picker_arrow",
+          "com.google.android.calendar:id/date_picker_button",
+          "com.google.android.calendar:id/date_picker_content",
+          "com.google.android.calendar:id/date_picker_text_view",
+          "com.google.android.calendar:id/design_navigation_view",
+          "com.google.android.calendar:id/drag_up_view",
+          "com.google.android.calendar:id/drawer_layout",
+          "com.google.android.calendar:id/drawer_main_frame",
+          "com.google.android.calendar:id/fab_container",
+          "com.google.android.calendar:id/google_logo",
+          "com.google.android.calendar:id/header",
+          "com.google.android.calendar:id/logo",
+          "com.google.android.calendar:id/logo_lockup_container",
+          "com.google.android.calendar:id/main_content_view",
+          "com.google.android.calendar:id/main_content_without_overlays",
+          "com.google.android.calendar:id/main_pane",
+          "com.google.android.calendar:id/navigation_header_container",
+          "com.google.android.calendar:id/og_apd_internal_image_view",
+          "com.google.android.calendar:id/og_selected_account_disc_apd",
+          "com.google.android.calendar:id/product_name",
+          "com.google.android.calendar:id/selected_account_disc",
+          "com.google.android.calendar:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(drawer row desc='Month view')",
+          "target": "drawer row 'Month view'",
+          "find": {
+            "by": "desc",
+            "value": "Month view"
+          }
+        },
+        {
+          "to": "s4",
+          "op": "click",
+          "action": "ui.click(drawer row desc='Day view')",
+          "target": "drawer row 'Day view'",
+          "find": {
+            "by": "desc",
+            "value": "Day view"
+          }
+        },
+        {
+          "to": "s6",
+          "op": "click",
+          "action": "ui.click(drawer row desc='Schedule view')",
+          "target": "drawer row 'Schedule view'",
+          "find": {
+            "by": "desc",
+            "value": "Schedule view"
+          }
+        },
+        {
+          "to": "s7",
+          "op": "click",
+          "action": "ui.click(drawer row desc='Week view')",
+          "target": "drawer row 'Week view'",
+          "find": {
+            "by": "desc",
+            "value": "Week view"
+          }
+        },
+        {
+          "to": "s13",
+          "op": "click",
+          "action": "ui.click(drawer row desc='Settings')",
+          "target": "drawer row 'Settings'",
+          "find": {
+            "by": "desc",
+            "value": "Settings"
+          }
+        },
+        {
+          "to": "s14",
+          "op": "click",
+          "action": "ui.click(drawer row desc='3-days view')",
+          "target": "drawer row '3-days view'",
+          "find": {
+            "by": "desc",
+            "value": "3-days view"
+          }
+        }
+      ],
+      "explored": [
+        "Refresh -> refreshes the current view, drawer closes (cycle)",
+        "Help & feedback -> browser help page (not recorded)",
+        "calendar checkboxes (My calendar/Tasks/Birthdays/Holidays): toggle, no new screen"
+      ]
+    },
+    {
+      "id": "s3",
+      "label": "Month view - next month",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "date_picker_button"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "${next_first_cell_day}"
+          },
+          {
+            "kind": "none_desc_prefix",
+            "value": "${first_cell_day}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "com.google.android.calendar:id/action_bar_root",
+          "com.google.android.calendar:id/action_search",
+          "com.google.android.calendar:id/action_tasks",
+          "com.google.android.calendar:id/action_today",
+          "com.google.android.calendar:id/alternate_timeline_fragment_container",
+          "com.google.android.calendar:id/alternate_timeline_holder",
+          "com.google.android.calendar:id/bottom_sheet_frame",
+          "com.google.android.calendar:id/coordinator_layout",
+          "com.google.android.calendar:id/custom_action_bar",
+          "com.google.android.calendar:id/date_picker_arrow",
+          "com.google.android.calendar:id/date_picker_button",
+          "com.google.android.calendar:id/date_picker_content",
+          "com.google.android.calendar:id/date_picker_text_view",
+          "com.google.android.calendar:id/drag_up_view",
+          "com.google.android.calendar:id/drawer_layout",
+          "com.google.android.calendar:id/fab_container",
+          "com.google.android.calendar:id/header",
+          "com.google.android.calendar:id/main_content_view",
+          "com.google.android.calendar:id/main_content_without_overlays",
+          "com.google.android.calendar:id/main_pane",
+          "com.google.android.calendar:id/og_apd_internal_image_view",
+          "com.google.android.calendar:id/og_selected_account_disc_apd",
+          "com.google.android.calendar:id/selected_account_disc",
+          "com.google.android.calendar:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(desc='Jump to Today')",
+          "target": "jump-to-today button (back to the current month)",
+          "find": {
+            "by": "desc",
+            "value": "Jump to Today"
+          }
+        },
+        {
+          "to": "s11",
+          "op": "click",
+          "action": "ui.click(day cell desc='Friday 25 December: 1 item')",
+          "target": "day cell 'Friday 25 December' (opens the day view)",
+          "find": {
+            "by": "desc",
+            "value": "Friday 25 December",
+            "match": "prefix"
+          }
+        }
+      ],
+      "explored": [
+        "day cells of the grid open that day's view (s11 recorded for Dec 25)",
+        "drag right -> back to the current month (cycle to s1, recorded as s3->s1 Jump to Today)"
+      ]
+    },
+    {
+      "id": "s4",
+      "label": "Day view - today",
+      "final": false,
+      "identify": {
+        "priority": 85,
+        "conditions": [
+          {
+            "kind": "desc_prefix",
+            "value": "${today_prefix}"
+          },
+          {
+            "kind": "none_desc_prefix",
+            "value": "${tomorrow_prefix}"
+          },
+          {
+            "kind": "none_desc",
+            "value": "${next_month_header}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "com.google.android.calendar:id/action_bar_root",
+          "com.google.android.calendar:id/action_search",
+          "com.google.android.calendar:id/action_tasks",
+          "com.google.android.calendar:id/action_today",
+          "com.google.android.calendar:id/alternate_timeline_fragment_container",
+          "com.google.android.calendar:id/alternate_timeline_holder",
+          "com.google.android.calendar:id/bottom_sheet_frame",
+          "com.google.android.calendar:id/coordinator_layout",
+          "com.google.android.calendar:id/custom_action_bar",
+          "com.google.android.calendar:id/date_picker_arrow",
+          "com.google.android.calendar:id/date_picker_button",
+          "com.google.android.calendar:id/date_picker_content",
+          "com.google.android.calendar:id/date_picker_text_view",
+          "com.google.android.calendar:id/drag_up_view",
+          "com.google.android.calendar:id/drawer_layout",
+          "com.google.android.calendar:id/fab_container",
+          "com.google.android.calendar:id/header",
+          "com.google.android.calendar:id/main_content_view",
+          "com.google.android.calendar:id/main_content_without_overlays",
+          "com.google.android.calendar:id/main_pane",
+          "com.google.android.calendar:id/og_apd_internal_image_view",
+          "com.google.android.calendar:id/og_selected_account_disc_apd",
+          "com.google.android.calendar:id/selected_account_disc",
+          "com.google.android.calendar:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "drag",
+          "action": "ui.drag(day view one day forward)",
+          "target": "day view (tomorrow)",
+          "move": {
+            "from": [
+              900,
+              1200
+            ],
+            "to": [
+              150,
+              1200
+            ],
+            "duration_ms": 400
+          }
+        },
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(hamburger, desc='Show Calendar List and Settings drawer')",
+          "target": "navigation drawer button",
+          "find": {
+            "by": "desc",
+            "value": "Show Calendar List and Settings drawer"
+          }
+        }
+      ],
+      "explored": [
+        "event chips -> event details (s11/s12 shape)"
+      ]
+    },
+    {
+      "id": "s5",
+      "label": "Day view - tomorrow",
+      "final": false,
+      "identify": {
+        "priority": 85,
+        "conditions": [
+          {
+            "kind": "desc_prefix",
+            "value": "${tomorrow_prefix}"
+          },
+          {
+            "kind": "none_desc_prefix",
+            "value": "${today_prefix}"
+          },
+          {
+            "kind": "none_desc_prefix",
+            "value": "${day_after_prefix}"
+          },
+          {
+            "kind": "none_desc",
+            "value": "${next_month_header}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "com.google.android.calendar:id/action_bar_root",
+          "com.google.android.calendar:id/action_search",
+          "com.google.android.calendar:id/action_tasks",
+          "com.google.android.calendar:id/action_today",
+          "com.google.android.calendar:id/alternate_timeline_fragment_container",
+          "com.google.android.calendar:id/alternate_timeline_holder",
+          "com.google.android.calendar:id/bottom_sheet_frame",
+          "com.google.android.calendar:id/coordinator_layout",
+          "com.google.android.calendar:id/custom_action_bar",
+          "com.google.android.calendar:id/date_picker_arrow",
+          "com.google.android.calendar:id/date_picker_button",
+          "com.google.android.calendar:id/date_picker_content",
+          "com.google.android.calendar:id/date_picker_text_view",
+          "com.google.android.calendar:id/drag_up_view",
+          "com.google.android.calendar:id/drawer_layout",
+          "com.google.android.calendar:id/fab_container",
+          "com.google.android.calendar:id/header",
+          "com.google.android.calendar:id/main_content_view",
+          "com.google.android.calendar:id/main_content_without_overlays",
+          "com.google.android.calendar:id/main_pane",
+          "com.google.android.calendar:id/og_apd_internal_image_view",
+          "com.google.android.calendar:id/og_selected_account_disc_apd",
+          "com.google.android.calendar:id/selected_account_disc",
+          "com.google.android.calendar:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "drag",
+          "action": "ui.drag(day view one day back)",
+          "target": "day view (today)",
+          "move": {
+            "from": [
+              150,
+              1200
+            ],
+            "to": [
+              900,
+              1200
+            ],
+            "duration_ms": 400
+          }
+        },
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(hamburger, desc='Show Calendar List and Settings drawer')",
+          "target": "navigation drawer button",
+          "find": {
+            "by": "desc",
+            "value": "Show Calendar List and Settings drawer"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s6",
+      "label": "Schedule (agenda) view",
+      "final": false,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "desc",
+            "value": "${next_month_header}"
+          },
+          {
+            "kind": "none_desc_prefix",
+            "value": "${first_cell_day}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "com.google.android.calendar:id/action_bar_root",
+          "com.google.android.calendar:id/action_search",
+          "com.google.android.calendar:id/action_tasks",
+          "com.google.android.calendar:id/action_today",
+          "com.google.android.calendar:id/alternate_timeline_fragment_container",
+          "com.google.android.calendar:id/alternate_timeline_holder",
+          "com.google.android.calendar:id/bottom_sheet_frame",
+          "com.google.android.calendar:id/coordinator_layout",
+          "com.google.android.calendar:id/custom_action_bar",
+          "com.google.android.calendar:id/date_picker_arrow",
+          "com.google.android.calendar:id/date_picker_button",
+          "com.google.android.calendar:id/date_picker_content",
+          "com.google.android.calendar:id/date_picker_text_view",
+          "com.google.android.calendar:id/drag_up_view",
+          "com.google.android.calendar:id/drawer_layout",
+          "com.google.android.calendar:id/fab_container",
+          "com.google.android.calendar:id/header",
+          "com.google.android.calendar:id/main_content_view",
+          "com.google.android.calendar:id/main_content_without_overlays",
+          "com.google.android.calendar:id/main_pane",
+          "com.google.android.calendar:id/og_apd_internal_image_view",
+          "com.google.android.calendar:id/og_selected_account_disc_apd",
+          "com.google.android.calendar:id/selected_account_disc",
+          "com.google.android.calendar:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(hamburger, desc='Show Calendar List and Settings drawer')",
+          "target": "navigation drawer button",
+          "find": {
+            "by": "desc",
+            "value": "Show Calendar List and Settings drawer"
+          }
+        },
+        {
+          "to": "s12",
+          "op": "click",
+          "action": "ui.click(event chip desc='Hanukkah (Day 1), All day: ...')",
+          "target": "first event chip in the agenda",
+          "find": {
+            "by": "desc",
+            "value": "Hanukkah (Day 1)",
+            "match": "prefix"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s7",
+      "label": "Week view - current week",
+      "final": false,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "desc_prefix",
+            "value": "${week_start_prefix}"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "${week_end_prefix}"
+          },
+          {
+            "kind": "none_desc",
+            "value": "${next_month_header}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "com.google.android.calendar:id/action_bar_root",
+          "com.google.android.calendar:id/action_search",
+          "com.google.android.calendar:id/action_tasks",
+          "com.google.android.calendar:id/action_today",
+          "com.google.android.calendar:id/alternate_timeline_fragment_container",
+          "com.google.android.calendar:id/alternate_timeline_holder",
+          "com.google.android.calendar:id/bottom_sheet_frame",
+          "com.google.android.calendar:id/coordinator_layout",
+          "com.google.android.calendar:id/custom_action_bar",
+          "com.google.android.calendar:id/date_picker_arrow",
+          "com.google.android.calendar:id/date_picker_button",
+          "com.google.android.calendar:id/date_picker_content",
+          "com.google.android.calendar:id/date_picker_text_view",
+          "com.google.android.calendar:id/drag_up_view",
+          "com.google.android.calendar:id/drawer_layout",
+          "com.google.android.calendar:id/fab_container",
+          "com.google.android.calendar:id/header",
+          "com.google.android.calendar:id/main_content_view",
+          "com.google.android.calendar:id/main_content_without_overlays",
+          "com.google.android.calendar:id/main_pane",
+          "com.google.android.calendar:id/og_apd_internal_image_view",
+          "com.google.android.calendar:id/og_selected_account_disc_apd",
+          "com.google.android.calendar:id/selected_account_disc",
+          "com.google.android.calendar:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s8",
+          "op": "drag",
+          "action": "ui.drag(week view one week forward)",
+          "target": "week view (next week)",
+          "move": {
+            "from": [
+              900,
+              1200
+            ],
+            "to": [
+              150,
+              1200
+            ],
+            "duration_ms": 400
+          }
+        },
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(hamburger, desc='Show Calendar List and Settings drawer')",
+          "target": "navigation drawer button",
+          "find": {
+            "by": "desc",
+            "value": "Show Calendar List and Settings drawer"
+          }
+        }
+      ],
+      "explored": [
+        "day headers open that day's day view (same as s4 family)"
+      ]
+    },
+    {
+      "id": "s8",
+      "label": "Week view - next week",
+      "final": false,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "desc_prefix",
+            "value": "${next_week_start_prefix}"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "${next_week_end_prefix}"
+          },
+          {
+            "kind": "none_desc",
+            "value": "${next_month_header}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "com.google.android.calendar:id/action_bar_root",
+          "com.google.android.calendar:id/action_search",
+          "com.google.android.calendar:id/action_tasks",
+          "com.google.android.calendar:id/action_today",
+          "com.google.android.calendar:id/alternate_timeline_fragment_container",
+          "com.google.android.calendar:id/alternate_timeline_holder",
+          "com.google.android.calendar:id/bottom_sheet_frame",
+          "com.google.android.calendar:id/coordinator_layout",
+          "com.google.android.calendar:id/custom_action_bar",
+          "com.google.android.calendar:id/date_picker_arrow",
+          "com.google.android.calendar:id/date_picker_button",
+          "com.google.android.calendar:id/date_picker_content",
+          "com.google.android.calendar:id/date_picker_text_view",
+          "com.google.android.calendar:id/drag_up_view",
+          "com.google.android.calendar:id/drawer_layout",
+          "com.google.android.calendar:id/fab_container",
+          "com.google.android.calendar:id/header",
+          "com.google.android.calendar:id/main_content_view",
+          "com.google.android.calendar:id/main_content_without_overlays",
+          "com.google.android.calendar:id/main_pane",
+          "com.google.android.calendar:id/og_apd_internal_image_view",
+          "com.google.android.calendar:id/og_selected_account_disc_apd",
+          "com.google.android.calendar:id/selected_account_disc",
+          "com.google.android.calendar:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s7",
+          "op": "drag",
+          "action": "ui.drag(week view one week back)",
+          "target": "week view (current week)",
+          "move": {
+            "from": [
+              150,
+              1200
+            ],
+            "to": [
+              900,
+              1200
+            ],
+            "duration_ms": 400
+          }
+        },
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(hamburger, desc='Show Calendar List and Settings drawer')",
+          "target": "navigation drawer button",
+          "find": {
+            "by": "desc",
+            "value": "Show Calendar List and Settings drawer"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s9",
+      "label": "Search screen - box focused, empty",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "focused_id",
+            "value": "search_text"
+          },
+          {
+            "kind": "none_id",
+            "value": "no_result_label"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "com.google.android.calendar:id/action_bar_root",
+          "com.google.android.calendar:id/custom_views_container",
+          "com.google.android.calendar:id/edit_text_container",
+          "com.google.android.calendar:id/search_text",
+          "com.google.android.calendar:id/swipe_refresh_layout",
+          "com.google.android.calendar:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s10",
+          "op": "set_text",
+          "action": "ui.setText('meeting')",
+          "target": "search box (focused on open)",
+          "text": "meeting",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.calendar:id/search_text"
+          }
+        },
+        {
+          "to": "s1",
+          "op": "press",
+          "action": "ui.press(BACK)",
+          "target": "close the search (back to the month view)",
+          "key": "BACK"
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s10",
+      "label": "Search - no results for the query",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "no_result_label"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "com.google.android.calendar:id/action_bar_root",
+          "com.google.android.calendar:id/clear",
+          "com.google.android.calendar:id/custom_views_container",
+          "com.google.android.calendar:id/edit_text_container",
+          "com.google.android.calendar:id/no_result_label",
+          "com.google.android.calendar:id/no_result_layout",
+          "com.google.android.calendar:id/search_text",
+          "com.google.android.calendar:id/swipe_refresh_layout",
+          "com.google.android.calendar:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "press",
+          "action": "ui.press(BACK)",
+          "target": "close the search (back to the month view)",
+          "key": "BACK"
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s11",
+      "label": "Day view - a day with an all-day event",
+      "final": false,
+      "identify": {
+        "priority": 85,
+        "conditions": [
+          {
+            "kind": "desc_prefix",
+            "value": "Friday 25 December 2026,"
+          },
+          {
+            "kind": "none_desc_prefix",
+            "value": "${today_prefix}"
+          },
+          {
+            "kind": "none_desc_prefix",
+            "value": "Saturday 26 December 2026,"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "com.google.android.calendar:id/action_bar_root",
+          "com.google.android.calendar:id/action_search",
+          "com.google.android.calendar:id/action_tasks",
+          "com.google.android.calendar:id/action_today",
+          "com.google.android.calendar:id/alternate_timeline_fragment_container",
+          "com.google.android.calendar:id/alternate_timeline_holder",
+          "com.google.android.calendar:id/bottom_sheet_frame",
+          "com.google.android.calendar:id/coordinator_layout",
+          "com.google.android.calendar:id/custom_action_bar",
+          "com.google.android.calendar:id/date_picker_arrow",
+          "com.google.android.calendar:id/date_picker_button",
+          "com.google.android.calendar:id/date_picker_content",
+          "com.google.android.calendar:id/date_picker_text_view",
+          "com.google.android.calendar:id/drag_up_view",
+          "com.google.android.calendar:id/drawer_layout",
+          "com.google.android.calendar:id/fab_container",
+          "com.google.android.calendar:id/header",
+          "com.google.android.calendar:id/main_content_view",
+          "com.google.android.calendar:id/main_content_without_overlays",
+          "com.google.android.calendar:id/main_pane",
+          "com.google.android.calendar:id/og_apd_internal_image_view",
+          "com.google.android.calendar:id/og_selected_account_disc_apd",
+          "com.google.android.calendar:id/selected_account_disc",
+          "com.google.android.calendar:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(hamburger, desc='Show Calendar List and Settings drawer')",
+          "target": "navigation drawer button",
+          "find": {
+            "by": "desc",
+            "value": "Show Calendar List and Settings drawer"
+          }
+        },
+        {
+          "to": "s12",
+          "op": "click",
+          "action": "ui.click(event chip desc='Catholic/Protestant Christmas Day, ...')",
+          "target": "the day's event chip",
+          "find": {
+            "by": "desc",
+            "value": "Catholic/Protestant Christmas Day",
+            "match": "prefix"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s12",
+      "label": "Event details",
+      "final": false,
+      "identify": {
+        "priority": 90,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "cancel"
+          },
+          {
+            "kind": "has_id",
+            "value": "title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "com.google.android.calendar:id/cancel",
+          "com.google.android.calendar:id/color_indicator",
+          "com.google.android.calendar:id/event_info",
+          "com.google.android.calendar:id/event_info_overlay_view",
+          "com.google.android.calendar:id/first_line_text",
+          "com.google.android.calendar:id/header_action_bar",
+          "com.google.android.calendar:id/header_action_bar_actions",
+          "com.google.android.calendar:id/header_backdrop",
+          "com.google.android.calendar:id/header_background",
+          "com.google.android.calendar:id/header_image",
+          "com.google.android.calendar:id/header_image_view",
+          "com.google.android.calendar:id/header_top_spacing",
+          "com.google.android.calendar:id/info_action_overflow",
+          "com.google.android.calendar:id/segment_container",
+          "com.google.android.calendar:id/segments",
+          "com.google.android.calendar:id/segments_scroll",
+          "com.google.android.calendar:id/text_view_container",
+          "com.google.android.calendar:id/tile_icon",
+          "com.google.android.calendar:id/time",
+          "com.google.android.calendar:id/title",
+          "com.google.android.calendar:id/title_segment",
+          "com.google.android.calendar:id/view_screen_body",
+          "com.google.android.calendar:id/view_screen_coordinator_layout",
+          "com.google.android.calendar:id/view_screen_header",
+          "com.google.android.calendar:id/view_screen_root"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "press",
+          "action": "ui.press(BACK)",
+          "target": "close the event (back to the agenda)",
+          "key": "BACK"
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s13",
+      "label": "Settings",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Settings"
+          },
+          {
+            "kind": "text",
+            "value": "General"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "android:id/icon",
+          "android:id/list_container",
+          "android:id/summary",
+          "android:id/title",
+          "com.google.android.calendar:id/action_bar_root",
+          "com.google.android.calendar:id/icon_frame",
+          "com.google.android.calendar:id/recycler_view",
+          "com.google.android.calendar:id/settings_content",
+          "com.google.android.calendar:id/settings_list_pane",
+          "com.google.android.calendar:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "press",
+          "action": "ui.press(BACK)",
+          "target": "close settings (back to the month view)",
+          "key": "BACK"
+        }
+      ],
+      "explored": [
+        "General / Events from Gmail / Manage accounts / calendars / Birthdays / Holidays rows: not pressed"
+      ]
+    },
+    {
+      "id": "s14",
+      "label": "3-days view",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "desc_prefix",
+            "value": "${today_prefix}"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "${tomorrow_prefix}"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "${day_after_prefix}"
+          },
+          {
+            "kind": "none_desc_prefix",
+            "value": "${week_end_prefix}"
+          },
+          {
+            "kind": "none_desc",
+            "value": "${next_month_header}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "com.google.android.calendar:id/action_bar_root",
+          "com.google.android.calendar:id/action_search",
+          "com.google.android.calendar:id/action_tasks",
+          "com.google.android.calendar:id/action_today",
+          "com.google.android.calendar:id/alternate_timeline_fragment_container",
+          "com.google.android.calendar:id/alternate_timeline_holder",
+          "com.google.android.calendar:id/bottom_sheet_frame",
+          "com.google.android.calendar:id/coordinator_layout",
+          "com.google.android.calendar:id/custom_action_bar",
+          "com.google.android.calendar:id/date_picker_arrow",
+          "com.google.android.calendar:id/date_picker_button",
+          "com.google.android.calendar:id/date_picker_content",
+          "com.google.android.calendar:id/date_picker_text_view",
+          "com.google.android.calendar:id/drag_up_view",
+          "com.google.android.calendar:id/drawer_layout",
+          "com.google.android.calendar:id/fab_container",
+          "com.google.android.calendar:id/header",
+          "com.google.android.calendar:id/main_content_view",
+          "com.google.android.calendar:id/main_content_without_overlays",
+          "com.google.android.calendar:id/main_pane",
+          "com.google.android.calendar:id/og_apd_internal_image_view",
+          "com.google.android.calendar:id/og_selected_account_disc_apd",
+          "com.google.android.calendar:id/selected_account_disc",
+          "com.google.android.calendar:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(hamburger, desc='Show Calendar List and Settings drawer')",
+          "target": "navigation drawer button",
+          "find": {
+            "by": "desc",
+            "value": "Show Calendar List and Settings drawer"
+          }
+        }
+      ],
+      "explored": []
+    }
+  ]
+}
