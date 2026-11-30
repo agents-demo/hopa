@@ -409,6 +409,8 @@ failing app, with one receipt that lists each app and its result.
 - [x] `AppRouter`, `CatalogRoutes`, `RouterHint`, installed-app list.
 - [x] App/site catalogue entries.
 - [x] Availability tie-break and longest-alias matching in `AppRouter`.
+- [x] Task-class hint (taxi, food, hotel, message, maps, music) reaches an app
+      through its purpose or actions even when the goal does not name it.
 - [ ] Task and preference ranking, with a reason line.
 - [ ] Per-task preference from usage memory (see 8.14).
 - [ ] Explain the choice in one line ("using Uber because you used it last").
@@ -549,7 +551,7 @@ person can see and clear it.
 | Screen OCR | 8 | canvas test, FLAG_SECURE, entry, languages, VLM |
 | Typed actions | 2 | contract, validation, result card, partners |
 | Cross-app orchestration | 4 | app-scoped plan, checkpoints, handoff, UI |
-| App routing | 3 | task/preference ranking, explanation, fallback |
+| App routing | 4 | preference ranking, explanation, fallback |
 | Share/clipboard | 4 | target picker, files, audit, device test |
 | Per-app macros | 2 | installed version check, UI, replay |
 | State/resume | 1 | snapshot, return contract, expiry |

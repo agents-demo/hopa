@@ -58,6 +58,14 @@ object AppRouter {
             best = bundle.length
             term = bundle
         }
+        val hint = TaskHints.forGoal(text)
+        if (hint != null) {
+            val task = TaskHints.score(target, hint)
+            if (task > best) {
+                best = task
+                term = hint.id
+            }
+        }
         return RouteMatch(target = if (best < 0) null else target, score = best, term = term)
     }
 
