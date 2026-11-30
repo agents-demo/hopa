@@ -60,6 +60,12 @@ class AndroidSystemPort(
 
     private fun start(intent: Intent) {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
+        try {
+            context.startActivity(intent)
+        } catch (missing: android.content.ActivityNotFoundException) {
+            // The executor maps this to UNSUPPORTED, so the person sees "no app
+            // handles this link" instead of a generic device failure.
+            throw UnsupportedOperationException("no app handles this action", missing)
+        }
     }
 }
