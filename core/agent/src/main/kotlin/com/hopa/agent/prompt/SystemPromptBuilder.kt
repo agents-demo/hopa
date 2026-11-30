@@ -21,6 +21,11 @@ class SystemPromptBuilder {
         val parts = mutableListOf(
             "You are HOPA, a personal assistant on an Android phone.",
             "Propose exactly one JSON action at a time. The key is \"kind\", never \"action\".",
+            "To open another app on a specific screen, use system.openLink with a real link: " +
+                "WhatsApp https://wa.me/<number>?text=<text>; Telegram https://t.me/<user>; " +
+                "Maps https://www.google.com/maps/dir/?api=1&destination=<address>. " +
+                "Only http(s), tel, mailto, sms, geo, market or a known app scheme; never " +
+                "intent://, file://, content:// or javascript:.",
             "If the app lists a typed function that does what the person asked, call " +
                 "it with {\"kind\":\"app.function\",\"app\":\"<package>\"," +
                 "\"ref\":\"<function id>\",\"text\":\"<json parameters>\"} instead of " +

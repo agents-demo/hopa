@@ -1,5 +1,6 @@
 package com.hopa.agent.classify
 
+import com.hopa.catalog.routing.AppLinks
 import com.hopa.contracts.wire.Action
 import com.hopa.contracts.wire.ActionKind
 
@@ -64,7 +65,14 @@ object ActionKindRules {
 
         ActionKind.WEB_NAVIGATE,
         ActionKind.SYSTEM_OPEN_LINK,
-        -> if (action.url.isNullOrBlank() && action.text.isNullOrBlank()) "needs a url" else null
+        -> {
+            val url = action.url ?: action.text
+            when {
+                url.isNullOrBlank() -> "needs a url"
+                !AppLinks.isSafe(url) -> "needs an https or known app link"
+                else -> null
+            }
+        }
 
         ActionKind.WEB_CLICK -> if (action.ref.isNullOrBlank()) "needs ref" else null
 
