@@ -36,7 +36,38 @@ class AccessibilityDevice(
         val reader = NodeTreeReader(service)
         val raw = reader.read()
         refs = reader.refs
-        return producer.produce(raw)
+        return withSparseOcr(producer.produce(raw))
+    }
+
+    /**
+     * A canvas, a game or a Compose surface can expose almost no text in the
+     * tree. When the tree says less than a line, read the pixels on-device and
+     * append the text under the same redaction rules. The screenshot never
+     * leaves the phone here, and a screen with a normal tree pays nothing.
+     */
+    private suspend fun withSparseOcr(observation: Observation): Observation {
+        if (observation.text.length >= OCR_TREE_LIMIT) {
+            return observation
+        }
+        val shot = runCatching { screenshot() }.getOrNull() ?: return observation
+        val recognised = ScreenOcr.recognize(shot, OCR_MAX_CHARS)
+        if (recognised.isBlank()) {
+            return observation
+        }
+        val redacted = producer.redactText(recognised).take(OCR_MAX_CHARS)
+        val merged = buildString {
+            append(observation.text.trimEnd())
+            if (isNotEmpty()) {
+                append("\n\n")
+            }
+            append("OCR TEXT:\n")
+            append(redacted)
+        }.take(OCR_OBSERVATION_CHARS)
+        val updated = observation.copy(
+            text = merged,
+            truncated = observation.truncated || merged.length >= OCR_OBSERVATION_CHARS,
+        )
+        return updated.copy(hash = com.hopa.contracts.json.ObservationHasher.hash(updated.copy(hash = "")))
     }
 
     override suspend fun tap(ref: String?, x: Int?, y: Int?) {
@@ -223,5 +254,9 @@ class AccessibilityDevice(
     private companion object {
         const val READ_WAIT_MS = 2_500L
         const val ACTION_WAIT_MS = 1_000L
+        /** A normal screen has more text than this; only a blind one reaches OCR. */
+        const val OCR_TREE_LIMIT = 80
+        const val OCR_MAX_CHARS = 2_000
+        const val OCR_OBSERVATION_CHARS = 6_000
     }
 }

@@ -34,6 +34,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 
+    // On-device OCR for screens whose accessibility tree carries no text.
+    implementation(libs.mlkit.text.recognition)
     // Wireless-debugging pairing inside the app: adb pair (SPAKE2) and the TLS
     // connection to adbd. Apache-2.0 (dual licensed with GPL).
     implementation("com.github.MuntashirAkon:libadb-android:3.1.1") {
