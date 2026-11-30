@@ -75,7 +75,6 @@ export const ALLOWED_KINDS: string[] = [
   "sandbox.run",
 ];
 export const TRUSTED_APP_KINDS: string[] = [
-  "app.function",
   "ui.stop",
   "system.sendMessage",
 ];

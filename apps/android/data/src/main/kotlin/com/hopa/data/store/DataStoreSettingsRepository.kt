@@ -45,6 +45,7 @@ class DataStoreSettingsRepository(
             prefs[INSTANT_COMMANDS] = next.instantCommands
             prefs[STEP_SOURCE] = next.stepSource
             prefs[TREE_RANKER] = next.treeRanker
+            prefs[OCR] = next.ocr
             prefs[CLOUD_FALLBACK] = next.cloudFallback
             prefs[VISION] = next.vision
             prefs[MASCOT_FRAMED] = next.mascotFramed
@@ -145,6 +146,7 @@ class DataStoreSettingsRepository(
             instantCommands = prefs[INSTANT_COMMANDS] ?: true,
             stepSource = prefs[STEP_SOURCE] ?: if (prefs[KNOWN_GRAPHS] == false) "model" else "auto",
             treeRanker = prefs[TREE_RANKER] ?: false,
+            ocr = prefs[OCR] ?: false,
             cloudFallback = prefs[CLOUD_FALLBACK] ?: false,
             vision = prefs[VISION] ?: false,
             mascotFramed = prefs[MASCOT_FRAMED] ?: false,
@@ -178,6 +180,7 @@ class DataStoreSettingsRepository(
         val KNOWN_GRAPHS = booleanPreferencesKey("known_graphs")
         val STEP_SOURCE = stringPreferencesKey("step_source")
         val TREE_RANKER = booleanPreferencesKey("tree_ranker")
+        val OCR = booleanPreferencesKey("ocr")
         val CLOUD_FALLBACK = booleanPreferencesKey("cloud_fallback")
         val VISION = booleanPreferencesKey("vision")
         val MASCOT_FRAMED = booleanPreferencesKey("mascot_framed")

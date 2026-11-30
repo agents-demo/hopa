@@ -75,7 +75,6 @@
     "sandbox.run"
   ],
   "trustedAppKinds": [
-    "app.function",
     "ui.stop",
     "system.sendMessage"
   ],

@@ -17,6 +17,64 @@ The rule for every feature: HOPA never reports success it did not observe. A
 deep link is navigation; a typed action returns a result; screen context is
 read-only; a payment always asks.
 
+A user-facing picture set for all eleven features is in
+[`features/`](features/): one scrollable page and one PNG per feature, with the
+same plain wording.
+
+## 0. Review findings (P0) - do not merge as-is
+
+An external review of this page and the code found six issues that outrank the
+feature work. They are shipping today, not future risk.
+
+- [x] **Inbound intents can start a turn without a tap.** Fixed: `pendingGoals`
+      now only prefills; the person presses send. A warm link cannot start a
+      turn on its own.
+- [x] **Any intent can rewrite bridge/backend settings.** Fixed: the automation
+      extras are accepted only from `ACTION_MAIN` in a debug build; a share or
+      link intent cannot rewrite the bridge or the account.
+- [x] **"A payment always asks" is false for trusted apps and links.** Fixed:
+      the payment classifier runs before package trust, `app.function` is no
+      longer trusted, and `bit:`, `paybox:`, `market:`, `sms:`, `mailto:`,
+      `tel:`, `uber:` and `lyft:` are SENSITIVE. Tests cover the matrix.
+- [x] **The typed-action helper is shell-injectable and reports failure as
+      success.** Fixed: parameters travel base64-encoded, `ShellMain` decodes
+      them and starts `cmd` with an argument list (no `sh -c`), validates the
+      function id, and replies `err` with the exit code on failure. List calls
+      still use the validated package name.
+- [ ] **Typed actions still need a schema and a product contract.** The helper
+      is now safe to call, but it is not available on a stock phone and the
+      parameter schemas are still discarded.
+- [x] **OCR consent.** Fixed: opt-in switch, default off; OCR runs only when
+      enabled. The instrumented ML Kit test passed on the SM-S926B.
+- [x] **OCR text feeds the change hash.** Fixed: the tree-only hash is kept
+      after the merge, so OCR cannot flip a no-op action to "verified".
+      `FLAG_SECURE` is still not detected explicitly (see the remaining item).
+- [x] **"Run records keep the final screen" was false.** The status page now
+      says per-step hashes and action metadata; persisting a screen is an
+      explicit state/resume task (8.8), not a claim about today.
+
+Until these are closed, the statuses below are **not** a release claim. In
+particular, do not merge OCR or call deep links "safe".
+
+## 0.1 One-line index
+
+| Feature | In one line | Status |
+|---|---|---|
+| Deep links | Open another app on a specific screen with a real URI; navigation, not a result. | wip |
+| Screen context | Read the current screen on-device (tree + OCR) and answer; read-only. | wip |
+| Typed actions | Call a function an app declares and receive a structured result. | partial |
+| Cross-app orchestration | One goal across several apps, with per-app state and checkpoints. | partial |
+| App routing | Pick the best installed app for the task and explain the choice. | partial |
+| Share / clipboard | Hand a selection or file to another app through the share sheet; no background clipboard. | partial |
+| Per-app macros | A saved, versioned sequence owned by one app with preconditions. | partial |
+| App state / resume | Return to the cart, form or screen where the person stopped. | partial |
+| Notification actions | Invoke a notification's own allowlisted actions with consent. | not started |
+| Capability registry | One schema of app actions, parameters, versions and auth. | partial |
+| Cross-app auth | Scoped, revocable grants to act for the person in an app. | not started |
+| Comparison | Collect options from several sources into one table and choose. | not started |
+| Fallback web / install | Open web/PWA or store when the app is missing; never silent install. | partial |
+| Usage memory | Remember which app the person uses for a task and route there. | partial |
+
 ---
 
 ## 1. Foundations shipped in this batch
@@ -44,24 +102,29 @@ must say "opened", not "booked".
 
 ### 1.2 Screen context OCR (wip)
 
-What the person can do: ask about a screen whose accessibility tree carries no
-text - a canvas, a game, some Flutter/Compose surfaces. The text is recognised
-on-device and added to the observation the model already reads.
+What the person can do: turn on **Screen text (OCR)** in How HOPA acts, then ask
+about a screen whose accessibility tree carries no text - a canvas, a game, some
+Flutter/Compose surfaces. The text is recognised on-device and added to the
+observation the model already reads.
 
 What is in code:
 
 - `ScreenOcr.kt` in `capabilities`: bundled ML Kit text recognition (Latin),
   runs locally, no pixels leave the phone.
-- `AccessibilityDevice.observe()` calls it only when the tree text is under 80
-  characters, so a normal screen pays nothing.
+- `AccessibilityDevice.observe()` calls it only when the person opted in **and**
+  the tree text is under 80 characters, so a normal screen pays nothing and a
+  fresh install captures nothing.
+- `SparseOcrPolicy` holds the threshold, the caps and the merge; JVM tests cover
+  them.
 - `ObservationProducer.redactText()` reuses the same email/card/phone/OTP rules
   for OCR text.
-- The observation hash is recomputed after the merge.
+- An instrumented test (`ScreenOcrTest`) draws text on a bitmap and reads it
+  back through ML Kit on the SM-S926B: passed.
 
-What is still missing: an explicit "look at this screen" entry (share sheet,
-bubble or button), `FLAG_SECURE` handling beyond a null screenshot, pixel
-redaction, and a VLM step for screens that OCR cannot read. The bundled model
-is Latin-only; Cyrillic/Hebrew screens are not covered yet.
+What is still missing: `FLAG_SECURE` handling beyond a null screenshot, exclusion
+of OCR text from the change hash/verification, pixel redaction, and a VLM step
+for screens OCR cannot read. The bundled model is Latin-only; Cyrillic/Hebrew
+screens are not covered yet.
 
 ### 1.3 Typed actions (partial)
 
@@ -84,11 +147,11 @@ contract problem with apps, not an Android API problem.
 | 2 | App routing | partial | `AppRouter`, `CatalogRoutes`, `RouterHint`, installed-app list, app/site catalogue | No ranking by task, habit or availability; one app/wesite at a time | Score candidates, add usage memory, show why |
 | 3 | Share / clipboard bridge | partial | Inbound `ACTION_SEND` and `ACTION_PROCESS_TEXT` into the composer; outbound `system.share` chooser, copy buttons; `system.sendMessage` for SMS | No generic "send selection to another app" action, no clipboard read action (on purpose) | Add outbound share of the current answer/selection with an explicit tap |
 | 4 | Per-app skills / macros | partial | Recipes (`RecipeStore`) and known-app graphs; versioned board schemas elsewhere | No per-app macro package, no support/version check per app | Bundle macros with app id, version and a precondition |
-| 5 | App state and resume | not started | Run records and the final screen; recipes replay steps | No cart, form or selected-flight snapshot; no return-to-screen contract | Needs a callback/deep link and a small state store |
+| 5 | App state and resume | partial | Per-step hashes and action metadata; recipes replay steps | No screen snapshot, no cart/form state, no return-to-screen contract | Needs a callback/deep link and a small state store |
 | 6 | Notification actions | not started | Nothing; no `NotificationListenerService` in the manifest | Permission, per-app opt-in, reply/confirm/pay actions, privacy model | After registry and auth; needs a privacy review |
 | 7 | App capability registry | partial | App catalogue, AppFunctions listing through the helper, model catalogue | No unified action/parameter/version/auth schema per app | Define one registry, share it with the prompt and the router |
 | 8 | Cross-app auth and consent | not started | HOPA account, pairing keys, approval signing | No OAuth, scoped third-party permissions, account linking, revoke | Required before any "act as me" scenario |
-| 9 | Comparison and aggregation | partial | `web.read`, browser capability, model can compare text | No structured multi-source comparison, no "choose" card | Read two or three sources, show a table and a choose button |
+| 9 | Comparison and aggregation | not started | No Android browser port; the model can compare text when a page is supplied | No browser surface, no structured comparison, no choose card | Wire `feature/browser` as `BrowserPort` first |
 | 10 | Fallback web / install | partial | Web capability, `market:` scheme allowed, browser fallback | No "app not installed" flow, no install suggestion, no PWA preference | Add a fallback card and a store link, never silent install |
 | 11 | App usage memory | partial | Memory facts, skills, recipes | No per-app preference, no "you usually use X" ranking | Record chosen app per task class with consent |
 
@@ -287,12 +350,16 @@ transcript from the S24.
 ### 8.2 Screen context OCR (wip)
 
 - [x] Bundled ML Kit text recognition, on-device, no network.
-- [x] Trigger only when the accessibility tree text is under 80 characters.
+- [x] Opt-in switch, default off; trigger only when enabled and the tree text is
+      under 80 characters.
 - [x] Reuse `ObservationProducer` redaction for email/card/phone/OTP.
 - [x] Recompute the observation hash after merging OCR text.
 - [x] Green build: `:capabilities:test :observation:test :app:assembleDebug
       ktlintCheck`; APK installed as `0.1.0-261130-1202`.
 - [x] Unit tests for the 80-character trigger and the merge split.
+- [x] Instrumented ML Kit test on the SM-S926B (`ScreenOcrTest`).
+- [x] Exclude OCR text from the change hash and the verification signal.
+- [ ] Detect `FLAG_SECURE` explicitly and say "protected screen".
 - [ ] Device test on a canvas/game screen and on a normal screen (no OCR cost).
 - [ ] Explicit entry: share sheet, bubble or "look at this screen" button.
 - [ ] `FLAG_SECURE` test: no black screenshot reaches the model.
@@ -326,7 +393,8 @@ one returns a denial, and both are visible in the chat and the receipt.
 - [x] The loop can launch another app mid-turn (`ui.launch`).
 - [x] Per-step run records and receipts exist.
 - [x] Recipes/graphs can hold one app's steps.
-- [ ] Plan object with app-scoped steps and a state field.
+- [x] A text plan source exists (`ModelPlanSource`), but it is not app-scoped.
+- [ ] App-scoped plan object with a state field.
 - [ ] Checkpoint/verification after each app switch.
 - [ ] Handoff of data between apps (place, date, confirmation id).
 - [ ] Progress UI that names the current app and step.
@@ -340,7 +408,8 @@ failing app, with one receipt that lists each app and its result.
 
 - [x] `AppRouter`, `CatalogRoutes`, `RouterHint`, installed-app list.
 - [x] App/site catalogue entries.
-- [ ] Candidate scoring by task, availability and version.
+- [x] Availability tie-break and longest-alias matching in `AppRouter`.
+- [ ] Task and preference ranking, with a reason line.
 - [ ] Per-task preference from usage memory (see 8.14).
 - [ ] Explain the choice in one line ("using Uber because you used it last").
 - [ ] Fallback to web/store when no candidate is installed.
@@ -368,7 +437,8 @@ named app, with an audit line and no clipboard read.
 ### 8.7 Per-app skills / macros (partial)
 
 - [x] Recipes (`RecipeStore`) and known-app graphs.
-- [ ] Macro package with app id, version and preconditions.
+- [x] App id, graph revision and edge guards exist in `NavGraph`/`EdgeGuard`.
+- [ ] Installed app version check and a per-app macro package.
 - [ ] Support check before replay ("this app version changed").
 - [ ] Per-app macro list in Settings/Act.
 - [ ] Versioning and migration of a macro.
@@ -380,7 +450,9 @@ replays only when its preconditions hold.
 
 ### 8.8 App state and resume (not started)
 
-- [x] Run records keep the final screen.
+- [x] Run records keep per-step hashes and action metadata.
+- [ ] Persist the final screen itself (today only a hash is stored;
+      `TurnOutcome.finalScreen` is written but never read).
 - [ ] State snapshot store (cart, form, selected item) with expiry.
 - [ ] Deep link/callback or explicit intent to return to the screen.
 - [ ] Resume UI and a consent line.
@@ -406,7 +478,7 @@ and can revoke access; no content is stored.
 ### 8.10 App capability registry (partial)
 
 - [x] App catalogue entries and AppFunctions names via the helper.
-- [x] Model catalogue separate from apps.
+- [ ] Unify the model catalogue and app capabilities in one registry contract.
 - [ ] One schema: app id, action, parameters, version, auth, availability.
 - [ ] Version/capability check at call time.
 - [ ] Prompt and router read the same registry.
@@ -431,7 +503,8 @@ revocable grant; after revoke the next action fails closed.
 
 ### 8.12 Comparison and aggregation (partial)
 
-- [x] `web.read` and browser capability.
+- [ ] Browser surface on Android: `feature/browser` exists, but no `BrowserPort`
+      is wired in the app, so `web.read`/`web.navigate` currently throw.
 - [ ] Structured comparison model (source, price, time, availability).
 - [ ] Multi-source UI table with a "choose" button.
 - [ ] Read-only by default; no auto-purchase.
@@ -443,7 +516,8 @@ row opens the source, not a payment.
 
 ### 8.13 Fallback web / install (partial)
 
-- [x] Web capability (`web.navigate`, `web.read`).
+- [ ] Web capability on Android: `feature/browser` exists, but `BrowserPort`
+      is not wired; the prompt currently says there is no web capability.
 - [x] `market:` scheme allowed by `AppLinks`.
 - [ ] App-missing detection before a link fails.
 - [ ] PWA/web preference when it is enough.
@@ -472,18 +546,18 @@ person can see and clear it.
 | Area | Done | Remaining focus |
 |---|---:|---|
 | Deep links | 4 | catalogue, callback, receipt, device test |
-| Screen OCR | 6 | device test, entry, FLAG_SECURE, languages, VLM |
+| Screen OCR | 8 | canvas test, FLAG_SECURE, entry, languages, VLM |
 | Typed actions | 2 | contract, validation, result card, partners |
-| Cross-app orchestration | 3 | plan object, checkpoints, handoff, UI |
-| App routing | 2 | scoring, preference, explanation, fallback |
+| Cross-app orchestration | 4 | app-scoped plan, checkpoints, handoff, UI |
+| App routing | 3 | task/preference ranking, explanation, fallback |
 | Share/clipboard | 4 | target picker, files, audit, device test |
-| Per-app macros | 1 | package, version check, UI, replay |
+| Per-app macros | 2 | installed version check, UI, replay |
 | State/resume | 1 | snapshot, return contract, expiry |
 | Notifications | 0 | permission, opt-in, actions, privacy |
-| Capability registry | 2 | schema, version check, shared reads |
+| Capability registry | 1 | schema, version check, shared reads |
 | Auth/consent | 0 | OAuth, scopes, revoke, audit |
-| Comparison | 1 | structured table, choose, sources |
-| Web/install fallback | 2 | missing-app detection, store card |
+| Comparison | 0 | browser port, structured table, choose |
+| Web/install fallback | 1 | web port, missing-app detection, store card |
 | Usage memory | 1 | per-app choice, consent, routing |
 
 The first three rows are the foundation; orchestration and the rest should not

@@ -39,6 +39,14 @@ class ApprovalPolicy(
     fun isTrustedApp(packageName: String): Boolean = trusted.contains(packageName.trim().lowercase())
 
     fun classify(action: Action, observation: Observation? = null): RiskLevel {
+        val classified = classifier.classify(action, observation)
+        // A payment is never downgraded by a trusted package.
+        if (classified == RiskLevel.PAYMENT) {
+            return classified
+        }
+        if (action.kind == "system.openLink" && SensitiveLinks.isSensitive(action.url ?: action.text)) {
+            return RiskLevel.SENSITIVE
+        }
         val app = action.app?.trim()?.lowercase().orEmpty()
         if (
             action.kind in ApprovalPolicyData.TRUSTED_APP_KINDS &&
@@ -47,7 +55,7 @@ class ApprovalPolicy(
         ) {
             return RiskLevel.READ
         }
-        return classifier.classify(action, observation)
+        return classified
     }
 
     fun isPayment(action: Action, observation: Observation? = null): Boolean =

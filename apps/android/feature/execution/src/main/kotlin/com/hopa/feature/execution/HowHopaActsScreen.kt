@@ -76,6 +76,7 @@ fun HowHopaActsScreen(
     onOpenDecisions: () -> Unit,
     onStepSource: (String) -> Unit,
     onTreeRanker: (Boolean) -> Unit,
+    onOcr: (Boolean) -> Unit,
     onProvider: (String) -> Unit,
     onLocalModel: (String) -> Unit,
     onOpenAnswers: () -> Unit,
@@ -284,6 +285,37 @@ fun HowHopaActsScreen(
                         checked = state.settings.treeRanker,
                         onCheckedChange = onTreeRanker,
                         enabled = !state.treeRankerBusy,
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            "Screen text (OCR)",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = HopaColor.TextPrimary,
+                        )
+                        Text(
+                            if (state.settings.ocr) {
+                                "Reads screens with no labels, on this phone."
+                            } else {
+                                "Off. For screens whose tree has no text."
+                            },
+                            fontSize = 11.sp,
+                            color = HopaColor.TextHint,
+                        )
+                    }
+                    Switch(
+                        checked = state.settings.ocr,
+                        onCheckedChange = onOcr,
                     )
                 }
                 if (state.settings.stepSource != "model" && state.graphPaths.isNotEmpty()) {

@@ -211,17 +211,43 @@ object ShellMain {
                 "appfn-call" -> {
                     val packageName = parts.getOrNull(1)
                     val function = parts.getOrNull(2)
-                    val parameters = parts.drop(3).joinToString(" ")
-                    if (packageName == null || function == null ||
-                        !packageName.matches(Regex("[A-Za-z][A-Za-z0-9_.]*"))
+                    val encoded = parts.getOrNull(3)
+                    if (
+                        packageName == null || function == null || encoded == null ||
+                        !packageName.matches(Regex("[A-Za-z][A-Za-z0-9_.]*")) ||
+                        !function.matches(Regex("[A-Za-z0-9_.:-]+"))
                     ) {
-                        reply("err appfn-call needs a package and a function")
+                        reply("err appfn-call needs a package, a function and parameters")
                         continue
                     }
-                    reply("ok " + shellOut(
-                        "cmd app_function execute-app-function --package $packageName " +
-                            "--function '$function' --parameters '$parameters'",
-                    ))
+                    val parameters = runCatching {
+                        java.util.Base64.getDecoder().decode(encoded)
+                            .toString(Charsets.UTF_8)
+                    }.getOrNull()
+                    if (parameters == null) {
+                        reply("err appfn-call has bad parameters")
+                        continue
+                    }
+                    val result = runCatching {
+                        val process = ProcessBuilder(
+                            "/system/bin/cmd", "app_function", "execute-app-function",
+                            "--package", packageName,
+                            "--function", function,
+                            "--parameters", parameters,
+                        ).redirectErrorStream(true).start()
+                        val output = process.inputStream.bufferedReader().use { it.readText() }.trim()
+                        process.waitFor() to output
+                    }.getOrNull()
+                    if (result == null) {
+                        reply("err appfn-call failed to start")
+                        continue
+                    }
+                    val (exit, output) = result
+                    if (exit != 0) {
+                        reply("err appfn-call exit $exit: ${output.take(300)}")
+                    } else {
+                        reply("ok $output")
+                    }
                 }
 
                 "finish" -> {

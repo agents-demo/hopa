@@ -23,6 +23,8 @@ import kotlin.coroutines.resume
 
 class AccessibilityDevice(
     private val context: Context,
+    /** OCR captures pixels; the person opts in before the first sparse screen. */
+    private val ocrEnabled: suspend () -> Boolean = { false },
 ) : DevicePort {
     private var refs: Map<String, AccessibilityNodeInfo> = emptyMap()
     private val producer = com.hopa.observation.produce.ObservationProducer()
@@ -46,6 +48,9 @@ class AccessibilityDevice(
      * leaves the phone here, and a screen with a normal tree pays nothing.
      */
     private suspend fun withSparseOcr(observation: Observation): Observation {
+        if (!runCatching { ocrEnabled() }.getOrDefault(false)) {
+            return observation
+        }
         if (!SparseOcrPolicy.shouldRead(observation.text)) {
             return observation
         }
@@ -61,7 +66,10 @@ class AccessibilityDevice(
             truncated = observation.truncated ||
                 merged.length >= SparseOcrPolicy.MAX_OBSERVATION_CHARS,
         )
-        return updated.copy(hash = com.hopa.contracts.json.ObservationHasher.hash(updated.copy(hash = "")))
+        // Keep the tree-only hash: OCR is nondeterministic, and a changing hash
+        // would make a no-op action look "verified". The model still reads the
+        // merged text; change detection does not.
+        return updated
     }
 
     override suspend fun tap(ref: String?, x: Int?, y: Int?) {

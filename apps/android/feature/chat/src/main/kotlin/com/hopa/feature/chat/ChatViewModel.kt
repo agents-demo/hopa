@@ -48,13 +48,12 @@ class ChatViewModel @Inject constructor(
                 }
             }
         }
-        // A goal handed over from the shell starts a turn on arrival; send()
-        // marks the app busy before it returns, so the next queued goal is
-        // routed to the parallel runner instead of replacing this one.
+        // A goal handed over from the shell arrives prefilled. The person
+        // reviews it and presses send: an exported intent must not start a turn
+        // on its own.
         viewModelScope.launch {
             for (goal in container.pendingGoals) {
                 prefill(goal)
-                send()
             }
         }
         viewModelScope.launch { load() }

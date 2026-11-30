@@ -23,7 +23,7 @@ class DisplayProtocol {
     /** List the AppFunctions an app exposes (Android 16+). */
     fun appFunctions(packageName: String): String = "appfn $packageName"
 
-    /** Call one AppFunction; [parameters] is compact JSON with no spaces. */
+    /** Call one AppFunction; [parameters] is base64-encoded compact JSON. */
     fun appFunctionCall(packageName: String, function: String, parameters: String): String =
         "appfn-call $packageName $function $parameters"
 

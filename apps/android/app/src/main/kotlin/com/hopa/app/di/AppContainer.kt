@@ -313,7 +313,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
 
     val approval = UiApprovalGateway(pendingApprovals)
     val factory = RunRecordFactory(clock)
-    val device = AccessibilityDevice(context)
+    val device = AccessibilityDevice(context) { settings.settings.first().ocr }
     override val voice = com.hopa.capabilities.voice.VoiceRecorder(context)
     val speaker = com.hopa.capabilities.voice.Speaker(context)
     /** Goals that run at the same time, each on its own hidden display. */

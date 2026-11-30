@@ -104,8 +104,12 @@ class ShellClient(
         packageName: String,
         function: String,
         parameters: String,
-    ): Pair<Boolean, String> =
-        send(protocol.appFunctionCall(packageName, function, parameters.replace(" ", "")))
+    ): Pair<Boolean, String> {
+        val json = parameters.ifBlank { "{}" }
+        val encoded = java.util.Base64.getEncoder()
+            .encodeToString(json.toByteArray(Charsets.UTF_8))
+        return send(protocol.appFunctionCall(packageName, function, encoded))
+    }
 
     fun mute(packageName: String): Pair<Boolean, String> = send(protocol.mute(packageName))
 

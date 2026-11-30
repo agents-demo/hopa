@@ -151,6 +151,11 @@ class MainActivity : ComponentActivity() {
         container: AppContainer,
         pairBackend: Boolean = true,
     ) {
+        // Automation extras are a debug/E2E door. A share, a link or another
+        // app's VIEW intent must never rewrite the bridge or the account.
+        if (!BuildConfig.DEBUG || intent.action != Intent.ACTION_MAIN) {
+            return
+        }
         // The gateway is handled before the bridge's early return: a device
         // test may pair the backend while leaving the PC bridge untouched.
         val backendName = intent.getStringExtra(EXTRA_BACKEND_NAME)
