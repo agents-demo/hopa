@@ -46,26 +46,20 @@ class AccessibilityDevice(
      * leaves the phone here, and a screen with a normal tree pays nothing.
      */
     private suspend fun withSparseOcr(observation: Observation): Observation {
-        if (observation.text.length >= OCR_TREE_LIMIT) {
+        if (!SparseOcrPolicy.shouldRead(observation.text)) {
             return observation
         }
         val shot = runCatching { screenshot() }.getOrNull() ?: return observation
-        val recognised = ScreenOcr.recognize(shot, OCR_MAX_CHARS)
+        val recognised = ScreenOcr.recognize(shot, SparseOcrPolicy.MAX_OCR_CHARS)
         if (recognised.isBlank()) {
             return observation
         }
-        val redacted = producer.redactText(recognised).take(OCR_MAX_CHARS)
-        val merged = buildString {
-            append(observation.text.trimEnd())
-            if (isNotEmpty()) {
-                append("\n\n")
-            }
-            append("OCR TEXT:\n")
-            append(redacted)
-        }.take(OCR_OBSERVATION_CHARS)
+        val redacted = producer.redactText(recognised).take(SparseOcrPolicy.MAX_OCR_CHARS)
+        val merged = SparseOcrPolicy.merge(observation.text, redacted)
         val updated = observation.copy(
             text = merged,
-            truncated = observation.truncated || merged.length >= OCR_OBSERVATION_CHARS,
+            truncated = observation.truncated ||
+                merged.length >= SparseOcrPolicy.MAX_OBSERVATION_CHARS,
         )
         return updated.copy(hash = com.hopa.contracts.json.ObservationHasher.hash(updated.copy(hash = "")))
     }
@@ -254,9 +248,5 @@ class AccessibilityDevice(
     private companion object {
         const val READ_WAIT_MS = 2_500L
         const val ACTION_WAIT_MS = 1_000L
-        /** A normal screen has more text than this; only a blind one reaches OCR. */
-        const val OCR_TREE_LIMIT = 80
-        const val OCR_MAX_CHARS = 2_000
-        const val OCR_OBSERVATION_CHARS = 6_000
     }
 }

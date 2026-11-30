@@ -290,7 +290,9 @@ transcript from the S24.
 - [x] Trigger only when the accessibility tree text is under 80 characters.
 - [x] Reuse `ObservationProducer` redaction for email/card/phone/OTP.
 - [x] Recompute the observation hash after merging OCR text.
-- [ ] Green build and unit tests for the trigger/merge split.
+- [x] Green build: `:capabilities:test :observation:test :app:assembleDebug
+      ktlintCheck`; APK installed as `0.1.0-261130-1202`.
+- [x] Unit tests for the 80-character trigger and the merge split.
 - [ ] Device test on a canvas/game screen and on a normal screen (no OCR cost).
 - [ ] Explicit entry: share sheet, bubble or "look at this screen" button.
 - [ ] `FLAG_SECURE` test: no black screenshot reaches the model.
@@ -470,7 +472,7 @@ person can see and clear it.
 | Area | Done | Remaining focus |
 |---|---:|---|
 | Deep links | 4 | catalogue, callback, receipt, device test |
-| Screen OCR | 4 | build/test, entry, FLAG_SECURE, languages, VLM |
+| Screen OCR | 6 | device test, entry, FLAG_SECURE, languages, VLM |
 | Typed actions | 2 | contract, validation, result card, partners |
 | Cross-app orchestration | 3 | plan object, checkpoints, handoff, UI |
 | App routing | 2 | scoring, preference, explanation, fallback |
@@ -486,4 +488,46 @@ person can see and clear it.
 
 The first three rows are the foundation; orchestration and the rest should not
 start before the registry and auth are at least designed.
+
+---
+
+## 10. Android platform constraints and gates
+
+These are not optional implementation details; each one can block a feature or
+fail a store review.
+
+- [ ] Declare `<queries>` for every package the router or a link must resolve;
+      without it `resolveActivity` and installed-app lookups return nothing on
+      Android 11+.
+- [ ] Foreground service type `mediaProjection` (Android 14+) for any capture
+      that outlives the visible screen, with the matching notification.
+- [ ] `POST_NOTIFICATIONS` runtime permission before the first alert; a
+      notification action flow must not assume it is granted.
+- [ ] `NotificationListenerService` is a special access, not a runtime
+      permission; the manifest alone does not grant it.
+- [ ] Accessibility service use must stay within the Play policy; a broad
+      "read all apps" service needs a clear user-facing purpose and disclosure.
+- [ ] `SYSTEM_ALERT_WINDOW` only if the "ask about this screen" bubble is
+      shipped; the share-sheet path needs no overlay permission.
+- [ ] AppFunctions access is not a normal third-party API; confirm the default
+      assistant role or keep the helper as an explicit pilot.
+- [ ] Clipboard writes only from a visible action; Android shows a toast and
+      blocks background reads, so no silent bridge.
+- [ ] `FLAG_SECURE` and secure-window capture: detect, refuse, explain; never
+      send a black frame as if it were the screen.
+- [ ] Package visibility, intents and links: prefer `setPackage` when the
+      target is known; validate `resolveActivity` before opening.
+- [ ] Play data-safety and permissions declarations for screen capture,
+      notifications, accessibility and any third-party auth.
+
+## 11. Non-goals
+
+- No silent install of an app; the store link is a choice, never automatic.
+- No background clipboard reads and no clipboard history.
+- No notification content retention or model call by default.
+- No background screen capture outside a consented, visible session.
+- No "act as the person" without a scoped, revocable grant and an audit line.
+- No claim of success without an app result, a checkpoint or a person's
+  confirmation.
+
 
