@@ -4,7 +4,9 @@ import com.hopa.contracts.wire.Action
 import com.hopa.contracts.wire.Approver
 import com.hopa.contracts.wire.RunRecord
 import com.hopa.sidecar.protocol.Protocol.text
+import kotlinx.serialization.json.JsonObject
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -106,6 +108,19 @@ class ProtocolTest {
 
         assertTrue(step["approver"].toString().contains("\"device\":\"phone\""))
         assertTrue(step["approver"].toString().contains("\"at\":1234"))
+    }
+
+    @Test
+    fun chat_changed_names_only_the_conversation() {
+        val changed = Protocol.chatChanged("c-1")
+
+        // An unsolicited event: no id, because the host is not waiting for it.
+        assertEquals("chat.changed", changed.text("type"))
+        assertNull(changed["id"])
+        assertEquals(setOf("type", "body"), changed.keys)
+        val body = changed["body"] as JsonObject
+        assertEquals(setOf("conversationId"), body.keys)
+        assertEquals("c-1", body.text("conversationId"))
     }
 
     @Test

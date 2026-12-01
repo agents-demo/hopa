@@ -43,6 +43,8 @@ include(":bridge")
 project(":bridge").projectDir = file("../../../core/bridge")
 include(":backend")
 project(":backend").projectDir = file("../../../core/backend")
+include(":board")
+project(":board").projectDir = file("../../../core/board")
 
 include(":stores")
 project(":stores").projectDir = file("../../../apps/android/stores")

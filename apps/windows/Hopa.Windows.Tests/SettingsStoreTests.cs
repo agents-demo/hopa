@@ -17,6 +17,7 @@ public sealed class SettingsStoreTests
 
             Assert.Equal("", loaded.BridgeUrl);
             Assert.Equal("openai", loaded.ModelProvider);
+            Assert.Equal("auto", loaded.StepSource);
             Assert.Equal(1140, loaded.WindowWidth);
         }
         finally
@@ -39,7 +40,13 @@ public sealed class SettingsStoreTests
                 ModelProvider = "lan",
                 ModelBaseUrl = "http://127.0.0.1:11434/v1",
                 ModelName = "llama",
+                StepSource = "model",
                 Tone = "brief",
+                Profile = "power",
+                ReplaySkills = false,
+                PlanFirst = true,
+                InstantCommands = false,
+                Vision = true,
                 WindowLeft = 10,
                 WindowTop = 20,
                 WindowWidth = 900,
@@ -54,7 +61,13 @@ public sealed class SettingsStoreTests
             Assert.True(loaded.UseBridge);
             Assert.Equal("lan", loaded.ModelProvider);
             Assert.Equal("llama", loaded.ModelName);
+            Assert.Equal("model", loaded.StepSource);
             Assert.Equal("brief", loaded.Tone);
+            Assert.Equal("power", loaded.Profile);
+            Assert.False(loaded.ReplaySkills);
+            Assert.True(loaded.PlanFirst);
+            Assert.False(loaded.InstantCommands);
+            Assert.True(loaded.Vision);
             Assert.Equal(900, loaded.WindowWidth);
             Assert.True(loaded.WindowMaximized);
         }

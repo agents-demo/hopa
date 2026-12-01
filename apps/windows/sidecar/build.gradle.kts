@@ -18,9 +18,12 @@ dependencies {
     implementation(project(":contracts"))
     implementation(project(":backend"))
     implementation(project(":stores"))
+    implementation(project(":decision"))
+    implementation(project(":board"))
 
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.okhttp)
     implementation(libs.zxing.core)
 
     testImplementation(libs.junit)

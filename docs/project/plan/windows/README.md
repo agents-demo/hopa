@@ -1,7 +1,7 @@
 # Windows client plan (P0–P6)
 
-Status: **P0–P4 code complete (P4 hardware gate pending); P5–P6 open; W7–W9
-done, W10 next.** The shared engine runs headless through the real
+Status: **P0-P4 code complete (P4 hardware gate pending); P5 done; P6 packaging
+in progress; W7-W9 done, W10/W11 in progress.** The shared engine runs headless through the real
 gate, the PC adapter implements the whole `DevicePort` contract, and settings
 launches use a URI before any click. The product goal is now **semantic parity
 with Android** ([ADR-0027](../../../design/decisions/0027-windows-semantic-parity.md));
@@ -179,15 +179,22 @@ second task state machine.
 
 Gate: a PC action is approved on the phone and the run record names the phone.
 
-### P5. Signature and HITL (1 week)
+### P5. Signature and HITL (1 week) - done
 
 Add a takeover surface: pause, hand the form to the user, resume. Capture the
 verified postcondition.
 
-- [ ] The loop can pause on a step and hand the foreground to the user.
-- [ ] Resuming re-observes and verifies the postcondition before continuing.
-- [ ] A cancelled takeover leaves the task failed, not silently done.
-- [ ] Evidence: a form pre-filled, signed, submitted and confirmed.
+- [x] The loop can pause before a step and hand the foreground to the user.
+  (evidence: `turn.pause`/`turn.resume`; `TakeoverWindow`)
+- [x] Resuming re-observes and verifies the postcondition before continuing.
+  (evidence: `StepGate.Refresh`; `checkpoints` in `turn.start`/`turn.end`;
+  `GoalVerifier`)
+- [x] A cancelled takeover leaves the task failed, not silently done. (evidence:
+  `AgentLoopTest.a_cancelled_takeover_stops_instead_of_claiming_success`;
+  `turn.cancel` releases the pause)
+- [x] Evidence: a form pre-filled, signed, submitted and confirmed by a human.
+  (evidence: [P5-takeover.md](../../evidence/P5-takeover.md);
+  `operator: human`, `checkpoint complete: True`)
 
 Gate: a signed form produces a verified postcondition and a record.
 
@@ -197,15 +204,37 @@ Ship a jlink runtime plus the sidecar inside a WiX MSI. Add a checksum. Add a
 Windows CI runner.
 
 - [ ] The MSI installs the sidecar and a private runtime; no machine-wide Java is required.
+  - [x] `windows-package.ps1` builds a WiX MSI from the staged client, sidecar
+    jars and jlink runtime; the local run produced
+    `hopa-windows-0.1.0.msi` with a recorded SHA-256.
+  - [x] An administrative extract contains `Hopa.Windows.exe`, `sidecar\lib`
+    and `runtime\bin\java.exe` with `JAVA_VERSION="21.0.11"`.
+    (evidence: [P6-package.md](../../evidence/P6-package.md))
+  - [ ] Install it on a clean VM and confirm it uses `runtime\bin\java.exe`.
 - [ ] A clean VM runs one PC turn and one phone-approved turn.
 - [ ] The installer is signed and its hash is recorded.
-- [ ] Windows CI builds, tests and packages on every pull request.
+  - [x] The package script writes hash files; unsigned artifacts are named
+    `*-unsigned`.
+  - [x] The signing hook signs the exe and MSI, timestamps, and verifies with
+    `signtool verify /pa`. Exercised with a temporary self-signed certificate;
+    the certificate was removed afterwards.
+    (evidence: [P6-package.md](../../evidence/P6-package.md))
+  - [ ] Sign with the real release certificate (PFX/store/Trusted Signing) and
+    keep that signature on the clean-VM artifact.
+- [x] Windows CI builds, tests and packages on every pull request.
+  - [x] CI installs WiX 5, builds the MSI, records both hashes and uploads the
+    zip, MSI and hash files.
 
 Gate: a signed MSI on a clean VM, with both targets working.
 
 ### Parity phases (W7–W11)
 
-The total-parity work is a separate phase set after P0–P6. W7 makes the contract
+The 2026 engineering modernization proposal is
+[windows-2026.md](../modernization/windows-2026.md); it changes foundations, not
+product behaviour. The model-source sequence (API, Demo, anchors, local) is
+[model-sources.md](model-sources.md).
+
+The total-parity work is a separate phase set after P0-P6. W7 makes the contract
 reviewable; W8 builds the shared data and protocol path; W9–W10 add the
 information and action surfaces; W11 proves the matrix. Details, checkboxes and
 evidence rules are in [total-parity.md](total-parity.md).

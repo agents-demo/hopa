@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "description": "Sync v0 vectors (issue #32 Phase 2). After a push, the gateway tells the sender's other online devices of the same household and member that a seq exists. The frame carries only the seq: never an op, its ciphertext or its plaintext.",
+  "cases": [
+    {
+      "name": "sync.changed to another device of the same member",
+      "ok": true,
+      "schema": true,
+      "direction": "server",
+      "message": {
+        "v": 1,
+        "id": "7b2e4d3a-9c6f-4a5b-8d1e-3f4a5b6c7d8e",
+        "type": "sync.changed",
+        "ts": 1763300000030,
+        "to": "dev-01h-phone",
+        "body": {
+          "seq": 7
+        }
+      }
+    }
+  ]
+}

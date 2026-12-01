@@ -71,7 +71,7 @@ jobs:
       - name: Install packages
         run: |
           python -m pip install -U pip
-          python -m pip install -e "./services/wire" -e "./services/bridge" -e "./services/relay" -e "./services/evals/bench[dev]" -e "./services/evals/baseline[dev]" "ruff>=0.6" "pytest>=8" "jsonschema>=4" "Pillow>=10" "numpy>=1.26"
+          python -m pip install -e "./services/wire" -e "./services/bridge" -e "./services/relay" -e "./services/evals/bench[dev]" -e "./services/evals/baseline[dev]" "ruff>=0.6" "pytest>=8" "jsonschema>=4" "Pillow>=10" "numpy>=1.26" "cryptography>=42"
       - name: Ruff
         run: ruff check services/wire services/bridge services/relay services/evals/bench services/evals/baseline
       - name: Ruff format
@@ -98,6 +98,14 @@ jobs:
         run: python tools/checks/check-conformance.py
       - name: Gateway fixtures
         run: python tools/checks/check-gateway-fixtures.py
+      - name: Board schemas and fixtures
+        run: python tools/checks/check-board-schemas.py
+      - name: A2UI catalog and fixtures
+        run: python tools/checks/check-a2ui.py
+      - name: Generated A2UI fixtures are current
+        run: python tools/scripts/build-a2ui-fixtures.py --check
+      - name: Generated approval signature fixtures are current
+        run: python tools/scripts/build-approval-signature-fixtures.py --check
       - name: Wire types match the schemas
         run: python tools/checks/check-wire-types.py
       - name: Routing fixtures
@@ -184,7 +192,7 @@ jobs:
           if-no-files-found: error
 
   brain:
-    name: brain (JDK 17 + Kotlin 2.1.0)
+    name: brain (JDK 17 + Kotlin 2.4.21)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -195,17 +203,14 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Cache Kotlin compiler
-        uses: actions/cache@v4
-        with:
-          path: .tools/kotlinc
-          key: kotlin-2.1.0-linux
       - name: Install contract-test dependencies
         run: python -m pip install jsonschema
       - name: Compile and test
-        run: bash tools/scripts/brain.sh
+        run: ./apps/android/gradlew -p services/brain check --no-daemon
       - name: Cross-language contract
         run: python tools/scripts/brain-contract.py
+      - name: Protocol schema and golden frames
+        run: python tools/scripts/protocol-contract.py
 
   security:
     name: secret and license scan
@@ -307,7 +312,7 @@ jobs:
           fi
       - name: Core checks and debug APK
         working-directory: apps/android
-        run: ./gradlew ktlintCheck :contracts:check :contracts:test :catalog:check :catalog:test :observation:check :observation:ktlintCheck :observation:test :runlog:check :runlog:ktlintCheck :runlog:test :runtime:check :runtime:ktlintCheck :runtime:test :inference:check :inference:ktlintCheck :inference:test :bridge:check :bridge:ktlintCheck :bridge:test :backend:check :backend:ktlintCheck :backend:test :agent:check :agent:ktlintCheck :agent:test :decision:test :capabilities:testDebugUnitTest :stores:test :feature:launchpad:test :feature:conversations:test :feature:settings:test :feature:execution:test :platform:approval:test :data:testDebugUnitTest :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :capabilities:compileDebugAndroidTestKotlin :app:assembleDebug --no-daemon
+        run: ./gradlew ktlintCheck :contracts:check :contracts:test :catalog:check :catalog:test :observation:check :observation:ktlintCheck :observation:test :runlog:check :runlog:ktlintCheck :runlog:test :runtime:check :runtime:ktlintCheck :runtime:test :inference:check :inference:ktlintCheck :inference:test :bridge:check :bridge:ktlintCheck :bridge:test :backend:check :backend:ktlintCheck :backend:test :board:check :board:ktlintCheck :board:test :agent:check :agent:ktlintCheck :agent:test :decision:test :capabilities:testDebugUnitTest :stores:test :feature:launchpad:test :feature:conversations:test :feature:settings:test :feature:execution:test :platform:approval:test :data:testDebugUnitTest :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :capabilities:compileDebugAndroidTestKotlin :app:assembleDebug --no-daemon
       - name: Screenshot tests
         working-directory: apps/android
         run: ./gradlew :screenshots:verifyRoborazziDebug --no-daemon
@@ -347,7 +352,19 @@ jobs:
           java-version: "17"
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: "8.0.x"
+          dotnet-version: "10.0.201"
+      - name: Restore locked packages
+        run: |
+          dotnet restore apps/windows/Hopa.Windows.DevTools -p:RestoreLockedMode=true
+          dotnet restore apps/windows/Hopa.Windows.Tests -p:RestoreLockedMode=true
+          dotnet restore apps/windows/Hopa.Windows.IntegrationTests -p:RestoreLockedMode=true
+      - name: Install WiX 5
+        shell: pwsh
+        run: |
+          $tool = Join-Path $env:RUNNER_TEMP "wix"
+          dotnet tool install --tool-path $tool wix --version 5.0.2
+          & (Join-Path $tool "wix.exe") extension add WixToolset.UI.wixext/5.0.2
+          $tool | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - uses: gradle/actions/setup-gradle@v6
       - name: Sidecar tests
         working-directory: apps/android
@@ -378,8 +395,10 @@ jobs:
         run: |
           foreach ($script in @(
             "tools/scripts/build-windows-icon.ps1",
+            "tools/scripts/windows-baseline.ps1",
             "tools/scripts/windows-desktop-checks.ps1",
-            "tools/scripts/windows-package.ps1")) {
+            "tools/scripts/windows-package.ps1",
+            "tools/scripts/windows-parity-matrix.ps1")) {
             $tokens = $null
             $errors = $null
             [System.Management.Automation.Language.Parser]::ParseFile(
@@ -400,11 +419,33 @@ jobs:
           name: hopa-windows-devtools
           path: out/windows-devtools
           if-no-files-found: error
-      - name: Package (zip)
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/scripts/windows-package.ps1 -SkipMsi
+      - name: Install JDK 21 for jlink
+        id: jlink
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Package (zip and MSI)
+        shell: pwsh
+        env:
+          HOPA_JLINK_HOME: ${{ steps.jlink.outputs.path }}
+          HOPA_SIGN_PFX_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+          HOPA_SIGN_PFX_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          $arguments = @("-Output", "out/windows")
+          if ($env:HOPA_SIGN_PFX_BASE64) {
+            $pfx = Join-Path $env:RUNNER_TEMP "hopa-signing.pfx"
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:HOPA_SIGN_PFX_BASE64))
+            $arguments += @("-CertificatePath", $pfx)
+          }
+          & powershell -NoProfile -ExecutionPolicy Bypass -File tools/scripts/windows-package.ps1 @arguments
       - name: Upload package
         uses: actions/upload-artifact@v7
         with:
           name: hopa-windows-package
-          path: out/windows/hopa-windows-0.1.0.zip
+          path: |
+            out/windows/hopa-windows-0.1.0*.zip
+            out/windows/hopa-windows-0.1.0*.zip.sha256
+            out/windows/hopa-windows-0.1.0*.msi
+            out/windows/hopa-windows-0.1.0*.msi.sha256
           if-no-files-found: error

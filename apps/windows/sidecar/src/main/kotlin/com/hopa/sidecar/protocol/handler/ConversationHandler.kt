@@ -10,6 +10,8 @@ import kotlinx.serialization.json.JsonObject
 internal class ConversationHandler(
     private val io: Stdio,
     private val store: ChatStore,
+    /** A create, rename or delete is a local change the sync pass must send. */
+    private val onLocalChange: (String) -> Unit = {},
 ) : MessageHandler {
     override fun handle(type: String, message: JsonObject): Boolean {
         when (type) {
@@ -34,8 +36,11 @@ internal class ConversationHandler(
                 ),
             )
 
-            "conversation.create" ->
-                io.send(Protocol.conversationOpened(message.text("id"), store.create()))
+            "conversation.create" -> {
+                val created = store.create()
+                io.send(Protocol.conversationOpened(message.text("id"), created))
+                onLocalChange(created.id)
+            }
 
             "conversation.open" ->
                 io.send(Protocol.conversationOpened(message.text("id"), store.get(message.text("conversationId"))))
@@ -43,19 +48,20 @@ internal class ConversationHandler(
             "conversation.search" ->
                 io.send(Protocol.conversationList(message.text("id"), store.search(message.text("query"))))
 
-            "conversation.rename" -> io.send(
-                Protocol.conversationOpened(
-                    message.text("id"),
-                    store.rename(message.text("conversationId"), message.text("title")),
-                ),
-            )
+            "conversation.rename" -> {
+                val renamed = store.rename(message.text("conversationId"), message.text("title"))
+                io.send(Protocol.conversationOpened(message.text("id"), renamed))
+                renamed?.let { onLocalChange(it.id) }
+            }
 
-            "conversation.delete" -> io.send(
-                Protocol.conversationDeleted(
-                    message.text("id"),
-                    store.delete(message.text("conversationId")),
-                ),
-            )
+            "conversation.delete" -> {
+                val conversationId = message.text("conversationId")
+                val deleted = store.delete(conversationId)
+                io.send(Protocol.conversationDeleted(message.text("id"), deleted))
+                if (deleted) {
+                    onLocalChange(conversationId)
+                }
+            }
 
             "conversation.export" -> io.send(
                 Protocol.conversationExported(

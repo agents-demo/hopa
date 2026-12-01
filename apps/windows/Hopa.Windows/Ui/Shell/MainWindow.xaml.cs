@@ -17,7 +17,7 @@ using Hopa.Windows.Ui.Chat;
 using Hopa.Windows.Ui.Dialogs;
 using Hopa.Windows.Integrations.Device;
 using Hopa.Windows.Integrations.Engine;
-using Hopa.Windows.Integrations.Gateway;
+using Hopa.Windows.Integrations.LocalModels;
 using Hopa.Windows.Storage;
 using Hopa.Windows.Integrations.Voice;
 using Hopa.Windows.Host;
@@ -35,8 +35,10 @@ public partial class MainWindow : Window
     private SpeechSynthesizer? speech;
     private TrayIcon? tray;
     private EngineHostClient? client;
+    private LocalModelRuntime? localModel;
     private ChatController? chatController;
     private EngineSession? session;
+    private EngineApprovalPhone? approvalPhone;
     private Task? connecting;
     private JsonObject? pendingAttachment;
     private string? autoApproval;
@@ -92,10 +94,13 @@ public partial class MainWindow : Window
             tray?.Dispose();
             speech?.Dispose();
             voice.Dispose();
+            browser?.Dispose();
+            localModel?.Dispose();
             device.Dispose();
             _ = session?.DisposeAsync();
         };
         Loaded += async (_, _) => await ConnectAsync();
+        ApplyProfile();
     }
 
     [System.Runtime.InteropServices.DllImport("dwmapi.dll")]

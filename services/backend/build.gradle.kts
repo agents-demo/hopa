@@ -16,6 +16,7 @@ sourceSets {
 }
 
 dependencies {
+    implementation(project(":backend"))
     implementation(project(":inference"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.serialization.json)
@@ -24,6 +25,7 @@ dependencies {
     implementation(libs.ktor.server.netty)
     implementation(libs.ktor.server.content.negotiation)
     implementation(libs.ktor.server.websockets)
+    implementation(libs.ktor.server.html.builder)
     implementation(libs.ktor.serialization.kotlinx.json)
 
     implementation(libs.flyway.core)
@@ -54,4 +56,11 @@ tasks.register<JavaExec>("exitRun") {
     description = "Run N gateway round-trips against a deployed instance."
     classpath = sourceSets["test"].runtimeClasspath
     mainClass.set("com.hopa.backend.tools.ExitRunKt")
+}
+
+tasks.register<JavaExec>("boardSmoke") {
+    group = "verification"
+    description = "Append and pull N family board ops against a deployed instance; prints p50 and p95."
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("com.hopa.backend.tools.smoke.BoardSmokeKt")
 }

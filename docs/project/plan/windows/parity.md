@@ -24,7 +24,7 @@ desktop form. The phase plan is [total-parity.md](total-parity.md).
 | Empty state | `apps/android/feature/chat/src/main/kotlin/com/hopa/feature/chat/component/ChatEmptyState.kt` | empty state with the mark | have |
 | Attachment preview | `apps/android/feature/chat/src/main/kotlin/com/hopa/feature/chat/component/AttachmentPreview.kt` | pending attachment bar | have |
 | Conversation list | `apps/android/feature/conversations/src/main/kotlin/com/hopa/feature/conversations/ChatsSheet.kt` | sidebar with pin, archive, rename, export, delete | have |
-| Vision attachment | `apps/android/feature/chat/src/main/kotlin/com/hopa/feature/chat/component/Composer.kt` | a frame can ride with a model call; the host has no frame path yet | new |
+| Vision attachment | `apps/android/feature/chat/src/main/kotlin/com/hopa/feature/chat/component/Composer.kt` | a frame can ride with a model call; verified by `--vision-check` | have |
 
 ## Execution
 
@@ -43,9 +43,9 @@ desktop form. The phase plan is [total-parity.md](total-parity.md).
 | How HOPA acts | `apps/android/feature/execution/src/main/kotlin/com/hopa/feature/execution/HowHopaActsScreen.kt` | tier/policy explanation inside the run rail | new |
 | Run preferences / setup | `apps/android/feature/execution/src/main/kotlin/com/hopa/feature/execution/RunPrefsScreen.kt`, `RunSetupScreen.kt` | saved target and tier preferences | new |
 | Device | `apps/android/feature/execution/src/main/kotlin/com/hopa/feature/execution/ComputerScreen.kt` | this PC is the device; the phone is a peer target | adapt |
-| Takeover / signature | none yet | pause, hand over, resume, verify | new (P5) |
+| Takeover / signature | none yet | pause, hand over, resume, verify | new |
 | Launchpad | `apps/android/feature/launchpad/src/main/kotlin/com/hopa/feature/launchpad/LaunchpadScreen.kt` | Start-menu catalog with launch and stop | new |
-| Browser | `apps/android/feature/browser/src/main/kotlin/com/hopa/feature/browser/BrowserScreen.kt` | embedded WebView2 pane, link-out fallback | new |
+| Browser | `apps/android/feature/browser/src/main/kotlin/com/hopa/feature/browser/BrowserScreen.kt` | WebView2 pane with link-out fallback; engine `web.navigate/read/click/type` drive the same window | have |
 | Notifier | `apps/android/app/src/main/kotlin/com/hopa/app/service/Notifier.kt` | Windows toast + notification center | adapt |
 
 ## Settings and information
@@ -53,7 +53,8 @@ desktop form. The phase plan is [total-parity.md](total-parity.md).
 | Android screen | Source | Windows equivalent | Status |
 |---|---|---|---|
 | Settings hub with search | `apps/android/feature/settings/src/main/kotlin/com/hopa/feature/settings/SettingsScreen.kt` | navigation hub with search and subpages | new |
-| Settings — Answers (model, key, vision) | `apps/android/feature/settings/src/main/kotlin/com/hopa/feature/settings/SettingsModelScreen.kt` | model provider, endpoint, key | have; vision is new |
+| Settings - Answers (model, key, vision) | `apps/android/feature/settings/src/main/kotlin/com/hopa/feature/settings/SettingsModelScreen.kt` | API/LAN/Demo provider, endpoint, key, vision; demo hides the endpoint fields | adapt |
+| On-device small model | `apps/android/feature/settings/src/main/kotlin/com/hopa/feature/settings/LocalModelSection.kt` | llama.cpp on loopback, curated Qwen3 1.7B (GGUF, 32k), install/import/delete and status in Settings → Answers; one curated card, not the full Android catalogue | adapt |
 | Settings — My computer (pairing) | `apps/android/feature/execution/src/main/kotlin/com/hopa/feature/execution/ComputerScreen.kt` | backend pairing and bridge address | have |
 | Settings — Tone and length | `apps/android/feature/settings/src/main/kotlin/com/hopa/feature/settings/PreferencesSettings.kt` | tone; length joins the Answers subpage | have |
 | Settings — Run history | `apps/android/feature/history/src/main/kotlin/com/hopa/feature/history/HistoryScreen.kt` | runs window | have |
@@ -68,6 +69,17 @@ desktop form. The phase plan is [total-parity.md](total-parity.md).
 | Settings — Self check | `apps/android/feature/settings/src/main/kotlin/com/hopa/feature/settings/SelfCheckScreen.kt` | sidecar, device, bridge and credential checks | new |
 | Settings — Accessibility setup | `apps/android/feature/settings/src/main/kotlin/com/hopa/feature/settings/AccessibilityScreen.kt` | UIA/elevation/uiAccess readiness | adapt |
 | About | `apps/android/app/src/main/kotlin/com/hopa/app/feature/settings/AboutScreen.kt` | About subpage in the hub | have |
+
+## Run preferences
+
+| Preference | Android | Windows | Status |
+|---|---|---|---|
+| Step source | `auto` / `model` / `graph`, with a graph catalogue | `auto` / `anchors` / `model`; Windows graph v1 (Notepad/Explorer/Calculator) | adapt; the catalogue is smaller than Android's |
+| Cloud fallback | on-device model falls back to the API with consent | an off-by-default toggle; a failed or timed-out local step reaches the API only with that consent, otherwise the error stays local | have |
+| Replay | stored recipe before the model | same, through the shared `TurnRunner` | have |
+| Instant commands | canonical launch/back/home/scroll/wait | same, through `IntentClassifier` | have |
+| Plan-first | plan, approve, resend | same, with `PlanWindow` | have |
+| Vision | screenshot with the model call | wired through `TurnContext.vision`; `--vision-check` proves a frame-only word round-trip | have |
 
 ## Cross-cutting
 

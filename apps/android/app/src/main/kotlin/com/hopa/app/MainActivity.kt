@@ -40,6 +40,9 @@ class MainActivity : ComponentActivity() {
         com.hopa.app.service.AppVisibility.foreground = true
         val container = (application as HopaApplication).container
         container.backend.onForeground()
+        // Catch up on whatever a peer wrote while the app was away; a pass is
+        // cheap and a no-op when signed out.
+        container.requestSync()
         // Quietly, in the background: a newer catalog, if the backend has one.
         lifecycleScope.launch { container.knowledgeUpdater.refresh() }
         ScreenCaptureRequester.launch = {

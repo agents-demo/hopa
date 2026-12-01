@@ -1,11 +1,16 @@
-﻿using System.Windows;
+﻿using System.IO;
+using System.Globalization;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using System.Linq;
 using System.Text.Json.Nodes;
+using Microsoft.Win32;
 using Hopa.Windows.Integrations.Device;
 using Hopa.Windows.Integrations.Engine;
-using Hopa.Windows.Integrations.Gateway;
+using Hopa.Windows.Integrations.LocalModels;
 using Hopa.Windows.Storage;
 using Hopa.Windows.Ui.Shell;
 
@@ -17,10 +22,17 @@ namespace Hopa.Windows.Ui.Dialogs;
 /// </summary>
 public partial class SettingsWindow : Window
 {
+    private readonly LocalModelManager localModels = new();
+    private string localModelPath = "";
+
     private readonly SettingsStore store = new();
     private readonly EngineHostClient? engine;
     private readonly WindowsDevice? device;
+    private readonly PhoneLinkPanelState phoneLink = new();
+    private readonly DispatcherTimer countdown = new() { Interval = TimeSpan.FromSeconds(1) };
+    private DateTimeOffset? expiresAt;
     private bool loaded;
+    private bool loadingSettings;
 
     public SettingsWindow() : this(null, null)
     {
@@ -31,6 +43,15 @@ public partial class SettingsWindow : Window
         this.engine = engine;
         this.device = device;
         InitializeComponent();
+        ForgetPhoneKeysButton.IsEnabled = engine != null;
+        if (engine != null)
+        {
+            engine.BackendQrReceived += OnBackendQr;
+            engine.BackendPairFinished += OnBackendPairFinished;
+        }
+
+        countdown.Tick += Countdown_Tick;
+        Closed += (_, _) => Detach();
         LoadSettings();
         SettingsNav.SelectedIndex = 0;
         Loaded += async (_, _) => await RefreshAllAsync();
@@ -38,26 +59,39 @@ public partial class SettingsWindow : Window
 
     private void LoadSettings()
     {
+        loadingSettings = true;
         var settings = store.Load();
         BridgeUrlBox.Text = settings.BridgeUrl;
         BridgeTokenBox.Password = CredentialStore.Read("hopa.bridge.token");
-        UseBridgeBox.IsChecked = settings.UseBridge;
+        PhoneTargetRadio.IsChecked = settings.UseBridge;
+        PcTargetRadio.IsChecked = !settings.UseBridge;
+        ActStatus.Text = settings.UseBridge
+            ? "Tasks go to the phone when the gateway is live."
+            : "Tasks run on this PC.";
+        ReplayBox.IsChecked = settings.ReplaySkills;
+        PlanFirstBox.IsChecked = settings.PlanFirst;
+        InstantCommandsBox.IsChecked = settings.InstantCommands;
+        VisionBox.IsChecked = settings.Vision;
         Select(ProviderBox, settings.ModelProvider);
+        Select(StepSourceBox, settings.StepSource);
+        UpdateProviderFields();
         BaseUrlBox.Text = settings.ModelBaseUrl;
         ModelNameBox.Text = settings.ModelName;
+        localModelPath = settings.LocalModelPath;
+        CloudFallbackBox.IsChecked = settings.CloudFallback;
         ModelKeyBox.Password = CredentialStore.Read("hopa.model.key");
+        UpdateLocalModelStatus();
+        CloudFallbackHint.Text = FallbackHintText();
         Select(ToneBox, settings.Tone);
         ProfileStatus.Text = $"Current: {settings.Profile}";
-        var gateway = GatewayCredentials.Load();
-        GatewayStatusText.Text = gateway == null
-            ? "Not paired. Pairing is the first step for phone approval."
-            : $"Paired as {gateway.DeviceId}.";
+        BackendUrlBox.Text = settings.BackendUrl;
         AboutText.Text =
             "HOPA for Windows\n" +
             $"Version {typeof(SettingsWindow).Assembly.GetName().Version}\n\n" +
             "The loop, the gate and the records come from the shared core; " +
             "the Kotlin sidecar is the Windows engine host.\n\n" +
             "Screen text stays out of logs; secrets stay in Windows Credential Manager.";
+        loadingSettings = false;
     }
 
     private async Task RefreshAllAsync()
@@ -76,6 +110,7 @@ public partial class SettingsWindow : Window
         await RefreshRecipesAsync();
         await RefreshHistoryAsync();
         await RefreshPrivacyAsync();
+        await RefreshPhoneLinkAsync();
         RefreshNotifications();
     }
 
@@ -205,11 +240,14 @@ public partial class SettingsWindow : Window
         try
         {
             var summary = await engine.CapabilitiesAsync();
+            var modelState = string.Equals(summary.ModelProvider, "stub", StringComparison.OrdinalIgnoreCase)
+                ? "demo"
+                : summary.ModelReady ? "ready" : "no key";
             CapabilityText.Text = string.Join("\n", new[]
             {
                 $"Platform: {summary.Platform}",
                 $"Profile: {summary.Profile}",
-                $"Model: {summary.ModelProvider} / {summary.ModelName} ({(summary.ModelReady ? "ready" : "no key")})",
+                $"Model: {summary.ModelProvider} / {summary.ModelName} ({modelState})",
                 $"Bridge: {(summary.Bridge ? "on" : "off")}",
                 $"Gateway: {(summary.GatewayPaired ? "paired" : "not paired")}; phone {(summary.PhoneOnline ? "online" : "offline")}",
                 $"Memory: {summary.Memory} fact(s)",
@@ -476,6 +514,27 @@ public partial class SettingsWindow : Window
 
     private void NotificationRefresh_Click(object sender, RoutedEventArgs e) => RefreshNotifications();
 
+    private void BrowserOpen_Click(object sender, RoutedEventArgs e)
+    {
+        var url = BrowserUrlBox.Text.Trim();
+        if (url.Length == 0)
+        {
+            BrowserStatus.Text = "Type a URL first.";
+            return;
+        }
+
+        try
+        {
+            var browser = new BrowserWindow(url) { Owner = this };
+            browser.Show();
+            BrowserStatus.Text = $"Opened {url}.";
+        }
+        catch (Exception error)
+        {
+            BrowserStatus.Text = error.Message;
+        }
+    }
+
     private void NotificationClear_Click(object sender, RoutedEventArgs e)
     {
         NotificationHistory.Clear();
@@ -599,6 +658,34 @@ public partial class SettingsWindow : Window
     private static string Present(string name) =>
         CredentialStore.Read(name).Length > 0 ? "present" : "missing";
 
+    /// <summary>The W11 parity evidence: one PNG per settings page.</summary>
+    internal void CapturePages(string directory)
+    {
+        Directory.CreateDirectory(directory);
+        foreach (var item in SettingsNav.Items.OfType<ListBoxItem>())
+        {
+            SettingsNav.SelectedItem = item;
+            UpdateLayout();
+            var tag = item.Tag?.ToString() ?? "page";
+            Hopa.Windows.Ui.WindowScreenshot.Save(
+                this,
+                Path.Combine(directory, $"windows-settings-{tag}.png"));
+        }
+    }
+
+    private void Target_Changed(object sender, RoutedEventArgs e)
+    {
+        if (loadingSettings || ActStatus == null)
+        {
+            return;
+        }
+
+        var phone = PhoneTargetRadio.IsChecked == true;
+        ActStatus.Text = phone
+            ? "Tasks go to the phone when the gateway is live."
+            : "Tasks run on this PC.";
+    }
+
     private void SettingsNav_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (GeneralPage == null)
@@ -608,16 +695,20 @@ public partial class SettingsWindow : Window
 
         var tag = (SettingsNav.SelectedItem as ListBoxItem)?.Tag?.ToString() ?? "general";
         GeneralPage.Visibility = tag == "general" ? Visibility.Visible : Visibility.Collapsed;
+        ActPage.Visibility = tag == "act" ? Visibility.Visible : Visibility.Collapsed;
+        RunPage.Visibility = tag == "run" ? Visibility.Visible : Visibility.Collapsed;
         ProfilesPage.Visibility = tag == "profiles" ? Visibility.Visible : Visibility.Collapsed;
         MemoryPage.Visibility = tag == "memory" ? Visibility.Visible : Visibility.Collapsed;
         SkillsPage.Visibility = tag == "skills" ? Visibility.Visible : Visibility.Collapsed;
         UsagePage.Visibility = tag == "usage" ? Visibility.Visible : Visibility.Collapsed;
         CapabilitiesPage.Visibility = tag == "capabilities" ? Visibility.Visible : Visibility.Collapsed;
+        HowActsPage.Visibility = tag == "howacts" ? Visibility.Visible : Visibility.Collapsed;
         RecipesPage.Visibility = tag == "recipes" ? Visibility.Visible : Visibility.Collapsed;
         HistoryPage.Visibility = tag == "history" ? Visibility.Visible : Visibility.Collapsed;
         PrivacyPage.Visibility = tag == "privacy" ? Visibility.Visible : Visibility.Collapsed;
         NotificationsPage.Visibility = tag == "notifications" ? Visibility.Visible : Visibility.Collapsed;
         LaunchpadPage.Visibility = tag == "launchpad" ? Visibility.Visible : Visibility.Collapsed;
+        BrowserPage.Visibility = tag == "browser" ? Visibility.Visible : Visibility.Collapsed;
         SelfCheckPage.Visibility = tag == "selfcheck" ? Visibility.Visible : Visibility.Collapsed;
         AboutPage.Visibility = tag == "about" ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -648,31 +739,204 @@ public partial class SettingsWindow : Window
         }
     }
 
-    private async void PairGateway_Click(object sender, RoutedEventArgs e)
+    private async void PairPhone_Click(object sender, RoutedEventArgs e) => await StartPairingAsync();
+
+    private async void Retry_Click(object sender, RoutedEventArgs e) => await StartPairingAsync();
+
+    private async void CancelPairing_Click(object sender, RoutedEventArgs e)
     {
-        var link = GatewayLinkBox.Text.Trim();
-        if (link.Length == 0)
+        countdown.Stop();
+        expiresAt = null;
+        phoneLink.Cancel();
+        // A cancelled session's QR must not linger into the next, slower
+        // pairing: clear the image now, not when the next QR eventually lands.
+        QrImage.Source = null;
+        RenderPhoneLink();
+        if (engine != null)
         {
-            GatewayStatusText.Text = "Paste the hopa://pair link first.";
+            try
+            {
+                await engine.CancelPairingAsync();
+            }
+            catch (Exception)
+            {
+                // The engine owns the admission; a failed cancel leaves it to time out.
+            }
+        }
+    }
+
+    private async Task StartPairingAsync()
+    {
+        if (engine == null)
+        {
             return;
         }
 
-        PairGatewayButton.IsEnabled = false;
-        GatewayStatusText.Text = "Pairing...";
+        var url = BackendUrlBox.Text.Trim();
+        if (url.Length == 0)
+        {
+            phoneLink.Fail("type the backend address first");
+            RenderPhoneLink();
+            return;
+        }
+
+        phoneLink.BeginPairing();
+        RenderPhoneLink();
         try
         {
-            var credentials = await GatewayPairing.PairAsync(link, Environment.MachineName);
-            GatewayLinkBox.Clear();
-            GatewayStatusText.Text = $"Paired as {credentials.DeviceId}.";
+            var reply = await engine.PairBackendAsync(url, Environment.MachineName);
+            if (reply["accepted"]?.GetValue<bool>() != true)
+            {
+                countdown.Stop();
+                expiresAt = null;
+                phoneLink.Fail(reply["error"]?.GetValue<string>() ?? "pairing refused");
+                RenderPhoneLink();
+            }
         }
         catch (Exception error)
         {
-            GatewayStatusText.Text = error.Message;
+            countdown.Stop();
+            expiresAt = null;
+            phoneLink.Fail(error.Message);
+            RenderPhoneLink();
         }
-        finally
+    }
+
+    private async Task RefreshPhoneLinkAsync()
+    {
+        if (engine == null)
         {
-            PairGatewayButton.IsEnabled = true;
+            RenderPhoneLink();
+            return;
         }
+
+        try
+        {
+            phoneLink.ShowStatus(await engine.BackendStatusAsync());
+        }
+        catch (Exception)
+        {
+            // A failed status probe leaves the panel idle, not failed.
+        }
+
+        RenderPhoneLink();
+    }
+
+    private void OnBackendQr(JsonObject qr)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            phoneLink.ShowQr(qr);
+            SetQrImage(phoneLink.QrPngBase64);
+            StartCountdown(phoneLink.ExpiresAt);
+            RenderPhoneLink();
+        });
+    }
+
+    private void OnBackendPairFinished(JsonObject result)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            countdown.Stop();
+            expiresAt = null;
+            phoneLink.Finish(result);
+            RenderPhoneLink();
+        });
+    }
+
+    private void Countdown_Tick(object? sender, EventArgs e)
+    {
+        if (expiresAt is not DateTimeOffset deadline)
+        {
+            return;
+        }
+
+        var remaining = deadline - DateTimeOffset.UtcNow;
+        if (remaining <= TimeSpan.Zero)
+        {
+            countdown.Stop();
+            phoneLink.Expire();
+            RenderPhoneLink();
+            return;
+        }
+
+        CountdownText.Text = $"Expires in {FormatCountdown(remaining)}";
+    }
+
+    private void SetQrImage(string base64)
+    {
+        if (base64.Length == 0)
+        {
+            QrImage.Source = null;
+            return;
+        }
+
+        try
+        {
+            var image = new BitmapImage();
+            using var stream = new MemoryStream(Convert.FromBase64String(base64));
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.StreamSource = stream;
+            image.EndInit();
+            image.Freeze();
+            QrImage.Source = image;
+        }
+        catch (Exception)
+        {
+            QrImage.Source = null;
+        }
+    }
+
+    private void StartCountdown(string expiresAtText)
+    {
+        if (!DateTimeOffset.TryParse(expiresAtText, null, DateTimeStyles.AssumeUniversal, out var deadline))
+        {
+            expiresAt = null;
+            countdown.Stop();
+            CountdownText.Text = "";
+            return;
+        }
+
+        expiresAt = deadline;
+        Countdown_Tick(this, EventArgs.Empty);
+        countdown.Start();
+    }
+
+    private static string FormatCountdown(TimeSpan remaining) =>
+        remaining.TotalSeconds >= 60
+            ? $"{(int)remaining.TotalMinutes}:{remaining.Seconds:00}"
+            : $"{remaining.Seconds}s";
+
+    private void RenderPhoneLink()
+    {
+        PhoneLinkIdle.Visibility = phoneLink.Phase == PhoneLinkPhase.Idle ? Visibility.Visible : Visibility.Collapsed;
+        PhoneLinkPairing.Visibility = phoneLink.Phase == PhoneLinkPhase.Pairing ? Visibility.Visible : Visibility.Collapsed;
+        PhoneLinkConnected.Visibility = phoneLink.Phase == PhoneLinkPhase.Connected ? Visibility.Visible : Visibility.Collapsed;
+        PhoneLinkFailed.Visibility = phoneLink.Phase == PhoneLinkPhase.Failed ? Visibility.Visible : Visibility.Collapsed;
+        PhoneLinkExpired.Visibility = phoneLink.Phase == PhoneLinkPhase.Expired ? Visibility.Visible : Visibility.Collapsed;
+
+        FingerprintText.Text = phoneLink.Fingerprint;
+        FailureReasonText.Text = phoneLink.FailureReason;
+        ConnectedDeviceText.Text = phoneLink.DeviceId.Length > 0 ? $"Device: {phoneLink.DeviceId}" : "";
+        ConnectedHouseholdText.Text = phoneLink.HouseholdId.Length > 0 ? $"Household: {phoneLink.HouseholdId}" : "";
+    }
+
+    private void Detach()
+    {
+        countdown.Stop();
+        if (engine != null)
+        {
+            engine.BackendQrReceived -= OnBackendQr;
+            engine.BackendPairFinished -= OnBackendPairFinished;
+        }
+    }
+
+    /// <summary>ADR-0032: after a phone is paired again, its next signed answer pins its new key.</summary>
+    private void ForgetPhoneKeys_Click(object sender, RoutedEventArgs e)
+    {
+        engine?.ForgetPhoneKeys();
+        PhoneKeyStatusText.Text = "Forgotten. The phone's next signed answer is trusted as its key.";
     }
 
     private void Header_Drag(object sender, MouseButtonEventArgs e)
@@ -688,13 +952,29 @@ public partial class SettingsWindow : Window
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         var settings = store.Load();
+        var previousProvider = settings.ModelProvider;
         settings.BridgeUrl = BridgeUrlBox.Text.Trim();
-        settings.UseBridge = UseBridgeBox.IsChecked == true;
+        settings.BackendUrl = BackendUrlBox.Text.Trim();
+        settings.UseBridge = PhoneTargetRadio.IsChecked == true;
         settings.ModelProvider = Value(ProviderBox, "openai");
         settings.ModelBaseUrl = BaseUrlBox.Text.Trim();
         settings.ModelName = ModelNameBox.Text.Trim();
+        settings.StepSource = Value(StepSourceBox, "auto");
         settings.Tone = Value(ToneBox, "warm");
         settings.Profile = SelectedProfile(settings.Profile);
+        settings.LocalModelPath = localModelPath;
+        settings.CloudFallback = CloudFallbackBox.IsChecked == true;
+        if (settings.ModelProvider.Equals("on-device", StringComparison.OrdinalIgnoreCase) &&
+            !previousProvider.Equals("on-device", StringComparison.OrdinalIgnoreCase))
+        {
+            // Keep the API choice the person had before switching to local, so
+            // consent-based fallback has a provider to fall back to.
+            settings.FallbackProvider = previousProvider;
+        }
+        settings.ReplaySkills = ReplayBox.IsChecked == true;
+        settings.PlanFirst = PlanFirstBox.IsChecked == true;
+        settings.InstantCommands = InstantCommandsBox.IsChecked == true;
+        settings.Vision = VisionBox.IsChecked == true;
         store.Save(settings);
         SaveSecret("hopa.bridge.token", BridgeTokenBox.Password);
         SaveSecret("hopa.model.key", ModelKeyBox.Password);
@@ -724,6 +1004,117 @@ public partial class SettingsWindow : Window
 
     private static string Value(ComboBox box, string fallback) =>
         (box.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? fallback;
+
+    private void Provider_Changed(object sender, SelectionChangedEventArgs e) =>
+        UpdateProviderFields();
+
+    private void UpdateProviderFields()
+    {
+        // SelectionChanged also fires while InitializeComponent adds the items,
+        // before the later controls exist.
+        if (CloudModelFields == null || DemoHint == null)
+        {
+            return;
+        }
+
+        var provider = Value(ProviderBox, "openai");
+        var demo = string.Equals(provider, "stub", StringComparison.OrdinalIgnoreCase);
+        var local = string.Equals(provider, "on-device", StringComparison.OrdinalIgnoreCase);
+        CloudModelFields.Visibility = demo || local ? Visibility.Collapsed : Visibility.Visible;
+        DemoHint.Visibility = demo ? Visibility.Visible : Visibility.Collapsed;
+        LocalModelPanel.Visibility = local ? Visibility.Visible : Visibility.Collapsed;
+        if (local)
+        {
+            UpdateLocalModelStatus();
+            CloudFallbackHint.Text = FallbackHintText();
+        }
+    }
+
+    private string FallbackHintText()
+    {
+        var url = BaseUrlBox.Text.Trim();
+        return url.Length == 0
+            ? "Fallback stays off until an API address is set."
+            : $"A failed local turn sends the screen and the goal to {url}. Off by default.";
+    }
+
+    private void UpdateLocalModelStatus() =>
+        LocalModelStatus.Text = localModels.Status(localModelPath);
+
+    private async void InstallLocal_Click(object sender, RoutedEventArgs e)
+    {
+        var spec = LocalModelManager.Default;
+        if (!localModels.IsModelInstalled(localModelPath))
+        {
+            var licence = MessageBox.Show(
+                $"Download {spec.Name} ({spec.Bytes / 1_000_000} MB) and the llama.cpp runtime?\n\n" +
+                $"Licence: {spec.License}\n{spec.LicenseUrl}",
+                "Local model",
+                MessageBoxButton.OKCancel,
+                MessageBoxImage.Information);
+            if (licence != MessageBoxResult.OK)
+            {
+                return;
+            }
+        }
+
+        InstallLocalButton.IsEnabled = false;
+        ImportLocalButton.IsEnabled = false;
+        try
+        {
+            localModelPath = await localModels.InstallAsync(
+                localModelPath,
+                new Progress<string>(message => LocalModelStatus.Text = message));
+            UpdateLocalModelStatus();
+        }
+        catch (Exception error)
+        {
+            LocalModelStatus.Text = "Install failed: " + error.Message;
+        }
+        finally
+        {
+            InstallLocalButton.IsEnabled = true;
+            ImportLocalButton.IsEnabled = true;
+        }
+    }
+
+    private void ImportLocal_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Choose a GGUF model",
+            Filter = "GGUF model (*.gguf)|*.gguf",
+            CheckFileExists = true,
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        try
+        {
+            localModelPath = localModels.Import(dialog.FileName);
+            UpdateLocalModelStatus();
+        }
+        catch (Exception error)
+        {
+            LocalModelStatus.Text = "Import failed: " + error.Message;
+        }
+    }
+
+    private void DeleteLocal_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            localModels.DeleteModel(localModelPath);
+            localModelPath = "";
+            UpdateLocalModelStatus();
+        }
+        catch (Exception error)
+        {
+            LocalModelStatus.Text = "Delete failed: " + error.Message;
+        }
+    }
 
     private static void SaveSecret(string name, string value)
     {

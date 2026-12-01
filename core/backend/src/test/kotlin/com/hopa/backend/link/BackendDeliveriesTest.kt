@@ -64,6 +64,67 @@ class BackendDeliveriesTest {
     }
 
     @Test
+    fun `a presence frame updates the live peers and an empty list clears them`() = runBlocking {
+        val server = MockWebServer()
+        val socket = CompletableDeferred<WebSocket>()
+        server.enqueue(
+            MockResponse().withWebSocketUpgrade(object : FakeGateway() {
+                override fun onOpen(webSocket: WebSocket, response: Response) {
+                    socket.complete(webSocket)
+                    webSocket.send(helloAck(id = "a1", queued = 0))
+                }
+            }),
+        )
+        val client = clientFor(server)
+        client.start(this)
+        withTimeout(5_000) { client.state.first { it is BackendState.Live } }
+        assertEquals(listOf("dev-2"), (client.state.value as BackendState.Live).peers)
+
+        val live = withTimeout(5_000) { socket.await() }
+        live.send(presence(peers = listOf("dev-2", "dev-3")))
+        withTimeout(5_000) {
+            client.state.first { it is BackendState.Live && it.peers == listOf("dev-2", "dev-3") }
+        }
+
+        live.send(presence(peers = emptyList()))
+        withTimeout(5_000) {
+            client.state.first { it is BackendState.Live && it.peers.isEmpty() }
+        }
+        client.stop()
+        server.shutdown()
+    }
+
+    @Test
+    fun `an admin action is handed to onTask and never to the reply or diagnostic seams`() = runBlocking {
+        val received = CompletableDeferred<BackendEnvelope>()
+        val replies = AtomicInteger()
+        val diagnostics = AtomicInteger()
+        val server = MockWebServer()
+        server.enqueue(
+            MockResponse().withWebSocketUpgrade(object : FakeGateway() {
+                override fun onOpen(webSocket: WebSocket, response: Response) {
+                    webSocket.send(helloAck(id = "a1", queued = 1))
+                    webSocket.send(adminAction())
+                }
+            }),
+        )
+        val client = clientFor(server)
+        client.onTask = { frame -> received.complete(frame) }
+        client.onReply = { replies.incrementAndGet() }
+        client.onDiagnostic = { diagnostics.incrementAndGet() }
+        client.start(this)
+        val frame = withTimeout(5_000) { received.await() }
+        assertEquals("admin.action", frame.type)
+        assertEquals("task-1", frame.task)
+        assertEquals("open settings", frame.body["goal"]!!.jsonPrimitive.content)
+        delay(200) // a localhost frame is read in microseconds; this is ample
+        assertEquals(0, replies.get(), "an admin action reached the reply seam")
+        assertEquals(0, diagnostics.get(), "an admin action reached the diagnostic seam")
+        client.stop()
+        server.shutdown()
+    }
+
+    @Test
     fun `a caller holding only a BackendLink can ack a delivery`() = runBlocking {
         val acked = CompletableDeferred<JsonObject>()
         val server = MockWebServer()
@@ -187,6 +248,123 @@ class BackendDeliveriesTest {
         assertEquals("task.needs_approval", frame.type)
         assertEquals("task-1", frame.task)
         assertEquals(0, taskCalls.get())
+        client.stop()
+        server.shutdown()
+    }
+
+    @Test
+    fun `reply frames reach onReply and never the delivery seams`() = runBlocking {
+        val handled = CompletableDeferred<Unit>()
+        val received = mutableListOf<BackendEnvelope>()
+        val tasks = AtomicInteger()
+        val diagnostics = AtomicInteger()
+        val approvals = AtomicInteger()
+        val server = MockWebServer()
+        server.enqueue(
+            MockResponse().withWebSocketUpgrade(object : FakeGateway() {
+                override fun onOpen(webSocket: WebSocket, response: Response) {
+                    webSocket.send(helloAck(id = "a1", queued = 0))
+                    webSocket.send(reply("task.ack", "task-1"))
+                    webSocket.send(reply("task.progress", "task-2"))
+                    webSocket.send(reply("task.result", "task-3"))
+                    webSocket.send(reply("task.error", "task-4"))
+                }
+            }),
+        )
+        val client = clientFor(server)
+        client.onTask = { tasks.incrementAndGet() }
+        client.onDiagnostic = { diagnostics.incrementAndGet() }
+        client.onApproval = { approvals.incrementAndGet() }
+        client.onReply = { frame ->
+            synchronized(received) {
+                received += frame
+                if (received.size == 4) handled.complete(Unit)
+            }
+        }
+        client.start(this)
+        withTimeout(5_000) { handled.await() }
+        assertEquals(
+            listOf("task.ack", "task.progress", "task.result", "task.error"),
+            received.map { it.type },
+        )
+        assertEquals(listOf("task-1", "task-2", "task-3", "task-4"), received.map { it.task })
+        assertEquals(0, tasks.get(), "a reply reached the goal-bearing task handler")
+        assertEquals(0, diagnostics.get(), "a reply reached the diagnostic handler")
+        assertEquals(0, approvals.get(), "a reply reached the approval handler")
+        client.stop()
+        server.shutdown()
+    }
+
+    @Test
+    fun `reply frames without an onReply handler keep the link live`() = runBlocking {
+        val tasks = AtomicInteger()
+        val diagnostics = AtomicInteger()
+        val approvals = AtomicInteger()
+        val server = MockWebServer()
+        server.enqueue(
+            MockResponse().withWebSocketUpgrade(object : FakeGateway() {
+                override fun onOpen(webSocket: WebSocket, response: Response) {
+                    webSocket.send(helloAck(id = "a1", queued = 0))
+                    webSocket.send(reply("task.ack", "task-1"))
+                    webSocket.send(reply("task.progress", "task-2"))
+                    webSocket.send(reply("task.result", "task-3"))
+                    webSocket.send(reply("task.error", "task-4"))
+                }
+            }),
+        )
+        val client = clientFor(server)
+        client.onTask = { tasks.incrementAndGet() }
+        client.onDiagnostic = { diagnostics.incrementAndGet() }
+        client.onApproval = { approvals.incrementAndGet() }
+        client.start(this)
+        withTimeout(5_000) { client.state.first { it is BackendState.Live } }
+        delay(300) // a localhost frame is read in microseconds; this is ample
+        assertTrue(client.state.value is BackendState.Live, "an unhandled reply killed the link")
+        assertEquals(0, tasks.get(), "a reply reached the goal-bearing task handler")
+        assertEquals(0, diagnostics.get(), "a reply reached the diagnostic handler")
+        assertEquals(0, approvals.get(), "a reply reached the approval handler")
+        client.stop()
+        server.shutdown()
+    }
+
+    @Test
+    fun `a sync changed frame reaches onSyncChanged with its seq`() = runBlocking {
+        val seen = CompletableDeferred<Long>()
+        val server = MockWebServer()
+        server.enqueue(
+            MockResponse().withWebSocketUpgrade(object : FakeGateway() {
+                override fun onOpen(webSocket: WebSocket, response: Response) {
+                    webSocket.send(helloAck(id = "a1", queued = 0))
+                    webSocket.send(syncChanged(seq = 7))
+                }
+            }),
+        )
+        val client = clientFor(server)
+        client.onSyncChanged = { seq -> seen.complete(seq) }
+        client.start(this)
+        assertEquals(7L, withTimeout(5_000) { seen.await() })
+        client.stop()
+        server.shutdown()
+    }
+
+    @Test
+    fun `a sync changed frame without a seq never calls onSyncChanged`() = runBlocking {
+        val calls = AtomicInteger()
+        val server = MockWebServer()
+        server.enqueue(
+            MockResponse().withWebSocketUpgrade(object : FakeGateway() {
+                override fun onOpen(webSocket: WebSocket, response: Response) {
+                    webSocket.send(helloAck(id = "a1", queued = 0))
+                    webSocket.send(syncChanged(seq = null))
+                }
+            }),
+        )
+        val client = clientFor(server)
+        client.onSyncChanged = { calls.incrementAndGet() }
+        client.start(this)
+        withTimeout(5_000) { client.state.first { it is BackendState.Live } }
+        delay(300) // a localhost frame is read in microseconds; this is ample
+        assertEquals(0, calls.get())
         client.stop()
         server.shutdown()
     }
@@ -389,10 +567,28 @@ class BackendDeliveriesTest {
         "task":"task-1","trace":"$TRACE","body":{"goal":"open settings"}}
     """.trimIndent()
 
+    private fun adminAction(): String = """{"v":1,"id":"m1","type":"admin.action","ts":2,"from":"server","to":"dev-1",
+        "task":"task-1","trace":"$TRACE","body":{"goal":"open settings"}}
+    """.trimIndent()
+
+    private fun presence(peers: List<String>): String = """{"v":1,"id":"p1","type":"presence","ts":2,
+        "body":{"device":"dev-2","online":true,"peers":${peers.joinToString(", ", "[", "]") { "\"$it\"" }}}}
+    """.trimIndent()
+
+    private fun reply(type: String, task: String): String =
+        """{"v":1,"id":"msg-$task","type":"$type","ts":2,"from":"dev-9","to":"dev-1",
+        "task":"$task","trace":"$TRACE","body":{}}
+        """.trimIndent()
+
     private fun diag(type: String, task: String): String =
         """{"v":1,"id":"msg-$task","type":"$type","ts":2,"from":"server","to":"dev-1",
         "task":"$task","trace":"$TRACE","body":{}}
         """.trimIndent()
+
+    private fun syncChanged(seq: Int?): String {
+        val body = seq?.let { """{"seq":$it}""" } ?: "{}"
+        return """{"v":1,"id":"s1","type":"sync.changed","ts":2,"to":"dev-1","body":$body}"""
+    }
 
     private fun deliveryFrame(): BackendEnvelope = BackendEnvelope(
         id = "m1",

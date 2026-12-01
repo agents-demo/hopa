@@ -6,6 +6,7 @@ import com.hopa.agent.decision.DecisionRuntime
 import com.hopa.agent.decision.StepPolicy
 import com.hopa.agent.decision.anchor.AnchorDecisionPolicy
 import com.hopa.agent.decision.command.CommandDecisionPolicy
+import com.hopa.agent.decision.fallback.FallbackDecisionPolicy
 import com.hopa.agent.decision.graph.ChainDecisionPolicy
 import com.hopa.agent.decision.graph.HandGraphDecisionPolicy
 import com.hopa.agent.decision.graph.SayDecisionPolicy
@@ -13,6 +14,7 @@ import com.hopa.agent.decision.model.ModelDecisionPolicy
 import com.hopa.agent.goal.GoalVerification
 import com.hopa.agent.goal.GoalVerifier
 import com.hopa.agent.loop.AgentLoop
+import com.hopa.agent.loop.StepGate
 import com.hopa.agent.plan.PlanSource
 import com.hopa.agent.recipe.RecipeDecisionPolicy
 import com.hopa.agent.recipe.RecipeStore
@@ -66,8 +68,14 @@ class TurnRunner(
     private val graphs: GraphStepSource? = null,
     /** Decision-anchor apps (ADR-0027): the graph slot, after the hand-written graph; empty disables it. */
     private val anchors: List<AnchorApp> = emptyList(),
+    /** The tree ranker rung, between commands and the model; null disables it. */
+    private val tree: DecisionPolicy? = null,
 ) {
-    suspend fun run(request: TurnRequest, isCancelled: () -> Boolean = { false }): TurnOutcome {
+    suspend fun run(
+        request: TurnRequest,
+        beforeStep: suspend () -> StepGate = { StepGate.Proceed },
+        isCancelled: () -> Boolean = { false },
+    ): TurnOutcome {
         val started = clock.nowMillis()
         // Read once per turn: an accepted bundle applies to the next turn, and the
         // receipt must name the one this turn actually routed with.
@@ -95,10 +103,18 @@ class TurnRunner(
         // The loop decides every step. These only choose which rungs it gets:
         // the graph, a canonical command, the model, and the API last when the
         // person allowed it. A graph-only turn ends with the refusal.
-        val model = ModelDecisionPolicy(steps = steps, knowledge = { tables })
         val cloud = fallbackSteps
             ?.takeIf { request.cloudFallback }
             ?.let { ModelDecisionPolicy(steps = it, knowledge = { tables }) }
+        val model = FallbackDecisionPolicy(
+            primary = ModelDecisionPolicy(
+                steps = steps,
+                knowledge = { tables },
+                screenLimit = request.screenCharLimit,
+            ),
+            hasFallback = cloud != null,
+            primaryBudgetMillis = if (cloud != null) LOCAL_STEP_BUDGET_MS else 0,
+        )
         val graph = if (request.useGraphs && graphs != null) {
             HandGraphDecisionPolicy(graphs)
         } else {
@@ -156,9 +172,9 @@ class TurnRunner(
                     ),
                 ),
             )
-            else -> ChainDecisionPolicy(listOfNotNull(recipe, graph, anchor, command, model, cloud))
+            else -> ChainDecisionPolicy(listOfNotNull(recipe, graph, anchor, command, tree, model, cloud))
         }
-        return fromModel(request, started, isCancelled, tables, policy, graph != null || anchor != null)
+        return fromModel(request, started, isCancelled, tables, policy, graph != null || anchor != null, beforeStep)
     }
 
     /** True when some anchor app has a pattern this goal fully matches. */
@@ -187,6 +203,7 @@ class TurnRunner(
         tables: CatalogSnapshot,
         policy: DecisionPolicy,
         graphInChain: Boolean = false,
+        beforeStep: suspend () -> StepGate = { StepGate.Proceed },
     ): TurnOutcome {
         val loop = AgentLoop(
             policy = policy,
@@ -214,6 +231,7 @@ class TurnRunner(
                     phoneAccess = request.phoneAccess,
                 ),
                 isCancelled = isCancelled,
+                beforeStep = beforeStep,
             )
         }
 
@@ -244,6 +262,7 @@ class TurnRunner(
         val source = sourceOf(graphInChain, result.sources)
         return TurnOutcome(
             source = source,
+            modelInput = if (MODEL_INPUT in result.sources) MODEL_INPUT_TREE else "",
             knowledgeVersion = tables.version,
             answer = result.answer,
             records = result.records,
@@ -319,6 +338,7 @@ class TurnRunner(
          */
         fun sourceOf(graphInChain: Boolean, sources: Set<String>): TurnSource = when {
             "recipe" in sources -> TurnSource.RECIPE
+            "tree" in sources -> TurnSource.TREE
             "model" in sources -> TurnSource.MODEL
             "command" in sources -> TurnSource.COMMAND
             "anchors" in sources -> TurnSource.GRAPH
@@ -326,6 +346,17 @@ class TurnRunner(
             sources.isEmpty() -> TurnSource.MODEL
             else -> TurnSource.GRAPH
         }
+
+        /** The policy name `ModelDecisionPolicy` reports; the receipt names its input. */
+        const val MODEL_INPUT = "model"
+        const val MODEL_INPUT_TREE = "uia-tree"
+
+        /**
+         * How long one local step may run when the API is waiting behind it.
+         * The turn has a ten-minute deadline; this leaves half of it for the
+         * fallback instead of letting the local model spend all of it.
+         */
+        const val LOCAL_STEP_BUDGET_MS = 300_000L
 
         const val GRAPH_ONLY_ANSWER =
             "I only have graphs for a few apps. Switch Steps to Auto or Model for this goal."

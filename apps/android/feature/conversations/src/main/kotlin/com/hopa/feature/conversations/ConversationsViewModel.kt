@@ -22,6 +22,11 @@ class ConversationsViewModel @Inject constructor(
 
     init {
         load()
+        // A backend pass changed some thread; the sheet's next open must not
+        // show the copy it loaded at launch.
+        viewModelScope.launch {
+            container.conversationChanges.collect { load() }
+        }
     }
 
     fun onQuery(value: String) {
@@ -67,6 +72,13 @@ class ConversationsViewModel @Inject constructor(
     fun undoDelete() {
         val id = lastDeleted ?: return
         viewModelScope.launch {
+            // v0 tombstones are final and restore reuses the tombstone's op id,
+            // which the server dedupes; a local undo would come back on the next
+            // pull. Refuse it while the backend log owns chats.
+            if (container.backendOwnsChats()) {
+                _state.update { it.copy(message = UNDO_DELETE_WHILE_SYNCED) }
+                return@launch
+            }
             container.conversations.restore(id)
             lastDeleted = null
             load()
@@ -109,7 +121,19 @@ class ConversationsViewModel @Inject constructor(
                 } else {
                     ""
                 }
-                "Synced: ${outcome.adopted} chats$deleted"
+                val skipped = if (outcome.skipped > 0) {
+                    ", ${outcome.skipped} too long to sync"
+                } else {
+                    ""
+                }
+                // A remote op the engine could not use is reported too: the log
+                // moves past it, so silence would look like a clean sync.
+                val dropped = if (outcome.skippedRemote > 0) {
+                    ", ${outcome.skippedRemote} skipped"
+                } else {
+                    ""
+                }
+                "Synced: ${outcome.adopted} chats$deleted$skipped$dropped"
             }.getOrElse { error -> "Sync failed: ${error.message}" }
             load()
             _state.update { it.copy(syncing = false, message = message) }
@@ -135,5 +159,11 @@ class ConversationsViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    companion object {
+        /** Shown when undo-delete is refused because the backend log owns chats. */
+        const val UNDO_DELETE_WHILE_SYNCED =
+            "Deleted chats stay deleted across your devices"
     }
 }

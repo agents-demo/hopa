@@ -18,9 +18,11 @@ import io.ktor.server.routing.routing
 import java.util.UUID
 import kotlinx.serialization.Serializable
 
+/** One device of the caller's household; [memberId] says whose it is (a holder wraps keys per member, D16). */
 @Serializable
 data class DeviceView(
     val id: String,
+    val memberId: String,
     val platform: String,
     val name: String,
     val lastSeenAt: String? = null,
@@ -49,6 +51,7 @@ fun Application.deviceRoutes(config: ServerConfig) {
             val devices = inventory.list(identity.householdId).map { row ->
                 DeviceView(
                     id = row.id,
+                    memberId = requireNotNull(row.memberId) { "device ${row.id} has no member" },
                     platform = row.platform,
                     name = row.name,
                     lastSeenAt = row.lastSeenAt,

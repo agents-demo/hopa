@@ -26,6 +26,7 @@ Service documentation lives with the services: [`services/docs/`](../services/do
 | [architecture/target-structure.md](design/architecture/target-structure.md) | The historical audit that produced the current folders |
 | [architecture/apps-android.md](design/architecture/apps-android.md) | How the Android app is shaped (planned) |
 | [architecture/screen-paths.md](design/architecture/screen-paths.md) | Which surface a run drives: background display, bridge, this screen |
+| [architecture/family-board.md](design/architecture/family-board.md) | How does the backend serve the family board? |
 | [decisions/](design/decisions/README.md) | Why was a decision made? One ADR per decision |
 | [product/roadmap.md](design/product/roadmap.md) | What comes next? |
 | [product/coverage.md](design/product/coverage.md) | What works today, and what is blocked? |
@@ -69,6 +70,7 @@ Service documentation lives with the services: [`services/docs/`](../services/do
 | [plan/windows/README.md](project/plan/windows/README.md) | How will the Windows client be built? |
 | [plan/backend/README.md](project/plan/backend/README.md) | How is the backend built, week by week? (week 1 planned) |
 | [evidence/B1-gateway.md](project/evidence/B1-gateway.md) | What proves the week-1 gateway works, and what is deferred? |
+| [evidence/B2-accounts.md](project/evidence/B2-accounts.md) | What proves the week-2 accounts, admission and console work, and what is deferred? |
 | [status.md](project/status.md) | Where the daily experience stands, and known debts |
 | [operations/release.md](project/operations/release.md) | How is a release cut? |
 | [operations/versioning.md](project/operations/versioning.md) | How are versions numbered? |

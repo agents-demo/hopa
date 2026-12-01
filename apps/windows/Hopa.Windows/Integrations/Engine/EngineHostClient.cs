@@ -11,9 +11,17 @@ public sealed partial class EngineHostClient : IAsyncDisposable, IChatEngine
     private readonly Process? process;
     private readonly EngineTransport transport;
 
+    /// <summary>
+    /// How long to wait for `turn.start`. A loopback CPU model is slower than a
+    /// cloud call, so the window widens when the host configured it.
+    /// </summary>
+    private TimeSpan turnWait = TimeSpan.FromSeconds(120);
+
     public event Action<string>? LogReceived;
 
     public event Action<JsonObject>? DeviceRequested;
+
+    public event Action<JsonObject>? BrowserRequested;
 
     public event Action<JsonObject>? ApprovalRequested;
 
@@ -21,6 +29,18 @@ public sealed partial class EngineHostClient : IAsyncDisposable, IChatEngine
 
     /// <summary>One action finished inside a turn; additive to protocol v1.</summary>
     public event Action<JsonObject>? StepReceived;
+
+    /// <summary>A live pairing's QR arrived (link, png, fingerprint, expiresAt).</summary>
+    public event Action<JsonObject>? BackendQrReceived;
+
+    /// <summary>A pairing reached its terminal outcome (ok, or an error).</summary>
+    public event Action<JsonObject>? BackendPairFinished;
+
+    /// <summary>The engine's gateway status changed (paired, online, phone).</summary>
+    public event Action<JsonObject>? BackendStatusChanged;
+
+    /// <summary>A sync pass changed one conversation; only its id is carried.</summary>
+    public event EventHandler<ChatChangedEventArgs>? ChatChanged;
 
     public EngineHostClient()
     {
@@ -54,7 +74,10 @@ public sealed partial class EngineHostClient : IAsyncDisposable, IChatEngine
     public async Task<TurnResult> StartTurnAsync(
         string goal,
         string? conversationId,
-        JsonObject? attachment = null)
+        JsonObject? attachment = null,
+        bool planApproved = false,
+        IReadOnlyList<string>? checkpoints = null,
+        bool paused = false)
     {
         var fields = new JsonObject { ["goal"] = goal };
         if (conversationId != null)
@@ -67,13 +90,69 @@ public sealed partial class EngineHostClient : IAsyncDisposable, IChatEngine
             fields["attachment"] = attachment.DeepClone();
         }
 
-        var response = await RequestAsync("turn.start", fields, TimeSpan.FromSeconds(120));
+        if (planApproved)
+        {
+            fields["planApproved"] = true;
+        }
+
+        if (checkpoints is { Count: > 0 })
+        {
+            fields["checkpoints"] = new JsonArray(checkpoints.Select(value => (JsonNode?)value).ToArray());
+        }
+
+        if (paused)
+        {
+            fields["paused"] = true;
+        }
+
+        // A paused turn does not answer until the person resumes, and a paused
+        // local turn also has to load a model; the wait stays above the engine's
+        // own ten-minute deadline so the caller never times out first.
+        var wait = paused ? TimeSpan.FromMinutes(11) : turnWait;
+        var response = await RequestAsync("turn.start", fields, wait);
+        var plan = new List<string>();
+        if (response["plan"] is JsonArray array)
+        {
+            foreach (var item in array)
+            {
+                if (item?.GetValue<string>() is { Length: > 0 } step)
+                {
+                    plan.Add(step);
+                }
+            }
+        }
+
+        CheckpointVerification? verification = null;
+        if (response["checkpoints"] is JsonObject checkpoint)
+        {
+            var missing = new List<string>();
+            if (checkpoint["missing"] is JsonArray missingItems)
+            {
+                foreach (var item in missingItems)
+                {
+                    if (item?.GetValue<string>() is { Length: > 0 } anchor)
+                    {
+                        missing.Add(anchor);
+                    }
+                }
+            }
+
+            verification = new CheckpointVerification(
+                checkpoint["complete"]?.GetValue<bool>() == true,
+                missing);
+        }
+
         return new TurnResult(
             response["answer"]?.GetValue<string>() ?? "",
             response["conversationId"]?.GetValue<string>() ?? "",
             response["title"]?.GetValue<string>() ?? "New chat",
             response["steps"] as JsonArray,
-            response["chainOk"]?.GetValue<bool>() == true);
+            response["chainOk"]?.GetValue<bool>() == true,
+            plan,
+            verification)
+        {
+            ModelInput = response["modelInput"]?.GetValue<string>() ?? "",
+        };
     }
 
     public async Task<List<JsonObject>> ListConversationsAsync(bool includeArchived = false)
@@ -177,7 +256,13 @@ public sealed partial class EngineHostClient : IAsyncDisposable, IChatEngine
         return response["conversation"] as JsonObject;
     }
 
-    public async Task<JsonObject> ConfigureAsync(AppSettings settings, string bridgeToken, string modelKey)
+    public async Task<JsonObject> ConfigureAsync(
+        AppSettings settings,
+        string bridgeToken,
+        string modelKey,
+        string fallbackBaseUrl = "",
+        string fallbackModelName = "",
+        string fallbackModelKey = "")
     {
         var fields = new JsonObject
         {
@@ -191,7 +276,20 @@ public sealed partial class EngineHostClient : IAsyncDisposable, IChatEngine
             ["modelKey"] = modelKey,
             ["tone"] = settings.Tone,
             ["profile"] = settings.Profile,
+            ["replay"] = settings.ReplaySkills,
+            ["stepSource"] = settings.StepSource,
+            ["planFirst"] = settings.PlanFirst,
+            ["instantCommands"] = settings.InstantCommands,
+            ["vision"] = settings.Vision,
+            ["cloudFallback"] = settings.CloudFallback,
+            ["fallbackProvider"] = settings.FallbackProvider,
+            ["fallbackBaseUrl"] = fallbackBaseUrl,
+            ["fallbackModelName"] = fallbackModelName,
+            ["fallbackModelKey"] = fallbackModelKey,
         };
+        turnWait = string.Equals(settings.ModelName, "local", StringComparison.OrdinalIgnoreCase)
+            ? TimeSpan.FromMinutes(11)
+            : TimeSpan.FromSeconds(120);
         return await RequestAsync("configure", fields, TimeSpan.FromSeconds(10));
     }
 
@@ -214,28 +312,86 @@ public sealed partial class EngineHostClient : IAsyncDisposable, IChatEngine
         Send(new JsonObject { ["type"] = "turn.cancel" });
     }
 
-    public void SendApprovalResult(string id, bool allow, string device = "pc")    {
-        Send(new JsonObject
+    /// <summary>Pause before the next step; the takeover window owns the foreground.</summary>
+    public void PauseTurn() => Send(new JsonObject { ["type"] = "turn.pause" });
+
+    /// <summary>Resume after a takeover; the sidecar re-observes before deciding.</summary>
+    public void ResumeTurn() => Send(new JsonObject { ["type"] = "turn.resume" });
+
+    /// <summary>
+    /// <paramref name="phone"/> is what the phone answered (its sender, tap and
+    /// signature), passed on for the sidecar to check (ADR-0031, ADR-0032).
+    /// </summary>
+    public void SendApprovalResult(string id, bool allow, string device = "pc", JsonObject? phone = null)    {
+        var message = new JsonObject
         {
             ["type"] = "approval.result",
             ["id"] = id,
             ["allow"] = allow,
             ["device"] = device,
-        });
+        };
+        if (phone != null)
+        {
+            message["phone"] = phone;
+        }
+
+        Send(message);
     }
 
-    /// <summary>
-    /// P4: the host owns the gateway socket; the sidecar only learns whether a
-    /// phone peer is reachable, so it can attribute an approval honestly.
-    /// </summary>
-    public void SendGatewayState(bool paired, bool phoneOnline)
+    /// <summary>ADR-0032: forget the phones' pinned signing keys, after a phone was paired again.</summary>
+    public void ForgetPhoneKeys()
     {
-        Send(new JsonObject
+        Send(new JsonObject { ["type"] = "phonekeys.forget" });
+    }
+
+    /// <summary>Start pairing this PC with the backend; the QR and the outcome arrive as events.</summary>
+    public Task<JsonObject> PairBackendAsync(string url, string name) =>
+        RequestAsync(
+            "backend.pair",
+            new JsonObject { ["url"] = url, ["name"] = name },
+            TimeSpan.FromSeconds(10));
+
+    /// <summary>Cancel a running pairing admission.</summary>
+    public Task<JsonObject> CancelPairingAsync() =>
+        RequestAsync("backend.pair.cancel", new JsonObject(), TimeSpan.FromSeconds(10));
+
+    /// <summary>The engine's view of its gateway: paired, online, and the resolved phone.</summary>
+    public Task<JsonObject> BackendStatusAsync() =>
+        RequestAsync("backend.status", new JsonObject(), TimeSpan.FromSeconds(10));
+
+    /// <summary>
+    /// Seals a goal with the household key, in the sidecar, and sends it to one
+    /// household device. The goal never leaves this call in plaintext.
+    /// </summary>
+    public Task<JsonObject> SendTaskAsync(string toDeviceId, string goal) =>
+        RequestAsync(
+            "task.send",
+            new JsonObject { ["toDeviceId"] = toDeviceId, ["goal"] = goal },
+            TimeSpan.FromSeconds(20));
+
+    /// <summary>The household's devices for the composer's picker.</summary>
+    public async Task<List<JsonObject>> DevicesAsync()
+    {
+        var response = await RequestAsync("devices.list", new JsonObject(), TimeSpan.FromSeconds(20));
+        if (response["ok"]?.GetValue<bool>() != true)
         {
-            ["type"] = "gateway.state",
-            ["paired"] = paired,
-            ["phoneOnline"] = phoneOnline,
-        });
+            // The sidecar names the stable code; never invent a list from a failure.
+            throw new InvalidOperationException(response["code"]?.GetValue<string>() ?? "E_SYNC");
+        }
+
+        var items = new List<JsonObject>();
+        if (response["items"] is JsonArray array)
+        {
+            foreach (var item in array)
+            {
+                if (item is JsonObject obj)
+                {
+                    items.Add(obj);
+                }
+            }
+        }
+
+        return items;
     }
 
     public void SendDeviceResult(
@@ -287,6 +443,27 @@ public sealed partial class EngineHostClient : IAsyncDisposable, IChatEngine
         Send(message);
     }
 
+    public void SendBrowserResult(string id, bool ok, string? error = null, string? text = null)
+    {
+        var message = new JsonObject
+        {
+            ["type"] = "browser.result",
+            ["id"] = id,
+            ["ok"] = ok,
+        };
+        if (error != null)
+        {
+            message["error"] = error;
+        }
+
+        if (text != null)
+        {
+            message["text"] = text;
+        }
+
+        Send(message);
+    }
+
     private void Send(JsonObject message) => transport.Send(message);
 
     private void OnMessage(JsonObject message)
@@ -301,6 +478,9 @@ public sealed partial class EngineHostClient : IAsyncDisposable, IChatEngine
             case "device.request":
                 DeviceRequested?.Invoke(message);
                 break;
+            case "browser.request":
+                BrowserRequested?.Invoke(message);
+                break;
             case "approval.request":
                 ApprovalRequested?.Invoke(message);
                 break;
@@ -311,6 +491,22 @@ public sealed partial class EngineHostClient : IAsyncDisposable, IChatEngine
                 // Additive in v1: the turn's id lives on this message too, so
                 // it must not fall through to the pending-request switch.
                 StepReceived?.Invoke(message);
+                break;
+            case "backend.qr":
+                BackendQrReceived?.Invoke(message);
+                break;
+            case "backend.pair.result":
+                BackendPairFinished?.Invoke(message);
+                break;
+            case "backend.status":
+                BackendStatusChanged?.Invoke(message);
+                break;
+            case "chat.changed":
+                if ((message["body"] as JsonObject)?["conversationId"]?.GetValue<string>() is { Length: > 0 } conversationId)
+                {
+                    ChatChanged?.Invoke(this, new ChatChangedEventArgs(conversationId));
+                }
+
                 break;
         }
     }

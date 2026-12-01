@@ -5,7 +5,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import android.os.Build
-import androidx.core.content.ContextCompat
 import com.google.firebase.FirebaseApp
 import com.hopa.agent.action.ActionExecutor
 import com.hopa.agent.action.ApprovalPolicy
@@ -14,6 +13,12 @@ import com.hopa.app.BuildConfig
 import com.hopa.app.link.push.PushTokenFetch
 import com.hopa.app.link.push.FirebaseToken
 import com.hopa.app.link.session.BackendLaunchName
+import com.hopa.app.link.sync.BackendSync
+import com.hopa.app.link.sync.LiveSyncTrigger
+import com.hopa.app.link.sync.SyncOutcome
+import com.hopa.app.link.sync.SyncOwner
+import com.hopa.app.link.sync.SyncOwnership
+import com.hopa.app.link.sync.SyncedConversationStore
 import com.hopa.app.link.remote.ProcessedTaskStore
 import com.hopa.app.link.remote.RemoteRunRequest
 import com.hopa.app.link.remote.RemoteTaskRunner
@@ -80,6 +85,7 @@ import com.hopa.stores.ConversationStore
 import com.hopa.stores.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -94,6 +100,38 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     override val context: Context = context.applicationContext
     override val localModels: com.hopa.engine.llama.LocalModelStore =
         com.hopa.engine.llama.AndroidLocalModelStore(context)
+
+    /** The optional tree ranker's weights and download state. */
+    override val treeRanker: com.hopa.mmbert.MmBertInstaller =
+        com.hopa.mmbert.MmBertInstaller(context)
+
+    @Volatile
+    private var treeScorerCache: com.hopa.contracts.model.ActionScorer? = null
+
+    /**
+     * The tree ranker, opened on first use and kept for the process.
+     *
+     * It is intentionally lazy and swallow-on-failure: a missing or broken file
+     * means the phone simply has no tree rung, not a crash in the loop.
+     */
+    fun treeScorer(): com.hopa.contracts.model.ActionScorer? {
+        val file = com.hopa.mmbert.MmBertModel.file(context)
+        treeScorerCache?.let { return it }
+        if (!file.isFile) return null
+        return synchronized(this) {
+            treeScorerCache ?: runCatching {
+                val started = System.currentTimeMillis()
+                com.hopa.mmbert.MmBertScorer.open(context, file).also {
+                    android.util.Log.i(
+                        "HopaTree",
+                        "ranker opened in ${System.currentTimeMillis() - started} ms",
+                    )
+                }
+            }.onFailure {
+                android.util.Log.w("HopaTree", "ranker failed to open", it)
+            }.getOrNull()?.also { treeScorerCache = it }
+        }
+    }
 
     override val ramGb: Int
         get() = run {
@@ -129,7 +167,34 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     }
 
     private val database = HopaDatabase.build(context)
-    override val conversations: ConversationStore = DbConversationStore(database)
+    private val chatRows: ConversationStore = DbConversationStore(database)
+
+    /**
+     * Local writes notify the backend sync so a turn, rename or delete reaches
+     * the PC promptly. Remote merges land through [ConversationStore.adopt],
+     * which does not notify, so applying an op cannot trigger another push.
+     */
+    override val conversations: ConversationStore = SyncedConversationStore(
+        inner = chatRows,
+        onTurn = { sync.onLocalTurn(it) },
+        onRename = { sync.onLocalRename(it) },
+        onDelete = { sync.onLocalDelete(it) },
+    )
+
+    /** The backend engine; each pass builds its client from the stored identity. */
+    private val sync: BackendSync by lazy {
+        BackendSync(
+            settings = settings,
+            store = conversations,
+            http = com.hopa.backend.sync.client.OkHttpSyncHttp(),
+            scope = appScope,
+        )
+    }
+
+    /** Thread ids a backend pass changed, or `""` for all of them. */
+    override val conversationChanges: Flow<String>
+        get() = sync.changes
+
     /**
      * The tables this client uses. A stored bundle wins over the bundled
      * snapshot; the file store falls back to it on any problem. `knowledge` is a
@@ -333,6 +398,31 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     private val processedTasks by lazy { ProcessedTaskStore.open(context) }
 
     /**
+     * The household content key, decoded from the secret store. A sealed task
+     * and a sealed reply both open with it; anything that is not 32 bytes means
+     * the key is unusable, not a crash.
+     */
+    private suspend fun householdContentKey(): ByteArray? =
+        runCatching { java.util.Base64.getDecoder().decode(settings.backendContentKey()) }
+            .getOrNull()
+            ?.takeIf { it.size == 32 }
+
+    /** The household's devices for the send composers; shared with the sidecar's call. */
+    val deviceList = com.hopa.backend.devices.DeviceListClient()
+
+    /**
+     * A task this phone sends to a peer: seal the goal, send it, then show the
+     * peer's sealed answer. One composer, one in-flight send.
+     */
+    val sentTasks by lazy {
+        com.hopa.app.link.remote.RemoteTaskSender(
+            deviceId = { backend.deviceId },
+            link = { backend.currentLink() },
+            contentKey = { householdContentKey() },
+        )
+    }
+
+    /**
      * A task delivered by the gateway runs on the configured surface and answers
      * on the wake socket. One at a time, so two deliveries never fight over the
      * screen.
@@ -343,6 +433,9 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
             link = { backend.currentLink() },
             processed = processedTasks,
             settings = { settings.settings.first() },
+            // The household key opening a sealed delivery; a blank or malformed
+            // stored key means a sealed task cannot open and is refused.
+            contentKey = { householdContentKey() },
             surfaces = { current -> surfaces(current) },
             screen = { current -> Surfaces.state(this, current) },
             runGate = runGate,
@@ -365,7 +458,8 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         com.hopa.app.link.remote.RemoteApprovalRunner(
             deviceId = { backend.deviceId },
             link = { backend.currentLink() },
-            approval = approval,
+            ask = approval::ask,
+            sign = approvalSigner::sign,
             foreground = { AppVisibility.foreground },
             postApproval = { Notifier.postApproval(context) },
             taskStarted = { backend.taskStarted() },
@@ -379,16 +473,37 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         // the answer back, so it must not claim the screen or run a turn.
         backend.onTask = { task -> remoteRunner.handle(task) }
         backend.onApproval = { task -> remoteApproval.handle(task) }
+        // A diagnostic is plaintext and not goal-bearing; the session acks it
+        // regardless. Nothing here reads or logs the body (trace/id only).
+        backend.onDiagnostic = { }
+        // A peer's write is a hint to pull; the pass itself decides what is new.
+        backend.onSyncChanged = { sync.onRemoteChanged() }
+        // The answer to a task this phone sent; a composer shows it, nothing runs.
+        backend.onReply = { frame -> sentTasks.onReply(frame) }
+        // A refused create: the composer matches it by the send's trace.
+        backend.onError = { frame -> sentTasks.onError(frame) }
+        // Local writes are only pushed while a household identity is stored;
+        // signed out, a debounced trigger would only read settings and stop.
+        appScope.launch {
+            settings.settings.collect { current ->
+                if (current.backendDeviceId.isNotBlank()) sync.start() else sync.stop()
+            }
+        }
+        // A reconnect while the app stays in the foreground must pull too: the
+        // socket replays nothing a peer wrote while it was down and v0 has no
+        // push wake for sync. Only entering `Live` counts, not a re-emit.
+        val liveSync = LiveSyncTrigger { sync.onLinkLive() }
+        appScope.launch {
+            backend.state.collect { liveSync.onState(it) }
+        }
     }
 
     private fun startRunServiceInternal() {
-        val intent = android.content.Intent(context, RunService::class.java)
-        ContextCompat.startForegroundService(context, intent)
+        RunService.start(context)
     }
 
     private fun stopRunServiceInternal() {
-        val intent = android.content.Intent(context, RunService::class.java)
-        runCatching { context.stopService(intent) }
+        RunService.stop(context)
     }
 
     /** The hidden background display: one helper process, one loopback port. */
@@ -607,9 +722,44 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     }
 
     override suspend fun syncChats(): ChatSyncOutcome? {
-        val sync = chatSync() ?: return null
-        val report = sync.run()
+        // One owner: with backend credentials the op log merges and the bridge
+        // is never built; the bridge must not run beside it or two writers
+        // would fight over the same tombstones.
+        val engine = backendSync()
+        if (engine != null) {
+            return when (val outcome = engine.syncNow()) {
+                is SyncOutcome.Done -> ChatSyncOutcome(
+                    adopted = outcome.applied,
+                    tombstoned = 0,
+                    skipped = outcome.skippedTurns,
+                    skippedRemote = outcome.skippedRemote,
+                )
+                SyncOutcome.SignedOut -> null
+                is SyncOutcome.Failed -> throw IllegalStateException(outcome.code)
+            }
+        }
+        val bridge = chatSync() ?: return null
+        val report = bridge.run()
         return ChatSyncOutcome(adopted = report.adopted, tombstoned = report.tombstoned)
+    }
+
+    /**
+     * The backend engine when it owns merge: a pairing plus a household key.
+     * The check reads the secret store, so it is suspend.
+     */
+    internal suspend fun backendSync(): BackendSync? =
+        if (SyncOwnership.owner(settings) == SyncOwner.BACKEND) sync else null
+
+    /**
+     * True while the backend op log owns chat merge: a local undo or restore
+     * could not reach the other devices, so the screens refuse that action.
+     */
+    override suspend fun backendOwnsChats(): Boolean =
+        SyncOwnership.owner(settings) == SyncOwner.BACKEND
+
+    /** One pass off the main thread, e.g. when the app comes to the front. */
+    fun requestSync() {
+        appScope.launch { sync.syncNow() }
     }
 
     override val backendState: StateFlow<com.hopa.backend.link.BackendState>
@@ -643,6 +793,11 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     override fun fcmAvailable(): Boolean = FirebaseApp.getApps(context).isNotEmpty()
 
     override fun backendName(): String = BackendLaunchName.value
+
+    /** Signs this phone's approval answers (ADR-0032); the key is created on first use. */
+    val approvalSigner by lazy { com.hopa.app.link.remote.ApprovalSigner(settings) }
+
+    override suspend fun approvalKeyFingerprint(): String = approvalSigner.fingerprint()
 
     override fun pairWirelessFromScreen() {
         PairingService.start(context, PairingService.MODE_AUTO)

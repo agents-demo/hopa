@@ -102,7 +102,9 @@ class DbConversationStore(
     }
 
     override suspend fun rename(id: String, title: String) {
-        sessions.rename(id, title)
+        // A rename is a newer revision: the sync op id is keyed by updatedAt,
+        // and `max` keeps two renames in one millisecond distinct.
+        sessions.rename(id, title, System.currentTimeMillis())
     }
 
     override suspend fun delete(id: String) {

@@ -29,7 +29,8 @@ Inside `Hopa.Windows/`:
 | `Ui/Shell/` | the main window, its parts, the tray, placement and the automation harness |
 | `Ui/Panes/` | the window's panes and their view models: rail, sidebar, chat |
 | `Ui/Chat/` | the rows and the mark a conversation is drawn from |
-| `Ui/Dialogs/` | approval, settings, rename, run details |
+| `Ui/Dialogs/` | approval (drawn from its A2UI card by `CardView`), settings, rename, run details |
+| `Cards/` | A2UI approval cards with no UI (ADR-0031): the strict decoder, session and approval checks, replaying `spec/fixtures/a2ui` |
 | `Themes/` | the shared product styles, merged by the app and by DevTools |
 | `Integrations/Engine/` | the Kotlin engine host: client, transport, `IChatEngine`, process, turn result |
 | `Integrations/Gateway/` | the phone/backend link: credentials, pairing, socket |
@@ -70,7 +71,7 @@ set `HOPA_SIDECAR_LIB` to override.
 ## Run
 
 ```powershell
-.\bin\Debug\net8.0-windows\Hopa.Windows.exe
+.\bin\Debug\net10.0-windows\Hopa.Windows.exe
 ```
 
 ## Headless: the P1 gate
@@ -139,15 +140,17 @@ Settings window. `--turn` starts the sidecar, so `JAVA_HOME` must be set.
 
 ## Pair the phone (P4)
 
-Open **Settings → Phone link**, paste the `hopa://pair?...` link the backend
-printed for this PC, and press **Pair this PC**. The PC claims its own credential
-with `platform=windows`; the token pair is stored in Windows Credential Manager.
+Open **Settings → Phone link** and press **Pair this phone**. A QR appears in
+the panel; scan it with the phone to complete the pairing. There is no pasted
+`hopa://pair?...` link and no window socket — the engine owns the gateway
+connection and drives the QR through it. The PC claims its own credential with
+`platform=windows`; the token pair is stored in Windows Credential Manager.
 When the phone is online, an approval for a PC action is sent to it, and the
 answer is written to the run record as `approver.device = "phone"`. A dead link
 or a late answer denies, never allows.
 
-The gateway flow is in `GatewayClient.cs`; the phone side is
-`RemoteApprovalRunner.kt`. The implementation record is
+The gateway lives in the engine (`BackendGateway` in the sidecar); the
+implementation record is
 [`docs/project/evidence/P4-phonelink.md`](../../docs/project/evidence/P4-phonelink.md).
 
 ## Run the tests
@@ -192,6 +195,13 @@ powershell -File tools\scripts\build-windows-icon.ps1
 Small sizes use a face crop so the icon still reads in the title bar and tray;
 128/256 use the full character. The script writes a multi-size PNG-compressed
 ICO.
+
+## Logging
+
+Turn logs are deliberately redacted. The sidecar logs `turn <id> in
+<conversation>` without the goal text, because a goal may be private; it is
+persisted in the conversation store only, never written to the log. A turn log
+line that carries no goal is not lost output — it is an intentional redaction.
 
 ## Rules
 

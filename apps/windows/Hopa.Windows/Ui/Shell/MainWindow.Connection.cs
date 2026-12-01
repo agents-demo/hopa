@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using System.Windows;
 using Hopa.Windows.Ui.Dialogs;
 using Hopa.Windows.Host;
+using Hopa.Windows.Integrations.LocalModels;
 using Hopa.Windows.Storage;
 
 namespace Hopa.Windows.Ui.Shell;
@@ -18,9 +19,14 @@ public partial class MainWindow : Window
     {
         try
         {
+            // The window no longer owns a gateway socket: drop the credential the
+            // retired window gateway stored, once, before the engine starts.
+            LegacyGatewayCredential.DeleteOnce(Log);
+
             var started = new EngineSession();
             started.Log += line => Log($"sidecar: {line}");
             started.DeviceRequested += OnDeviceRequested;
+            started.BrowserRequested += OnBrowserRequested;
             started.ApprovalRequested += OnApprovalRequested;
             started.SessionUpdated += message =>
             {
@@ -41,19 +47,14 @@ public partial class MainWindow : Window
                 var executed = message["executed"]?.GetValue<bool>() == true;
                 Log($"step {index}: {action} tier={tier} executed={executed}");
             };
-            started.GatewayStateChanged += gateway => Dispatcher.BeginInvoke(() =>
-            {
-                client?.SendGatewayState(gateway.Paired, gateway.HasPhone);
-                Log($"gateway: {gateway.Status}; phone={(gateway.HasPhone ? "online" : "offline")}");
-            });
-            started.TaskReceived += message => Dispatcher.BeginInvoke(() =>
-                Log($"gateway task: {(message["body"] as JsonObject)?["goal"]?.GetValue<string>() ?? message["task"]?.GetValue<string>()}"));
+            started.ChatChanged += OnChatChanged;
 
             session = started;
             client = started.Client;
+            approvalPhone = new EngineApprovalPhone(client);
+            _ = approvalPhone.RefreshAsync();
             chatController = new ChatController(started.Client, Chat.Model, Sidebar.Model);
             chatController.MessagesChanged += Chat.ScrollToEnd;
-            started.Start();
 
             StatusText.Text = "Ready";
             UpdateBridgeStatus();
@@ -84,12 +85,8 @@ public partial class MainWindow : Window
         var dialog = new SettingsWindow(client, device) { Owner = this };
         if (dialog.ShowDialog() == true)
         {
+            ApplyProfile();
             await ApplySettingsAsync();
-            if (session != null)
-            {
-                await session.RestartGatewayAsync();
-            }
-
             StatusText.Text = "Settings saved";
         }
     }
@@ -104,10 +101,39 @@ public partial class MainWindow : Window
         try
         {
             var settings = new SettingsStore().Load();
+            var modelKey = CredentialStore.Read("hopa.model.key");
+            // Captured before the local block rewrites the endpoint fields: the
+            // API choice is what consent-based fallback falls back to.
+            var apiBaseUrl = settings.ModelBaseUrl;
+            var apiModelName = settings.ModelName;
+            var apiKey = modelKey;
+            if (string.Equals(settings.ModelProvider, "on-device", StringComparison.OrdinalIgnoreCase))
+            {
+                localModel ??= new LocalModelRuntime();
+                var endpoint = await localModel.StartAsync(settings.LocalModelPath);
+                // The sidecar reaches the loopback server through its local
+                // engine, so the receipt still says on-device: no cloud, no
+                // separate LAN endpoint a person did not choose.
+                settings.ModelBaseUrl = endpoint;
+                settings.ModelName = "local";
+                // The bundled Qwen3 build has no vision projector; sending a
+                // frame makes llama-server reject the request with HTTP 500.
+                settings.Vision = false;
+                modelKey = "local";
+                Log("local model: llama.cpp server ready on loopback");
+            }
+            else
+            {
+                localModel?.Stop();
+            }
+
             await client.ConfigureAsync(
                 settings,
                 CredentialStore.Read("hopa.bridge.token"),
-                CredentialStore.Read("hopa.model.key"));
+                modelKey,
+                fallbackBaseUrl: settings.CloudFallback ? apiBaseUrl : "",
+                fallbackModelName: settings.CloudFallback ? apiModelName : "",
+                fallbackModelKey: settings.CloudFallback ? apiKey : "");
         }
         catch (Exception error)
         {

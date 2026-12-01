@@ -40,6 +40,11 @@ class RunCoordinator(
             commands = container.commands,
             graphs = container.graphs,
             anchors = container.anchors,
+            tree = com.hopa.agent.decision.tree.TreeRankerDecisionPolicy(
+                scorer = { container.treeScorer() },
+                enabled = { container.settings.settings.first().treeRanker },
+                onOutcome = { line -> android.util.Log.i("HopaTree", line) },
+            ),
         )
     }
 
@@ -145,7 +150,7 @@ class RunCoordinator(
     suspend fun run(
         request: TurnRequest,
         isCancelled: () -> Boolean = { false },
-    ): TurnOutcome = runner.run(request, isCancelled)
+    ): TurnOutcome = runner.run(request, isCancelled = isCancelled)
 
     /**
      * Ask the helper what the foreground app publishes, so the model can choose a

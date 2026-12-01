@@ -436,6 +436,228 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
         "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/accounts:
+    post:
+      summary: Sign up a phone-number account with a household of one
+      description: |
+        Creates an account, a household of one, the owner member and the phone's
+        first device, all in one transaction, plus a household key wrap for that
+        device. The phone is E.164-normalized server-side and is only a login
+        lookup — it is never returned. Rate limited to five per minute per
+        address and per phone. A phone that is already registered (live or
+        deleted) answers the same uniform `E_AUTH` as a wrong password.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, password, platform, name, publicKey, alg, selfWrappedKey]
+              properties:
+                phone: { type: string, description: E.164 phone number }
+                password: { type: string }
+                platform: { type: string, enum: [android, windows] }
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  pattern: '\S'
+                  description: Non-blank, at most 100 characters
+                publicKey:
+                  type: string
+                  description: Base64 or base64url X25519 public key, exactly 32 bytes
+                alg: { type: string, enum: [x25519] }
+                selfWrappedKey:
+                  type: string
+                  description: Base64 or base64url household key wrap, 1 to 1024 bytes; the server stores the bytes and never unwraps them
+                pushToken: { type: string, nullable: true, maxLength: 4096 }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accountId, deviceId, householdId, accessToken, refreshToken, expiresAt]
+                properties:
+                  accountId: { type: string, format: uuid }
+                  deviceId: { type: string, format: uuid }
+                  householdId: { type: string, format: uuid }
+                  accessToken: { type: string }
+                  refreshToken: { type: string }
+                  expiresAt: { type: string, format: date-time }
+        "400":
+          description: Invalid phone, platform, name, public key, algorithm, wrap or JSON body
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: The phone is already registered (`E_AUTH`, indistinguishable from a wrong password)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/session:
+    post:
+      summary: Sign in with a phone number and password
+      description: |
+        Creates a signed-in device for an existing account and returns its
+        tokens. No household key wrap is written and no history is returned. The
+        phone is only a login lookup and is never returned. A wrong phone and a
+        wrong password answer the same `E_AUTH`. Rate limited to five per minute
+        per address and per phone.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, password, platform, name, publicKey]
+              properties:
+                phone: { type: string, description: E.164 phone number }
+                password: { type: string }
+                platform: { type: string, enum: [android, windows] }
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  pattern: '\S'
+                  description: Non-blank, at most 100 characters
+                publicKey:
+                  type: string
+                  description: Base64 or base64url X25519 public key, exactly 32 bytes
+                pushToken: { type: string, nullable: true, maxLength: 4096 }
+      responses:
+        "201":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accountId, deviceId, householdId, accessToken, refreshToken, expiresAt]
+                properties:
+                  accountId: { type: string, format: uuid }
+                  deviceId: { type: string, format: uuid }
+                  householdId: { type: string, format: uuid }
+                  accessToken: { type: string }
+                  refreshToken: { type: string }
+                  expiresAt: { type: string, format: date-time }
+        "400":
+          description: Invalid phone, platform, name, public key or JSON body
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/session/otp:
+    post:
+      summary: Request a one-time SMS code
+      description: |
+        Mints a 6-digit single-use code and sends it to the phone. The phone is
+        E.164-normalized server-side and is only a login lookup — it is never
+        returned and never logged. The answer is always 202 with the same body
+        whether or not the phone has an account, so the phone cannot be
+        enumerated. When SMS is disabled (`HOPA_SMS_ENABLED` is not `true`) the
+        route answers `E_UNSUPPORTED`. Rate limited to five per minute per
+        address and per phone, and three codes per phone per hour.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone]
+              properties:
+                phone: { type: string, description: E.164 phone number }
+      responses:
+        "202":
+          description: Accepted (whether or not the phone has an account)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accepted]
+                properties:
+                  accepted: { type: boolean }
+        "400":
+          description: Invalid phone or JSON body (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503":
+          description: SMS OTP is not enabled on this deployment (`E_UNSUPPORTED`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/session/otp/verify:
+    post:
+      summary: Verify a one-time code and sign in
+      description: |
+        Verifies the code and, when it matches, signs in or provisions the
+        account: an existing account (verified or not) binds to that account and
+        signs in, and a phone with no account is provisioned on the spot. A
+        wrong, expired or used code answers the same uniform `E_AUTH` as an
+        unknown phone; a `deleted_at` account is refused, never resurrected. The
+        device algorithm is always x25519. The phone is only a login lookup and
+        is never returned. Rate limited to five per minute per address and per
+        phone.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, code, platform, name, publicKey]
+              properties:
+                phone: { type: string, description: E.164 phone number }
+                code: { type: string, description: Six decimal digits }
+                platform: { type: string, enum: [android, windows] }
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  pattern: '\S'
+                  description: Non-blank, at most 100 characters
+                publicKey:
+                  type: string
+                  description: Base64 or base64url X25519 public key, exactly 32 bytes
+                pushToken: { type: string, nullable: true, maxLength: 4096 }
+      responses:
+        "201":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accountId, deviceId, householdId, accessToken, refreshToken, expiresAt]
+                properties:
+                  accountId: { type: string, format: uuid }
+                  deviceId: { type: string, format: uuid }
+                  householdId: { type: string, format: uuid }
+                  accessToken: { type: string }
+                  refreshToken: { type: string }
+                  expiresAt: { type: string, format: date-time }
+        "400":
+          description: Invalid phone, code, platform, name, public key or JSON body (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503":
+          description: SMS OTP is not enabled on this deployment (`E_UNSUPPORTED`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /v1/token/refresh:
     post:
       summary: Rotate an access token
@@ -470,7 +692,9 @@ paths:
       description: |
         Every device in the caller's household, revoked ones included, ordered by
         creation time then id. `current` marks the device whose token made the
-        call. Another household's devices never appear.
+        call, and `memberId` the member it belongs to (a holder of `board.private`
+        wraps the private key for the devices of the members who hold it, ADR-0033
+        Amendment 3). Another household's devices never appear.
       security:
         - bearerAuth: []
       responses:
@@ -482,9 +706,10 @@ paths:
                 type: array
                 items:
                   type: object
-                  required: [id, platform, name, current]
+                  required: [id, memberId, platform, name, current]
                   properties:
                     id: { type: string, format: uuid }
+                    memberId: { type: string, format: uuid }
                     platform: { type: string, enum: [android, windows] }
                     name: { type: string }
                     lastSeenAt: { type: string, format: date-time, nullable: true }
@@ -630,6 +855,84 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
+  /v1/admin/session:
+    post:
+      summary: Sign in to the admin console
+      description: |
+        Unauthenticated. Exchanges an admin email and password for an 8-hour
+        opaque session token, stored only as SHA-256. An unknown email and a
+        wrong password answer the same uniform `E_AUTH`; sign-in is rate limited
+        to five per minute per address and per email.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        "201":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, expiresAt]
+                properties:
+                  token: { type: string }
+                  expiresAt: { type: string, format: date-time }
+        "400":
+          description: Invalid JSON body or a blank email (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /v1/admin/households:
+    get:
+      summary: Look up a household by phone, member id or household id (admin console)
+      description: |
+        Requires an admin session token, never a device token. The `query` is an
+        E.164 phone number, a member id or a household id; a uuid resolves as a
+        member first, then as a household. A well-formed query with no match
+        answers `[]`; a missing, blank or malformed query is `E_SCHEMA`. Every
+        lookup writes an `admin.pii.read` access-log line (a hash of the query,
+        never the raw phone or uuid) before any account read.
+      security:
+        - adminBearerAuth: []
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The matching rows (possibly empty)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [householdId, memberId, displayName, verified, accountStatus]
+                  properties:
+                    householdId: { type: string, format: uuid }
+                    memberId: { type: string, format: uuid }
+                    displayName: { type: string }
+                    phone: { type: string, nullable: true }
+                    verified: { type: boolean }
+                    accountStatus: { type: string, enum: [verified, unverified, none] }
+        "400":
+          description: The query is missing, blank or malformed (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
   /v1/traces/{traceId}:
     get:
       summary: The path one message took, by trace id
@@ -669,6 +972,424 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /v1/board/ops:
+    get:
+      summary: Board ops after a seq, ascending
+      description: |
+        The household's encrypted board ops in one scope with a seq above `after`,
+        oldest first, at most `limit` (and never more than 500) per page. `fromDevice`
+        and `memberId` are attested by the server from the appending device's token
+        (ADR-0033 D12), and `actorPermissions` is that member's permission set when
+        the op was appended (Amendment 3), which clients check the author's rights
+        against; `ct` is the ciphertext the server never read. Seqs are shared
+        by both scopes, so a device reading only `shared` sees gaps. `private` needs
+        the current private-scope key on this device, otherwise 403 `E_SCOPE`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: scope
+          in: query
+          required: true
+          schema: { $ref: "#/components/schemas/BoardScope" }
+        - name: after
+          in: query
+          required: false
+          schema: { type: integer, format: int64, minimum: 0, default: 0 }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 500, default: 500 }
+      responses:
+        "200":
+          description: One page of ops
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [scope, ops, hasMore]
+                properties:
+                  scope: { $ref: "#/components/schemas/BoardScope" }
+                  hasMore: { type: boolean, description: More ops follow the last one on this page. }
+                  ops:
+                    type: array
+                    items:
+                      type: object
+                      required: [seq, opId, fromDevice, memberId, actorPermissions, at, keyEpoch, ct]
+                      properties:
+                        seq: { type: integer, format: int64, minimum: 1 }
+                        opId: { type: string, format: uuid }
+                        fromDevice: { type: string, format: uuid }
+                        memberId: { type: string, format: uuid }
+                        actorPermissions:
+                          type: array
+                          description: The author's permissions when the op was appended, sorted.
+                          items: { $ref: "#/components/schemas/Permission" }
+                        at: { type: string, format: date-time, description: When the server stored the op. }
+                        keyEpoch: { type: integer, minimum: 0 }
+                        ct: { type: string, format: byte, description: "Base64 of IV(12) || ciphertext || tag(16)." }
+        "400":
+          description: Unknown scope, or a bad `after` or `limit` (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ScopeRefused" }
+  /v1/board/head:
+    get:
+      summary: The latest seq of every board scope this device may read
+      description: |
+        One entry per readable scope: `shared` always, `private` only while this device
+        holds the current private-scope key. 0 for a scope with no op yet.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The heads
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [heads]
+                properties:
+                  heads:
+                    type: object
+                    additionalProperties: { type: integer, format: int64, minimum: 0 }
+                    example: { shared: 42, private: 40 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /v1/board/cursor:
+    put:
+      summary: Record what this device has applied in a scope
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scope, seq]
+              properties:
+                scope: { $ref: "#/components/schemas/BoardScope" }
+                seq: { type: integer, format: int64, minimum: 0 }
+      responses:
+        "204":
+          description: Recorded
+        "400":
+          description: Unknown scope, a negative seq or a malformed body (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ScopeRefused" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+  /v1/sync/ops:
+    post:
+      summary: Push a batch of sealed ops to the caller's member log
+      description: |
+        Appends up to 100 ops for the bearer device's member, in order, at the
+        household's next seqs. The server attests `fromDevice` and `memberId` from
+        the token and never reads a body: `ct` is base64 of IV(12) ||
+        ciphertext || tag(16), 28 bytes to 64 KiB. A replayed `opId` that names
+        the same op (`kind`, `threadId`, `turnId`) is acked with its stored seq
+        and `duplicate: true` and burns no seq, whatever its sealed bytes —
+        resealing a retry is expected. The same `opId` naming another op, or a
+        second `turn.append` for a turn already in its thread, is 409
+        `E_CONFLICT`. A rejected batch writes nothing. The cursor is
+        client-owned (there is no server cursor table); `seq` order is
+        authoritative and `clientAt` is advisory.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ops]
+              properties:
+                ops:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    required: [opId, kind, threadId, ct, clientAt]
+                    properties:
+                      opId: { type: string, description: "Client-chosen id, unique per household." }
+                      kind: { $ref: "#/components/schemas/SyncKind" }
+                      threadId: { type: string, description: "Client thread id (`c-…`)." }
+                      turnId:
+                        type: string
+                        nullable: true
+                        description: Required by `turn.append`, absent from `thread.upsert`.
+                      ct: { type: string, format: byte, description: "Base64 of IV(12) || ciphertext || tag(16)." }
+                      clientAt: { type: integer, format: int64, minimum: 0, description: The author's clock, advisory. }
+      responses:
+        "200":
+          description: The batch's seqs and the household head after it
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [head, accepted]
+                properties:
+                  head: { type: integer, format: int64, minimum: 0 }
+                  accepted:
+                    type: array
+                    items:
+                      type: object
+                      required: [opId, seq, duplicate]
+                      properties:
+                        opId: { type: string }
+                        seq: { type: integer, format: int64, minimum: 1 }
+                        duplicate: { type: boolean, description: Already stored; nothing was written and no seq burned. }
+        "400":
+          description: An empty batch, a bad kind or shape, a bad `ct` or an oversize ciphertext (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          description: The op id is stored naming another kind, thread or turn, or the turn is already in its thread (`E_CONFLICT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+    get:
+      summary: Pull the caller's member log after a seq, ascending
+      description: |
+        The ops of the bearer device's member with a seq above `after`, oldest
+        first, at most `limit` (default and cap 200). Seqs are the household's, so
+        a member sees gaps where other members wrote; a member never reads another
+        member's ops. `head` is the household's latest seq. The cursor lives on the
+        client and travels as `after`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: after
+          in: query
+          required: false
+          schema: { type: integer, format: int64, minimum: 0, default: 0 }
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 0, maximum: 200, default: 200 }
+      responses:
+        "200":
+          description: One page of ops
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ops, hasMore, head]
+                properties:
+                  hasMore: { type: boolean, description: More ops follow the last one on this page. }
+                  head: { type: integer, format: int64, minimum: 0 }
+                  ops:
+                    type: array
+                    items:
+                      type: object
+                      required: [seq, opId, kind, threadId, fromDevice, memberId, clientAt, at, ct]
+                      properties:
+                        seq: { type: integer, format: int64, minimum: 1 }
+                        opId: { type: string }
+                        kind: { $ref: "#/components/schemas/SyncKind" }
+                        threadId: { type: string }
+                        turnId: { type: string, nullable: true }
+                        fromDevice: { type: string, format: uuid }
+                        memberId: { type: string, format: uuid }
+                        clientAt: { type: integer, format: int64, minimum: 0 }
+                        at: { type: string, format: date-time, description: When the server stored the op. }
+                        ct: { type: string, format: byte, description: "Base64 of IV(12) || ciphertext || tag(16)." }
+        "400":
+          description: A negative `after` or a non-numeric `limit` (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /v1/scope-keys/{scope}:
+    parameters:
+      - name: scope
+        in: path
+        required: true
+        description: Only `private` has a scope key; `shared` reads with the household key (400 otherwise).
+        schema: { type: string, enum: [private] }
+    get:
+      summary: This device's wrap of the scope key at the current epoch
+      description: |
+        The 60-byte KeyWrap blob for this device and the wrapping device's raw X25519
+        public key, which the recipient needs to unwrap (ADR-0033 §3). 404 when this
+        device holds no current wrap; the body then says where the key stands: with no
+        key in the household, `bootstrapEpoch` is the epoch a holder's device creates
+        next and `lostEpoch`, when set, is the earlier epoch whose ops no device can
+        read any more (the client must say so).
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The wrap
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [scope, keyEpoch, wrappedKey]
+                properties:
+                  scope: { type: string, enum: [private] }
+                  keyEpoch: { type: integer, minimum: 1 }
+                  wrappedKey: { type: string, description: base64url, 60 bytes }
+                  wrapperDeviceId: { type: string, format: uuid, nullable: true }
+                  wrapperPublicKey: { type: string, nullable: true, description: base64url raw X25519 public key }
+        "400":
+          description: A scope without a scope key (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: This device holds no current wrap (`E_SCOPE`)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/Error" }
+                  - type: object
+                    properties:
+                      currentEpoch: { type: integer, nullable: true }
+                      bootstrapEpoch: { type: integer, nullable: true }
+                      lostEpoch: { type: integer, nullable: true }
+    post:
+      summary: Store a wrap of the scope key for a device of a `board.private` holder, or bootstrap it
+      description: |
+        The caller wraps the key for `deviceId` itself, only for a public key it
+        verified (it admitted that device, or the person compared a fingerprint on
+        both screens; ADR-0033 D16). The target must be a live device of a member
+        holding `board.private`, and so must the caller. With no wrap in the
+        household, such a device bootstraps the key for itself at
+        `bootstrapEpoch` (a Postgres advisory lock lets one of two concurrent
+        bootstraps win; the other gets 409). Otherwise only a device holding the
+        current epoch may wrap, at that epoch.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deviceId, wrappedKey, keyEpoch]
+              properties:
+                deviceId: { type: string, format: uuid }
+                wrappedKey: { type: string, description: "base64 or base64url, 60 bytes" }
+                keyEpoch: { type: integer, minimum: 1 }
+      responses:
+        "201":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [scope, deviceId, keyEpoch, bootstrap]
+                properties:
+                  scope: { type: string, enum: [private] }
+                  deviceId: { type: string, format: uuid }
+                  keyEpoch: { type: integer, minimum: 1 }
+                  bootstrap: { type: boolean, description: This request created the scope's key. }
+                  lostEpoch: { type: integer, nullable: true, description: "On a bootstrap: the earlier epoch whose ops stay unreadable." }
+        "400":
+          description: A malformed body, a wrap that is not 60 bytes, or a scope without a key (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/ScopeRefused" }
+        "404":
+          description: The target is not a live device of this household (`E_TENANT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: A stale epoch, or a bootstrap that lost to another one (`E_CONFLICT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/members:
+    get:
+      summary: The members of this device's group and their permissions
+      description: >-
+        Any device of the group reads the list (V7). The server stores permissions
+        only; how a client names their holders is its own business. The group always
+        comes from the bearer token.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Every member, by display name then id
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [members]
+                properties:
+                  members:
+                    type: array
+                    items: { $ref: "#/components/schemas/GroupMember" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /v1/members/{id}/permissions:
+    put:
+      summary: Set a member's permissions (only a member holding `group.manage`)
+      description: >-
+        Replaces the member's permissions with exactly the listed ones. Taking
+        `board.private` away drops the `private` key wraps of all the member's devices
+        in the same transaction and closes their sockets. Granting it hands out no key:
+        a device that holds the key wraps it for the member's devices. A group keeps at
+        least one member with `group.manage`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [permissions]
+              properties:
+                permissions:
+                  type: array
+                  uniqueItems: true
+                  items: { $ref: "#/components/schemas/Permission" }
+      responses:
+        "200":
+          description: Stored; the member as the list now shows them
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GroupMember" }
+        "400":
+          description: An unknown or repeated permission, a member id that is not a UUID, or a malformed body (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: The caller does not hold `group.manage` (`E_SCOPE`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: No such member in this group (`E_TENANT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: The change would leave the group without a manager (`E_CONFLICT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
 components:
   securitySchemes:
     bearerAuth:
@@ -734,6 +1455,28 @@ components:
           type: array
           items: { type: string }
         preferred: { type: boolean }
+    BoardScope:
+      type: string
+      enum: [shared, private]
+      description: "shared reads with the household key; private only with the current private-scope key (ADR-0033)."
+    SyncKind:
+      type: string
+      enum: [thread.upsert, turn.append]
+      description: "thread.upsert seals a thread's metadata (deletedAt > 0 is a tombstone); turn.append adds one turn to a thread."
+    Permission:
+      type: string
+      enum: [board.private, group.manage]
+      description: "board.private: read and write the private scope and hold its key. group.manage: change the members' permissions."
+    GroupMember:
+      type: object
+      required: [id, displayName, permissions, hasAccount]
+      properties:
+        id: { type: string, format: uuid }
+        displayName: { type: string }
+        permissions:
+          type: array
+          items: { $ref: "#/components/schemas/Permission" }
+        hasAccount: { type: boolean, description: An account stands behind the member (a small child may have none). }
     Error:
       type: object
       required: [code, message, retryable, traceId]
@@ -748,11 +1491,18 @@ components:
             - E_QUEUE
             - E_SCHEMA
             - E_UNSUPPORTED
+            - E_SCOPE
+            - E_CONFLICT
         message: { type: string }
         retryable: { type: boolean }
         messageKey: { type: string }
         traceId: { type: string }
   responses:
+    ScopeRefused:
+      description: This device holds no current key for the `private` scope (`E_SCOPE`)
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
     Unauthorized:
       description: Missing, expired or revoked token
       content:

@@ -24,7 +24,7 @@ class InMemoryConversationStore : ConversationStore {
     override suspend fun adopt(session: Conversation) {
         val existing = rows[session.id]
         rows[session.id] = if (existing == null) {
-            session
+            session.copy(title = session.title.ifBlank { NEW_CHAT })
         } else {
             existing.copy(
                 title = session.title.ifBlank { existing.title },
@@ -74,7 +74,13 @@ class InMemoryConversationStore : ConversationStore {
     }
 
     override suspend fun rename(id: String, title: String) {
-        rows[id]?.let { rows[id] = it.copy(title = title) }
+        rows[id]?.let {
+            // A rename is a newer revision: the sync op id is keyed by it.
+            rows[id] = it.copy(
+                title = title,
+                updatedAt = maxOf(it.updatedAt + 1, System.currentTimeMillis()),
+            )
+        }
     }
 
     override suspend fun delete(id: String) {
@@ -95,5 +101,9 @@ class InMemoryConversationStore : ConversationStore {
 
     override suspend fun archive(id: String) {
         rows[id]?.let { rows[id] = it.copy(archivedAt = System.currentTimeMillis()) }
+    }
+
+    private companion object {
+        const val NEW_CHAT = "New chat"
     }
 }

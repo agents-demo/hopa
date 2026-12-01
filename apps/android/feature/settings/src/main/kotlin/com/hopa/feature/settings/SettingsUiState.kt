@@ -28,6 +28,9 @@ data class SettingsUiState(
     /** The gateway this phone talks to, and the identity it paired as. */
     val backendUrl: String = "",
     val backendDeviceId: String = "",
+    val backendHouseholdId: String = "",
+    /** The number this phone signed in with, shown on the Account page. */
+    val backendPhone: String = "",
     val backendState: BackendState = BackendState.Disconnected,
     /** The FCM registration, never shown whole. */
     val backendToken: String? = null,
@@ -36,6 +39,8 @@ data class SettingsUiState(
     val backendTask: BackendTaskState = BackendTaskState(),
     /** The label a launch config gave this phone, if any. */
     val backendName: String = "",
+    /** The approval signing key's fingerprint, to compare with the PC's log; blank before pairing. */
+    val approvalKeyFingerprint: String = "",
     /** The last pairing attempt's answer, shown under the card's buttons. */
     val backendStatus: String? = null,
     /** The layers this build ships, for the Decisions page. */
@@ -46,6 +51,11 @@ data class SettingsUiState(
     val graphPaths: List<String> = emptyList(),
     /** The model files on this phone, for the picker on Act. */
     val installedModels: List<ModelOption> = emptyList(),
+    /** The optional tree ranker: downloaded, downloading, or absent. */
+    val treeRankerReady: Boolean = false,
+    val treeRankerBusy: Boolean = false,
+    /** 0..100 while downloading; null when the size is not known yet. */
+    val treeRankerProgress: Int? = null,
 )
 
 /** An installed on-device model as the picker shows it. */

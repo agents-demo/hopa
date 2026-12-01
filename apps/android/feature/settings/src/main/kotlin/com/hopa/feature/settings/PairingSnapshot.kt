@@ -4,7 +4,10 @@ package com.hopa.feature.settings
 internal data class PairingSnapshot(
     val backendUrl: String,
     val backendDeviceId: String,
+    val backendHouseholdId: String,
+    val backendPhone: String,
     val backendName: String,
+    val approvalKeyFingerprint: String,
     val backendToken: String?,
     val fcmAvailable: Boolean,
     val bridgeKey: String,

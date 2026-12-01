@@ -1,6 +1,6 @@
 # Windows total parity plan (W7–W11)
 
-Status: **W7–W9 done. W10–W11 planned.** The product decision is
+Status: **W7–W9 done. W10 in progress; W11 evidence started.** The product decision is
 [ADR-0027](../../../design/decisions/0027-windows-semantic-parity.md): Windows is a
 full client with **semantic** parity against Android. Android remains the
 reference; the screen-by-screen matrix is [parity.md](parity.md).
@@ -35,7 +35,8 @@ These are settled for planning; W7 records them in `parity.md`.
 - **Browser** → embedded WebView2 pane, with the shared browser contract; link
   opening remains the fallback.
 - **Vision** → send frames when the host enables it and the selected model
-  accepts images. The parity row is not `have` until a frame round-trip works.
+  accepts images. A round-trip with an image-capable model passes
+  `--vision-check`.
 - **Takeover/signature** → P5 in the existing plan, still a parity row.
 
 ## 3. Phases
@@ -129,39 +130,73 @@ The settings hub and the screens that read the shared data.
 Gate: every information row in `parity.md` has a working screen fed by real
 data, not a fixture.
 
-### W10. Action parity — planned
+### W10. Action parity — in progress
 
 The screens that change what HOPA does.
 
-- [ ] Easy/power modes. (evidence: screenshot + mode test)
-- [ ] Run preferences and setup. (evidence: screenshot + persisted settings)
-- [ ] Act hub with the this-PC / phone-handoff target chooser. (evidence:
-  screenshot + both paths)
-- [ ] How HOPA acts: the tier/policy explanation. (evidence: screenshot +
-  selector test)
-- [ ] Browser pane with WebView2 and the shared browser contract. (evidence:
-  screenshot + navigation test)
-- [ ] Takeover/signature P5. (evidence: form transcript + verified postcondition)
-- [ ] Vision frame round-trip when a model accepts images. (evidence: protocol
-  test + one real frame)
-- [ ] Phone handoff semantics: a task sent from the PC is owned by the phone;
-  the PC does not mirror its screen. (evidence: gateway transcript + record)
+- [x] Easy/power modes change the shell: Easy, Kid and Social hide the run
+  rail; Everyday and Power keep it. (evidence: `MainWindow.Profile.cs`)
+- [x] Run preferences and setup. (evidence: screenshot + persisted settings)
+  - [x] Plan-first, replay and instant commands are wired through `TurnRunner`.
+  - [x] Step source is `auto`/`anchors`/`model`; Windows graph v1 covers
+    Notepad/Explorer/Calculator. Evidence:
+    [W10-model-source.md](../../evidence/W10-model-source.md) and
+    [model-sources.md](model-sources.md).
+  - [x] Cloud fallback is `not-applicable`: the Windows model is already the
+    configured API, with no on-device model to fall back from.
+  - [x] Vision is wired and verified by `--vision-check` with an
+    image-capable model.
+- [x] How HOPA acts: a page with the real tier order and gate rules. (evidence:
+  `HowActsPage`)
+- [ ] Feed the How HOPA acts page live tier/selector data. (evidence: a selector
+  trace on the page)
+- [x] Act hub with the this-PC / phone-handoff target chooser. (evidence:
+  `ActPage`; the target chip uses the same setting)
+- [x] Browser pane with WebView2 and link-out fallback. (evidence:
+  `BrowserWindow`; the settings Browser page)
+- [x] Wire the engine's `web.*` actions to the browser pane. (evidence:
+  `--turn "Use the web browser..."` runs `web.navigate` then `web.read` and
+  answers `Example Domain`; `--web-check` fills a loopback form and shows
+  `Signed by Michael`)
+- [x] Takeover/signature P5. (evidence:
+  [P5-takeover.md](../../evidence/P5-takeover.md))
+  - [x] A real form, pause before the first step, resume and a verified
+    `Signed by Michael` checkpoint.
+  - [x] A human-signed rerun: `--p5-check` without `--auto-sign`; the
+    transcript says `operator: human`, `paused: True`, `signed: Signed by
+    Michael`, `checkpoint complete: True`.
+- [x] Vision frame round-trip when a model accepts images. (evidence:
+  `--vision-check` draws a word only in the frame; the model's answer matches;
+  `vision-check.txt`, `vision-nonce.png`, `vision-screen.png`)
+- [x] Phone handoff semantics: a task sent from the PC is owned by the phone;
+  the PC does not mirror its screen. (evidence:
+  `GatewaySocketTests.AHandoffGoesToThePhoneAsTaskCreate`; the frame is a
+  `task.create` addressed to `phone1`)
 
 Gate: an Android action screen has a Windows counterpart that produces the same
 record and the same gate decision.
 
-### W11. Parity evidence — planned
+### W11. Parity evidence — in progress
 
 Prove the matrix instead of asserting it.
 
 - [ ] A screenshot for every `have`/`adapt`/`new` surface, Android and Windows
   side by side in one artifact. (evidence: `out/windows-parity` artifact)
+  - [x] Every settings page is captured by `--shot-settings-pages` and checked
+    by the desktop smoke script. (evidence: `windows-settings-*.png`)
+  - [x] The evidence commands, artifacts and remaining gaps are written down.
+    (evidence: [parity-evidence.md](parity-evidence.md))
 - [ ] The desktop CI job runs the parity smoke: launch, observe, approve,
   settings, memory/skills/usage read, notification, screenshot. (evidence:
   `windows-desktop.yml` run)
-- [ ] Contract tests cover every sidecar family from W8. (evidence: test log)
-- [ ] No screen text or secrets in logs, screenshots or crash dumps. (evidence:
-  grep + review)
+- [x] Contract tests cover every sidecar family from W8. (evidence:
+  `ProtocolFamilyTest` enumerates every envelope; `DataProtocolTest`,
+  `ProtocolTest`, `HostBrowserTest` and the handler/store suites cover payloads
+  and refusals)
+- [x] No screen text or secrets in logs, screenshots or crash dumps. (evidence:
+  [W11-log-hygiene.md](../../evidence/W11-log-hygiene.md); approval title and
+  open-link URL removed from logs, regression tests; chat answer is explicit
+  product output)
 - [ ] The signed MSI installs on a clean VM and passes the same smoke. (evidence:
   MSI hash + VM transcript)
 - [ ] `parity.md` has no planned row without an artifact or an explicit

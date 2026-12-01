@@ -1,0 +1,226 @@
+package com.hopa.backend.board.client
+
+import com.hopa.backend.wire.BackendEnvelope
+import com.hopa.contracts.json.HopaJson
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import kotlinx.serialization.json.put
+import java.util.Base64
+
+/**
+ * The client side of the family board's wire (PLAN §4): `board.op` over the gateway socket, the pull,
+ * head and cursor routes, the scope-key routes, and the group's members and devices the private key
+ * goes to (D16, D17). It moves ciphertext only; [BoardCipher] seals and
+ * opens. The app wires [receive] to the gateway's board frames (`BackendLink.onBoard`) and [send] to
+ * `BackendLink.send`.
+ *
+ * Appends are one at a time: the gateway answers in send order, so the next `board.op.ack` or
+ * `error` on the socket is the answer to the op in flight.
+ */
+class BoardLink(
+    private val http: BoardHttp,
+    private val send: suspend (BackendEnvelope) -> Unit,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val ackTimeoutMs: Long = DEFAULT_ACK_TIMEOUT_MS,
+) {
+    private val appending = Mutex()
+
+    @Volatile
+    private var inFlight: CompletableDeferred<AppendResult>? = null
+
+    /** Called with `board.changed {scope, seq}`: someone else appended; pull [scope] after your cursor. */
+    @Volatile
+    var onChanged: (suspend (scope: String, seq: Long) -> Unit)? = null
+
+    fun opFrame(scope: String, opId: String, keyEpoch: Int, ct: ByteArray): BackendEnvelope = BackendEnvelope(
+        id = opId,
+        type = "board.op",
+        ts = clock(),
+        body = buildJsonObject {
+            put("scope", scope)
+            put("ct", Base64.getEncoder().encodeToString(ct))
+            put("keyEpoch", keyEpoch)
+        },
+    )
+
+    /** Appends one sealed op and waits for the server's answer. The envelope id is the op id. */
+    suspend fun append(scope: String, opId: String, keyEpoch: Int, ct: ByteArray): AppendResult = appending.withLock {
+        val answer = CompletableDeferred<AppendResult>()
+        inFlight = answer
+        try {
+            send(opFrame(scope, opId, keyEpoch, ct))
+            withTimeout(ackTimeoutMs) { answer.await() }
+        } finally {
+            inFlight = null
+        }
+    }
+
+    /** Board frames from the gateway: acks and errors answer the op in flight; changes are passed on. */
+    suspend fun receive(frame: BackendEnvelope) {
+        when (frame.type) {
+            "board.op.ack" -> inFlight?.complete(
+                AppendResult.Acked(
+                    scope = frame.body.getValue("scope").jsonPrimitive.content,
+                    seq = frame.body.getValue("seq").jsonPrimitive.long,
+                    duplicate = frame.body["duplicate"]?.jsonPrimitive?.boolean ?: false,
+                ),
+            )
+            "error" -> inFlight?.complete(
+                AppendResult.Refused(
+                    code = frame.body["code"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                    retryable = frame.body["retryable"]?.jsonPrimitive?.boolean ?: false,
+                ),
+            )
+            "board.changed" -> onChanged?.invoke(
+                frame.body.getValue("scope").jsonPrimitive.content,
+                frame.body.getValue("seq").jsonPrimitive.long,
+            )
+        }
+    }
+
+    /** One page of [scope] after [after]. */
+    suspend fun pull(scope: String, after: Long, limit: Int = MAX_PAGE): BoardPage {
+        val answer = http.get("/v1/board/ops?scope=$scope&after=$after&limit=$limit")
+        val body = ok(answer)
+        return BoardPage(
+            scope = body.getValue("scope").jsonPrimitive.content,
+            hasMore = body.getValue("hasMore").jsonPrimitive.boolean,
+            ops = body.getValue("ops").jsonArray.map { element ->
+                val op = element.jsonObject
+                RemoteOp(
+                    seq = op.getValue("seq").jsonPrimitive.long,
+                    opId = op.getValue("opId").jsonPrimitive.content,
+                    fromDevice = op.getValue("fromDevice").jsonPrimitive.content,
+                    memberId = op.getValue("memberId").jsonPrimitive.content,
+                    actorPermissions = op.getValue("actorPermissions").jsonArray.map { it.jsonPrimitive.content },
+                    at = op.getValue("at").jsonPrimitive.content,
+                    keyEpoch = op.getValue("keyEpoch").jsonPrimitive.int,
+                    ct = Base64.getDecoder().decode(op.getValue("ct").jsonPrimitive.content),
+                )
+            },
+        )
+    }
+
+    /** Every op of [scope] after [after], page by page. */
+    suspend fun pullAll(scope: String, after: Long): List<RemoteOp> {
+        val out = mutableListOf<RemoteOp>()
+        var cursor = after
+        do {
+            val page = pull(scope, cursor)
+            out += page.ops
+            cursor = page.ops.lastOrNull()?.seq ?: cursor
+        } while (page.hasMore && page.ops.isNotEmpty())
+        return out
+    }
+
+    /** The latest seq of each scope this device may read. */
+    suspend fun head(): Map<String, Long> =
+        ok(http.get("/v1/board/head")).getValue("heads").jsonObject.mapValues { it.value.jsonPrimitive.long }
+
+    /** Records what this device has applied in [scope]. */
+    suspend fun putCursor(scope: String, seq: Long) {
+        val answer = http.put(
+            "/v1/board/cursor",
+            buildJsonObject {
+                put("scope", scope)
+                put("seq", seq)
+            }.toString(),
+        )
+        if (answer.status != NO_CONTENT && answer.status != OK) throw failure(answer)
+    }
+
+    suspend fun scopeKey(scope: String): ScopeKeyAnswer {
+        val answer = http.get("/v1/scope-keys/$scope")
+        val body = parse(answer)
+        return when (answer.status) {
+            OK -> ScopeKeyAnswer.Held(
+                keyEpoch = body.getValue("keyEpoch").jsonPrimitive.int,
+                wrappedKey = b64url(body.getValue("wrappedKey").jsonPrimitive.content),
+                wrapperDeviceId = body["wrapperDeviceId"]?.jsonPrimitive?.contentOrNull,
+                wrapperPublicKey = body["wrapperPublicKey"]?.jsonPrimitive?.contentOrNull?.let(::b64url),
+            )
+            NOT_FOUND -> ScopeKeyAnswer.Missing(
+                currentEpoch = body["currentEpoch"]?.jsonPrimitive?.intOrNull,
+                bootstrapEpoch = body["bootstrapEpoch"]?.jsonPrimitive?.intOrNull,
+                lostEpoch = body["lostEpoch"]?.jsonPrimitive?.intOrNull,
+            )
+            else -> ScopeKeyAnswer.Refused(answer.status, body["code"]?.jsonPrimitive?.contentOrNull)
+        }
+    }
+
+    /** Stores [wrappedKey] for [deviceId] at [keyEpoch] (a bootstrap when it is this device's own). */
+    suspend fun putScopeKey(scope: String, deviceId: String, wrappedKey: ByteArray, keyEpoch: Int): HttpAnswer =
+        http.post(
+            "/v1/scope-keys/$scope",
+            buildJsonObject {
+                put("deviceId", deviceId)
+                put("wrappedKey", Base64.getUrlEncoder().withoutPadding().encodeToString(wrappedKey))
+                put("keyEpoch", keyEpoch)
+            }.toString(),
+        )
+
+    /** The group's members and their permissions (`GET /v1/members`, D17). */
+    suspend fun members(): List<GroupMember> = ok(
+        http.get("/v1/members"),
+    ).getValue("members").jsonArray.map { element ->
+        val member = element.jsonObject
+        GroupMember(
+            id = member.getValue("id").jsonPrimitive.content,
+            displayName = member.getValue("displayName").jsonPrimitive.content,
+            permissions = member.getValue("permissions").jsonArray.map { it.jsonPrimitive.content },
+            hasAccount = member.getValue("hasAccount").jsonPrimitive.boolean,
+        )
+    }
+
+    /** The group's devices and whose each is (`GET /v1/devices`). */
+    suspend fun devices(): List<GroupDevice> {
+        val answer = http.get("/v1/devices")
+        if (answer.status != OK) throw failure(answer)
+        return HopaJson.element.parseToJsonElement(answer.body).jsonArray.map { element ->
+            val device = element.jsonObject
+            GroupDevice(
+                id = device.getValue("id").jsonPrimitive.content,
+                memberId = device.getValue("memberId").jsonPrimitive.content,
+                revoked = device["revokedAt"]?.jsonPrimitive?.contentOrNull != null,
+                current = device.getValue("current").jsonPrimitive.boolean,
+            )
+        }
+    }
+
+    private fun b64url(text: String): ByteArray = Base64.getUrlDecoder().decode(text)
+
+    private fun parse(answer: HttpAnswer): JsonObject = if (answer.body.isBlank()) {
+        JsonObject(
+            emptyMap(),
+        )
+    } else {
+        HopaJson.element.parseToJsonElement(answer.body).jsonObject
+    }
+
+    private fun ok(answer: HttpAnswer): JsonObject = if (answer.status == OK) parse(answer) else throw failure(answer)
+
+    private fun failure(answer: HttpAnswer): BoardLinkException {
+        val code = runCatching { parse(answer)["code"]?.jsonPrimitive?.contentOrNull }.getOrNull()
+        return BoardLinkException(answer.status, code)
+    }
+
+    companion object {
+        const val MAX_PAGE = 500
+        const val DEFAULT_ACK_TIMEOUT_MS = 15_000L
+        private const val OK = 200
+        private const val NO_CONTENT = 204
+        private const val NOT_FOUND = 404
+    }
+}

@@ -2,18 +2,30 @@ package com.hopa.sidecar.startup
 
 import com.hopa.sidecar.approval.HostApproval
 import com.hopa.sidecar.backend.BackendAdmission
+import com.hopa.sidecar.browser.HostBrowser
 import com.hopa.sidecar.backend.BackendSession
 import com.hopa.sidecar.backend.BackendSessionStore
+import com.hopa.sidecar.backend.BackendSyncHost
 import com.hopa.sidecar.backend.EngineTaskRunner
 import com.hopa.sidecar.backend.GatewayHost
+import com.hopa.sidecar.backend.PhoneDirectory
 import com.hopa.sidecar.backend.backendContentKey
 import com.hopa.sidecar.device.HostDevice
 import com.hopa.sidecar.turn.TurnEngine
+import com.hopa.sidecar.windows.WindowsGraphs
 import com.hopa.sidecar.capabilities.CapabilitiesCollector
+import com.hopa.decision.graph.HandGraphSource
 import com.hopa.sidecar.protocol.Dispatcher
 import com.hopa.sidecar.protocol.Protocol
 import com.hopa.sidecar.protocol.handler.ApprovalHandler
 import com.hopa.sidecar.protocol.handler.BackendHandler
+import com.hopa.sidecar.protocol.handler.BoardHandler
+import com.hopa.sidecar.board.BoardAlert
+import com.hopa.sidecar.board.BoardFrames
+import com.hopa.sidecar.board.BoardOut
+import com.hopa.sidecar.board.BoardRuntime
+import kotlinx.serialization.json.JsonObject
+import com.hopa.sidecar.protocol.handler.BrowserHandler
 import com.hopa.sidecar.protocol.handler.CapabilitiesHandler
 import com.hopa.sidecar.protocol.handler.ConfigHandler
 import com.hopa.sidecar.protocol.handler.ConversationHandler
@@ -31,6 +43,7 @@ import com.hopa.sidecar.store.Attachments
 import com.hopa.sidecar.store.ChatStore
 import com.hopa.sidecar.store.MemoryFileStore
 import com.hopa.sidecar.store.PendingApprovals
+import com.hopa.sidecar.store.PhoneKeys
 import com.hopa.sidecar.store.RecordStore
 import com.hopa.sidecar.store.SkillFileStore
 import com.hopa.sidecar.store.TaskStore
@@ -51,6 +64,7 @@ import kotlinx.coroutines.runBlocking
 internal fun runProtocol(options: CliOptions) {
     val io = Stdio()
     val device = HostDevice(io)
+    val browser = HostBrowser(io::send)
     val dataDir = options.dataDir ?: defaultDataDir()
     val store = ChatStore(dataDir.resolve("conversations.json"))
     val approvals = PendingApprovals(dataDir.resolve("approvals.json"))
@@ -60,18 +74,47 @@ internal fun runProtocol(options: CliOptions) {
     val recipes = RecipeStore(dataDir.resolve("recipes.txt").toFile())
     val config = RuntimeConfig()
     val capabilities = CapabilitiesCollector(config, memory, skills, recipes, records)
-    val approval = HostApproval(io, approvals)
+    val phoneKeys = PhoneKeys(dataDir.resolve(PHONE_KEYS))
+    val approval = HostApproval(io, approvals, phoneKeys)
     val attachments = Attachments(dataDir.resolve("attachments"))
     val tasks = TaskStore()
-    val engine = TurnEngine(io, device, approval, store, records, config, memory, skills)
+    val engine = TurnEngine(
+        io,
+        device,
+        approval,
+        store,
+        records,
+        config,
+        memory,
+        skills,
+        recipes,
+        browser = browser,
+        graphs = HandGraphSource(WindowsGraphs.load()),
+    )
     val backendScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val sessionPath = dataDir.resolve("backend-session.json")
     val sessionStore = BackendSessionStore(sessionPath)
+    val sync = BackendSyncHost(
+        sessions = sessionStore::load,
+        chats = store,
+        cursorFile = dataDir.resolve("sync-cursor.json"),
+        notify = { conversationId -> io.send(Protocol.chatChanged(conversationId)) },
+        log = io::log,
+        scope = backendScope,
+    )
     val runner = EngineTaskRunner(
         startTurn = { id, goal -> engine.startTurn(id, goal, conversationId = null) },
         cancelTurn = engine::cancel,
     )
     engine.onTurnEnd = runner::complete
+    engine.onLocalChange = sync::onLocalChange
+    val phones = PhoneDirectory()
+    val boardOut = object : BoardOut {
+        override fun send(frame: JsonObject) = io.send(frame)
+
+        override fun log(text: String) = io.log(text)
+    }
+    val boards = BoardRuntime(dataDir = dataDir, out = boardOut, frames = ProtocolBoardFrames)
     val gateways = GatewayHost(
         io = io,
         store = store,
@@ -79,6 +122,11 @@ internal fun runProtocol(options: CliOptions) {
         sessionStore = sessionStore,
         runner = runner,
         scope = backendScope,
+        config = config,
+        phones = phones,
+        sync = sync,
+        onStatus = io::send,
+        boards = boards,
     )
 
     fun startStoredSession(): Boolean {
@@ -133,7 +181,7 @@ internal fun runProtocol(options: CliOptions) {
     val dispatcher = Dispatcher(
         io = io,
         handlers = listOf(
-            ConversationHandler(io, store),
+            ConversationHandler(io, store, sync::onLocalChange),
             TurnHandler(io, engine),
             FileHandler(io, attachments),
             MemoryHandler(io, memory),
@@ -144,14 +192,29 @@ internal fun runProtocol(options: CliOptions) {
             ProfilesHandler(io, config),
             CapabilitiesHandler(io, capabilities),
             ConfigHandler(io, config),
-            TaskHandler(io, tasks),
-            DeviceHandler(io, device, config),
-            ApprovalHandler(io, approval, config),
+            TaskHandler(io, tasks, gateways, gateways, backendScope),
+            BrowserHandler(browser),
+            DeviceHandler(io, device),
+            ApprovalHandler(io, approval, config, phoneKeys),
             BackendHandler(io, dataDir, sessionStore, gateways, backendScope),
+            BoardHandler(boardOut, boards, backendScope),
         ),
     )
     while (true) {
         val line = readLine() ?: break
         if (!dispatcher.handle(line)) break
     }
+}
+
+/** The board's frames, built by [Protocol] so the schema check sees every family. */
+internal object ProtocolBoardFrames : BoardFrames {
+    override fun changed(seqs: Map<String, Long>, updateRequired: Boolean) = Protocol.boardChanged(seqs, updateRequired)
+
+    override fun dropped(opId: String, code: String) = Protocol.boardDropped(opId, code)
+
+    override fun alertShow(alert: BoardAlert) = Protocol.alertShow(alert)
+
+    override fun alertCancel(key: String) = Protocol.alertCancel(key)
+
+    override fun secretPut(scope: String, epoch: Int, keyB64: String) = Protocol.secretPut(scope, epoch, keyB64)
 }

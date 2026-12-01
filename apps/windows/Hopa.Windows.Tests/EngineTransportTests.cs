@@ -53,6 +53,57 @@ public sealed class EngineTransportTests
     }
 
     [Fact]
+    public async Task AStartTurnCanAskForAPausedTurn()
+    {
+        var reader = new QueueReader();
+        var writer = new LineWriter();
+        string? start = null;
+        writer.OnLine = line =>
+        {
+            if (!line.Contains("\"type\":\"turn.start\"", StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            start = line;
+            var id = JsonNode.Parse(line)!["id"]!.GetValue<string>();
+            reader.Push(
+                $"{{\"type\":\"turn.end\",\"id\":\"{id}\",\"conversationId\":\"c\"," +
+                "\"title\":\"t\",\"answer\":\"ok\",\"steps\":[],\"chainOk\":true}");
+        };
+        var transport = new EngineTransport(writer, reader);
+        transport.Start();
+        await using var client = new EngineHostClient(transport);
+
+        await client.StartTurnAsync("sign the form", null, paused: true);
+
+        Assert.NotNull(start);
+        Assert.Contains("\"paused\":true", start);
+    }
+
+    [Fact]
+    public async Task BrowserRequestsAreEventsNotPendingReplies()
+    {
+        var reader = new QueueReader();
+        var transport = new EngineTransport(new LineWriter(), reader);
+        var request = new TaskCompletionSource<JsonObject>(TaskCreationOptions.RunContinuationsAsynchronously);
+        transport.MessageReceived += message =>
+        {
+            if (message["type"]?.GetValue<string>() == "browser.request")
+            {
+                request.TrySetResult(message);
+            }
+        };
+        transport.Start();
+
+        reader.Push("{\"type\":\"browser.request\",\"id\":\"b1\",\"op\":\"read\"}");
+        var received = await request.Task.WaitAsync(TimeSpan.FromSeconds(1));
+
+        Assert.Equal("b1", received["id"]!.GetValue<string>());
+        Assert.Equal("read", received["op"]!.GetValue<string>());
+    }
+
+    [Fact]
     public async Task AMalformedLineIsIgnored()
     {
         var reader = new QueueReader();

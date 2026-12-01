@@ -22,8 +22,35 @@ interface BackendLink {
         get() = null
         set(@Suppress("UNUSED_PARAMETER") value) {}
 
+    /**
+     * Family board frames: `board.op.ack`, `board.changed`, and `error` (the gateway answers a
+     * `board.op` with one or the other, in send order). Null where the board is not wired.
+     */
+    var onBoard: (suspend (BackendEnvelope) -> Unit)?
+        get() = null
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+
+    /**
+     * Sync notifications: `sync.changed {seq}` means a peer of the same member
+     * wrote up to [seq], so the app pulls after its own cursor. Null where sync
+     * is not wired.
+     */
+    var onSyncChanged: (suspend (Long) -> Unit)?
+        get() = null
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+
     /** A `task.needs_approval` delivery: show the question, not run a goal. */
     var onApproval: (suspend (BackendEnvelope) -> Unit)?
+
+    /**
+     * Task replies addressed to this device (`task.ack`, `task.progress`,
+     * `task.result`, `task.error`). Android wires it to the task it last sent;
+     * the sidecar wires it to the waiter for an approval it asked a phone.
+     */
+    var onReply: (suspend (BackendEnvelope) -> Unit)?
+        get() = null
+        set(@Suppress("UNUSED_PARAMETER") value) {}
+
     fun start(scope: CoroutineScope)
     suspend fun stop()
 

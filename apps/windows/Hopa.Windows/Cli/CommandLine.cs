@@ -13,6 +13,7 @@ public enum RunMode
     Turn,
     ConversationList,
     SettingsShot,
+    SettingsPagesShot,
     DraftCheck,
     BridgeCheck,
     ChatShot,
@@ -26,6 +27,9 @@ public enum RunMode
     PcCheck,
     Pair,
     StaleCheck,
+    WebCheck,
+    P5Check,
+    VisionCheck,
 }
 
 /// <summary>One command line, already split into a mode and its operands.</summary>
@@ -88,6 +92,7 @@ internal static class CommandLine
             "--settings-check" => new Command(RunMode.SettingsCheck, new[] { args[1] }),
             "--turn" => Turn(args),
             "--shot-settings" => new Command(RunMode.SettingsShot, new[] { args[1] }),
+            "--shot-settings-pages" => new Command(RunMode.SettingsPagesShot, new[] { args[1] }),
             "--draft-check" => new Command(RunMode.DraftCheck, new[] { args[1] }),
             "--bridge-check" => args.Length >= 4
                 ? new Command(RunMode.BridgeCheck, new[] { args[1], args[2], args[3] })
@@ -109,6 +114,11 @@ internal static class CommandLine
             "--stale-check" => args.Length >= 3
                 ? new Command(RunMode.StaleCheck, new[] { args[1], args[2] })
                 : null,
+            "--web-check" => new Command(RunMode.WebCheck, new[] { args[1] }),
+            "--p5-check" => new Command(
+                RunMode.P5Check,
+                new[] { args[1], args.Length >= 3 && args[2] == "--auto-sign" ? "auto" : null }),
+            "--vision-check" => new Command(RunMode.VisionCheck, new[] { args[1] }),
             _ => null,
         };
     }

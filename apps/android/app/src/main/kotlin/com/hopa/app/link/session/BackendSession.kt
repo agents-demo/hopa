@@ -66,6 +66,26 @@ class BackendSession(
     @Volatile
     var onApproval: (suspend (BackendEnvelope) -> Unit)? = null
 
+    /** Plaintext `diag.*` deliveries; acked on the link, never goal-bearing. */
+    @Volatile
+    var onDiagnostic: (suspend (BackendEnvelope) -> Unit)? = null
+
+    /** A peer wrote up to this seq; the app pulls after its own cursor. */
+    @Volatile
+    var onSyncChanged: (suspend (Long) -> Unit)? = null
+
+    /** A relayed reply to a task this phone sent (`task.ack`, `task.result`, …). */
+    @Volatile
+    var onReply: (suspend (BackendEnvelope) -> Unit)? = null
+
+    /**
+     * A gateway `error` frame: the server refused a message this phone sent. The
+     * link already routes `error` with the board frames; the session narrows it
+     * to refusals so a composer can match one by its trace.
+     */
+    @Volatile
+    var onError: (suspend (BackendEnvelope) -> Unit)? = null
+
     /** The live socket, for the runner that answers a delivery on it. */
     fun currentLink(): BackendLink? = link
 
@@ -99,9 +119,30 @@ class BackendSession(
 
     init {
         scope.launch {
+            // The first emission is whatever disk held at launch; onForeground
+            // opens that one. A later change means a sign-in or sign-up stored an
+            // identity while the app was running, so open it now instead of
+            // waiting for the next launch. Reacting to the stored value, rather
+            // than to the sign-in call, cannot lose a race with the write.
+            var primed = false
+            var observed = ""
             settings.settings.collect { current ->
                 knownDeviceId = current.backendDeviceId
                 knownGatewayUrl = current.backendUrl
+                if (!primed) {
+                    primed = true
+                    observed = current.backendDeviceId
+                    return@collect
+                }
+                if (current.backendDeviceId != observed) {
+                    observed = current.backendDeviceId
+                    if (current.backendDeviceId.isNotBlank()) {
+                        disconnect()
+                        if (foreground) {
+                            connect()
+                        }
+                    }
+                }
             }
         }
     }
@@ -184,7 +225,7 @@ class BackendSession(
         window.cancel()
         if (!foreground) {
             waking = true
-            scope.launch { connect() }
+            scope.launch { connect(woken = true) }
             val live = link?.state?.value as? BackendState.Live
             if (live != null && live.queued == 0) {
                 armIdleStop()
@@ -220,7 +261,16 @@ class BackendSession(
         }
     }
 
-    private suspend fun connect() = gate.withLock {
+    /**
+     * Opens the link when the life cycle asks for it. [woken] marks a wake: the
+     * identity observer's [disconnect] may land between `wake` and this call
+     * (a sign-in stores the identity on the same scope) and clear `waking`, so
+     * the wake re-asserts its intent here instead of being dropped.
+     */
+    private suspend fun connect(woken: Boolean = false) = gate.withLock {
+        if (woken) {
+            waking = true
+        }
         if (!foreground && !waking) {
             return@withLock
         }
@@ -248,6 +298,34 @@ class BackendSession(
             onTask?.invoke(envelope)
         }
         created.onApproval = { envelope -> onApproval?.invoke(envelope) }
+        // A task reply addressed here is a composer's answer, never a goal.
+        created.onReply = { envelope -> onReply?.invoke(envelope) }
+        // A top-level `error` is a refusal; the link routes it with board frames,
+        // so the session narrows it before a composer sees it.
+        created.onBoard = { envelope ->
+            if (envelope.type == "error") {
+                onError?.invoke(envelope)
+            }
+        }
+        // A sync notification is a seq only. The link delivers it off the reader,
+        // so a slow pull cannot stall the socket.
+        created.onSyncChanged = { seq -> onSyncChanged?.invoke(seq) }
+        created.onDiagnostic = { envelope ->
+            // A diagnostic is plaintext and never goal-bearing; always ack it on
+            // the link it arrived on, even when the handler throws, and never let
+            // a failed ack tear the link down. Nothing here logs the body.
+            try {
+                onDiagnostic?.invoke(envelope)
+            } finally {
+                try {
+                    created.ack(envelope)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // A closed socket must not kill the link; the ack is best-effort.
+                }
+            }
+        }
         link = created
         refresh.onConnected()
         stateJob = scope.launch { created.state.collect { publish(it) } }

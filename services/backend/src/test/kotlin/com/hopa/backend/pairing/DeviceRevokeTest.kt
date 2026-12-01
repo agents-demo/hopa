@@ -235,6 +235,8 @@ class DeviceRevokeTest {
         assertTrue(listed.single { it.id() == paired.phone }.current())
         assertFalse(listed.single { it.id() == paired.pc }.current())
         listed.forEach { assertNull(it.revokedAt()) }
+        // Whose device it is: a holder wraps the private key per member (D16).
+        listed.forEach { assertEquals(paired.member, it["memberId"]!!.jsonPrimitive.content) }
 
         // The order is deterministic across calls.
         assertEquals(listed.map { it.id() }, devicesOf(client.devices(paired.phoneAccess)).map { it.id() })

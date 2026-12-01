@@ -17,7 +17,6 @@ using Hopa.Windows.Ui.Chat;
 using Hopa.Windows.Ui.Dialogs;
 using Hopa.Windows.Integrations.Device;
 using Hopa.Windows.Integrations.Engine;
-using Hopa.Windows.Integrations.Gateway;
 using Hopa.Windows.Storage;
 using Hopa.Windows.Integrations.Voice;
 
@@ -64,7 +63,7 @@ public partial class MainWindow : Window
         StatusText.Text = "";
     }
 
-    private async Task SendAsync(string goal)
+    private async Task SendAsync(string goal, bool planApproved = false, bool echoUser = true)
     {
         if (chatController == null || chatController.Running)
         {
@@ -84,11 +83,27 @@ public partial class MainWindow : Window
             tray.StopEnabled = true;
         }
 
+        TakeoverButton.Visibility = Visibility.Visible;
         StatusText.Text = "Working...";
         Chat.ScrollToEnd();
         try
         {
-            var report = await chatController.SendAsync(body, attachment);
+            var report = await chatController.SendAsync(body, attachment, planApproved, echoUser);
+            if (report.Plan is { Count: > 0 } plan)
+            {
+                var approved = new PlanWindow(body, plan) { Owner = this }.ShowDialog() == true;
+                if (approved)
+                {
+                    await SendAsync(body, planApproved: true, echoUser: false);
+                }
+                else
+                {
+                    StatusText.Text = "Plan not approved.";
+                }
+
+                return;
+            }
+
             if (report.Error != null)
             {
                 StatusText.Text = report.Error;
@@ -97,6 +112,10 @@ public partial class MainWindow : Window
             }
 
             Log($"HOPA: {report.Answer}");
+            if (report.ModelInput.Length > 0)
+            {
+                Log($"model input: {report.ModelInput}");
+            }
             if (!IsActive)
             {
                 var preview = report.Answer.Length > 140 ? report.Answer[..140] + "..." : report.Answer;
@@ -125,6 +144,7 @@ public partial class MainWindow : Window
                 tray.StopEnabled = false;
             }
 
+            TakeoverButton.Visibility = Visibility.Collapsed;
             WriteLog();
         }
     }
@@ -155,6 +175,48 @@ public partial class MainWindow : Window
 
 
     private void MarkSelected(string? id) => Sidebar.Model.MarkSelected(id);
+
+    /// <summary>
+    /// A sync pass changed <paramref name="conversationId"/> on the engine. The
+    /// sidebar picks up a new title or a removed row, and the open chat is
+    /// re-read through the same path a select uses. A turn running here is
+    /// authoritative locally, so it is not reloaded underneath the person.
+    /// </summary>
+    private void OnChatChanged(string conversationId)
+    {
+        if (Dispatcher.HasShutdownStarted)
+        {
+            return;
+        }
+
+        _ = Dispatcher.InvokeAsync(async () =>
+        {
+            try
+            {
+                if (chatController == null)
+                {
+                    return;
+                }
+
+                await ReloadConversationsAsync();
+                if (chatController.Running || chatController.CurrentId != conversationId)
+                {
+                    return;
+                }
+
+                if (await chatController.ReloadAsync(conversationId) is { } title)
+                {
+                    TitleText.Text = title;
+                }
+
+                Chat.ScrollToEnd();
+            }
+            catch (Exception error)
+            {
+                Log($"error: {error.Message}");
+            }
+        });
+    }
 
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {

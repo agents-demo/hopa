@@ -57,6 +57,8 @@ class AgentLoop(
         runId: String,
         traceId: String,
         context: TurnContext,
+        /** Called before each step; Stop/Refresh handles a takeover. */
+        beforeStep: suspend () -> StepGate = { StepGate.Proceed },
         isCancelled: () -> Boolean = { false },
     ): TurnResult {
         var observation = runCatching { device.observe() }.getOrNull()
@@ -101,6 +103,20 @@ class AgentLoop(
         repeat(config.maxSteps) { step ->
             if (isCancelled()) {
                 return finish("Stopped.")
+            }
+            when (beforeStep()) {
+                StepGate.Stop -> {
+                    return finish(
+                        answer = "The turn was paused and not resumed.",
+                        error = HopaError(ErrorCodes.BLOCKED, "takeover not resumed"),
+                    )
+                }
+
+                StepGate.Refresh -> {
+                    observation = runCatching { device.observe() }.getOrNull() ?: observation
+                }
+
+                StepGate.Proceed -> Unit
             }
             val frames = if (context.vision) {
                 runCatching { device.screenshot() }.getOrNull()?.let { bytes ->
@@ -231,8 +247,17 @@ class AgentLoop(
             if (result.text.isNotEmpty()) {
                 notes += ModelMessage("user", result.text)
             }
-            // The policy said this action finishes the goal: answer and stop.
+            // The policy said this action finishes the goal: answer and stop -
+            // but only when the action actually ran. A failed launch must not
+            // keep the policy's success sentence.
             if (then != null) {
+                if (!result.record.executed) {
+                    return finish(
+                        answer = "I did not run that. " +
+                            result.text.ifBlank { "the step failed (${result.record.error})" },
+                        error = HopaError(ErrorCodes.DEVICE, result.record.error ?: "step failed"),
+                    )
+                }
                 return finish(then)
             }
         }

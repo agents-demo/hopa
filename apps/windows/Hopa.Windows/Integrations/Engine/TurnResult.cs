@@ -8,4 +8,10 @@ public sealed record TurnResult(
     string ConversationId,
     string Title,
     JsonArray? Steps,
-    bool ChainOk);
+    bool ChainOk,
+    IReadOnlyList<string>? Plan = null,
+    CheckpointVerification? Checkpoints = null)
+{
+    /// <summary>`uia-tree` when a model read the accessibility tree.</summary>
+    public string ModelInput { get; init; } = "";
+}

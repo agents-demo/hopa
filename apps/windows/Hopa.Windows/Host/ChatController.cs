@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json.Nodes;
+using System.Threading;
 using Hopa.Windows.Ui.Chat;
 using Hopa.Windows.Integrations.Engine;
 using Hopa.Windows.Ui.Panes;
@@ -16,6 +17,9 @@ public sealed class ChatController
     private readonly ChatViewModel chat;
     private readonly ConversationsViewModel conversations;
     private bool running;
+
+    /// <summary>Bumped by every open, so a slow reply can tell it is stale.</summary>
+    private int openGeneration;
 
     public ChatController(IChatEngine engine, ChatViewModel chat, ConversationsViewModel conversations)
     {
@@ -34,19 +38,43 @@ public sealed class ChatController
     /// <summary>The current conversation is gone (archived or deleted).</summary>
     public void Forget() => CurrentId = null;
 
-    public async Task<TurnReport> SendAsync(string body, JsonObject? attachment)
+    public async Task<TurnReport> SendAsync(
+        string body,
+        JsonObject? attachment,
+        bool planApproved = false,
+        bool echoUser = true)
     {
         var earlier = chat.LastQuestion;
         var clock = Stopwatch.StartNew();
         running = true;
         chat.SetRunning(true);
         chat.ClearError();
-        chat.AddUser(body);
-        MessagesChanged?.Invoke();
+        if (echoUser)
+        {
+            chat.AddUser(body);
+            MessagesChanged?.Invoke();
+        }
+
         try
         {
-            var result = await engine.StartTurnAsync(body, CurrentId, attachment);
+            var result = await engine.StartTurnAsync(body, CurrentId, attachment, planApproved);
             CurrentId = result.ConversationId;
+            if (result.Plan is { Count: > 0 } plan)
+            {
+                chat.LastQuestion = body;
+                conversations.MarkSelected(result.ConversationId);
+                conversations.Upsert(result.ConversationId, result.Title);
+                return new TurnReport(
+                    "",
+                    result.Title,
+                    result.Steps,
+                    result.ChainOk,
+                    clock.Elapsed,
+                    earlier,
+                    null,
+                    plan);
+            }
+
             chat.AddAnswer(result.Answer, result.Steps, result.ChainOk);
             MessagesChanged?.Invoke();
             chat.LastQuestion = body;
@@ -59,7 +87,12 @@ public sealed class ChatController
                 result.ChainOk,
                 clock.Elapsed,
                 earlier,
-                null);
+                null,
+                null,
+                result.Checkpoints)
+            {
+                ModelInput = result.ModelInput,
+            };
         }
         catch (Exception error)
         {
@@ -81,12 +114,41 @@ public sealed class ChatController
             return null;
         }
 
+        return await OpenAsync(id, reload: false);
+    }
+
+    /// <summary>
+    /// Re-reads a conversation the engine changed elsewhere (a peer's sync
+    /// pass). Same data path as a select; the open chat keeps its draft. The
+    /// reload yields to anything newer: a selection the person made, or a turn
+    /// that started, while the read was in flight owns the view now.
+    /// </summary>
+    public async Task<string?> ReloadAsync(string id) => await OpenAsync(id, reload: true);
+
+    private async Task<string?> OpenAsync(string id, bool reload)
+    {
+        // Every open bumps the generation. A reply that lands after a newer open
+        // started is stale and must not overwrite that open's view or CurrentId.
+        var generation = Interlocked.Increment(ref openGeneration);
         if (CurrentId != null)
         {
             chat.Drafts[CurrentId] = chat.ComposerText;
         }
 
         var open = await engine.OpenConversationAsync(id);
+        if (generation != Volatile.Read(ref openGeneration))
+        {
+            return null;
+        }
+
+        // A reload is a background refresh, so it also yields to a turn that
+        // started during the round trip: rebuilding the view mid-turn would
+        // clear the messages the turn is writing.
+        if (reload && (running || CurrentId != id))
+        {
+            return null;
+        }
+
         CurrentId = id;
         chat.ShowConversation(
             open?["messages"] as JsonArray,

@@ -2,9 +2,15 @@ package com.hopa.sidecar.turn
 
 import com.hopa.agent.action.ActionExecutor
 import com.hopa.agent.action.ApprovalPolicy
-import com.hopa.agent.decision.model.ModelDecisionPolicy
 import com.hopa.agent.decision.model.ModelStepPolicy
-import com.hopa.agent.loop.AgentLoop
+import com.hopa.agent.goal.Checkpoint
+import com.hopa.agent.loop.StepGate
+import com.hopa.agent.plan.ModelPlanSource
+import com.hopa.agent.recipe.RecipeStore
+import com.hopa.agent.turn.TurnRequest
+import com.hopa.agent.turn.TurnRunner
+import com.hopa.decision.classifier.IntentClassifier
+import com.hopa.decision.graph.GraphStepSource
 import com.hopa.bridge.device.AdbDevice
 import com.hopa.bridge.session.BridgeClient
 import com.hopa.catalog.routing.CatalogRoutes
@@ -12,6 +18,7 @@ import com.hopa.contracts.approval.ApprovalGateway
 import com.hopa.contracts.chat.Attachment
 import com.hopa.contracts.model.ModelMessage
 import com.hopa.contracts.model.ModelPort
+import com.hopa.contracts.ports.BrowserPort
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.ports.InstalledApp
 import com.hopa.contracts.turn.TurnContext
@@ -27,6 +34,7 @@ import com.hopa.stores.SkillStore
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -51,6 +59,11 @@ class TurnEngine(
     private val config: RuntimeConfig,
     private val memory: MemoryStore,
     private val skills: SkillStore,
+    private val recipes: RecipeStore,
+    /** The WebView2 surface; null in headless, where no host is attached. */
+    private val browser: BrowserPort? = null,
+    /** Windows app graphs; null in headless and tests that do not opt in. */
+    private val graphs: GraphStepSource? = null,
     private val forceStub: Boolean = false,
     /** False in headless: no host is attached, so the prompt must not claim access. */
     private val deviceAttached: Boolean = true,
@@ -77,6 +90,9 @@ class TurnEngine(
     private val queuedTurns: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val cancelledBeforeStart: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
+    /** A paused turn waits here; the takeover window owns the foreground. */
+    private val takeovers: ConcurrentHashMap<String, CompletableDeferred<Boolean>> = ConcurrentHashMap()
+
     /**
      * Invoked next to `turn.end` with the turn id and its answer, so the
      * backend gateway can resume a `task.create` (R31). One turn at a time is
@@ -85,16 +101,42 @@ class TurnEngine(
     @Volatile
     var onTurnEnd: ((id: String, answer: String) -> Unit)? = null
 
+    /**
+     * Invoked after the turn appends a local message (and the title its first
+     * message sets), so the sync pass can send it. One turn at a time is this
+     * engine's contract; the hook must not block.
+     */
+    @Volatile
+    var onLocalChange: ((conversationId: String) -> Unit)? = null
+
     /** Shutdown/no-id cancel: stops whatever turn is running. */
     @Synchronized
     fun cancel() {
         cancelled = true
+        runningTurn?.let { takeovers.remove(it)?.complete(false) }
         io.log("turn cancelled by the user")
+    }
+
+    /** Pause the running turn and hand the foreground to the person. */
+    @Synchronized
+    fun pause() {
+        val id = runningTurn ?: return
+        takeovers[id] = CompletableDeferred()
+        io.log("turn $id paused for takeover")
+    }
+
+    /** Resume after a takeover; the loop re-observes before the next decision. */
+    @Synchronized
+    fun resume() {
+        val id = runningTurn ?: return
+        takeovers.remove(id)?.complete(true)
+        io.log("turn $id resumed after takeover")
     }
 
     /** Cancels only the named turn, so a backend task cannot stop a host turn. */
     @Synchronized
     fun cancel(id: String) {
+        takeovers.remove(id)?.complete(false)
         if (runningTurn == id) {
             cancelled = true
             io.log("turn $id cancelled by the user")
@@ -136,12 +178,27 @@ class TurnEngine(
         goal: String,
         conversationId: String?,
         attachment: Attachment? = null,
+        planApproved: Boolean = false,
+        checkpoints: List<Checkpoint> = emptyList(),
+        startPaused: Boolean = false,
     ) {
         queuedTurns += id
+        if (startPaused) {
+            takeovers[id] = CompletableDeferred()
+            io.log("turn $id starts paused for takeover")
+        }
         scope.launch {
             runSerialized(id) {
                 var lastAt = System.currentTimeMillis()
-                val outcome = runTurn(id, goal, conversationId, attachment) { index, record ->
+                val outcome = runTurn(
+                    id,
+                    goal,
+                    conversationId,
+                    attachment,
+                    planApproved = planApproved,
+                    checkpoints = checkpoints,
+                    startPaused = startPaused,
+                ) { index, record ->
                     val now = System.currentTimeMillis()
                     io.send(Protocol.step(id, index, record, now, now - lastAt))
                     lastAt = now
@@ -154,6 +211,10 @@ class TurnEngine(
                         answer = outcome.answer,
                         steps = outcome.records,
                         chainOk = outcome.chainOk,
+                        plan = outcome.plan,
+                        checkpointsComplete = outcome.checkpointsComplete,
+                        checkpointsMissing = outcome.checkpointsMissing,
+                        modelInput = outcome.modelInput,
                     ),
                 )
                 outcome.answer
@@ -173,6 +234,7 @@ class TurnEngine(
                 guardedTurn(id, turn)
             } finally {
                 cancelledBeforeStart.remove(id)
+                takeovers.remove(id)
             }
         }
     }
@@ -211,6 +273,9 @@ class TurnEngine(
         goal: String,
         conversationId: String?,
         attachment: Attachment? = null,
+        planApproved: Boolean = false,
+        checkpoints: List<Checkpoint> = emptyList(),
+        startPaused: Boolean = false,
         onRecord: ((Int, RunRecord) -> Unit)? = null,
     ): TurnOutcome = turnLock.withLock {
         val requested = conversationId?.takeIf { it.isNotBlank() }
@@ -221,73 +286,127 @@ class TurnEngine(
         val conversation = existing ?: store.create()
         val history = conversation.messages.map { ModelMessage(it.role, it.text) }
         store.append(conversation.id, "user", goal, attachment)
+        onLocalChange?.invoke(conversation.id)
         // The goal may be private; it is persisted in the chat store, never logged.
         io.log("turn $id in ${conversation.id}")
+        io.log("turn $id vision=${config.vision}")
 
         val device = device()
         val model = model()
-        // Windows picks a path per action; the phone target keeps its own order
-        // until P4 gives it a selector.
-        val selector = if (config.hasBridge) null else WindowsPathSelector()
-        val system = if (config.hasBridge) {
-            null
+        // Consent already came from the person; the sidecar only checks that an
+        // API address, model and key exist, so an empty fallback never looks
+        // ready. The local answer still comes first.
+        val fallback = if (config.hasFallback) {
+            ModelFactory().create(
+                provider = config.fallbackProvider,
+                endpoint = config.fallbackBaseUrl,
+                apiKey = config.fallbackModelKey,
+                modelName = config.fallbackModelName,
+            )
         } else {
-            (hostDevice as? HostDevice)?.let { HostSystem(it) }
+            null
         }
         val buffer = InMemoryRunRecorder()
         val recorder = if (onRecord == null) buffer else EmittingRecorder(buffer, onRecord)
         val memoryText = memory.promptText()
         val skillText = skills.promptText()
 
-        val executor = ActionExecutor(
-            device = device,
-            browser = null,
-            system = system,
-            sandbox = null,
-            policy = { ApprovalPolicy() },
-            approval = approval,
-            recorder = recorder,
-            factory = RunRecordFactory(clock),
-            clock = clock,
-            selector = selector,
-            onFallback = { message -> io.log(message) },
-        )
-        val loop = AgentLoop(
-            policy = ModelDecisionPolicy(
-                steps = ModelStepPolicy(model),
-                knowledge = { SidecarCatalog.value },
+        // The shared runner owns plan-first, recipe replay, the step loop and the
+        // deadline. Windows supplies the ports and turns the outcome into a
+        // conversation; it does not keep a second copy of the order.
+        val runner = TurnRunner(
+            steps = ModelStepPolicy(
+                model,
+                // The loopback llama.cpp model is CPU-bound; 256 tokens is
+                // enough for one decision and keeps the turn inside its deadline.
+                maxTokens = if (config.modelName.equals("local", ignoreCase = true)) 256 else null,
             ),
-            device = device,
-            executor = executor,
+            fallbackSteps = fallback?.let { ModelStepPolicy(it) },
+            executorFor = { target ->
+                val selector = if (config.hasBridge) null else WindowsPathSelector()
+                val system = (target as? HostDevice)?.let { HostSystem(it) }
+                ActionExecutor(
+                    device = target,
+                    browser = browser,
+                    system = system,
+                    sandbox = null,
+                    policy = { ApprovalPolicy() },
+                    approval = approval,
+                    recorder = recorder,
+                    factory = RunRecordFactory(clock),
+                    clock = clock,
+                    selector = selector,
+                    onFallback = { message -> io.log(message) },
+                )
+            },
             recorder = recorder,
             clock = clock,
-            webAvailable = false,
-            knowledge = SidecarCatalog.value,
+            recipes = recipes,
+            plans = ModelPlanSource(model),
+            commands = IntentClassifier(),
+            knowledge = { SidecarCatalog.value },
+            graphs = graphs,
         )
         val outcome = runCatching {
-            loop.run(
-                runId = "run-$id",
-                traceId = UUID.randomUUID().toString(),
-                context = TurnContext(
+            runner.run(
+                TurnRequest(
                     goal = goal,
+                    device = device,
+                    runId = "run-$id",
+                    traceId = UUID.randomUUID().toString(),
                     history = history,
                     memory = memoryText,
                     skills = skillText,
-                    platform = "windows",
                     installedApps = windowsApps(),
+                    platform = "windows",
+                    vision = config.vision,
                     phoneAccess = deviceAttached,
+                    webAvailable = browser != null,
+                    planFirst = config.planFirst,
+                    planApproved = planApproved,
+                    replay = config.replay && config.stepSource != "model",
+                    instantCommands = config.instantCommands && config.stepSource != "model",
+                    checkpoints = checkpoints,
+                    useGraphs = graphs != null && config.stepSource != "model",
+                    graphFallback = config.stepSource != "anchors",
+                    cloudFallback = fallback != null,
+                    // A person may need minutes to sign, and a CPU local model
+                    // may need minutes for a full screen; both get a longer budget.
+                    timeoutMillis = when {
+                        startPaused -> 600_000
+                        config.modelName.equals("local", ignoreCase = true) -> 600_000
+                        else -> 120_000
+                    },
+                    // A 200-node desktop tree is more prompt than a small CPU
+                    // model can read inside one turn; the marker says it was cut.
+                    screenCharLimit = if (config.modelName.equals("local", ignoreCase = true)) {
+                        6_000
+                    } else {
+                        0
+                    },
                 ),
                 isCancelled = { cancelled },
+                beforeStep = {
+                    val gate = takeovers[id]
+                    if (gate == null) {
+                        StepGate.Proceed
+                    } else if (gate.await()) {
+                        StepGate.Refresh
+                    } else {
+                        StepGate.Stop
+                    }
+                },
             )
         }
 
         val result = outcome.getOrNull()
-        val answer = result?.answer
+        val answer = result?.answer?.ifBlank { result.error?.message.orEmpty() }
             ?: "The sidecar failed: ${outcome.exceptionOrNull()?.message ?: "unknown error"}"
         val records = result?.records.orEmpty()
         recordStore.append(conversation.id, "run-$id", records)
         val chainOk = records.isEmpty() || RunChain.verify(records)
         store.append(conversation.id, "assistant", answer)
+        onLocalChange?.invoke(conversation.id)
         val updated = store.get(conversation.id)
         TurnOutcome(
             conversationId = conversation.id,
@@ -297,6 +416,10 @@ class TurnEngine(
             chainOk = chainOk,
             narration = result?.narration.orEmpty(),
             error = result?.error?.message,
+            plan = result?.pendingPlan.orEmpty(),
+            modelInput = result?.modelInput.orEmpty(),
+            checkpointsComplete = result?.checkpoints?.complete,
+            checkpointsMissing = result?.checkpoints?.missing?.map { it.anchor }.orEmpty(),
         )
     }
 
@@ -326,17 +449,29 @@ class TurnEngine(
             hostDevice
         }
 
-    private fun model(): ModelPort =
-        if (config.hasModel && !forceStub) {
-            ModelFactory().create(
-                provider = config.modelProvider,
-                endpoint = config.modelBaseUrl,
-                apiKey = config.modelKey,
-                modelName = config.modelName,
-            )
-        } else {
-            ScriptedModel()
-        }
+    private fun model(): ModelPort = when {
+        forceStub || config.modelProvider.equals("stub", ignoreCase = true) -> ScriptedModel()
+
+        // The window starts its own llama.cpp server on loopback and configures
+        // `on-device` with that endpoint, so a bare `on-device` here has no
+        // runtime to load and must fail visibly instead of silently reaching
+        // for the cloud.
+        config.modelProvider.equals("on-device", ignoreCase = true) -> ModelFactory().create(
+            provider = config.modelProvider,
+            endpoint = config.modelBaseUrl,
+            apiKey = config.modelKey,
+            modelName = config.modelName,
+        )
+
+        config.hasModel -> ModelFactory().create(
+            provider = config.modelProvider,
+            endpoint = config.modelBaseUrl,
+            apiKey = config.modelKey,
+            modelName = config.modelName,
+        )
+
+        else -> ScriptedModel()
+    }
 
     private fun notifyTurnEnd(id: String, answer: String) {
         try {

@@ -107,7 +107,7 @@ if (-not $SkipBuild) {
     Assert-True ($LASTEXITCODE -eq 0) "DevTools did not build"
 }
 
-$dev = Join-Path $root "apps/windows/Hopa.Windows.DevTools/bin/Release/net8.0-windows/Hopa.Windows.DevTools.exe"
+$dev = Join-Path $root "apps/windows/Hopa.Windows.DevTools/bin/Release/net10.0-windows/Hopa.Windows.DevTools.exe"
 Assert-True (Test-Path $dev) "DevTools is not built at $dev"
 
 $sidecar = Join-Path $root "apps/windows/sidecar/build/install/hopa-windows-sidecar/lib"
@@ -117,7 +117,8 @@ New-Item -ItemType Directory -Path $outDir -Force | Out-Null
 $shots = Join-Path $outDir "shots"
 $w4 = Join-Path $outDir "w4"
 $w6 = Join-Path $outDir "w6"
-New-Item -ItemType Directory -Path $shots, $w4, $w6 -Force | Out-Null
+$web = Join-Path $outDir "web"
+New-Item -ItemType Directory -Path $shots, $w4, $w6, $web -Force | Out-Null
 
 # The checks launch real apps. Remember what was already running so cleanup
 # only closes what this run started.
@@ -176,6 +177,19 @@ try {
 
     Invoke-DevTool "settings shot (W6)" @("--shot-settings", (Join-Path $shots "windows-settings.png"))
     Assert-Screenshot (Join-Path $shots "windows-settings.png") "settings shot"
+
+    Invoke-DevTool "settings pages (W11)" @("--shot-settings-pages", $shots)
+    Assert-Screenshot (Join-Path $shots "windows-settings-general.png") "settings pages"
+    Assert-Screenshot (Join-Path $shots "windows-settings-run.png") "settings pages"
+    Assert-Screenshot (Join-Path $shots "windows-settings-browser.png") "settings pages"
+
+    Invoke-DevTool "web surface (W10f)" @("--web-check", $web)
+    $webText = Read-Transcript (Join-Path $web "web-check.txt") "W10f"
+    Assert-NoFailure $webText "W10f"
+    Assert-Match $webText "has heading: True" "W10f"
+    Assert-Match $webText "has refs: True" "W10f"
+    Assert-Match $webText "signed visible: True" "W10f"
+    Assert-Screenshot (Join-Path $web "windows-web-check.png") "W10f"
 }
 finally {
     foreach ($name in $watched) {

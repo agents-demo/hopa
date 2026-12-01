@@ -46,6 +46,9 @@ internal static class DevRunModes
                 SettingsCheck.Run(command.Arg(0));
                 app.Shutdown();
                 return;
+            case RunMode.WebCheck:
+                Finish(WebCheck.Run(command.Arg(0)), app);
+                return;
         }
 
         var window = new MainWindow();
@@ -64,6 +67,9 @@ internal static class DevRunModes
                 break;
             case RunMode.SettingsShot:
                 _ = SettingsShot.Run(window, command.Arg(0));
+                break;
+            case RunMode.SettingsPagesShot:
+                _ = SettingsPagesShot.Run(window, command.Arg(0));
                 break;
             case RunMode.DraftCheck:
                 _ = DraftCheck.Run(window, command.Arg(0));
@@ -97,6 +103,12 @@ internal static class DevRunModes
                 break;
             case RunMode.PcCheck:
                 _ = PcCheck.Run(window, command.Arg(0));
+                break;
+            case RunMode.P5Check:
+                _ = P5Check.Run(window, command.Arg(0), command.ArgOr(1, "human") == "auto");
+                break;
+            case RunMode.VisionCheck:
+                _ = VisionCheck.Run(window, command.Arg(0));
                 break;
             case RunMode.Pair:
                 _ = PairCheck.Run(window, command.Arg(0), command.Arg(1), command.Arg(2));

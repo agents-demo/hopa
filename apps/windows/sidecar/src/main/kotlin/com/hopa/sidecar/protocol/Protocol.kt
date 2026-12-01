@@ -2,6 +2,7 @@ package com.hopa.sidecar.protocol
 
 import com.hopa.contracts.approval.ApprovalRequest
 import com.hopa.contracts.wire.RunRecord
+import com.hopa.backend.devices.HouseholdDevice
 import com.hopa.contracts.chat.Attachment
 import com.hopa.contracts.chat.Conversation
 import kotlinx.serialization.json.Json
@@ -13,11 +14,14 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import java.util.Base64
 import com.hopa.sidecar.turn.TurnOutcome
 import com.hopa.sidecar.store.HandoffTask
 import com.hopa.sidecar.store.HistoryEntry
 import com.hopa.sidecar.store.UsageStats
 import com.hopa.sidecar.capabilities.CapabilitiesSummary
+import com.hopa.sidecar.backend.GatewayStatus
+import com.hopa.sidecar.backend.QrPayload
 import com.hopa.agent.recipe.Recipe
 import com.hopa.stores.Skill
 import com.hopa.stores.Profile
@@ -44,6 +48,10 @@ object Protocol {
         answer: String,
         steps: List<RunRecord>,
         chainOk: Boolean,
+        plan: List<String> = emptyList(),
+        checkpointsComplete: Boolean? = null,
+        checkpointsMissing: List<String> = emptyList(),
+        modelInput: String = "",
     ): JsonObject =
         buildJsonObject {
             put("type", "turn.end")
@@ -52,6 +60,18 @@ object Protocol {
             put("title", title)
             put("answer", answer)
             put("chainOk", chainOk)
+            if (modelInput.isNotBlank()) {
+                put("modelInput", modelInput)
+            }
+            put("plan", buildJsonArray { plan.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) } })
+            if (checkpointsComplete != null) {
+                put("checkpoints", buildJsonObject {
+                    put("complete", checkpointsComplete)
+                    put("missing", buildJsonArray {
+                        checkpointsMissing.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) }
+                    })
+                })
+            }
             put("steps", buildJsonArray {
                 steps.forEach { add(json.encodeToJsonElement(RunRecord.serializer(), it)) }
             })
@@ -95,6 +115,17 @@ object Protocol {
         put("answer", outcome.answer)
         put("chainOk", outcome.chainOk)
         put("error", outcome.error)
+        put("plan", buildJsonArray {
+            outcome.plan.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) }
+        })
+        if (outcome.checkpointsComplete != null) {
+            put("checkpoints", buildJsonObject {
+                put("complete", outcome.checkpointsComplete)
+                put("missing", buildJsonArray {
+                    outcome.checkpointsMissing.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) }
+                })
+            })
+        }
         put("records", outcome.records.size)
         put("executed", outcome.records.count { it.executed })
         put("denied", outcome.records.count { it.approved == false && !it.executed })
@@ -172,7 +203,13 @@ object Protocol {
         task.error?.let { put("error", it) }
     }
 
-    fun approvalRequest(id: String, request: ApprovalRequest): JsonObject = buildJsonObject {
+    /**
+     * [relay] is what a phone needs to answer safely: the A2UI card
+     * (ADR-0031) and the challenge (ADR-0032). The window copies its fields,
+     * unchanged, into the phone's `task.needs_approval` body. The window's own
+     * dialog still draws from the typed fields.
+     */
+    fun approvalRequest(id: String, request: ApprovalRequest, relay: JsonObject? = null): JsonObject = buildJsonObject {
         put("type", "approval.request")
         put("id", id)
         put("title", request.title)
@@ -182,6 +219,7 @@ object Protocol {
         put("consequence", request.consequence)
         put("isPayment", request.isPayment)
         put("action", request.action.kind)
+        relay?.let { put("relay", it) }
     }
 
     fun conversationList(id: String, items: List<Conversation>): JsonObject = buildJsonObject {
@@ -259,6 +297,55 @@ object Protocol {
                 })
             }
         })
+    }
+
+    /** A `task.create` the server accepted; [taskId] is the id it routes under. */
+    fun taskSent(id: String, taskId: String): JsonObject = buildJsonObject {
+        put("type", "task.send")
+        put("id", id)
+        put("ok", true)
+        put("taskId", taskId)
+    }
+
+    /** A `task.create` the server refused, or that never reached it; [code] only. */
+    fun taskSendFailed(id: String, code: String): JsonObject = buildJsonObject {
+        put("type", "task.send")
+        put("id", id)
+        put("ok", false)
+        put("code", code)
+    }
+
+    /**
+     * The household's devices for a composer's picker. Identifiers and names
+     * only; a revoked device stays in the list so the caller can show it as
+     * such, and `current` marks the device the window is running on.
+     */
+    fun devicesList(id: String, devices: List<HouseholdDevice>): JsonObject = buildJsonObject {
+        put("type", "devices.list")
+        put("id", id)
+        put("ok", true)
+        put("items", buildJsonArray {
+            devices.forEach { device ->
+                add(buildJsonObject {
+                    put("id", device.id)
+                    put("memberId", device.memberId)
+                    put("platform", device.platform)
+                    put("name", device.name)
+                    device.lastSeenAt?.let { put("lastSeenAt", it) }
+                    device.revokedAt?.let { put("revokedAt", it) }
+                    put("current", device.current)
+                })
+            }
+        })
+    }
+
+    /** A refused `devices.list`: the stable code only, never a device name or token. */
+    fun devicesError(id: String, code: String): JsonObject = buildJsonObject {
+        put("type", "devices.error")
+        put("id", id)
+        put("ok", false)
+        put("code", code)
+        put("error", code)
     }
 
     /** A malformed or unsupported memory/skill request. */
@@ -370,10 +457,90 @@ object Protocol {
     }
 
     /** The reply to `backend.pair`; never carries a secret, key or token. */
-    fun backendPair(ok: Boolean, error: String? = null): JsonObject = buildJsonObject {
+    fun backendPair(id: String, accepted: Boolean, error: String? = null): JsonObject = buildJsonObject {
         put("type", "backend.pair")
+        put("id", id)
+        put("accepted", accepted)
+        if (error != null) put("error", error)
+    }
+
+    /**
+     * The QR for a live pairing, as an event. The link and the PNG are the
+     * session's secret until a phone vouches; they are never logged.
+     */
+    fun backendQr(payload: QrPayload): JsonObject = buildJsonObject {
+        put("type", "backend.qr")
+        put("link", payload.link)
+        put("png", Base64.getEncoder().encodeToString(payload.png))
+        put("fingerprint", payload.fingerprint)
+        put("expiresAt", payload.expiresAt)
+    }
+
+    /** The terminal outcome of a pairing, as an event; identifiers only. */
+    fun backendPairResult(
+        ok: Boolean,
+        deviceId: String? = null,
+        householdId: String? = null,
+        error: String? = null,
+    ): JsonObject = buildJsonObject {
+        put("type", "backend.pair.result")
         put("ok", ok)
-        if (!ok) put("error", error ?: "unknown")
+        if (deviceId != null) put("deviceId", deviceId)
+        if (householdId != null) put("householdId", householdId)
+        if (error != null) put("error", error)
+    }
+
+    /** The reply to `backend.pair.cancel`; cancelled names whether a job was live. */
+    fun backendPairCancelled(id: String, cancelled: Boolean): JsonObject = buildJsonObject {
+        put("type", "backend.pair.cancel")
+        put("id", id)
+        put("cancelled", cancelled)
+    }
+
+    /**
+     * The engine's view of its gateway, as the reply to a `backend.status`
+     * request (`id` set) or as an event on change (`id` omitted). Identifiers
+     * only; never a token, a key or a link.
+     */
+    fun backendStatus(id: String? = null, status: GatewayStatus): JsonObject = buildJsonObject {
+        put("type", "backend.status")
+        if (id != null) put("id", id)
+        put("paired", status.paired)
+        status.deviceId?.let { put("deviceId", it) }
+        status.householdId?.let { put("householdId", it) }
+        put("online", status.online)
+        put("phoneOnline", status.phoneOnline)
+        status.phoneDeviceId?.let { put("phoneDeviceId", it) }
+    }
+
+    /**
+     * The reply to `gateway.approval.ask`: the phone's answer, or an explicit
+     * no-phone denial. `reason` names why the phone was never asked, so the
+     * caller can tell "the phone said no" from "there was no phone". [phone] is
+     * the answer as the phone sent it — `{from, approval}` — so the sidecar can
+     * check the tap and the signature; it is absent when there was no answer.
+     */
+    fun gatewayApprovalAsk(
+        id: String,
+        allow: Boolean,
+        reason: String? = null,
+        phone: JsonObject? = null,
+    ): JsonObject = buildJsonObject {
+        put("type", "gateway.approval.ask")
+        put("id", id)
+        put("allow", allow)
+        if (reason != null) put("reason", reason)
+        if (phone != null) put("phone", phone)
+    }
+
+    /**
+     * A sync pass changed one thread (a pulled turn, title or tombstone). An
+     * unsolicited event: the host reloads the row it is showing. The id is the
+     * only payload; message text never travels here.
+     */
+    fun chatChanged(conversationId: String): JsonObject = buildJsonObject {
+        put("type", "chat.changed")
+        put("body", buildJsonObject { put("conversationId", conversationId) })
     }
 
     fun deviceRequest(id: String, op: String, fields: JsonObjectBuilder.() -> Unit): JsonObject =
@@ -384,6 +551,117 @@ object Protocol {
             fields()
         }
 
+    /** A `web.*` action for the host's WebView2 surface; one reply by id. */
+    fun browserRequest(id: String, op: String, fields: JsonObjectBuilder.() -> Unit): JsonObject =
+        buildJsonObject {
+            put("type", "browser.request")
+            put("id", id)
+            put("op", op)
+            fields()
+        }
+
+    /** One board page's view model ([com.hopa.sidecar.board.BoardPages]); board content, never logged. */
+    fun boardState(id: String, page: JsonObject): JsonObject = buildJsonObject {
+        put("type", "board.state")
+        put("id", id)
+        put("ok", true)
+        page.forEach { (key, value) -> put(key, value) }
+    }
+
+    fun boardProposed(id: String, opId: String): JsonObject = buildJsonObject {
+        put("type", "board.proposed")
+        put("id", id)
+        put("ok", true)
+        put("opId", opId)
+    }
+
+    /** The roster: who holds `board.private` (D17); the screen chooses what to call them. */
+    fun boardMembers(id: String, memberId: String?, members: kotlinx.serialization.json.JsonArray): JsonObject =
+        buildJsonObject {
+            put("type", "board.members")
+            put("id", id)
+            put("ok", true)
+            memberId?.let { put("memberId", it) }
+            put("members", members)
+        }
+
+    /** The private key's state on this PC; fingerprints are public, no key material. */
+    fun boardKeys(id: String, status: com.hopa.sidecar.board.KeyStatus): JsonObject = buildJsonObject {
+        put("type", "board.keys")
+        put("id", id)
+        put("ok", true)
+        put("state", status.state)
+        status.epoch?.let { put("epoch", it) }
+        put("ownFingerprint", status.ownFingerprint)
+        put("toVerify", buildJsonArray {
+            status.toVerify.forEach { peer ->
+                add(buildJsonObject {
+                    peer.deviceId?.let { put("deviceId", it) }
+                    put("fingerprint", peer.fingerprint)
+                })
+            }
+        })
+        put("unverifiedTargets", buildJsonArray {
+            status.unverifiedTargets.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) }
+        })
+        status.lostEpoch?.let { put("lostEpoch", it) }
+    }
+
+    /** Something on the board changed; pages ask again with `board.state`. */
+    fun boardChanged(seqs: Map<String, Long>, updateRequired: Boolean): JsonObject = buildJsonObject {
+        put("type", "board.changed")
+        put("seqs", buildJsonObject { seqs.forEach { (scope, seq) -> put(scope, seq) } })
+        put("updateRequired", updateRequired)
+    }
+
+    /** An own proposal will never be on the board (the reducer's or the server's stable code). */
+    fun boardDropped(opId: String, code: String): JsonObject = buildJsonObject {
+        put("type", "board.dropped")
+        put("opId", opId)
+        put("code", code)
+    }
+
+    fun boardError(id: String, request: String, code: String, error: String): JsonObject = buildJsonObject {
+        put("type", "board.error")
+        put("id", id)
+        put("request", request)
+        put("ok", false)
+        put("code", code)
+        put("error", error)
+    }
+
+    /** Show one toast tagged [com.hopa.sidecar.board.BoardAlert.key] (WD4). Title and body are never logged. */
+    fun alertShow(alert: com.hopa.sidecar.board.BoardAlert): JsonObject = buildJsonObject {
+        put("type", "alert.show")
+        put("key", alert.key)
+        put("title", alert.title)
+        put("body", alert.body)
+        put("itemId", alert.itemId)
+        put("scope", alert.scope)
+        put("urgent", alert.urgent)
+        put("actions", buildJsonArray { alert.actions.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) } })
+    }
+
+    fun alertCancel(key: String): JsonObject = buildJsonObject {
+        put("type", "alert.cancel")
+        put("key", key)
+    }
+
+    fun alertAnswered(id: String, opId: String?): JsonObject = buildJsonObject {
+        put("type", "alert.answered")
+        put("id", id)
+        put("ok", true)
+        opId?.takeIf { it.isNotEmpty() }?.let { put("opId", it) }
+    }
+
+    /** WD3: the host keeps this key in Credential Manager. Key material: never logged on either side. */
+    fun secretPut(scope: String, epoch: Int, keyB64: String): JsonObject = buildJsonObject {
+        put("type", "secret.put")
+        put("scope", scope)
+        put("epoch", epoch)
+        put("keyB64", keyB64)
+    }
+
     fun String.asObject(): JsonObject? = runCatching {
         json.parseToJsonElement(this).let { it as? JsonObject }
     }.getOrNull()
@@ -393,4 +671,6 @@ object Protocol {
     fun JsonObject.text(key: String): String = this[key]?.jsonPrimitive?.contentOrNull.orEmpty()
 
     fun JsonObject.int(key: String): Int? = this[key]?.jsonPrimitive?.contentOrNull?.toIntOrNull()
+
+    fun JsonObject.long(key: String): Long? = this[key]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
 }

@@ -1,0 +1,75 @@
+{
+  "description": "Board op cipher vectors (ADR-0033 D13). AES-256-GCM, 128-bit tag; sealed = IV(12) || ciphertext || tag(16). AAD = ASCII \"hopa.board.v1\" || u32be(len) || householdId || u32be(len) || scope || u32be(len) || opId || u32be(keyEpoch), each string as UTF-8. Computed with Python's cryptography package, independently of the Kotlin client. A real client never reuses an IV: these use fixed ones only to be reproducible.",
+  "cases": [
+    {
+      "name": "shared-op",
+      "householdId": "0b1c2d3e-0000-4000-8000-00000000aa01",
+      "scope": "shared",
+      "opId": "op-buy-milk",
+      "keyEpoch": 0,
+      "keyHex": "0000000000000000000000000000000000000000000000000000000000000000",
+      "ivHex": "000102030405060708090a0b",
+      "plaintext": "{\"v\":1,\"kind\":\"create\",\"opId\":\"op-buy-milk\",\"at\":\"2026-11-11T12:31:00.000Z\",\"item\":{\"id\":\"buy-milk\",\"type\":\"task\",\"title\":\"Buy milk\"}}",
+      "aadHex": "686f70612e626f6172642e76310000002430623163326433652d303030302d343030302d383030302d303030303030303061613031000000067368617265640000000b6f702d6275792d6d696c6b00000000",
+      "sealedHex": "000102030405060708090a0bf3e945703acca3dba9113c81df39fc6f2609c9eedabfa3d4a0bbad6faf0f2d009cdaded0354a5c9554bbefa68cdc3a200ed6a5cad5bba0ef9dd46c7246bb819cb305d0e3a36e2a9c76818bb9d331c85212d7dd7b8c6cb0620df0cd1855f3ec7fcd6b990df6c767a17a862515915505515c72a07dba5ffce243cc4509d7d81e8b19fe0e11255d4a7486bb6231c3007e8eb3d3ebe714a2"
+    },
+    {
+      "name": "private-op-epoch-1",
+      "householdId": "0b1c2d3e-0000-4000-8000-00000000aa01",
+      "scope": "private",
+      "opId": "5f0c5a7e-3c1b-4c55-9a43-2f1d8e0b7c11",
+      "keyEpoch": 1,
+      "keyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "ivHex": "a0a1a2a3a4a5a6a7a8a9aaab",
+      "plaintext": "{\"v\":1,\"kind\":\"create\",\"opId\":\"5f0c5a7e-3c1b-4c55-9a43-2f1d8e0b7c11\",\"at\":\"2026-11-11T12:32:00.000Z\",\"item\":{\"id\":\"gift\",\"type\":\"task\",\"title\":\"Buy Maya's gift\"}}",
+      "aadHex": "686f70612e626f6172642e76310000002430623163326433652d303030302d343030302d383030302d30303030303030306161303100000007707269766174650000002435663063356137652d336331622d346335352d396134332d32663164386530623763313100000001",
+      "sealedHex": "a0a1a2a3a4a5a6a7a8a9aaab9d3a0a0f7ffa2e9d090ce9b72540e2bd02c93864f7956e4ef37e6fe25d915734b44624cace1536106cff35aa244ee0cc72367f2956e3374c276f6f66c140e787d78db44d1c878594d6d8dd2abffcfa97fc3a8695f495a848d4460ca081aa63a4bfb471892f8ce6effbb6246afeaa844c066a43c9b753ef1e03edaaddc430d077e765d10cb860ac3543308ae77768abf4caacd44bf3b183eddabe9d92c6a14009bb65660b0834f904d948e8a8b83ad612a996"
+    },
+    {
+      "name": "unicode-household",
+      "householdId": "בית-לוי",
+      "scope": "shared",
+      "opId": "op-1",
+      "keyEpoch": 0,
+      "keyHex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "ivHex": "ffffffffffffffffffffffff",
+      "plaintext": "{\"title\":\"קניות\"}",
+      "aadHex": "686f70612e626f6172642e76310000000dd791d799d7aa2dd79cd795d79900000006736861726564000000046f702d3100000000",
+      "sealedHex": "ffffffffffffffffffffffffc619caec6cfcbdb62ed4bf6263c41f73cecad4188e49bdb1707e0a9080b629ec7de5f4b2667a"
+    },
+    {
+      "name": "empty-plaintext",
+      "householdId": "h",
+      "scope": "private",
+      "opId": "op-2",
+      "keyEpoch": 7,
+      "keyHex": "1111111111111111111111111111111111111111111111111111111111111111",
+      "ivHex": "222222222222222222222222",
+      "plaintext": "",
+      "aadHex": "686f70612e626f6172642e763100000001680000000770726976617465000000046f702d3200000007",
+      "sealedHex": "222222222222222222222222b3986b2b2f21da8d18216310b3801f95"
+    }
+  ],
+  "mustNotOpen": [
+    {
+      "name": "another-op-id",
+      "from": "shared-op",
+      "opId": "op-buy-milk-2"
+    },
+    {
+      "name": "another-scope",
+      "from": "shared-op",
+      "scope": "private"
+    },
+    {
+      "name": "another-epoch",
+      "from": "private-op-epoch-1",
+      "keyEpoch": 2
+    },
+    {
+      "name": "another-household",
+      "from": "shared-op",
+      "householdId": "0b1c2d3e-0000-4000-8000-00000000aa02"
+    }
+  ]
+}

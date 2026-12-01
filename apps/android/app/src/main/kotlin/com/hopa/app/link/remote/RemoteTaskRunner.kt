@@ -2,6 +2,7 @@ package com.hopa.app.link.remote
 
 import com.hopa.backend.wire.BackendEnvelope
 import com.hopa.backend.link.BackendLink
+import com.hopa.backend.link.TaskDraft
 import com.hopa.backend.wire.BackendReplies
 import com.hopa.backend.link.ProcessedTaskLog
 import com.hopa.contracts.error.ErrorCodes
@@ -16,8 +17,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonPrimitive
 import com.hopa.runtime.RunGate
 import com.hopa.runtime.RunSource
 
@@ -39,6 +38,7 @@ class RemoteTaskRunner(
     private val link: () -> BackendLink?,
     private val processed: ProcessedTaskLog,
     private val settings: suspend () -> AppSettings,
+    private val contentKey: suspend () -> ByteArray?,
     private val surfaces: suspend (AppSettings) -> ScreenSourceDevice,
     private val screen: (AppSettings) -> RemoteScreenState,
     private val runGate: com.hopa.runtime.RunGate,
@@ -60,12 +60,19 @@ class RemoteTaskRunner(
         val live = link() ?: return
         live.ack(task)
         val id = task.task.orEmpty().trim()
-        val goal = runCatching { task.body["goal"]?.jsonPrimitive?.contentOrNull }
-            .getOrNull()
-            .orEmpty()
-            .trim()
+        // A sealed task travels as ciphertext: open it under the household
+        // content key. The plaintext `goal` stays for a server-authored
+        // `admin.action`. A sealed body that does not open is a schema error,
+        // never a fall back to a plaintext goal beside it.
+        val sealed = task.body.containsKey("sealed")
+        val goal = if (sealed) {
+            contentKey()?.let { key -> TaskDraft.goalOf(key, task.body) }
+        } else {
+            TaskDraft.goalOf(NO_KEY, task.body)
+        }.orEmpty().trim()
         if (id.isBlank() || goal.isBlank()) {
-            live.send(BackendReplies.error(task, deviceId(), "E_SCHEMA", INVALID, false))
+            val message = if (sealed) OPEN_FAILED else INVALID
+            live.send(BackendReplies.error(task, deviceId(), "E_SCHEMA", message, false))
             return
         }
         if (processed.seen(id)) {
@@ -213,7 +220,11 @@ class RemoteTaskRunner(
         current: AppSettings,
         budgetMs: Long,
     ): Boolean {
-        live.send(BackendReplies.progress(task, deviceId(), "Reading the screen"))
+        // A server-authored `admin.action` answers status-only, so it never
+        // posts a progress note that `relay()` would persist.
+        if (!task.isAdminAction()) {
+            live.send(BackendReplies.progress(task, deviceId(), "Reading the screen"))
+        }
         val result = attempt(task, id, goal, surface, current, budgetMs)
         return sendResult(live, task, result)
     }
@@ -266,7 +277,10 @@ class RemoteTaskRunner(
         val failure = result.error
         if (failure != null) {
             val (code, retryable) = failureFor(failure.code)
-            val message = result.answer.ifBlank { failure.message }.take(200)
+            // A server-authored `admin.action` is status-only even on failure:
+            // the message is the stable code, never `result.answer` or
+            // `failure.message`, which `relay()` would persist as device output.
+            val message = if (task.isAdminAction()) code else result.answer.ifBlank { failure.message }.take(200)
             live.send(BackendReplies.error(task, device, code, message, retryable))
             return true
         }
@@ -276,7 +290,14 @@ class RemoteTaskRunner(
             live.send(BackendReplies.error(task, device, "E_POLICY", APPROVAL_REFUSED, false))
             return true
         }
-        live.send(BackendReplies.result(task, device, result.answer))
+        // A server-authored `admin.action` is status-only: the answer stays in
+        // the run history and notification, never in the reply body `relay()`
+        // would persist.
+        if (task.isAdminAction()) {
+            live.send(BackendReplies.statusOnly(task, device))
+        } else {
+            live.send(BackendReplies.result(task, device, result.answer))
+        }
         return false
     }
 
@@ -311,12 +332,19 @@ class RemoteTaskRunner(
         const val DEFAULT_SURFACE_TIMEOUT_MS = 25_000L
 
         const val INVALID = "the task needs an id and a goal"
+        const val OPEN_FAILED = "the task could not be opened"
         const val TIMEOUT = "the run did not finish in time"
         const val SURFACE_TIMEOUT = "the screen did not answer in time; send it again"
         const val APPROVAL_REFUSED = "a step needed your approval and was refused"
         const val NO_SCREEN =
             "I cannot reach your apps: open Running apps, turn on screen access, " +
                 "start the hidden screen, or pair your computer."
+
+        /**
+         * [TaskDraft.goalOf] needs a key only to open a sealed body; a plaintext
+         * read never touches it, so an unpaired phone still runs one.
+         */
+        val NO_KEY = ByteArray(0)
     }
 
     /** The surface that will run, with the plan the planner made for it. */
@@ -325,3 +353,6 @@ class RemoteTaskRunner(
         val plan: RemoteRunPlan,
     )
 }
+
+/** A server-authored console action, answered status-only so no answer text is relayed. */
+private fun BackendEnvelope.isAdminAction(): Boolean = type == "admin.action"

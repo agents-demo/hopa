@@ -46,8 +46,8 @@ interface SessionDao {
     @Query("UPDATE sessions SET title = :title, updatedAt = :updatedAt WHERE id = :id")
     suspend fun updateMeta(id: String, title: String, updatedAt: Long)
 
-    @Query("UPDATE sessions SET title = :title WHERE id = :id")
-    suspend fun rename(id: String, title: String)
+    @Query("UPDATE sessions SET title = :title, updatedAt = max(updatedAt + 1, :at) WHERE id = :id")
+    suspend fun rename(id: String, title: String, at: Long)
 
     @Query("UPDATE sessions SET deletedAt = :at, updatedAt = :at WHERE id = :id")
     suspend fun tombstone(id: String, at: Long)

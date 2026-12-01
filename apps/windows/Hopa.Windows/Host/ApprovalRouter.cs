@@ -1,11 +1,14 @@
 using System.Text.Json.Nodes;
-using Hopa.Windows.Integrations.Gateway;
 
 namespace Hopa.Windows.Host;
 
 /// <summary>
 /// Where one approval goes: the automation override, the paired phone, or the
 /// person at this PC. The failure of the phone link is a deny, never an allow.
+/// ADR-0031 and ADR-0032: the sidecar's relay (the card and the challenge)
+/// goes to the phone unchanged, and the phone's answer (its tap and signature,
+/// with the sender the gateway names) comes back to the sidecar unchanged. The
+/// sidecar checks it; this router never judges a card or a signature.
 /// </summary>
 public sealed class ApprovalRouter
 {
@@ -13,14 +16,14 @@ public sealed class ApprovalRouter
 
     private readonly Func<JsonObject, bool> askUser;
     private readonly Func<IApprovalPhone?> phone;
-    private readonly Action<string, bool, string> reply;
+    private readonly Action<string, bool, string, JsonObject?> reply;
     private readonly Action<string> log;
     private readonly string? autoApproval;
 
     public ApprovalRouter(
         Func<JsonObject, bool> askUser,
         Func<IApprovalPhone?> phone,
-        Action<string, bool, string> reply,
+        Action<string, bool, string, JsonObject?> reply,
         Action<string> log,
         string? autoApproval)
     {
@@ -34,43 +37,44 @@ public sealed class ApprovalRouter
     public async Task HandleAsync(JsonObject message)
     {
         var id = Text(message, "id");
-        var title = Text(message, "title");
 
         if (autoApproval != null)
         {
             var allowed = autoApproval == "allow";
-            reply(id, allowed, "pc");
-            log($"approval: auto-{(allowed ? "allow" : "deny")} {title}");
+            reply(id, allowed, "pc", null);
+            log($"approval: auto-{(allowed ? "allow" : "deny")}");
             return;
         }
 
         var live = phone();
         if (live is { IsLive: true } && live.PhoneDeviceId.Length > 0)
         {
-            await AskPhoneAsync(live, message, id, title);
+            await AskPhoneAsync(live, message, id);
             return;
         }
 
         var allow = askUser(message);
-        reply(id, allow, "pc");
-        log($"approval: {(allow ? "allow" : "deny")} {title}");
+        reply(id, allow, "pc", null);
+        log($"approval: {(allow ? "allow" : "deny")}");
     }
 
     private async Task AskPhoneAsync(
         IApprovalPhone live,
         JsonObject message,
-        string id,
-        string title)
+        string id)
     {
         var allow = false;
         var source = "pc";
+        JsonObject? answer = null;
         try
         {
             var result = await live.RequestApprovalAsync(
                 BuildApproval(message),
                 live.PhoneDeviceId,
-                PhoneTimeout);
+                PhoneTimeout,
+                Relay(message));
             allow = ApprovalAllowed(result);
+            answer = PhoneAnswer(result);
             source = result == null ? "pc" : "phone";
             if (result == null)
             {
@@ -83,8 +87,8 @@ public sealed class ApprovalRouter
         }
         finally
         {
-            reply(id, allow, source);
-            log($"approval: {(allow ? "allow" : "deny")} from {source}: {title}");
+            reply(id, allow, source, answer);
+            log($"approval: {(allow ? "allow" : "deny")} from {source}");
         }
     }
 
@@ -104,6 +108,24 @@ public sealed class ApprovalRouter
             ["timeoutMs"] = 3000,
         },
     };
+
+    /// <summary>The sidecar's fields for the phone, copied as they came; null when it sent none.</summary>
+    public static JsonObject? Relay(JsonObject message) =>
+        message["relay"] is JsonObject relay ? relay.DeepClone().AsObject() : null;
+
+    /// <summary>
+    /// What the phone answered, for the sidecar to check: the gateway's
+    /// <c>from</c> and the phone's <c>approval</c> object, copied as they came.
+    /// Null when the phone did not answer.
+    /// </summary>
+    public static JsonObject? PhoneAnswer(JsonObject? result) =>
+        (result?["body"] as JsonObject)?["approval"] is JsonObject approval
+            ? new JsonObject
+            {
+                ["from"] = result["from"]?.DeepClone(),
+                ["approval"] = approval.DeepClone(),
+            }
+            : null;
 
     public static bool ApprovalAllowed(JsonObject? result) =>
         (result?["body"] as JsonObject)?["approval"] is JsonObject approval &&

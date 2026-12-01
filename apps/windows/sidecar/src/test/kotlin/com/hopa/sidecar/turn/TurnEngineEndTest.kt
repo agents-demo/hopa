@@ -12,9 +12,11 @@ import org.junit.jupiter.api.Test
 
 import com.hopa.sidecar.approval.HostApproval
 import com.hopa.sidecar.device.HostDevice
+import com.hopa.agent.recipe.RecipeStore
 import com.hopa.sidecar.store.ChatStore
 import com.hopa.sidecar.store.MemoryFileStore
 import com.hopa.sidecar.store.PendingApprovals
+import com.hopa.sidecar.store.PhoneKeys
 import com.hopa.sidecar.store.RecordStore
 import com.hopa.sidecar.store.SkillFileStore
 import com.hopa.sidecar.protocol.Stdio
@@ -89,12 +91,17 @@ class TurnEngineEndTest {
         return TurnEngine(
             io = io,
             hostDevice = HostDevice(io),
-            approval = HostApproval(io, PendingApprovals(directory.resolve("approvals.json"))),
+            approval = HostApproval(
+                io,
+                PendingApprovals(directory.resolve("approvals.json")),
+                PhoneKeys(directory.resolve("phone-keys.json")),
+            ),
             store = ChatStore(directory.resolve("conversations.json")),
             recordStore = RecordStore(directory.resolve("records.json")),
             config = RuntimeConfig(),
             memory = MemoryFileStore(directory.resolve("memory.json")),
             skills = SkillFileStore(directory.resolve("skills.json")),
+            recipes = RecipeStore(directory.resolve("recipes.txt").toFile()),
         )
     }
 }

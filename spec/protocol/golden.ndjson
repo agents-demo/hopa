@@ -1,0 +1,24 @@
+{"type":"ready","version":1}
+{"type":"log","text":"ready"}
+{"type":"configured","id":"r-1","bridge":false,"model":"on-device"}
+{"type":"session","token":"t","refresh":"r"}
+{"type":"device.request","id":"d-1","op":"observe"}
+{"type":"browser.request","id":"b-1","op":"open"}
+{"type":"task.error","id":"t-1","request":"task.start","ok":false,"code":"E_UNSUPPORTED","error":"unsupported"}
+{"type":"backend.pair","id":"pair-1","accepted":true}
+{"type":"turn.end","id":"r-1","conversationId":"c-1","title":"T","answer":"A","chainOk":true,"plan":[],"steps":[]}
+{"type":"chat.changed","body":{"conversationId":"c-1"}}
+{"type":"task.send","id":"r-1","ok":true,"taskId":"t-1"}
+{"type":"devices.list","id":"d-1","ok":true,"items":[]}
+{"type":"devices.error","id":"d-2","ok":false,"code":"E_AUTH","error":"E_AUTH"}
+{"type":"board.state","id":"b-1","ok":true,"page":"group","memberId":"m-1","today":"2026-11-29","timezone":"Asia/Jerusalem","scopes":["shared"],"updateRequired":false,"keptAside":[],"pending":0,"members":[],"items":[]}
+{"type":"board.proposed","id":"b-2","ok":true,"opId":"op-1"}
+{"type":"board.members","id":"b-3","ok":true,"memberId":"m-1","members":[]}
+{"type":"board.keys","id":"b-4","ok":true,"state":"held","epoch":1,"ownFingerprint":"0000 0000 0000 0000 0000 0000 0000 0000","toVerify":[],"unverifiedTargets":[]}
+{"type":"board.changed","seqs":{"shared":3},"updateRequired":false}
+{"type":"board.dropped","opId":"op-1","code":"stale"}
+{"type":"board.error","id":"b-5","request":"board.propose","ok":false,"code":"stale","error":"the board refused the change"}
+{"type":"alert.show","key":"i-1:2026-11-29.confirm:a1","title":"T","body":"B","itemId":"i-1","scope":"shared","urgent":true,"actions":["confirm","done","snooze"]}
+{"type":"alert.cancel","key":"i-1:2026-11-29.confirm:a1"}
+{"type":"alert.answered","id":"b-6","ok":true,"opId":"op-2"}
+{"type":"secret.put","scope":"private","epoch":1,"keyB64":"AAAA"}

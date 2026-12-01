@@ -3,9 +3,11 @@ package com.hopa.agent.loop
 import com.hopa.agent.action.ActionExecutor
 import com.hopa.agent.action.ApprovalPolicy
 import com.hopa.agent.decision.DecisionRuntime
+import com.hopa.agent.decision.command.CommandDecisionPolicy
 import com.hopa.agent.decision.model.ModelDecisionPolicy
 import com.hopa.agent.decision.model.ModelStepPolicy
 import com.hopa.catalog.testing.TestCatalog
+import com.hopa.contracts.error.ErrorCodes
 import com.hopa.contracts.model.ModelPort
 import com.hopa.contracts.model.ModelReply
 import com.hopa.contracts.model.ModelRequest
@@ -28,6 +30,7 @@ import com.hopa.decision.LayerDecision
 import com.hopa.decision.LayerMetadata
 import com.hopa.decision.LayerStatus
 import com.hopa.decision.Verb
+import com.hopa.decision.classifier.IntentClassifier
 import com.hopa.runlog.record.RunRecordFactory
 import com.hopa.runlog.store.InMemoryRunRecorder
 import kotlinx.coroutines.runBlocking
@@ -37,6 +40,64 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class AgentLoopTest {
+    @Test
+    fun a_failed_command_does_not_keep_its_success_sentence() {
+        val device = FakeDevice().apply { launchError = IllegalStateException("no window") }
+        val clock = FakeClock()
+        val recorder = InMemoryRunRecorder()
+        val loop = AgentLoop(
+            policy = CommandDecisionPolicy(IntentClassifier()),
+            device = device,
+            executor = ActionExecutor(
+                device = device,
+                browser = null,
+                system = null,
+                sandbox = null,
+                policy = { ApprovalPolicy() },
+                approval = FakeApproval(),
+                recorder = recorder,
+                factory = RunRecordFactory(clock),
+                clock = clock,
+            ),
+            recorder = recorder,
+            clock = clock,
+            knowledge = TestCatalog.value,
+        )
+
+        val result = runBlocking {
+            loop.run(
+                "run-c",
+                "trace-c",
+                TurnContext(
+                    goal = "open calculator",
+                    installedApps = listOf(InstalledApp("calc.exe", "Calculator")),
+                ),
+            ) { false }
+        }
+
+        assertFalse(result.records.single().executed)
+        assertTrue(result.answer.startsWith("I did not run that."), result.answer)
+        assertEquals(ErrorCodes.DEVICE, result.error?.code)
+    }
+
+    @Test
+    fun a_cancelled_takeover_stops_instead_of_claiming_success() {
+        val harness = Harness(replies = listOf(TAP, "All done."))
+        val result = runBlocking {
+            harness.loop.run(
+                "run-takeover",
+                "trace-takeover",
+                TurnContext("tap"),
+                isCancelled = { false },
+                beforeStep = { StepGate.Stop },
+            )
+        }
+
+        assertTrue(result.answer.contains("paused and not resumed"), result.answer)
+        assertEquals(ErrorCodes.BLOCKED, result.error?.code)
+        assertEquals(0, result.records.size)
+    }
+
     @Test
     fun a_read_action_runs_then_the_loop_answers() {
         val harness = Harness(replies = listOf(TAP, "All done."))

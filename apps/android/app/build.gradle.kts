@@ -20,6 +20,17 @@ val keystoreProperties = Properties().apply {
 val releaseKeystore = keystoreProperties.getProperty("storeFile")?.let { rootProject.file(it) }
 val hasReleaseSigning = releaseKeystore?.exists() == true
 
+// The gateway address is a developer override: debug reads it from
+// local.properties (key `hopa.backendUrl`), release always ships null. The file
+// is per-machine and never committed.
+val localPropertiesFile = rootProject.file("local.properties")
+val localProperties = Properties().apply {
+    if (localPropertiesFile.exists()) {
+        localPropertiesFile.inputStream().use { load(it) }
+    }
+}
+val backendUrl = localProperties.getProperty("hopa.backendUrl")?.trim().orEmpty()
+
 android {
     namespace = "com.hopa.app"
     compileSdk = 37
@@ -29,6 +40,11 @@ android {
         applicationId = "com.hopa.android"
         minSdk = 29
         targetSdk = 36
+        ndk {
+            // The phone is arm64 and the emulator is x86_64; other ABIs would
+            // only double the ONNX Runtime payload.
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
         // Every build is a new version: a static code made Android treat the
         // next APK as a reinstall of the same app and refuse it from the picker.
         versionCode = (System.currentTimeMillis() / 1000L).toInt()
@@ -60,6 +76,11 @@ android {
                 "proguard-rules.pro",
             )
             testProguardFiles("test-proguard-rules.pro")
+            buildConfigField(
+                "String",
+                "BACKEND_URL",
+                if (backendUrl.isBlank()) "null" else "\"$backendUrl\"",
+            )
         }
         release {
             isMinifyEnabled = true
@@ -69,6 +90,7 @@ android {
                 "proguard-rules.pro",
             )
             testProguardFiles("test-proguard-rules.pro")
+            buildConfigField("String", "BACKEND_URL", "null")
             signingConfig = if (hasReleaseSigning) {
                 signingConfigs.getByName("release")
             } else {
@@ -156,6 +178,12 @@ dependencies {
     implementation(libs.okhttp)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    implementation(libs.mlkit.barcode.scanning)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 

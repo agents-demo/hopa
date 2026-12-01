@@ -11,4 +11,11 @@ data class TurnOutcome(
     val chainOk: Boolean,
     val narration: List<String> = emptyList(),
     val error: String? = null,
+    /** Plan-first steps waiting for the person; empty on an ordinary turn. */
+    val plan: List<String> = emptyList(),
+    /** `uia-tree` when a model read the accessibility tree, else empty. */
+    val modelInput: String = "",
+    /** Null when the request had no checkpoints. */
+    val checkpointsComplete: Boolean? = null,
+    val checkpointsMissing: List<String> = emptyList(),
 )

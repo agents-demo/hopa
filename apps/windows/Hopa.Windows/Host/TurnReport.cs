@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Hopa.Windows.Integrations.Engine;
 
 namespace Hopa.Windows.Host;
 
@@ -10,4 +11,10 @@ public sealed record TurnReport(
     bool ChainOk,
     TimeSpan Elapsed,
     string Earlier,
-    string? Error);
+    string? Error,
+    IReadOnlyList<string>? Plan = null,
+    CheckpointVerification? Checkpoints = null)
+{
+    /// <summary>`uia-tree` when a model read the accessibility tree.</summary>
+    public string ModelInput { get; init; } = "";
+}

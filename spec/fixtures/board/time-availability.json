@@ -1,0 +1,1534 @@
+{
+  "description": "Availability. Each case starts from seed.state.json and applies `log`. `conflicts` per scope (an event and an item in different scopes never clash): items assigned to someone while an event in the same scope makes them unavailable, clashing in [from, to). `unavailability` per member: who is unavailable when, from the events that member may see. `during`: who is unavailable at an instant or in a range, on a device with both scopes and on one with `shared` only. `proposals` per scope: the items of that scope after opening every conflict as `propose.memberId` at `propose.at`, and the ids opened (a weekly item: its occurrence is cancelled and a one-off copy `<itemId>-<date>` opened). Computed by Homemind's availability.ts. Generated; do not edit by hand.",
+  "generator": "scripts/family-fixtures/time.ts (ChayaLevi/digitalmate-web, branch feat/family-fixtures), running Homemind availability.ts",
+  "seed": "seed.state.json",
+  "cases": [
+    {
+      "name": "wedding-clashes-with-pickup-and-swim",
+      "description": "Scene 4: Mom is at a wedding all afternoon. Her swim and the Tuesday pickup she owns clash; the open copy goes to whoever could own it and is free.",
+      "log": [
+        {
+          "seq": 1,
+          "scope": "shared",
+          "memberId": "mom",
+          "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
+          "op": {
+            "v": 1,
+            "opId": "op1-wedding-clashes-with-pickup-and-swim",
+            "at": "2026-11-11T12:31:00.000Z",
+            "kind": "create",
+            "item": {
+              "id": "wedding",
+              "type": "event",
+              "title": "Wedding",
+              "start": "2026-11-11T13:00:00.000Z",
+              "end": "2026-11-11T20:00:00.000Z",
+              "unavailableMemberIds": [
+                "mom"
+              ]
+            }
+          }
+        },
+        {
+          "seq": 2,
+          "scope": "shared",
+          "memberId": "dad",
+          "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
+          "op": {
+            "v": 1,
+            "opId": "op2-wedding-clashes-with-pickup-and-swim",
+            "at": "2026-11-11T12:32:00.000Z",
+            "kind": "create",
+            "item": {
+              "id": "wedding-tue",
+              "type": "event",
+              "title": "Wedding",
+              "start": "2026-11-17T12:00:00.000Z",
+              "end": "2026-11-17T18:00:00.000Z",
+              "unavailableMemberIds": [
+                "mom",
+                "dad"
+              ]
+            }
+          }
+        }
+      ],
+      "from": "2026-11-11T00:00:00.000Z",
+      "to": "2026-11-20T00:00:00.000Z",
+      "conflicts": {
+        "shared": [
+          {
+            "memberId": "mom",
+            "eventId": "wedding",
+            "itemId": "swim-today",
+            "date": "2026-11-11",
+            "start": "2026-11-11T15:30:00.000Z",
+            "recurring": false,
+            "end": "2026-11-11T16:30:00.000Z"
+          },
+          {
+            "memberId": "mom",
+            "eventId": "wedding-tue",
+            "itemId": "pickup-tuesday",
+            "date": "2026-11-17",
+            "start": "2026-11-17T14:30:00.000Z",
+            "recurring": false,
+            "end": "2026-11-17T15:00:00.000Z"
+          }
+        ],
+        "private": []
+      },
+      "unavailability": {
+        "mom": [
+          {
+            "memberId": "mom",
+            "eventId": "wedding",
+            "date": "2026-11-11",
+            "start": "2026-11-11T13:00:00.000Z",
+            "end": "2026-11-11T20:00:00.000Z"
+          },
+          {
+            "memberId": "dad",
+            "eventId": "wedding-tue",
+            "date": "2026-11-17",
+            "start": "2026-11-17T12:00:00.000Z",
+            "end": "2026-11-17T18:00:00.000Z"
+          },
+          {
+            "memberId": "mom",
+            "eventId": "wedding-tue",
+            "date": "2026-11-17",
+            "start": "2026-11-17T12:00:00.000Z",
+            "end": "2026-11-17T18:00:00.000Z"
+          }
+        ],
+        "dad": [
+          {
+            "memberId": "mom",
+            "eventId": "wedding",
+            "date": "2026-11-11",
+            "start": "2026-11-11T13:00:00.000Z",
+            "end": "2026-11-11T20:00:00.000Z"
+          },
+          {
+            "memberId": "dad",
+            "eventId": "wedding-tue",
+            "date": "2026-11-17",
+            "start": "2026-11-17T12:00:00.000Z",
+            "end": "2026-11-17T18:00:00.000Z"
+          },
+          {
+            "memberId": "mom",
+            "eventId": "wedding-tue",
+            "date": "2026-11-17",
+            "start": "2026-11-17T12:00:00.000Z",
+            "end": "2026-11-17T18:00:00.000Z"
+          }
+        ],
+        "maya": [
+          {
+            "memberId": "mom",
+            "eventId": "wedding",
+            "date": "2026-11-11",
+            "start": "2026-11-11T13:00:00.000Z",
+            "end": "2026-11-11T20:00:00.000Z"
+          },
+          {
+            "memberId": "dad",
+            "eventId": "wedding-tue",
+            "date": "2026-11-17",
+            "start": "2026-11-17T12:00:00.000Z",
+            "end": "2026-11-17T18:00:00.000Z"
+          },
+          {
+            "memberId": "mom",
+            "eventId": "wedding-tue",
+            "date": "2026-11-17",
+            "start": "2026-11-17T12:00:00.000Z",
+            "end": "2026-11-17T18:00:00.000Z"
+          }
+        ]
+      },
+      "during": [
+        {
+          "start": "2026-11-11T15:45:00.000Z",
+          "holderDevice": [
+            "mom"
+          ],
+          "sharedDevice": [
+            "mom"
+          ]
+        },
+        {
+          "start": "2026-11-17T14:00:00.000Z",
+          "end": "2026-11-17T14:45:00.000Z",
+          "holderDevice": [
+            "dad",
+            "mom"
+          ],
+          "sharedDevice": [
+            "dad",
+            "mom"
+          ]
+        },
+        {
+          "start": "2026-11-11T21:00:00.000Z",
+          "holderDevice": [],
+          "sharedDevice": []
+        }
+      ],
+      "propose": {
+        "memberId": "mom",
+        "at": "2026-11-11T12:33:00.000Z"
+      },
+      "proposals": {
+        "shared": {
+          "openedItemIds": [
+            "swim-today",
+            "pickup-tuesday"
+          ],
+          "items": [
+            {
+              "forMemberIds": [
+                "noa"
+              ],
+              "ownership": {
+                "state": "none"
+              },
+              "sensitive": false,
+              "importance": "critical",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "id": "pickup-today",
+              "type": "event",
+              "title": "Kindergarten pickup",
+              "titleZh": "幼儿园接孩子",
+              "start": "2026-11-11T14:30:00.000Z",
+              "end": "2026-11-11T15:00:00.000Z"
+            },
+            {
+              "forMemberIds": [
+                "noa"
+              ],
+              "ownership": {
+                "state": "open",
+                "candidateIds": [
+                  "dad",
+                  "maya"
+                ],
+                "reason": {
+                  "kind": "unavailable",
+                  "memberId": "mom",
+                  "eventId": "wedding",
+                  "date": "2026-11-11"
+                }
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 2,
+              "id": "swim-today",
+              "type": "event",
+              "title": "Noa's swimming lesson",
+              "titleZh": "诺娅的游泳课",
+              "start": "2026-11-11T15:30:00.000Z",
+              "end": "2026-11-11T16:30:00.000Z"
+            },
+            {
+              "forMemberIds": [
+                "maya"
+              ],
+              "ownership": {
+                "state": "none"
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Maya"
+              },
+              "createdBy": "maya",
+              "version": 1,
+              "id": "piano-tomorrow",
+              "type": "event",
+              "title": "Maya's piano lesson",
+              "titleZh": "玛雅的钢琴课",
+              "start": "2026-11-12T15:00:00.000Z",
+              "end": "2026-11-12T16:00:00.000Z"
+            },
+            {
+              "forMemberIds": [],
+              "ownership": {
+                "state": "open",
+                "candidateIds": [
+                  "mom",
+                  "dad",
+                  "maya"
+                ]
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "id": "library-books",
+              "type": "task",
+              "title": "Return the library books",
+              "titleZh": "还图书馆的书",
+              "start": "2026-11-11T22:00:00.000Z",
+              "allDay": true
+            },
+            {
+              "forMemberIds": [
+                "noa"
+              ],
+              "ownership": {
+                "state": "open",
+                "candidateIds": [
+                  "maya"
+                ],
+                "reason": {
+                  "kind": "unavailable",
+                  "memberId": "mom",
+                  "eventId": "wedding-tue",
+                  "date": "2026-11-17"
+                }
+              },
+              "sensitive": false,
+              "importance": "critical",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 2,
+              "id": "pickup-tuesday",
+              "type": "event",
+              "title": "Kindergarten pickup",
+              "titleZh": "幼儿园接孩子",
+              "start": "2026-11-17T14:30:00.000Z",
+              "end": "2026-11-17T15:00:00.000Z"
+            },
+            {
+              "forMemberIds": [
+                "mom",
+                "dad",
+                "maya",
+                "noa"
+              ],
+              "ownership": {
+                "state": "none"
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "id": "family-dinner",
+              "type": "event",
+              "title": "Family dinner at Grandma's",
+              "titleZh": "去奶奶家吃饭",
+              "start": "2026-11-15T16:00:00.000Z",
+              "end": "2026-11-15T18:00:00.000Z"
+            },
+            {
+              "forMemberIds": [],
+              "ownership": {
+                "state": "open",
+                "candidateIds": [
+                  "mom",
+                  "dad"
+                ]
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "id": "family-dinner-flowers",
+              "type": "preparation",
+              "title": "Buy flowers for Grandma",
+              "titleZh": "给奶奶买花",
+              "start": "2026-11-15T10:00:00.000Z",
+              "parentEventId": "family-dinner"
+            },
+            {
+              "id": "wedding",
+              "type": "event",
+              "title": "Wedding",
+              "forMemberIds": [],
+              "ownership": {
+                "state": "none"
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [
+                "mom"
+              ],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "start": "2026-11-11T13:00:00.000Z",
+              "end": "2026-11-11T20:00:00.000Z"
+            },
+            {
+              "id": "wedding-tue",
+              "type": "event",
+              "title": "Wedding",
+              "forMemberIds": [],
+              "ownership": {
+                "state": "none"
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [
+                "mom",
+                "dad"
+              ],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Dad"
+              },
+              "createdBy": "dad",
+              "version": 1,
+              "start": "2026-11-17T12:00:00.000Z",
+              "end": "2026-11-17T18:00:00.000Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "weekly-item-opens-one-occurrence",
+      "description": "A weekly swim owned by Dad clashes with one trip: only that date moves, as a one-off copy open to the others; the series skips it.",
+      "log": [
+        {
+          "seq": 1,
+          "scope": "shared",
+          "memberId": "dad",
+          "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
+          "op": {
+            "v": 1,
+            "opId": "op1-weekly-item-opens-one-occurrence",
+            "at": "2026-11-11T12:31:00.000Z",
+            "kind": "create",
+            "item": {
+              "id": "swim-weekly",
+              "type": "event",
+              "title": "Swimming",
+              "start": "2026-11-11T15:30:00.000Z",
+              "end": "2026-11-11T16:30:00.000Z",
+              "recurrence": {
+                "freq": "weekly",
+                "byWeekday": [
+                  3
+                ]
+              },
+              "ownership": {
+                "state": "assigned",
+                "ownerId": "dad"
+              },
+              "forMemberIds": [
+                "maya"
+              ]
+            }
+          }
+        },
+        {
+          "seq": 2,
+          "scope": "shared",
+          "memberId": "dad",
+          "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
+          "op": {
+            "v": 1,
+            "opId": "op2-weekly-item-opens-one-occurrence",
+            "at": "2026-11-11T12:32:00.000Z",
+            "kind": "create",
+            "item": {
+              "id": "trip",
+              "type": "event",
+              "title": "Work trip",
+              "start": "2026-11-18T06:00:00.000Z",
+              "end": "2026-11-18T20:00:00.000Z",
+              "unavailableMemberIds": [
+                "dad"
+              ]
+            }
+          }
+        }
+      ],
+      "from": "2026-11-11T00:00:00.000Z",
+      "to": "2026-11-26T00:00:00.000Z",
+      "conflicts": {
+        "shared": [
+          {
+            "memberId": "dad",
+            "eventId": "trip",
+            "itemId": "swim-weekly",
+            "date": "2026-11-18",
+            "start": "2026-11-18T15:30:00.000Z",
+            "recurring": true,
+            "end": "2026-11-18T16:30:00.000Z"
+          }
+        ],
+        "private": []
+      },
+      "unavailability": {
+        "mom": [
+          {
+            "memberId": "dad",
+            "eventId": "trip",
+            "date": "2026-11-18",
+            "start": "2026-11-18T06:00:00.000Z",
+            "end": "2026-11-18T20:00:00.000Z"
+          }
+        ],
+        "dad": [
+          {
+            "memberId": "dad",
+            "eventId": "trip",
+            "date": "2026-11-18",
+            "start": "2026-11-18T06:00:00.000Z",
+            "end": "2026-11-18T20:00:00.000Z"
+          }
+        ],
+        "maya": [
+          {
+            "memberId": "dad",
+            "eventId": "trip",
+            "date": "2026-11-18",
+            "start": "2026-11-18T06:00:00.000Z",
+            "end": "2026-11-18T20:00:00.000Z"
+          }
+        ]
+      },
+      "during": [
+        {
+          "start": "2026-11-18T15:30:00.000Z",
+          "holderDevice": [
+            "dad"
+          ],
+          "sharedDevice": [
+            "dad"
+          ]
+        }
+      ],
+      "propose": {
+        "memberId": "dad",
+        "at": "2026-11-11T12:33:00.000Z"
+      },
+      "proposals": {
+        "shared": {
+          "openedItemIds": [
+            "swim-weekly-2026-11-18"
+          ],
+          "items": [
+            {
+              "forMemberIds": [
+                "noa"
+              ],
+              "ownership": {
+                "state": "none"
+              },
+              "sensitive": false,
+              "importance": "critical",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "id": "pickup-today",
+              "type": "event",
+              "title": "Kindergarten pickup",
+              "titleZh": "幼儿园接孩子",
+              "start": "2026-11-11T14:30:00.000Z",
+              "end": "2026-11-11T15:00:00.000Z"
+            },
+            {
+              "forMemberIds": [
+                "noa"
+              ],
+              "ownership": {
+                "state": "assigned",
+                "ownerId": "mom",
+                "confirmed": true
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "id": "swim-today",
+              "type": "event",
+              "title": "Noa's swimming lesson",
+              "titleZh": "诺娅的游泳课",
+              "start": "2026-11-11T15:30:00.000Z",
+              "end": "2026-11-11T16:30:00.000Z"
+            },
+            {
+              "forMemberIds": [
+                "maya"
+              ],
+              "ownership": {
+                "state": "none"
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Maya"
+              },
+              "createdBy": "maya",
+              "version": 1,
+              "id": "piano-tomorrow",
+              "type": "event",
+              "title": "Maya's piano lesson",
+              "titleZh": "玛雅的钢琴课",
+              "start": "2026-11-12T15:00:00.000Z",
+              "end": "2026-11-12T16:00:00.000Z"
+            },
+            {
+              "forMemberIds": [],
+              "ownership": {
+                "state": "open",
+                "candidateIds": [
+                  "mom",
+                  "dad",
+                  "maya"
+                ]
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "id": "library-books",
+              "type": "task",
+              "title": "Return the library books",
+              "titleZh": "还图书馆的书",
+              "start": "2026-11-11T22:00:00.000Z",
+              "allDay": true
+            },
+            {
+              "forMemberIds": [
+                "noa"
+              ],
+              "ownership": {
+                "state": "assigned",
+                "ownerId": "mom",
+                "confirmed": true
+              },
+              "sensitive": false,
+              "importance": "critical",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "id": "pickup-tuesday",
+              "type": "event",
+              "title": "Kindergarten pickup",
+              "titleZh": "幼儿园接孩子",
+              "start": "2026-11-17T14:30:00.000Z",
+              "end": "2026-11-17T15:00:00.000Z"
+            },
+            {
+              "forMemberIds": [
+                "mom",
+                "dad",
+                "maya",
+                "noa"
+              ],
+              "ownership": {
+                "state": "none"
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "id": "family-dinner",
+              "type": "event",
+              "title": "Family dinner at Grandma's",
+              "titleZh": "去奶奶家吃饭",
+              "start": "2026-11-15T16:00:00.000Z",
+              "end": "2026-11-15T18:00:00.000Z"
+            },
+            {
+              "forMemberIds": [],
+              "ownership": {
+                "state": "open",
+                "candidateIds": [
+                  "mom",
+                  "dad"
+                ]
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "id": "family-dinner-flowers",
+              "type": "preparation",
+              "title": "Buy flowers for Grandma",
+              "titleZh": "给奶奶买花",
+              "start": "2026-11-15T10:00:00.000Z",
+              "parentEventId": "family-dinner"
+            },
+            {
+              "id": "swim-weekly",
+              "type": "event",
+              "title": "Swimming",
+              "forMemberIds": [
+                "maya"
+              ],
+              "ownership": {
+                "state": "assigned",
+                "ownerId": "dad",
+                "confirmed": true
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Dad"
+              },
+              "createdBy": "dad",
+              "version": 2,
+              "start": "2026-11-11T15:30:00.000Z",
+              "end": "2026-11-11T16:30:00.000Z",
+              "recurrence": {
+                "freq": "weekly",
+                "byWeekday": [
+                  3
+                ],
+                "exceptions": [
+                  "2026-11-18"
+                ]
+              }
+            },
+            {
+              "id": "trip",
+              "type": "event",
+              "title": "Work trip",
+              "forMemberIds": [],
+              "ownership": {
+                "state": "none"
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [
+                "dad"
+              ],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Dad"
+              },
+              "createdBy": "dad",
+              "version": 1,
+              "start": "2026-11-18T06:00:00.000Z",
+              "end": "2026-11-18T20:00:00.000Z"
+            },
+            {
+              "id": "swim-weekly-2026-11-18",
+              "type": "event",
+              "title": "Swimming",
+              "forMemberIds": [
+                "maya"
+              ],
+              "ownership": {
+                "state": "open",
+                "candidateIds": [
+                  "mom",
+                  "maya"
+                ],
+                "reason": {
+                  "kind": "unavailable",
+                  "memberId": "dad",
+                  "eventId": "trip",
+                  "date": "2026-11-18"
+                }
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "rule",
+                "label": "Availability check"
+              },
+              "createdBy": "dad",
+              "version": 1,
+              "start": "2026-11-18T15:30:00.000Z",
+              "end": "2026-11-18T16:30:00.000Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "private-event-makes-no-shared-conflict",
+      "description": "Mom's private appointment overlaps her shared swim, but per scope there is no conflict, and a shared-only view has no unavailability; the busy event derived into shared makes one.",
+      "log": [
+        {
+          "seq": 1,
+          "scope": "private",
+          "memberId": "mom",
+          "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
+          "op": {
+            "v": 1,
+            "opId": "op1-private-event-makes-no-shared-conflict",
+            "at": "2026-11-11T12:31:00.000Z",
+            "kind": "create",
+            "item": {
+              "id": "doctor",
+              "type": "event",
+              "title": "Doctor",
+              "start": "2026-11-11T15:00:00.000Z",
+              "end": "2026-11-11T17:00:00.000Z",
+              "unavailableMemberIds": [
+                "mom"
+              ]
+            }
+          }
+        },
+        {
+          "seq": 2,
+          "scope": "shared",
+          "memberId": "mom",
+          "fromDevice": "mom-phone",
+          "actorPermissions": [
+            "board.private"
+          ],
+          "op": {
+            "v": 1,
+            "opId": "op2-private-event-makes-no-shared-conflict",
+            "at": "2026-11-11T12:40:00.000Z",
+            "kind": "create",
+            "item": {
+              "id": "mom-busy",
+              "type": "event",
+              "title": "Busy",
+              "start": "2026-11-11T15:00:00.000Z",
+              "end": "2026-11-11T17:00:00.000Z",
+              "unavailableMemberIds": [
+                "mom"
+              ]
+            }
+          }
+        }
+      ],
+      "from": "2026-11-11T00:00:00.000Z",
+      "to": "2026-11-12T00:00:00.000Z",
+      "conflicts": {
+        "shared": [
+          {
+            "memberId": "mom",
+            "eventId": "mom-busy",
+            "itemId": "swim-today",
+            "date": "2026-11-11",
+            "start": "2026-11-11T15:30:00.000Z",
+            "recurring": false,
+            "end": "2026-11-11T16:30:00.000Z"
+          }
+        ],
+        "private": []
+      },
+      "unavailability": {
+        "mom": [
+          {
+            "memberId": "mom",
+            "eventId": "mom-busy",
+            "date": "2026-11-11",
+            "start": "2026-11-11T15:00:00.000Z",
+            "end": "2026-11-11T17:00:00.000Z"
+          },
+          {
+            "memberId": "mom",
+            "eventId": "doctor",
+            "date": "2026-11-11",
+            "start": "2026-11-11T15:00:00.000Z",
+            "end": "2026-11-11T17:00:00.000Z"
+          }
+        ],
+        "dad": [
+          {
+            "memberId": "mom",
+            "eventId": "mom-busy",
+            "date": "2026-11-11",
+            "start": "2026-11-11T15:00:00.000Z",
+            "end": "2026-11-11T17:00:00.000Z"
+          },
+          {
+            "memberId": "mom",
+            "eventId": "doctor",
+            "date": "2026-11-11",
+            "start": "2026-11-11T15:00:00.000Z",
+            "end": "2026-11-11T17:00:00.000Z"
+          }
+        ],
+        "maya": [
+          {
+            "memberId": "mom",
+            "eventId": "mom-busy",
+            "date": "2026-11-11",
+            "start": "2026-11-11T15:00:00.000Z",
+            "end": "2026-11-11T17:00:00.000Z"
+          }
+        ]
+      },
+      "during": [
+        {
+          "start": "2026-11-11T15:30:00.000Z",
+          "holderDevice": [
+            "mom"
+          ],
+          "sharedDevice": [
+            "mom"
+          ]
+        }
+      ],
+      "propose": {
+        "memberId": "mom",
+        "at": "2026-11-11T12:41:00.000Z"
+      },
+      "proposals": {
+        "shared": {
+          "openedItemIds": [
+            "swim-today"
+          ],
+          "items": [
+            {
+              "forMemberIds": [
+                "noa"
+              ],
+              "ownership": {
+                "state": "none"
+              },
+              "sensitive": false,
+              "importance": "critical",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "id": "pickup-today",
+              "type": "event",
+              "title": "Kindergarten pickup",
+              "titleZh": "幼儿园接孩子",
+              "start": "2026-11-11T14:30:00.000Z",
+              "end": "2026-11-11T15:00:00.000Z"
+            },
+            {
+              "forMemberIds": [
+                "noa"
+              ],
+              "ownership": {
+                "state": "open",
+                "candidateIds": [
+                  "dad",
+                  "maya"
+                ],
+                "reason": {
+                  "kind": "unavailable",
+                  "memberId": "mom",
+                  "eventId": "mom-busy",
+                  "date": "2026-11-11"
+                }
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 2,
+              "id": "swim-today",
+              "type": "event",
+              "title": "Noa's swimming lesson",
+              "titleZh": "诺娅的游泳课",
+              "start": "2026-11-11T15:30:00.000Z",
+              "end": "2026-11-11T16:30:00.000Z"
+            },
+            {
+              "forMemberIds": [
+                "maya"
+              ],
+              "ownership": {
+                "state": "none"
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Maya"
+              },
+              "createdBy": "maya",
+              "version": 1,
+              "id": "piano-tomorrow",
+              "type": "event",
+              "title": "Maya's piano lesson",
+              "titleZh": "玛雅的钢琴课",
+              "start": "2026-11-12T15:00:00.000Z",
+              "end": "2026-11-12T16:00:00.000Z"
+            },
+            {
+              "forMemberIds": [],
+              "ownership": {
+                "state": "open",
+                "candidateIds": [
+                  "mom",
+                  "dad",
+                  "maya"
+                ]
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "id": "library-books",
+              "type": "task",
+              "title": "Return the library books",
+              "titleZh": "还图书馆的书",
+              "start": "2026-11-11T22:00:00.000Z",
+              "allDay": true
+            },
+            {
+              "forMemberIds": [
+                "noa"
+              ],
+              "ownership": {
+                "state": "assigned",
+                "ownerId": "mom",
+                "confirmed": true
+              },
+              "sensitive": false,
+              "importance": "critical",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "id": "pickup-tuesday",
+              "type": "event",
+              "title": "Kindergarten pickup",
+              "titleZh": "幼儿园接孩子",
+              "start": "2026-11-17T14:30:00.000Z",
+              "end": "2026-11-17T15:00:00.000Z"
+            },
+            {
+              "forMemberIds": [
+                "mom",
+                "dad",
+                "maya",
+                "noa"
+              ],
+              "ownership": {
+                "state": "none"
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "id": "family-dinner",
+              "type": "event",
+              "title": "Family dinner at Grandma's",
+              "titleZh": "去奶奶家吃饭",
+              "start": "2026-11-15T16:00:00.000Z",
+              "end": "2026-11-15T18:00:00.000Z"
+            },
+            {
+              "forMemberIds": [],
+              "ownership": {
+                "state": "open",
+                "candidateIds": [
+                  "mom",
+                  "dad"
+                ]
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "id": "family-dinner-flowers",
+              "type": "preparation",
+              "title": "Buy flowers for Grandma",
+              "titleZh": "给奶奶买花",
+              "start": "2026-11-15T10:00:00.000Z",
+              "parentEventId": "family-dinner"
+            },
+            {
+              "id": "mom-busy",
+              "type": "event",
+              "title": "Busy",
+              "forMemberIds": [],
+              "ownership": {
+                "state": "none"
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [
+                "mom"
+              ],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "start": "2026-11-11T15:00:00.000Z",
+              "end": "2026-11-11T17:00:00.000Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "nobody-free-offers-everyone-else",
+      "description": "Both holders of board.private are away: the pickup Mom owns is offered to everyone else who could own it (Maya), not to nobody.",
+      "log": [
+        {
+          "seq": 1,
+          "scope": "shared",
+          "memberId": "dad",
+          "fromDevice": "dad-laptop",
+          "actorPermissions": [
+            "board.private"
+          ],
+          "op": {
+            "v": 1,
+            "opId": "op1-nobody-free-offers-everyone-else",
+            "at": "2026-11-11T12:31:00.000Z",
+            "kind": "create",
+            "item": {
+              "id": "conference",
+              "type": "event",
+              "title": "Wedding",
+              "start": "2026-11-17T10:00:00.000Z",
+              "end": "2026-11-17T19:00:00.000Z",
+              "unavailableMemberIds": [
+                "mom",
+                "dad"
+              ]
+            }
+          }
+        }
+      ],
+      "from": "2026-11-17T00:00:00.000Z",
+      "to": "2026-11-18T00:00:00.000Z",
+      "conflicts": {
+        "shared": [
+          {
+            "memberId": "mom",
+            "eventId": "conference",
+            "itemId": "pickup-tuesday",
+            "date": "2026-11-17",
+            "start": "2026-11-17T14:30:00.000Z",
+            "recurring": false,
+            "end": "2026-11-17T15:00:00.000Z"
+          }
+        ],
+        "private": []
+      },
+      "unavailability": {
+        "mom": [
+          {
+            "memberId": "dad",
+            "eventId": "conference",
+            "date": "2026-11-17",
+            "start": "2026-11-17T10:00:00.000Z",
+            "end": "2026-11-17T19:00:00.000Z"
+          },
+          {
+            "memberId": "mom",
+            "eventId": "conference",
+            "date": "2026-11-17",
+            "start": "2026-11-17T10:00:00.000Z",
+            "end": "2026-11-17T19:00:00.000Z"
+          }
+        ],
+        "dad": [
+          {
+            "memberId": "dad",
+            "eventId": "conference",
+            "date": "2026-11-17",
+            "start": "2026-11-17T10:00:00.000Z",
+            "end": "2026-11-17T19:00:00.000Z"
+          },
+          {
+            "memberId": "mom",
+            "eventId": "conference",
+            "date": "2026-11-17",
+            "start": "2026-11-17T10:00:00.000Z",
+            "end": "2026-11-17T19:00:00.000Z"
+          }
+        ],
+        "maya": [
+          {
+            "memberId": "dad",
+            "eventId": "conference",
+            "date": "2026-11-17",
+            "start": "2026-11-17T10:00:00.000Z",
+            "end": "2026-11-17T19:00:00.000Z"
+          },
+          {
+            "memberId": "mom",
+            "eventId": "conference",
+            "date": "2026-11-17",
+            "start": "2026-11-17T10:00:00.000Z",
+            "end": "2026-11-17T19:00:00.000Z"
+          }
+        ]
+      },
+      "during": [
+        {
+          "start": "2026-11-17T14:30:00.000Z",
+          "holderDevice": [
+            "dad",
+            "mom"
+          ],
+          "sharedDevice": [
+            "dad",
+            "mom"
+          ]
+        }
+      ],
+      "propose": {
+        "memberId": "dad",
+        "at": "2026-11-11T12:32:00.000Z"
+      },
+      "proposals": {
+        "shared": {
+          "openedItemIds": [
+            "pickup-tuesday"
+          ],
+          "items": [
+            {
+              "forMemberIds": [
+                "noa"
+              ],
+              "ownership": {
+                "state": "none"
+              },
+              "sensitive": false,
+              "importance": "critical",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "id": "pickup-today",
+              "type": "event",
+              "title": "Kindergarten pickup",
+              "titleZh": "幼儿园接孩子",
+              "start": "2026-11-11T14:30:00.000Z",
+              "end": "2026-11-11T15:00:00.000Z"
+            },
+            {
+              "forMemberIds": [
+                "noa"
+              ],
+              "ownership": {
+                "state": "assigned",
+                "ownerId": "mom",
+                "confirmed": true
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "id": "swim-today",
+              "type": "event",
+              "title": "Noa's swimming lesson",
+              "titleZh": "诺娅的游泳课",
+              "start": "2026-11-11T15:30:00.000Z",
+              "end": "2026-11-11T16:30:00.000Z"
+            },
+            {
+              "forMemberIds": [
+                "maya"
+              ],
+              "ownership": {
+                "state": "none"
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Maya"
+              },
+              "createdBy": "maya",
+              "version": 1,
+              "id": "piano-tomorrow",
+              "type": "event",
+              "title": "Maya's piano lesson",
+              "titleZh": "玛雅的钢琴课",
+              "start": "2026-11-12T15:00:00.000Z",
+              "end": "2026-11-12T16:00:00.000Z"
+            },
+            {
+              "forMemberIds": [],
+              "ownership": {
+                "state": "open",
+                "candidateIds": [
+                  "mom",
+                  "dad",
+                  "maya"
+                ]
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "id": "library-books",
+              "type": "task",
+              "title": "Return the library books",
+              "titleZh": "还图书馆的书",
+              "start": "2026-11-11T22:00:00.000Z",
+              "allDay": true
+            },
+            {
+              "forMemberIds": [
+                "noa"
+              ],
+              "ownership": {
+                "state": "open",
+                "candidateIds": [
+                  "maya"
+                ],
+                "reason": {
+                  "kind": "unavailable",
+                  "memberId": "mom",
+                  "eventId": "conference",
+                  "date": "2026-11-17"
+                }
+              },
+              "sensitive": false,
+              "importance": "critical",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 2,
+              "id": "pickup-tuesday",
+              "type": "event",
+              "title": "Kindergarten pickup",
+              "titleZh": "幼儿园接孩子",
+              "start": "2026-11-17T14:30:00.000Z",
+              "end": "2026-11-17T15:00:00.000Z"
+            },
+            {
+              "forMemberIds": [
+                "mom",
+                "dad",
+                "maya",
+                "noa"
+              ],
+              "ownership": {
+                "state": "none"
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "id": "family-dinner",
+              "type": "event",
+              "title": "Family dinner at Grandma's",
+              "titleZh": "去奶奶家吃饭",
+              "start": "2026-11-15T16:00:00.000Z",
+              "end": "2026-11-15T18:00:00.000Z"
+            },
+            {
+              "forMemberIds": [],
+              "ownership": {
+                "state": "open",
+                "candidateIds": [
+                  "mom",
+                  "dad"
+                ]
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Mom"
+              },
+              "createdBy": "mom",
+              "version": 1,
+              "id": "family-dinner-flowers",
+              "type": "preparation",
+              "title": "Buy flowers for Grandma",
+              "titleZh": "给奶奶买花",
+              "start": "2026-11-15T10:00:00.000Z",
+              "parentEventId": "family-dinner"
+            },
+            {
+              "id": "conference",
+              "type": "event",
+              "title": "Wedding",
+              "forMemberIds": [],
+              "ownership": {
+                "state": "none"
+              },
+              "sensitive": false,
+              "importance": "normal",
+              "unavailableMemberIds": [
+                "mom",
+                "dad"
+              ],
+              "status": "open",
+              "source": {
+                "kind": "manual",
+                "label": "Added by Dad"
+              },
+              "createdBy": "dad",
+              "version": 1,
+              "start": "2026-11-17T10:00:00.000Z",
+              "end": "2026-11-17T19:00:00.000Z"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

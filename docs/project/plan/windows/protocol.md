@@ -6,8 +6,10 @@ free-form logging and never carries protocol messages.
 
 Version: `1` (the `ready` message carries it). Breaking changes bump the number
 and update this file in the same commit. P0 froze this document; P1 implements
-`step`, P4 implements the `task.*` view plus `gateway.state`, and W8 adds the
-memory/skill families as additive v1 messages.
+`step`, P4 implements the `task.*` view, and W8 adds the
+memory/skill families as additive v1 messages. The engine owns the backend
+connection, so pairing, status and the phone's approval ask are engine messages
+too.
 
 ## Messages
 
@@ -16,12 +18,18 @@ memory/skill families as additive v1 messages.
 | type | fields | meaning |
 |---|---|---|
 | `hello` | - | optional; the sidecar answers `ready` anyway at start |
-| `turn.start` | `id`, `goal`, `conversationId?`, `attachment?` | run one turn for this goal in that conversation (a blank id creates one) |
+| `turn.start` | `id`, `goal`, `conversationId?`, `attachment?`, `planApproved?`, `checkpoints?`, `paused?` | run one turn for this goal in that conversation (a blank id creates one); `planApproved` skips the plan gate, `checkpoints` names what must be visible at the end, `paused` hands the foreground over before the first step |
 | `turn.cancel` | - | stop the running turn at the next safe point |
-| `configure` | `bridgeUrl`, `useBridge`, `bridgeToken`, `bridgeRefresh`, `modelProvider`, `modelBaseUrl`, `modelName`, `modelKey`, `tone` | settings in memory; secrets are never written to disk here |
-| `gateway.state` | `paired`, `phoneOnline` | P4: whether this PC has a gateway credential and a phone peer; a phone approval is only accepted while both are true |
+| `turn.pause` | - | pause before the next step and hand the foreground to the person |
+| `turn.resume` | - | resume after a takeover; the loop re-observes before deciding |
+| `configure` | `bridgeUrl`, `useBridge`, `bridgeToken`, `bridgeRefresh`, `modelProvider`, `modelBaseUrl`, `modelName`, `modelKey`, `tone`, `profile`, `replay`, `planFirst`, `instantCommands`, `vision`, `cloudFallback`, `fallbackProvider`, `fallbackBaseUrl`, `fallbackModelName`, `fallbackModelKey` | settings in memory; secrets are never written to disk here; the fallback key is only sent when the person allowed the local→API fallback |
+| `backend.pair` | `id`, `url`, `name` | start pairing through the engine: it mints the QR and replies `backend.pair`, then `backend.qr` and `backend.pair.result` arrive |
+| `backend.pair.cancel` | `id` | cancel a live pairing attempt; the reply is `backend.pair.cancel` |
+| `backend.status` | `id` | ask for the engine's gateway view; the reply is `backend.status` |
+| `gateway.approval.ask` | `id`, `request`, `timeoutMs`, `relay?` | ask the engine to put one approval to the phone; `request` is the typed approval and `relay` the sidecar's card and challenge, copied beside it |
 | `device.result` | `id`, `ok`, `error?`, `observation?`, `app?` | the host performed, or refused, a requested device action |
-| `approval.result` | `id`, `allow`, `device?` | the answer to one `approval.request`; `device` is `pc` or `phone` and is checked against the live gateway link |
+| `browser.result` | `id`, `ok`, `error?`, `text?` | the host performed, or refused, a `web.*` action in the WebView2 surface |
+| `approval.result` | `id`, `allow`, `device?`, `phone?` | the answer to one `approval.request`; `device` is `pc` or `phone` and is checked against the live gateway link; `phone` is `{from, approval}` as the phone sent it, for the tap and signature check |
 | `file.attach` | `id`, `path` | copy a file into the sidecar's attachment directory |
 | `file.remove` | `id`, `path` | drop a pending attachment |
 | `memory.list` | `id` | list the remembered facts |
@@ -54,6 +62,16 @@ memory/skill families as additive v1 messages.
 | `task.get` | `id`, `taskId` | read one task view (P4) |
 | `task.handoff` | `id`, `taskId`, `target` | record the gateway target; the host sends `task.create` to the backend (P4) |
 | `task.event` | `id`, `taskId`, `event`, `from`, `at?`, `platform?`, `error?` | apply a gateway task event; `event` is the gateway type (`task.ack` …), `from` is server-set and `platform` maps to the approver label |
+| `task.send` | `id`, `toDeviceId`, `goal` | seal the goal with the household key and send one `task.create` to that device; the reply is `task.send` carrying the server's task id or a stable code |
+| `devices.list` | `id` | the household's paired devices for a composer's picker; a refusal is `devices.error` with the stable code |
+| `board.state` | `id`, `view?` (`myDay`, `group`, `calendar`, `shopping`, `rules`, `preferences`, `activity`; default `group`), `from?` (calendar start date) | family board: one page's view model, computed in the sidecar |
+| `board.propose` | `id`, `scope` (`shared`/`private`), `op` (an op body without `opId`/`at`; a create may leave out `item.id`) | family board: propose one change; the sidecar mints the ids (D10) |
+| `board.members` | `id` | family board: the roster; `holdsPrivate` per member (the screen names it) |
+| `board.keys` | `id` | family board: the private key's state, peers to verify and this PC's fingerprint |
+| `board.verify` | `id`, `deviceId?`, `fingerprint` | family board: the person compared this fingerprint on both screens (D16) |
+| `alert.answer` | `id`, `key`, `action` (`confirm`, `claim`, `done`, `snooze`) | a toast button; `snooze` is device-local, the others are board ops |
+| `alert.snooze` | `id`, `key` | the same as `alert.answer` with `snooze` |
+| `secret.loaded` | `privateKeys:[{epoch, keyB64}]` | at start, the private-scope keys from Credential Manager, in memory only; no reply; never logged |
 | `shutdown` | - | the host is closing; the sidecar exits |
 
 ### sidecar -> host
@@ -65,9 +83,16 @@ memory/skill families as additive v1 messages.
 | `log` | `text` | a human-readable line for the host's log |
 | `step` | `id` (turn), `index`, `action`, `classification`, `tier`, `approved`, `executed`, `verified`, `error?`, `at`, `durationMs` | one action finished; the rail can fill live |
 | `device.request` | `id`, `op`, plus op fields | perform one device action on the host |
-| `approval.request` | `id`, `title`, `body`, `amount`, `merchant`, `consequence`, `isPayment`, `action` | ask the person |
+| `browser.request` | `id`, `op` (`navigate`, `read`, `click`, `type`), plus op fields | perform one `web.*` action in the host's WebView2 window |
+| `approval.request` | `id`, `title`, `body`, `amount`, `merchant`, `consequence`, `isPayment`, `action`, `relay?` | ask the person; `relay` carries the A2UI card and the challenge for a phone to answer safely |
 | `session` | `token`, `refresh` | the sidecar rotated the bridge pair; the host persists it |
-| `turn.end` | `id`, `conversationId`, `title`, `answer`, `steps[]`, `chainOk` | the turn finished; `answer` is what the user sees |
+| `backend.pair` | `id`, `accepted`, `error?` | whether the engine started the pairing attempt; never carries a secret |
+| `backend.qr` | `link`, `png` | the QR a live pairing shows; the link and the PNG are the session's secret until a phone vouches |
+| `backend.pair.result` | `ok`, `deviceId?`, `householdId?`, `error?` | the pairing finished (a failure names the reason) |
+| `backend.pair.cancel` | `id`, `cancelled` | the pairing attempt was cancelled |
+| `backend.status` | `id?`, `paired`, `deviceId?`, `householdId?`, `online`, `phoneOnline`, `phoneDeviceId?` | the engine's gateway view; a reply when `id` is set, an event otherwise |
+| `gateway.approval.ask` | `id`, `allow`, `reason?`, `phone?` | the phone's answer; `phone` is `{from, approval}` unchanged, absent when there was no phone (`reason: "no-phone"`) |
+| `turn.end` | `id`, `conversationId`, `title`, `answer`, `steps[]`, `chainOk`, `plan[]`, `checkpoints?`, `modelInput?` | the turn finished; `plan` is the steps waiting for approval on a plan-first turn; `checkpoints` is `{complete, missing[]}` when the request named any; `modelInput` is `uia-tree` when a model read the accessibility tree |
 | `conversation.*` | echo `id` plus the payload | replies to the conversation messages above |
 | `memory.list` | `id`, `ok`, `items:[string]` | the memory facts; also the reply to add/delete/clear |
 | `skills.list` | `id`, `ok`, `items:[{trigger, action}]` | the learned pairs; also the reply to add/delete/clear |
@@ -83,6 +108,21 @@ memory/skill families as additive v1 messages.
 | `file.removed` | `id`, `ok` | the pending attachment was dropped |
 | `task.*` | echo `id` plus the task payload | replies to the task messages above |
 | `task.error` | `id`, `ok:false`, `code`, `error` | a task message was refused (a bad request in P4) |
+| `task.send` | `id`, `ok`, `taskId?`, `code?` | the server accepted the `task.create` (`taskId` is its id) or refused it (`code`); the goal is never echoed |
+| `devices.list` | `id`, `ok`, `items:[{id,memberId,platform,name,lastSeenAt?,revokedAt?,current}]` | the picker's devices; revoked ones stay in the list so the caller can show them as such |
+| `devices.error` | `id`, `ok:false`, `code`, `error` | a refused device list; the code is stable, never a token |
+| `chat.changed` | `conversationId` | a backend sync pass changed this conversation; reload it. Never carries message text |
+| `board.state` | `id`, `ok`, `page`, `memberId`, `today`, `timezone`, `scopes[]`, `updateRequired`, `keptAside[]`, `pending`, `members[]`, plus the page's part (`items`, `occurrences`, `from`, `lists`, `rules`, `preferences`, `activity`) | one board page; board content for this screen only, never logged |
+| `board.proposed` | `id`, `ok`, `opId` | the change is shown and queued |
+| `board.members` | `id`, `ok`, `memberId?`, `members:[{id,name,holdsPrivate,hasAccount,permissions}]` | the roster |
+| `board.keys` | `id`, `ok`, `state`, `epoch?`, `ownFingerprint`, `toVerify:[{deviceId?,fingerprint}]`, `unverifiedTargets[]`, `lostEpoch?` | the private key's state; no key material |
+| `board.changed` | `seqs:{shared, private?}`, `updateRequired` | the board changed; pages ask again with `board.state` |
+| `board.dropped` | `opId`, `code` | an own proposal will never be on the board (the reducer's code, or the server's `E_*`) |
+| `board.error` | `id`, `request`, `ok:false`, `code`, `error` | a refused board request; screens read `code` only (`stale`, `forbidden`, `not_found`, `invalid`, `conflict`, `not_ready`, `update_required`, `scope_not_held`, `unknown_fingerprint`, `unknown_alert`, `E_SCHEMA`, `E_UNSUPPORTED`, `E_INTERNAL`) |
+| `alert.show` | `key`, `title`, `body`, `itemId`, `scope`, `urgent`, `actions[]` | show one toast tagged `key`; title and body are never logged |
+| `alert.cancel` | `key` | remove the toast tagged `key` |
+| `alert.answered` | `id`, `ok`, `opId?` | the reply to `alert.answer`/`alert.snooze` |
+| `secret.put` | `scope`, `epoch`, `keyB64` | keep this private-scope key in Credential Manager; key material, never logged on either side |
 
 ## Device operations in v1
 
@@ -106,6 +146,11 @@ A `device.result` carries `ok`, and on success any of `observation`, `app`,
 `text` (which path an action took), `image` (base64 PNG) or `apps`
 (`[{package, label}]`). An unimplemented op must answer `ok: false` with an
 `error` the user can read; silence is a bug.
+
+A `browser.result` carries `ok` and, on success, `text`. `web.read` returns the
+page as `URL`, `TITLE`, one `[wN] role "label"` line per control, then `TEXT`;
+`web.navigate`, `web.click` and `web.type` return a short sentence. A missing
+WebView2 runtime answers `ok: false`; it is never reported as an empty page.
 
 ## Memory and skills
 
@@ -169,6 +214,8 @@ phone approval.
 - One message per line, UTF-8, no pretty printing.
 - `id` is unique per request. The sidecar waits at most **20 s** for a
   `device.result`, then the action fails with a device error.
+- The sidecar waits at most **30 s** for a `browser.result`; a page load is
+  slower than a UIA action, and a timeout is a browser error.
 - The host waits at most **120 s** for a `turn.end`.
 - A `turn.end` without a matching `turn.start` is ignored and logged.
 - The sidecar never writes logs to stdout; a stray `println` breaks the stream.

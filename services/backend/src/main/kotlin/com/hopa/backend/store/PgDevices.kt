@@ -5,13 +5,14 @@ import com.hopa.backend.tasks.DeviceDirectory
 import java.sql.Timestamp
 import java.time.Instant
 
-/** One device as the inventory lists it. */
+/** One device as the inventory lists it; [memberId] only in the household's own listing. */
 data class DeviceRow(
     val id: String,
     val platform: String,
     val name: String,
     val lastSeenAt: String? = null,
     val revokedAt: String? = null,
+    val memberId: String? = null,
 )
 
 /** Listing and revocation are SQL-backed; the gateway's [DeviceDirectory] stays read-only. */
@@ -61,6 +62,23 @@ class PgDevices(private val db: Database) : DeviceDirectory, DeviceInventory {
             }
         }
 
+    override fun householdDevices(householdId: String): List<DeviceIdentity> =
+        db.tenant(householdId) { connection ->
+            connection.prepareStatement(
+                "select id, household_id, member_id from devices " +
+                    "where household_id = ?::uuid and revoked_at is null order by id",
+            ).use {
+                it.setString(1, householdId)
+                it.executeQuery().use { rows ->
+                    buildList {
+                        while (rows.next()) {
+                            add(DeviceIdentity(rows.getString(1), rows.getString(2), rows.getString(3)))
+                        }
+                    }
+                }
+            }
+        }
+
     override fun touch(deviceId: String, householdId: String, pushToken: String?, at: Long) {
         db.tenant(householdId) { connection ->
             val sql = if (pushToken == null) {
@@ -92,7 +110,7 @@ class PgDevices(private val db: Database) : DeviceDirectory, DeviceInventory {
     override fun list(householdId: String): List<DeviceRow> =
         db.tenant(householdId) { connection ->
             connection.prepareStatement(
-                "select id, platform, name, last_seen_at, revoked_at from devices " +
+                "select id, platform, name, last_seen_at, revoked_at, member_id from devices " +
                     "where household_id = ?::uuid order by created_at, id",
             ).use {
                 it.setString(1, householdId)
@@ -106,6 +124,7 @@ class PgDevices(private val db: Database) : DeviceDirectory, DeviceInventory {
                                     name = rows.getString(3),
                                     lastSeenAt = rows.getTimestamp(4)?.toInstant()?.toString(),
                                     revokedAt = rows.getTimestamp(5)?.toInstant()?.toString(),
+                                    memberId = rows.getString(6),
                                 ),
                             )
                         }
@@ -146,7 +165,8 @@ class PgDevices(private val db: Database) : DeviceDirectory, DeviceInventory {
 
     /**
      * Every effect of a revoke commits together: the device row, its access
-     * tokens, its refresh family and its household key wrap. The first read is
+     * tokens, its refresh family, its household key wrap and its board
+     * scope-key wraps (ADR-0033). The first read is
      * also the tenancy check; row-level security hides another household's id.
      */
     override fun revokeDevice(deviceId: String, householdId: String): Boolean =
@@ -190,6 +210,14 @@ class PgDevices(private val db: Database) : DeviceDirectory, DeviceInventory {
             }
             connection.prepareStatement(
                 "delete from household_key_wraps " +
+                    "where device_id = ?::uuid and household_id = ?::uuid",
+            ).use {
+                it.setString(1, deviceId)
+                it.setString(2, householdId)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "delete from scope_key_wraps " +
                     "where device_id = ?::uuid and household_id = ?::uuid",
             ).use {
                 it.setString(1, deviceId)

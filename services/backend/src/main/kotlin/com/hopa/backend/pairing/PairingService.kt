@@ -1,7 +1,9 @@
 package com.hopa.backend.pairing
 
 import com.hopa.backend.http.RateLimiter
+import com.hopa.backend.members.FounderPermissions
 import com.hopa.backend.store.Database
+import java.sql.Connection
 import java.sql.Timestamp
 import java.time.Instant
 import java.util.Base64
@@ -17,9 +19,17 @@ class PairingService(
     private val clock: () -> Long = System::currentTimeMillis,
     private val publicHost: String =
         System.getenv("HOPA_PUBLIC_HOST") ?: "hopa-backend.onrender.com",
+    /** `wss` in public deployments; `HOPA_PUBLIC_SCHEME=ws` for a plain-HTTP LAN run. */
+    private val publicScheme: String =
+        System.getenv("HOPA_PUBLIC_SCHEME") ?: "wss",
     private val tokens: TokenIssuer = TokenIssuer(db, clock),
     perMinute: Int = 5,
 ) : PairingApi {
+    init {
+        require(publicScheme == "ws" || publicScheme == "wss") {
+            "HOPA_PUBLIC_SCHEME must be ws or wss"
+        }
+    }
     private val mintLimiter = RateLimiter(perMinute, 60_000, clock)
     private val claimLimiter = RateLimiter(perMinute, 60_000, clock)
 
@@ -41,19 +51,25 @@ class PairingService(
 
         val household = householdId ?: UUID.randomUUID().toString()
         if (householdId != null) {
+            // Ask for this id explicitly: a role that bypasses RLS (the local
+            // superuser) sees every household from inside the tenant scope, so a
+            // bare count says "unknown" for a household that does exist.
             val exists = db.tenant(householdId) { connection ->
-                connection.createStatement().use { statement ->
-                    statement.executeQuery("select count(*) from households").use { rows ->
-                        rows.next()
-                        rows.getInt(1) == 1
+                connection
+                    .prepareStatement("select count(*) from households where id = ?::uuid")
+                    .use { statement ->
+                        statement.setString(1, householdId)
+                        statement.executeQuery().use { rows ->
+                            rows.next()
+                            rows.getInt(1) == 1
+                        }
                     }
-                }
             }
             if (!exists) {
                 return PairingOutcome.Refused("E_SCHEMA", "unknown household")
             }
         }
-        val member = UUID.randomUUID().toString()
+        val founder = UUID.randomUUID().toString()
         val session = Tokens.mint()
         val expiresAt = clock() + SESSION_MS
 
@@ -65,15 +81,19 @@ class PairingService(
                     it.executeUpdate()
                 }
             }
-            connection.prepareStatement(
-                "insert into members(id, household_id, role, display_name) " +
-                    "values (?::uuid, ?::uuid, 'owner', ?)",
-            ).use {
-                it.setString(1, member)
-                it.setString(2, household)
-                it.setString(3, memberName)
-                it.executeUpdate()
+            // A device minted into an existing household joins that household's
+            // owner member; a household of one per device would split the group.
+            // Only a household with no owner yet gets a member here.
+            val member = if (householdId == null) {
+                insertOwner(connection, household, founder, memberName)
+                founder
+            } else {
+                ownerOf(connection, household) ?: run {
+                    insertOwner(connection, household, founder, memberName)
+                    founder
+                }
             }
+            if (householdId == null) FounderPermissions.grant(connection, household, member)
             connection.prepareStatement(
                 "insert into pairing_sessions(id, household_id, member_id, code_hash, expires_at) " +
                     "values (?::uuid, ?::uuid, ?::uuid, ?, ?)",
@@ -87,7 +107,7 @@ class PairingService(
             }
         }
 
-        val qr = "hopa://pair?v=1&h=$household&p=$session&u=wss://$publicHost/v1/gateway"
+        val qr = "hopa://pair?v=1&h=$household&p=$session&u=$publicScheme://$publicHost/v1/gateway"
         return PairingOutcome.Ok(Minted(session, qr, Instant.ofEpochMilli(expiresAt).toString()))
     }
 
@@ -202,6 +222,33 @@ class PairingService(
         value.length > MAX_NAME -> "$label is longer than $MAX_NAME characters"
         else -> null
     }
+
+    /** Inserts the household's owner member. */
+    private fun insertOwner(connection: Connection, household: String, member: String, name: String) {
+        connection.prepareStatement(
+            "insert into members(id, household_id, role, display_name) " +
+                "values (?::uuid, ?::uuid, 'owner', ?)",
+        ).use {
+            it.setString(1, member)
+            it.setString(2, household)
+            it.setString(3, name)
+            it.executeUpdate()
+        }
+    }
+
+    /**
+     * The household's first owner member, under the caller's tenant setting.
+     * Ordered by `created_at, id` so an older roster without a founder still
+     * resolves deterministically.
+     */
+    private fun ownerOf(connection: Connection, household: String): String? =
+        connection.prepareStatement(
+            "select id from members where household_id = ?::uuid and role = 'owner' " +
+                "order by created_at, id limit 1",
+        ).use {
+            it.setString(1, household)
+            it.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
+        }
 
     private fun decodeKey(value: String): ByteArray? =
         try {

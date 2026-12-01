@@ -1,19 +1,35 @@
 package com.hopa.sidecar.protocol.handler
 
+import com.hopa.backend.devices.DeviceListException
+import com.hopa.backend.link.TaskDraft
 import com.hopa.contracts.wire.Approver
+import com.hopa.sidecar.backend.DeviceLister
+import com.hopa.sidecar.backend.TaskSendException
+import com.hopa.sidecar.backend.TaskSender
 import com.hopa.sidecar.protocol.Protocol
 import com.hopa.sidecar.protocol.Protocol.text
 import com.hopa.sidecar.store.TaskStore
 import com.hopa.sidecar.protocol.Stdio
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 
 /**
  * Task shapes from `protocol.md`, as seen by the window: create, read, list,
- * hand off, and apply a gateway event. The phone transport lives elsewhere.
+ * hand off, apply a gateway event, and the two composer calls — `task.send` and
+ * `devices.list`. The phone transport lives elsewhere.
+ *
+ * A send runs on [scope] because closing the socket waits on the link; the
+ * goal travels only inside the sealed body and is never echoed in a reply or a
+ * log line.
  */
 internal class TaskHandler(
     private val io: Stdio,
     private val tasks: TaskStore,
+    private val sender: TaskSender,
+    private val devices: DeviceLister,
+    private val scope: CoroutineScope,
 ) : MessageHandler {
     override fun handle(type: String, message: JsonObject): Boolean {
         when (type) {
@@ -100,7 +116,53 @@ internal class TaskHandler(
                 }
             }
 
+            "task.send" -> handleSend(message)
+
+            "devices.list" -> handleDevices(message)
+
             else -> return false
+        }
+        return true
+    }
+
+    /** Seals and sends one goal; the reply names the server's task id. */
+    private fun handleSend(message: JsonObject): Boolean {
+        val id = message.text("id")
+        val toDeviceId = message.text("toDeviceId").trim()
+        val goal = message.text("goal").trim()
+        if (toDeviceId.isBlank() || goal.isBlank() || goal.length > TaskDraft.MAX_GOAL_CHARS) {
+            io.send(Protocol.taskSendFailed(id, "E_SCHEMA"))
+            return true
+        }
+        scope.launch {
+            try {
+                io.send(Protocol.taskSent(id, sender.send(toDeviceId, goal)))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failed: TaskSendException) {
+                io.send(Protocol.taskSendFailed(id, failed.code))
+            } catch (failed: Exception) {
+                io.send(Protocol.taskSendFailed(id, "E_DEVICE"))
+            }
+        }
+        return true
+    }
+
+    /** The household's devices, or the stable code that kept them away. */
+    private fun handleDevices(message: JsonObject): Boolean {
+        val id = message.text("id")
+        scope.launch {
+            try {
+                io.send(Protocol.devicesList(id, devices.list()))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failed: DeviceListException) {
+                io.send(Protocol.devicesError(id, failed.code))
+            } catch (failed: TaskSendException) {
+                io.send(Protocol.devicesError(id, failed.code))
+            } catch (failed: Exception) {
+                io.send(Protocol.devicesError(id, "E_SYNC"))
+            }
         }
         return true
     }

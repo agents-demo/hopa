@@ -1,0 +1,847 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hopa.dev/spec/protocol/v1/schema.json",
+  "title": "HOPA engine host protocol v1",
+  "description": "NDJSON frames between the .NET host and the Kotlin sidecar. Additive fields are allowed; a frame family that is not listed here is a contract change.",
+  "oneOf": [
+    { "$ref": "#/$defs/ready" },
+    { "$ref": "#/$defs/log" },
+    { "$ref": "#/$defs/configured" },
+    { "$ref": "#/$defs/session" },
+    { "$ref": "#/$defs/turnEnd" },
+    { "$ref": "#/$defs/step" },
+    { "$ref": "#/$defs/taskError" },
+    { "$ref": "#/$defs/taskList" },
+    { "$ref": "#/$defs/taskStart" },
+    { "$ref": "#/$defs/approvalRequest" },
+    { "$ref": "#/$defs/conversationList" },
+    { "$ref": "#/$defs/conversationHistory" },
+    { "$ref": "#/$defs/conversationDeleted" },
+    { "$ref": "#/$defs/conversationExport" },
+    { "$ref": "#/$defs/fileAttached" },
+    { "$ref": "#/$defs/fileRemoved" },
+    { "$ref": "#/$defs/memoryList" },
+    { "$ref": "#/$defs/memoryError" },
+    { "$ref": "#/$defs/skillsList" },
+    { "$ref": "#/$defs/skillsError" },
+    { "$ref": "#/$defs/historyList" },
+    { "$ref": "#/$defs/usageSummary" },
+    { "$ref": "#/$defs/recipesList" },
+    { "$ref": "#/$defs/profilesList" },
+    { "$ref": "#/$defs/capabilitiesSummary" },
+    { "$ref": "#/$defs/backendPair" },
+    { "$ref": "#/$defs/backendQr" },
+    { "$ref": "#/$defs/backendPairResult" },
+    { "$ref": "#/$defs/backendPairCancel" },
+    { "$ref": "#/$defs/backendStatus" },
+    { "$ref": "#/$defs/chatChanged" },
+    { "$ref": "#/$defs/gatewayApprovalAsk" },
+    { "$ref": "#/$defs/deviceRequest" },
+    { "$ref": "#/$defs/browserRequest" },
+    { "$ref": "#/$defs/taskSend" },
+    { "$ref": "#/$defs/devicesList" },
+    { "$ref": "#/$defs/devicesError" },
+    { "$ref": "#/$defs/boardState" },
+    { "$ref": "#/$defs/boardProposed" },
+    { "$ref": "#/$defs/boardMembers" },
+    { "$ref": "#/$defs/boardKeys" },
+    { "$ref": "#/$defs/boardChanged" },
+    { "$ref": "#/$defs/boardDropped" },
+    { "$ref": "#/$defs/boardError" },
+    { "$ref": "#/$defs/alertShow" },
+    { "$ref": "#/$defs/alertCancel" },
+    { "$ref": "#/$defs/alertAnswered" },
+    { "$ref": "#/$defs/secretPut" }
+  ],
+  "$defs": {
+    "ready": {
+      "type": "object",
+      "required": ["type", "version"],
+      "properties": {
+        "type": { "const": "ready" },
+        "version": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "log": {
+      "type": "object",
+      "required": ["type", "text"],
+      "properties": {
+        "type": { "const": "log" },
+        "text": { "type": "string" }
+      }
+    },
+    "configured": {
+      "type": "object",
+      "required": ["type", "id", "bridge", "model"],
+      "properties": {
+        "type": { "const": "configured" },
+        "id": { "type": "string" },
+        "bridge": { "type": "boolean" },
+        "model": { "type": "string" }
+      }
+    },
+    "session": {
+      "type": "object",
+      "required": ["type", "token", "refresh"],
+      "properties": {
+        "type": { "const": "session" },
+        "token": { "type": "string" },
+        "refresh": { "type": "string" }
+      }
+    },
+    "turnEnd": {
+      "type": "object",
+      "required": ["type", "id", "conversationId", "title", "answer", "chainOk", "plan", "steps"],
+      "properties": {
+        "type": { "const": "turn.end" },
+        "id": { "type": "string" },
+        "conversationId": { "type": "string" },
+        "title": { "type": "string" },
+        "answer": { "type": "string" },
+        "chainOk": { "type": "boolean" },
+        "modelInput": { "type": "string" },
+        "plan": { "type": "array", "items": { "type": "string" } },
+        "checkpoints": { "type": "object" },
+        "steps": { "type": "array" }
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": ["type", "id", "index", "action", "executed", "at", "durationMs"],
+      "properties": {
+        "type": { "const": "step" },
+        "id": { "type": "string" },
+        "index": { "type": "integer", "minimum": 0 },
+        "action": { "type": "string" },
+        "classification": { "type": "string" },
+        "tier": { "type": "string" },
+        "approved": { "type": ["boolean", "null"] },
+        "approver": { "type": "object" },
+        "executed": { "type": "boolean" },
+        "verified": { "type": "boolean" },
+        "error": { "type": ["string", "null"] },
+        "at": { "type": "integer" },
+        "durationMs": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "taskError": {
+      "type": "object",
+      "required": ["type", "id", "request", "ok", "code", "error"],
+      "properties": {
+        "type": { "const": "task.error" },
+        "id": { "type": "string" },
+        "request": { "type": "string" },
+        "ok": { "const": false },
+        "code": { "type": "string" },
+        "error": { "type": "string" }
+      }
+    },
+    "taskList": {
+      "type": "object",
+      "required": ["type", "id", "ok", "tasks"],
+      "properties": {
+        "type": { "const": "task.list" },
+        "id": { "type": "string" },
+        "ok": { "const": true },
+        "tasks": { "type": "array" }
+      }
+    },
+    "taskStart": {
+      "type": "object",
+      "required": ["type", "id", "ok", "task"],
+      "properties": {
+        "type": { "type": "string", "pattern": "^task\\.(start|update|finish)$" },
+        "id": { "type": "string" },
+        "ok": { "const": true },
+        "task": { "type": "object" }
+      }
+    },
+    "approvalRequest": {
+      "type": "object",
+      "required": ["type", "id", "title", "body", "amount", "merchant", "consequence", "isPayment", "action"],
+      "properties": {
+        "type": { "const": "approval.request" },
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "amount": { "type": ["string", "null"] },
+        "merchant": { "type": ["string", "null"] },
+        "consequence": { "type": "string" },
+        "isPayment": { "type": "boolean" },
+        "action": { "type": "string" }
+      }
+    },
+    "conversationList": {
+      "type": "object",
+      "required": ["type", "id", "items"],
+      "properties": {
+        "type": { "const": "conversations.list" },
+        "id": { "type": "string" },
+        "items": { "type": "array" }
+      }
+    },
+    "conversationHistory": {
+      "type": "object",
+      "required": ["type", "id"],
+      "properties": {
+        "type": { "const": "conversation.history" },
+        "id": { "type": "string" },
+        "conversation": { "type": "object" }
+      }
+    },
+    "conversationDeleted": {
+      "type": "object",
+      "required": ["type", "id", "ok"],
+      "properties": {
+        "type": { "const": "conversation.deleted" },
+        "id": { "type": "string" },
+        "ok": { "type": "boolean" }
+      }
+    },
+    "conversationExport": {
+      "type": "object",
+      "required": ["type", "id", "json"],
+      "properties": {
+        "type": { "const": "conversation.export" },
+        "id": { "type": "string" },
+        "json": { "type": "string" }
+      }
+    },
+    "fileAttached": {
+      "type": "object",
+      "required": ["type", "id"],
+      "properties": {
+        "type": { "const": "file.attached" },
+        "id": { "type": "string" },
+        "attachment": { "type": "object" },
+        "error": { "type": "string" }
+      }
+    },
+    "fileRemoved": {
+      "type": "object",
+      "required": ["type", "id", "ok"],
+      "properties": {
+        "type": { "const": "file.removed" },
+        "id": { "type": "string" },
+        "ok": { "type": "boolean" }
+      }
+    },
+    "memoryList": {
+      "type": "object",
+      "required": ["type", "id", "ok", "items"],
+      "properties": {
+        "type": { "const": "memory.list" },
+        "id": { "type": "string" },
+        "ok": { "const": true },
+        "items": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "memoryError": {
+      "type": "object",
+      "required": ["type", "id", "ok", "code", "error"],
+      "properties": {
+        "type": { "const": "memory.error" },
+        "id": { "type": "string" },
+        "ok": { "const": false },
+        "code": { "type": "string" },
+        "error": { "type": "string" }
+      }
+    },
+    "skillsList": {
+      "type": "object",
+      "required": ["type", "id", "ok", "items"],
+      "properties": {
+        "type": { "const": "skills.list" },
+        "id": { "type": "string" },
+        "ok": { "const": true },
+        "items": { "type": "array" }
+      }
+    },
+    "skillsError": {
+      "type": "object",
+      "required": ["type", "id", "ok", "code", "error"],
+      "properties": {
+        "type": { "const": "skills.error" },
+        "id": { "type": "string" },
+        "ok": { "const": false },
+        "code": { "type": "string" },
+        "error": { "type": "string" }
+      }
+    },
+    "historyList": {
+      "type": "object",
+      "required": ["type", "id", "ok", "items"],
+      "properties": {
+        "type": { "const": "history.list" },
+        "id": { "type": "string" },
+        "ok": { "const": true },
+        "items": { "type": "array" }
+      }
+    },
+    "usageSummary": {
+      "type": "object",
+      "required": [
+        "type", "id", "ok", "total", "executed", "failed", "payments",
+        "lastSevenDays", "topActions"
+      ],
+      "properties": {
+        "type": { "const": "usage.summary" },
+        "id": { "type": "string" },
+        "ok": { "const": true },
+        "total": { "type": "integer", "minimum": 0 },
+        "executed": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "payments": { "type": "integer", "minimum": 0 },
+        "lastSevenDays": { "type": "integer", "minimum": 0 },
+        "topActions": { "type": "array" }
+      }
+    },
+    "recipesList": {
+      "type": "object",
+      "required": ["type", "id", "ok", "items"],
+      "properties": {
+        "type": { "const": "recipes.list" },
+        "id": { "type": "string" },
+        "ok": { "const": true },
+        "items": { "type": "array" }
+      }
+    },
+    "profilesList": {
+      "type": "object",
+      "required": ["type", "id", "ok", "selected", "items"],
+      "properties": {
+        "type": { "const": "profiles.list" },
+        "id": { "type": "string" },
+        "ok": { "const": true },
+        "selected": { "type": "string" },
+        "items": { "type": "array" }
+      }
+    },
+    "capabilitiesSummary": {
+      "type": "object",
+      "required": [
+        "type", "id", "ok", "platform", "profile", "modelProvider", "modelName",
+        "modelReady", "bridge", "gatewayPaired", "phoneOnline", "memory",
+        "skills", "recipes", "runs", "windowsApps"
+      ],
+      "properties": {
+        "type": { "const": "capabilities.summary" },
+        "id": { "type": "string" },
+        "ok": { "const": true },
+        "platform": { "type": "string" },
+        "profile": { "type": "string" },
+        "modelProvider": { "type": "string" },
+        "modelName": { "type": "string" },
+        "modelReady": { "type": "boolean" },
+        "bridge": { "type": "boolean" },
+        "gatewayPaired": { "type": "boolean" },
+        "phoneOnline": { "type": "boolean" },
+        "memory": { "type": "integer" },
+        "skills": { "type": "string" },
+        "recipes": { "type": "integer" },
+        "runs": { "type": "integer" },
+        "windowsApps": { "type": "integer" }
+      }
+    },
+    "backendPair": {
+      "type": "object",
+      "required": ["type", "id", "accepted"],
+      "properties": {
+        "type": { "const": "backend.pair" },
+        "id": { "type": "string" },
+        "accepted": { "type": "boolean" },
+        "error": { "type": "string" }
+      }
+    },
+    "backendQr": {
+      "type": "object",
+      "required": ["type", "link", "png"],
+      "properties": {
+        "type": { "const": "backend.qr" },
+        "link": { "type": "string" },
+        "png": { "type": "string" }
+      }
+    },
+    "backendPairResult": {
+      "type": "object",
+      "required": ["type", "ok"],
+      "properties": {
+        "type": { "const": "backend.pair.result" },
+        "ok": { "type": "boolean" },
+        "deviceId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "error": { "type": "string" }
+      }
+    },
+    "backendPairCancel": {
+      "type": "object",
+      "required": ["type", "id", "cancelled"],
+      "properties": {
+        "type": { "const": "backend.pair.cancel" },
+        "id": { "type": "string" },
+        "cancelled": { "type": "boolean" }
+      }
+    },
+    "backendStatus": {
+      "type": "object",
+      "required": ["type", "paired", "online", "phoneOnline"],
+      "properties": {
+        "type": { "const": "backend.status" },
+        "id": { "type": "string" },
+        "paired": { "type": "boolean" },
+        "deviceId": { "type": "string" },
+        "householdId": { "type": "string" },
+        "online": { "type": "boolean" },
+        "phoneOnline": { "type": "boolean" },
+        "phoneDeviceId": { "type": "string" }
+      }
+    },
+    "chatChanged": {
+      "type": "object",
+      "required": ["type", "body"],
+      "properties": {
+        "type": { "const": "chat.changed" },
+        "body": {
+          "type": "object",
+          "required": ["conversationId"],
+          "properties": {
+            "conversationId": { "type": "string" }
+          }
+        }
+      }
+    },
+    "gatewayApprovalAsk": {
+      "type": "object",
+      "required": ["type", "id", "allow"],
+      "properties": {
+        "type": { "const": "gateway.approval.ask" },
+        "id": { "type": "string" },
+        "allow": { "type": "boolean" },
+        "reason": { "type": "string" },
+        "phone": {
+          "type": "object",
+          "required": ["from", "approval"],
+          "properties": {
+            "from": { "type": "string" },
+            "approval": { "type": "object" }
+          }
+        }
+      }
+    },
+    "deviceRequest": {
+      "type": "object",
+      "required": ["type", "id", "op"],
+      "properties": {
+        "type": { "const": "device.request" },
+        "id": { "type": "string" },
+        "op": { "type": "string" }
+      }
+    },
+    "browserRequest": {
+      "type": "object",
+      "required": ["type", "id", "op"],
+      "properties": {
+        "type": { "const": "browser.request" },
+        "id": { "type": "string" },
+        "op": { "type": "string" }
+      }
+    },
+    "taskSend": {
+      "description": "Request to seal and send a task (toDeviceId, goal), or its reply (ok, taskId).",
+      "type": "object",
+      "required": ["type", "id"],
+      "properties": {
+        "type": { "const": "task.send" },
+        "id": { "type": "string" },
+        "toDeviceId": { "type": "string" },
+        "goal": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "ok": { "type": "boolean" },
+        "taskId": { "type": "string" },
+        "code": { "type": "string" }
+      }
+    },
+    "devicesList": {
+      "type": "object",
+      "required": ["type", "id", "ok", "items"],
+      "properties": {
+        "type": { "const": "devices.list" },
+        "id": { "type": "string" },
+        "ok": { "const": true },
+        "items": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "devicesError": {
+      "type": "object",
+      "required": ["type", "id", "ok", "code", "error"],
+      "properties": {
+        "type": { "const": "devices.error" },
+        "id": { "type": "string" },
+        "ok": { "const": false },
+        "code": { "type": "string" },
+        "error": { "type": "string" }
+      }
+    },
+    "boardState": {
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "ok",
+        "page",
+        "memberId",
+        "scopes",
+        "updateRequired",
+        "members"
+      ],
+      "properties": {
+        "type": {
+          "const": "board.state"
+        },
+        "id": {
+          "type": "string"
+        },
+        "ok": {
+          "const": true
+        },
+        "page": {
+          "type": "string"
+        },
+        "memberId": {
+          "type": "string"
+        },
+        "today": {
+          "type": "string"
+        },
+        "timezone": {
+          "type": "string"
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "shared",
+              "private"
+            ]
+          }
+        },
+        "updateRequired": {
+          "type": "boolean"
+        },
+        "keptAside": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pending": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "members": {
+          "type": "array"
+        },
+        "items": {
+          "type": "array"
+        },
+        "occurrences": {
+          "type": "array"
+        },
+        "from": {
+          "type": "string"
+        },
+        "lists": {
+          "type": "array"
+        },
+        "rules": {
+          "type": "array"
+        },
+        "preferences": {
+          "type": "array"
+        },
+        "activity": {
+          "type": "array"
+        }
+      }
+    },
+    "boardProposed": {
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "ok",
+        "opId"
+      ],
+      "properties": {
+        "type": {
+          "const": "board.proposed"
+        },
+        "id": {
+          "type": "string"
+        },
+        "ok": {
+          "const": true
+        },
+        "opId": {
+          "type": "string"
+        }
+      }
+    },
+    "boardMembers": {
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "ok",
+        "members"
+      ],
+      "properties": {
+        "type": {
+          "const": "board.members"
+        },
+        "id": {
+          "type": "string"
+        },
+        "ok": {
+          "const": true
+        },
+        "memberId": {
+          "type": "string"
+        },
+        "members": {
+          "type": "array"
+        }
+      }
+    },
+    "boardKeys": {
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "ok",
+        "state",
+        "ownFingerprint",
+        "toVerify",
+        "unverifiedTargets"
+      ],
+      "properties": {
+        "type": {
+          "const": "board.keys"
+        },
+        "id": {
+          "type": "string"
+        },
+        "ok": {
+          "const": true
+        },
+        "state": {
+          "enum": [
+            "not_holder",
+            "waiting_secrets",
+            "held",
+            "verify_wrapper",
+            "waiting_wrap",
+            "unavailable"
+          ]
+        },
+        "epoch": {
+          "type": "integer"
+        },
+        "ownFingerprint": {
+          "type": "string"
+        },
+        "toVerify": {
+          "type": "array"
+        },
+        "unverifiedTargets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "lostEpoch": {
+          "type": "integer"
+        }
+      }
+    },
+    "boardChanged": {
+      "type": "object",
+      "required": [
+        "type",
+        "seqs",
+        "updateRequired"
+      ],
+      "properties": {
+        "type": {
+          "const": "board.changed"
+        },
+        "seqs": {
+          "type": "object"
+        },
+        "updateRequired": {
+          "type": "boolean"
+        }
+      }
+    },
+    "boardDropped": {
+      "type": "object",
+      "required": [
+        "type",
+        "opId",
+        "code"
+      ],
+      "properties": {
+        "type": {
+          "const": "board.dropped"
+        },
+        "opId": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        }
+      }
+    },
+    "boardError": {
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "request",
+        "ok",
+        "code",
+        "error"
+      ],
+      "properties": {
+        "type": {
+          "const": "board.error"
+        },
+        "id": {
+          "type": "string"
+        },
+        "request": {
+          "type": "string"
+        },
+        "ok": {
+          "const": false
+        },
+        "code": {
+          "type": "string"
+        },
+        "error": {
+          "type": "string"
+        }
+      }
+    },
+    "alertShow": {
+      "type": "object",
+      "required": [
+        "type",
+        "key",
+        "title",
+        "body",
+        "itemId",
+        "scope",
+        "urgent",
+        "actions"
+      ],
+      "properties": {
+        "type": {
+          "const": "alert.show"
+        },
+        "key": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "itemId": {
+          "type": "string"
+        },
+        "scope": {
+          "enum": [
+            "shared",
+            "private"
+          ]
+        },
+        "urgent": {
+          "type": "boolean"
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "confirm",
+              "claim",
+              "done",
+              "snooze"
+            ]
+          }
+        }
+      }
+    },
+    "alertCancel": {
+      "type": "object",
+      "required": [
+        "type",
+        "key"
+      ],
+      "properties": {
+        "type": {
+          "const": "alert.cancel"
+        },
+        "key": {
+          "type": "string"
+        }
+      }
+    },
+    "alertAnswered": {
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "ok"
+      ],
+      "properties": {
+        "type": {
+          "const": "alert.answered"
+        },
+        "id": {
+          "type": "string"
+        },
+        "ok": {
+          "const": true
+        },
+        "opId": {
+          "type": "string"
+        }
+      }
+    },
+    "secretPut": {
+      "type": "object",
+      "required": [
+        "type",
+        "scope",
+        "epoch",
+        "keyB64"
+      ],
+      "properties": {
+        "type": {
+          "const": "secret.put"
+        },
+        "scope": {
+          "const": "private"
+        },
+        "epoch": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "keyB64": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

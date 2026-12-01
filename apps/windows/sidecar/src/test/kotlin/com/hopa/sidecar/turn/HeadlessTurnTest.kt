@@ -4,6 +4,7 @@ import com.hopa.contracts.approval.ApprovalGateway
 import com.hopa.contracts.error.ErrorCodes
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.ports.InstalledApp
+import com.hopa.contracts.wire.Action
 import com.hopa.contracts.wire.Observation
 import com.hopa.contracts.wire.ObservationNode
 import com.hopa.contracts.wire.ScreenSize
@@ -11,16 +12,22 @@ import com.hopa.sidecar.protocol.Protocol.text
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+import com.hopa.decision.graph.GraphStep
+import com.hopa.decision.graph.GraphStepSource
+import com.hopa.decision.graph.GraphTarget
 import com.hopa.sidecar.approval.DenyAllApproval
 import com.hopa.sidecar.device.HeadlessDevice
 import com.hopa.sidecar.device.HostDevice
 import com.hopa.sidecar.protocol.Protocol
+import com.hopa.agent.recipe.RecipeStore
 import com.hopa.sidecar.store.ChatStore
 import com.hopa.sidecar.store.MemoryFileStore
 import com.hopa.sidecar.store.RecordStore
@@ -46,6 +53,52 @@ class HeadlessTurnTest {
         assertEquals(0, outcome.records.size)
         assertTrue(outcome.chainOk)
         assertNull(outcome.error)
+    }
+
+    @Test
+    fun anchors_only_uses_the_graph_and_does_not_ask_the_model() {
+        val dataDir = Files.createTempDirectory("hopa-anchors")
+        val device = RecordingDevice()
+        val config = RuntimeConfig()
+        config.update(buildJsonObject { put("stepSource", "anchors") })
+        val graph = object : GraphStepSource {
+            override fun next(observation: Observation, goal: String) = GraphStep(
+                graph = "Notepad",
+                node = "start",
+                action = Action(kind = "ui.launch", app = "notepad"),
+                answer = "Opened Notepad.",
+                done = true,
+            )
+
+            override fun target(goal: String) = GraphTarget("notepad", "Notepad", completes = true)
+        }
+
+        val outcome = runBlocking {
+            engine(dataDir, device = device, config = config, graphs = graph, forceStub = false)
+                .runTurn("t-anchor", "open notepad", null)
+        }
+
+        assertEquals("Opened Notepad.", outcome.answer)
+        assertEquals(listOf("notepad"), device.launches)
+        assertEquals(1, outcome.records.size)
+    }
+
+    @Test
+    fun an_explicit_stub_provider_wins_over_a_saved_key() {
+        val dataDir = Files.createTempDirectory("hopa-stub-provider")
+        val config = RuntimeConfig()
+        config.update(buildJsonObject {
+            put("modelProvider", "stub")
+            put("modelKey", "sk-not-used")
+        })
+
+        val outcome = runBlocking {
+            engine(dataDir, config = config, forceStub = false)
+                .runTurn("t-stub", "say hello", null)
+        }
+
+        assertTrue(outcome.answer.startsWith("Stub answered"), outcome.answer)
+        assertEquals(0, outcome.records.size)
     }
 
     @Test
@@ -110,6 +163,7 @@ class HeadlessTurnTest {
             config = RuntimeConfig(),
             memory = MemoryFileStore(dataDir.resolve("memory.json")),
             skills = SkillFileStore(dataDir.resolve("skills.json")),
+            recipes = RecipeStore(dataDir.resolve("recipes.txt").toFile()),
             forceStub = true,
             deviceAttached = false,
         )
@@ -178,16 +232,21 @@ class HeadlessTurnTest {
         dataDir: Path,
         device: DevicePort = RecordingDevice(),
         approvals: ApprovalGateway = DenyAllApproval(),
+        config: RuntimeConfig = RuntimeConfig(),
+        graphs: GraphStepSource? = null,
+        forceStub: Boolean = true,
     ): TurnEngine = TurnEngine(
         io = Stdio(),
         hostDevice = device,
         approval = approvals,
         store = ChatStore(dataDir.resolve("conversations.json")),
         recordStore = RecordStore(dataDir.resolve("records.json")),
-        config = RuntimeConfig(),
+        config = config,
         memory = MemoryFileStore(dataDir.resolve("memory.json")),
         skills = SkillFileStore(dataDir.resolve("skills.json")),
-        forceStub = true,
+            recipes = RecipeStore(dataDir.resolve("recipes.txt").toFile()),
+        graphs = graphs,
+        forceStub = forceStub,
     )
 }
 
