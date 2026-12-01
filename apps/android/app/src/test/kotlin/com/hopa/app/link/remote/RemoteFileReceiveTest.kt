@@ -19,6 +19,7 @@ import java.security.MessageDigest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -95,6 +96,42 @@ class RemoteFileReceiveTest {
 
         assertEquals(listOf("task.ack", "task.error"), fixture.link.frames.map { it.type })
         assertEquals("E_FILE_HASH", fixture.link.frames[1].body["code"]?.jsonPrimitive?.contentOrNull)
+        assertTrue(dir.listFiles().orEmpty().isEmpty())
+        assertTrue(fixture.offered.isEmpty())
+    }
+
+    @Test
+    fun `a transient 5xx download is a retryable E_DEVICE refusal`() = runBlocking {
+        val dir = tempDir()
+        val fixture = Fixture(
+            files = FakeFileHttp { HttpBytes(503, byteArrayOf()) },
+            directory = { dir },
+        )
+
+        fixture.runner.handle(fileDelivery("t-503"))
+
+        assertEquals(listOf("task.ack", "task.error"), fixture.link.frames.map { it.type })
+        val body = fixture.link.frames[1].body
+        assertEquals("E_DEVICE", body["code"]?.jsonPrimitive?.contentOrNull)
+        assertEquals(true, body["retryable"]?.jsonPrimitive?.booleanOrNull)
+        assertTrue(dir.listFiles().orEmpty().isEmpty())
+        assertTrue(fixture.offered.isEmpty())
+    }
+
+    @Test
+    fun `a 404 download is a non-retryable E_DEVICE refusal`() = runBlocking {
+        val dir = tempDir()
+        val fixture = Fixture(
+            files = FakeFileHttp { HttpBytes(404, byteArrayOf()) },
+            directory = { dir },
+        )
+
+        fixture.runner.handle(fileDelivery("t-404"))
+
+        assertEquals(listOf("task.ack", "task.error"), fixture.link.frames.map { it.type })
+        val body = fixture.link.frames[1].body
+        assertEquals("E_DEVICE", body["code"]?.jsonPrimitive?.contentOrNull)
+        assertEquals(false, body["retryable"]?.jsonPrimitive?.booleanOrNull)
         assertTrue(dir.listFiles().orEmpty().isEmpty())
         assertTrue(fixture.offered.isEmpty())
     }

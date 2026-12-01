@@ -39,7 +39,10 @@ class RemoteFileReceiver(
             return RemoteFileOutcome.Failed("E_DEVICE", true, "the file could not be downloaded")
         }
         if (answer.status !in 200..299) {
-            return RemoteFileOutcome.Failed("E_DEVICE", false, "the file is not available")
+            // A transient 5xx is retryable so the A3 redelivery story re-offers
+            // the file; a 404 (foreign or expired) is terminal and never retried.
+            val retryable = answer.status in 500..599
+            return RemoteFileOutcome.Failed("E_DEVICE", retryable, "the file is not available")
         }
         val plaintext = try {
             PayloadCipher.open(key, answer.bytes)

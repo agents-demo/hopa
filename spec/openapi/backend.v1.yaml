@@ -784,6 +784,11 @@ paths:
                     type: integer
                     format: int64
                     description: Epoch milliseconds when the file expires.
+        "400":
+          description: The body is empty
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "413":
           description: The body is larger than 25 MiB

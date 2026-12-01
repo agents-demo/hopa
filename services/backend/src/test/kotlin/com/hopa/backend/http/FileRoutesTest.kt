@@ -4,14 +4,17 @@ import com.hopa.backend.ServerConfig
 import com.hopa.backend.auth.DeviceIdentity
 import com.hopa.backend.files.FILE_MAX_BYTES
 import com.hopa.backend.files.FILE_TTL_MS
+import com.hopa.backend.harness.FakeDevice
 import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
 import com.hopa.backend.harness.newHousehold
 import com.hopa.backend.harness.seedHousehold
 import com.hopa.backend.module
+import com.hopa.backend.protocol.Envelope
 import com.hopa.backend.store.PgBlobStore
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -27,9 +30,11 @@ import io.ktor.server.testing.testApplication
 import java.util.UUID
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -163,5 +168,41 @@ class FileRoutesTest {
 
         assertEquals(HttpStatusCode.UnsupportedMediaType, response.status)
         assertEquals("E_SCHEMA", response.json()["code"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `a hello sweeps the household's expired blobs and the upload path still works`() = testApplication {
+        val (home, _) = households()
+        application { module(config(listOf(home))) }
+        store.put(
+            home.householdId,
+            home.memberId,
+            byteArrayOf(1),
+            System.currentTimeMillis() - 2 * FILE_TTL_MS,
+        )
+
+        val http = createClient { install(WebSockets) }
+        val phone = FakeDevice(home.deviceId, "tok-${home.deviceId}")
+        phone.connect(http)
+        phone.send(
+            Envelope(
+                v = 1,
+                id = UUID.randomUUID().toString(),
+                type = "device.hello",
+                ts = 0,
+                from = home.deviceId,
+                body = buildJsonObject { put("platform", "android") },
+            ),
+        )
+        phone.expect("device.hello.ack")
+
+        // The expired row is already gone: the hello swept it, so nothing is left.
+        assertEquals(0, store.sweepExpired(home.householdId, System.currentTimeMillis()))
+
+        // The upload path is unaffected.
+        val id = uploadId(client, home, byteArrayOf(4, 5, 6))
+        val download = client.download("tok-${home.deviceId}", id)
+        assertEquals(HttpStatusCode.OK, download.status)
+        assertArrayEquals(byteArrayOf(4, 5, 6), download.bodyAsBytes())
     }
 }

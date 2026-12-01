@@ -6,6 +6,12 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
+/** The event body written when a task is closed past its deadline. */
+val E_DEADLINE_BODY: JsonObject = buildJsonObject { put("code", "E_DEADLINE") }
+
+/** The event body written when a task exhausts its delivery retries. */
+val E_UNDELIVERABLE_BODY: JsonObject = buildJsonObject { put("code", "E_UNDELIVERABLE") }
+
 /**
  * One task as the backend sees it: an identified message, its route, and the
  * durable state a reconnect resumes from.
@@ -48,6 +54,13 @@ interface TaskStore {
      * the tenant's next hello, not by a global sweeper.
      */
     fun expireDue(householdId: String, now: Long): List<TaskRecord>
+
+    /**
+     * Closes one task that exhausted its delivery retries (state `failed`, an
+     * `undeliverable` event) in a single transaction, like [expireDue]. Returns
+     * the closed row, or null when the task is already terminal or absent.
+     */
+    fun failUndeliverable(taskId: String, householdId: String, now: Long): TaskRecord?
 
     /** How many successful deliveries (kind `deliver` events) a task has had. */
     fun deliveryCount(taskId: String, householdId: String): Int
@@ -113,6 +126,15 @@ class InMemoryTaskStore : TaskStore {
         return closed
     }
 
+    override fun failUndeliverable(taskId: String, householdId: String, now: Long): TaskRecord? {
+        val task = byId[taskId]?.takeIf { it.householdId == householdId } ?: return null
+        if (task.state !in EXPIRABLE_STATES) return null
+        val failed = task.copy(state = "failed")
+        update(failed)
+        event(failed.id, householdId, "undeliverable", E_UNDELIVERABLE_BODY, now)
+        return failed
+    }
+
     override fun deliveryCount(taskId: String, householdId: String): Int =
         events[taskId]?.count { it.first == "deliver" } ?: 0
 
@@ -126,9 +148,7 @@ class InMemoryTaskStore : TaskStore {
     private fun key(householdId: String, messageId: String) = "$householdId/$messageId"
 
     private companion object {
-        /** The states expiry may close; terminal states are left as they are. */
+        /** The states expiry or a failed delivery may close; terminal states are left as they are. */
         val EXPIRABLE_STATES = setOf("queued", "delivered", "acked", "progress", "needs_approval")
-
-        val E_DEADLINE_BODY = buildJsonObject { put("code", "E_DEADLINE") }
     }
 }

@@ -529,6 +529,9 @@ private class RacingStore : TaskStore {
     override fun expireDue(householdId: String, now: Long): List<TaskRecord> =
         inner.expireDue(householdId, now)
 
+    override fun failUndeliverable(taskId: String, householdId: String, now: Long): TaskRecord? =
+        inner.failUndeliverable(taskId, householdId, now)
+
     override fun deliveryCount(taskId: String, householdId: String): Int =
         inner.deliveryCount(taskId, householdId)
 

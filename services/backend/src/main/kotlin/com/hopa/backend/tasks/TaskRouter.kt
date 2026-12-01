@@ -63,6 +63,7 @@ class TaskRouter(
     private val traces: TraceRecorder = TraceRecorder.None,
     private val newTaskId: () -> String = { UUID.randomUUID().toString() },
     private val now: () -> Long = System::currentTimeMillis,
+    private val sweepBlobs: (householdId: String, now: Long) -> Unit = { _, _ -> },
 ) {
     private val deadlineMs = 10 * 60 * 1000L
     private val maxDeadlineMs = 24L * 60 * 60 * 1000
@@ -110,6 +111,9 @@ class TaskRouter(
     /** Deliveries owed to a device that just came online, or never acked one. */
     fun deliverPending(deviceId: String, householdId: String): List<TaskRecord> {
         expireDue(householdId)
+        // Best-effort, on the same tolerance as the upload sweep: a stale blob
+        // must never block a hello.
+        runCatching { sweepBlobs(householdId, now()) }
         val due = store.pendingFor(deviceId, householdId, now())
         due.forEach { task -> deliver(task) }
         return due
@@ -122,7 +126,7 @@ class TaskRouter(
      */
     fun expireDue(householdId: String) {
         store.expireDue(householdId, now()).forEach { task ->
-            relayTaskError(task, "E_DEADLINE")
+            relayTaskError(task, E_DEADLINE_BODY)
         }
     }
 
@@ -508,16 +512,8 @@ class TaskRouter(
 
     /** Close a task that reached the retry cap without an ack. */
     private fun failUndeliverable(task: TaskRecord): TaskRecord {
-        val failed = task.copy(state = "failed")
-        store.update(failed)
-        store.event(
-            task.id,
-            task.householdId,
-            "undeliverable",
-            buildJsonObject { put("code", "E_UNDELIVERABLE") },
-            now(),
-        )
-        relayTaskError(task, "E_UNDELIVERABLE")
+        val failed = store.failUndeliverable(task.id, task.householdId, now()) ?: return task
+        relayTaskError(failed, E_UNDELIVERABLE_BODY)
         return failed
     }
 
@@ -526,7 +522,7 @@ class TaskRouter(
      * a live socket only, an offline sender is dropped, and a sender who never
      * reconnects has the row and its events as the whole record.
      */
-    private fun relayTaskError(task: TaskRecord, code: String) {
+    private fun relayTaskError(task: TaskRecord, body: JsonObject) {
         if (task.from == SERVER) return
         val sender = registry.sessionFor(task.from) ?: return
         val relayed = sender.outgoing.trySend(
@@ -540,7 +536,7 @@ class TaskRouter(
                     from = task.to,
                     to = task.from,
                     task = task.id,
-                    body = buildJsonObject { put("code", code) },
+                    body = body,
                 ),
             ),
         ).isSuccess

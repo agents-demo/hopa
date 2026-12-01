@@ -1,5 +1,7 @@
 package com.hopa.backend.store
 
+import com.hopa.backend.tasks.E_DEADLINE_BODY
+import com.hopa.backend.tasks.E_UNDELIVERABLE_BODY
 import com.hopa.backend.tasks.TaskRecord
 import com.hopa.backend.tasks.TaskStore
 import java.nio.charset.StandardCharsets
@@ -182,11 +184,38 @@ class PgTaskStore(
                     task.id,
                     householdId,
                     "expired",
-                    buildJsonObject { put("code", "E_DEADLINE") },
+                    E_DEADLINE_BODY,
                     now,
                 )
             }
             closed
+        }
+
+    override fun failUndeliverable(taskId: String, householdId: String, now: Long): TaskRecord? =
+        db.tenant(householdId) { connection ->
+            // The row update and its `undeliverable` event land on one connection
+            // in one transaction, exactly as [expireDue]: a reconnect can never
+            // see the `failed` row without its event, or the event without the row.
+            val failed = connection.prepareStatement(
+                """
+                update tasks
+                set state = 'failed', updated_at = ?
+                where id = ?::uuid
+                  and household_id = ?::uuid
+                  and state in ('queued','delivered','acked','progress','needs_approval')
+                returning id, household_id, member_id, from_device, to_device, message_id,
+                          state, trace_id, body, deadline_at, type, created_at
+                """.trimIndent(),
+            ).use {
+                it.setTimestamp(1, timestamp(now))
+                it.setString(2, taskId)
+                it.setString(3, householdId)
+                it.executeQuery().use { rows -> if (rows.next()) map(rows) else null }
+            }
+            if (failed != null) {
+                insertEvent(connection, taskId, householdId, "undeliverable", E_UNDELIVERABLE_BODY, now)
+            }
+            failed
         }
 
     override fun deliveryCount(taskId: String, householdId: String): Int =

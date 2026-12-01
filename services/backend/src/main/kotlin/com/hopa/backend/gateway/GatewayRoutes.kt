@@ -76,6 +76,11 @@ fun Application.gatewayRoutes(
         log = config.log,
         push = config.push,
         traces = config.traces,
+        // The blob sweep rides the hello catch-up, on the same best-effort
+        // tolerance as the upload sweep, reusing the one BlobStore from wiring.
+        sweepBlobs = config.blobStore?.let { store ->
+            { householdId: String, now: Long -> store.sweepExpired(householdId, now) }
+        } ?: { _, _ -> },
     ),
     board: BoardGateway = BoardGateway(
         service = BoardService(config.boardStore),
