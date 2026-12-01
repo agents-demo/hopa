@@ -14,18 +14,6 @@ import java.util.Base64
 import java.util.UUID
 
 /**
- * The file a `task.create` hands off. Every field rides inside the sealed body
- * next to the goal, so the server stores and relays only ciphertext.
- */
-data class FileFields(
-    val fileId: String,
-    val name: String,
-    val size: Long,
-    /** Lowercase hex of the file's plaintext sha256. */
-    val sha256: String,
-)
-
-/**
  * The one place a client builds a `task.create`.
  *
  * The body is the R29 convention the apps already read: a real task travels as
