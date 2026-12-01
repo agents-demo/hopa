@@ -3,6 +3,7 @@ package com.hopa.backend.store
 import com.hopa.backend.tasks.TaskRecord
 import com.hopa.backend.tasks.TaskStore
 import java.nio.charset.StandardCharsets
+import java.sql.Connection
 import java.sql.ResultSet
 import java.sql.Timestamp
 import java.sql.Types
@@ -150,22 +151,77 @@ class PgTaskStore(
                 it.setString(1, taskId)
                 it.executeQuery().use { rows -> rows.next() }
             }
-            connection.prepareStatement(
+            insertEvent(connection, taskId, householdId, kind, body, at)
+        }
+    }
+
+    override fun expireDue(householdId: String, now: Long): List<TaskRecord> =
+        db.tenant(householdId) { connection ->
+            // The row update and its `expired` event land on one connection in
+            // one transaction: a reconnect can never see the `failed` row without
+            // its event, or the event without the row.
+            val closed = connection.prepareStatement(
                 """
-                insert into task_events(task_id, household_id, seq, kind, body, at)
-                values (?::uuid, ?::uuid,
-                        (select coalesce(max(seq), 0) + 1 from task_events where task_id = ?::uuid),
-                        ?, ?, ?)
+                update tasks
+                set state = 'failed', updated_at = ?
+                where household_id = ?::uuid
+                  and state in ('queued','delivered','acked','progress','needs_approval')
+                  and deadline_at <= ?
+                returning id, household_id, member_id, from_device, to_device, message_id,
+                          state, trace_id, body, deadline_at, type, created_at
                 """.trimIndent(),
             ).use {
-                it.setString(1, taskId)
+                it.setTimestamp(1, timestamp(now))
                 it.setString(2, householdId)
-                it.setString(3, taskId)
-                it.setString(4, kind)
-                it.setBytes(5, body.toString().toByteArray(StandardCharsets.UTF_8))
-                it.setTimestamp(6, timestamp(at))
-                it.executeUpdate()
+                it.setTimestamp(3, timestamp(now))
+                it.executeQuery().use { rows -> buildList { while (rows.next()) add(map(rows)) } }
             }
+            closed.forEach { task ->
+                insertEvent(
+                    connection,
+                    task.id,
+                    householdId,
+                    "expired",
+                    buildJsonObject { put("code", "E_DEADLINE") },
+                    now,
+                )
+            }
+            closed
+        }
+
+    override fun deliveryCount(taskId: String, householdId: String): Int =
+        db.tenant(householdId) { connection ->
+            connection.prepareStatement(
+                "select count(*) from task_events where task_id = ?::uuid and kind = 'deliver'",
+            ).use {
+                it.setString(1, taskId)
+                it.executeQuery().use { rows -> rows.next(); rows.getInt(1) }
+            }
+        }
+
+    private fun insertEvent(
+        connection: Connection,
+        taskId: String,
+        householdId: String,
+        kind: String,
+        body: JsonObject,
+        at: Long,
+    ) {
+        connection.prepareStatement(
+            """
+            insert into task_events(task_id, household_id, seq, kind, body, at)
+            values (?::uuid, ?::uuid,
+                    (select coalesce(max(seq), 0) + 1 from task_events where task_id = ?::uuid),
+                    ?, ?, ?)
+            """.trimIndent(),
+        ).use {
+            it.setString(1, taskId)
+            it.setString(2, householdId)
+            it.setString(3, taskId)
+            it.setString(4, kind)
+            it.setBytes(5, body.toString().toByteArray(StandardCharsets.UTF_8))
+            it.setTimestamp(6, timestamp(at))
+            it.executeUpdate()
         }
     }
 

@@ -418,6 +418,11 @@ fun Application.consoleRoutes(config: ServerConfig) {
                 call.respondHtml(HttpStatusCode.NotFound, ConsoleViews.error(404, "no such action in this household", shell(config, admin)))
                 return@get
             }
+            // A non-terminal task past its deadline is labelled "expired,
+            // unclaimed" read-only: the row is not touched here. Expiry itself is
+            // claimed on the tenant's next hello, so this page may show the label
+            // before a device has connected to close it.
+            val expired = task.state !in TERMINAL_ACTION_STATES && task.deadlineAt <= System.currentTimeMillis()
             call.respondHtml(
                 HttpStatusCode.OK,
                 ConsoleViews.actionStatus(
@@ -428,6 +433,7 @@ fun Application.consoleRoutes(config: ServerConfig) {
                     household = household,
                     createdAt = Instant.ofEpochMilli(task.ts).toString(),
                     terminal = task.state in TERMINAL_ACTION_STATES,
+                    expired = expired,
                     shell = shell(config, admin),
                 ),
             )

@@ -295,6 +295,7 @@ object ConsoleViews {
         household: String,
         createdAt: String,
         terminal: Boolean,
+        expired: Boolean = false,
         shell: Shell,
     ): HTML.() -> Unit =
         layout("households", "Action status", shell, refreshSeconds = if (terminal) null else 3) {
@@ -302,6 +303,9 @@ object ConsoleViews {
                 dl("kv") {
                     kvText("Task id", taskId, mono = true)
                     kvStatus("State", state)
+                    // Read-only: the row is never mutated by this page, so a stale
+                    // non-terminal task keeps its state and carries this label.
+                    if (expired) kvText("Deadline", "expired, unclaimed")
                     kvText("Trace", trace, mono = true)
                     kvText("Device", target, mono = true)
                     kvText("Created", createdAt, mono = true)

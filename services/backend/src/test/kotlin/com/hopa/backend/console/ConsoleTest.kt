@@ -246,6 +246,35 @@ class ConsoleTest {
         }
     }
 
+    /** Seeds a task with a controllable state and deadline, returning its id. */
+    private fun seedTask(
+        household: String,
+        member: String,
+        device: String,
+        state: String,
+        deadline: String,
+    ): String {
+        val taskId = UUID.randomUUID().toString()
+        db.tenant(household) { connection ->
+            connection.prepareStatement(
+                "insert into tasks(id, household_id, member_id, from_device, to_device, message_id, " +
+                    "state, trace_id, body, deadline_at) " +
+                    "values (?::uuid, ?::uuid, ?::uuid, null, ?::uuid, ?::uuid, ?, ?, ?, $deadline)",
+            ).use {
+                it.setString(1, taskId)
+                it.setString(2, household)
+                it.setString(3, member)
+                it.setString(4, device)
+                it.setString(5, UUID.randomUUID().toString())
+                it.setString(6, state)
+                it.setString(7, "trace-${UUID.randomUUID()}")
+                it.setBytes(8, "{}".toByteArray(Charsets.UTF_8))
+                it.executeUpdate()
+            }
+        }
+        return taskId
+    }
+
     // -- HTTP helpers -------------------------------------------------------
 
     private suspend fun HttpClient.console(token: String?, path: String): HttpResponse =
@@ -785,6 +814,29 @@ class ConsoleTest {
         assertTrue(html.contains("queued"), html)
         assertTrue(html.contains(trace), html)
         assertFalse(html.contains(goal), "the status page must never render the goal")
+    }
+
+    @Test
+    fun `a stale non-terminal task is labelled expired, unclaimed`() = testApplication {
+        val fixture = seedAccountHousehold()
+        val taskId = seedTask(
+            fixture.householdId,
+            fixture.memberId,
+            fixture.deviceId,
+            "queued",
+            "now() - interval '1 minute'",
+        )
+        val admin = seedAdminSession()
+        application { module(config()) }
+
+        val html = client.console(
+            admin.token,
+            "/console/action/$taskId?household=${fixture.householdId}",
+        ).bodyAsText()
+
+        assertTrue(html.contains("expired, unclaimed"), html)
+        // The row is not mutated: the state stays queued, only the label changes.
+        assertTrue(html.contains("queued"), html)
     }
 
     @Test
