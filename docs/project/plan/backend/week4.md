@@ -11,7 +11,7 @@ This week replaces the household with groups. Every account gets one **personal
 space** that owns its devices, its conversations and its own tasks; a person may
 belong to many **shared** groups (family, team, friends) that hold a board, tasks
 between members and one optional agent member. The tenant column, the RLS
-setting and every route's membership check change; the demo path does not,
+setting and every route's membership check change; the single-user path does not,
 because it lives in the personal space.
 
 ## 1. Goal
@@ -21,7 +21,7 @@ today, now inside the account's personal group; a second account can be invited
 into a shared group, hold a group key, and be refused everything outside it.
 
 Exit check: Gate 1, the 1,000-attempt **cross-group** suite (including one person
-who is in two groups) and ADR-0034's §8 privacy test, plus V11 rehearsed on a
+who is in two groups) and ADR-0034's §8 privacy test, plus V12 rehearsed on a
 copy of the deployed test stack.
 
 ## 2. Non-goals
@@ -42,7 +42,7 @@ copy of the deployed test stack.
 
 From ADR-0034, plus the calls this plan makes on top of it:
 
-1. **The migration is V11**, because `V10__sync.sql` holds sync v0. The admin
+1. **The migration is V12**, because `V10__sync.sql` holds sync v0. The admin
    lookup functions live in a separate history and get
    `db/admin/V7__admin_groups.sql`; without it the console lookup breaks quietly
    after the rename.
@@ -52,7 +52,7 @@ From ADR-0034, plus the calls this plan makes on top of it:
    oracle.
 3. **A frame without `groupId` means the caller's personal group.** No connection
    binding, no inference from `to` or from the body. This keeps every week 1–3
-   frame working and makes the demo path the default.
+   frame working and makes the single-user path the default.
 4. **One space per transaction.** No policy reads a list of groups; the token's
    account carries no group at all.
 5. **Personal-space invariants are enforced.** A `personal` group has exactly one
@@ -99,7 +99,7 @@ its description ("household_id is deliberately absent"), and the fixtures in
 `spec/fixtures/gateway-{v0,board,sync}.json` change in the same pull request, and
 gain a negative case.
 
-## 5. Data model additions (V11)
+## 5. Data model additions (V12)
 
 | Change | Why |
 |---|---|
@@ -132,7 +132,7 @@ Backfill:
 
 | Day | Lane A | Lane B |
 |---|---|---|
-| Sun | membership port, `hopa.group_id`, `DeviceIdentity.accountId` | V11 migration; one mechanical rename commit; `V11SchemaTest` |
+| Sun | membership port, `hopa.group_id`, `DeviceIdentity.accountId` | V12 migration; one mechanical rename commit; `V12SchemaTest` |
 | Mon | rename ripple in the gateway and task paths; suite green | personal groups in sign-up and pairing; admin V7; rename ripple in the console |
 | Tue | envelope `groupId`, fan-out by group | console group pages; `spec/groups/templates.v1.json` |
 | Wed | group key scope, revoke fan-out, invites | client rename (Android, sidecar); `GroupIsolationTest` |
@@ -146,7 +146,7 @@ Backfill:
 - **A frame can name a group.** That reverses a deliberate protocol decision, so
   the membership check is the only barrier. Negative fixtures and the two-group
   case in Gate 1 are not optional.
-- **The board's owner is affected.** PR #226 (family W2 screens) is open, and V11
+- **The board's owner is affected.** PR #226 (family W2 screens) is open, and V12
   renames the board tables. Merge #226 first.
 - **Admin functions live outside the main history.** Miss `db/admin/V7` and the
   console lookup dies quietly after the rename.
@@ -162,14 +162,15 @@ Backfill:
    requests another member's personal space and group B through every route and
    frame: `E_TENANT` or ciphertext it cannot unwrap, and a dump finds no
    plaintext.
-3. **Migration rehearsal.** V11 runs to completion on a restored copy of the
+3. **Migration rehearsal.** V12 runs to completion on a restored copy of the
    Render test stack: row counts preserved, one personal group per account,
    devices moved, permissions backfilled, and the full suite green against the
    copy.
 4. **The suite is green.** The week-2 baseline was 66 suites and 409 tests; the
    new tests join it and nothing is skipped.
-5. **The demo path still works.** Pairing, sync and one task each way on the
-   renamed stack, because the demo is what this week must not break.
+5. **The single-user path still works.** Pairing, sync and one task each way on
+   the renamed stack, because the single-user path is what this week must not
+   break.
 
 ## 9. Checklist
 
@@ -182,9 +183,9 @@ Backfill:
       describe `groupId`, including the refusal case
 - [ ] This file and both task slices reviewed by the other lane
 
-### W4.1 V11 migration - Sunday/Monday
+### W4.1 V12 migration - Sunday/Monday
 
-- [ ] `V11__groups.sql`: `groups`, the column rename, every policy recreated with
+- [ ] `V12__groups.sql`: `groups`, the column rename, every policy recreated with
       `hopa.group_id`
 - [ ] personal groups per account; devices moved; `personal_key_wraps` renamed
 - [ ] `member_permissions` surrogate key, catalog, subject, two partial unique
@@ -193,7 +194,7 @@ Backfill:
 - [ ] the four invariant triggers
 - [ ] backfill steps 1–5, with the old key at epoch 1 for the family group
 - [ ] `db/admin/V7__admin_groups.sql` recreates the lookup functions
-- [ ] `V11SchemaTest` asserts columns, policies, indexes and the backfill
+- [ ] `V12SchemaTest` asserts columns, policies, indexes and the backfill
 - [ ] rehearsal on a restored copy of the test stack, recorded in the evidence file
 
 ### W4.2 Mechanical rename - Monday
@@ -266,9 +267,9 @@ Backfill:
 
 ## 10. Rollback
 
-Flyway is forward-only and the Render test stack holds data, so V11 has no
-in-place undo. Before the merge: take a dump of the test stack, run V11 against a
-restored copy, and keep the dump until the week's exit check passes. A failed V11
+Flyway is forward-only and the Render test stack holds data, so V12 has no
+in-place undo. Before the merge: take a dump of the test stack, run V12 against a
+restored copy, and keep the dump until the week's exit check passes. A failed V12
 is restored from the dump, not reversed. Both clients ship together; there are no
 production users, and no compatibility path is kept for `household`.
 

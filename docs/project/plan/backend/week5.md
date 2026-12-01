@@ -80,7 +80,7 @@ question's nonce; `task.approval` is the answer frame from an approver's device
 to the target's device, carrying the signature from ADR-0032 §3. `task_hops`
 frames carry only `{groupId, taskId, seq, kind}`.
 
-## 5. Data model additions (V12)
+## 5. Data model additions (V13)
 
 | Change | Why |
 |---|---|
@@ -89,14 +89,14 @@ frames carry only `{groupId, taskId, seq, kind}`.
 | index `approval_answers (task_id)`; index `task_hops (group_id, task_id, seq)` | the two reads |
 | RLS on both, forced, `hopa.group_id` | like every tenant table |
 
-`members.removed_at` already exists from V11. A removed member keeps their row so
+`members.removed_at` already exists from V12. A removed member keeps their row so
 board ops and audit rows still resolve.
 
 ## 6. Work plan (Sun 13 – Thu 17 Dec)
 
 | Day | Lane A | Lane B |
 |---|---|---|
-| Sun | `approve.for` resolution; question routing to approvers | `V12__approvals.sql`; leave/remove endpoint |
+| Sun | `approve.for` resolution; question routing to approvers | `V13__approvals.sql`; leave/remove endpoint |
 | Mon | `task.approval` frame, signature verification against pinned keys | rotation endpoint and wrap bookkeeping; epoch audit |
 | Tue | cross-member `task.create` + `task_hops` write | hop read route; audit query |
 | Wed | expiry, reminder trigger, deny-on-expiry | console audit view; team template |
@@ -194,7 +194,7 @@ board ops and audit rows still resolve.
 
 ## 10. Rollback
 
-V12 only adds tables and one endpoint; it is forward-only like every migration.
+V13 only adds tables and one endpoint; it is forward-only like every migration.
 Rolling back the code without the migration leaves two unused tables, which is
 safe. Rolling back the migration alone is not attempted: it would drop the audit
 rows the week is meant to prove.

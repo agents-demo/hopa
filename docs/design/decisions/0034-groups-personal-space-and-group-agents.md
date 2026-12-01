@@ -216,7 +216,7 @@ agent's key lives only in its runner, and the group opted in.
 
 ## Migration
 
-One Flyway migration plus a client upgrade. The migration is **V11**, because
+One Flyway migration plus a client upgrade. The migration is **V12**, because
 `V10__sync.sql` already holds sync v0.
 
 1. Rename `households` to `groups` with `kind = 'shared'` and `type = 'family'`,
@@ -230,19 +230,23 @@ One Flyway migration plus a client upgrade. The migration is **V11**, because
    for every member without `board.private`, matching today's "parents approve".
 
 The admin lookup functions live in their own history (`db/admin/V5`, `V6`) and
-read `households` directly, so V11 is paired with `db/admin/V7__admin_groups.sql`.
+read `households` directly, so V12 is paired with `db/admin/V7__admin_groups.sql`.
+
+Amendment (2026-12-01): the file migration landed first, so groups is V12 and
+week 4's rename covers `file_blobs.household_id`. The week-3 demo was cancelled;
+its exit check is recorded in B3-tasks.md.
 
 ## Implementation plan
 
 The work fits into the existing weekly plan
 (`docs/project/plan/backend/weekly-plan.md`). Groups replace week 4
 ("Households") and approvals by permission replace week 5 ("Family approvals").
-The demo week is unchanged.
+Week 3 (durable tasks and file transfer) is unchanged.
 
 | Week | Lane A: gateway, tasks, security | Lane B: accounts, data, console | Exit check |
 |---|---|---|---|
-| 3 · 29 Nov-3 Dec | Demo work unchanged. Friday: optional `groupId` added to the protocol v1 frames, ignored by clients for now | PR #222 merged 2026-11-29. Sync v0 mini-design framed as personal-space sync | Demo 20 of 20; this ADR reviewed |
-| 4 · 6-10 Dec · Groups | Membership check and one space per transaction; `groupId` on group routes and frames; group key as scope `group` (board wrap and epoch code); device revoke clears every group | V11: `households` to `groups` (`kind`, `type`), a personal group per account, devices moved to their owners, RLS setting renamed; permission catalogue; invites; family and team templates | Gate 1 cross-group: 1,000 attempts refused, including one person in two groups; the section 8 privacy test passes; migration run on a staging copy |
+| 3 · 29 Nov-3 Dec | Work unchanged. Friday: optional `groupId` added to the protocol v1 frames, ignored by clients for now | PR #222 merged 2026-11-29. Sync v0 mini-design framed as personal-space sync | the exit check recorded in B3-tasks.md; this ADR reviewed |
+| 4 · 6-10 Dec · Groups | Membership check and one space per transaction; `groupId` on group routes and frames; group key as scope `group` (board wrap and epoch code); device revoke clears every group | V12: `households` to `groups` (`kind`, `type`), a personal group per account, devices moved to their owners, RLS setting renamed; permission catalogue; invites; family and team templates | Gate 1 cross-group: 1,000 attempts refused, including one person in two groups; the section 8 privacy test passes; migration run on a staging copy |
 | 5 · 13-17 Dec · Approvals by permission | `approve.for` with a subject; `needs_approval` routed to approvers; signed answers (ADR-0032); key rotation when someone leaves | Audit trail, reminder pushes, console audit view; team template | Gate 2: a parent approves a child's purchase, and a team lead approves a member's expense |
 | 6 · 20-24 Dec · Sync v1 | Admitting any device, per group | Shared household threads become group threads, sealed with the group key; attachments | Three devices offline and back with nothing lost; a new member reads group history only after their key is wrapped |
 | 7 · 27-31 Dec · Ops | Recipes signed per group | Deletion and export per space; leaving rotates the key; 7-day grace on group deletion; console shows counts, never content | A deleted account leaves its groups and no rows |
@@ -261,14 +265,14 @@ landed in week 2.
 - Week 4 is the heaviest week. Key rotation on leave has already moved to week
   5. If week 4 slips, invites beyond QR and the friends template move next.
 - The family board on `main` is keyed by household. Its tables are renamed in
-  V11, so the migration is agreed with the board owner before week 4.
+  V12, so the migration is agreed with the board owner before week 4.
 - PR #222 had to merge first, because week 4 builds on its single-socket engine
   and pairing changes. It merged on 2026-11-29.
 
 ## Consequences
 
 - **Good.** One person can be in many groups. A group's rights are data, not
-  code. Leaving a group is clean, and the PC-to-phone demo is untouched because
+  code. Leaving a group is clean, and the PC-to-phone transfer is untouched because
   it lives in the personal space.
 - **Cost.**
   - Every group-scoped frame and route gains `groupId`.
