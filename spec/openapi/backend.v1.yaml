@@ -754,6 +754,73 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /v1/files:
+    post:
+      summary: Store an encrypted file for the household
+      description: |
+        Stores the ciphertext a device sealed, scoped to the caller's household.
+        The body must be `application/octet-stream` and at most 25 MiB; the row
+        keeps no name and no plaintext hash, and expires after 24 hours. The
+        server never reads a body. Returns the file id and its expiry as epoch
+        milliseconds.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "200":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, expiresAt]
+                properties:
+                  id: { type: string, format: uuid }
+                  expiresAt:
+                    type: integer
+                    format: int64
+                    description: Epoch milliseconds when the file expires.
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "413":
+          description: The body is larger than 25 MiB
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "415":
+          description: The content type is not `application/octet-stream`
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/files/{id}:
+    get:
+      summary: Download an encrypted file by id
+      description: |
+        The ciphertext for the caller's household. A foreign or expired id
+        answers the same 404, so existence cannot be probed. The server never
+        reads a body.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: The ciphertext
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: Unknown file, another household's, or expired
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /v1/admin/devices:
     get:
       summary: A household's device inventory (admin console)
