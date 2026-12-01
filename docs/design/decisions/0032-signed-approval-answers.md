@@ -1,11 +1,11 @@
 # ADR-0032 — Signed approval answers, keys pinned on first use
 
-- Status: proposed
+- Status: proposed; amended 2026-12-01 (approvers by permission)
 - Date: 2026-11-25
 - Owners: backend lane A; Android and Windows client leads
 - Relates to: ADR-0024 (device identity and approval provenance), ADR-0026
-  (household content key), ADR-0031 (approval cards), Phase 4 of
-  `docs/project/plan/a2ui-plan.html`
+  (household content key), ADR-0031 (approval cards), ADR-0034 (groups),
+  Phase 4 of `docs/project/plan/a2ui-plan.html`
 
 ## Context
 
@@ -164,3 +164,27 @@ for byte. A future C# or ArkTS client passes the same file.
   will need.
 - **Sign the JSON body.** Rejected. Three stacks would have to agree on byte-
   exact JSON. Length-prefixed fields are trivial to reproduce everywhere.
+
+## Amendment 1 (2026-12-01): an approver answers, not only the subject
+
+ADR-0034 makes answering a permission: a member holding `approve.for` for a
+subject may answer approvals raised on that subject's devices, in that group.
+
+- **The signature model does not change.** An answer is still signed over the
+  exact question and decision, and the asking device still pins each answering
+  device's key on first use, by gateway device id. Every row of the §4 table
+  still applies.
+- **What changes is who the asker accepts.** It stops expecting one device and
+  accepts an allow from any device whose member holds `approve.for` for the
+  subject in the group the task names. The signature is checked against that
+  device's pinned key exactly as before.
+- `task.needs_approval` is routed to the approvers' devices as well as the
+  subject's (ADR-0034 §7). Each question's nonce belongs to that one question, and
+  the asker records the group and subject it was raised for, so an answer cannot
+  be replayed against another question, another group or another subject.
+- An approver sees the approval card: what the step is and why it asks. They do
+  not see the subject's conversation, screens or history, and the permission
+  grants no content key (ADR-0026 Amendment 1).
+- A group agent can never hold `approve.for` and never answers an approval.
+- The consequence above that says this ADR "does not decide who may answer" is
+  superseded: week 5 decides it, inside the same signed-answer model.

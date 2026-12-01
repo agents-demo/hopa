@@ -51,6 +51,7 @@ supersede it. Format:
 | [0031](0031-a2ui-approval-and-choice-cards.md) | Approval and choice cards are A2UI 1.0 surfaces | proposed |
 | [0032](0032-signed-approval-answers.md) | Signed approval answers, keys pinned on first use | proposed |
 | [0033](0033-family-board-encrypted-op-log.md) | Family board: an encrypted op log with scope keys | proposed |
+| [0034](0034-groups-personal-space-and-group-agents.md) | Groups: a personal space, many groups, and a group agent | proposed |
 
 Create the next ADR by copying the template below.
 
