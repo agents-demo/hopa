@@ -14,6 +14,18 @@ import java.util.Base64
 import java.util.UUID
 
 /**
+ * The file a `task.create` hands off. Every field rides inside the sealed body
+ * next to the goal, so the server stores and relays only ciphertext.
+ */
+data class FileFields(
+    val fileId: String,
+    val name: String,
+    val size: Long,
+    /** Lowercase hex of the file's plaintext sha256. */
+    val sha256: String,
+)
+
+/**
  * The one place a client builds a `task.create`.
  *
  * The body is the R29 convention the apps already read: a real task travels as
@@ -27,11 +39,23 @@ object TaskDraft {
     /** The longest goal a composer accepts, matching the server's own cap. */
     const val MAX_GOAL_CHARS = 2_000
 
-    /** `{"sealed": base64url(PayloadCipher.seal(contentKey, {"goal": goal}))}`. */
-    fun sealedBody(contentKey: ByteArray, goal: String): JsonObject {
+    /**
+     * `{"sealed": base64url(PayloadCipher.seal(contentKey, body))}` where the
+     * body is `{"goal": goal}` plus, when [file] is present, the four file
+     * fields. Without [file] the body is exactly today's shape.
+     */
+    fun sealedBody(contentKey: ByteArray, goal: String, file: FileFields? = null): JsonObject {
         require(goal.isNotBlank()) { "a task needs a goal" }
         require(goal.length <= MAX_GOAL_CHARS) { "goal must be 1..$MAX_GOAL_CHARS characters" }
-        val plaintext = buildJsonObject { put("goal", goal) }.toString().toByteArray(Charsets.UTF_8)
+        val plaintext = buildJsonObject {
+            put("goal", goal)
+            if (file != null) {
+                put("fileId", file.fileId)
+                put("name", file.name)
+                put("size", file.size)
+                put("sha256", file.sha256)
+            }
+        }.toString().toByteArray(Charsets.UTF_8)
         return buildJsonObject {
             put("sealed", base64Url(PayloadCipher.seal(contentKey, plaintext)))
         }
@@ -45,6 +69,7 @@ object TaskDraft {
         goal: String,
         ts: Long = System.currentTimeMillis(),
         trace: String = newTraceparent(),
+        file: FileFields? = null,
     ): BackendEnvelope = BackendEnvelope(
         id = UUID.randomUUID().toString(),
         type = "task.create",
@@ -52,7 +77,7 @@ object TaskDraft {
         trace = trace,
         from = fromDeviceId,
         to = toDeviceId,
-        body = sealedBody(contentKey, goal),
+        body = sealedBody(contentKey, goal, file),
     )
 
     /** The goal inside a sealed or plaintext body; null when neither parses. */
