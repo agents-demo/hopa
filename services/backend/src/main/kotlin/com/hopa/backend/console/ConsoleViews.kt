@@ -70,6 +70,14 @@ data class ConsoleLookupRow(
     val fullPhone: String? = null,
 )
 
+/** One span of a task's trace, as the status page renders it. */
+data class ConsoleSpan(
+    val operation: String,
+    val startedAt: String,
+    val durationMs: Long,
+    val status: String,
+)
+
 /** One row of the all-devices page. */
 data class ConsolePhoneRow(
     val deviceId: String,
@@ -296,6 +304,8 @@ object ConsoleViews {
         createdAt: String,
         terminal: Boolean,
         expired: Boolean = false,
+        spans: List<ConsoleSpan> = emptyList(),
+        events: List<String> = emptyList(),
         shell: Shell,
     ): HTML.() -> Unit =
         layout("households", "Action status", shell, refreshSeconds = if (terminal) null else 3) {
@@ -311,6 +321,43 @@ object ConsoleViews {
                     kvText("Created", createdAt, mono = true)
                 }
                 p { a(href = "/console/lookup?query=$household") { +"Back to the household" } }
+            }
+            // The timeline and the event kinds only: operation, timing and status
+            // for spans, the kind alone for events. No span or event ever carries
+            // a payload here, so a task body or sealed blob cannot leak.
+            section("card") {
+                h3 { +"Trace" }
+                if (spans.isEmpty()) {
+                    p("empty") { +"No spans recorded." }
+                } else {
+                    div("table-wrap") {
+                        table {
+                            thead {
+                                tr {
+                                    th { +"Operation" }
+                                    th { +"Started" }
+                                    th { +"Duration" }
+                                    th { +"Status" }
+                                }
+                            }
+                            tbody {
+                                spans.forEach { renderSpanRow(it) }
+                            }
+                        }
+                    }
+                }
+            }
+            section("card") {
+                h3 { +"Events" }
+                if (events.isEmpty()) {
+                    p("empty") { +"No events recorded." }
+                } else {
+                    ul {
+                        events.forEach { kind ->
+                            li { span("mono") { +kind } }
+                        }
+                    }
+                }
             }
         }
 
@@ -769,6 +816,15 @@ object ConsoleViews {
         "failed" -> "failed"
         "online", "done", "delivered", "acked", "progress" -> "live"
         else -> "offline"
+    }
+
+    private fun TBODY.renderSpanRow(span: ConsoleSpan) {
+        tr {
+            td("mono") { +span.operation }
+            td("mono") { +span.startedAt }
+            td("mono") { +"${span.durationMs} ms" }
+            td { status(span.status, if (span.status == "error") "failed" else "live") }
+        }
     }
 
     private fun DL.kvText(label: String, value: String, mono: Boolean = false) {

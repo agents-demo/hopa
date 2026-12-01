@@ -199,6 +199,18 @@ class PgTaskStore(
             }
         }
 
+    override fun eventKinds(taskId: String, householdId: String): List<String> =
+        db.tenant(householdId) { connection ->
+            connection.prepareStatement(
+                "select kind from task_events where task_id = ?::uuid order by seq",
+            ).use {
+                it.setString(1, taskId)
+                it.executeQuery().use { rows ->
+                    buildList { while (rows.next()) add(rows.getString(1)) }
+                }
+            }
+        }
+
     private fun insertEvent(
         connection: Connection,
         taskId: String,

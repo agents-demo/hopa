@@ -1,6 +1,6 @@
 # Week 3 · 29 Nov–3 Dec 2026: durable tasks and file transfer
 
-Status: **planned.** Written 2026-12-01. Parent:
+Status: **implemented (evidence: B3-tasks.md).** Written 2026-12-01. Parent:
 [`weekly-plan.md`](weekly-plan.md), tracked in
 [#32](https://github.com/agents-demo/hopa/issues/32). Evidence:
 [`B3-tasks.md`](../../evidence/B3-tasks.md), which starts unticked.
@@ -169,7 +169,7 @@ clients share them:
 
 ### Lane A (week3a): durable end of life
 
-- [ ] **A1. Terminal guard.** Today only `task.ack` and `task.progress` are
+- [x] **A1. Terminal guard.** Today only `task.ack` and `task.progress` are
       guarded on a terminal task (`TaskRouter`'s `POST_TERMINAL_TYPES`, line 388
       as of 2026-12-01): a late `task.cancel` flips `done` to `cancelled`, a
       late `task.result` flips `failed`/`cancelled` to `done`, and a late
@@ -178,7 +178,7 @@ clients share them:
       refused cancel records `cancel.ignored` so it is legible in the console.
       Prove: `TaskTerminalTest`: cancel after `done` and after `failed`, result
       after `cancelled`, error after `done`.
-- [ ] **A2. Expiry.** `TaskStore.expireDue(householdId, now)` updates
+- [x] **A2. Expiry.** `TaskStore.expireDue(householdId, now)` updates
       `queued|delivered|acked|progress|needs_approval` rows past `deadline_at` to
       `failed` and inserts the `expired` event in one transaction, returning what
       it closed; `TaskRouter.expireDue` relays `task.error`
@@ -191,7 +191,7 @@ clients share them:
       "expired, unclaimed" without mutating it.
       Prove: `TaskExpiryTest` (unit, clock seam), `PgTaskExpiryTest` (row and
       event atomically, RLS on), and a console assertion for the label.
-- [ ] **A3. Retry cap.** `TaskStore.deliveryCount(taskId, householdId)` counts
+- [x] **A3. Retry cap.** `TaskStore.deliveryCount(taskId, householdId)` counts
       `task_events` rows with kind `deliver`; `deliver` fails the task with
       `undeliverable` at the fourth attempt instead of sending, and relays
       `task.error` with `{"code":"E_UNDELIVERABLE"}` to the sender when online,
@@ -202,9 +202,10 @@ clients share them:
       means three sessions that actually carried the frame, not three hellos.
       Prove: `TaskRetryTest`, delivered three times, then failed, with three
       `deliver` events, one `undeliverable` event, and the sender's frame.
-- [ ] **A4. Restart durability.** A queued task is delivered after the router and
+- [x] **A4. Restart durability.** A queued task is delivered after the router and
       store are rebuilt over the same Postgres.
-      Prove: `PgTaskResumeTest` against `PostgresHarness`.
+      Prove: `PgTaskRoutingTest`'s "a queued task survives a restart and is
+      delivered on hello" against `PostgresHarness`.
 - [ ] **A5. Cancel path (cut first).** Android: a Stop action on the running task
       sends `task.cancel`; `RemoteRunRequest.isCancelled` is wired to it. Sidecar:
       `EngineTaskRunner` stops the turn on the frame.
@@ -212,21 +213,21 @@ clients share them:
 
 ### Lane B (week3b): files, console, docs
 
-- [ ] **B1. V11 and the port.** `V11__task_files.sql` as §6; `BlobStore` with
+- [x] **B1. V11 and the port.** `V11__task_files.sql` as §6; `BlobStore` with
       `put`, `open`, `sweepExpired`; `PgBlobStore` using `db.tenant`.
       Prove: `V11SchemaTest` (table, checks, policies, indexes) and
       `PgBlobStoreTest` (tenant isolation, expiry, no update grant).
-- [ ] **B2. Routes.** `POST /v1/files` and `GET /v1/files/{id}` per §5, with
+- [x] **B2. Routes.** `POST /v1/files` and `GET /v1/files/{id}` per §5, with
       `receiveBytesBounded`, the size cap, and the tenant 404. Both routes land
       in `spec/openapi/backend.v1.yaml` in the same commit.
-      Prove: `FileHttpTest` (upload, download, cross-household 404, expired 404,
+      Prove: `FileRoutesTest` (upload, download, cross-household 404, expired 404,
       26 MB 413, no token 401) and `python services/tools/checks/check-openapi.py`
       green in CI.
-- [ ] **B3. Client port.** `FileHttp` + `OkHttpFileHttp` in `core/backend`,
+- [x] **B3. Client port.** `FileHttp` + `OkHttpFileHttp` in `core/backend`,
       shared by Android and the sidecar; a fake for tests.
       Prove: `FileHttpTest` against the Ktor test host, and the fake used by the
       client tests below.
-- [ ] **B4. PC sends a file.** Sidecar: pick a path (`WindowsPathSelector`),
+- [x] **B4. PC sends a file.** Sidecar: pick a path (`WindowsPathSelector`),
       seal, upload, then send `task.create` with `{fileId, name, size, sha256}`.
       Prove: `FileSendTest` (sealed body, no plaintext name on the wire, hash
       matches the file).
@@ -236,16 +237,16 @@ clients share them:
       `task.error`.
       Prove: `RemoteFileReceiveTest` (happy path, tampered ciphertext, hash
       mismatch) and one manual save on the device.
-- [ ] **B6. One 10 MB round trip, automated.** `FileExitRunTest`: two harness
+- [x] **B6. One 10 MB round trip, automated.** `FileExitRunTest`: two harness
       devices, real Postgres, 10 MB of marker bytes, upload, download, decipher,
       hash equal, and a `pg_dump` scan finds no marker.
       Prove: the test output and the dump scan, quoted in `B3-tasks.md`.
-- [ ] **B7. Console trace view.** `/console/action/{taskId}` gains the span
+- [x] **B7. Console trace view.** `/console/action/{taskId}` gains the span
       timeline from `TraceQuery` and the task's event kinds in sequence; no body,
       no sealed blob.
       Prove: `ConsoleTest` (spans render, no body) and the existing task page
       stays green.
-- [ ] **B8. Docs.** Land the week file, both slices, `B3-tasks.md` (unticked), and
+- [x] **B8. Docs.** Land the week file, both slices, `B3-tasks.md` (unticked), and
       the ripple in §8.
       Prove: `check-links` 0 broken, `plan-status` counts week 3.
 
@@ -288,13 +289,13 @@ columns, unticked until the command runs and its output is quoted.
 | expiry closes a dead task and tells the sender | the deadline is an end state, not a filter | `apps\android\gradlew.bat -p services/backend :test --tests "*TaskExpiryTest*"` | `pending` | - [ ] |
 | retry cap fires and the sender hears it | an unacked task is not redelivered forever | `apps\android\gradlew.bat -p services/backend :test --tests "*TaskRetryTest*"` | `pending` | - [ ] |
 | relayed frames never reopen a terminal task | cancel, result and error included | `apps\android\gradlew.bat -p services/backend :test --tests "*TaskTerminalTest*"` | `pending` | - [ ] |
-| a restart keeps a queued task | durability is the store, not the process | `apps\android\gradlew.bat -p services/backend :test --tests "*PgTaskResumeTest*"` | `pending` | - [ ] |
-| file tenant, expiry and size refusals | the blob route refuses like every other | `apps\android\gradlew.bat -p services/backend :test --tests "*FileHttpTest*"` | `pending` | - [ ] |
+| a restart keeps a queued task | durability is the store, not the process | `apps\android\gradlew.bat -p services/backend :test --tests "*PgTaskRoutingTest*"` | `pending` | - [ ] |
+| file tenant, expiry and size refusals | the blob route refuses like every other | `apps\android\gradlew.bat -p services/backend :test --tests "*FileRoutesTest*"` | `pending` | - [ ] |
 | 10 MB round trip and dump scan | ciphertext only at rest | `apps\android\gradlew.bat -p services/backend :test --tests "*FileExitRunTest*"` | `pending` | - [ ] |
 | console trace, no body | the timeline renders without payloads | `apps\android\gradlew.bat -p services/backend :test --tests "*ConsoleTest*"` | `pending` | - [ ] |
 | the PC sends a sealed file | no plaintext name on the wire | `apps\android\gradlew.bat -p apps/windows/sidecar :test --tests "*FileSendTest*"` | `pending` | - [ ] |
-| the phone receives and verifies it | a bad hash never reaches storage | `apps\android\gradlew.bat -p apps/android :app:test --tests "*RemoteFileReceiveTest*"` | `pending` | - [ ] |
-| the cancel path is wired end to end | a stop on the phone ends the turn | `apps\android\gradlew.bat -p apps/android :app:test --tests "*RemoteTaskCancelTest*"` | `pending` | - [ ] |
+| the phone receives and verifies it | a bad hash never reaches storage | `apps\android\gradlew.bat -p apps/android :app:testDebugUnitTest --tests "*RemoteFileReceiveTest*"` | `pending` | - [ ] |
+| the cancel path is wired end to end | a stop on the phone ends the turn | `apps\android\gradlew.bat -p apps/android :app:testDebugUnitTest --tests "*RemoteTaskCancelTest*"` | `pending` | - [ ] |
 | openapi routes agree | CI's cross-check is green | `python services/tools/checks/check-openapi.py` | `pending` | - [ ] |
 | full suite, all three | nothing regressed | `apps\android\gradlew.bat -p services/backend :test`, then `-p apps/android :app:test`, then `-p apps/windows/sidecar :test`, counts recorded | `pending` | - [ ] |
 

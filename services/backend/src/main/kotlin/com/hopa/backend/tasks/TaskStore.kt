@@ -51,6 +51,9 @@ interface TaskStore {
 
     /** How many successful deliveries (kind `deliver` events) a task has had. */
     fun deliveryCount(taskId: String, householdId: String): Int
+
+    /** The task's event kinds, in the order they were recorded. */
+    fun eventKinds(taskId: String, householdId: String): List<String>
 }
 
 class InMemoryTaskStore : TaskStore {
@@ -112,6 +115,9 @@ class InMemoryTaskStore : TaskStore {
 
     override fun deliveryCount(taskId: String, householdId: String): Int =
         events[taskId]?.count { it.first == "deliver" } ?: 0
+
+    override fun eventKinds(taskId: String, householdId: String): List<String> =
+        eventKinds(taskId)
 
     /** The event kinds for a task, in insertion order. Test observability only. */
     fun eventKinds(taskId: String): List<String> =

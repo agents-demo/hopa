@@ -531,4 +531,7 @@ private class RacingStore : TaskStore {
 
     override fun deliveryCount(taskId: String, householdId: String): Int =
         inner.deliveryCount(taskId, householdId)
+
+    override fun eventKinds(taskId: String, householdId: String): List<String> =
+        inner.eventKinds(taskId, householdId)
 }

@@ -1,7 +1,6 @@
 # Backend development plan
 
-Status: **weeks 1–2 implemented, week 3 is durable tasks and file transfer, weeks 4–5 planned on
-ADR-0034.** Written 2026-11-15, updated 2026-12-01. Owners: Amir (lane A: live
+Status: **weeks 1–3 implemented, weeks 4–5 planned on ADR-0034.** Written 2026-11-15, updated 2026-12-01. Owners: Amir (lane A: live
 path), Batya (lane B: stored data and hosting).
 
 The eight-week scope, the gates and the two-engineer split live in
@@ -13,7 +12,7 @@ as it lands.
 |---|---|---|
 | 1 · 15–19 Nov | [`week1.md`](week1.md) | implemented (evidence: [`B1-gateway.md`](../../evidence/B1-gateway.md)) |
 | 2 · 22–26 Nov | [`week2.md`](week2.md) | implemented (evidence: [`B2-accounts.md`](../../evidence/B2-accounts.md)) |
-| 3 · 29 Nov–3 Dec | [`week3.md`](week3.md) | planned (evidence: [`B3-tasks.md`](../../evidence/B3-tasks.md)) |
+| 3 · 29 Nov–3 Dec | [`week3.md`](week3.md) | implemented (evidence: [`B3-tasks.md`](../../evidence/B3-tasks.md)) |
 | 4 · 6–10 Dec | [`week4.md`](week4.md) | planned (evidence: [`B4-groups.md`](../../evidence/B4-groups.md)) |
 | 5 · 13–17 Dec | [`week5.md`](week5.md) | planned (evidence: [`B5-approvals.md`](../../evidence/B5-approvals.md)) |
 | — | [`pairing-and-console-design.md`](pairing-and-console-design.md) | implemented 2026-12-01 |

@@ -14,6 +14,7 @@ import com.hopa.backend.http.respondError
 import com.hopa.backend.pairing.Tokens
 import com.hopa.backend.pairing.remoteAddress
 import com.hopa.backend.store.DeviceInventory
+import com.hopa.backend.trace.TraceIds
 import io.ktor.http.ContentType
 import io.ktor.http.Cookie
 import io.ktor.http.HttpHeaders
@@ -423,6 +424,15 @@ fun Application.consoleRoutes(config: ServerConfig) {
             // claimed on the tenant's next hello, so this page may show the label
             // before a device has connected to close it.
             val expired = task.state !in TERMINAL_ACTION_STATES && task.deadlineAt <= System.currentTimeMillis()
+            // The span timeline and the event kinds in sequence. The task's trace
+            // is a traceparent; the trace store keys spans by its 32-hex id, so it
+            // is stripped here. Only operation, timing and status reach the page,
+            // and only the event kinds — never a body or a sealed blob.
+            val spans = config.traceQuery
+                ?.let { query -> TraceIds.traceId(task.trace)?.let { query.spans(household, it) } }
+                .orEmpty()
+                .map { ConsoleSpan(operation = it.operation, startedAt = it.startedAt, durationMs = it.durationMs, status = it.status) }
+            val events = config.tasks.eventKinds(task.id, household)
             call.respondHtml(
                 HttpStatusCode.OK,
                 ConsoleViews.actionStatus(
@@ -434,6 +444,8 @@ fun Application.consoleRoutes(config: ServerConfig) {
                     createdAt = Instant.ofEpochMilli(task.ts).toString(),
                     terminal = task.state in TERMINAL_ACTION_STATES,
                     expired = expired,
+                    spans = spans,
+                    events = events,
                     shell = shell(config, admin),
                 ),
             )
