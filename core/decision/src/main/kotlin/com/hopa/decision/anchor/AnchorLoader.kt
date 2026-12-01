@@ -19,6 +19,7 @@ import kotlinx.serialization.json.jsonObject
  */
 object AnchorLoader {
     private val json = Json { ignoreUnknownKeys = true }
+
     // Shared with Python, so group names must be Java-legal: Java named
     // groups only allow [A-Za-z][A-Za-z0-9]* (no underscores). Keep that in
     // mind when extending app.json mission patterns.
@@ -39,6 +40,20 @@ object AnchorLoader {
             graph = graph,
             rules = rules,
             collect = (app["collect"] as? JsonObject)?.let { listSpec(it) },
+            dateVars = app.bool("date_vars"),
+            homeVia = (app["home_via"] as? JsonObject)?.let { home ->
+                HomeVia(
+                    drawerState = home.string("drawer_state", ""),
+                    drawerButton = selector(home["drawer_button"] as? JsonObject) ?: error(
+                        "anchor data: missing home_via.drawer_button",
+                    ),
+                    homeRow = selector(home["home_row"] as? JsonObject) ?: error(
+                        "anchor data: missing home_via.home_row",
+                    ),
+                    todayButton = selector(home["today_button"] as? JsonObject),
+                    backStates = home.array("back_states").map { it.text() }.toSet(),
+                )
+            },
         )
     }
 
@@ -86,26 +101,29 @@ object AnchorLoader {
         return Condition(kind = obj.string("kind"), values = values, id = obj["id"]?.text())
     }
 
+    private fun selector(obj: JsonObject?): Selector? = obj?.let {
+        Selector(
+            by = it.string("by"),
+            value = it.string("value"),
+            match = it.string("match", "exact"),
+            childIndex = (it["child_index"] as? JsonPrimitive)?.intOrNull,
+            withinIds = it.array("within_ids").map { id -> id.text() },
+            tapAncestor = it.string("tap", "") == "clickable_ancestor",
+        )
+    }
+
     private fun transition(obj: JsonObject): AnchorTransition {
         val find = obj["find"] as? JsonObject
         return AnchorTransition(
             to = obj.string("to"),
             op = obj.string("op"),
             target = obj.string("target", ""),
-            find = find?.let {
-                Selector(
-                    by = it.string("by"),
-                    value = it.string("value"),
-                    match = it.string("match", "exact"),
-                    childIndex = (it["child_index"] as? JsonPrimitive)?.intOrNull,
-                    withinIds = it.array("within_ids").map { id -> id.text() },
-                    tapAncestor = it.string("tap", "") == "clickable_ancestor",
-                )
-            },
+            find = selector(find),
             text = obj["text"]?.text(),
             key = obj["key"]?.text(),
             approval = obj.bool("approval"),
             outward = obj.bool("outward"),
+            then = obj["then"]?.text(),
         )
     }
 

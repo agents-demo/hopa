@@ -29,6 +29,19 @@
     {"prompt": "When is my next meeting?",
      "status": "OK", "kind": "next_event", "vars": {}},
     {"prompt": "Show me the fifth week of next month", "status": "NEEDS_MODEL"},
-    {"prompt": "Play some music", "status": "NEEDS_MODEL"}
+    {"prompt": "Play some music", "status": "NEEDS_MODEL"},
+    {"prompt": "Open calendar and add my birthday in 2/7/2027",
+      "status": "OK", "kind": "add_event", "vars": {"title": "my birthday", "date": "2/7/2027"}},
+    {"prompt": "Open calendar and add `my birthday` in 2/7/2027",
+      "status": "OK", "kind": "add_event", "vars": {"title": "my birthday", "date": "2/7/2027"}},
+    {"prompt": "open calendar and add my birthday on 7/2/2027",
+      "status": "OK", "kind": "add_event", "vars": {"title": "my birthday", "date": "7/2/2027"}},
+    {"prompt": "add lunch to calendar on 12/25/2027",
+      "status": "OK", "kind": "add_event", "vars": {"title": "lunch", "date": "12/25/2027"}},
+    {"prompt": "create an event dinner in 3/1/2027",
+      "status": "OK", "kind": "add_event", "vars": {"title": "dinner", "date": "3/1/2027"}},
+    {"prompt": "add meeting in office in 2/7/2027", "status": "NEEDS_USER"},
+    {"prompt": "add an event tomorrow", "status": "NEEDS_MODEL"},
+    {"prompt": "add a party on the 5th of March", "status": "NEEDS_MODEL"}
   ]
 }

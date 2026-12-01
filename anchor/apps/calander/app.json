@@ -68,6 +68,33 @@
       "kind": "next_event",
       "pattern": "^(?:please\\s+)?when\\s+is\\s+my\\s+next\\s+(?:appointment|meeting|event)\\s*\\??$",
       "fields": {}
+    },
+    {
+      "kind": "add_event",
+      "pattern": "^(?:please\\s+)?(?:add|create)\\s+(?:an?\\s+)?(?:event\\s+)?`?(?P<title>[^ `]+(?: [^ `]+)*)`?\\s+to\\s+(?:my\\s+)?calendar\\s+(?:on\\s+)?(?P<date>\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4})\\s*[?.]?$",
+      "unique_words": ["calendar"],
+      "fields": {
+        "title": "text",
+        "date": "text"
+      }
+    },
+    {
+      "kind": "add_event",
+      "pattern": "^(?:please\\s+)?(?:open\\s+(?:the\\s+)?calendar\\s+(?:and|to)\\s+)?(?:add|create)\\s+(?:an?\\s+)?(?:event\\s+)?`?(?P<title>[^ `]+(?: [^ `]+)*)`?\\s+in\\s+(?P<date>\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4})\\s*[?.]?$",
+      "unique_words": ["in"],
+      "fields": {
+        "title": "text",
+        "date": "text"
+      }
+    },
+    {
+      "kind": "add_event",
+      "pattern": "^(?:please\\s+)?(?:open\\s+(?:the\\s+)?calendar\\s+(?:and|to)\\s+)?(?:add|create)\\s+(?:an?\\s+)?(?:event\\s+)?`?(?P<title>[^ `]+(?: [^ `]+)*)`?\\s+on\\s+(?P<date>\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4})\\s*[?.]?$",
+      "unique_words": ["on"],
+      "fields": {
+        "title": "text",
+        "date": "text"
+      }
     }
   ],
   "label_cues": {

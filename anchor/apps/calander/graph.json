@@ -6,8 +6,8 @@
     "screen": "1080x2400",
     "sdk": "36",
     "app_version": "2026.44.0-1016863050-release",
-    "states": "14",
-    "transitions": "29",
+    "states": "22",
+    "transitions": "37",
     "task": "Calendar navigation: show the month grid (a month shows every week at once, so 'the Nth week of next month' resolves to the next-month grid), the day view for today/tomorrow, the week view for this week / next week / this weekend, the schedule for the next appointment or meeting",
     "note": "Captured with the device date 2026-11-29 (Sunday). Date literals in DOMs are capture-stamped; the operational graph.json generalizes them via template variables the driver computes from the device date (app.json date_vars). Date-dependent identify conditions use ${...} templates computed by the replay driver from the device date (app.json date_vars); capture date 2026-11-29 (Sunday).",
     "generated_from": "capture.xml",
@@ -100,6 +100,16 @@
           "find": {
             "by": "desc",
             "value": "Search"
+          }
+        },
+        {
+          "to": "a1",
+          "op": "click",
+          "action": "ui.click(desc='Creation menu')",
+          "target": "creation menu button (FAB)",
+          "find": {
+            "by": "desc",
+            "value": "Creation menu"
           }
         }
       ],
@@ -1057,6 +1067,294 @@
         }
       ],
       "explored": []
+    },
+    {
+      "id": "a1",
+      "label": "Creation menu open (Event, Task, Birthday)",
+      "final": false,
+      "identify": {
+        "priority": 96,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Birthday"
+          },
+          {
+            "kind": "none_id",
+            "value": "title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.calendar:id/action_search",
+          "com.google.android.calendar:id/action_today",
+          "com.google.android.calendar:id/date_picker_button",
+          "com.google.android.calendar:id/fab_container"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "a2",
+          "op": "click",
+          "action": "ui.click(text='Event')",
+          "target": "the Event option",
+          "find": {
+            "by": "text",
+            "value": "Event",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Task opens the task editor; Birthday opens the birthday flow (not recorded)",
+        "tapping outside the menu closes it"
+      ]
+    },
+    {
+      "id": "a2",
+      "label": "New event editor, title empty",
+      "final": false,
+      "identify": {
+        "priority": 97,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "save"
+          },
+          {
+            "kind": "has_id",
+            "value": "title"
+          },
+          {
+            "kind": "none_text",
+            "value": "${title}",
+            "id": "title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.calendar:id/close",
+          "com.google.android.calendar:id/drag_handle",
+          "com.google.android.calendar:id/save",
+          "com.google.android.calendar:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "a3",
+          "op": "set_text",
+          "action": "ui.type(title)",
+          "target": "the event title",
+          "text": "${title}"
+        }
+      ],
+      "explored": [
+        "the title field is focused when the editor opens, so set_text lands in it",
+        "Cancel (X) closes the editor without saving (not recorded)"
+      ]
+    },
+    {
+      "id": "a3",
+      "label": "New event editor, title entered",
+      "final": false,
+      "identify": {
+        "priority": 97,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "save"
+          },
+          {
+            "kind": "text",
+            "value": "${title}",
+            "id": "title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.calendar:id/close",
+          "com.google.android.calendar:id/drag_handle",
+          "com.google.android.calendar:id/save",
+          "com.google.android.calendar:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "a4",
+          "op": "click",
+          "action": "ui.click(desc_prefix='Start date:')",
+          "target": "the start date chip",
+          "find": {
+            "by": "desc",
+            "value": "Start date:",
+            "match": "prefix"
+          }
+        },
+        {
+          "to": "a8",
+          "op": "click",
+          "action": "ui.click(desc='Save')",
+          "target": "the Save button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.calendar:id/save"
+          },
+          "then": "Done: Month view - event saved."
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "a4",
+      "label": "Date picker, calendar mode",
+      "final": false,
+      "identify": {
+        "priority": 98,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "mtrl_picker_header_selection_text"
+          },
+          {
+            "kind": "none_id",
+            "value": "mtrl_picker_edit_text_date"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.calendar:id/cancel_button",
+          "com.google.android.calendar:id/confirm_button",
+          "com.google.android.calendar:id/month_navigation_next",
+          "com.google.android.calendar:id/month_navigation_previous",
+          "com.google.android.calendar:id/mtrl_picker_header_selection_text",
+          "com.google.android.calendar:id/mtrl_picker_header_toggle",
+          "com.google.android.calendar:id/mtrl_picker_title_text"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "a5",
+          "op": "click",
+          "action": "ui.click(desc='Switch to text input mode')",
+          "target": "the text input mode toggle",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.calendar:id/mtrl_picker_header_toggle"
+          }
+        }
+      ],
+      "explored": [
+        "the month grid paging works too, but text input is deterministic for any date",
+        "Cancel closes the picker without changing the date (not recorded)"
+      ]
+    },
+    {
+      "id": "a5",
+      "label": "Date picker, text mode, date not entered",
+      "final": false,
+      "identify": {
+        "priority": 98,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "mtrl_picker_edit_text_date"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.calendar:id/cancel_button",
+          "com.google.android.calendar:id/confirm_button",
+          "com.google.android.calendar:id/mtrl_picker_edit_text_date",
+          "com.google.android.calendar:id/mtrl_picker_header_selection_text",
+          "com.google.android.calendar:id/mtrl_picker_header_toggle"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "a6",
+          "op": "set_text",
+          "action": "ui.type(date)",
+          "target": "the date text field (focused on open)",
+          "text": "${date_input}"
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "a6",
+      "label": "Date picker, text mode, date entered",
+      "final": false,
+      "identify": {
+        "priority": 99,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "mtrl_picker_edit_text_date"
+          },
+          {
+            "kind": "text_prefix",
+            "value": "${date_input}",
+            "id": "mtrl_picker_edit_text_date"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.calendar:id/cancel_button",
+          "com.google.android.calendar:id/confirm_button",
+          "com.google.android.calendar:id/mtrl_picker_edit_text_date",
+          "com.google.android.calendar:id/mtrl_picker_header_selection_text",
+          "com.google.android.calendar:id/mtrl_picker_header_toggle"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "a3",
+          "op": "click",
+          "action": "ui.click(desc='OK')",
+          "target": "the OK button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.calendar:id/confirm_button"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "a8",
+      "label": "Month view - event saved",
+      "final": true,
+      "identify": {
+        "priority": 98,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "date_picker_button"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "${title},"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.calendar:id/action_search",
+          "com.google.android.calendar:id/action_today",
+          "com.google.android.calendar:id/date_picker_button",
+          "com.google.android.calendar:id/fab_container"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "Save closes the editor and the month grid pages to the event's month; the event chip begins with the title"
+      ]
     }
   ]
 }

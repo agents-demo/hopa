@@ -18,6 +18,32 @@ data class AnchorApp(
     val rules: List<AnchorRule>,
     /** How to read the mail list on the states that end with one; null when the app has none. */
     val collect: ListSpec? = null,
+    /**
+     * The app's selectors are relative to the device date (the calendar): the
+     * policy fills the graph's `${...}` templates from the device date before
+     * identifying a screen.
+     */
+    val dateVars: Boolean = false,
+    /**
+     * How to get the app back to its home state before the mission runs (the
+     * calendar may open on whatever view the person left it on); null when the
+     * app has no such path.
+     */
+    val homeVia: HomeVia? = null,
+)
+
+/**
+ * The calendar's reset path: every content view has the drawer button; the
+ * drawer has a home row; the home row keeps the last-viewed month, so "Jump to
+ * Today" pins it to the device's current month afterwards. Same semantics as
+ * `home_via` / `go_home_via` in `anchor/anchor_replay.py`.
+ */
+data class HomeVia(
+    val drawerState: String,
+    val drawerButton: Selector,
+    val homeRow: Selector,
+    val todayButton: Selector?,
+    val backStates: Set<String>,
 )
 
 /** A list to read at the end (Gmail's inbox, a folder, search results): one row per item. */
@@ -92,6 +118,12 @@ data class AnchorTransition(
     val approval: Boolean,
     /** An outward action (Send): runs without asking; the result is checked afterwards. */
     val outward: Boolean = false,
+    /**
+     * When set, this action finishes the goal: the loop executes it and ends the
+     * turn with this answer (a graph's last edge). The save of a created event
+     * uses it, because the screen the app lands on afterwards is not reliable.
+     */
+    val then: String? = null,
 )
 
 data class Selector(

@@ -49,24 +49,31 @@ class AnchorFixturesTest {
 
     @Test
     fun `every prompt parses as the fixture says`() {
-        val prompts = Json.parseToJsonElement(read("gmail", "prompts.json")).jsonObject.getValue("prompts").jsonArray
-        for (element in prompts) {
-            val case = element.jsonObject
-            val parsed = MissionParser.parse(app, case.text("prompt"))
-            assertEquals(case.text("status"), parsed.status, "${case.text("prompt")}: ${parsed.reason}")
-            if (parsed.status == "OK") {
-                assertEquals(case.text("kind"), parsed.kind)
-                val vars = case.getValue("vars").jsonObject.mapValues { it.value.jsonPrimitive.content }
-                assertEquals(vars, parsed.variables, case.text("prompt"))
+        for (name in AnchorCatalog.APPS) {
+            val stream = javaClass.getResourceAsStream("/anchors/$name/prompts.json") ?: continue
+            val loaded = AnchorCatalog.load(listOf(name)).single()
+            val prompts = Json.parseToJsonElement(stream.readBytes().decodeToString())
+                .jsonObject.getValue("prompts").jsonArray
+            for (element in prompts) {
+                val case = element.jsonObject
+                val parsed = MissionParser.parse(loaded, case.text("prompt"))
+                assertEquals(case.text("status"), parsed.status, "$name ${case.text("prompt")}: ${parsed.reason}")
+                if (parsed.status == "OK") {
+                    assertEquals(case.text("kind"), parsed.kind, case.text("prompt"))
+                    val vars = case.getValue("vars").jsonObject.mapValues { it.value.jsonPrimitive.content }
+                    assertEquals(vars, parsed.variables, case.text("prompt"))
+                }
             }
         }
     }
 
     @Test
     fun `graph transitions point at existing states`() {
-        for (state in app.graph.states.values) {
-            for (tr in state.transitions) {
-                assertEquals(true, tr.to in app.graph.states, "${state.id} -> ${tr.to}")
+        for (loaded in AnchorCatalog.load()) {
+            for (state in loaded.graph.states.values) {
+                for (tr in state.transitions) {
+                    assertEquals(true, tr.to in loaded.graph.states, "${loaded.name} ${state.id} -> ${tr.to}")
+                }
             }
         }
     }

@@ -31,6 +31,9 @@ import com.hopa.decision.classifier.IntentClassifier
 import com.hopa.decision.graph.GraphStepSource
 import com.hopa.runlog.store.RunRecorder
 import kotlinx.coroutines.withTimeoutOrNull
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * One goal, one turn, one path - for every client.
@@ -124,7 +127,13 @@ class TurnRunner(
         // the anchor apps. They take the steps they are sure of; NoPath hands a
         // step to the next rung, so an unsure anchor never answers for the model.
         val anchor = if (request.useGraphs && coveredByAnchors(request.goal)) {
-            AnchorDecisionPolicy(request.goal, anchors)
+            AnchorDecisionPolicy(
+                request.goal,
+                anchors,
+                // The calendar's selectors are relative to the DEVICE date, not
+                // the host's: the clock reads the phone.
+                now = LocalDate.ofInstant(Instant.ofEpochMilli(clock.nowMillis()), ZoneId.systemDefault()),
+            )
         } else {
             null
         }
