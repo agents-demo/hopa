@@ -125,18 +125,19 @@ internal class TaskHandler(
         return true
     }
 
-    /** Seals and sends one goal; the reply names the server's task id. */
+    /** Seals and sends one goal, or one goal plus a file; the reply names the server's task id. */
     private fun handleSend(message: JsonObject): Boolean {
         val id = message.text("id")
         val toDeviceId = message.text("toDeviceId").trim()
         val goal = message.text("goal").trim()
+        val filePath = message.text("filePath").trim().ifBlank { null }
         if (toDeviceId.isBlank() || goal.isBlank() || goal.length > TaskDraft.MAX_GOAL_CHARS) {
             io.send(Protocol.taskSendFailed(id, "E_SCHEMA"))
             return true
         }
         scope.launch {
             try {
-                io.send(Protocol.taskSent(id, sender.send(toDeviceId, goal)))
+                io.send(Protocol.taskSent(id, sender.send(toDeviceId, goal, filePath)))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failed: TaskSendException) {
