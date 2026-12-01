@@ -182,6 +182,10 @@ fun Application.gatewayRoutes(
                             )
                             val ids = registry.deviceIds(identity.householdId)
                             val peers = registry.peers(identity.householdId, identity.deviceId)
+                            // The blob sweep must finish before the ack so the
+                            // hello/upload ordering is deterministic: it runs
+                            // once per hello, ahead of the queued count.
+                            router.sweepOnHello(identity.householdId)
                             val queued = router.queuedFor(identity.deviceId, identity.householdId)
                             // The newcomer learns the roster from the ack; one
                             // event per join tells the others, so a replay or an

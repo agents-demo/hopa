@@ -111,12 +111,19 @@ class TaskRouter(
     /** Deliveries owed to a device that just came online, or never acked one. */
     fun deliverPending(deviceId: String, householdId: String): List<TaskRecord> {
         expireDue(householdId)
-        // Best-effort, on the same tolerance as the upload sweep: a stale blob
-        // must never block a hello.
-        runCatching { sweepBlobs(householdId, now()) }
         val due = store.pendingFor(deviceId, householdId, now())
         due.forEach { task -> deliver(task) }
         return due
+    }
+
+    /**
+     * Best-effort sweep of the household's expired blobs, on the same tolerance
+     * as the upload sweep: a stale blob must never block a hello. Runs exactly
+     * once per hello, ahead of the ack, so the sweep is deterministic relative
+     * to the frames the client sees.
+     */
+    fun sweepOnHello(householdId: String) {
+        runCatching { sweepBlobs(householdId, now()) }
     }
 
     /**
