@@ -2,6 +2,7 @@ package com.hopa.contracts.error
 
 object ErrorCodes {
     const val SCHEMA = "E_SCHEMA"
+    const val FILE_HASH = "E_FILE_HASH"
     const val MODEL = "E_MODEL"
     const val DEVICE = "E_DEVICE"
     const val REFUSED = "E_REFUSED"

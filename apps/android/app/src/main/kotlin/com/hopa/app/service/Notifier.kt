@@ -20,6 +20,8 @@ object Notifier {
     private const val WAKE_ID = 2003
     private const val APPROVAL_CHANNEL = "hopa_approvals"
     private const val APPROVAL_ID = 2004
+    private const val FILE_CHANNEL = "hopa_files"
+    private const val FILE_ID = 2005
 
     fun permissionGranted(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
@@ -134,6 +136,42 @@ object Notifier {
             )
             .build()
         manager.notify(APPROVAL_ID, notification)
+        return true
+    }
+
+    /** A file arrived but no app accepts the share sheet: say only that it is saved. */
+    fun postReceivedFile(context: Context): Boolean {
+        if (!permissionGranted(context)) {
+            return false
+        }
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (manager.getNotificationChannel(FILE_CHANNEL) == null) {
+                manager.createNotificationChannel(
+                    NotificationChannel(
+                        FILE_CHANNEL,
+                        "Files",
+                        NotificationManager.IMPORTANCE_DEFAULT,
+                    ).apply { description = "Shown when a received file is saved" },
+                )
+            }
+        }
+        val notification = NotificationCompat.Builder(context, FILE_CHANNEL)
+            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setContentTitle("HOPA received a file")
+            .setContentText("The file is saved on this phone.")
+            .setAutoCancel(true)
+            .setContentIntent(
+                android.app.PendingIntent.getActivity(
+                    context,
+                    6,
+                    android.content.Intent(context, MainActivity::class.java)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                    android.app.PendingIntent.FLAG_IMMUTABLE,
+                ),
+            )
+            .build()
+        manager.notify(FILE_ID, notification)
         return true
     }
 

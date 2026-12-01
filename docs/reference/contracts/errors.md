@@ -7,6 +7,7 @@ never parses English text.
 |---|---|---|---|
 | `E_MODEL` | Model request, timeout or malformed reply after one repair | yes | `error.model` |
 | `E_SCHEMA` | Payload does not match the contract | no | `error.schema` |
+| `E_FILE_HASH` | A received file's deciphered hash does not match the sender's | no | `error.file_hash` |
 | `E_ACTION` | Action kind or parameters are invalid | no | `error.action` |
 | `E_CAPABILITY` | Capability is missing or unavailable on this platform | no | `error.capability` |
 | `E_POLICY` | Policy refused the action | no | `error.policy` |

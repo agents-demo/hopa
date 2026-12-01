@@ -59,6 +59,21 @@ class TaskDraftTest {
     }
 
     @Test
+    fun `fileOf reads the four fields and is null for a goal-only body`() {
+        val file = FileFields(
+            fileId = "f-9",
+            name = "report.txt",
+            size = 7,
+            sha256 = "b".repeat(64),
+        )
+        val withFile = TaskDraft.sealedBody(key, "send this file", file)
+        assertEquals(file, TaskDraft.fileOf(key, withFile))
+
+        val goalOnly = TaskDraft.sealedBody(key, "open settings")
+        assertNull(TaskDraft.fileOf(key, goalOnly))
+    }
+
+    @Test
     fun `a draft without a file produces exactly today's body`() {
         val body = TaskDraft.sealedBody(key, "open settings")
 

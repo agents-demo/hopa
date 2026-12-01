@@ -80,6 +80,41 @@ object TaskDraft {
         body = sealedBody(contentKey, goal, file),
     )
 
+    /**
+     * The file handoff inside a sealed body, or null when the body carries no
+     * `fileId` (a goal-only task) or does not open. A wrong key, a bad tag, a
+     * malformed blob or a body without a `fileId` is null, never a partial read.
+     */
+    fun fileOf(contentKey: ByteArray, body: JsonObject): FileFields? = try {
+        val sealed = (body["sealed"] as? JsonPrimitive)
+            ?.takeIf { it.isString }
+            ?.contentOrNull
+            ?.takeIf { it.isNotBlank() }
+            ?: return null
+        val blob = Base64.getUrlDecoder().decode(sealed)
+        val plaintext = PayloadCipher.open(contentKey, blob)
+        val opened = Json.parseToJsonElement(String(plaintext, Charsets.UTF_8)).jsonObject
+        val fileId = (opened["fileId"] as? JsonPrimitive)
+            ?.takeIf { it.isString }
+            ?.contentOrNull
+            ?.takeIf { it.isNotBlank() }
+            ?: return null
+        FileFields(
+            fileId = fileId,
+            name = (opened["name"] as? JsonPrimitive)
+                ?.takeIf { it.isString }
+                ?.contentOrNull
+                .orEmpty(),
+            size = (opened["size"] as? JsonPrimitive)?.content?.toLongOrNull() ?: 0L,
+            sha256 = (opened["sha256"] as? JsonPrimitive)
+                ?.takeIf { it.isString }
+                ?.contentOrNull
+                .orEmpty(),
+        )
+    } catch (unreadable: Exception) {
+        null
+    }
+
     /** The goal inside a sealed or plaintext body; null when neither parses. */
     fun goalOf(contentKey: ByteArray, body: JsonObject): String? {
         val sealed = (body["sealed"] as? JsonPrimitive)
