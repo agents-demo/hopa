@@ -74,6 +74,7 @@ particular, do not merge OCR or call deep links "safe".
 | Capability registry | One schema of app actions, parameters, versions and auth. | partial |
 | Cross-app auth | Scoped, revocable grants to act for the person in an app. | partial |
 | Provider API | Call an app's documented HTTP API with a scoped, revocable token; structured results. | not started |
+| Diagnostics and data lifecycle | See why the app misbehaved, block sensitive screens, clear personal state and cap cost. | not started |
 | Comparison | Collect options from several sources into one table and choose. | partial |
 | Fallback web / install | Open web/PWA or store when the app is missing; never silent install. | partial |
 | Usage memory | Remember which app the person uses for a task and route there. | partial |
@@ -563,6 +564,10 @@ one returns a denial, and both are visible in the chat and the receipt.
 - [x] Approved plan reaches the prompt: `AppPlan` steps travel as `PlanStep`
       values and the prompt carries an `APP PLAN` block with a current marker.
       Unit-tested.
+- [x] Device test: three named apps in one approved plan (Calculator, Contacts,
+      Photos) opened in order: 3 `ui.launch` steps, all executed, 35,215
+      tokens. This proves the `APP PLAN` block and the step list. Evidence:
+      [evidence/8.4.md](evidence/8.4.md).
 - [ ] Device test: one comparison task across three hotel apps (Booking,
       Hotels.com, third), each step naming its app, rows feeding 8.12. The
       router suggestion must follow the step, not the original goal.
@@ -728,7 +733,15 @@ exact screen with the previous state; a stale snapshot is discarded.
       first, and the person's tap is the consent.
 - [x] Privacy review and threat model. See [evidence/8.9.md](evidence/8.9.md):
       opt-in only, no body, keys and PendingIntents stay in memory, payments refused.
-- [ ] Device test: delivery confirm, message reply, payment refusal.
+- [x] Device test: listener, opt-in and digest. The listener was enabled, the
+      debug opt-in admitted `com.android.shell`, and a shell notification
+      appeared as "Shell · time / title"; the body was not stored.
+- [x] Device test: a live notification action. The Clock upcoming-alarm
+      notification's "Turn off" ran through its PendingIntent and the
+      notification was removed; the alarm still rang and the person turned it
+      off, so this proves dispatch, not the action's effect.
+- [ ] Device test: a RemoteInput reply from a messaging app and a payment
+      action refusal.
 
 **Definition of done:** a person opts in for one app, performs one safe action,
 and can revoke access; no content is stored.
@@ -782,12 +795,11 @@ are refused with a reason from the registry.
 - [x] Threat model: token theft, confused deputy, replay. Written in
       [evidence/8.11.md](evidence/8.11.md): scopes only, app+scope per action,
       current time and current grant on every check.
-- [ ] Device test: link, act, revoke. The grant/act/revoke behaviour is proven on
-      the device via the persisted store and the debug hook: with `act` granted,
-      Clock `showStopwatch` ran; after a revoked record the same call was refused
-      ("no longer has an active permission grant"). The Connected apps screen now
-      exists; the OAuth link itself is still open and the UI-level device proof is
-      pending.
+- [x] Device test: grant, act, revoke. Connected apps revokes Clock with a
+      confirmation (grants.json scopes empty) and the next `showStopwatch` is
+      refused; granting a picked app writes its `act` scope and the row shows
+      `act` with the date. The Clock act proof is above.
+- [ ] Device test: OAuth link, which needs a configured provider.
 
 **Definition of done:** HOPA can act for the person in one app with a scoped,
 revocable grant; after revoke the next action fails closed.
@@ -807,7 +819,10 @@ revocable grant; after revoke the next action fails closed.
 - [x] Read-only by default; no auto-purchase. The screen says opening is not a
       purchase and `compare.show` is a read action.
 - [x] Source and timestamp on every row.
-- [ ] Device test: three hotels or three delivery options.
+- [x] Device test: `compare.show` from the model (three rows supplied in the
+      goal) produced the read-only table with source, price, time and Open:
+      1 step, 15,437 tokens. Evidence: [evidence/8.12.md](evidence/8.12.md).
+- [ ] Device test: three real sources fetched through web/apps feed the table.
 
 **Definition of done:** two or three real sources produce one table; choosing a
 row opens the source, not a payment.
@@ -886,9 +901,50 @@ grants, Link/Unlink); this channel adds the calls themselves.
 - [ ] Device test: one read-only hotel search from two or three providers feeds
       the 8.12 table; no purchase.
 
+- [ ] Idempotency: a write sends a stable idempotency key, so a retry or a
+      redelivery cannot create a second order.
+- [ ] Operation versions: each registry entry carries a schema hash or version;
+      a changed response shape is a refusal with a reason, not a silent parse.
+- [ ] Budgets: a per-provider call cap per turn and per day, `Retry-After` on
+      429 and a bounded backoff; the cost counter is visible.
+- [ ] Registry trust: providers ship in the APK or are signed; an unsigned
+      downloaded endpoint is refused, so a model cannot point the token at a
+      new host.
+- [ ] Redaction: records and logs carry provider, operation, scope and status;
+      request/response bodies with personal data are not stored or logged.
+- [ ] Write consent: a write/order gets its own confirmation (amount, merchant,
+      effect); a read never uses that sheet.
+- [ ] Async result: a pending operation can be checked later, with its state
+      stored; a timeout is not "failed" when the provider may still finish.
+- [ ] Sandbox: a provider can point at a test endpoint for development; CI uses
+      a fake provider, never production.
+
 **Definition of done:** one read operation returns structured rows without
 opening the app; the token never leaves the phone except to its provider; a
 write is refused without approval.
+
+### 8.16 Diagnostics, privacy and data lifecycle
+
+- [ ] Diagnostics screen: local StrictMode violations, the last run error, the
+      helper health, model latency and the current surface, so a white screen or
+      an ANR leaves a trace.
+- [ ] Sensitive-screen denylist: banking, password and 2FA screens are never read
+      or captured, even with accessibility on; the block is visible in the run.
+- [ ] One delete path: runs, snapshots, notifications, comparisons, grants,
+      linked accounts and recipes can be cleared from one screen, with counts.
+- [ ] Cost and usage budget: a per-turn and per-day token cap with a visible
+      warning and a hard stop, not a surprise bill.
+- [ ] Crash/ANR watchdog: record the last crash or ANR locally and show it on the
+      diagnostics screen; self-heal is not the only trace.
+- [ ] Play policy disclosures: the accessibility and notification-listener uses
+      are explained in-app and in the listing; no silent broad access.
+- [ ] Localization: Notifications, Comparison and Connected apps have Russian
+      strings, not English-only.
+- [ ] Backup/restore note: keystore tokens are not backed up; grants, accounts,
+      recipes and settings are; the restore path is documented.
+
+**Definition of done:** a person can see why the app misbehaved, clear all
+personal state from one place, and no sensitive screen is captured.
 
 ---
 
@@ -908,6 +964,7 @@ write is refused without approval.
 | Capability registry | 11 | ? |
 | Auth/consent | 7 | device test |
 | Provider API | 0 | operations, api.call, token injection, approval, device test |
+| Diagnostics/privacy | 0 | diagnostics, denylist, delete, budget, watchdog, localization |
 | Comparison | 5 | three-source device test |
 | Web/install fallback | 5 | — |
 | Usage memory | 6 | — |
