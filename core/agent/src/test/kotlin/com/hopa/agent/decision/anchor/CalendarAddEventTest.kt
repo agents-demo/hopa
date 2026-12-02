@@ -28,7 +28,7 @@ class CalendarAddEventTest {
         val NOW = LocalDate.of(2026, 11, 29)
     }
 
-    private val app = AnchorCatalog.load(listOf("calander")).single()
+    private val app = AnchorCatalog.load(listOf("calandar")).single()
 
     private fun screen(app: String, vararg nodes: ObservationNode) = Observation(
         id = "obs",

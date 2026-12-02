@@ -1,10 +1,10 @@
 # Google Calendar — Live Replay Matrix (anchor_replay.py)
 
-Live runs of `anchor_replay.py --app calander` against `emulator-5554`
+Live runs of `anchor_replay.py --app calandar` against `emulator-5554`
 (Android SDK 36, `com.google.android.calendar` 2026.44.0-1016863050-release,
 device date 2026-11-29, a Sunday), one mission at a time, sequential. Each
 mission starts from a reset app state; every action is derived from the
-anchor inputs (`apps/calander/rules.json` + `graph.json` built from
+anchor inputs (`apps/calandar/rules.json` + `graph.json` built from
 `capture.xml`) — no hard-coded coordinates. Threshold 20%.
 
 The app auto-updated from 2025.08.1 to 2026.44.0 during the capture session
@@ -81,16 +81,16 @@ state from the live dump before planning the next one.
 
 - `python -m unittest test_anchor_replay` — **60/60** (adds DateContextTests,
   CalendarParseTests, CalendarStateTests; PromptCases auto-covers
-  `apps/calander/prompts.json`).
-- `python anchor_decisions_demo.py --app calander --self-test` — **17/17**
+  `apps/calandar/prompts.json`).
+- `python anchor_decisions_demo.py --app calandar --self-test` — **17/17**
   (all 38 cases produce their expected next state; rules/cases/graph
   cross-validated).
-- `python anchor_report.py --app calander` → `ANCHOR_REPORT.md` /
+- `python anchor_report.py --app calandar` → `ANCHOR_REPORT.md` /
   `ANCHOR_REPORT_VERBOSE.md` (38 cases).
 - Kotlin port: `gradlew :decision:test` — BUILD SUCCESSFUL;
   `AnchorFixturesTest` runs every catalog app's cases through the Kotlin
   engine (the calendar fixtures are registered in `AnchorCatalog.APPS` and
-  mirrored to `spec/anchors/calander/`).
+  mirrored to `spec/anchors/calandar/`).
 
 ## Known limits
 

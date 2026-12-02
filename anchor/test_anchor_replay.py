@@ -21,9 +21,9 @@ MAPS_APP = json.load(open(os.path.join(HERE, "apps", "maps", "app.json"),
                           encoding="utf-8"))
 MAPS_GRAPH = load_graph(os.path.join(HERE, "apps", "maps", "graph.json"))
 
-CALENDAR_APP = json.load(open(os.path.join(HERE, "apps", "calander", "app.json"),
+CALENDAR_APP = json.load(open(os.path.join(HERE, "apps", "calandar", "app.json"),
                               encoding="utf-8"))
-CALENDAR_GRAPH = load_graph(os.path.join(HERE, "apps", "calander", "graph.json"))
+CALENDAR_GRAPH = load_graph(os.path.join(HERE, "apps", "calandar", "graph.json"))
 
 
 def parse(app, prompt):

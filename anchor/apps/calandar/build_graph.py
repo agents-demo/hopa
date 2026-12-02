@@ -15,7 +15,7 @@
   week view shows headers whose suffix flips between "Open Day View" and
   "Open Schedule View" across sessions.
 
-Usage: python apps/calander/build_graph.py
+Usage: python apps/calandar/build_graph.py
 Input:  capture.xml    (same directory)
 Output: graph.json    (2-space indent)
 """
