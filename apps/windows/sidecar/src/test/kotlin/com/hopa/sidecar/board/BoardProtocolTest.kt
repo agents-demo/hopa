@@ -56,7 +56,7 @@ class BoardProtocolTest {
             override fun show(alert: BoardAlert) = out.send(ProtocolBoardFrames.alertShow(alert))
 
             override fun cancel(key: String) = out.send(ProtocolBoardFrames.alertCancel(key))
-        }))
+        }), deviceId = BoardKit.PC)
         rig
     }
 
@@ -148,10 +148,11 @@ class BoardProtocolTest {
     }
 
     @Test
-    fun `secret loaded gives the keys to the board, with no reply and no key in the log`() {
+    fun `secret loaded gives this device's keys to the board, with no reply and no key in the log`() {
         val rig = started()
         val key = ByteArray(32) { 7 }
         val keyB64 = Base64.getEncoder().encodeToString(key)
+        val other = Base64.getEncoder().encodeToString(ByteArray(32) { 9 })
         val message = buildJsonObject {
             put("type", "secret.loaded")
             put(
@@ -159,8 +160,24 @@ class BoardProtocolTest {
                 buildJsonArray {
                     add(
                         buildJsonObject {
+                            put("deviceId", BoardKit.PC)
                             put("epoch", 3)
                             put("keyB64", keyB64)
+                        },
+                    )
+                    // Kept for another admission of this PC: it must not be used here.
+                    add(
+                        buildJsonObject {
+                            put("deviceId", "device-before")
+                            put("epoch", 5)
+                            put("keyB64", other)
+                        },
+                    )
+                    // Written before keys named their device: ignored.
+                    add(
+                        buildJsonObject {
+                            put("epoch", 7)
+                            put("keyB64", other)
                         },
                     )
                 },
@@ -171,7 +188,9 @@ class BoardProtocolTest {
         assertEquals(before, frames.size)
         assertTrue(rig.keys.loaded)
         assertEquals(3, rig.keys.currentPrivate()!!.first)
-        assertTrue(synchronized(logs) { logs.none { keyB64 in it } })
+        assertEquals(null, rig.keys.privateKey(5))
+        assertTrue(synchronized(logs) { logs.any { "ignored 1 kept key(s) of another device" in it } })
+        assertTrue(synchronized(logs) { logs.none { keyB64 in it || other in it } })
     }
 
     @Test

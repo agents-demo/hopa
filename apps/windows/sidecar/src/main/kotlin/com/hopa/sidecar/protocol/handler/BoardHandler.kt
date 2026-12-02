@@ -136,16 +136,21 @@ internal class BoardHandler(
         }
     }
 
-    /** WD3: the private keys the host keeps in Credential Manager, in memory only. No reply, no log of a key. */
+    /**
+     * WD3: the private keys the host keeps in Credential Manager, each with the device it was issued
+     * to, in memory only. No reply, no log of a key. An entry without a device id is ignored.
+     */
     private fun secretsLoaded(message: JsonObject) {
         val keys = (message["privateKeys"] as? JsonArray).orEmpty().mapNotNull { element ->
             val entry = element as? JsonObject ?: return@mapNotNull null
+            val deviceId = (entry["deviceId"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+                ?: return@mapNotNull null
             val epoch = (entry["epoch"] as? JsonPrimitive)?.intOrNull ?: return@mapNotNull null
             val key = (entry["keyB64"] as? JsonPrimitive)?.contentOrNull
                 ?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() }
                 ?: return@mapNotNull null
-            epoch to key
-        }.toMap()
+            BoardRuntime.KeptKey(deviceId, epoch, key)
+        }
         runtime.secretsLoaded(keys)
         io.log("board: the host loaded ${keys.size} private key(s)")
     }

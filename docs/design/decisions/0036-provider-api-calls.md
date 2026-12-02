@@ -1,4 +1,4 @@
-# ADR-0035 — Provider API calls: ids, not URLs; consent before a write
+# ADR-0036 — Provider API calls: ids, not URLs; consent before a write
 
 - Status: proposed
 - Date: 2026-12-02
@@ -6,7 +6,7 @@
 ## Context
 
 8.15 adds outbound calls to an app's provider. The token already lives in the
-keystore and the OAuth consent already exists (ADR-0034), but a call has new
+keystore and the OAuth consent already exists (ADR-0035), but a call has new
 risks: the model could name an arbitrary host, a retry could create a second
 order, a write could run without a person, and a response body could carry
 personal data into the run record.

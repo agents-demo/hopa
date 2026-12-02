@@ -61,6 +61,25 @@ class BoardProposeTest {
     }
 
     @Test
+    fun `a capability add without an id gets one minted in the sidecar`() = runBlocking {
+        val rig = BoardRig(BoardRig.server(), dir)
+        rig.host.sync()
+        val add = kotlinx.serialization.json.buildJsonObject {
+            put("v", kotlinx.serialization.json.JsonPrimitive(2))
+            put("ns", kotlinx.serialization.json.JsonPrimitive("shopping"))
+            put("nsv", kotlinx.serialization.json.JsonPrimitive(1))
+            put("kind", kotlinx.serialization.json.JsonPrimitive("item.add"))
+            put("storeId", kotlinx.serialization.json.JsonPrimitive("supermarket"))
+            put("name", kotlinx.serialization.json.JsonPrimitive("Milk"))
+        }
+        assertEquals(ProposeResult.Queued("pc-1"), rig.host.propose(Scope.SHARED, add))
+        rig.host.sync()
+        val plain = BoardCipher.open(key, BoardCipher.Place(BoardKit.HOUSEHOLD, "shared", "pc-1", 0), rig.server.ops.single().ct)
+        val op = Json.parseToJsonElement(plain.toString(Charsets.UTF_8)).jsonObject
+        assertEquals("pc-2", op.getValue("id").jsonPrimitive.content)
+    }
+
+    @Test
     fun `the reducer refuses a stale change at once with its stable code`() = runBlocking {
         val server = BoardRig.server()
         server.appendOp(BoardKit.PHONE, "shared", BoardKit.create("op-1", "item-1"), key)

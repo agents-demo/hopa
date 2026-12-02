@@ -824,6 +824,7 @@
       "required": [
         "type",
         "scope",
+        "deviceId",
         "epoch",
         "keyB64"
       ],
@@ -833,6 +834,9 @@
         },
         "scope": {
           "const": "private"
+        },
+        "deviceId": {
+          "type": "string"
         },
         "epoch": {
           "type": "integer",

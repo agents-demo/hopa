@@ -21,4 +21,4 @@
 {"type":"alert.show","key":"i-1:2026-11-29.confirm:a1","title":"T","body":"B","itemId":"i-1","scope":"shared","urgent":true,"actions":["confirm","done","snooze"]}
 {"type":"alert.cancel","key":"i-1:2026-11-29.confirm:a1"}
 {"type":"alert.answered","id":"b-6","ok":true,"opId":"op-2"}
-{"type":"secret.put","scope":"private","epoch":1,"keyB64":"AAAA"}
+{"type":"secret.put","scope":"private","deviceId":"device-1","epoch":1,"keyB64":"AAAA"}

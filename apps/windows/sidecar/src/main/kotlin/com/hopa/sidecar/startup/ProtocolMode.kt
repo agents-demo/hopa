@@ -216,5 +216,6 @@ internal object ProtocolBoardFrames : BoardFrames {
 
     override fun alertCancel(key: String) = Protocol.alertCancel(key)
 
-    override fun secretPut(scope: String, epoch: Int, keyB64: String) = Protocol.secretPut(scope, epoch, keyB64)
+    override fun secretPut(scope: String, deviceId: String, epoch: Int, keyB64: String) =
+        Protocol.secretPut(scope, deviceId, epoch, keyB64)
 }

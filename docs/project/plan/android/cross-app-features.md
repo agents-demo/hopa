@@ -776,7 +776,7 @@ See [evidence/8.10.md](evidence/8.10.md) for the contract and the check.
 are refused with a reason from the registry.
 
 ### 8.11 Cross-app auth and consent
-- [x] OAuth/account linking with scopes per app. ADR-0034: public client +
+- [x] OAuth/account linking with scopes per app. ADR-0035: public client +
       PKCE, providers from data, tokens only in the keystore, and Link/Unlink in
       Connected apps. No provider is configured in this build, so the device
       flow is pending.
@@ -876,7 +876,7 @@ person can see and clear it.
 
 ### 8.15 Provider API channel
 
-The authorization half is in place per ADR-0034 (OAuth, keystore tokens, scoped
+The authorization half is in place per ADR-0035 (OAuth, keystore tokens, scoped
 grants, Link/Unlink); this channel adds the calls themselves.
 
 - [x] Provider registry entries carry operations, not only OAuth metadata:

@@ -98,7 +98,7 @@ class TaskHandlerTest {
 
     @Test
     fun `a refused send is the server's code and no goal`() = runBlocking {
-        Harness(sendFailure = TaskSender { _, _ -> throw TaskSendException("E_TENANT", "not your task") })
+        Harness(sendFailure = TaskSender { _, _, _ -> throw TaskSendException("E_TENANT", "not your task") })
             .use { harness ->
                 harness.handler.handle(
                     "task.send",
@@ -120,7 +120,7 @@ class TaskHandlerTest {
 
     @Test
     fun `a send with no acceptance ack is E_TIMEOUT`() = runBlocking {
-        Harness(sendFailure = TaskSender { _, _ -> throw TaskSendException("E_TIMEOUT", "no acceptance") })
+        Harness(sendFailure = TaskSender { _, _, _ -> throw TaskSendException("E_TIMEOUT", "no acceptance") })
             .use { harness ->
                 harness.handler.handle(
                     "task.send",
@@ -189,7 +189,7 @@ class TaskHandlerTest {
         private val originalOut = System.out
         private val originalErr = System.err
 
-        private val sender: TaskSender = sendFailure ?: TaskSender { to, goal ->
+        private val sender: TaskSender = sendFailure ?: TaskSender { to, goal, _ ->
             sent += to to goal
             "srv-1"
         }

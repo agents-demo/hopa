@@ -1,13 +1,15 @@
 package com.hopa.sidecar.backend
 
+import com.hopa.backend.files.client.FileHttp
+import com.hopa.backend.files.client.OkHttpFileHttp
 import com.hopa.backend.link.BackendClient
 import com.hopa.backend.link.BackendLink
 import com.hopa.backend.link.BackendState
-import com.hopa.backend.link.TaskDraft
 import com.hopa.backend.devices.DeviceListClient
 import com.hopa.backend.devices.HouseholdDevice
 import com.hopa.backend.pairing.BackendCredentials
 import com.hopa.backend.pairing.BackendPairing
+import com.hopa.backend.pairing.BackendUrls
 import com.hopa.sidecar.protocol.Protocol
 import com.hopa.sidecar.protocol.Stdio
 import com.hopa.sidecar.store.ChatStore
@@ -26,6 +28,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
+import okhttp3.OkHttpClient
 
 /**
  * The one gateway operation the pairing flow needs. [GatewayHost] is the real
@@ -86,6 +89,17 @@ internal class GatewayHost(
     private val onStatus: (JsonObject) -> Unit = {},
     private val directory: DeviceListClient = DeviceListClient(),
     private val boards: BoardRuntime? = null,
+    private val fileHttpClient: OkHttpClient = OkHttpClient(),
+    private val fileHttp: (BackendCredentials) -> FileHttp = { credentials ->
+        // One OkHttpClient is shared across every file send; the pool and its
+        // dispatcher threads live for the host, not per send. The bearer and
+        // base URL still follow the live credentials, so a re-pair keeps working.
+        OkHttpFileHttp(
+            BackendUrls.httpBase(credentials.gatewayUrl),
+            token = { credentials.accessToken },
+            client = fileHttpClient,
+        )
+    },
 ) : GatewayStarter, TaskSender, DeviceLister {
     private var current: CoroutineScope? = null
 
@@ -254,28 +268,23 @@ internal class GatewayHost(
     }
 
     /**
-     * Seals one goal and sends it to [toDeviceId], returning the server's task
-     * id once the acceptance ack names it. The goal never leaves the sealed
-     * body, and nothing logs it.
+     * Seals one goal — or, when [filePath] names a file, that file — and sends
+     * it to [toDeviceId], returning the server's task id once the acceptance
+     * ack names it. The goal and the file name never leave the sealed body, and
+     * nothing logs them.
      *
      * A refusal is the server's own code; silence is `E_TIMEOUT`. A create is
      * never reported as accepted before the server says so.
      */
-    override suspend fun send(toDeviceId: String, goal: String): String {
+    override suspend fun send(toDeviceId: String, goal: String, filePath: String?): String {
         val gateway = activeGateway ?: throw TaskSendException("E_AUTH", "this PC is not paired")
         val session = activeSession ?: throw TaskSendException("E_AUTH", "this PC is not paired")
         val contentKey = activeContentKey ?: throw TaskSendException("E_AUTH", "this PC has no household key")
-        val frame = try {
-            TaskDraft.create(contentKey, toDeviceId, session.deviceId, goal)
-        } catch (invalid: IllegalArgumentException) {
-            throw TaskSendException("E_SCHEMA", "the goal must be 1..${TaskDraft.MAX_GOAL_CHARS} characters")
+        val file = filePath?.let { path ->
+            val credentials = activeCredentials ?: throw TaskSendException("E_AUTH", "this PC is not paired")
+            TaskFileSender(fileHttp(credentials)).prepare(contentKey, path)
         }
-        return when (val outcome = gateway.sendTask(frame)) {
-            is TaskSendOutcome.Accepted -> outcome.taskId
-            is TaskSendOutcome.Refused -> throw TaskSendException(outcome.code, "the task was not accepted")
-            TaskSendOutcome.TimedOut ->
-                throw TaskSendException("E_TIMEOUT", "the server did not accept the task")
-        }
+        return composeAndSend(gateway, session, contentKey, toDeviceId, goal, file)
     }
 
     /** The household's devices, with the stored bearer; a refusal keeps its code. */

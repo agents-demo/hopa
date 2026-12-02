@@ -52,6 +52,22 @@ object PostgresHarness {
     fun appDatabase(): Database = app
 
     /**
+     * The whole database as `pg_dump` renders it (data only), run inside the
+     * container so a test can scan the stored bytes for a plaintext leak without
+     * opening a policy-scoped connection. The database name and the superuser are
+     * the container's own.
+     */
+    fun dumpDataOnly(): String {
+        val result = container.execInContainer(
+            "sh",
+            "-c",
+            "PGPASSWORD=postgres pg_dump --data-only --no-owner --no-privileges -U postgres -d hopa",
+        )
+        check(result.exitCode == 0) { "pg_dump failed: ${result.stderr}" }
+        return result.stdout
+    }
+
+    /**
      * A new, empty database in the same container, owned by `hopa_owner` (a
      * non-superuser, as the deploy role), for a test that migrates step by step
      * with data in it. Returns its name; open it with [scratchConnect].
