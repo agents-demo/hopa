@@ -1,4 +1,4 @@
-# ADR-0034 — App OAuth: grants stay the consent, tokens stay in the keystore
+# ADR-0035 — App OAuth: grants stay the consent, tokens stay in the keystore
 
 - Status: proposed
 - Date: 2026-12-02

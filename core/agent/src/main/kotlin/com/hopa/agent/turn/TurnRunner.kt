@@ -214,6 +214,7 @@ class TurnRunner(
                     platform = request.platform,
                     vision = request.vision,
                     appFunctions = request.appFunctions,
+                    providers = request.providers,
                     phoneAccess = request.phoneAccess,
                     routePreferences = request.routePreferences,
                     stopOnAppFailure = (request.appPlan?.steps?.count { it.app.isNotBlank() } ?: 0) > 1,

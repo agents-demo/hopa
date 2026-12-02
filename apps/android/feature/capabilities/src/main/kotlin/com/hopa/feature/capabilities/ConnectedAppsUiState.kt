@@ -17,11 +17,20 @@ data class AppChoice(
     val label: String,
 )
 
+/** Today's provider calls against the cap, as the consent screen shows them. */
+data class ProviderUsageRow(
+    val today: Int,
+    val perDay: Int,
+    val turn: Int,
+    val perTurn: Int,
+)
+
 data class ConnectedAppsUiState(
     val grants: List<GrantRow> = emptyList(),
     val apps: List<AppChoice> = emptyList(),
     val providers: List<OAuthProvider> = emptyList(),
     val linked: List<LinkedAccount> = emptyList(),
+    val usage: Map<String, ProviderUsageRow> = emptyMap(),
     val selected: String = "",
     val loading: Boolean = true,
 )

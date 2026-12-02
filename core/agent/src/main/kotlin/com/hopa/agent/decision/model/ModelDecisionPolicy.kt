@@ -84,6 +84,7 @@ class ModelDecisionPolicy(
                 typedFunctions(context.appFunctions),
             ).filter { it.isNotEmpty() }.joinToString("\n\n"),
             plan = PlanBlock.text(context.planSteps, planStep),
+            providers = context.providers,
             routerHint = RouterHint.text(route, input.webAvailable),
             surfaceAvailable = observation != null,
             webAvailable = input.webAvailable,

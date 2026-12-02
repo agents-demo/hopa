@@ -19,4 +19,13 @@ data class OAuthProvider(
     val redirectUri: String = "hopa://oauth",
     val scopes: List<String> = emptyList(),
     val grantScopes: Map<String, String> = emptyMap(),
+    /** Base URL for documented operations, e.g. https://api.example.com. */
+    val apiBase: String = "",
+    /** Operations this build may call on the provider; none means no calls. */
+    val operations: List<ProviderOperation> = emptyList(),
+    /**
+     * A test endpoint. A sandbox provider is only honoured by a debug build and
+     * may use http on a local host; a release refuses it.
+     */
+    val sandbox: Boolean = false,
 )

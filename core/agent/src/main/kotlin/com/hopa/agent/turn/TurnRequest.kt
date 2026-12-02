@@ -29,6 +29,8 @@ data class TurnRequest(
     val vision: Boolean = false,
     /** Typed functions the foreground app publishes, already formatted. */
     val appFunctions: String = "",
+    /** Documented provider operations, already formatted; empty when none. */
+    val providers: String = "",
     /** True when the client can see and act on this device right now. */
     val phoneAccess: Boolean? = null,
     /** One line after each app action, for the live label; null in a headless run. */

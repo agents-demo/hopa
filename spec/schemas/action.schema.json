@@ -39,6 +39,7 @@
         "system.reset",
         "sandbox.run",
         "compare.show",
+        "api.call",
         "payment.pay",
         "payment.confirm",
         "payment.checkout",
@@ -83,6 +84,10 @@
     {
       "if": { "properties": { "kind": { "enum": ["system.call", "system.sendMessage", "system.delete", "sandbox.run", "compare.show", "system.setTimer"] } }, "required": ["kind"] },
       "then": { "required": ["text"] }
+    },
+    {
+      "if": { "properties": { "kind": { "enum": ["api.call"] } }, "required": ["kind"] },
+      "then": { "required": ["app", "ref"] }
     }
   ]
 }

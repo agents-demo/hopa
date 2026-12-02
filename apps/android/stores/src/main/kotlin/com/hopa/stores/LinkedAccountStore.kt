@@ -39,6 +39,22 @@ class LinkedAccountStore(
         )
     }
 
+    /**
+     * A refresh extended the token: move the visible expiry with it, so `may`
+     * does not start refusing while the keystore still holds a working token.
+     */
+    fun renew(provider: String, expiresAt: Long) {
+        write(
+            all().map {
+                if (it.provider.equals(provider, ignoreCase = true)) {
+                    it.copy(expiresAt = expiresAt)
+                } else {
+                    it
+                }
+            },
+        )
+    }
+
     fun list(): List<LinkedAccount> = all().sortedByDescending { it.linkedAt }
 
     /** Fails closed: no record, no scope, expired or revoked means no. */

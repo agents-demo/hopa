@@ -51,6 +51,7 @@ enum class ActionKind(val wire: String) {
     SYSTEM_RESET("system.reset"),
     SANDBOX_RUN("sandbox.run"),
     COMPARE_SHOW("compare.show"),
+    API_CALL("api.call"),
     PAYMENT_PAY("payment.pay"),
     PAYMENT_CONFIRM("payment.confirm"),
     PAYMENT_CHECKOUT("payment.checkout"),

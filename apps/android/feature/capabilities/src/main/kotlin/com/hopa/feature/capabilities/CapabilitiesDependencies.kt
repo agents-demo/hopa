@@ -27,4 +27,5 @@ interface CapabilitiesDependencies {
     val oauthProviders: com.hopa.stores.OAuthProviderStore
     val linkedAccounts: com.hopa.stores.LinkedAccountStore
     val oauthLink: OAuthLinkPort
+    val providerCallBudget: com.hopa.stores.ProviderCallBudget
 }

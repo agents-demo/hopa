@@ -5,6 +5,7 @@ class SystemPromptBuilder {
         memory: String = "",
         skills: String = "",
         apps: String = "",
+        providers: String = "",
         plan: String = "",
         routerHint: String = "",
         surfaceAvailable: Boolean = true,
@@ -86,6 +87,14 @@ class SystemPromptBuilder {
         }
         if (apps.isNotEmpty()) {
             parts += apps
+        }
+        if (providers.isNotEmpty()) {
+            parts += providers
+            parts += "To call one declared provider operation, use " +
+                "{\"kind\":\"api.call\",\"app\":\"<provider id>\",\"ref\":\"<operation id>\"," +
+                "\"text\":\"<json parameters>\"}. Call only an operation listed above. " +
+                "The result is bounded text; never invent a value. A write asks for " +
+                "approval, and a payment is never performed from a comparison table."
         }
         if (plan.isNotEmpty()) {
             parts += plan

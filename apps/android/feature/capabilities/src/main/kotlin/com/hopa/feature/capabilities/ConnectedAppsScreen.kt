@@ -132,6 +132,25 @@ fun ConnectedAppsScreen(
                                 fontSize = 11.sp,
                                 color = HopaColor.TextSecondary,
                             )
+                            Text(
+                                text = if (provider.operations.isEmpty()) {
+                                    "No API operations declared"
+                                } else {
+                                    provider.operations.joinToString(" · ") { operation ->
+                                        val write = if (operation.write) ", write" else ""
+                                        "${operation.id} (${operation.scope}$write)"
+                                    }
+                                },
+                                fontSize = 10.5.sp,
+                                color = HopaColor.TextHint,
+                            )
+                            state.usage[provider.id]?.let { used ->
+                                Text(
+                                    text = "Calls today: ${used.today}/${used.perDay}",
+                                    fontSize = 10.5.sp,
+                                    color = HopaColor.TextHint,
+                                )
+                            }
                         }
                         TextButton(
                             onClick = {

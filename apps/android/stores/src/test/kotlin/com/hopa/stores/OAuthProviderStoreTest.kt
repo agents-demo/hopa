@@ -52,4 +52,51 @@ class OAuthProviderStoreTest {
 
         assertTrue(store.all().isEmpty())
     }
+
+    @Test
+    fun `a release reads only the bundled providers`() {
+        val file = File(folder, "providers.json")
+        file.writeText(
+            """
+            {"providers":[
+              {"id":"downloaded","app":"com.downloaded",
+               "authorizeUrl":"u","tokenUrl":"t","clientId":"c"}
+            ]}
+            """.trimIndent(),
+        )
+        val bundled = """
+            {"providers":[
+              {"id":"shipped","app":"com.shipped",
+               "authorizeUrl":"u","tokenUrl":"t","clientId":"c"}
+            ]}
+        """.trimIndent()
+
+        val store = OAuthProviderStore(file = file, bundled = bundled, allowFile = false)
+
+        assertEquals(listOf("shipped"), store.all().map { it.id })
+    }
+
+    @Test
+    fun `a debug file may override a bundled provider`() {
+        val file = File(folder, "providers.json")
+        file.writeText(
+            """
+            {"providers":[
+              {"id":"shipped","app":"com.debug",
+               "authorizeUrl":"u","tokenUrl":"t","clientId":"c","sandbox":true}
+            ]}
+            """.trimIndent(),
+        )
+        val bundled = """
+            {"providers":[
+              {"id":"shipped","app":"com.shipped",
+               "authorizeUrl":"u","tokenUrl":"t","clientId":"c"}
+            ]}
+        """.trimIndent()
+
+        val store = OAuthProviderStore(file = file, bundled = bundled, allowFile = true)
+
+        assertEquals("com.debug", store.byId("shipped")!!.app)
+        assertTrue(store.byId("shipped")!!.sandbox)
+    }
 }

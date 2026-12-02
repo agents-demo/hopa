@@ -137,6 +137,7 @@ class RunCoordinator(
             platform = "android",
             vision = settings.vision,
             appFunctions = appFunctions ?: typedFunctions(device, goal),
+            providers = runCatching { container.providerPrompt() }.getOrDefault(""),
             phoneAccess = phoneAccess ?: (device.sourceName != "fallback"),
             routePreferences = routePreferences,
             onProgress = onProgress,

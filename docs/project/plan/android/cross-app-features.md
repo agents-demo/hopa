@@ -109,7 +109,7 @@ rest either drive the UI or hand off to the OS.
 | `system.settings` | `ACTION_APPLICATION_DETAILS_SETTINGS` or `ACTION_APP_NOTIFICATION_SETTINGS`; opens the exact settings screen. | Settings | planned |
 | **App-declared function** (`app.function`) | Calls an action the target app itself declares (AppFunctions) with JSON parameters and returns a structured result; no taps. | The hidden helper today; a stock phone gets "not available" | helper only |
 | **Notification action** | Invokes the notification's own `Notification.Action` / `RemoteInput` through its `PendingIntent`; the target app acts as itself. | `NotificationListenerService` and per-app opt-in | planned |
-| **OAuth-scoped API** (service) | Acts through the provider's official API with a token and a scope, e.g. Google Calendar `calendar.events` to create or cancel an event. The app only shows the result. | The provider's OAuth consent | planned (auth ready) |
+| **OAuth-scoped API** (service) | Acts through the provider's official API with a token and a scope, e.g. Google Calendar `calendar.events` to create or cancel an event. The app only shows the result. `api.call` names a declared operation; the host injects the token at the HTTP boundary. | The provider's OAuth consent and a declared operation | shipped (device test pending) |
 | **Web fallback** (`web.navigate/read/click/type`) | Drives a website in an off-screen WebView; not an installed app, used only when no target app handles the task. | Internet; `https` only | shipped |
 
 **Not an installed-app channel:** MCP is a service endpoint (a tool server), not an app; it is not part of this table.
@@ -776,7 +776,7 @@ See [evidence/8.10.md](evidence/8.10.md) for the contract and the check.
 are refused with a reason from the registry.
 
 ### 8.11 Cross-app auth and consent
-- [x] OAuth/account linking with scopes per app. ADR-0034: public client +
+- [x] OAuth/account linking with scopes per app. ADR-0035: public client +
       PKCE, providers from data, tokens only in the keystore, and Link/Unlink in
       Connected apps. No provider is configured in this build, so the device
       flow is pending.
@@ -876,52 +876,56 @@ person can see and clear it.
 
 ### 8.15 Provider API channel
 
-The authorization half is in place per ADR-0034 (OAuth, keystore tokens, scoped
+The authorization half is in place per ADR-0035 (OAuth, keystore tokens, scoped
 grants, Link/Unlink); this channel adds the calls themselves.
 
-- [ ] Provider registry entries carry operations, not only OAuth metadata:
-      operation id, HTTP method and path, request/response schema, required scope
-      (`read`/`act`) and whether the operation writes anything.
-- [ ] A new action kind (`api.call`) names the provider, the operation and JSON
+- [x] Provider registry entries carry operations, not only OAuth metadata:
+      operation id, HTTP method and path, required parameters, required response
+      fields, required scope (`read`/`act`) and whether the operation writes.
+- [x] A new action kind (`api.call`) names the provider, the operation and JSON
       parameters; the executor resolves it against the registry and refuses an
       operation the provider does not declare, with a reason.
-- [ ] Token at the HTTP boundary: read the access token only after the grant
+- [x] Token at the HTTP boundary: read the access token only after the grant
       check, inject the header, refresh once on 401, persist a rotated refresh
       token, and never put a token in the prompt, a record or an error message.
-- [ ] Structured result: map the response into the step payload (bounded text)
-      and add an audit line with provider, operation and scope (no token).
-- [ ] Risk: read operations are allowed; a write/order/payment always asks
+- [x] Structured result: map the response into the step payload (bounded text)
+      and add an audit line with provider, operation, scope and status (no token).
+- [x] Risk: read operations are allowed; a write/order/payment always asks
       through the same gate, and a payment is never performed from a table.
-- [ ] Capability UI: the provider's operations and required scopes are visible;
-      Link/Unlink stays as it is.
-- [ ] Failure rules: 401 → refresh once then re-link; 403 → missing scope;
+- [x] Capability UI: the provider's operations, required scopes and today's call
+      count are visible; Link/Unlink stays as it is.
+- [x] Failure rules: 401 → refresh once then re-link; 403 → missing scope;
       429/5xx → bounded retry/backoff; no silent fallback to UI automation.
-- [ ] Tests: a fake provider (MockWebServer) for call, refresh, 403 and 429, and
+- [x] Tests: a fake provider (MockWebServer) for call, refresh, 403 and 429, and
       a registry contract test; the record carries no token text.
 - [ ] Device test: one read-only hotel search from two or three providers feeds
       the 8.12 table; no purchase.
 
-- [ ] Idempotency: a write sends a stable idempotency key, so a retry or a
+- [x] Idempotency: a write sends a stable idempotency key, so a retry or a
       redelivery cannot create a second order.
-- [ ] Operation versions: each registry entry carries a schema hash or version;
-      a changed response shape is a refusal with a reason, not a silent parse.
-- [ ] Budgets: a per-provider call cap per turn and per day, `Retry-After` on
-      429 and a bounded backoff; the cost counter is visible.
-- [ ] Registry trust: providers ship in the APK or are signed; an unsigned
-      downloaded endpoint is refused, so a model cannot point the token at a
-      new host.
-- [ ] Redaction: records and logs carry provider, operation, scope and status;
+- [x] Operation versions: each registry entry carries a version and required
+      response fields; a changed shape is a refusal with a reason, not a silent
+      parse.
+- [x] Budgets: a per-provider call cap per turn and per day, `Retry-After` on
+      429 and a bounded backoff; the call count is visible.
+- [x] Registry trust: release providers ship in the APK; a writable provider
+      file is honoured only by a debug build, and a sandbox endpoint is refused
+      in a release, so a model cannot point the token at a new host.
+- [x] Redaction: records and logs carry provider, operation, scope and status;
       request/response bodies with personal data are not stored or logged.
-- [ ] Write consent: a write/order gets its own confirmation (amount, merchant,
+- [x] Write consent: a write/order gets its own confirmation (amount, merchant,
       effect); a read never uses that sheet.
 - [ ] Async result: a pending operation can be checked later, with its state
       stored; a timeout is not "failed" when the provider may still finish.
-- [ ] Sandbox: a provider can point at a test endpoint for development; CI uses
+- [x] Sandbox: a provider can point at a test endpoint for development; CI uses
       a fake provider, never production.
 
 **Definition of done:** one read operation returns structured rows without
 opening the app; the token never leaves the phone except to its provider; a
 write is refused without approval.
+
+The channel is coded and unit-proven; the device proof needs a configured
+read-only provider. See [evidence/8.15.md](evidence/8.15.md).
 
 ### 8.16 Diagnostics, privacy and data lifecycle
 
@@ -963,7 +967,7 @@ personal state from one place, and no sensitive screen is captured.
 | Notifications | 7 | device test |
 | Capability registry | 11 | ? |
 | Auth/consent | 7 | device test |
-| Provider API | 0 | operations, api.call, token injection, approval, device test |
+| Provider API | 15 | device test, async result |
 | Diagnostics/privacy | 0 | diagnostics, denylist, delete, budget, watchdog, localization |
 | Comparison | 5 | three-source device test |
 | Web/install fallback | 5 | — |

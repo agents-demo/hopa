@@ -27,6 +27,12 @@ class OAuthFlow(
     private val revoke: suspend (OAuthProvider, String) -> Unit = { _, _ -> },
     private val random: SecureRandom = SecureRandom(),
     private val now: () -> Long = System::currentTimeMillis,
+    /**
+     * Called after a successful link with the provider and its mapped HOPA
+     * scopes, so the consent record the Connected apps screen shows matches the
+     * account. The callback holds no token.
+     */
+    private val onLinked: (OAuthProvider, List<String>) -> Unit = { _, _ -> },
 ) {
     private data class Pending(
         val providerId: String,
@@ -78,6 +84,7 @@ class OAuthFlow(
             0
         }
         val account = accounts.link(provider.id, provider.app, scopes, expiresAt)
+        onLinked(provider, scopes)
         return OAuthResult.Linked(account)
     }
 
