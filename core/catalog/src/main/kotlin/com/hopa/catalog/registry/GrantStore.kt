@@ -55,13 +55,15 @@ class GrantStore(
         runId: String,
         step: Int,
         at: Long = now(),
+        provider: String = "",
+        status: Int = 0,
     ) {
         if (!may(app, scope)) {
             return
         }
         runCatching {
             auditFile.parentFile?.mkdirs()
-            auditFile.appendText("$at\t$app\t$scope\t$action\t$runId\t$step\n")
+            auditFile.appendText("$at\t$app\t$scope\t$action\t$runId\t$step\t$provider\t$status\n")
         }
     }
 

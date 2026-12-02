@@ -73,7 +73,8 @@
     "system.addEvent",
     "system.openLink",
     "sandbox.run",
-    "compare.show"
+    "compare.show",
+    "api.call"
   ],
   "trustedAppKinds": [
     "ui.stop",

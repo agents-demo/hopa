@@ -114,8 +114,15 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         java.io.File(context.filesDir, "comparisons.json"),
     )
 
+    /** Providers ship in the APK; a debug build may point at a local sandbox. */
+    private val bundledProviders: String = runCatching {
+        context.assets.open("providers.json").bufferedReader().use { it.readText() }
+    }.getOrDefault("")
+
     override val oauthProviders = com.hopa.stores.OAuthProviderStore(
-        java.io.File(context.filesDir, "providers.json"),
+        file = java.io.File(context.filesDir, "providers.json"),
+        bundled = bundledProviders,
+        allowFile = BuildConfig.DEBUG,
     )
 
     override val linkedAccounts = com.hopa.stores.LinkedAccountStore(
@@ -130,6 +137,27 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         tokens = com.hopa.stores.OAuthTokenStore(KeystoreSecretStore(context)),
         exchange = oauthTokenClient::exchange,
         revoke = oauthTokenClient::revoke,
+        onLinked = { provider, scopes ->
+            // The linked account and the visible grant are one consent: a
+            // revoke in Connected apps refuses the next provider call.
+            com.hopa.catalog.registry.Grants.store?.grant(provider.app, scopes)
+        },
+    )
+
+    /** Per-turn and per-day provider call caps, shown on Connected apps. */
+    override val providerCallBudget = com.hopa.stores.ProviderCallBudget(
+        java.io.File(context.filesDir, "provider-calls.json"),
+    )
+
+    /** Calls one documented provider operation; the token stays in the keystore. */
+    val providerCalls = com.hopa.app.link.provider.ProviderCallClient(
+        providers = oauthProviders,
+        accounts = linkedAccounts,
+        tokens = com.hopa.stores.OAuthTokenStore(KeystoreSecretStore(context)),
+        refreshToken = oauthTokenClient::refresh,
+        grants = { com.hopa.catalog.registry.Grants.store },
+        allowSandbox = BuildConfig.DEBUG,
+        budget = providerCallBudget,
     )
 
     override val oauthLink: com.hopa.feature.capabilities.OAuthLinkPort =
@@ -970,6 +998,39 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
 
     override fun stopRunService() = stopRunServiceInternal()
 
+    /**
+     * The provider operations the model may name. Only a declared operation is
+     * listed; the executor and the call client refuse anything else. A provider
+     * with no operations is not offered, so the prompt does not advertise a call
+     * that cannot run.
+     */
+    fun providerPrompt(): String {
+        val declared = oauthProviders.all().filter { it.operations.isNotEmpty() }
+        if (declared.isEmpty()) {
+            return ""
+        }
+        val linked = linkedAccounts.list()
+        val now = System.currentTimeMillis()
+        val lines = declared.map { provider ->
+            val account = linked.firstOrNull { it.provider.equals(provider.id, ignoreCase = true) }
+            val state = if (account?.active(now) == true) "linked" else "not linked"
+            val operations = provider.operations.joinToString("; ") { operation ->
+                val flags = buildList {
+                    add(operation.scope)
+                    if (operation.write) add("write")
+                    if (operation.payment) add("payment")
+                }.joinToString(", ")
+                val description = operation.description.takeIf { it.isNotBlank() }
+                    ?.let { " - $it" }
+                    .orEmpty()
+                "${operation.id} ($flags)$description"
+            }
+            "${provider.id} [${provider.app}] ($state): $operations"
+        }
+        return "PROVIDER OPERATIONS (a 'not linked' provider needs linking in " +
+            "Connected apps before a call):\n" + lines.joinToString("\n")
+    }
+
     /** One executor per device path, sharing the gate snapshot, approval and recorder. */
     fun executorFor(device: DevicePort): ActionExecutor = ActionExecutor(
         device = device,
@@ -982,6 +1043,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         recorder = recorder,
         factory = factory,
         clock = clock,
+        providerCalls = providerCalls,
     )
 
     /** Recipes that were replayed before; a matching goal runs without the model. */

@@ -11,6 +11,9 @@ import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.ports.SandboxPort
 import com.hopa.contracts.ports.SystemPort
 import com.hopa.contracts.turn.ExecutionResult
+import com.hopa.contracts.turn.ProviderCallPort
+import com.hopa.contracts.turn.ProviderCallRequest
+import com.hopa.contracts.turn.ProviderWriteRefusedException
 import com.hopa.contracts.wire.Action
 import com.hopa.contracts.wire.Approver
 import com.hopa.contracts.wire.Observation
@@ -40,6 +43,8 @@ class ActionExecutor(
     private val selector: PathSelector? = null,
     /** Called for each tier left behind, so the host can show the fallback. */
     private val onFallback: (String) -> Unit = {},
+    /** The provider API channel; null when the host has no registry or keystore. */
+    private val providerCalls: ProviderCallPort? = null,
 ) {
     suspend fun execute(
         runId: String,
@@ -100,7 +105,7 @@ class ActionExecutor(
         while (index < attempts.size) {
             val attempt = attempts[index]
             val outcome = runCatching {
-                val text = executeAction(attempt.action, before)
+                val text = executeAction(attempt.action, before, runId, step)
                 // A granted typed call leaves one audit line; nothing else in
                 // the turn is recorded as a grant use.
                 if (attempt.action.kind == "app.function") {
@@ -142,6 +147,28 @@ class ActionExecutor(
             }
 
             val error = outcome.exceptionOrNull()!!
+            // A write the person declined is a decision, not a device failure:
+            // record it as refused and stop, never retry it as another tier.
+            if (error is ProviderWriteRefusedException) {
+                val record = factory.draft(
+                    runId = runId,
+                    step = step,
+                    traceId = traceId,
+                    action = attempt.action,
+                    classification = if (error.payment) "payment" else "sensitive",
+                    tier = attempt.tier,
+                    approved = false,
+                    approver = null,
+                    observation = before,
+                    beforeHash = beforeHash,
+                    afterHash = beforeHash,
+                    verified = false,
+                    executed = false,
+                    targetKey = targetKey,
+                    error = ErrorCodes.REFUSED,
+                ).let { recorder.append(it) }
+                return ExecutionResult(record, before, "I did not run that.")
+            }
             val next = attempts.getOrNull(index + 1)
             if (error is UnsupportedOperationException && next != null) {
                 // An unavailable tier is not a device failure. Leave it visibly
@@ -186,7 +213,7 @@ class ActionExecutor(
     /** One candidate path: the action to run and the wire name of its tier. */
     private data class Attempt(val action: Action, val tier: String)
 
-    private suspend fun executeAction(action: Action, before: Observation): String {
+    private suspend fun executeAction(action: Action, before: Observation, runId: String, step: Int): String {
         // The same table the parser uses: an incomplete step is a mistake, not a
         // gesture at a guess.
         action.kindOrNull()?.let { kind ->
@@ -361,6 +388,75 @@ class ActionExecutor(
                 }
                 comparisons?.show(rows)
                 return "Compared ${rows.size} sources."
+            }
+
+            "api.call" -> {
+                val port = providerCalls
+                    ?: throw UnsupportedOperationException("no provider API channel")
+                val provider = action.app.orEmpty()
+                val operation = action.ref.orEmpty()
+                require(provider.isNotBlank()) { "api.call needs the provider in app" }
+                require(operation.isNotBlank()) { "api.call needs the operation in ref" }
+                val parameters = action.text.orEmpty().ifBlank { "{}" }
+                val parsed = runCatching {
+                    kotlinx.serialization.json.Json.parseToJsonElement(parameters)
+                }.getOrNull()
+                require(parsed is kotlinx.serialization.json.JsonObject) {
+                    "api.call parameters must be a JSON object"
+                }
+                val request = ProviderCallRequest(
+                    provider = provider,
+                    operation = operation,
+                    parameters = parameters,
+                    runId = runId,
+                    step = step,
+                )
+                // Resolution happens before the network: an undeclared operation
+                // is a refusal with a reason, not a 404 from the provider.
+                val info = port.resolve(request)
+                if (info.write) {
+                    val allow = approval.approve(
+                        com.hopa.contracts.approval.ApprovalRequest(
+                            title = if (info.payment) {
+                                "Confirm payment"
+                            } else {
+                                "Allow this change?"
+                            },
+                            body = if (info.payment) {
+                                "Money may leave your account. HOPA cannot undo a payment."
+                            } else {
+                                "${info.provider} will run ${info.operation}."
+                            },
+                            amount = info.amount,
+                            merchant = info.merchant,
+                            consequence = info.description.ifBlank {
+                                "This changes data at ${info.provider}."
+                            },
+                            isPayment = info.payment,
+                            action = action,
+                            rememberPackage = null,
+                        ),
+                    )
+                    if (!allow) {
+                        throw ProviderWriteRefusedException(
+                            "the ${info.operation} write was not approved",
+                            payment = info.payment,
+                        )
+                    }
+                }
+                val result = port.call(request, approved = info.write)
+                // One audit line per call, naming the provider, the operation and
+                // the scope; never the token or the response body.
+                com.hopa.catalog.registry.Grants.audit(
+                    app = info.app,
+                    scope = result.scope,
+                    action = info.operation,
+                    runId = runId,
+                    step = step,
+                    provider = info.provider,
+                    status = result.status,
+                )
+                return result.text
             }
 
             // A payment is still a device gesture: the tap or the card entry the

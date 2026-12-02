@@ -64,12 +64,22 @@ class GrantStoreTest {
         val store = store()
         store.grant("com.example.clock", listOf("act"))
 
-        store.audit("com.example.clock", "act", "showStopwatch", "run-1", 2)
+        store.audit(
+            "com.example.clock",
+            "act",
+            "showStopwatch",
+            "run-1",
+            2,
+            provider = "acme",
+            status = 200,
+        )
 
         val line = File(folder, "grant-audit.txt").readText()
         assertTrue(line.contains("com.example.clock"))
         assertTrue(line.contains("showStopwatch"))
         assertTrue(line.contains("run-1"))
+        assertTrue(line.contains("acme"))
+        assertTrue(line.contains("200"))
         assertFalse(line.contains("token", ignoreCase = true))
     }
 

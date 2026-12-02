@@ -6,6 +6,10 @@ import com.hopa.contracts.testing.FakeApproval
 import com.hopa.contracts.testing.FakeClock
 import com.hopa.contracts.testing.FakeDevice
 import com.hopa.contracts.turn.ExecutionResult
+import com.hopa.contracts.turn.ProviderCallOutcome
+import com.hopa.contracts.turn.ProviderCallPort
+import com.hopa.contracts.turn.ProviderCallRequest
+import com.hopa.contracts.turn.ProviderOperationInfo
 import com.hopa.contracts.wire.Action
 import com.hopa.runlog.record.RunRecordFactory
 import com.hopa.runlog.store.InMemoryRunRecorder
@@ -193,9 +197,99 @@ class ActionExecutorTest {
         assertTrue(result.text.contains("JSON object"))
     }
 
+    @Test
+    fun a_read_api_call_does_not_ask_for_approval() = runBlocking {
+        val providers = FakeProviders()
+        val harness = Harness(allow = false, providers = providers)
+
+        val result = harness.execute(
+            Action(
+                kind = "api.call",
+                app = "acme",
+                ref = "hotels.search",
+                text = """{"city":"Tel Aviv"}""",
+            ),
+        )
+
+        assertTrue(result.record.executed)
+        assertEquals(0, harness.approval.asked)
+        assertEquals(false, providers.approved)
+        assertEquals("""{"ok":true}""", result.text)
+    }
+
+    @Test
+    fun a_write_api_call_asks_and_a_no_is_recorded_as_refused() = runBlocking {
+        val providers = FakeProviders()
+        val harness = Harness(allow = false, providers = providers)
+
+        val result = harness.execute(
+            Action(kind = "api.call", app = "acme", ref = "orders.create", text = "{}"),
+        )
+
+        assertFalse(result.record.executed)
+        assertEquals(ErrorCodes.REFUSED, result.record.error)
+        assertEquals("sensitive", result.record.classification)
+        assertEquals(1, harness.approval.asked)
+        assertEquals(0, providers.calls)
+    }
+
+    @Test
+    fun an_approved_write_runs_with_the_approval() = runBlocking {
+        val providers = FakeProviders()
+        val harness = Harness(allow = true, providers = providers)
+
+        val result = harness.execute(
+            Action(kind = "api.call", app = "acme", ref = "orders.create", text = "{}"),
+        )
+
+        assertTrue(result.record.executed)
+        assertEquals(1, harness.approval.asked)
+        assertEquals(true, providers.approved)
+        assertEquals(1, providers.calls)
+    }
+
+    @Test
+    fun api_parameters_must_be_a_json_object() = runBlocking {
+        val providers = FakeProviders()
+        val harness = Harness(allow = false, providers = providers)
+
+        val result = harness.execute(
+            Action(kind = "api.call", app = "acme", ref = "hotels.search", text = "not json"),
+        )
+
+        assertFalse(result.record.executed)
+        assertTrue(result.text.contains("JSON object"))
+        assertEquals(0, providers.calls)
+    }
+
+    private class FakeProviders : ProviderCallPort {
+        var calls = 0
+        var approved: Boolean? = null
+
+        override suspend fun resolve(request: ProviderCallRequest): ProviderOperationInfo {
+            val write = request.operation == "orders.create"
+            return ProviderOperationInfo(
+                provider = "acme",
+                app = "com.acme",
+                operation = request.operation,
+                scope = if (write) "act" else "read",
+                write = write,
+                payment = false,
+                description = "Place an order.",
+            )
+        }
+
+        override suspend fun call(request: ProviderCallRequest, approved: Boolean): ProviderCallOutcome {
+            calls++
+            this.approved = approved
+            return ProviderCallOutcome("""{"ok":true}""", "read", 200)
+        }
+    }
+
     private class Harness(
         allow: Boolean,
         changingTap: Boolean = false,
+        providers: ProviderCallPort? = null,
     ) {
         val approval = FakeApproval(allow)
         private val clock = FakeClock()
@@ -218,6 +312,7 @@ class ActionExecutorTest {
             recorder = recorder,
             factory = RunRecordFactory(clock),
             clock = clock,
+            providerCalls = providers,
         )
 
         suspend fun execute(action: Action): ExecutionResult = executor.execute(

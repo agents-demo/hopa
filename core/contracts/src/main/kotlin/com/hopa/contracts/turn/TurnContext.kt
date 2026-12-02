@@ -26,6 +26,9 @@ data class TurnContext(
     /** Typed functions the foreground app publishes, already formatted. */
     val appFunctions: String = "",
 
+    /** Documented provider operations, already formatted; empty when none. */
+    val providers: String = "",
+
     /** True when the client can actually see and act on this device right now. */
     val phoneAccess: Boolean? = null,
 

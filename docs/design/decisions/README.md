@@ -51,6 +51,8 @@ supersede it. Format:
 | [0031](0031-a2ui-approval-and-choice-cards.md) | Approval and choice cards are A2UI 1.0 surfaces | proposed |
 | [0032](0032-signed-approval-answers.md) | Signed approval answers, keys pinned on first use | proposed |
 | [0033](0033-family-board-encrypted-op-log.md) | Family board: an encrypted op log with scope keys | proposed |
+| [0034](0034-app-oauth-and-keystore.md) | App OAuth: grants stay the consent, tokens stay in the keystore | proposed |
+| [0035](0035-provider-api-calls.md) | Provider API calls: ids, not URLs; consent before a write | proposed |
 
 Create the next ADR by copying the template below.
 

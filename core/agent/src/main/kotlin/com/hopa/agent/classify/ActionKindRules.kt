@@ -109,6 +109,13 @@ object ActionKindRules {
         ActionKind.COMPARE_SHOW ->
             if (action.text.isNullOrBlank()) "needs the rows in text" else null
 
+        ActionKind.API_CALL ->
+            when {
+                action.app.isNullOrBlank() -> "needs the provider in app"
+                action.ref.isNullOrBlank() -> "needs the operation in ref"
+                else -> null
+            }
+
         ActionKind.UI_OBSERVE,
         ActionKind.UI_BACK,
         ActionKind.UI_HOME,

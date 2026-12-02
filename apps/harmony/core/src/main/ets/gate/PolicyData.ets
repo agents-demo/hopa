@@ -74,6 +74,7 @@ export const ALLOWED_KINDS: string[] = [
   "system.openLink",
   "sandbox.run",
   "compare.show",
+  "api.call",
 ];
 export const TRUSTED_APP_KINDS: string[] = [
   "ui.stop",

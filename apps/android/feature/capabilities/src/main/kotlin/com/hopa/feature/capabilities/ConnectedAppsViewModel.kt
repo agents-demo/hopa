@@ -53,12 +53,24 @@ class ConnectedAppsViewModel @Inject constructor(
             val linked = withContext(Dispatchers.IO) {
                 runCatching { deps.linkedAccounts.list() }.getOrDefault(emptyList())
             }
+            val usage = withContext(Dispatchers.IO) {
+                providers.associate { provider ->
+                    val used = deps.providerCallBudget.usage(provider.id)
+                    provider.id to ProviderUsageRow(
+                        today = used.today,
+                        perDay = used.perDay,
+                        turn = used.turn,
+                        perTurn = used.perTurn,
+                    )
+                }
+            }
             _state.update {
                 it.copy(
                     grants = grants,
                     apps = apps,
                     providers = providers,
                     linked = linked,
+                    usage = usage,
                     loading = false,
                 )
             }
