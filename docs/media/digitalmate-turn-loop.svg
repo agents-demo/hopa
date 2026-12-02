@@ -127,7 +127,7 @@
     <rect x="0" y="0" width="13" height="21" rx="3"/>
     <path d="M 5 17 L 8 17"/>
   </g>
-  <text class="cardTitle" x="104" y="430" fill="#6B4FA0">HOW TO RUN</text>
+  <text class="cardTitle" x="104" y="430" fill="#6B4FA0">HOW TO RUN?</text>
   <rect x="268" y="410" width="30" height="30" rx="9" fill="#6B4FA0"/>
   <text class="stepNum" x="283" y="431" text-anchor="middle">4</text>
   <text class="mapVal" x="80" y="460">External service (no screen)</text>
