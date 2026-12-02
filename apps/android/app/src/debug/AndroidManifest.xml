@@ -50,6 +50,15 @@
                 <action android:name="com.hopa.debug.OPT_IN" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".debug.DebugProviderSandbox"
+            android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="com.hopa.debug.PROVIDER_SANDBOX" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

@@ -321,6 +321,8 @@ class ProviderCallClient(
         const val SHORT_WAIT_MILLIS = 250L
         val JSON = "application/json".toMediaType()
         val METHODS = setOf("GET", "POST", "PUT", "PATCH", "DELETE")
-        val PLACEHOLDER = Regex("\\{([A-Za-z0-9_]+)}")
+        // Both braces must be escaped: Android's ICU regex rejects a lone `}`,
+        // even though the desktop JVM accepts it.
+        val PLACEHOLDER = Regex("\\{([A-Za-z0-9_]+)\\}")
     }
 }
