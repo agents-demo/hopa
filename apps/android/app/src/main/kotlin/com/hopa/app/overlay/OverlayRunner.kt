@@ -11,6 +11,7 @@ import com.hopa.observation.source.ScreenSourceDevice
 import com.hopa.runtime.RunSource
 import com.hopa.stores.AppSettings
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -104,6 +105,13 @@ class OverlayRunner(
             } catch (left: LeftTargetException) {
                 controller.onResult("You left $targetLabel, so I stopped.")
                 return
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                controller.onResult(
+                    error.message?.takeIf { it.isNotBlank() } ?: FAILED_TEXT,
+                )
+                return
             }
 
             val answer = outcome.answer
@@ -156,8 +164,15 @@ class OverlayRunner(
                 outcome.usage.totalTokens,
                 conversation.id,
             )
-            Speakable.of(answer)?.let { text -> deps.speak(text) }
-            controller.onResult(answer)
+            // A stop tapped mid-run is the person's last word: keep the
+            // conversation and history, but leave the card on "Stopped." and
+            // stay silent instead of reading the turn's own answer over it.
+            if (deps.isCancelled()) {
+                controller.onResult(EntryController.STOPPED_TEXT)
+            } else {
+                Speakable.of(answer)?.let { text -> deps.speak(text) }
+                controller.onResult(answer)
+            }
         } finally {
             collector?.cancel()
             deps.stopRunService()
@@ -177,9 +192,9 @@ class OverlayRunner(
     private fun isPayment(request: ApprovalRequest): Boolean =
         request.isPayment || request.action.kind in PAYMENT_KINDS
 
-    private fun receiptModel(settings: AppSettings): String =
+    private suspend fun receiptModel(settings: AppSettings): String =
         if (settings.provider.equals("on-device", ignoreCase = true)) {
-            settings.activeModelId.ifBlank { "on-device" }
+            runCatching { deps.onDeviceModelName() }.getOrDefault("on-device")
         } else {
             listOf(settings.provider, settings.model).filter { it.isNotBlank() }.joinToString("/")
         }
@@ -188,6 +203,7 @@ class OverlayRunner(
         const val BUDGET_MILLIS = 170_000L
         const val CANT_SEE_TEXT = "I can't see the screen right now. Check HOPA's screen access."
         const val BUSY_TEXT = "HOPA is busy right now. Finish the other task first."
+        const val FAILED_TEXT = "Something went wrong. Try again."
         val PAYMENT_KINDS = setOf(
             "payment.pay",
             "payment.confirm",

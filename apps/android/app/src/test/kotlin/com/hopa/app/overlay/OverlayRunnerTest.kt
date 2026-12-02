@@ -179,17 +179,86 @@ class OverlayRunnerTest {
         assertTrue(fixture.gate.isCancelled())
     }
 
+    @Test
+    fun `a turn failure shows its message and finishes the gate`() = runTest {
+        val fixture = Fixture(
+            this,
+            turn = { _, _ -> throw IllegalStateException("boom") },
+        )
+
+        fixture.runner.ask("search for Prague hotels")
+        advanceUntilIdle()
+
+        assertEquals(EntryState.Result("boom"), fixture.controller.state.value)
+        assertTrue(!fixture.gate.state.value.busy)
+        assertEquals(1, fixture.servicesStarted)
+        assertEquals(1, fixture.servicesStopped)
+    }
+
+    @Test
+    fun `a blank turn failure falls back to the generic message`() = runTest {
+        val fixture = Fixture(
+            this,
+            turn = { _, _ -> throw IllegalStateException() },
+        )
+
+        fixture.runner.ask("search for Prague hotels")
+        advanceUntilIdle()
+
+        assertEquals(
+            EntryState.Result("Something went wrong. Try again."),
+            fixture.controller.state.value,
+        )
+        assertTrue(!fixture.gate.state.value.busy)
+    }
+
+    @Test
+    fun `stopping mid-run keeps the stopped result and stays silent`() = runTest {
+        val gate = RunGate()
+        val fixture = Fixture(
+            this,
+            gate = gate,
+            turn = { _, _ ->
+                gate.cancel()
+                TurnOutcome(source = TurnSource.MODEL, answer = "Done.")
+            },
+        )
+
+        fixture.runner.ask("search for Prague hotels")
+        advanceUntilIdle()
+
+        assertEquals(EntryState.Result("Stopped."), fixture.controller.state.value)
+        assertTrue(fixture.spoken.isEmpty())
+        assertEquals(listOf("user", "assistant"), fixture.messages.map { it.role })
+    }
+
+    @Test
+    fun `an on-device run names the on-device model in the receipt`() = runTest {
+        val fixture = Fixture(
+            this,
+            appSettings = AppSettings(provider = "on-device"),
+            onDeviceModelName = { "Llama 3.2 (abc123)" },
+        )
+
+        fixture.runner.ask("search for Prague hotels")
+        advanceUntilIdle()
+
+        assertEquals("Llama 3.2 (abc123)", fixture.messages[1].proof?.model)
+    }
+
     private class Fixture(
         scope: CoroutineScope,
+        val gate: RunGate = RunGate(),
         private val target: String = "com.shop",
         private val label: String = "Shop",
         alreadyClaimed: Boolean = false,
+        private val appSettings: AppSettings = AppSettings(),
+        private val onDeviceModelName: suspend () -> String = { "on-device" },
         private val question: MutableStateFlow<ApprovalQuestion?> = MutableStateFlow(null),
         private val turn: suspend (TurnRequest, () -> Boolean) -> TurnOutcome = { _, _ ->
             TurnOutcome(source = TurnSource.MODEL, answer = "Done.")
         },
     ) {
-        val gate = RunGate()
         val messages = mutableListOf<ChatMessage>()
         val history = mutableListOf<HistoryEntry>()
         val spoken = mutableListOf<String>()
@@ -210,7 +279,7 @@ class OverlayRunnerTest {
             isCancelled = { gate.isCancelled() },
             createConversation = { Conversation(id = "conv-1", title = "") },
             appendMessage = { _, message -> messages += message },
-            settings = { AppSettings() },
+            settings = { appSettings },
             useGate = { _ -> },
             useDecisions = { _, _ -> },
             startRunService = { servicesStarted += 1 },
@@ -231,6 +300,7 @@ class OverlayRunnerTest {
                 history += HistoryEntry(at, goal, path, steps, tokens, conversationId)
             },
             speak = { text -> spoken += text; true },
+            onDeviceModelName = onDeviceModelName,
             device = { FakeDevice(target) },
             targetPackage = { target },
             appLabel = { label },

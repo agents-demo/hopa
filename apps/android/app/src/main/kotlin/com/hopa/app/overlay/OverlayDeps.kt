@@ -55,6 +55,7 @@ class OverlayDeps(
         conversationId: String,
     ) -> Unit,
     val speak: suspend (text: String) -> Boolean,
+    val onDeviceModelName: suspend () -> String,
     val device: () -> DevicePort,
     val targetPackage: () -> String,
     val appLabel: suspend (packageName: String) -> String,
@@ -99,6 +100,7 @@ class OverlayDeps(
                 )
             },
             speak = { text -> container.speak(text) },
+            onDeviceModelName = { container.onDeviceModelName() },
             device = { container.device },
             targetPackage = {
                 HopaAccessibilityService.instance?.activeRoot()?.packageName?.toString().orEmpty()
