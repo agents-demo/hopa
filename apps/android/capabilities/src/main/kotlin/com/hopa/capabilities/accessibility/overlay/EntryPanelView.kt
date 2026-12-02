@@ -2,14 +2,17 @@ package com.hopa.capabilities.accessibility.overlay
 
 import android.content.Context
 import android.graphics.Typeface
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.hopa.capabilities.R
+import com.hopa.contracts.a2ui.ApprovalSurfaces
 
 /**
  * The card that replaces the icon whenever a prompt or a run is on screen.
@@ -141,10 +144,29 @@ class EntryPanelView(
     }
 
     private fun renderApproval(approval: EntryState.Approval) {
+        val logic = ApprovalCardLogic(approval.isPayment)
         addView(title(approval.title))
-        addView(caption(approval.detail), matchWrap().apply { topMargin = context.dp(8) })
-        // Task 8: insert the payment acknowledgement CheckBox here, shown only
-        // when `approval.isPayment`, and disable Allow until it is checked.
+        addView(detail(approval.detail), matchWrap().apply { topMargin = context.dp(8) })
+
+        val allow = button(context.getString(R.string.overlay_allow), primary = true) {
+            if (logic.allowEnabled) controller.onApprovalAllow()
+        }
+
+        if (approval.isPayment) {
+            addView(
+                CheckBox(context).apply {
+                    text = ApprovalSurfaces.ACKNOWLEDGE
+                    textSize = 13f
+                    setTextColor(context.color(R.color.hopa_text_secondary))
+                    setOnCheckedChangeListener { _, checked ->
+                        logic.setAcknowledged(checked)
+                        refreshAllow(allow, logic)
+                    }
+                },
+                matchWrap().apply { topMargin = context.dp(8) },
+            )
+        }
+
         addView(
             LinearLayout(context).apply {
                 orientation = HORIZONTAL
@@ -155,14 +177,20 @@ class EntryPanelView(
                     LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f),
                 )
                 addView(
-                    button(context.getString(R.string.overlay_allow), primary = true) {
-                        controller.onApprovalAllow()
-                    },
+                    allow,
                     LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = context.dp(8) },
                 )
             },
             matchWrap().apply { topMargin = context.dp(16) },
         )
+
+        refreshAllow(allow, logic)
+    }
+
+    private fun refreshAllow(allow: Button, logic: ApprovalCardLogic) {
+        val enabled = logic.allowEnabled
+        allow.isEnabled = enabled
+        allow.alpha = if (enabled) 1f else DISABLED_ALPHA
     }
 
     private fun renderResult(text: String) {
@@ -219,10 +247,12 @@ class EntryPanelView(
         setTextColor(context.color(R.color.hopa_text))
     }
 
-    private fun caption(text: String): TextView = TextView(context).apply {
+    private fun detail(text: String): TextView = TextView(context).apply {
         this.text = text
         textSize = 14f
         setTextColor(context.color(R.color.hopa_text_secondary))
+        maxLines = 4
+        ellipsize = TextUtils.TruncateAt.END
     }
 
     private fun inputText(): String = input?.text?.toString().orEmpty()
