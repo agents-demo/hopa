@@ -25,11 +25,13 @@ import kotlinx.coroutines.launch
  * started by the accessibility service, attaches at once. Attach is idempotent:
  * a repeated connect with a live window does nothing, so an active run is never
  * reset by a re-delivered connect. The controller's actions are [OverlayEntryActions],
- * which hand the ask off to a real [OverlayRunner] built from [deps].
+ * which hand the ask off to a real [OverlayRunner] built from [deps] and the
+ * guide off to a real [GuideSession] built from [guideDeps].
  */
 class FloatingEntryInstaller(
     context: Context,
     private val deps: () -> OverlayDeps,
+    private val guideDeps: () -> GuideDeps,
 ) {
     private val persistence = SharedPrefsEntryPersistence(context)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -68,8 +70,10 @@ class FloatingEntryInstaller(
         // A repeated connect with a live window must not reset an active run.
         if (window != null) return
         val runner = OverlayRunner(scope, deps())
-        val controller = EntryController(persistence, OverlayEntryActions(runner))
+        val session = GuideSession(scope, guideDeps())
+        val controller = EntryController(persistence, OverlayEntryActions(runner, session))
         runner.controller = controller
+        session.controller = controller
         this.controller = controller
         // Follow the controller's flag so a hide chosen from the panel reaches
         // the settings switch; cancel the previous collector on a rebuild.

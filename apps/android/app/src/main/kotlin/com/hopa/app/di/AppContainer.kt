@@ -104,7 +104,11 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
 
     /** The floating button's one installer: window, controller and hidden flag. */
     val floatingEntry: FloatingEntryInstaller by lazy {
-        FloatingEntryInstaller(context) { OverlayDeps.from(this) }
+        FloatingEntryInstaller(
+            context,
+            { OverlayDeps.from(this) },
+            { com.hopa.app.overlay.GuideDeps.from(this) },
+        )
     }
 
     override val floatingHidden: StateFlow<Boolean>
