@@ -12,6 +12,7 @@ import com.hopa.observation.source.ScreenSourceDevice
 import com.hopa.runtime.RunSource
 import com.hopa.stores.AppSettings
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -65,11 +66,23 @@ class OverlayRunner(
             deps.startRunService(WATCHDOG_MILLIS, RunStopText.forBudget(WATCHDOG_MILLIS))
 
             val started = System.currentTimeMillis()
+            // The guard's throw is swallowed by the executor's runCatching, so a
+            // foreground mismatch cannot surface as LeftTargetException here. This
+            // flag is the real seam: the callback cancels the gate, which the loop
+            // reads at the top of every step and before every action.
+            val leftTarget = AtomicBoolean(false)
             val surface = ScreenSourceDevice(
                 sources = listOf(
                     ScreenSource(
                         name = "accessibility",
-                        device = PinnedOnscreenDevice(deps.device(), target),
+                        device = PinnedOnscreenDevice(
+                            deps.device(),
+                            target,
+                            onLeftTarget = {
+                                leftTarget.set(true)
+                                deps.cancelGate()
+                            },
+                        ),
                         budgetMs = 8_000,
                     ),
                 ),
@@ -171,11 +184,16 @@ class OverlayRunner(
             // A stop tapped mid-run is the person's last word: keep the
             // conversation and history, but leave the card on "Stopped." and
             // stay silent instead of reading the turn's own answer over it.
-            if (deps.isCancelled()) {
-                controller.onResult(EntryController.STOPPED_TEXT)
-            } else {
-                Speakable.of(answer)?.let { text -> deps.speak(text) }
-                controller.onResult(answer)
+            // Leaving the target app outranks that: the guard already cancelled
+            // the gate, so the loop returned "Stopped." but the person needs the
+            // real reason, still without a voice reading either sentence.
+            when {
+                leftTarget.get() -> controller.onResult("You left $targetLabel, so I stopped.")
+                deps.isCancelled() -> controller.onResult(EntryController.STOPPED_TEXT)
+                else -> {
+                    Speakable.of(answer)?.let { text -> deps.speak(text) }
+                    controller.onResult(answer)
+                }
             }
         } finally {
             collector?.cancel()

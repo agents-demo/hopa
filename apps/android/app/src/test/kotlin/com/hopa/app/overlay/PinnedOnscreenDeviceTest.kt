@@ -124,4 +124,29 @@ class PinnedOnscreenDeviceTest {
         pinned.launch("COM.HOPA.AGENT")
         assertEquals(listOf("COM.HOPA.AGENT"), fake.launches)
     }
+
+    @Test
+    fun `the leave callback fires once on a foreground mismatch`() = runTest {
+        val fake = FakeDevice(foreground = "com.other.app")
+        var fires = 0
+        val pinned = PinnedOnscreenDevice(fake, target, onLeftTarget = { fires++ })
+        try {
+            pinned.tap()
+            fail("expected LeftTargetException")
+        } catch (expected: LeftTargetException) {
+            assertEquals(target, expected.expected)
+        }
+        assertEquals(1, fires)
+        assertEquals(0, fake.taps)
+    }
+
+    @Test
+    fun `the leave callback does not fire when the foreground matches`() = runTest {
+        val fake = FakeDevice(foreground = target)
+        var fires = 0
+        val pinned = PinnedOnscreenDevice(fake, target, onLeftTarget = { fires++ })
+        pinned.tap()
+        assertEquals(0, fires)
+        assertEquals(1, fake.taps)
+    }
 }

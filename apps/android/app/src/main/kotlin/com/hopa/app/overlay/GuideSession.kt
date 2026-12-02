@@ -101,28 +101,40 @@ class GuideSession(
                 outcome.raw?.let { notes += ModelMessage("assistant", it) }
                 when (val decision = outcome.decision) {
                     is Decision.Act -> {
-                        val node = GuideTarget.find(decision.action, observation)
-                        val text = GuideStepText.of(decision.action, node)
-                        val bounds = GuideTarget.bounds(node)
+                        val action = decision.action
+                        val node = GuideTarget.find(action, observation)
+                        val text = GuideStepText.of(action, node)
+                        // A point-based step carries x/y and no ref, so find()
+                        // returns null by design. Draw a 96dp box centred on the
+                        // coordinates instead of a card pointing at nothing.
+                        val x = action.x
+                        val y = action.y
+                        val bounds = if (node == null && x != null && y != null) {
+                            listOf(x - 48, y - 48, x + 48, y + 48)
+                        } else {
+                            GuideTarget.bounds(node)
+                        }
                         // Publish the fresh signal before the step is shown, so a
                         // next()/skip() that lands as soon as the step appears is
                         // not swallowed by the previous step's completed deferred.
                         val signal = CompletableDeferred<Signal>()
                         stepSignal = signal
                         controller.onGuideStep(step + 1, MAX_STEPS, text, bounds)
-                        deps.appendRecord(
-                            RunRecordDraft(
-                                runId = runId,
-                                step = step,
-                                traceId = UUID.randomUUID().toString(),
-                                action = decision.action,
-                                classification = "guided",
-                                approved = null,
-                                observationHash = observation.hash,
-                                verified = false,
-                                executed = false,
-                            ),
-                        )
+                        safely {
+                            deps.appendRecord(
+                                RunRecordDraft(
+                                    runId = runId,
+                                    step = step,
+                                    traceId = UUID.randomUUID().toString(),
+                                    action = action,
+                                    classification = "guided",
+                                    approved = null,
+                                    observationHash = observation.hash,
+                                    verified = false,
+                                    executed = false,
+                                ),
+                            )
+                        }
                         guided += text
                         try {
                             when (signal.await()) {

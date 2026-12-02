@@ -18,6 +18,7 @@ class LeftTargetException(val expected: String, val actual: String) :
 class PinnedOnscreenDevice(
     private val inner: DevicePort,
     private val targetPackage: String,
+    private val onLeftTarget: () -> Unit = {},
 ) : DevicePort {
     override suspend fun observe(): Observation = inner.observe()
 
@@ -82,12 +83,14 @@ class PinnedOnscreenDevice(
     private suspend fun guard() {
         val actual = inner.foreground()
         if (!targetPackage.equals(actual, ignoreCase = true)) {
+            onLeftTarget()
             throw LeftTargetException(targetPackage, actual)
         }
     }
 
     private fun guardPackage(packageName: String) {
         if (!targetPackage.equals(packageName, ignoreCase = true)) {
+            onLeftTarget()
             throw LeftTargetException(targetPackage, packageName)
         }
     }

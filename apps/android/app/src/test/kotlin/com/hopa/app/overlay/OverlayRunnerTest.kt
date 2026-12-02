@@ -96,6 +96,37 @@ class OverlayRunnerTest {
     }
 
     @Test
+    fun `leaving the target mid-run cancels the gate and stays silent`() = runTest {
+        val gate = RunGate()
+        var foreground = "com.shop"
+        val fixture = Fixture(
+            this,
+            gate = gate,
+            target = "com.shop",
+            label = "Shop",
+            foreground = { foreground },
+            turn = { request, _ ->
+                // The real loop swallows the guard's throw and then reads the
+                // cancelled gate, so the fake replays that: observe (to select
+                // the pinned source), leave the app, tap through the pinned
+                // device, then return the "Stopped." the loop would return.
+                request.device.observe()
+                foreground = "com.other"
+                runCatching { request.device.tap(null, null, null) }
+                TurnOutcome(source = TurnSource.MODEL, answer = "Stopped.")
+            },
+        )
+
+        fixture.runner.ask("search for Prague hotels")
+        advanceUntilIdle()
+
+        assertEquals(1, fixture.cancelCalls)
+        assertEquals(EntryState.Result("You left Shop, so I stopped."), fixture.controller.state.value)
+        assertTrue(fixture.spoken.isEmpty())
+        assertEquals(listOf("user", "assistant"), fixture.messages.map { it.role })
+    }
+
+    @Test
     fun `a timed out turn shows its answer and leaves no approval card`() = runTest {
         val fixture = Fixture(
             this,
@@ -258,6 +289,7 @@ class OverlayRunnerTest {
         private val turn: suspend (TurnRequest, () -> Boolean) -> TurnOutcome = { _, _ ->
             TurnOutcome(source = TurnSource.MODEL, answer = "Done.")
         },
+        private val foreground: () -> String = { target },
     ) {
         val messages = mutableListOf<ChatMessage>()
         val history = mutableListOf<HistoryEntry>()
@@ -266,6 +298,7 @@ class OverlayRunnerTest {
         var turnRuns = 0
         var servicesStarted = 0
         var servicesStopped = 0
+        var cancelCalls = 0
         var capturedBudget: Long? = null
         var capturedPhoneAccess: Boolean? = null
         var capturedDevice: ScreenSourceDevice? = null
@@ -274,7 +307,10 @@ class OverlayRunnerTest {
 
         val deps = OverlayDeps(
             claimGate = { goal, source -> gate.claim(goal, source) },
-            cancelGate = { gate.cancel() },
+            cancelGate = {
+                cancelCalls += 1
+                gate.cancel()
+            },
             finishGate = { gate.finish() },
             isCancelled = { gate.isCancelled() },
             createConversation = { Conversation(id = "conv-1", title = "") },
@@ -302,7 +338,7 @@ class OverlayRunnerTest {
             },
             speak = { text -> spoken += text; true },
             onDeviceModelName = onDeviceModelName,
-            device = { FakeDevice(target) },
+            device = { FakeDevice(foreground) },
             targetPackage = { target },
             appLabel = { label },
         )
@@ -344,7 +380,7 @@ class OverlayRunnerTest {
         override fun stop() = Unit
     }
 
-    private class FakeDevice(private val foreground: String) : DevicePort {
+    private class FakeDevice(private val foregroundProvider: () -> String) : DevicePort {
         override suspend fun observe(): Observation = Observation(
             id = "obs-test",
             timestamp = 0,
@@ -359,7 +395,7 @@ class OverlayRunnerTest {
         override suspend fun pressHome() = Unit
         override suspend fun launch(packageName: String) = Unit
         override suspend fun stop(packageName: String) = Unit
-        override suspend fun foreground(): String = foreground
+        override suspend fun foreground(): String = foregroundProvider()
         override suspend fun screenshot(): ByteArray? = null
         override suspend fun apps(): List<InstalledApp> = emptyList()
     }

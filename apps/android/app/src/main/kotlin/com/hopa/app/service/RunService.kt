@@ -77,8 +77,9 @@ class RunService : Service() {
         ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
         gate.foregrounded()
         // A shortService that is still running after three minutes is a system
-        // error ("did not stop within a timeout"). The run is capped at 120 s;
-        // this is the belt-and-braces stop for a turn that leaked its finally.
+        // error ("did not stop within a timeout"). The overlay run is capped at
+        // 170 s and this watchdog at 175 s; this is the belt-and-braces stop for
+        // a turn that leaked its finally.
         watchdog.removeCallbacksAndMessages(null)
         watchdog.postDelayed({ stopSelf() }, watchdogMillis)
         // The run may end before this start is delivered. The caller withholds

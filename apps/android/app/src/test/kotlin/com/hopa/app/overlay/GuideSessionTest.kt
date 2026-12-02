@@ -214,6 +214,48 @@ class GuideSessionTest {
     }
 
     @Test
+    fun `a coordinate-only step highlights a box around the point`() = runTest {
+        val fixture = Fixture(
+            this,
+            policy = ScriptedPolicy(
+                listOf(
+                    DecisionOutcome(Decision.Act(Action(kind = "ui.tap", x = 100, y = 200))),
+                    DecisionOutcome(Decision.Say("Done.")),
+                ),
+            ),
+        )
+
+        fixture.session.start("tap here")
+        advanceUntilIdle()
+
+        assertEquals(
+            EntryState.GuideStep(1, 20, "Tap the highlighted spot", listOf(52, 152, 148, 248)),
+            fixture.controller.state.value,
+        )
+
+        fixture.session.next()
+        advanceUntilIdle()
+        assertEquals(EntryState.Result("Done."), fixture.controller.state.value)
+    }
+
+    @Test
+    fun `a throwing appendRecord still advances and frees the gate`() = runTest {
+        val fixture = Fixture(
+            this,
+            policy = ScriptedPolicy(listOf(act(), DecisionOutcome(Decision.Say("Done.")))),
+            failRecord = true,
+        )
+
+        fixture.session.start("book a table")
+        advanceUntilIdle()
+
+        fixture.session.next()
+        advanceUntilIdle()
+        assertEquals(EntryState.Result("Done."), fixture.controller.state.value)
+        assertEquals(false, fixture.gate.state.value.busy)
+    }
+
+    @Test
     fun `leaving the target app ends with the left text and no further steps`() = runTest {
         val fixture = Fixture(this, foreground = "com.other", policy = ScriptedPolicy(listOf(act())))
 
@@ -274,6 +316,7 @@ class GuideSessionTest {
         private val foreground: String = "com.shop",
         val policy: ScriptedPolicy = ScriptedPolicy(listOf(act())),
         private val failPersist: Boolean = false,
+        private val failRecord: Boolean = false,
     ) {
         val messages = mutableListOf<ChatMessage>()
         val history = mutableListOf<HistoryEntry>()
@@ -298,6 +341,7 @@ class GuideSessionTest {
                 vision = { false },
                 policy = { policy },
                 appendRecord = { draft ->
+                    if (failRecord) throw IllegalStateException("disk full")
                     drafts += draft
                     onRecord?.invoke(drafts.size)
                 },
