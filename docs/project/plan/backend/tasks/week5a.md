@@ -99,13 +99,17 @@ and group-key code, ADR-0032's `AnswerCheck` and `spec/fixtures/approval-signatu
 
 ## Task 7: Rotation coordination
 
-- [ ] After a member leaves, a remaining device may publish wraps for the next
-      epoch; the route refuses a wrap at an epoch that is not current or one
-      published by a device that does not hold the previous epoch.
+- [ ] After a member leaves, a remaining device publishes every new-epoch wrap
+      in one request; the route refuses a wrap at an epoch that is not current or
+      one published by a device that does not hold the previous epoch.
+- [ ] The server applies the wraps in one transaction and only then treats the
+      epoch as current; a failed publish leaves the old epoch current, and a
+      retry writes the same wraps (idempotent per device, scope and epoch).
 - [ ] Reads return the epoch each op was sealed under; the client tries the
       epochs it holds.
 - [ ] **Prove:** `GroupRotationTest` — leave, new epoch, old device refused, a
-      remaining device reads both epochs.
+      remaining device reads both epochs; a failed half-publish leaves the old
+      epoch current, and a retry succeeds.
 
 ## Task 8: Evidence
 

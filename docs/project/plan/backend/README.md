@@ -31,7 +31,7 @@ its own slice in [`tasks/week2-sync.md`](tasks/week2-sync.md). Design source for
 
 Week 4's slices are [`tasks/week4a.md`](tasks/week4a.md) (membership, group
 frames, keys) and [`tasks/week4b.md`](tasks/week4b.md) (V11, permissions,
-console, clients); week 5's are [`tasks/week5a.md`](tasks/week5a.md) (approvers,
+console, board clients); week 5's are [`tasks/week5a.md`](tasks/week5a.md) (approvers,
 signed answers, cross-member tasks) and [`tasks/week5b.md`](tasks/week5b.md)
 (V12, leaving, audit, team template). Design source for weeks 4–5:
 [`docs/design/decisions/0034-groups-personal-space-and-group-agents.md`](../../../design/decisions/0034-groups-personal-space-and-group-agents.md).

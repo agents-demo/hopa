@@ -107,16 +107,25 @@ becomes cross-group, with a case for one person who is in two groups.
 
 - **Personal key.** ADR-0026's household key becomes the personal-space key: one
   per account, wrapped for that person's devices only. A group can never read it.
+  V11 creates no personal key: the account's first device to sign in after the
+  upgrade generates it and wraps it for the account's known devices. Until then a
+  device keeps its personal-space sends queued locally; it never seals them under
+  a group key.
 - **Group key.** Each `shared` group has its own 256-bit content key, wrapped for
   every device of every member that has an account. Wraps live in
-  `scope_key_wraps` as scope `group`, with ADR-0033's epoch rules and HKDF info
+  `scope_key_wraps` as scope `shared` (the board's own scope name; one key, one
+  name), with ADR-0033's epoch rules and HKDF info
   `"hopa.group.key.wrap.v1"`. Task bodies and `shared` board ops in a group are
   sealed with it.
 - **New epoch on leave.** When a member leaves or is removed, or a device of a
   member is revoked, the group key moves to a new epoch. A remaining holder's
-  device generates it and wraps it for the remaining devices. Ops sealed before
-  stay readable to those who held the old epoch; nothing after is readable to
-  the one who left.
+  device generates it and wraps it for the remaining devices. All new-epoch
+  wraps go to the server in one request; the server applies them in one
+  transaction and only then treats the epoch as current. If the rotating device
+  fails halfway, the request is refused, no epoch becomes current, and a retry
+  writes the same wraps again (idempotent per device, scope and epoch), so no op
+  is ever sealed at a half-distributed epoch. Ops sealed before stay readable to
+  those who held the old epoch; nothing after is readable to the one who left.
 - The `private` board scope keeps its own key per group, unchanged.
 
 ### 6. Joining
@@ -220,14 +229,25 @@ One Flyway migration plus a client upgrade. The migration is **V11**, because
 `V10__sync.sql` already holds sync v0.
 
 1. Rename `households` to `groups` with `kind = 'shared'` and `type = 'family'`,
-   rename `household_id` to `group_id` everywhere, and rename the RLS setting.
+   keep each old household `id` as the family group's id, rename `household_id`
+   to `group_id` everywhere, and rename the RLS setting.
 2. For each account, create a `personal` group and move its devices into it
    (`group_id`, `member_id`). Their tasks stay in the old group's history.
-3. The old household key becomes the family group's key at epoch 1, so existing
-   wraps and sealed rows stay readable. Each account's first device to sign in
-   after the upgrade generates the personal key and wraps it for its siblings.
+3. The old household key becomes the family group's key at **epoch 0**, not
+   epoch 1: W4.6 creates every new group's key at epoch 0, and every existing
+   `shared` board op already carries `key_epoch = 0`. Existing wraps and sealed
+   rows therefore stay readable without a data rewrite. Each account's first
+   device to sign in after the upgrade generates the personal key and wraps it
+   for its known devices; until then personal-space sends stay queued on the
+   device.
 4. Founders keep `group.manage`. Today's `board.private` holders get `approve.for`
    for every member without `board.private`, matching today's "parents approve".
+
+The family group keeps the old household id because the board cipher's AAD binds
+it (`"hopa.board.v1" || household || scope || opId || keyEpoch`). After V11 a
+client takes that id from its group row, never from its access token, because the
+token's tenant becomes the personal group. A board client that keeps its old
+behaviour sends no `groupId`, lands in the personal space, and finds no board.
 
 The admin lookup functions live in their own history (`db/admin/V5`, `V6`) and
 read `households` directly, so V11 is paired with `db/admin/V7__admin_groups.sql`.
@@ -242,7 +262,7 @@ The demo week is unchanged.
 | Week | Lane A: gateway, tasks, security | Lane B: accounts, data, console | Exit check |
 |---|---|---|---|
 | 3 · 29 Nov-3 Dec | Demo work unchanged. Friday: optional `groupId` added to the protocol v1 frames, ignored by clients for now | PR #222 merged 2026-11-29. Sync v0 mini-design framed as personal-space sync | Demo 20 of 20; this ADR reviewed |
-| 4 · 6-10 Dec · Groups | Membership check and one space per transaction; `groupId` on group routes and frames; group key as scope `group` (board wrap and epoch code); device revoke clears every group | V11: `households` to `groups` (`kind`, `type`), a personal group per account, devices moved to their owners, RLS setting renamed; permission catalogue; invites; family and team templates | Gate 1 cross-group: 1,000 attempts refused, including one person in two groups; the section 8 privacy test passes; migration run on a staging copy |
+| 4 · 6-10 Dec · Groups | Membership check and one space per transaction; `groupId` on group routes and frames; group key as scope `shared` (board wrap and epoch code); device revoke clears every group | V11: `households` to `groups` (`kind`, `type`), a personal group per account, devices moved to their owners, RLS setting renamed; permission catalogue; invites; family and team templates; board client changes next to the rename (owner: Batya) | Gate 1 cross-group: 1,000 attempts refused, including one person in two groups; the section 8 privacy test passes; migration run on a staging copy |
 | 5 · 13-17 Dec · Approvals by permission | `approve.for` with a subject; `needs_approval` routed to approvers; signed answers (ADR-0032); key rotation when someone leaves | Audit trail, reminder pushes, console audit view; team template | Gate 2: a parent approves a child's purchase, and a team lead approves a member's expense |
 | 6 · 20-24 Dec · Sync v1 | Admitting any device, per group | Shared household threads become group threads, sealed with the group key; attachments | Three devices offline and back with nothing lost; a new member reads group history only after their key is wrapped |
 | 7 · 27-31 Dec · Ops | Recipes signed per group | Deletion and export per space; leaving rotates the key; 7-day grace on group deletion; console shows counts, never content | A deleted account leaves its groups and no rows |
@@ -261,7 +281,11 @@ landed in week 2.
 - Week 4 is the heaviest week. Key rotation on leave has already moved to week
   5. If week 4 slips, invites beyond QR and the friends template move next.
 - The family board on `main` is keyed by household. Its tables are renamed in
-  V11, so the migration is agreed with the board owner before week 4.
+  V11, and its clients must send the family group's id (taken from the group, not
+  the token) on `board.*` frames, switch to the group key, and keep binding that
+  id in the AAD. Those client changes land with the rename, owned by Batya (lane
+  B), so they are more than a rename; the family group keeps the old household id
+  so existing ciphertext still opens.
 - PR #222 had to merge first, because week 4 builds on its single-socket engine
   and pairing changes. It merged on 2026-11-29.
 

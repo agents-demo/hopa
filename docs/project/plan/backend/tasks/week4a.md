@@ -14,7 +14,9 @@ that owns it; the device's `group_id` is always that account's personal group. A
 group-scoped request names a `groupId`, the server resolves
 `members(account_id, group_id)` with `removed_at is null`, and only then sets
 `hopa.group_id` for the transaction. Group keys reuse ADR-0033's `KeyWrap` under
-`scope_key_wraps` with scope `group`, one row per device and epoch.
+`scope_key_wraps` with scope `shared`, one row per device and epoch. The board's
+`shared` scope uses that same key, so one name (`shared`) covers both the wrap
+row and the op.
 
 **Tech Stack:** Kotlin 2.4.21, Ktor 3.6.1, Testcontainers (Postgres 16),
 BouncyCastle (`KeyWrap` already exists), the week-1 gateway and week-2 auth.
@@ -30,6 +32,11 @@ BouncyCastle (`KeyWrap` already exists), the week-1 gateway and week-2 auth.
   a group that does not exist and one that does.
 - Frames without `groupId` mean the caller's personal group. Never infer a group
   from `to`, from the body or from the socket.
+- The family group keeps the old household id; the board cipher's AAD binds it,
+  and a client takes it from the group row, not from its token.
+- A `shared` board op carries the group epoch the device holds; the old epoch-0
+  rule is dropped, and the family group's key is the old household key at epoch
+  0.
 - The server never holds an unwrapped group key, never logs a wrap and never
   re-wraps.
 - A revoked device loses its personal wrap, every scope wrap and its token
@@ -89,12 +96,14 @@ BouncyCastle (`KeyWrap` already exists), the week-1 gateway and week-2 auth.
 
 ## Task 5: Group key wraps
 
-- [ ] Extend `ScopeKeyRules` to scope `group`: only a device holding the current
+- [ ] Extend `ScopeKeyRules` to scope `shared`: only a device holding the current
       epoch may wrap; the target must be a member's device in that group.
-- [ ] Routes `GET`/`PUT /v1/scope-keys/group?group=` mirroring `private`.
+- [ ] Routes `GET`/`PUT /v1/scope-keys/shared?group=` mirroring `private`.
 - [ ] State reports the current epoch from wraps and ops.
+- [ ] `BoardService` checks the held `shared` epoch for a `shared` op instead of
+      requiring epoch 0.
 - [ ] **Prove:** `GroupKeyTest` — wrap, read, stale epoch refused, non-member's
-      device refused.
+      device refused; a backfilled family group's epoch-0 op still opens.
 
 ## Task 6: Revocation fans out
 

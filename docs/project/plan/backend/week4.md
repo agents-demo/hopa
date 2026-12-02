@@ -76,6 +76,18 @@ From ADR-0034, plus the calls this plan makes on top of it:
     check has a place to look; the leave/remove endpoint is week 5.
 11. **The cut line, if Wednesday slips:** non-QR invites and the `friends`
     template move to week 5. Family and team stay.
+12. **The family group keeps the old household id, and the board changes with
+    the rename.** The board cipher's AAD binds that id, so a client takes it from
+    its group row, never from its token, whose tenant becomes the personal group
+    after V11. `groupId` on `board.*` frames, the group key instead of the
+    household key, and the group id in the AAD are part of this week's work next
+    to the rename, owned by Batya (lane B). This is more than a rename.
+13. **The old household key becomes the family group's key at epoch 0.** Every
+    existing `shared` op carries `key_epoch = 0`, and a new group is also created
+    at epoch 0. V11 creates no personal key: the account's first device to sign
+    in generates it and wraps it for the account's known devices; until then a
+    device queues its personal-space sends locally rather than sealing them under
+    a group key.
 
 ## 4. API additions (spec changes land with their handlers)
 
@@ -89,8 +101,8 @@ From ADR-0034, plus the calls this plan makes on top of it:
 | `POST /v1/groups/{id}/invites` | create an invite (requires `member.invite`); the secret is returned once |
 | `GET /v1/groups/{id}/invites` | invite state only: kind, created by, expiry, accepted by; never the secret |
 | `POST /v1/invites/{secret}/accept` | accept as the signed-in account; creates the member from the template |
-| `GET /v1/scope-keys/group?group={id}` | current epoch and this device's wrap for scope `group` |
-| `PUT /v1/scope-keys/group` | write a wrap for scope `group`, same rules as `private` |
+| `GET /v1/scope-keys/shared?group={id}` | current epoch and this device's wrap for scope `shared` |
+| `PUT /v1/scope-keys/shared` | write a wrap for scope `shared`, same rules as `private` |
 
 Protocol: the envelope gains `groupId: String?`. Group-scoped frames honour it;
 a frame naming a group the caller is not a member of is refused with
@@ -110,7 +122,7 @@ gain a negative case.
 | `member_permissions`: surrogate `id`, `subject_member_id`, catalogue of 7, two partial unique indexes, composite same-group FK | `approve.for` needs a subject; nothing grants across groups |
 | `members.removed_at`, index on `(account_id)` | tombstones for leave; membership lookups |
 | `group_invites` | single-use invites with a hashed secret |
-| `scope_key_wraps.scope` check becomes `('private', 'group')` | the group key lives here per epoch |
+| `scope_key_wraps.scope` check becomes `('private', 'shared')` | the group key lives here per epoch, under the board's own scope name |
 | unique index `members (group_id, id)` | the composite FK above needs it |
 | triggers: one member per personal group; a device sits in its member's personal group; the last `group.manage` holder cannot be removed; 50 members, 20 shared groups per account, 1 agent | invariants a check cannot express |
 
@@ -122,9 +134,11 @@ Backfill:
    devices move into it with `member_id` set to the account's member row there;
 3. existing `tasks`, `task_events`, `sync_*` and board rows stay in the old
    household's history, which is now a shared group;
-4. the old household key becomes that group's key at epoch 1 in
-   `scope_key_wraps` scope `group`; each account's first device after the upgrade
-   generates the personal key and wraps it for its siblings;
+4. the old household key becomes that group's key at **epoch 0** in
+   `scope_key_wraps` scope `shared`, matching every existing `shared` op and
+   W4.6's new groups; V11 creates no personal key, so each account's first device
+   after the upgrade generates it and wraps it for the account's known devices,
+   and until then a device queues personal-space sends locally;
 5. today's `board.private` holders get `approve.for` for every member of the same
    group without `board.private` ("parents approve", preserved).
 
@@ -135,7 +149,7 @@ Backfill:
 | Sun | membership port, `hopa.group_id`, `DeviceIdentity.accountId` | V11 migration; one mechanical rename commit; `V11SchemaTest` |
 | Mon | rename ripple in the gateway and task paths; suite green | personal groups in sign-up and pairing; admin V7; rename ripple in the console |
 | Tue | envelope `groupId`, fan-out by group | console group pages; `spec/groups/templates.v1.json` |
-| Wed | group key scope, revoke fan-out, invites | client rename (Android, sidecar); `GroupIsolationTest` |
+| Wed | group key scope, revoke fan-out, invites | board and client changes (Android, sidecar) next to the rename — Batya: `groupId` on `board.*` frames, group key, AAD id; `GroupIsolationTest` |
 | Thu | Gate 1, `PrivacyBoundaryTest`, evidence | staging migration rehearsal, evidence |
 
 ## 7. Risks
@@ -147,7 +161,10 @@ Backfill:
   the membership check is the only barrier. Negative fixtures and the two-group
   case in Gate 1 are not optional.
 - **The board's owner is affected.** PR #226 (family W2 screens) is open, and V11
-  renames the board tables. Merge #226 first.
+  renames the board tables. Merge #226 first. The board clients also need the
+  family group's id from the group row, the group key and the AAD id in the same
+  ship; a client that sends no `groupId` lands in the personal space, which has
+  no board. Owner: Batya (lane B).
 - **Admin functions live outside the main history.** Miss `db/admin/V7` and the
   console lookup dies quietly after the rename.
 - **Triggers run under forced RLS.** A trigger that reads another tenant's row
@@ -189,9 +206,10 @@ Backfill:
 - [ ] personal groups per account; devices moved; `personal_key_wraps` renamed
 - [ ] `member_permissions` surrogate key, catalog, subject, two partial unique
       indexes, same-group FK
-- [ ] `members.removed_at`, `group_invites`, `scope_key_wraps` scope `group`
+- [ ] `members.removed_at`, `group_invites`, `scope_key_wraps` scope `shared`
 - [ ] the four invariant triggers
-- [ ] backfill steps 1–5, with the old key at epoch 1 for the family group
+- [ ] backfill steps 1–5, with the old key at **epoch 0** for the family group and
+      the household id kept as the family group id
 - [ ] `db/admin/V7__admin_groups.sql` recreates the lookup functions
 - [ ] `V11SchemaTest` asserts columns, policies, indexes and the backfill
 - [ ] rehearsal on a restored copy of the test stack, recorded in the evidence file
@@ -219,6 +237,9 @@ Backfill:
       founder permissions in one transaction
 - [ ] pairing binds a device to the vouching account's personal group
 - [ ] a device can never be created outside its member's personal group
+- [ ] the account's first device to sign in after V11 generates the personal key
+      and wraps it for the account's known devices; until then personal-space
+      sends queue on the device and are never sealed with a group key
 
 ### W4.5 Group frames - Tuesday
 
@@ -229,10 +250,21 @@ Backfill:
 
 ### W4.6 Group key - Tuesday
 
-- [ ] scope `group` wraps: write, read, epoch state, same rules as `private`
-- [ ] `GET`/`PUT /v1/scope-keys/group`
-- [ ] a group is created with a key at epoch 0 by the creator's device
+- [ ] scope `shared` wraps: write, read, epoch state, same rules as `private`
+- [ ] `GET`/`PUT /v1/scope-keys/shared`
+- [ ] a group is created with a key at epoch 0 by the creator's device, and the
+      old household key backfills the family group at epoch 0
+- [ ] `BoardService` checks the held `shared` epoch for a `shared` op; the epoch-0
+      rule is dropped
 - [ ] the server never holds an unwrapped group key
+
+### W4.6b Board clients - Wednesday (Batya)
+
+- [ ] sidecar and Android send the family group's `groupId` on every `board.*`
+      frame, taken from the group row, not from the access token
+- [ ] board ops are sealed with the group key instead of the household key
+- [ ] the board cipher's AAD binds the group id, which equals the old household id
+- [ ] an existing board op on the renamed stack still decrypts
 
 ### W4.7 Revocation fans out - Wednesday
 
@@ -275,7 +307,8 @@ production users, and no compatibility path is kept for `household`.
 ## 11. Open decisions
 
 - [ ] Which invite kinds the family template ships with ("parent", "child",
-      "member"), and their default permissions.
+      "member"), and their default permissions. Chaya (board) answers this one;
+      the board screens depend on it.
 - [ ] Whether the console may show a group's member list to an admin without an
       access-log line, as it does for phone numbers.
 - [ ] Where the active-group switcher lives on Android and Windows (week 5–6).
