@@ -84,7 +84,7 @@
     <circle cx="0" cy="9" r="2.4" fill="#2E7D5B" stroke="none"/>
     <path d="M 3 9 L 9 9 M 9 9 L 15 3 M 9 9 L 15 15"/>
   </g>
-  <text class="cardTitle" x="734" y="440" font-size="10" letter-spacing="0.8" fill="#2E7D5B">DECISION HELPERS</text>
+  <text class="cardTitle" x="734" y="440" fill="#2E7D5B">WHO DECIDES?</text>
   <rect x="900" y="420" width="30" height="30" rx="9" fill="#2E7D5B"/>
   <text class="stepNum" x="915" y="441" text-anchor="middle">2</text>
   <circle cx="710" cy="458" r="4" fill="#2E7D5B" opacity="0.6"/>
