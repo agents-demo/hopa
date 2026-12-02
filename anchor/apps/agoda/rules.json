@@ -1,6 +1,6 @@
 {
   "name": "Agoda - next-state rules",
-  "provenance": "Rules hand-written for the Agoda hotel missions in app.json (book_hotel, list_hotels with optional sort criteria, list_reservations, cancel_reservation), anchored on graph.json (built from the live uiautomator state tree in capture.xml, emulator-5554, Agoda 14.45.0, device date 2026-12-02). Paths: search: s1 -> s2 (form) -> s3 -> s3t -> s3b (destination) -> s2 -> s4 -> s4a -> s4b (dates) -> s2 -> s5 (results); book continues s5 -> s8 (details) -> s9 (rooms) -> s10 (guest details) -> s11 (payment, terminal: the BOOK NOW press is a payment action and is NOT part of the anchors); sorted list inserts s5 -> s6 (sort sheet) -> s7 -> finish; reservations: s1 -> s12 (My Trips) -> finish; cancel: s1 -> s12, then the engine abstains - the reservation cards and the cancel confirmation can only be captured with a live booking on the account (see LIVE_VERIFICATION.md). Every rule keys on the mission kind (or the masked engine task), never on free text. Probabilities are ILLUSTRATIVE: assigned by hand from the graph transition structure, not estimated from a held-out evaluation. 'finish' is the synthetic 'goal reached, stay' state.",
+  "provenance": "Rules hand-written for the Agoda hotel missions in app.json (book_hotel, list_hotels with optional sort criteria, list_reservations, cancel_reservation), anchored on graph.json (built from the live uiautomator state tree in capture.xml, emulator-5554, Agoda 14.45.0, device date 2026-12-02). Paths: search: s1 -> s2 (form) -> s3 -> s3t -> s3b (destination) -> s2 -> s4 -> s4a -> s4b (dates) -> s2 -> s5 (results); book continues s5 -> s8 (details) -> s9 (rooms) -> s10 (guest details) -> s11 (payment page), where the engine ABSTAINS: entering credit-card details is a payment action the anchors never perform, so the step goes to the model (anchor -> model -> person, ASK_MODEL); sorted list inserts s5 -> s6 (sort sheet) -> s5 -> finish; reservations: s1 -> s12 (My Trips) -> finish; cancel: s1 -> s12, then the engine abstains - the reservation cards and the cancel confirmation can only be captured with a live booking on the account (see LIVE_VERIFICATION.md). Every rule keys on the mission kind, never on free text. Probabilities are ILLUSTRATIVE: assigned by hand from the graph transition structure, not estimated from a held-out evaluation. 'finish' is the synthetic 'goal reached, stay' state.",
   "rules": [
     {
       "id": "r01-form",
@@ -262,18 +262,6 @@
       "progress_value": "s10",
       "probability": 0.9,
       "description": "guest details open -> NEXT: FINAL STEP (the payment page)"
-    },
-    {
-      "id": "r22-payment-ready",
-      "decision": "finish",
-      "intent_kind": "mission_kind",
-      "intent_value": [
-        "book_hotel"
-      ],
-      "progress_kind": "last_call",
-      "progress_value": "s11",
-      "probability": 0.95,
-      "description": "payment page reached: the anchor stops; pressing BOOK NOW is a payment action that needs a person's approval"
     },
     {
       "id": "r23-reservations-shown",

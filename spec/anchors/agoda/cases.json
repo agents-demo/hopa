@@ -1,6 +1,6 @@
 {
   "name": "Agoda - next-state cases",
-  "provenance": "Case inputs follow the command templates 'Book me hotel ${name} in ${dst} from ${start} to ${end}', 'List available hotels in ${dst} from ${start} to ${end}' (optionally 'sort by ${criteria}'), 'List my hotel reservations' and 'Cancel the ${x} reservation', one trajectory per prompt through graph.json (built from capture.xml, Agoda 14.45.0, emulator-5554, device date 2026-12-02). 'calls' is the UI history (last element = current state); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must produce, or 'ask_model' when the engine must fall back to the model. The rules key on the mission kind and the masked engine task, never on the concrete hotel/destination/criteria text, so any values behave identically. The cancel mission reaches My Trips (s12) and then abstains: the reservation cards and the cancel confirmation exist only with a live booking on the account, which the capture session could not create (payment declined); the engine hands that step to the model. The book mission ends at the payment page (s11): pressing BOOK NOW is a payment action, the driver stops with NEEDS_APPROVAL instead of submitting a booking. Illustrative, NOT held-out evaluation data.",
+  "provenance": "Case inputs follow the command templates 'Book me hotel ${name} in ${dst} from ${start} to ${end}', 'List available hotels in ${dst} from ${start} to ${end}' (optionally 'sort by ${criteria}'), 'List my hotel reservations' and 'Cancel the ${x} reservation', one trajectory per prompt through graph.json (built from capture.xml, Agoda 14.45.0, emulator-5554, device date 2026-12-02). 'calls' is the UI history (last element = current state); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must produce, or 'ask_model' when the engine must fall back to the model. The rules key on the mission kind and the masked engine task, never on the concrete hotel/destination/criteria text, so any values behave identically. The cancel mission reaches My Trips (s12) and then abstains: the reservation cards and the cancel confirmation exist only with a live booking on the account, which the capture session could not create (payment declined); the engine hands that step to the model. The book mission ends at the payment page (s11), where the engine abstains and hands the step to the model (ASK_MODEL): entering credit-card details and submitting the booking are payment actions the anchors never perform. Illustrative, NOT held-out evaluation data.",
   "cases": [
     {
       "id": "c01-book-home",
@@ -327,7 +327,7 @@
       "options": [
         "finish"
       ],
-      "expected": "finish"
+      "expected": "ask_model"
     },
     {
       "id": "c16-list-home",

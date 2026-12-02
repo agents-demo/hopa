@@ -16,7 +16,7 @@ uiautomator (see "Invisible controls" below). Threshold 20%.
 | `Cancel the Maggie reservation` | **NEEDS_MODEL** at s12 | the anchors reach My Trips and abstain: the reservation cards and the cancel confirmation exist only with a live booking (see Limits) |
 | `List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026` | **SUCCESS** at s5 (results) | full search: form → destination typed → first suggestion → date picker (start day, end day, Confirm) → results |
 | `List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by price` | **SUCCESS** at s5 (results) | additionally opens the sort sheet and taps the chosen criterion ("price" → "Lowest price") |
-| `Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026` | **NEEDS_APPROVAL** at s11 (payment page) | the anchors walk to the payment page and stop: pressing BOOK NOW & PAY LATER! submits a booking with payment data and is NOT part of the anchors (payment gate) |
+| `Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026` | **NEEDS_MODEL** at s11 (payment page) | the anchors walk to the payment page and then abstain: entering credit-card details and submitting the booking are payment actions, so the step goes to the model (anchor → model → person) |
 
 Every search/book run also passed the environment guards: the launch
 coupon dialog ("No, thanks"), the periodic cusco promo overlays
@@ -73,10 +73,11 @@ device settles succeeds.
   With a live booking on the account the flow would continue
   (card → manage/cancel → confirmation dialog, the confirmation marked
   `approval: true`).
-- **Payment gate**: the book mission ends on the payment page with
-  NEEDS_APPROVAL; the anchors never press BOOK NOW & PAY LATER!
-  (payment-classified). The card form is captured but never filled by the
-  anchors.
+- **Payment handoff**: the book mission ends on the payment page with
+  NEEDS_MODEL (ASK_MODEL): the anchors never enter credit-card details or
+  press BOOK NOW & PAY LATER! (payment-classified). The card form is
+  captured but never filled by the anchors; the person or the model takes
+  the payment step.
 - **Sort verification**: the sorted list cannot always be told apart from
   the unsorted one on screen (header a11y variance); the engine relies on
   the plan history (the sort sheet ran) plus the `requires_typed: s6`

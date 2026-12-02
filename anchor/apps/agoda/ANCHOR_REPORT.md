@@ -1,6 +1,6 @@
 # Anchor Decision Engine — Report
 
-Generated 2026-12-02 13:27 UTC by `anchor_report.py`. App: `agoda`. Data: `graph.json` (17 states, 23 transitions), `rules.json` (22 rules), `cases.json` (43 cases). Threshold: 20%.
+Generated 2026-12-02 15:01 UTC by `anchor_report.py`. App: `agoda`. Data: `graph.json` (17 states, 23 transitions), `rules.json` (21 rules), `cases.json` (43 cases). Threshold: 20%.
 
 ## How a decision is made
 
@@ -24,7 +24,7 @@ Generated 2026-12-02 13:27 UTC by `anchor_report.py`. App: `agoda`. Data: `graph
 | s8 (Hotel details (photos, rating, bottom bar Choose my room)) | s9 90% | s9 |
 | s9 (Room selection (room cards with offers, Book <room> buttons)) | s10 90% | s10 |
 | s10 (Guest details (payment option, lead guest, arrival time, price, NEXT: FINAL STEP)) | s11 90% | s11 |
-| s11 (Payment details (card form, BOOK NOW & PAY LATER!)) | finish 95% | finish |
+| s11 (Payment details (card form, BOOK NOW & PAY LATER!)) | ASK MODEL (1 case) | ASK MODEL |
 | s12 (My Trips - empty (No bookings, no trips!)) | finish 95% · ASK MODEL (1 case) | mode-dependent |
 | s3b (Destination picker - text typed (suggestions listed)) | s2 85% | s2 |
 | s3t (Destination picker - field focused (dump-identical to s3; plan disambiguates)) | s3b 85% | s3b |
@@ -254,15 +254,14 @@ Expected: s11 → MATCH
 - Command: `Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026`
 - Options considered: finish
 - Matched rules:
-  - `r22-payment-ready` p=95%: payment page reached: the anchor stops; pressing BOOK NOW is a payment action that needs a person's approval
+  - (none)
 
 | Next state | Raw vote | Normalized | Action |
 |---|---|---|---|
-| finish —  | 95% | 100% | stay (goal reached) |
 
-**DECISION: finish** (95% ≥ 20%)
+**ASK MODEL** — no rule fired (teacher/SLM fallback)
 
-Expected: finish → MATCH
+Expected: ask_model → MATCH
 
 ### Case 16 — state s1 (Home (bottom tabs: Home / My Trips / Deals / More))
 
@@ -705,4 +704,5 @@ Expected: ask_model → MATCH
 
 ## Model-fallback cases (where the concept hands over)
 
+- Case 15 (Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026): no rule fired — ask_model
 - Case 43 (Cancel the Maggie reservation): no rule fired — ask_model

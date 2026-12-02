@@ -116,9 +116,7 @@
     ]
   },
   "kind_terminals": {
-    "book_hotel": [
-      "s11"
-    ],
+    "book_hotel": [],
     "list_hotels": [
       "s5"
     ],
@@ -132,9 +130,6 @@
   },
   "requires_typed": {
     "list_hotels_sorted": "s6"
-  },
-  "outcomes": {
-    "s11": "NEEDS_APPROVAL"
   },
   "out_of_scope_vars": {
     "criteria": "the sort choice is mapped to the app's sort sheet labels; an unknown criterion is rejected at parse time"
