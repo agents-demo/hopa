@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Typeface
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.CheckBox
@@ -27,6 +28,8 @@ class EntryPanelView(
     private val controller: EntryController,
 ) : LinearLayout(context) {
     private var input: EditText? = null
+    private var micCaption: TextView? = null
+    private val speech = SpeechInput(context)
 
     init {
         orientation = VERTICAL
@@ -49,6 +52,8 @@ class EntryPanelView(
     }
 
     private fun renderPanel() {
+        val micEnabled = SpeechInput.micEnabled(speech.available(), speech.permissionGranted())
+        micCaption = null
         addView(
             closeAffordance { controller.onPanelDismissed() },
             LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.END },
@@ -70,7 +75,7 @@ class EntryPanelView(
                 orientation = HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 addView(
-                    micButton(),
+                    micButton(micEnabled),
                     LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginEnd = context.dp(8) },
                 )
                 addView(
@@ -87,6 +92,13 @@ class EntryPanelView(
                 )
             },
             matchWrap().apply { topMargin = context.dp(12) },
+        )
+        addView(
+            caption(if (micEnabled) "" else context.getString(R.string.overlay_mic_disabled)).apply {
+                micCaption = this
+                visibility = if (micEnabled) View.GONE else View.VISIBLE
+            },
+            matchWrap().apply { topMargin = context.dp(8) },
         )
         addView(
             button(context.getString(R.string.overlay_hide), primary = false) {
@@ -201,13 +213,48 @@ class EntryPanelView(
         addView(body(text))
     }
 
-    private fun micButton(): ImageButton = ImageButton(context).apply {
+    private fun micButton(enabled: Boolean): ImageButton = ImageButton(context).apply {
         setImageResource(R.drawable.ic_mic)
         contentDescription = context.getString(R.string.overlay_mic)
-        isEnabled = false
-        alpha = DISABLED_ALPHA
-        // Task 9: wire SpeechInput here and enable this button when the phone
-        // has a recognizer and the microphone permission.
+        isEnabled = enabled
+        alpha = if (enabled) 1f else DISABLED_ALPHA
+        if (enabled) {
+            setOnClickListener { onMicTapped() }
+        }
+    }
+
+    /** Tapping an enabled mic starts a single-shot listen; nothing happens if disabled. */
+    private fun onMicTapped() {
+        speech.start(
+            onText = { text -> onSpeechText(text) },
+            onError = { message -> showCaption(message) },
+        )
+    }
+
+    /** Speech appends to what is already typed, separated by a space, and never auto-submits. */
+    private fun onSpeechText(text: String) {
+        val field = input ?: return
+        val current = field.text?.toString().orEmpty()
+        val merged = if (current.isBlank()) text else "$current $text"
+        field.setText(merged)
+        field.setSelection(merged.length)
+        clearCaption()
+    }
+
+    private fun showCaption(message: String) {
+        micCaption?.apply {
+            text = message
+            visibility = View.VISIBLE
+        }
+    }
+
+    private fun clearCaption() {
+        micCaption?.visibility = View.GONE
+    }
+
+    /** Stop any in-flight listen when the panel is torn down. */
+    fun release() {
+        speech.stop()
     }
 
     private fun closeAffordance(onClose: () -> Unit): TextView = TextView(context).apply {
@@ -253,6 +300,12 @@ class EntryPanelView(
         setTextColor(context.color(R.color.hopa_text_secondary))
         maxLines = 4
         ellipsize = TextUtils.TruncateAt.END
+    }
+
+    private fun caption(text: String): TextView = TextView(context).apply {
+        this.text = text
+        textSize = 13f
+        setTextColor(context.color(R.color.hopa_text_secondary))
     }
 
     private fun inputText(): String = input?.text?.toString().orEmpty()

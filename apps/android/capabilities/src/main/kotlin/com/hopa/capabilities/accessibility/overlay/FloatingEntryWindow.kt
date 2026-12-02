@@ -73,16 +73,24 @@ class FloatingEntryWindow(
     fun detach() {
         scope?.cancel()
         scope = null
+        panelView?.release()
         removeView()
     }
 
-    private fun render(state: EntryState): Boolean = when (state) {
-        EntryState.Hidden -> {
-            removeView()
-            true
+    private fun render(state: EntryState): Boolean {
+        // Anything other than the input panel means the mic is off-screen, so
+        // stop any in-flight listen before it can outlive the button.
+        if (state != EntryState.Panel) {
+            panelView?.release()
         }
-        EntryState.Icon -> showIcon()
-        else -> showPanel(state)
+        return when (state) {
+            EntryState.Hidden -> {
+                removeView()
+                true
+            }
+            EntryState.Icon -> showIcon()
+            else -> showPanel(state)
+        }
     }
 
     private fun showIcon(): Boolean {
