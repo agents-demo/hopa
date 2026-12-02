@@ -38,6 +38,11 @@ class GuideSession(
     private var stepSignal: CompletableDeferred<Signal>? = null
 
     fun start(goal: String) {
+        val current = job
+        if (current != null && current.isActive) {
+            controller.onResult(BUSY_TEXT)
+            return
+        }
         job = scope.launch { run(goal) }
     }
 
@@ -99,6 +104,11 @@ class GuideSession(
                         val node = GuideTarget.find(decision.action, observation)
                         val text = GuideStepText.of(decision.action, node)
                         val bounds = GuideTarget.bounds(node)
+                        // Publish the fresh signal before the step is shown, so a
+                        // next()/skip() that lands as soon as the step appears is
+                        // not swallowed by the previous step's completed deferred.
+                        val signal = CompletableDeferred<Signal>()
+                        stepSignal = signal
                         controller.onGuideStep(step + 1, MAX_STEPS, text, bounds)
                         deps.appendRecord(
                             RunRecordDraft(
@@ -114,21 +124,25 @@ class GuideSession(
                             ),
                         )
                         guided += text
-                        val signal = CompletableDeferred<Signal>()
-                        stepSignal = signal
-                        when (signal.await()) {
-                            Signal.Next -> {
-                                notes += ModelMessage("assistant", "The person did this step.")
-                                skips = 0
-                            }
-                            Signal.Skip -> {
-                                notes += ModelMessage("assistant", "The person skipped this step.")
-                                skips++
-                                if (skips >= SKIP_LIMIT) {
-                                    finish(conversation, guided, tokens, goal, SKIP_TEXT)
-                                    return
+                        try {
+                            when (signal.await()) {
+                                Signal.Next -> {
+                                    notes += ModelMessage("assistant", "The person did this step.")
+                                    skips = 0
+                                }
+                                Signal.Skip -> {
+                                    notes += ModelMessage("assistant", "The person skipped this step.")
+                                    skips++
+                                    if (skips >= SKIP_LIMIT) {
+                                        finish(conversation, guided, tokens, goal, SKIP_TEXT)
+                                        return
+                                    }
                                 }
                             }
+                        } finally {
+                            // Clear only when this step ends, so a tap during the
+                            // next observe/decide cannot hit a stale deferred.
+                            stepSignal = null
                         }
                     }
                     is Decision.Say -> {
@@ -164,19 +178,33 @@ class GuideSession(
         goal: String,
         result: String,
     ) {
-        deps.appendMessage(
-            conversation.id,
-            message("assistant", guided.joinToString("\n") { "guided: $it" }),
-        )
-        deps.recordHistory(
-            System.currentTimeMillis(),
-            goal,
-            "guide",
-            guided.size,
-            tokens,
-            conversation.id,
-        )
+        safely {
+            if (guided.isNotEmpty()) {
+                deps.appendMessage(
+                    conversation.id,
+                    message("assistant", guided.joinToString("\n") { "guided: $it" }),
+                )
+            }
+        }
+        safely {
+            deps.recordHistory(
+                System.currentTimeMillis(),
+                goal,
+                "guide",
+                guided.size,
+                tokens,
+                conversation.id,
+            )
+        }
         controller.onResult(result)
+    }
+
+    /** Persistence is best-effort: a storage failure must never deny the result. */
+    private suspend fun safely(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (_: Throwable) {
+        }
     }
 
     private fun message(role: String, text: String): ChatMessage = ChatMessage(

@@ -24,6 +24,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -143,6 +144,73 @@ class GuideSessionTest {
 
         assertEquals(EntryState.Result("Here's how."), fixture.controller.state.value)
         assertEquals(0, fixture.device.mutations)
+        // No step was shown, so there is no assistant summary bubble.
+        assertEquals(listOf("user"), fixture.messages.map { it.role })
+    }
+
+    @Test
+    fun `a second start does not orphan the live session`() = runTest {
+        val gate = RunGate()
+        val fixture = Fixture(this, gate = gate, policy = ScriptedPolicy(List(10) { act() }))
+
+        fixture.session.start("book a table")
+        advanceUntilIdle()
+        assertEquals(
+            EntryState.GuideStep(1, 20, "Tap \u201CSubmit\u201D", listOf(10, 20, 30, 40)),
+            fixture.controller.state.value,
+        )
+
+        // The second start is refused and must not replace the live job handle.
+        fixture.session.start("book a second table")
+        advanceUntilIdle()
+        assertEquals(
+            EntryState.Result("HOPA is busy right now. Finish the other task first."),
+            fixture.controller.state.value,
+        )
+
+        // stop() must cancel the original session and free the gate.
+        fixture.session.stop()
+        advanceUntilIdle()
+        assertEquals(false, gate.state.value.busy)
+        assertTrue(fixture.controller.state.value is EntryState.Result)
+    }
+
+    @Test
+    fun `an early tap during the next step still advances`() = runTest {
+        val fixture = Fixture(
+            this,
+            policy = ScriptedPolicy(listOf(act(), act(), DecisionOutcome(Decision.Say("Done.")))),
+        )
+        // Fire a next() while the second step's draft is being recorded, which is
+        // the window that used to land on the previous step's completed deferred.
+        fixture.onRecord = { count -> if (count == 2) fixture.session.next() }
+
+        fixture.session.start("book a table")
+        advanceUntilIdle()
+        assertEquals(
+            EntryState.GuideStep(1, 20, "Tap \u201CSubmit\u201D", listOf(10, 20, 30, 40)),
+            fixture.controller.state.value,
+        )
+
+        fixture.session.next()
+        advanceUntilIdle()
+        assertEquals(EntryState.Result("Done."), fixture.controller.state.value)
+    }
+
+    @Test
+    fun `a failing record write still delivers the result`() = runTest {
+        val fixture = Fixture(
+            this,
+            policy = ScriptedPolicy(listOf(act(), DecisionOutcome(Decision.Say("Done.")))),
+            failPersist = true,
+        )
+
+        fixture.session.start("book a table")
+        advanceUntilIdle()
+
+        fixture.session.next()
+        advanceUntilIdle()
+        assertEquals(EntryState.Result("Done."), fixture.controller.state.value)
     }
 
     @Test
@@ -205,11 +273,15 @@ class GuideSessionTest {
         private val label: String = "Shop",
         private val foreground: String = "com.shop",
         val policy: ScriptedPolicy = ScriptedPolicy(listOf(act())),
+        private val failPersist: Boolean = false,
     ) {
         val messages = mutableListOf<ChatMessage>()
         val history = mutableListOf<HistoryEntry>()
         val drafts = mutableListOf<RunRecordDraft>()
         val device = FakeDevice(foreground)
+
+        /** Set by a test to react to a draft being recorded, e.g. to tap early. */
+        var onRecord: ((Int) -> Unit)? = null
 
         val controller = EntryController(FakePersistence(), RecordingActions())
 
@@ -225,10 +297,19 @@ class GuideSessionTest {
                 installedApps = { emptyList() },
                 vision = { false },
                 policy = { policy },
-                appendRecord = { draft -> drafts += draft },
+                appendRecord = { draft ->
+                    drafts += draft
+                    onRecord?.invoke(drafts.size)
+                },
                 createConversation = { Conversation(id = "conv-1", title = "") },
-                appendMessage = { _, message -> messages += message },
+                appendMessage = { _, message ->
+                    if (failPersist && message.role == "assistant") {
+                        throw IllegalStateException("disk full")
+                    }
+                    messages += message
+                },
                 recordHistory = { at, goal, path, steps, tokens, conversationId ->
+                    if (failPersist) throw IllegalStateException("disk full")
                     history += HistoryEntry(at, goal, path, steps, tokens, conversationId)
                 },
             ),
