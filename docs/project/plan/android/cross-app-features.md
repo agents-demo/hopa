@@ -736,7 +736,11 @@ exact screen with the previous state; a stale snapshot is discarded.
 - [x] Device test: listener, opt-in and digest. The listener was enabled, the
       debug opt-in admitted `com.android.shell`, and a shell notification
       appeared as "Shell · time / title"; the body was not stored.
-- [ ] Device test: a real app's reply/confirm action and a payment refusal.
+- [x] Device test: a live notification action. The Clock upcoming-alarm
+      notification's "Turn off" ran through its PendingIntent; the notification
+      was removed and the digest row fell back to its stored label.
+- [ ] Device test: a RemoteInput reply from a messaging app and a payment
+      action refusal.
 
 **Definition of done:** a person opts in for one app, performs one safe action,
 and can revoke access; no content is stored.
