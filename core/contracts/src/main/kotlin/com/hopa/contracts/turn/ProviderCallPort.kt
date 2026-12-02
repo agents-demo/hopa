@@ -33,8 +33,7 @@ data class ProviderOperationInfo(
     val merchant: String = "",
 ) {
     /** The idempotency key for a write: stable across a retry of this step. */
-    fun idempotencyKey(request: ProviderCallRequest): String =
-        "${request.runId}:${request.step}:$provider:$operation"
+    fun idempotencyKey(request: ProviderCallRequest): String = "${request.runId}:${request.step}:$provider:$operation"
 }
 
 /** The bounded result of one call, with the scope it used for the audit line. */
@@ -43,12 +42,6 @@ data class ProviderCallOutcome(
     val scope: String,
     val status: Int,
 )
-
-/** The person declined a write; the executor records it as refused, not broken. */
-class ProviderWriteRefusedException(
-    message: String,
-    val payment: Boolean = false,
-) : Exception(message)
 
 /**
  * The provider API channel. It exists only where the host has a registry and a
