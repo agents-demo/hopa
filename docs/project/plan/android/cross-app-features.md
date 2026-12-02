@@ -814,7 +814,10 @@ revocable grant; after revoke the next action fails closed.
 - [x] Read-only by default; no auto-purchase. The screen says opening is not a
       purchase and `compare.show` is a read action.
 - [x] Source and timestamp on every row.
-- [ ] Device test: three hotels or three delivery options.
+- [x] Device test: `compare.show` from the model (three rows supplied in the
+      goal) produced the read-only table with source, price, time and Open:
+      1 step, 15,437 tokens. Evidence: [evidence/8.12.md](evidence/8.12.md).
+- [ ] Device test: three real sources fetched through web/apps feed the table.
 
 **Definition of done:** two or three real sources produce one table; choosing a
 row opens the source, not a payment.
