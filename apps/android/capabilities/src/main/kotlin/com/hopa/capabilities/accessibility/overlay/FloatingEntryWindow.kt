@@ -121,11 +121,15 @@ class FloatingEntryWindow(
     private fun showPanel(state: EntryState): Boolean {
         val view = panelView ?: EntryPanelView(service, controller).also { panelView = it }
         view.render(state)
-        val params = if (state is EntryState.GuideStep) guidePanelParams(view) else panelParams
+        val params = when (state) {
+            is EntryState.GuideStep -> guidePanelParams(view)
+            is EntryState.Panel -> panelParams
+            else -> cardParams
+        }
         val added = show(view, params)
-        if (added) {
+        if (added && state is EntryState.Panel) {
             // Focus the entry field only after the window has attached this
-            // view; that is what makes FLAG_ALT_FOCUSABLE_IM open the keyboard.
+            // view; a request before attach cannot raise the keyboard.
             view.post { view.focusEntry() }
         }
         return added
@@ -223,7 +227,20 @@ class FloatingEntryWindow(
             // TOP|START x/y offsets: center it horizontally, pin it to the top.
             gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
             width = dp(PANEL_WIDTH_DP)
+            // A focusable window is the only way an EditText in an overlay can
+            // take the keyboard; NOT_FOCUSABLE blocks the IME even with
+            // FLAG_ALT_FOCUSABLE_IM. Ask for the keyboard as the panel opens.
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
         }
+
+    /** Guide, approval and result cards: tappable, never keyboard-focused. */
+    private val cardParams: WindowManager.LayoutParams by lazy {
+        baseLayoutParams(CARD_FLAGS).apply {
+            gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
+            width = dp(PANEL_WIDTH_DP)
+        }
+    }
 
     /**
      * The guide card is anchored to the icon instead of the screen: above the
@@ -300,7 +317,10 @@ class FloatingEntryWindow(
         const val GUIDE_GAP_DP = 8
         const val ICON_FLAGS =
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-        const val PANEL_FLAGS = ICON_FLAGS or WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+        // The panel is focusable so its field can take the keyboard. Cards use
+        // ICON_FLAGS: they have buttons but nothing to type into.
+        const val PANEL_FLAGS = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+        const val CARD_FLAGS = ICON_FLAGS
         // The highlight must never intercept a tap meant for the app underneath.
         const val HIGHLIGHT_FLAGS =
             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or

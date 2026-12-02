@@ -1,11 +1,14 @@
 package com.hopa.capabilities.accessibility.overlay
 
 import android.content.Context
+import android.graphics.PorterDuff
 import android.graphics.Typeface
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
+import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -28,7 +31,9 @@ class EntryPanelView(
     private val controller: EntryController,
 ) : LinearLayout(context) {
     private var input: EditText? = null
+    private var mic: ImageButton? = null
     private var micCaption: TextView? = null
+    private var listening = false
     private val speech = SpeechInput(context)
 
     init {
@@ -41,6 +46,12 @@ class EntryPanelView(
     fun render(state: EntryState) {
         removeAllViews()
         input = null
+        mic = null
+        // The panel is the only state with a mic; leaving it ends the listen.
+        if (state !is EntryState.Panel && listening) {
+            speech.stop()
+            listening = false
+        }
         when (state) {
             is EntryState.Panel -> renderPanel()
             is EntryState.Running -> renderRunning(state.text)
@@ -66,6 +77,15 @@ class EntryPanelView(
                 isFocusableInTouchMode = true
                 setTextColor(context.color(R.color.hopa_text))
                 setHintTextColor(context.color(R.color.hopa_text_secondary))
+                setOnEditorActionListener { _, actionId, event ->
+                    val go = actionId == EditorInfo.IME_ACTION_GO ||
+                        event?.keyCode == KeyEvent.KEYCODE_ENTER
+                    if (go) {
+                        controller.onSubmitAsk(inputText())
+                        hideKeyboard()
+                    }
+                    go
+                }
                 input = this
             },
             matchWrap().apply { topMargin = context.dp(8) },
@@ -220,17 +240,53 @@ class EntryPanelView(
         contentDescription = context.getString(R.string.overlay_mic)
         isEnabled = enabled
         alpha = if (enabled) 1f else DISABLED_ALPHA
+        mic = this
         if (enabled) {
             setOnClickListener { onMicTapped() }
         }
     }
 
-    /** Tapping an enabled mic starts a single-shot listen; nothing happens if disabled. */
+    /**
+     * One tap starts a single-shot listen and makes the button say so; a second
+     * tap stops it. Nothing happens while the mic is disabled.
+     */
     private fun onMicTapped() {
-        speech.start(
-            onText = { text -> onSpeechText(text) },
-            onError = { message -> showCaption(message) },
+        if (listening) {
+            speech.stop()
+            setListening(false)
+            return
+        }
+        val started = speech.start(
+            onText = { text ->
+                setListening(false)
+                onSpeechText(text)
+            },
+            onError = { message ->
+                setListening(false)
+                showCaption(message)
+            },
         )
+        setListening(started)
+    }
+
+    /** The visible listening state: accent tint, "Listening…", and a stop label. */
+    private fun setListening(value: Boolean) {
+        listening = value
+        mic?.apply {
+            contentDescription = context.getString(
+                if (value) R.string.overlay_mic_listening_label else R.string.overlay_mic,
+            )
+            if (value) {
+                setColorFilter(context.color(R.color.hopa_highlight_stroke), PorterDuff.Mode.SRC_IN)
+            } else {
+                clearColorFilter()
+            }
+        }
+        if (value) {
+            showCaption(context.getString(R.string.overlay_mic_listening))
+        } else {
+            clearCaption()
+        }
     }
 
     /** Speech appends to what is already typed, separated by a space, and never auto-submits. */
@@ -257,6 +313,8 @@ class EntryPanelView(
     /** Stop any in-flight listen when the panel is torn down. */
     fun release() {
         speech.stop()
+        listening = false
+        mic = null
     }
 
     private fun closeAffordance(onClose: () -> Unit): TextView = TextView(context).apply {
@@ -326,7 +384,15 @@ class EntryPanelView(
      * closed.
      */
     fun focusEntry() {
-        input?.requestFocus()
+        val field = input ?: return
+        field.requestFocus()
+        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    private fun hideKeyboard() {
+        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.hideSoftInputFromWindow(windowToken, 0)
     }
 
     private fun matchWrap() = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)

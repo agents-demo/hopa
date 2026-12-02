@@ -1,5 +1,6 @@
 package com.hopa.capabilities.accessibility.overlay
 
+import android.speech.SpeechRecognizer
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -41,5 +42,59 @@ class SpeechInputTest {
     @Test
     fun `plain recognizer is used on API 30 even when the on-device flag is true`() {
         assertFalse(SpeechInput.useOnDevice(onDeviceAvailable = true, sdkInt = 30))
+    }
+
+    @Test
+    fun `an on-device language miss retries the plain recognizer once`() {
+        assertTrue(
+            SpeechInput.shouldRetryPlain(
+                error = SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+                activeOnDevice = true,
+                alreadyRetried = false,
+            ),
+        )
+        assertTrue(
+            SpeechInput.shouldRetryPlain(
+                error = SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE,
+                activeOnDevice = true,
+                alreadyRetried = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `the retry happens only once and only for the on-device recognizer`() {
+        assertFalse(
+            SpeechInput.shouldRetryPlain(
+                error = SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+                activeOnDevice = true,
+                alreadyRetried = true,
+            ),
+        )
+        assertFalse(
+            SpeechInput.shouldRetryPlain(
+                error = SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+                activeOnDevice = false,
+                alreadyRetried = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `other speech errors are not retried`() {
+        assertFalse(
+            SpeechInput.shouldRetryPlain(
+                error = SpeechRecognizer.ERROR_NO_MATCH,
+                activeOnDevice = true,
+                alreadyRetried = false,
+            ),
+        )
+        assertFalse(
+            SpeechInput.shouldRetryPlain(
+                error = SpeechRecognizer.ERROR_NETWORK,
+                activeOnDevice = true,
+                alreadyRetried = false,
+            ),
+        )
     }
 }

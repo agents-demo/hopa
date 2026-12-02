@@ -30,6 +30,9 @@ class SpeechInput(context: Context) {
     private var onText: ((String) -> Unit)? = null
     private var onError: ((String) -> Unit)? = null
     private var started = false
+    /** Which recognizer the live session uses; a language miss retries once. */
+    private var activeOnDevice = false
+    private var retriedPlain = false
 
     /**
      * Whether the on-device recognizer is both present and creatable on this
@@ -60,6 +63,7 @@ class SpeechInput(context: Context) {
             return false
         }
         started = true
+        retriedPlain = false
         this.onText = onText
         this.onError = onError
         main.post { startOnMain() }
@@ -78,7 +82,14 @@ class SpeechInput(context: Context) {
         if (!started) {
             return
         }
-        val useOnDevice = useOnDevice(onDeviceAvailable(), Build.VERSION.SDK_INT)
+        beginListening(useOnDevice(onDeviceAvailable(), Build.VERSION.SDK_INT))
+    }
+
+    private fun beginListening(useOnDevice: Boolean) {
+        if (!started) {
+            return
+        }
+        activeOnDevice = useOnDevice
         val created = runCatching {
             val recognizer =
                 if (useOnDevice) {
@@ -96,10 +107,15 @@ class SpeechInput(context: Context) {
         recognizer = created
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            // The plain recognizer may need the provider's language packs; only
+            // the on-device session is asked to stay offline.
+            if (useOnDevice) putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
         }
-        if (!runCatching { created.startListening(intent) }.isSuccess) {
+        val startedListening = runCatching { created.startListening(intent) }
+        android.util.Log.i("HopaSpeech", "start onDevice=$useOnDevice ok=${startedListening.isSuccess}")
+        if (startedListening.isFailure) {
+            android.util.Log.w("HopaSpeech", "start refused", startedListening.exceptionOrNull())
             teardown()
             fail(DID_NOT_CATCH)
         }
@@ -121,6 +137,16 @@ class SpeechInput(context: Context) {
         }
 
         override fun onError(error: Int) {
+            android.util.Log.i("HopaSpeech", "error=$error")
+            // The on-device recognizer has no model for this phone's language
+            // (Hebrew on this build). Retry once through the default
+            // recognizer, which can use the provider's language packs.
+            if (shouldRetryPlain(error, activeOnDevice, retriedPlain)) {
+                retriedPlain = true
+                destroyRecognizer()
+                beginListening(false)
+                return
+            }
             teardown()
             fail(DID_NOT_CATCH)
         }
@@ -140,10 +166,14 @@ class SpeechInput(context: Context) {
         override fun onEvent(eventType: Int, params: Bundle?) = Unit
     }
 
-    private fun teardown() {
-        started = false
+    private fun destroyRecognizer() {
         recognizer?.let { runCatching { it.destroy() } }
         recognizer = null
+    }
+
+    private fun teardown() {
+        started = false
+        destroyRecognizer()
     }
 
     private fun fail(message: String) {
@@ -175,5 +205,18 @@ class SpeechInput(context: Context) {
          */
         fun useOnDevice(onDeviceAvailable: Boolean, sdkInt: Int): Boolean =
             onDeviceAvailable && sdkInt >= Build.VERSION_CODES.S
+
+        /**
+         * An on-device recognizer that lacks the phone's language (12 = not
+         * supported, 13 = unavailable) earns exactly one retry through the
+         * default recognizer; any other error stays as "I didn't catch that."
+         */
+        fun shouldRetryPlain(
+            error: Int,
+            activeOnDevice: Boolean,
+            alreadyRetried: Boolean,
+        ): Boolean = activeOnDevice && !alreadyRetried &&
+            (error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
+                error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)
     }
 }
