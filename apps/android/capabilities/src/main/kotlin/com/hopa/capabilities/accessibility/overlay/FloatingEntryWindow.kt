@@ -21,12 +21,14 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /**
- * Draws the [EntryController]'s state as a single always-on-top overlay.
+ * Draws the [EntryController]'s state as an always-on-top overlay.
  *
- * Exactly one `WindowManager` layout exists at a time: the draggable icon, or
- * the panel/card for every other visible state. [attach] starts collecting
- * [EntryController.state] on the main thread; [detach] removes the view and
- * cancels the collector. The window never speaks: answer speech is the runner's.
+ * One `WindowManager` layout holds the draggable icon or the panel/card, and a
+ * second, never-touchable layout holds the guide-step highlight. The highlight
+ * exists only while the state is [EntryState.GuideStep] with valid bounds.
+ * [attach] starts collecting [EntryController.state] on the main thread;
+ * [detach] removes both views and cancels the collector. The window never
+ * speaks: answer speech is the runner's.
  */
 class FloatingEntryWindow(
     private val service: AccessibilityService,
@@ -37,11 +39,14 @@ class FloatingEntryWindow(
 
     private var scope: CoroutineScope? = null
     private var currentView: View? = null
+    private var currentHighlight: View? = null
     private var iconView: TextView? = null
     private var panelView: EntryPanelView? = null
+    private var highlightView: GuideHighlightView? = null
 
     private val iconParams: WindowManager.LayoutParams by lazy { iconLayoutParams() }
     private val panelParams: WindowManager.LayoutParams by lazy { panelLayoutParams() }
+    private val highlightParams: WindowManager.LayoutParams by lazy { highlightLayoutParams() }
     private val screen: Point by lazy { displaySize() }
     private val touchSlop: Int = ViewConfiguration.get(service).scaledTouchSlop
 
@@ -75,6 +80,7 @@ class FloatingEntryWindow(
         scope = null
         panelView?.release()
         removeView()
+        removeHighlight()
     }
 
     private fun render(state: EntryState): Boolean {
@@ -86,10 +92,18 @@ class FloatingEntryWindow(
         return when (state) {
             EntryState.Hidden -> {
                 removeView()
+                removeHighlight()
                 true
             }
-            EntryState.Icon -> showIcon()
-            else -> showPanel(state)
+            EntryState.Icon -> {
+                removeHighlight()
+                showIcon()
+            }
+            is EntryState.GuideStep -> showGuide(state)
+            else -> {
+                removeHighlight()
+                showPanel(state)
+            }
         }
     }
 
@@ -98,10 +112,17 @@ class FloatingEntryWindow(
         return show(view, iconParams)
     }
 
+    private fun showGuide(step: EntryState.GuideStep): Boolean {
+        val added = showPanel(step)
+        if (added) showHighlight(step.bounds) else removeHighlight()
+        return added
+    }
+
     private fun showPanel(state: EntryState): Boolean {
         val view = panelView ?: EntryPanelView(service, controller).also { panelView = it }
         view.render(state)
-        val added = show(view, panelParams)
+        val params = if (state is EntryState.GuideStep) guidePanelParams(view) else panelParams
+        val added = show(view, params)
         if (added) {
             // Focus the entry field only after the window has attached this
             // view; that is what makes FLAG_ALT_FOCUSABLE_IM open the keyboard.
@@ -117,9 +138,27 @@ class FloatingEntryWindow(
         return added
     }
 
+    private fun showHighlight(bounds: List<Int>?) {
+        if (bounds == null || bounds.size != 4) {
+            removeHighlight()
+            return
+        }
+        val view = highlightView ?: GuideHighlightView(service).also { highlightView = it }
+        view.setBounds(bounds)
+        if (currentHighlight != view) {
+            val added = runCatching { windowManager.addView(view, highlightParams) }.isSuccess
+            currentHighlight = if (added) view else null
+        }
+    }
+
     private fun removeView() {
         currentView?.let { view -> runCatching { windowManager.removeView(view) } }
         currentView = null
+    }
+
+    private fun removeHighlight() {
+        currentHighlight?.let { view -> runCatching { windowManager.removeView(view) } }
+        currentHighlight = null
     }
 
     private fun buildIcon(): TextView = TextView(service).apply {
@@ -186,6 +225,45 @@ class FloatingEntryWindow(
             width = dp(PANEL_WIDTH_DP)
         }
 
+    /**
+     * The guide card is anchored to the icon instead of the screen: above the
+     * icon, flipping below when it would run off the top edge. Horizontal and
+     * vertical offsets are both clamped so the card never leaves the screen.
+     */
+    private fun guidePanelParams(view: View): WindowManager.LayoutParams =
+        baseLayoutParams(PANEL_FLAGS).apply {
+            gravity = Gravity.TOP or Gravity.START
+            width = dp(PANEL_WIDTH_DP)
+            // Measure the card so its height is known before it is positioned.
+            view.measure(
+                View.MeasureSpec.makeMeasureSpec(dp(PANEL_WIDTH_DP), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+            )
+            val cardHeight = view.measuredHeight
+            val gap = dp(GUIDE_GAP_DP)
+            val iconSize = dp(ICON_SIZE_DP)
+            x = iconParams.x.coerceIn(0, (screen.x - dp(PANEL_WIDTH_DP)).coerceAtLeast(0))
+            val above = iconParams.y - cardHeight - gap
+            val below = iconParams.y + iconSize + gap
+            y = (if (above >= 0) above else below)
+                .coerceIn(0, (screen.y - cardHeight).coerceAtLeast(0))
+        }
+
+    private fun highlightLayoutParams(): WindowManager.LayoutParams =
+        WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            HIGHLIGHT_FLAGS,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            // Full-screen so the guide bounds, which are absolute screen
+            // pixels, line up with the view's (0, 0).
+            gravity = Gravity.TOP or Gravity.START
+            x = 0
+            y = 0
+        }
+
     private fun baseLayoutParams(flags: Int) = WindowManager.LayoutParams(
         WindowManager.LayoutParams.WRAP_CONTENT,
         WindowManager.LayoutParams.WRAP_CONTENT,
@@ -219,8 +297,14 @@ class FloatingEntryWindow(
         const val ICON_SIZE_DP = 56
         const val ICON_MARGIN_DP = 16
         const val PANEL_WIDTH_DP = 300
+        const val GUIDE_GAP_DP = 8
         const val ICON_FLAGS =
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
         const val PANEL_FLAGS = ICON_FLAGS or WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+        // The highlight must never intercept a tap meant for the app underneath.
+        const val HIGHLIGHT_FLAGS =
+            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
     }
 }

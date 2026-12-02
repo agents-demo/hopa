@@ -129,7 +129,8 @@ class EntryPanelView(
     }
 
     private fun renderGuide(step: EntryState.GuideStep) {
-        addView(body(step.text))
+        addView(stepCounter(step))
+        addView(body(step.text), matchWrap().apply { topMargin = context.dp(4) })
         addView(
             LinearLayout(context).apply {
                 orientation = HORIZONTAL
@@ -287,6 +288,13 @@ class EntryPanelView(
         textSize = 18f
         typeface = Typeface.DEFAULT_BOLD
         setTextColor(context.color(R.color.hopa_text))
+    }
+
+    private fun stepCounter(step: EntryState.GuideStep): TextView = TextView(context).apply {
+        text = context.getString(R.string.overlay_step_counter, step.index, step.total)
+        textSize = 12f
+        typeface = Typeface.DEFAULT_BOLD
+        setTextColor(context.color(R.color.hopa_text_secondary))
     }
 
     private fun body(text: String): TextView = TextView(context).apply {
