@@ -6,6 +6,7 @@ import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
 import com.hopa.capabilities.accessibility.state.HopaAccessibilityService
 import com.hopa.capabilities.accessibility.tree.NodeTreeReader
+import com.hopa.capabilities.accessibility.tree.ScreenOcr
 import com.hopa.capabilities.accessibility.tree.GestureDispatcher
 import com.hopa.contracts.wire.Observation
 import com.hopa.contracts.wire.ObservationNode
@@ -219,13 +220,44 @@ class ShellDisplayDevice(
 
     override suspend fun screenshot(): ByteArray? = onIo { client.shot() }
 
+    /** A hidden-screen frame still gets the same pixel redaction as the visible one. */
+    override suspend fun screenshotForVision(): ByteArray? {
+        val shot = screenshot() ?: return null
+        return ScreenOcr.redact(shot, producer::redactText)
+    }
+
     override suspend fun appFunction(
         packageName: String,
         function: String,
         parameters: String,
     ): String {
+        // The model may send the schema name or a guessed id; the platform only
+        // takes the published functionId, so resolve it against the catalogue.
+        // A function the catalogue does not declare is refused here with a
+        // reason instead of reaching the platform as code 1003.
+        val catalogue = onIo { client.appFunctions(packageName) }
+        val functions = if (catalogue.first) {
+            com.hopa.capabilities.display.client.AppFunctions.functions(catalogue.second)
+        } else {
+            emptyList()
+        }
+        val resolved = if (catalogue.first) {
+            com.hopa.capabilities.display.client.AppFunctions.resolve(functions, function)
+        } else {
+            function
+        }
+        if (catalogue.first && functions.isNotEmpty()) {
+            val declared = functions.any {
+                it.functionId == resolved || it.name.equals(function, ignoreCase = true)
+            }
+            if (!declared) {
+                throw IllegalStateException(
+                    "$packageName does not declare $function (registry check at call time)",
+                )
+            }
+        }
         val (ok, payload) =
-            onIo { client.appFunctionCall(packageName, function, parameters) }
+            onIo { client.appFunctionCall(packageName, resolved, parameters) }
         if (!ok) {
             throw IllegalStateException(payload)
         }

@@ -38,9 +38,10 @@ import com.hopa.app.link.push.FirebaseToken
 
 /**
  * A bound on a hang, not a latency assertion: a loaded CI runner can take
- * seconds to claim and open the MockWebServer link.
+ * seconds to claim and open the MockWebServer link. 10 s was reached under the
+ * full suite, so the bound is generous while still failing a real hang.
  */
-private const val WAIT_MS = 10_000L
+private const val WAIT_MS = 30_000L
 
 class BackendSessionTest {
     @Test
@@ -409,9 +410,15 @@ class BackendSessionTest {
 
             // The factory appends the link before connect() calls start() on
             // it, so wait for both: a bare size check can observe the window in
-            // between and see a link that has not started yet.
+            // between and see a link that has not started yet. Nudge the
+            // foreground again while waiting: onForeground is idempotent (it
+            // returns when a link exists), and it keeps this test independent of
+            // how fast the settings collector subscribes on a loaded runner.
             withTimeout(WAIT_MS) {
-                while (links.isEmpty() || !links.first().started) delay(10)
+                while (links.isEmpty() || !links.first().started) {
+                    session.onForeground()
+                    delay(20)
+                }
             }
             assertEquals(1, links.size)
             assertTrue(links.first().started)

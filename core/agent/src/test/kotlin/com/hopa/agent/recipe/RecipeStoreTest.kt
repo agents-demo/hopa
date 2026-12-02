@@ -1,5 +1,6 @@
 package com.hopa.agent.recipe
 
+import com.hopa.contracts.ports.InstalledApp
 import com.hopa.contracts.wire.Action
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -37,6 +38,56 @@ class RecipeStoreTest {
         assertEquals("e21", recipe?.steps?.get(1)?.ref)
         assertEquals(anchor, recipe?.anchorAt(1))
         assertEquals("", recipe?.anchorAt(0))
+    }
+
+    @Test
+    fun a_scenario_keeps_its_summary_results_and_versions() {
+        val store = store()
+        store.save(
+            goal = "Check the price",
+            steps = listOf(launch, tap),
+            anchors = listOf("", anchor),
+            summary = "The price is 49.",
+            results = listOf("done", "failed: E_DEVICE"),
+            versions = mapOf("com.android.settings" to "14"),
+        )
+
+        val recipe = store.find("Check the price")!!
+        assertEquals("The price is 49.", recipe.summary)
+        assertEquals(listOf("done", "failed: E_DEVICE"), recipe.results)
+        assertEquals("14", recipe.versions["com.android.settings"])
+        assertEquals(3, recipe.revision)
+        assertEquals(anchor, recipe.anchorAt(1))
+    }
+
+    @Test
+    fun a_version_mismatch_refuses_the_replay() {
+        val recipe = Recipe(
+            goal = "Check the price",
+            steps = listOf(launch),
+            at = 0,
+            versions = mapOf("com.example.shop" to "1.0"),
+        )
+
+        assertTrue(recipe.supports(listOf(InstalledApp("com.example.shop", "Shop", "1.0"))))
+        assertFalse(recipe.supports(listOf(InstalledApp("com.example.shop", "Shop", "2.0"))))
+        assertFalse(recipe.supports(emptyList()))
+    }
+
+    @Test
+    fun a_v2_line_still_reads_after_the_upgrade() {
+        val step = listOf(
+            "ui.tap", "", "e21", "", "", "", "", "", "", "3000", anchor,
+        ).joinToString("\u001f")
+        val line = listOf("v2", "1700000000000", "Tap Connections", "sha256:a", "sha256:b", step)
+            .joinToString("\u001f")
+        File(folder, "recipes.txt").writeText(line + "\n")
+
+        val recipe = store().find("Tap Connections")
+        assertEquals(1, recipe?.steps?.size)
+        assertEquals(2, recipe?.revision)
+        assertEquals("", recipe?.summary)
+        assertTrue(recipe!!.supports(emptyList()))
     }
 
     @Test

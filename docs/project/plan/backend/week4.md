@@ -11,7 +11,7 @@ This week replaces the household with groups. Every account gets one **personal
 space** that owns its devices, its conversations and its own tasks; a person may
 belong to many **shared** groups (family, team, friends) that hold a board, tasks
 between members and one optional agent member. The tenant column, the RLS
-setting and every route's membership check change; the demo path does not,
+setting and every route's membership check change; the single-user path does not,
 because it lives in the personal space.
 
 ## 1. Goal
@@ -21,7 +21,7 @@ today, now inside the account's personal group; a second account can be invited
 into a shared group, hold a group key, and be refused everything outside it.
 
 Exit check: Gate 1, the 1,000-attempt **cross-group** suite (including one person
-who is in two groups) and ADR-0034's §8 privacy test, plus V11 rehearsed on a
+who is in two groups) and ADR-0034's §8 privacy test, plus V12 rehearsed on a
 copy of the deployed test stack.
 
 ## 2. Non-goals
@@ -42,7 +42,7 @@ copy of the deployed test stack.
 
 From ADR-0034, plus the calls this plan makes on top of it:
 
-1. **The migration is V11**, because `V10__sync.sql` holds sync v0. The admin
+1. **The migration is V12**, because `V10__sync.sql` holds sync v0. The admin
    lookup functions live in a separate history and get
    `db/admin/V7__admin_groups.sql`; without it the console lookup breaks quietly
    after the rename.
@@ -52,7 +52,7 @@ From ADR-0034, plus the calls this plan makes on top of it:
    oracle.
 3. **A frame without `groupId` means the caller's personal group.** No connection
    binding, no inference from `to` or from the body. This keeps every week 1–3
-   frame working and makes the demo path the default.
+   frame working and makes the single-user path the default.
 4. **One space per transaction.** No policy reads a list of groups; the token's
    account carries no group at all.
 5. **Personal-space invariants are enforced.** A `personal` group has exactly one
@@ -79,12 +79,12 @@ From ADR-0034, plus the calls this plan makes on top of it:
 12. **The family group keeps the old household id, and the board changes with
     the rename.** The board cipher's AAD binds that id, so a client takes it from
     its group row, never from its token, whose tenant becomes the personal group
-    after V11. `groupId` on `board.*` frames, the group key instead of the
+    after V12. `groupId` on `board.*` frames, the group key instead of the
     household key, and the group id in the AAD are part of this week's work next
     to the rename, owned by Batya (lane B). This is more than a rename.
 13. **The old household key becomes the family group's key at epoch 0.** Every
     existing `shared` op carries `key_epoch = 0`, and a new group is also created
-    at epoch 0. V11 creates no personal key: the account's first device to sign
+    at epoch 0. V12 creates no personal key: the account's first device to sign
     in generates it and wraps it for the account's known devices; until then a
     device queues its personal-space sends locally rather than sealing them under
     a group key.
@@ -111,12 +111,12 @@ its description ("household_id is deliberately absent"), and the fixtures in
 `spec/fixtures/gateway-{v0,board,sync}.json` change in the same pull request, and
 gain a negative case.
 
-## 5. Data model additions (V11)
+## 5. Data model additions (V12)
 
 | Change | Why |
 |---|---|
 | `households` → `groups`, plus `kind` (`personal`/`shared`), `type` (`family`/`team`/`friends`/`custom`, null for personal), `owner_account_id` | the tenant becomes a group; a personal group names its account |
-| `household_id` → `group_id` on members, devices, pairing_sessions, refresh_tokens, access_tokens, tasks, task_events, idempotency_keys, trace_spans, pending_pairings, board_heads, board_ops, board_cursors, scope_key_wraps, sync_heads, sync_ops | one tenant column, one name |
+| `household_id` → `group_id` on members, devices, pairing_sessions, refresh_tokens, access_tokens, tasks, task_events, idempotency_keys, trace_spans, pending_pairings, board_heads, board_ops, board_cursors, scope_key_wraps, sync_heads, sync_ops, file_blobs | one tenant column, one name |
 | every RLS policy recreated with `current_setting('hopa.group_id')` | the setting is renamed with the column |
 | `household_key_wraps` → `personal_key_wraps` | ADR-0026 Amendment 1: the household key is the personal-space key |
 | `member_permissions`: surrogate `id`, `subject_member_id`, catalogue of 7, two partial unique indexes, composite same-group FK | `approve.for` needs a subject; nothing grants across groups |
@@ -136,7 +136,7 @@ Backfill:
    household's history, which is now a shared group;
 4. the old household key becomes that group's key at **epoch 0** in
    `scope_key_wraps` scope `shared`, matching every existing `shared` op and
-   W4.6's new groups; V11 creates no personal key, so each account's first device
+   W4.6's new groups; V12 creates no personal key, so each account's first device
    after the upgrade generates it and wraps it for the account's known devices,
    and until then a device queues personal-space sends locally;
 5. today's `board.private` holders get `approve.for` for every member of the same
@@ -146,7 +146,7 @@ Backfill:
 
 | Day | Lane A | Lane B |
 |---|---|---|
-| Sun | membership port, `hopa.group_id`, `DeviceIdentity.accountId` | V11 migration; one mechanical rename commit; `V11SchemaTest` |
+| Sun | membership port, `hopa.group_id`, `DeviceIdentity.accountId` | V12 migration; one mechanical rename commit; `V12SchemaTest` |
 | Mon | rename ripple in the gateway and task paths; suite green | personal groups in sign-up and pairing; admin V7; rename ripple in the console |
 | Tue | envelope `groupId`, fan-out by group | console group pages; `spec/groups/templates.v1.json` |
 | Wed | group key scope, revoke fan-out, invites | board and client changes (Android, sidecar) next to the rename — Batya: `groupId` on `board.*` frames, group key, AAD id; `GroupIsolationTest` |
@@ -160,7 +160,7 @@ Backfill:
 - **A frame can name a group.** That reverses a deliberate protocol decision, so
   the membership check is the only barrier. Negative fixtures and the two-group
   case in Gate 1 are not optional.
-- **The board's owner is affected.** PR #226 (family W2 screens) is open, and V11
+- **The board's owner is affected.** PR #226 (family W2 screens) is open, and V12
   renames the board tables. Merge #226 first. The board clients also need the
   family group's id from the group row, the group key and the AAD id in the same
   ship; a client that sends no `groupId` lands in the personal space, which has
@@ -179,14 +179,15 @@ Backfill:
    requests another member's personal space and group B through every route and
    frame: `E_TENANT` or ciphertext it cannot unwrap, and a dump finds no
    plaintext.
-3. **Migration rehearsal.** V11 runs to completion on a restored copy of the
+3. **Migration rehearsal.** V12 runs to completion on a restored copy of the
    Render test stack: row counts preserved, one personal group per account,
    devices moved, permissions backfilled, and the full suite green against the
    copy.
 4. **The suite is green.** The week-2 baseline was 66 suites and 409 tests; the
    new tests join it and nothing is skipped.
-5. **The demo path still works.** Pairing, sync and one task each way on the
-   renamed stack, because the demo is what this week must not break.
+5. **The single-user path still works.** Pairing, sync and one task each way on
+   the renamed stack, because the single-user path is what this week must not
+   break.
 
 ## 9. Checklist
 
@@ -199,9 +200,9 @@ Backfill:
       describe `groupId`, including the refusal case
 - [ ] This file and both task slices reviewed by the other lane
 
-### W4.1 V11 migration - Sunday/Monday
+### W4.1 V12 migration - Sunday/Monday
 
-- [ ] `V11__groups.sql`: `groups`, the column rename, every policy recreated with
+- [ ] `V12__groups.sql`: `groups`, the column rename, every policy recreated with
       `hopa.group_id`
 - [ ] personal groups per account; devices moved; `personal_key_wraps` renamed
 - [ ] `member_permissions` surrogate key, catalog, subject, two partial unique
@@ -211,7 +212,7 @@ Backfill:
 - [ ] backfill steps 1–5, with the old key at **epoch 0** for the family group and
       the household id kept as the family group id
 - [ ] `db/admin/V7__admin_groups.sql` recreates the lookup functions
-- [ ] `V11SchemaTest` asserts columns, policies, indexes and the backfill
+- [ ] `V12SchemaTest` asserts columns, policies, indexes and the backfill
 - [ ] rehearsal on a restored copy of the test stack, recorded in the evidence file
 
 ### W4.2 Mechanical rename - Monday
@@ -237,7 +238,7 @@ Backfill:
       founder permissions in one transaction
 - [ ] pairing binds a device to the vouching account's personal group
 - [ ] a device can never be created outside its member's personal group
-- [ ] the account's first device to sign in after V11 generates the personal key
+- [ ] the account's first device to sign in after V12 generates the personal key
       and wraps it for the account's known devices; until then personal-space
       sends queue on the device and are never sealed with a group key
 
@@ -298,9 +299,9 @@ Backfill:
 
 ## 10. Rollback
 
-Flyway is forward-only and the Render test stack holds data, so V11 has no
-in-place undo. Before the merge: take a dump of the test stack, run V11 against a
-restored copy, and keep the dump until the week's exit check passes. A failed V11
+Flyway is forward-only and the Render test stack holds data, so V12 has no
+in-place undo. Before the merge: take a dump of the test stack, run V12 against a
+restored copy, and keep the dump until the week's exit check passes. A failed V12
 is restored from the dump, not reversed. Both clients ship together; there are no
 production users, and no compatibility path is kept for `household`.
 

@@ -27,11 +27,23 @@ object TaskDraft {
     /** The longest goal a composer accepts, matching the server's own cap. */
     const val MAX_GOAL_CHARS = 2_000
 
-    /** `{"sealed": base64url(PayloadCipher.seal(contentKey, {"goal": goal}))}`. */
-    fun sealedBody(contentKey: ByteArray, goal: String): JsonObject {
+    /**
+     * `{"sealed": base64url(PayloadCipher.seal(contentKey, body))}` where the
+     * body is `{"goal": goal}` plus, when [file] is present, the four file
+     * fields. Without [file] the body is exactly today's shape.
+     */
+    fun sealedBody(contentKey: ByteArray, goal: String, file: FileFields? = null): JsonObject {
         require(goal.isNotBlank()) { "a task needs a goal" }
         require(goal.length <= MAX_GOAL_CHARS) { "goal must be 1..$MAX_GOAL_CHARS characters" }
-        val plaintext = buildJsonObject { put("goal", goal) }.toString().toByteArray(Charsets.UTF_8)
+        val plaintext = buildJsonObject {
+            put("goal", goal)
+            if (file != null) {
+                put("fileId", file.fileId)
+                put("name", file.name)
+                put("size", file.size)
+                put("sha256", file.sha256)
+            }
+        }.toString().toByteArray(Charsets.UTF_8)
         return buildJsonObject {
             put("sealed", base64Url(PayloadCipher.seal(contentKey, plaintext)))
         }
@@ -45,6 +57,7 @@ object TaskDraft {
         goal: String,
         ts: Long = System.currentTimeMillis(),
         trace: String = newTraceparent(),
+        file: FileFields? = null,
     ): BackendEnvelope = BackendEnvelope(
         id = UUID.randomUUID().toString(),
         type = "task.create",
@@ -52,8 +65,43 @@ object TaskDraft {
         trace = trace,
         from = fromDeviceId,
         to = toDeviceId,
-        body = sealedBody(contentKey, goal),
+        body = sealedBody(contentKey, goal, file),
     )
+
+    /**
+     * The file handoff inside a sealed body, or null when the body carries no
+     * `fileId` (a goal-only task) or does not open. A wrong key, a bad tag, a
+     * malformed blob or a body without a `fileId` is null, never a partial read.
+     */
+    fun fileOf(contentKey: ByteArray, body: JsonObject): FileFields? = try {
+        val sealed = (body["sealed"] as? JsonPrimitive)
+            ?.takeIf { it.isString }
+            ?.contentOrNull
+            ?.takeIf { it.isNotBlank() }
+            ?: return null
+        val blob = Base64.getUrlDecoder().decode(sealed)
+        val plaintext = PayloadCipher.open(contentKey, blob)
+        val opened = Json.parseToJsonElement(String(plaintext, Charsets.UTF_8)).jsonObject
+        val fileId = (opened["fileId"] as? JsonPrimitive)
+            ?.takeIf { it.isString }
+            ?.contentOrNull
+            ?.takeIf { it.isNotBlank() }
+            ?: return null
+        FileFields(
+            fileId = fileId,
+            name = (opened["name"] as? JsonPrimitive)
+                ?.takeIf { it.isString }
+                ?.contentOrNull
+                .orEmpty(),
+            size = (opened["size"] as? JsonPrimitive)?.content?.toLongOrNull() ?: 0L,
+            sha256 = (opened["sha256"] as? JsonPrimitive)
+                ?.takeIf { it.isString }
+                ?.contentOrNull
+                .orEmpty(),
+        )
+    } catch (unreadable: Exception) {
+        null
+    }
 
     /** The goal inside a sealed or plaintext body; null when neither parses. */
     fun goalOf(contentKey: ByteArray, body: JsonObject): String? {

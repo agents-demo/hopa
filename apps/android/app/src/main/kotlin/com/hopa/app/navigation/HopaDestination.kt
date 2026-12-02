@@ -79,5 +79,17 @@ sealed interface HopaDestination {
     data class Launchpad(val section: String = "apps") : HopaDestination
 
     @Serializable
+    data object AppCapabilities : HopaDestination
+
+    @Serializable
+    data object Notifications : HopaDestination
+
+    @Serializable
+    data object ConnectedApps : HopaDestination
+
+    @Serializable
+    data object Comparison : HopaDestination
+
+    @Serializable
     data class AppCard(val name: String) : HopaDestination
 }

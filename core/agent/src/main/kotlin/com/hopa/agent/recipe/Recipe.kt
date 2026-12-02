@@ -21,11 +21,29 @@ data class Recipe(
     val anchors: List<String> = emptyList(),
     val screenHash: String = "",
     val endHash: String = "",
+    /** What the run answered, so the list reads as one scenario, not taps. */
+    val summary: String = "",
+    /** One result per step: done, or the error it carried. */
+    val results: List<String> = emptyList(),
+    /** Package to versionName at the time the steps worked. */
+    val versions: Map<String, String> = emptyMap(),
+    /** 3 is the current line format; 2 is a line written before the extras. */
+    val revision: Int = 3,
 ) {
     /** The app this recipe opens first; empty when it works on whatever is on screen. */
     val app: String = steps.firstOrNull { it.kind == "ui.launch" }?.app.orEmpty()
 
     fun anchorAt(index: Int): String = anchors.getOrElse(index) { "" }
+
+    /**
+     * True when every app the steps used is installed at the version that
+     * worked. A changed version refuses the replay instead of guessing.
+     */
+    fun supports(installed: List<com.hopa.contracts.ports.InstalledApp>): Boolean =
+        versions.all { (packageName, version) ->
+            val app = installed.firstOrNull { it.packageName.equals(packageName, true) }
+            app != null && (version.isBlank() || app.version.isBlank() || app.version == version)
+        }
 
     /** Every step either names no ref, or records what its ref pointed at. */
     val replayable: Boolean = steps.indices.all { index ->

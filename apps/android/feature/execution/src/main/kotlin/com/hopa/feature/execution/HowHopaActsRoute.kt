@@ -58,6 +58,7 @@ fun HowHopaActsRoute(
         onOpenDecisions = onOpenDecisions,
         onStepSource = viewModel::setStepSource,
         onTreeRanker = viewModel::setTreeRanker,
+        onOcr = viewModel::setOcr,
         onProvider = viewModel::selectProvider,
         onLocalModel = viewModel::selectLocalModel,
         onOpenAnswers = onOpenAnswers,

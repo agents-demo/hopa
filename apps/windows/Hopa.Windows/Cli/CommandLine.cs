@@ -10,6 +10,8 @@ public enum RunMode
     AppMatrixCheck,
     VoiceCheck,
     SettingsCheck,
+    ToastCheck,
+    BoardShot,
     Turn,
     ConversationList,
     SettingsShot,
@@ -90,6 +92,8 @@ internal static class CommandLine
                 ? new Command(RunMode.VoiceCheck, new[] { args[1], args[2] })
                 : null,
             "--settings-check" => new Command(RunMode.SettingsCheck, new[] { args[1] }),
+            "--toast-check" => new Command(RunMode.ToastCheck, new[] { args[1] }),
+            "--shot-board" => new Command(RunMode.BoardShot, new[] { args[1] }),
             "--turn" => Turn(args),
             "--shot-settings" => new Command(RunMode.SettingsShot, new[] { args[1] }),
             "--shot-settings-pages" => new Command(RunMode.SettingsPagesShot, new[] { args[1] }),

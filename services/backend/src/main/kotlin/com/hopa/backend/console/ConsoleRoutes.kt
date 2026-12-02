@@ -14,6 +14,7 @@ import com.hopa.backend.http.respondError
 import com.hopa.backend.pairing.Tokens
 import com.hopa.backend.pairing.remoteAddress
 import com.hopa.backend.store.DeviceInventory
+import com.hopa.backend.trace.TraceIds
 import io.ktor.http.ContentType
 import io.ktor.http.Cookie
 import io.ktor.http.HttpHeaders
@@ -122,7 +123,7 @@ fun Application.consoleRoutes(config: ServerConfig) {
                             name = "hopa_admin",
                             value = outcome.value.token,
                             path = "/",
-                            secure = true,
+                            secure = call.secureCookie(),
                             httpOnly = true,
                             extensions = mapOf("SameSite" to "Strict"),
                         ),
@@ -153,7 +154,7 @@ fun Application.consoleRoutes(config: ServerConfig) {
                     value = "",
                     path = "/",
                     maxAge = 0,
-                    secure = true,
+                    secure = call.secureCookie(),
                     httpOnly = true,
                     extensions = mapOf("SameSite" to "Strict"),
                 ),
@@ -418,6 +419,20 @@ fun Application.consoleRoutes(config: ServerConfig) {
                 call.respondHtml(HttpStatusCode.NotFound, ConsoleViews.error(404, "no such action in this household", shell(config, admin)))
                 return@get
             }
+            // A non-terminal task past its deadline is labelled "expired,
+            // unclaimed" read-only: the row is not touched here. Expiry itself is
+            // claimed on the tenant's next hello, so this page may show the label
+            // before a device has connected to close it.
+            val expired = task.state !in TERMINAL_ACTION_STATES && task.deadlineAt <= System.currentTimeMillis()
+            // The span timeline and the event kinds in sequence. The task's trace
+            // is a traceparent; the trace store keys spans by its 32-hex id, so it
+            // is stripped here. Only operation, timing and status reach the page,
+            // and only the event kinds — never a body or a sealed blob.
+            val spans = config.traceQuery
+                ?.let { query -> TraceIds.traceId(task.trace)?.let { query.spans(household, it) } }
+                .orEmpty()
+                .map { ConsoleSpan(operation = it.operation, startedAt = it.startedAt, durationMs = it.durationMs, status = it.status) }
+            val events = config.tasks.eventKinds(task.id, household)
             call.respondHtml(
                 HttpStatusCode.OK,
                 ConsoleViews.actionStatus(
@@ -428,6 +443,9 @@ fun Application.consoleRoutes(config: ServerConfig) {
                     household = household,
                     createdAt = Instant.ofEpochMilli(task.ts).toString(),
                     terminal = task.state in TERMINAL_ACTION_STATES,
+                    expired = expired,
+                    spans = spans,
+                    events = events,
                     shell = shell(config, admin),
                 ),
             )
@@ -590,6 +608,23 @@ private fun ApplicationCall.crossSite(): Boolean {
     // (like the test host) that do not set it.
     val requestHost = request.header(HttpHeaders.Host)?.substringBefore(':') ?: request.local.serverHost
     return !originHost.equals(requestHost, ignoreCase = true)
+}
+
+/**
+ * True when the session cookie must carry `Secure`: the caller reached us over
+ * HTTPS. A local run is plain HTTP, and a browser rejects a `Secure` cookie set
+ * over HTTP, so hard-coding it would bounce every console sign-in back to the
+ * form. Behind a TLS-terminating proxy (Render) the container sees HTTP, so the
+ * proxy's `X-Forwarded-Proto` is the source of truth; otherwise use the scheme
+ * of the connection itself.
+ */
+private fun ApplicationCall.secureCookie(): Boolean {
+    val forwarded = request.header("X-Forwarded-Proto")
+        ?.substringBefore(',')
+        ?.trim()
+        ?.lowercase()
+    if (!forwarded.isNullOrEmpty()) return forwarded == "https"
+    return request.local.scheme.equals("https", ignoreCase = true)
 }
 
 /** The device inventory of one household with live presence attached. */

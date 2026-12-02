@@ -8,15 +8,26 @@ import com.hopa.contracts.wire.Action
  *
  * The classifier is deliberately small and deterministic: whole-phrase matches
  * and app labels, with a confidence the caller compares against its threshold.
- * Anything it does not recognize returns null, which means "ask the model", not
+ * The phrases themselves come from [CommandPhrases] so the source stays English;
+ * anything it does not recognize returns null, which means "ask the model", not
  * "guess". It never classifies a tap, a payment or anything that changes a
  * setting: those need the screen the model reads.
  */
 class IntentClassifier(
     private val threshold: Double = 0.9,
+    private val phrases: CommandPhrases = CommandPhrases.default,
 ) {
+    private val launchPattern = Regex(
+        "^(?:" + phrases.launchVerbs.joinToString("|") { Regex.escape(it) } + ")\\s*(.+)$",
+    )
+    private val backPhrases = phrases.back.toSet()
+    private val homePhrases = phrases.home.toSet()
+    private val scrollDownPhrases = phrases.scrollDown.toSet()
+    private val scrollUpPhrases = phrases.scrollUp.toSet()
+    private val waitPhrases = phrases.wait.toSet()
+
     fun classify(text: String, installedApps: List<InstalledApp>): IntentMatch? {
-        val phrase = CommandText.normalize(text)
+        val phrase = CommandText.normalize(text, phrases)
         if (phrase.isEmpty()) {
             return null
         }
@@ -30,12 +41,16 @@ class IntentClassifier(
     }
 
     private fun launch(phrase: String, apps: List<InstalledApp>): IntentMatch? {
-        val match = LAUNCH.matchEntire(phrase) ?: return null
+        val match = launchPattern.matchEntire(phrase) ?: return null
         val requested = match.groupValues[1].trim()
         if (requested.isEmpty()) {
             return null
         }
-        val target = requested.removePrefix("приложение ").removePrefix("app ").trim()
+        val target = phrases.appSuffixes
+            .fold(
+                phrases.appPrefixes.fold(requested) { value, prefix -> value.removePrefix(prefix) },
+            ) { value, suffix -> value.removeSuffix(suffix) }
+            .trim()
         val (app, confidence) = resolveApp(target, apps) ?: return null
         if (confidence < threshold) {
             return null
@@ -50,7 +65,7 @@ class IntentClassifier(
      */
     private fun launchByPackage(text: String, apps: List<InstalledApp>): IntentMatch? {
         val cleaned = text.lowercase().trim().trimEnd('.', '!', '?', ',')
-        val match = LAUNCH.matchEntire(cleaned) ?: return null
+        val match = launchPattern.matchEntire(cleaned) ?: return null
         val requested = match.groupValues[1].trim()
         if (!requested.contains('.')) {
             return null
@@ -74,11 +89,11 @@ class IntentClassifier(
      * several apps equally is ambiguous and returns null, so the model decides.
      */
     private fun resolveApp(target: String, apps: List<InstalledApp>): Pair<InstalledApp, Double>? {
-        val wanted = CommandText.normalize(target)
+        val wanted = CommandText.normalize(target, phrases)
         if (wanted.isEmpty()) {
             return null
         }
-        val labelled = apps.map { it to CommandText.normalize(it.label) }
+        val labelled = apps.map { it to CommandText.normalize(it.label, phrases) }
         labelled.firstOrNull { (_, label) -> label == wanted }?.let { return it.first to 0.97 }
         apps.firstOrNull { it.packageName.equals(wanted, ignoreCase = true) }
             ?.let { return it to 0.96 }
@@ -96,7 +111,7 @@ class IntentClassifier(
     }
 
     private fun back(phrase: String): IntentMatch? {
-        if (phrase !in BACK) {
+        if (phrase !in backPhrases) {
             return null
         }
         return IntentMatch(
@@ -106,7 +121,7 @@ class IntentClassifier(
     }
 
     private fun home(phrase: String): IntentMatch? {
-        if (phrase !in HOME) {
+        if (phrase !in homePhrases) {
             return null
         }
         return IntentMatch(
@@ -116,9 +131,9 @@ class IntentClassifier(
     }
 
     private fun scroll(phrase: String): IntentMatch? {
-        val direction = when (phrase) {
-            in SCROLL_DOWN -> "down"
-            in SCROLL_UP -> "up"
+        val direction = when {
+            phrase in scrollDownPhrases -> "down"
+            phrase in scrollUpPhrases -> "up"
             else -> return null
         }
         return IntentMatch(
@@ -132,21 +147,12 @@ class IntentClassifier(
     }
 
     private fun wait(phrase: String): IntentMatch? {
-        if (phrase !in WAIT) {
+        if (phrase !in waitPhrases) {
             return null
         }
         return IntentMatch(
             intent = Intent("wait", Action(kind = "ui.wait", timeoutMs = 1_000), "Waited a moment."),
             confidence = 0.95,
         )
-    }
-
-    private companion object {
-        val LAUNCH = Regex("^(?:открой|открыть|запусти|запустить|open|launch|start)\\s+(.+)$")
-        val BACK = setOf("назад", "back", "go back", "вернись назад")
-        val HOME = setOf("домой", "на главный экран", "home", "go home", "home screen")
-        val SCROLL_DOWN = setOf("прокрути вниз", "пролистай вниз", "листай вниз", "scroll down")
-        val SCROLL_UP = setOf("прокрути вверх", "пролистай вверх", "листай вверх", "scroll up")
-        val WAIT = setOf("подожди", "wait", "wait a moment", "wait a second", "подожди немного")
     }
 }

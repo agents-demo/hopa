@@ -73,11 +73,13 @@ export const ALLOWED_KINDS: string[] = [
   "system.addEvent",
   "system.openLink",
   "sandbox.run",
+  "compare.show",
+  "api.call",
 ];
 export const TRUSTED_APP_KINDS: string[] = [
-  "app.function",
   "ui.stop",
   "system.sendMessage",
+  "app.function",
 ];
 export const MERCHANT_PREFIXES: string[] = [
   "merchant:",

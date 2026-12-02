@@ -1,6 +1,6 @@
 param(
     [int]$Runs = 20,
-    [string]$Framework = "net10.0-windows",
+    [string]$Framework = "net10.0-windows10.0.19041.0",
     [string]$Output = "docs/project/evidence/M0-baseline.md"
 )
 

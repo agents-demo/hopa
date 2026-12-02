@@ -71,6 +71,7 @@ class ActScreenshotTest {
                     onOpenDecisions = {},
                     onStepSource = {},
                     onTreeRanker = {},
+                    onOcr = {},
                     onProvider = {},
                     onLocalModel = {},
                     onOpenAnswers = {},

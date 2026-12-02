@@ -1,0 +1,59 @@
+# Local HOPA backend: Postgres 16 plus the Ktor gateway, built from
+# services/backend/Dockerfile.
+#
+#   docker compose up -d --build      # first start (builds the image)
+#   docker compose up -d              # later starts
+#   docker compose logs -f backend    # Ktor + Flyway logs
+#   docker compose down               # stop, keep the database volume
+#   docker compose down -v            # stop and drop all data
+#
+# The console admin is re-seeded from HOPA_ADMIN_* on every boot. Override any
+# value from the shell or a local .env, e.g.:
+#   HOPA_PORT=8080 HOPA_ADMIN_PASSWORD=secret docker compose up -d
+#
+# HOPA_ADMIN_LOOKUPS=true needs a superuser (the lookup functions are owned by
+# the BYPASSRLS role hopa_admin); the default `postgres` role is one.
+
+services:
+  db:
+    image: postgres:16
+    container_name: hopa-local-pg
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${HOPA_DB_PASSWORD:-hopa}
+      POSTGRES_DB: hopa
+    ports:
+      - "${HOPA_DB_PORT:-55432}:5432"
+    volumes:
+      - hopa-local-pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d hopa"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build:
+      context: .
+      dockerfile: services/backend/Dockerfile
+    image: hopa-backend:local
+    container_name: hopa-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgres://postgres:${HOPA_DB_PASSWORD:-hopa}@db:5432/hopa"
+      PORT: "8080"
+      HOPA_VERSION: "${HOPA_VERSION:-0.1.0-local}"
+      HOPA_ADMIN_EMAIL: "${HOPA_ADMIN_EMAIL:-admin@hopa.test}"
+      HOPA_ADMIN_PASSWORD: "${HOPA_ADMIN_PASSWORD:-hopa-local-pass}"
+      HOPA_ADMIN_LOOKUPS: "${HOPA_ADMIN_LOOKUPS:-true}"
+      HOPA_PUBLIC_HOST: "${HOPA_PUBLIC_HOST:-127.0.0.1:8081}"
+      HOPA_PUBLIC_SCHEME: "${HOPA_PUBLIC_SCHEME:-ws}"
+    ports:
+      - "${HOPA_PORT:-8081}:8080"
+
+volumes:
+  hopa-local-pg-data:
+    # Fixed name so a run predating compose keeps its data.
+    name: hopa-local-pg-data

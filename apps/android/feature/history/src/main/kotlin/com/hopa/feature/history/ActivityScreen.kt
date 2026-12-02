@@ -50,6 +50,7 @@ fun ActivityScreen(
     onShare: () -> Unit,
     onSave: () -> Unit,
     onUnavailable: (String) -> Unit,
+    onResume: (com.hopa.agent.snapshot.Snapshot) -> Unit = {},
 ) {
     Scaffold(
         containerColor = HopaColor.Bg,
@@ -83,6 +84,13 @@ fun ActivityScreen(
             if (state.lastGoal.isNotEmpty()) {
                 SectionLabel("LAST RUN")
                 LastRunCard(state)
+            }
+
+            if (state.snapshots.isNotEmpty()) {
+                SectionLabel("PICK UP WHERE YOU LEFT OFF")
+                state.snapshots.forEach { snapshot ->
+                    ResumeCard(snapshot) { onResume(snapshot) }
+                }
             }
 
             SectionLabel("WEEK")
@@ -167,6 +175,43 @@ private fun StatusCard(state: ActivityUiState) {
                 fontSize = 11.sp,
                 color = HopaColor.TextHint,
             )
+        }
+    }
+}
+
+@Composable
+private fun ResumeCard(snapshot: com.hopa.agent.snapshot.Snapshot, onContinue: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(HopaColor.Surface, RoundedCornerShape(16.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            snapshot.goal,
+            fontSize = 14.sp,
+            color = HopaColor.TextPrimary,
+            maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
+        Text(
+            snapshot.app + " · " +
+                java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault())
+                    .format(java.util.Date(snapshot.at)),
+            fontSize = 11.sp,
+            color = HopaColor.TextHint,
+        )
+        Text(
+            "HOPA reopens the app and reads the screen. Nothing is sent.",
+            fontSize = 11.sp,
+            color = HopaColor.TextHint,
+        )
+        androidx.compose.material3.TextButton(
+            onClick = onContinue,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+        ) {
+            Text("Continue", fontSize = 12.sp)
         }
     }
 }

@@ -21,16 +21,16 @@ private val TOOL_PARAMETER = Regex(
 private val TOOL_MARKUP = Regex("""<\|+\s*/?\s*DSML""")
 
 class DecisionParser {
-    fun parse(raw: String): ParseOutcome {
+    fun parse(raw: String, repair: (Action) -> Action = { it }): ParseOutcome {
         val text = raw.trim()
         if (text.isEmpty()) {
             return ParseOutcome(text = raw)
         }
-        direct(text)?.let { return it }
+        direct(text, repair)?.let { return it }
         dsml(text)?.let { return it }
         val objects = BalancedObjectScanner.scan(text)
         for (candidate in objects.asReversed()) {
-            direct(candidate)?.let { return it }
+            direct(candidate, repair)?.let { return it }
         }
         if (TOOL_MARKUP.containsMatchIn(text) || text.contains("invoke name=")) {
             return ParseOutcome(
@@ -43,7 +43,7 @@ class DecisionParser {
         return ParseOutcome(text = raw)
     }
 
-    private fun direct(value: String): ParseOutcome? {
+    private fun direct(value: String, repair: (Action) -> Action): ParseOutcome? {
         val payload = stripFence(value)
         if (!payload.startsWith("{")) {
             return null
@@ -51,10 +51,10 @@ class DecisionParser {
         val element = runCatching { HopaJson.element.parseToJsonElement(payload) }.getOrNull()
             ?: return null
         val obj = element as? JsonObject ?: return null
-        return decode(obj)
+        return decode(obj, repair)
     }
 
-    private fun decode(raw: JsonObject): ParseOutcome {
+    private fun decode(raw: JsonObject, repair: (Action) -> Action): ParseOutcome {
         val obj = if (raw.containsKey("isPayment")) JsonObject(raw.filterKeys { key -> key != "isPayment" }) else raw
         val kind = obj["kind"]?.asString()
         if (kind == "finish" || kind == "done") {
@@ -66,7 +66,13 @@ class DecisionParser {
                     error = HopaError(ErrorCodes.SCHEMA, "unknown action kind: $kind"),
                 )
             }
-            return actionDecision(obj, kind)
+            return actionDecision(obj, kind, repair)
+        }
+        // A payload-shaped object (`{"alarms": ...}`) is the model answering with
+        // data, not an action. Treat it as text instead of a schema failure.
+        val decisionKeys = listOf("action", "say", "done", "needUser")
+        if (decisionKeys.none { obj.containsKey(it) }) {
+            return ParseOutcome(text = raw.toString())
         }
         val decision = runCatching {
             HopaJson.element.decodeFromJsonElement(Decision.serializer(), obj)
@@ -75,7 +81,8 @@ class DecisionParser {
                 error = HopaError(ErrorCodes.SCHEMA, "invalid decision: ${it.message}"),
             )
         }
-        val validation = DecisionRules.validate(decision)
+        val repaired = decision.action?.let { decision.copy(action = repair(it)) } ?: decision
+        val validation = DecisionRules.validate(repaired)
         if (!validation.valid) {
             return ParseOutcome(
                 error = HopaError(
@@ -84,23 +91,25 @@ class DecisionParser {
                 ),
             )
         }
-        return ParseOutcome(decision = decision)
+        return ParseOutcome(decision = repaired)
     }
 
-    private fun actionDecision(obj: JsonObject, kind: String): ParseOutcome {
-        val action = Action(
-            schemaVersion = obj["schemaVersion"]?.asString() ?: "1",
-            kind = kind,
-            ref = obj["ref"]?.asString() ?: obj["target"]?.asString(),
-            text = obj["text"]?.asString(),
-            x = obj["x"]?.asInt(),
-            y = obj["y"]?.asInt(),
-            toX = obj["toX"]?.asInt(),
-            toY = obj["toY"]?.asInt(),
-            app = obj["app"]?.asString(),
-            url = obj["url"]?.asString(),
-            direction = obj["direction"]?.asString(),
-            timeoutMs = obj["timeoutMs"]?.asInt() ?: 3000,
+    private fun actionDecision(obj: JsonObject, kind: String, repair: (Action) -> Action): ParseOutcome {
+        val action = repair(
+            Action(
+                schemaVersion = obj["schemaVersion"]?.asString() ?: "1",
+                kind = kind,
+                ref = obj["ref"]?.asString() ?: obj["target"]?.asString(),
+                text = obj["text"]?.asString(),
+                x = obj["x"]?.asInt(),
+                y = obj["y"]?.asInt(),
+                toX = obj["toX"]?.asInt(),
+                toY = obj["toY"]?.asInt(),
+                app = obj["app"]?.asString(),
+                url = obj["url"]?.asString(),
+                direction = obj["direction"]?.asString(),
+                timeoutMs = obj["timeoutMs"]?.asInt() ?: 3000,
+            ),
         )
         val decision = Decision(
             action = action,

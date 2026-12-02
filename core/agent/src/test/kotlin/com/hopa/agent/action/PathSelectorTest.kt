@@ -197,6 +197,8 @@ class PathSelectorTest {
 
         override suspend fun setAlarm(hour: Int, minute: Int, label: String) = Unit
 
+        override suspend fun setTimer(seconds: Int, label: String) = Unit
+
         override suspend fun addEvent(title: String, startMillis: Long, endMillis: Long) = Unit
 
         override suspend fun share(text: String) = Unit
@@ -214,6 +216,8 @@ class PathSelectorTest {
         override suspend fun openLink(url: String) = throw UnsupportedOperationException("no system port")
 
         override suspend fun setAlarm(hour: Int, minute: Int, label: String) = Unit
+
+        override suspend fun setTimer(seconds: Int, label: String) = Unit
 
         override suspend fun addEvent(title: String, startMillis: Long, endMillis: Long) = Unit
 

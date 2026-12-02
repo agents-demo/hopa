@@ -16,6 +16,13 @@ object BrowserScripts {
             "e.dispatchEvent(new Event('input',{bubbles:true}));" +
             "e.dispatchEvent(new Event('change',{bubbles:true}));return 'ok';})()"
 
+    /** Type into the focused field when the model did not name a selector. */
+    fun typeActive(text: String): String =
+        "(function(){var e=document.activeElement;" +
+            "if(!e){return 'missing';}e.value=${quoted(text)};" +
+            "e.dispatchEvent(new Event('input',{bubbles:true}));" +
+            "e.dispatchEvent(new Event('change',{bubbles:true}));return 'ok';})()"
+
     fun cap(text: String): String = text.take(MAX_TEXT)
 
     /** A JavaScript string literal; quotes, slashes and newlines are escaped. */

@@ -32,8 +32,12 @@ class AppCardViewModel @Inject constructor(
             val installed = withContext(Dispatchers.IO) {
                 runCatching { deps.packages.installed() }.getOrDefault(emptyList())
             }
-            val target = CatalogRoutes.targets(installed, "android", deps.knowledge)
-                .firstOrNull { it.kind == "app" && it.name == name }
+            val targets = CatalogRoutes.targets(installed, "android", deps.knowledge)
+            val target = targets.firstOrNull { it.kind == "app" && it.name == name }
+                ?: targets.firstOrNull {
+                    it.kind == "app" && (it.display.equals(name, true) || it.target.equals(name, true))
+                }
+            val packageName = target?.target.orEmpty().trim().lowercase()
             val settings = runCatching { deps.settings.settings.first() }.getOrNull()
             val screenAccess = AccessibilityState.isEnabled(deps.context)
             // Functions live behind the helper; without it the card simply has none.
@@ -57,7 +61,8 @@ class AppCardViewModel @Inject constructor(
                     target = target,
                     surface = surfaceLabel(settings?.screenPath.orEmpty()),
                     screenAccess = screenAccess,
-                    trusted = settings?.trustedApps?.contains(name) == true,
+                    trusted = packageName.isNotEmpty() &&
+                        settings?.trustedApps?.any { it.equals(packageName, true) } == true,
                     functions = functions,
                 )
             }
@@ -97,14 +102,19 @@ class AppCardViewModel @Inject constructor(
 
     fun setTrusted(value: Boolean) {
         _state.update { it.copy(trusted = value) }
+        val packageName = _state.value.target?.target.orEmpty().trim().lowercase()
+        if (packageName.isEmpty()) {
+            return
+        }
         viewModelScope.launch {
             deps.settings.update { current ->
+                // The gate compares the action's package, so store the package,
+                // not the label the card shows. Drop an old label entry too.
+                val without = current.trustedApps.filterNot {
+                    it.equals(packageName, true) || it.equals(name, true)
+                }.toSet()
                 current.copy(
-                    trustedApps = if (value) {
-                        current.trustedApps + name
-                    } else {
-                        current.trustedApps - name
-                    },
+                    trustedApps = if (value) without + packageName else without,
                 )
             }
         }

@@ -32,12 +32,13 @@ class RecipesViewModel @Inject constructor(
 
     private suspend fun load() {
         val recipes = deps.recipes.all()
+        val installed = runCatching { deps.packages.installed() }.getOrDefault(emptyList())
         val names = runCatching {
-            val installed = deps.packages.installed()
             CatalogRoutes.targets(installed, "android", deps.knowledge)
                 .filter { it.bundle.isNotBlank() }
                 .associate { it.bundle.lowercase() to it.display }
         }.getOrDefault(emptyMap())
-        _state.update { it.copy(recipes = recipes, names = names) }
+        val versions = installed.associate { it.packageName.lowercase() to it.version }
+        _state.update { it.copy(recipes = recipes, names = names, versions = versions) }
     }
 }

@@ -95,6 +95,34 @@ class CatalogRoutesInstalledTest {
     }
 
     @Test
+    fun an_installed_app_outside_the_catalog_can_be_routed() {
+        val phone = installed + InstalledApp(packageName = "com.ubercab", label = "Uber")
+        val catalog = targets(phone, platform = "android")
+        val all = CatalogRoutes.withInstalled(catalog, phone) { it.packageName == "com.ubercab" }
+
+        val uber = all.first { it.bundle == "com.ubercab" }
+        assertEquals("Uber", uber.display)
+        assertEquals("ready", uber.status)
+    }
+
+    @Test
+    fun an_installed_app_outside_the_catalog_is_added_only_when_asked() {
+        val phone = installed + InstalledApp(packageName = "com.ubercab", label = "Uber")
+        val catalog = targets(phone, platform = "android")
+        val all = CatalogRoutes.withInstalled(catalog, phone) { false }
+
+        assertTrue(all.none { it.bundle == "com.ubercab" })
+    }
+
+    @Test
+    fun a_catalogued_installed_app_is_not_added_twice() {
+        val catalog = targets(installed, platform = "android")
+        val all = CatalogRoutes.withInstalled(catalog, installed) { it.packageName == "tv.danmaku.bili" }
+
+        assertEquals(1, all.count { it.bundle == "tv.danmaku.bili" })
+    }
+
+    @Test
     fun the_router_hint_names_the_android_package() {
         val route = AppRouter.route("open bilibili", targets(installed, platform = "android"))
         assertTrue(RouterHint.text(route).contains("\"app\":\"tv.danmaku.bili\""))

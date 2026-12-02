@@ -659,7 +659,7 @@ class TurnRunnerTest {
             commands = true,
         )
 
-        val outcome = harness.runner.run(harness.request("купи хлеб"))
+        val outcome = harness.runner.run(harness.request("buy bread"))
 
         assertEquals(TurnSource.MODEL, outcome.source)
         assertEquals(1, harness.policy.calls)
@@ -689,7 +689,7 @@ class TurnRunnerTest {
             commands = true,
         )
 
-        val outcome = harness.runner.run(harness.request("назад"))
+        val outcome = harness.runner.run(harness.request("back"))
 
         assertEquals(TurnSource.COMMAND, outcome.source)
         assertEquals("ui.back", outcome.records.single().action.kind)

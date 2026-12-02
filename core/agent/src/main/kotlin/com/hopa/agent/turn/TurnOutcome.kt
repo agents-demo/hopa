@@ -23,12 +23,16 @@ data class TurnOutcome(
     val surfaceError: String = "",
     /** Steps the person is asked to approve; empty unless [source] is PLAN. */
     val pendingPlan: List<String> = emptyList(),
+    /** The same plan as app-scoped steps with a state; null outside the plan gate. */
+    val appPlan: com.hopa.agent.plan.AppPlan? = null,
     /** Present only when the request carried checkpoints. */
     val checkpoints: GoalVerification? = null,
     /** The screen the turn ended on, when a step or replay observed one. */
     val finalScreen: Observation? = null,
     /** What the replay did, step by step; empty unless [source] is RECIPE. */
     val replaySteps: List<String> = emptyList(),
+    /** Typed app calls that ran in this turn; empty when none. */
+    val functionResults: List<com.hopa.contracts.turn.AppFunctionResult> = emptyList(),
     /** True when this turn's steps were stored as a recipe for next time. */
     val recipeSaved: Boolean = false,
     /**

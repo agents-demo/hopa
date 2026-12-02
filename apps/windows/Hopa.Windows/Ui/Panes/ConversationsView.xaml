@@ -64,6 +64,10 @@
             <Border DockPanel.Dock="Bottom" BorderBrush="#E9E4DA" BorderThickness="0,1,0,0"
                     Padding="12,10">
                 <StackPanel>
+                    <Button x:Name="BoardButton" Content="Family board" Height="28"
+                            HorizontalContentAlignment="Left" Padding="8,0" Background="Transparent"
+                            BorderThickness="0" Foreground="#6B665C" FontSize="12"
+                            Click="Board_Click" AutomationProperties.Name="Family board" />
                     <Button x:Name="SettingsButton" Content="Settings" Height="28"
                             HorizontalContentAlignment="Left" Padding="8,0" Background="Transparent"
                             BorderThickness="0" Foreground="#6B665C" FontSize="12"

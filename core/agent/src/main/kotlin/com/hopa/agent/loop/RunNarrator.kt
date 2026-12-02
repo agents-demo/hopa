@@ -68,6 +68,7 @@ object RunNarrator {
         "ui.home" -> "Go home"
         "ui.stop" -> "Close ${appName(action.app.orEmpty(), names)}"
         "web.navigate" -> "Open ${action.url.orEmpty()}"
+        "system.openLink" -> "Open ${action.url.orEmpty()} (finish in the app)"
         "web.read" -> "Read the page"
         else -> action.kind
     }

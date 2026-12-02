@@ -31,20 +31,20 @@ No evidence, no tick.
 
 | Check | Proves | Command | Evidence | Status |
 |---|---|---|---|---|
-| V11 on a restored copy | the rename preserves rows | dump, restore, `flyway migrate`, row counts before and after | `pending` | - [ ] |
+| V12 on a restored copy | the rename preserves rows | dump, restore, `flyway migrate`, row counts before and after | `pending` | - [ ] |
 | one personal group per account | the backfill is complete | `select count(*) from groups where kind='personal'` against the copy | `pending` | - [ ] |
 | devices moved to their owners | no device left in a shared group | `select count(*) from devices d join groups g on g.id=d.group_id where g.kind='shared'` → 0 | `pending` | - [ ] |
 | permissions backfilled | founders manage, parents approve | the copy's `member_permissions` by permission | `pending` | - [ ] |
-| family group keeps the household id and epoch-0 key | existing board ops still decrypt after V11 | open a pre-V11 board op on the renamed stack | `pending` | - [ ] |
+| family group keeps the household id and epoch-0 key | existing board ops still decrypt after V12 | open a pre-V12 board op on the renamed stack | `pending` | - [ ] |
 | admin lookups still work | `db/admin/V7` is not forgotten | `--tests "*LookupTest*"` against the copy | `pending` | - [ ] |
 
-## Suite and the demo path
+## Suite and the single-user path
 
 | Check | Proves | Command | Evidence | Status |
 |---|---|---|---|---|
 | full suite green | the rename broke nothing | `:test`, counts recorded | `pending` | - [ ] |
 | board clients send `groupId` and use the group key | the board stays in the family group, not the personal space | sidecar and Android append one op on the renamed stack | `pending` | - [ ] |
-| pairing, sync and one task each way | the demo path survives the rename | the week-3 demo steps on the renamed stack | `pending` | - [ ] |
+| pairing, sync and one task each way | the single-user path survives the rename | the single-user path on the renamed stack | `pending` | - [ ] |
 
 ## Left open on purpose
 

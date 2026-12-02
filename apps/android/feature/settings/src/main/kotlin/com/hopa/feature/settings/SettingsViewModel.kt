@@ -278,6 +278,17 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Turn on text recognition for screens whose tree has no labels.
+     * Off by default: capture is pixels, and the person must opt in.
+     */
+    fun setOcr(value: Boolean) {
+        viewModelScope.launch {
+            preferences.setOcr(value)
+            reload()
+        }
+    }
+
     /** The framed picture or the cut-out object; see MascotAppearance. */
     fun setMascotFramed(value: Boolean) {
         viewModelScope.launch {

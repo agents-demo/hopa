@@ -71,7 +71,7 @@ too.
 | `board.verify` | `id`, `deviceId?`, `fingerprint` | family board: the person compared this fingerprint on both screens (D16) |
 | `alert.answer` | `id`, `key`, `action` (`confirm`, `claim`, `done`, `snooze`) | a toast button; `snooze` is device-local, the others are board ops |
 | `alert.snooze` | `id`, `key` | the same as `alert.answer` with `snooze` |
-| `secret.loaded` | `privateKeys:[{epoch, keyB64}]` | at start, the private-scope keys from Credential Manager, in memory only; no reply; never logged |
+| `secret.loaded` | `privateKeys:[{deviceId, epoch, keyB64}]` | at start, the private-scope keys from Credential Manager, in memory only; the sidecar uses only those of its own device id; no reply; never logged |
 | `shutdown` | - | the host is closing; the sidecar exits |
 
 ### sidecar -> host
@@ -122,7 +122,7 @@ too.
 | `alert.show` | `key`, `title`, `body`, `itemId`, `scope`, `urgent`, `actions[]` | show one toast tagged `key`; title and body are never logged |
 | `alert.cancel` | `key` | remove the toast tagged `key` |
 | `alert.answered` | `id`, `ok`, `opId?` | the reply to `alert.answer`/`alert.snooze` |
-| `secret.put` | `scope`, `epoch`, `keyB64` | keep this private-scope key in Credential Manager; key material, never logged on either side |
+| `secret.put` | `scope`, `deviceId`, `epoch`, `keyB64` | keep this private-scope key in Credential Manager, under the device it was issued to; key material, never logged on either side |
 
 ## Device operations in v1
 

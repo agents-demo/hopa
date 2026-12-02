@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "keywords": {
+    "taxi": ["taxi", "cab", "ride", "uber", "lyft", "出租车", "打车", "网约车", "מונית"],
+    "food": [
+      "food", "eat", "dinner", "lunch", "restaurant", "pizza", "sushi",
+      "外卖", "吃饭", "餐厅", "美食", "אוכל", "מסעדה"
+    ],
+    "grocery": [
+      "grocery", "groceries", "supermarket", "超市", "买菜", "杂货",
+      "קניות", "סופרמרקט"
+    ],
+    "hotel": ["hotel", "stay", "booking", "酒店", "住宿", "宾馆", "מלון"],
+    "flight": [
+      "flight", "fly", "airline", "airport", "航班", "机票", "飞机", "机场",
+      "טיסה", "שדה תעופה"
+    ],
+    "calendar": [
+      "calendar", "event", "meeting", "appointment", "日历", "日程", "会议", "约会",
+      "יומן", "פגישה"
+    ],
+    "message": [
+      "message", "text", "whatsapp", "telegram", "sms", "消息", "短信", "微信",
+      "הודעה", "וואטסאפ"
+    ],
+    "music": ["music", "song", "playlist", "spotify", "音乐", "歌曲", "歌单", "מוזיקה"],
+    "navigation": [
+      "navigate", "directions", "address", "route", "导航", "路线", "地址",
+      "ניווט", "כתובת"
+    ],
+    "notes": ["note", "notes", "笔记", "备忘录", "记事", "פתק", "הערה"],
+    "reminder": ["remind", "reminder", "提醒", "待办", "תזכורת"],
+    "photo": ["photo", "picture", "camera", "照片", "图片", "相机", "拍照", "תמונה"],
+    "files": ["file", "document", "pdf", "文件", "文档", "קובץ"],
+    "shop": ["buy", "shop", "shopping", "store", "购物", "买东西", "购买", "商店", "קניות", "לקנות"]
+  }
+}

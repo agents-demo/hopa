@@ -59,8 +59,9 @@ class ApprovalPolicyTest {
     }
 
     @Test
-    fun trust_covers_typed_calls_and_closing_but_never_payments() {
+    fun trust_covers_typed_calls_but_payments_still_ask() {
         val policy = ApprovalPolicy().withTrustedApps(listOf("com.example.maps"))
+        // The app card says "typed calls" are covered by this switch.
         assertFalse(
             policy.requiresApproval(
                 Action(kind = "app.function", app = "com.example.maps"),
@@ -79,6 +80,35 @@ class ApprovalPolicyTest {
         assertTrue(
             policy.requiresApproval(
                 Action(kind = "system.uninstall", app = "com.example.maps"),
+            ),
+        )
+    }
+
+    @Test
+    fun payment_like_links_ask_but_chat_links_do_not() {
+        assertTrue(
+            policy.requiresApproval(
+                Action(kind = "system.openLink", url = "bit://pay?amount=50"),
+            ),
+        )
+        assertTrue(
+            policy.requiresApproval(
+                Action(kind = "system.openLink", url = "sms:+972501234567"),
+            ),
+        )
+        assertTrue(
+            policy.requiresApproval(
+                Action(kind = "system.openLink", url = "market://details?id=com.example"),
+            ),
+        )
+        assertFalse(
+            policy.requiresApproval(
+                Action(kind = "system.openLink", url = "https://wa.me/972501234567"),
+            ),
+        )
+        assertFalse(
+            policy.requiresApproval(
+                Action(kind = "system.openLink", url = "https://www.google.com/maps/dir/?api=1"),
             ),
         )
     }

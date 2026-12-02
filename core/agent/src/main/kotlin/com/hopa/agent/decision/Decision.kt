@@ -54,6 +54,8 @@ data class DecisionInput(
     val atStepLimit: Boolean = false,
     /** Base64 JPEG of the screen, when the client can take one. */
     val screenshot: String? = null,
+    /** Packages this turn already opened; the plan rung uses the next unopened one. */
+    val launchedApps: Set<String> = emptySet(),
 )
 
 data class DecisionOutcome(

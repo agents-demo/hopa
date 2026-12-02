@@ -11,4 +11,5 @@ interface ActivityDependencies {
     val conversations: ConversationStore
     val recorder: RunRecorder
     val runGate: RunGate
+    val snapshots: com.hopa.agent.snapshot.SnapshotStore
 }

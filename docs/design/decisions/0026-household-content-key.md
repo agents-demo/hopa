@@ -152,3 +152,10 @@ splits in two.
   is gone; that residual is accepted at group scale.
 - `approve.for` (ADR-0034 §4) grants no key. An approver reads the approval card,
   never the subject's personal-space ciphertext.
+
+## Amendment 2 (2026-12-01): the groups migration renumbers to V12
+
+The week-3 file migration landed first as `V11__task_files.sql`, so the groups
+migration is now V12, not V11. Where Amendment 1 says "V11 renames the wrap
+table", read "V12", and week 4's rename covers `file_blobs.household_id`
+alongside every other tenant column.

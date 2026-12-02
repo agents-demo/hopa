@@ -12,8 +12,10 @@ import com.hopa.observation.source.ScreenSourceDevice
 import com.hopa.runtime.RunGate
 import com.hopa.stores.AppSettings
 import com.hopa.stores.ConversationStore
+import com.hopa.stores.InMemoryUsageMemory
 import com.hopa.stores.SettingsRepository
 import com.hopa.stores.SkillStore
+import com.hopa.stores.UsageMemoryStore
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +33,8 @@ interface ChatDependencies {
     val pendingGoals: Channel<String>
     val runHistory: DbRunHistory
     val skills: SkillStore
+    /** A client with no memory still gets an empty one instead of a crash. */
+    val usage: UsageMemoryStore get() = InMemoryUsageMemory()
     val runGate: RunGate
     val surfaces: suspend (AppSettings) -> ScreenSourceDevice
     val voice: VoiceRecorder
@@ -75,6 +79,8 @@ interface ChatDependencies {
         runId: String,
         traceId: String,
         history: List<com.hopa.contracts.model.ModelMessage> = emptyList(),
+        onProgress: ((String) -> Unit)? = null,
+        appPlan: com.hopa.agent.plan.AppPlan? = null,
     ): TurnRequest
 
     suspend fun runTurn(

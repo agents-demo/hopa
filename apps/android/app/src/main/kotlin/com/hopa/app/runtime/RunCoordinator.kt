@@ -4,6 +4,7 @@ import com.hopa.app.di.AppContainer
 import com.hopa.capabilities.device.UnavailableDevicePort
 import com.hopa.contracts.model.ModelMessage
 import com.hopa.contracts.ports.DevicePort
+import com.hopa.contracts.routing.RoutePreference
 import com.hopa.agent.decision.model.ModelStepPolicy
 import com.hopa.observation.source.ScreenSourceDevice
 import com.hopa.stores.AppSettings
@@ -89,6 +90,10 @@ class RunCoordinator(
     private companion object {
         /** Enough to name the usual apps without turning the prompt into a list. */
         const val MAX_PLAN_APPS = 40
+
+        /** Enough of the typed catalogue to choose from, not a full dump. */
+        const val MAX_TYPED_APPS = 12
+        const val MAX_TYPED_FUNCTIONS = 6
     }
 
     /** Everything this client can tell the runner about the screen and the person. */
@@ -103,13 +108,24 @@ class RunCoordinator(
         extraMemory: String = "",
         appFunctions: String? = null,
         phoneAccess: Boolean? = null,
-    ): TurnRequest {
+        onProgress: ((String) -> Unit)? = null,
+        appPlan: com.hopa.agent.plan.AppPlan? = null,
+    ): TurnRequest = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val facts = runCatching { container.memory.promptText() }.getOrDefault("")
+        val choices = runCatching { container.usage.promptText() }.getOrDefault("")
+        val clock = java.time.ZonedDateTime.now()
+            .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm z"))
+        val routePreferences = runCatching { container.usage.all() }
+            .getOrDefault(emptyList())
+            .map { RoutePreference(it.task, it.packageName, it.count, it.lastUsed) }
+        // An explicit "call the app function" request must reach the model with
+        // the typed catalogue; a graph that opens the app cannot return a value.
+        val typed = com.hopa.catalog.routing.AppFunctionIntent.asks(goal)
         val character = "Character: ${settings.tone} tone, ${settings.chattiness} length."
-        val memory = listOf(extraMemory, facts, character)
+        val memory = listOf(extraMemory, "Current time: $clock", choices, facts, character)
             .filter { it.isNotBlank() }
             .joinToString("\n\n")
-        return TurnRequest(
+        TurnRequest(
             goal = goal,
             device = device,
             runId = runId,
@@ -120,20 +136,30 @@ class RunCoordinator(
             installedApps = runCatching { container.packages.installed() }.getOrDefault(emptyList()),
             platform = "android",
             vision = settings.vision,
-            appFunctions = appFunctions ?: typedFunctions(device),
+            appFunctions = appFunctions ?: typedFunctions(device, goal),
+            providers = runCatching { container.providerPrompt() }.getOrDefault(""),
             phoneAccess = phoneAccess ?: (device.sourceName != "fallback"),
+            routePreferences = routePreferences,
+            onProgress = onProgress,
+            appPlan = appPlan,
+            // A typed call may need one model decision plus the app's own
+            // round trip, and a chained goal changes apps mid-turn, so both get
+            // more than the single-app budget.
+            timeoutMillis = if (typed || chained(goal)) 180_000 else 120_000,
             checkpoints = checkpoints,
             replay = settings.replaySkills,
-            instantCommands = settings.instantCommands,
-            useGraphs = settings.stepSource != "model",
-            graphFallback = settings.stepSource != "graph",
+            instantCommands = !typed && settings.instantCommands,
+            useGraphs = !typed && settings.stepSource != "model",
+            graphFallback = !typed && settings.stepSource != "graph",
             cloudFallback = settings.cloudFallback,
             surfaceName = device.sourceName,
             surfaceAvailable = device.sourceName != "fallback",
             surfaceError = device.lastError,
+            // The off-screen browser is always available on Android, so the
+            // model may open and read a page instead of tapping an app.
+            webAvailable = true,
         )
     }
-
     /**
      * The plan gate asks for steps, so it gets no surface and no phone facts: a
      * plan must never open the hidden display or query the helper.
@@ -149,14 +175,87 @@ class RunCoordinator(
     suspend fun run(
         request: TurnRequest,
         isCancelled: () -> Boolean = { false },
-    ): TurnOutcome = runner.run(request, isCancelled = isCancelled)
+    ): TurnOutcome {
+        val outcome = runner.run(request, isCancelled = isCancelled)
+        runCatching {
+            val app = outcome.records
+                .lastOrNull { !it.action.app.isNullOrBlank() }
+                ?.action
+                ?.app
+                ?.takeIf { it.isNotBlank() }
+                ?: runCatching { request.device.foreground() }.getOrDefault("")
+            val screen = outcome.finalScreen?.text
+                ?.takeIf { it.isNotBlank() }
+                ?: runCatching { request.device.observe().text }.getOrNull()
+            android.util.Log.i(
+                "HopaSnapshot",
+                "app=$app screenChars=${screen?.length ?: 0} records=${outcome.records.size}",
+            )
+            val foreground = runCatching { request.device.foreground() }.getOrDefault("")
+            android.util.Log.i("HopaSnapshot", "foreground=$foreground")
+            val onScreen = app.isNotBlank() &&
+                (foreground.isBlank() || foreground.equals(app, ignoreCase = true))
+            if (onScreen && !screen.isNullOrBlank()) {
+                container.snapshots.save(goal = request.goal, app = app, screen = screen)
+                android.util.Log.i("HopaSnapshot", "saved ${container.snapshots.fresh().size} total")
+            } else if (!onScreen) {
+                android.util.Log.i("HopaSnapshot", "skipped: the app is not on screen")
+            }
+        }.onFailure {
+            android.util.Log.i("HopaSnapshot", "save failed: ${it.message}")
+        }
+        return outcome
+    }
 
     /**
-     * Ask the helper what the foreground app publishes, so the model can choose a
-     * typed call over a series of taps. Empty when no shell is available.
+     * Ask the helper what the phone publishes, so the model can choose a typed
+     * call over a series of taps. The whole catalogue is offered, not only the
+     * foreground app: a typed call does not need the app on screen.
      */
-    private suspend fun typedFunctions(device: DevicePort): String = withContext(Dispatchers.IO) {
-        // The helper is reached over a local socket: never from the main thread.
+    private suspend fun typedFunctions(device: DevicePort, goal: String): String = withContext(Dispatchers.IO) {
+        val snapshot = runCatching { container.appFunctions.snapshot() }.getOrNull()
+        val all = snapshot?.functions.orEmpty()
+        if (all.isNotEmpty()) {
+            return@withContext buildString {
+                append("TYPED FUNCTIONS ON THIS PHONE. Call one with ")
+                append("{\"kind\":\"app.function\",\"app\":\"<package>\",")
+                append("\"ref\":\"<functionId>\",\"text\":\"<json parameters>\"}:\n")
+                all.entries.sortedBy { it.key }
+                    .take(MAX_TYPED_APPS)
+                    .forEach { (pkg, functions) ->
+                        append(pkg).append(": ")
+                        append(
+                            com.hopa.capabilities.display.client.AppFunctions
+                                .ranked(functions, goal, MAX_TYPED_FUNCTIONS)
+                                .joinToString(", ") { function ->
+                                    val id = function.functionId.ifBlank { function.name }
+                                    if (function.name.isBlank() || function.name == id) {
+                                        id
+                                    } else {
+                                        "${function.name} [$id]"
+                                    }
+                                },
+                        )
+                        append("\n")
+                        if (
+                            pkg == "com.samsung.android.calendar" &&
+                            goal.lowercase().let {
+                                it.contains("calendar") || it.contains("event") || it.contains("tomorrow")
+                            }
+                        ) {
+                            append("  createEvent params example: ")
+                            append(calendarEventExample())
+                            append("\n")
+                        }
+                    }
+                if (com.hopa.catalog.routing.AppFunctionIntent.asks(goal)) {
+                    append("\nThe goal explicitly asks for a typed call. Use app.function, ")
+                    append("not a tap. Put the JSON object in text; if the app reports a ")
+                    append("missing parameter, add it and retry once.")
+                }
+            }
+        }
+        // Older helper: fall back to the foreground app only.
         if (!container.shell.connected) {
             return@withContext ""
         }
@@ -165,5 +264,25 @@ class RunCoordinator(
             return@withContext ""
         }
         runCatching { container.shell.appFunctions(foreground).second }.getOrDefault("")
+    }
+
+    /** A goal that names a second step after the first app needs more time. */
+    private fun chained(goal: String): Boolean {
+        val lower = goal.lowercase()
+        return lower.contains(" then ") || lower.contains(" and then ") ||
+            lower.contains("after that")
+    }
+
+    /** One concrete schema the Calendar app does not publish through the platform. */
+    private fun calendarEventExample(): String {
+        val day = java.time.LocalDate.now().plusDays(1)
+        val zone = java.time.ZoneId.systemDefault().id
+        fun date(hour: Int) = "\"date\":{\"year\":${day.year}," +
+            "\"month\":${day.monthValue},\"day\":${day.dayOfMonth}}," +
+            "\"timeOfDay\":{\"hours\":$hour,\"minutes\":0,\"seconds\":0,\"nanos\":0}"
+        return "{\"createEventParams\":{\"title\":\"<place>\"," +
+            "\"description\":\"<address>\",\"location\":\"<address>\"," +
+            "\"startDate\":{\"timeZone\":\"$zone\",${date(10)}}," +
+            "\"endDate\":{\"timeZone\":\"$zone\",${date(11)}}}}"
     }
 }

@@ -1,4 +1,4 @@
-# Backend week 4, slice B: the V11 migration, permissions, templates, console
+# Backend week 4, slice B: the V12 migration, permissions, templates, console
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (or
 > superpowers:subagent-driven-development) to implement this plan task-by-task.
@@ -8,7 +8,7 @@
 personal space per account, every tenant column is `group_id`, the permission
 catalogue grows, invites and templates exist, and the console speaks groups.
 
-**Architecture:** One forward-only migration (V11) renames the tenant column and
+**Architecture:** One forward-only migration (V12) renames the tenant column and
 the RLS setting, creates `groups` from `households`, adds a personal group per
 account, moves devices to their owners, and backfills permissions and the family
 group's key epoch. A separate history (`db/admin/V7`) recreates the
@@ -22,7 +22,7 @@ group's key epoch. A separate history (`db/admin/V7`) recreates the
 
 ## Global Constraints
 
-- Forward-only. V11 must be data-preserving and rehearsed on a restored copy
+- Forward-only. V12 must be data-preserving and rehearsed on a restored copy
   before merge.
 - Every tenant table keeps exactly one tenant column, named `group_id`.
 - Every policy is recreated with `current_setting('hopa.group_id', true)`;
@@ -47,25 +47,25 @@ group's key epoch. A separate history (`db/admin/V7`) recreates the
 - A member with `approve.for` for two subjects has two rows; a grant for a
   subject in another group is impossible at the schema level.
 - The last `group.manage` holder cannot be deleted or stripped.
-- Console lookup still works after V11, and it does not read `households`.
+- Console lookup still works after V12, and it does not read `households`.
 
 ## Task 1: The `groups` table
 
-- [ ] `V11__groups.sql`: create `groups` (`id`, `name`, `kind`, `type`,
+- [ ] `V12__groups.sql`: create `groups` (`id`, `name`, `kind`, `type`,
       `owner_account_id`, `created_at`) with both checks and the one-personal-group
       partial unique index.
 - [ ] Copy `households` into it with `kind='shared', type='family'` and the same
       `id`, so the board AAD and every sealed op still match; repoint the sixteen
       foreign keys; drop `households`.
-- [ ] **Prove:** `V11SchemaTest` asserts the table, both checks and the index.
+- [ ] **Prove:** `V12SchemaTest` asserts the table, both checks and the index.
 
 ## Task 2: The rename and the policies
 
-- [ ] Rename `household_id` to `group_id` on every tenant table, board and sync
-      included.
+- [ ] Rename `household_id` to `group_id` on every tenant table, board, sync
+      and `file_blobs` included.
 - [ ] Recreate every policy with `hopa.group_id`; do not edit `pg_policy` text.
 - [ ] Rename `household_key_wraps` to `personal_key_wraps`.
-- [ ] **Prove:** `V11SchemaTest` lists every policy and its predicate; a tenant
+- [ ] **Prove:** `V12SchemaTest` lists every policy and its predicate; a tenant
       with no setting reads zero rows.
 
 ## Task 3: Personal groups and devices
@@ -73,7 +73,7 @@ group's key epoch. A separate history (`db/admin/V7`) recreates the
 - [ ] For each account with a member row: create the personal group, a member row
       in it, the founder permissions, and move that account's devices to it.
 - [ ] Create no personal key: the account's first device to sign in after the
-      upgrade generates it and wraps it for the account's known devices, so V11
+      upgrade generates it and wraps it for the account's known devices, so V12
       leaves no task sealed under the wrong key in the gap.
 - [ ] Statements run with FORCE RLS lifted for the transaction only, then
       restored, as V7/V8/V9 do.
@@ -86,7 +86,7 @@ group's key epoch. A separate history (`db/admin/V7`) recreates the
       catalogue, the two partial unique indexes and the same-group composite FK.
 - [ ] Backfill: founders keep `group.manage`; `board.private` holders get
       `approve.for` for every member of the same group without `board.private`.
-- [ ] **Prove:** `V11SchemaTest` and a backfill test with a three-member household.
+- [ ] **Prove:** `V12SchemaTest` and a backfill test with a three-member household.
 
 ## Task 5: Invariants as triggers
 
@@ -135,7 +135,7 @@ group's key epoch. A separate history (`db/admin/V7`) recreates the
 
 ## Task 10: Rehearsal
 
-- [ ] Dump the Render test stack, restore to a scratch database, run V11, compare
+- [ ] Dump the Render test stack, restore to a scratch database, run V12, compare
       row counts.
 - [ ] Run the full suite against the restored copy.
 - [ ] **Prove:** the numbers and the suite result recorded in

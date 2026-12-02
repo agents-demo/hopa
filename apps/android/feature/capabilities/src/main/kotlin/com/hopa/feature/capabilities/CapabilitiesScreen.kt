@@ -51,6 +51,10 @@ fun CapabilitiesScreen(
     onOpenRuns: () -> Unit,
     onOpenMemory: () -> Unit,
     onOpenSkills: () -> Unit,
+    onOpenAppCapabilities: () -> Unit = {},
+    onOpenNotifications: () -> Unit = {},
+    onOpenConnectedApps: () -> Unit = {},
+    onOpenComparison: () -> Unit = {},
     accountTitle: String = "Sign in",
     accountHint: String = "Connect this phone with your computer",
     onOpenAccount: () -> Unit = {},
@@ -156,6 +160,30 @@ fun CapabilitiesScreen(
                     modifier = Modifier.weight(1f),
                 )
             }
+            Tile(
+                title = "Apps",
+                subtitle = "Installed apps: typed actions, links and versions",
+                onClick = onOpenAppCapabilities,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Tile(
+                title = "Notifications",
+                subtitle = "Today's alerts from the apps you allow",
+                onClick = onOpenNotifications,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Tile(
+                title = "Connected apps",
+                subtitle = "Apps HOPA may act in; revoke any time",
+                onClick = onOpenConnectedApps,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Tile(
+                title = "Comparison",
+                subtitle = "The last read-only table of sources",
+                onClick = onOpenComparison,
+                modifier = Modifier.fillMaxWidth(),
+            )
 
             SectionLabel("HOPA")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

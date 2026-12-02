@@ -1,10 +1,11 @@
 # ADR-0033 - Family board: an encrypted op log with scope keys
 
-- Status: proposed; amended 2026-12-01 (Amendments 1-4)
+- Status: proposed; amended 2026-12-01 (Amendments 1-5)
 - Date: 2026-11-25; amended 2026-11-26 (permissions instead of family roles,
   "Amendment 1"), 2026-11-29 (group-neutral scope names, "Amendment 2", and the
   author's permissions attested per op, "Amendment 3"), and 2026-12-01 (group
-  tenancy, "Amendment 4")
+  tenancy, "Amendment 4", and the groups migration renumbers to V12,
+  "Amendment 5")
 - Owners: Chaya (family board); review: Amir (lane A)
 - Relates to: ADR-0016 (each client owns its loop), ADR-0018 (share the data,
   not the loop), ADR-0022 (backend language and shape), ADR-0026 (household
@@ -325,3 +326,9 @@ tenant it names changes.
   metadata, never a body. A group agent admitted under ADR-0034 §9 holds the
   group key and reads the `shared` scope; it never holds the personal key.
 
+## Amendment 5 (2026-12-01): the groups migration renumbers to V12
+
+The week-3 file migration landed first as `V11__task_files.sql`, so the groups
+migration that Amendment 4 calls V11 is now V12. Where Amendment 4 says "V11",
+read "V12", and week 4's rename covers `file_blobs.household_id` alongside every
+other tenant column.

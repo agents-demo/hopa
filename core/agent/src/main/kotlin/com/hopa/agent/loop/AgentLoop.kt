@@ -1,12 +1,16 @@
 package com.hopa.agent.loop
 
 import com.hopa.agent.action.ActionExecutor
+import com.hopa.agent.action.AddEventToTyped
+import com.hopa.agent.action.CalendarPayload
+import com.hopa.agent.action.MapsLink
 import com.hopa.agent.classify.ActionKindRules
 import com.hopa.agent.decision.Decision
 import com.hopa.agent.decision.DecisionInput
 import com.hopa.agent.decision.DecisionPolicy
 import com.hopa.agent.decision.DecisionRuntime
 import com.hopa.agent.prompt.ScreenRenderer
+import com.hopa.agent.turn.Handoff
 import com.hopa.catalog.routing.CatalogRoutes
 import com.hopa.catalog.store.CatalogSnapshot
 import com.hopa.contracts.error.ErrorCodes
@@ -56,6 +60,8 @@ class AgentLoop(
         runId: String,
         traceId: String,
         context: TurnContext,
+        /** One line after each action, e.g. "Maps · step 2", for the live UI. */
+        onProgress: ((String) -> Unit)? = null,
         /** Called before each step; Stop/Refresh handles a takeover. */
         beforeStep: suspend () -> StepGate = { StepGate.Proceed },
         isCancelled: () -> Boolean = { false },
@@ -70,6 +76,7 @@ class AgentLoop(
         val narration = mutableListOf<String>()
         val steps = mutableListOf<String>()
         val launched = mutableSetOf<String>()
+        val functionResults = mutableListOf<com.hopa.contracts.turn.AppFunctionResult>()
 
         // What earlier steps did; the policy turns this into messages.
         val notes = mutableListOf<ModelMessage>()
@@ -86,6 +93,7 @@ class AgentLoop(
                 error = error,
                 usage = usage,
                 sources = used.toSet(),
+                functionResults = functionResults,
             )
         }
 
@@ -108,7 +116,7 @@ class AgentLoop(
                 StepGate.Proceed -> Unit
             }
             val frames = if (context.vision) {
-                runCatching { device.screenshot() }.getOrNull()?.let { bytes ->
+                runCatching { device.screenshotForVision() }.getOrNull()?.let { bytes ->
                     listOf(java.util.Base64.getEncoder().encodeToString(bytes))
                 }.orEmpty()
             } else {
@@ -123,6 +131,7 @@ class AgentLoop(
                     notes = notes.toList(),
                     webAvailable = webAvailable,
                     screenshot = frames.firstOrNull(),
+                    launchedApps = launched.toSet(),
                 ),
             )
             usage = usage.plus(outcome.usage)
@@ -148,8 +157,24 @@ class AgentLoop(
                 is Decision.Act -> Unit
             }
 
-            val action = outcome.decision.action
-            val then = outcome.decision.then
+            val requested = outcome.decision.action
+            val screenText = observation?.let(screenRenderer::render).orEmpty()
+            val action = MapsLink.rewrite(
+                CalendarPayload.rewrite(
+                    AddEventToTyped.rewrite(
+                        requested,
+                        context.goal,
+                        screenText,
+                        context.installedApps.map { it.packageName.lowercase() }.toSet(),
+                    ),
+                    context.goal,
+                    screenText,
+                ),
+                context.goal,
+            )
+            // A model sentence written for the old action ("tap save") is wrong
+            // once the code swaps in another action; let it answer after the result.
+            val then = outcome.decision.then.takeIf { action == requested }
 
             // Every active layer votes here. The selected one applies only for
             // the classes the runtime allows, and only to change the step, never
@@ -228,6 +253,63 @@ class AgentLoop(
                 before = before,
             )
             records += result.record
+            val actionApp = action.app
+            if (actionApp != null) {
+                val label = names[actionApp.lowercase()] ?: actionApp
+                onProgress?.invoke("$label \u00B7 step ${records.size}")
+            }
+            if (!result.record.executed && context.stopOnAppFailure) {
+                val app = actionApp?.let { names[it.lowercase()] ?: it } ?: "the app"
+                return finish(
+                    answer = "Stopped at $app: " +
+                        result.text.ifBlank { result.record.error ?: "the step failed" },
+                    error = HopaError(ErrorCodes.DEVICE, result.record.error ?: "step failed"),
+                )
+            }
+            if (action.kind == "ui.launch") {
+                val handoff = Handoff.of(screenRenderer.render(before))
+                if (!handoff.empty) {
+                    notes += ModelMessage(
+                        "user",
+                        "HANDOFF from the previous app: ${handoff.line}. " +
+                            "Use these facts; do not invent different ones.",
+                    )
+                }
+            }
+            if (action.kind == "app.function") {
+                functionResults += com.hopa.contracts.turn.AppFunctionResult(
+                    app = action.app.orEmpty(),
+                    function = action.ref.orEmpty(),
+                    status = if (result.record.executed) {
+                        "ok"
+                    } else {
+                        "failed"
+                    },
+                    payload = result.text.take(MAX_FUNCTION_PAYLOAD),
+                )
+                val createdEvent = result.record.executed &&
+                    action.ref.orEmpty().contains("createEvent", ignoreCase = true)
+                notes += ModelMessage(
+                    "user",
+                    if (result.record.executed) {
+                        "The typed call ${action.ref.orEmpty()} ran. Do not call it again. " +
+                            (
+                                if (createdEvent) {
+                                    "The app created and saved the event; say it is on the " +
+                                        "calendar and never ask the person to save it. "
+                                } else {
+                                    ""
+                                }
+                                ) +
+                            "Answer in plain language using the payload above."
+                    } else {
+                        "The typed call ${action.ref.orEmpty()} failed: " +
+                            result.text.ifBlank { result.record.error.orEmpty() } +
+                            ". If the missing value is not in this conversation, do not " +
+                            "retry; report the app's message in plain language."
+                    },
+                )
+            }
             narration += RunNarrator.line(action, result.record.executed, result.record.error, names)
             observation = result.observation
             clock.sleep(config.settleMillis)
@@ -275,6 +357,11 @@ class AgentLoop(
                 error = HopaError(ErrorCodes.TIMEOUT, "step limit"),
             )
         }
+    }
+
+    private companion object {
+        /** Enough for the card; the full JSON stays in the answer if needed. */
+        const val MAX_FUNCTION_PAYLOAD = 800
     }
 
     private fun emptyObservation(): Observation = Observation(

@@ -27,6 +27,7 @@ class ScreenSourceDeviceTest {
     ) : DevicePort {
         var acted = mutableListOf<String>()
         var observed = 0
+        var functions = mutableListOf<String>()
 
         override suspend fun observe(): Observation {
             observed++
@@ -61,6 +62,11 @@ class ScreenSourceDeviceTest {
         override suspend fun foreground(): String = ""
 
         override suspend fun screenshot(): ByteArray? = null
+
+        override suspend fun appFunction(packageName: String, function: String, parameters: String): String {
+            functions += "$packageName#$function $parameters"
+            return "ok"
+        }
 
         override suspend fun apps(): List<InstalledApp> = emptyList()
     }
@@ -120,6 +126,47 @@ class ScreenSourceDeviceTest {
 
         assertEquals(listOf("tap", "type"), bridge.acted)
         assertTrue(accessibility.acted.isEmpty())
+    }
+
+    @Test
+    fun `a typed call goes to the source that observed`() = runBlocking {
+        val bridge = FakeDevice("bridge")
+        val accessibility = FakeDevice("accessibility")
+        val device = ScreenSourceDevice(
+            listOf(ScreenSource("bridge", bridge, 1_000), ScreenSource("accessibility", accessibility, 1_000)),
+            FakeDevice(),
+        )
+
+        device.observe()
+        val result = device.appFunction("com.example.clock", "showStopwatch", "{}")
+
+        assertEquals("ok", result)
+        assertEquals(
+            listOf("com.example.clock#showStopwatch {}"),
+            bridge.functions,
+        )
+        assertTrue(accessibility.functions.isEmpty())
+    }
+
+    @Test
+    fun `a typed call uses the helper even when the visible screen observed`() = runBlocking {
+        val accessibility = FakeDevice("accessibility")
+        val helper = FakeDevice("helper")
+        val device = ScreenSourceDevice(
+            listOf(ScreenSource("accessibility", accessibility, 1_000)),
+            FakeDevice(),
+            typedCalls = helper,
+        )
+
+        device.observe()
+        val result = device.appFunction("com.example.calendar", "createEvent", "{}")
+
+        assertEquals("ok", result)
+        assertEquals(
+            listOf("com.example.calendar#createEvent {}"),
+            helper.functions,
+        )
+        assertTrue(accessibility.functions.isEmpty())
     }
 
     @Test

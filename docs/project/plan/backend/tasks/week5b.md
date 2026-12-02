@@ -1,4 +1,4 @@
-# Backend week 5, slice B: V12, leaving, audit, team template
+# Backend week 5, slice B: V13, leaving, audit, team template
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (or
 > superpowers:subagent-driven-development) to implement this plan task-by-task.
@@ -8,8 +8,8 @@
 tables exist, the console shows an audit trail of metadata by trace id, and a
 `team` group works with the same rights as a family.
 
-**Architecture:** V12 adds two tenant tables (`task_hops`, `approval_answers`)
-and nothing else; `members.removed_at` already exists from V11. Leaving is a
+**Architecture:** V13 adds two tenant tables (`task_hops`, `approval_answers`)
+and nothing else; `members.removed_at` already exists from V12. Leaving is a
 server transaction that tombstones the member and drops that member's wraps,
 followed by a device publishing the next epoch's wraps. The audit view is a join
 over `task_events`, `task_hops` and `approval_answers` by `trace_id`; there is no
@@ -22,7 +22,7 @@ fourth log to keep in step.
 
 ## Global Constraints
 
-- V12 adds tables only; no column changes to V11's tables beyond indexes.
+- V13 adds tables only; no column changes to V12's tables beyond indexes.
 - Both new tables are tenant tables: RLS enabled and forced, `hopa.group_id`.
 - No content in the audit: no body, no card text, no step output.
 - A removed member keeps their row (tombstone) so board ops and audit rows resolve.
@@ -39,13 +39,13 @@ fourth log to keep in step.
   body, even when a body is present in `task_hops`.
 - A team group with identical permissions to a family group behaves identically.
 
-## Task 1: V12
+## Task 1: V13
 
 - [ ] `task_hops` and `approval_answers` per [`../week5.md`](../week5.md) §5,
       with forced RLS and both indexes.
 - [ ] Grants for the app role: insert and select on `task_hops`; insert and
       select on `approval_answers`; no update, no delete.
-- [ ] **Prove:** `V12SchemaTest` — columns, policies, grants, no delete.
+- [ ] **Prove:** `V13SchemaTest` — columns, policies, grants, no delete.
 
 ## Task 2: Leaving and removal
 

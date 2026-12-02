@@ -54,6 +54,10 @@ internal class PreferencesSettings(
         settings.update { it.copy(treeRanker = value) }
     }
 
+    suspend fun setOcr(value: Boolean) {
+        settings.update { it.copy(ocr = value) }
+    }
+
     suspend fun setCloudFallback(value: Boolean) {
         settings.update { it.copy(cloudFallback = value) }
     }

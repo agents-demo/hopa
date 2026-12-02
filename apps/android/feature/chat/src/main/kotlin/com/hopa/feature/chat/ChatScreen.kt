@@ -1,7 +1,10 @@
 package com.hopa.feature.chat
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -15,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
@@ -22,6 +26,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -33,6 +38,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,6 +46,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -65,6 +72,7 @@ import com.hopa.feature.chat.component.MessageBubble
 import com.hopa.feature.chat.component.PendingAttachmentRow
 import com.hopa.feature.chat.component.ThinkingIndicator
 import com.hopa.ui.a2ui.ChoiceChips
+import com.hopa.ui.component.AppIcon
 import com.hopa.ui.component.HopaBottomBar
 import com.hopa.ui.component.HopaBottomBarEasy
 import com.hopa.ui.component.HopaMascot
@@ -73,6 +81,8 @@ import com.hopa.ui.theme.HopaColor
 import com.hopa.capabilities.accessibility.state.AccessibilityState
 import com.hopa.contracts.chat.ChatMessage
 import com.hopa.contracts.task.TaskItem
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Screen access arrives from the service; the banner above the composer. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -113,6 +123,7 @@ fun ChatScreen(
     val messages = state.current?.messages.orEmpty()
     val listState = rememberLazyListState()
     val context = LocalContext.current
+    var shareText by remember { mutableStateOf<String?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -261,6 +272,20 @@ fun ChatScreen(
                             .padding(horizontal = 12.dp),
                     )
                 }
+                if (state.sharedActions.isNotEmpty() && state.options.isEmpty()) {
+                    ChoiceChips(
+                        options = state.sharedActions.map { it.label },
+                        onOption = { label ->
+                            state.sharedActions.firstOrNull { it.label == label }?.let { action ->
+                                onInput(action.prompt)
+                                onSend()
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp),
+                    )
+                }
                 state.attachment?.let { attachment ->
                     PendingAttachmentRow(
                         attachment = attachment,
@@ -324,7 +349,11 @@ fun ChatScreen(
                     Text(
                         notice,
                         fontSize = 11.sp,
-                        color = HopaColor.Danger,
+                        color = if (notice.startsWith("App result:")) {
+                            HopaColor.TextHint
+                        } else {
+                            HopaColor.Danger
+                        },
                         modifier = Modifier
                             .clickable(onClick = onDismissAttachmentNotice)
                             .padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
@@ -404,6 +433,7 @@ fun ChatScreen(
                             onSpeak = onSpeak,
                             onRetry = onRetry,
                             onUndo = onUndo,
+                            onSendToApp = { text -> shareText = text },
                             goal = goal,
                             saved = goal.isNotBlank() && state.savedGoals.contains(goal),
                             onSaveSkill = onSaveSkill,
@@ -412,7 +442,9 @@ fun ChatScreen(
                     if (state.busy) {
                         item(key = "thinking") {
                             ThinkingIndicator(
-                                label = state.liveLabel.ifBlank { modelLabel },
+                                label = state.liveStep.ifBlank {
+                                    state.liveLabel.ifBlank { modelLabel }
+                                },
                                 stalled = state.onDevice && state.liveText.isBlank(),
                             )
                             if (state.liveText.isNotBlank()) {
@@ -436,4 +468,95 @@ fun ChatScreen(
             }
         }
     }
+    shareText?.let { text ->
+        ShareTargetSheet(text = text, onDismiss = { shareText = null })
+    }
+}
+
+/** One app that accepts a text share. */
+private data class ShareTarget(val packageName: String, val label: String)
+
+/**
+ * The explicit target picker for "Send to app": only installed apps that accept
+ * a text share, no hidden default. A tap opens that app's own composer; nothing
+ * is sent from here.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ShareTargetSheet(text: String, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val targets by produceState(emptyList<ShareTarget>(), text) {
+        value = withContext(Dispatchers.IO) { shareTargets(context) }
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = HopaColor.Surface) {
+        Text(
+            "Send to app",
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Medium,
+            color = HopaColor.TextPrimary,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
+        )
+        if (targets.isEmpty()) {
+            Text(
+                "No app accepts text shares.",
+                fontSize = 13.sp,
+                color = HopaColor.TextSecondary,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp),
+            ) {
+                items(targets, key = { it.packageName }) { target ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                sendShare(context, target.packageName, text)
+                                onDismiss()
+                            }
+                            .padding(horizontal = 20.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AppIcon(target.packageName, target.label, size = 34.dp)
+                        Spacer(Modifier.size(12.dp))
+                        Text(target.label, fontSize = 15.sp, color = HopaColor.TextPrimary)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+    }
+}
+
+private fun shareTargets(context: Context): List<ShareTarget> =
+    runCatching {
+        context.packageManager
+            .queryIntentActivities(Intent(Intent.ACTION_SEND).setType("text/plain"), 0)
+            .map { info ->
+                ShareTarget(
+                    packageName = info.activityInfo.packageName,
+                    label = info.loadLabel(context.packageManager).toString()
+                        .ifBlank { info.activityInfo.packageName },
+                )
+            }
+            .filter { it.packageName != context.packageName }
+            .distinctBy { it.packageName }
+            .sortedBy { it.label.lowercase() }
+    }.getOrDefault(emptyList())
+
+private fun sendShare(context: Context, packageName: String, text: String) {
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+        setPackage(packageName)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    android.util.Log.i("HopaShare", "to=$packageName chars=${text.length}")
+    runCatching { context.startActivity(intent) }
+        .onFailure {
+            Toast.makeText(context, "Could not open that app.", Toast.LENGTH_SHORT).show()
+        }
 }

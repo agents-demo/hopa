@@ -52,6 +52,8 @@ supersede it. Format:
 | [0032](0032-signed-approval-answers.md) | Signed approval answers, keys pinned on first use | proposed |
 | [0033](0033-family-board-encrypted-op-log.md) | Family board: an encrypted op log with scope keys | proposed |
 | [0034](0034-groups-personal-space-and-group-agents.md) | Groups: a personal space, many groups, and a group agent | proposed |
+| [0035](0035-app-oauth-and-keystore.md) | App OAuth: grants stay the consent, tokens stay in the keystore | proposed |
+| [0036](0036-provider-api-calls.md) | Provider API calls: ids, not URLs; consent before a write | proposed |
 
 Create the next ADR by copying the template below.
 

@@ -42,7 +42,7 @@ BouncyCastle (`KeyWrap` already exists), the week-1 gateway and week-2 auth.
 - A revoked device loses its personal wrap, every scope wrap and its token
   family in one transaction.
 - Spec and fixtures change in the same pull request as the handler.
-- The demo path must keep working: pairing, sync and one task each way.
+- The single-user path must keep working: pairing, sync and one task each way.
 
 ## Review Focus
 

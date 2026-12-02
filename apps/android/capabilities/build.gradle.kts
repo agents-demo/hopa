@@ -11,6 +11,7 @@ android {
 
     defaultConfig {
         minSdk = 29
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     testOptions {
@@ -29,11 +30,14 @@ dependencies {
     api(project(":bridge"))
     api(project(":observation"))
     api(project(":contracts"))
+    implementation(project(":catalog"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 
+    // On-device OCR for screens whose accessibility tree carries no text.
+    implementation(libs.mlkit.text.recognition)
     // Wireless-debugging pairing inside the app: adb pair (SPAKE2) and the TLS
     // connection to adbd. Apache-2.0 (dual licensed with GPL).
     implementation("com.github.MuntashirAkon:libadb-android:3.1.1") {
@@ -54,6 +58,7 @@ dependencies {
     // where ShellClient and the display code live.
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation(libs.kotlinx.coroutines.core)
     // androidx.test refers to these annotations; R8 needs them on the test
     // classpath or it refuses to minify the instrumentation APK.
     androidTestImplementation("com.google.errorprone:error_prone_annotations:2.27.1")

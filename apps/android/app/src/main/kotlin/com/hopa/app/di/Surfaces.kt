@@ -78,6 +78,7 @@ object Surfaces {
                 ScreenSourceDevice(
                     sources = sources,
                     fallback = UnavailableDevicePort(),
+                    typedCalls = attempt { container.typedCallsDevice() },
                 )
             },
         )

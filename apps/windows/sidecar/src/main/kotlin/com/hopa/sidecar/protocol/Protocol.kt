@@ -655,9 +655,10 @@ object Protocol {
     }
 
     /** WD3: the host keeps this key in Credential Manager. Key material: never logged on either side. */
-    fun secretPut(scope: String, epoch: Int, keyB64: String): JsonObject = buildJsonObject {
+    fun secretPut(scope: String, deviceId: String, epoch: Int, keyB64: String): JsonObject = buildJsonObject {
         put("type", "secret.put")
         put("scope", scope)
+        put("deviceId", deviceId)
         put("epoch", epoch)
         put("keyB64", keyB64)
     }

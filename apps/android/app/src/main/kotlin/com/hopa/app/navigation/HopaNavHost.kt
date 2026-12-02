@@ -27,6 +27,10 @@ import com.hopa.backend.pairing.AccountClient
 import com.hopa.ui.component.HopaMascot
 import com.hopa.ui.theme.HopaColor
 import com.hopa.feature.browser.BrowserRoute
+import com.hopa.feature.capabilities.AppCapabilitiesRoute
+import com.hopa.feature.capabilities.ConnectedAppsRoute
+import com.hopa.feature.capabilities.ComparisonRoute
+import com.hopa.feature.capabilities.NotificationsRoute
 import com.hopa.feature.execution.ComputerRoute
 import com.hopa.app.feature.execution.DecisionsRoute
 import com.hopa.feature.execution.HowHopaActsRoute
@@ -113,6 +117,18 @@ fun HopaNavHost(container: AppContainer, initialGoal: String = "") {
                 onOpenActMode = { navController.navigate(HopaDestination.ActMode) },
                 onOpenBrowser = { navController.navigate(HopaDestination.Browser()) },
                 onOpenAccount = { navController.navigate(HopaDestination.SignIn) },
+                onOpenAppCapabilities = {
+                    navController.navigate(HopaDestination.AppCapabilities)
+                },
+                onOpenNotifications = {
+                    navController.navigate(HopaDestination.Notifications)
+                },
+                onOpenConnectedApps = {
+                    navController.navigate(HopaDestination.ConnectedApps)
+                },
+                onOpenComparison = {
+                    navController.navigate(HopaDestination.Comparison)
+                },
                 initialGoal = initialGoal,
                 banner = resolved.decision.banner,
             )
@@ -255,6 +271,18 @@ fun HopaNavHost(container: AppContainer, initialGoal: String = "") {
                     navController.navigate(HopaDestination.Browser(url))
                 },
             )
+        }
+        composable<HopaDestination.AppCapabilities> {
+            AppCapabilitiesRoute(onBack = { navController.popBackStack() })
+        }
+        composable<HopaDestination.Notifications> {
+            NotificationsRoute(onBack = { navController.popBackStack() })
+        }
+        composable<HopaDestination.ConnectedApps> {
+            ConnectedAppsRoute(onBack = { navController.popBackStack() })
+        }
+        composable<HopaDestination.Comparison> {
+            ComparisonRoute(onBack = { navController.popBackStack() })
         }
         composable<HopaDestination.AppCard> { entry ->
             AppCardRoute(

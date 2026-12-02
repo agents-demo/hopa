@@ -9,6 +9,7 @@ data class ActivityUiState(
     val weekApps: Int = 0,
     val lastGoal: String = "",
     val lastSteps: List<String> = emptyList(),
+    val snapshots: List<com.hopa.agent.snapshot.Snapshot> = emptyList(),
     val busy: Boolean = false,
     val ready: Boolean = false,
 )

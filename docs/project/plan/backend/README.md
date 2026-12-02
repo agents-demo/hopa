@@ -1,7 +1,6 @@
 # Backend development plan
 
-Status: **weeks 1–2 implemented, week 3 is the demo week, weeks 4–5 planned on
-ADR-0034.** Written 2026-11-15, updated 2026-12-01. Owners: Amir (lane A: live
+Status: **weeks 1–3 implemented, weeks 4–5 planned on ADR-0034.** Written 2026-11-15, updated 2026-12-01. Owners: Amir (lane A: live
 path), Batya (lane B: stored data and hosting).
 
 The eight-week scope, the gates and the two-engineer split live in
@@ -13,7 +12,7 @@ as it lands.
 |---|---|---|
 | 1 · 15–19 Nov | [`week1.md`](week1.md) | implemented (evidence: [`B1-gateway.md`](../../evidence/B1-gateway.md)) |
 | 2 · 22–26 Nov | [`week2.md`](week2.md) | implemented (evidence: [`B2-accounts.md`](../../evidence/B2-accounts.md)) |
-| 3 · 29 Nov–3 Dec | — | the demo week; its deliverables live in [`weekly-plan.md`](weekly-plan.md), no week file |
+| 3 · 29 Nov–3 Dec | [`week3.md`](week3.md) | implemented (evidence: [`B3-tasks.md`](../../evidence/B3-tasks.md)) |
 | 4 · 6–10 Dec | [`week4.md`](week4.md) | planned (evidence: [`B4-groups.md`](../../evidence/B4-groups.md)) |
 | 5 · 13–17 Dec | [`week5.md`](week5.md) | planned (evidence: [`B5-approvals.md`](../../evidence/B5-approvals.md)) |
 | — | [`pairing-and-console-design.md`](pairing-and-console-design.md) | implemented 2026-12-01 |
@@ -29,11 +28,13 @@ skeleton, codec, mock clients); [`tasks/week1b.md`](tasks/week1b.md) is slice B
 its own slice in [`tasks/week2-sync.md`](tasks/week2-sync.md). Design source for week 2:
 [`docs/superpowers/specs/2026-11-22-pairing-accounts-design.md`](../../../superpowers/specs/2026-11-22-pairing-accounts-design.md).
 
-Week 4's slices are [`tasks/week4a.md`](tasks/week4a.md) (membership, group
-frames, keys) and [`tasks/week4b.md`](tasks/week4b.md) (V11, permissions,
+Week 3's slices are [`tasks/week3a.md`](tasks/week3a.md) (durable end of life)
+and [`tasks/week3b.md`](tasks/week3b.md) (files, console, docs). Week 4's slices
+are [`tasks/week4a.md`](tasks/week4a.md) (membership, group
+frames, keys) and [`tasks/week4b.md`](tasks/week4b.md) (V12, permissions,
 console, board clients); week 5's are [`tasks/week5a.md`](tasks/week5a.md) (approvers,
 signed answers, cross-member tasks) and [`tasks/week5b.md`](tasks/week5b.md)
-(V12, leaving, audit, team template). Design source for weeks 4–5:
+(V13, leaving, audit, team template). Design source for weeks 4–5:
 [`docs/design/decisions/0034-groups-personal-space-and-group-agents.md`](../../../design/decisions/0034-groups-personal-space-and-group-agents.md).
 
 Count a week with:
