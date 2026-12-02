@@ -23,6 +23,24 @@ wrapped household keys; the console can see state, never device output.
 
 ## 2. Local: one command
 
+On Windows, `run-backend.ps1` starts Postgres and runs the gateway from the host.
+On Linux or macOS (or anywhere with Docker only), the root `docker-compose.yml`
+runs both the gateway and Postgres in containers — no host JDK needed:
+
+```bash
+docker compose up -d --build   # first run: builds services/backend/Dockerfile
+docker compose logs -f backend # Ktor + Flyway
+docker compose down            # stop, keep the database volume
+docker compose down -v         # stop and drop all data
+```
+
+It serves the console at <http://127.0.0.1:8081/console> with
+`admin@hopa.test` / `hopa-local-pass` (override with `HOPA_ADMIN_EMAIL`,
+`HOPA_ADMIN_PASSWORD`, `HOPA_PORT`, `HOPA_PUBLIC_HOST`, ...). Postgres listens on
+`55432` in the volume `hopa-local-pg-data`.
+
+### Windows: host run
+
 ```powershell
 .\tools\scripts\run-backend.ps1
 ```

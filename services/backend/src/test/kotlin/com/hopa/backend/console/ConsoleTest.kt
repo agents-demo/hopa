@@ -350,13 +350,18 @@ class ConsoleTest {
             if (token != null) header("Cookie", "hopa_admin=$token")
         }
 
-    private suspend fun HttpClient.signInForm(email: String, password: String): HttpResponse =
+    private suspend fun HttpClient.signInForm(
+        email: String,
+        password: String,
+        block: HttpRequestBuilder.() -> Unit = {},
+    ): HttpResponse =
         submitForm(
             url = "/console/sign-in",
             formParameters = Parameters.build {
                 append("email", email)
                 append("password", password)
             },
+            block = block,
         )
 
     private suspend fun HttpClient.diagForm(
@@ -416,7 +421,7 @@ class ConsoleTest {
     }
 
     @Test
-    fun `sign-in sets secure cookies and never echoes the token`() = testApplication {
+    fun `sign-in over http sets a non-secure cookie and never echoes the token`() = testApplication {
         val email = "admin-${UUID.randomUUID()}@hopa.test"
         val password = "correct horse battery staple"
         seedAdmin(email, password)
@@ -434,7 +439,9 @@ class ConsoleTest {
         assertNotNull(setCookie)
         assertTrue(setCookie!!.contains("hopa_admin="), setCookie)
         assertTrue(setCookie.contains("HttpOnly"), setCookie)
-        assertTrue(setCookie.contains("Secure"), setCookie)
+        // Plain HTTP: a Secure cookie would be dropped by the browser and bounce
+        // the console straight back to the sign-in form.
+        assertFalse(setCookie.contains("Secure"), setCookie)
         assertTrue(setCookie.contains("SameSite=Strict"), setCookie)
         assertTrue(setCookie.contains("Path=/"), setCookie)
 
@@ -445,6 +452,24 @@ class ConsoleTest {
         val console = client.console(token, "/console")
         assertEquals(HttpStatusCode.OK, console.status)
         assertFalse(console.bodyAsText().contains(token), "the token must not be in a rendered page")
+    }
+
+    @Test
+    fun `sign-in behind a TLS proxy sets a secure cookie`() = testApplication {
+        val email = "admin-${UUID.randomUUID()}@hopa.test"
+        val password = "correct horse battery staple"
+        seedAdmin(email, password)
+        application { module(config()) }
+
+        val ok = client.signInForm(email, password) {
+            header("X-Forwarded-Proto", "https")
+        }
+        assertEquals(HttpStatusCode.SeeOther, ok.status)
+        val setCookie = ok.headers[HttpHeaders.SetCookie]
+        assertNotNull(setCookie)
+        assertTrue(setCookie!!.contains("Secure"), setCookie)
+        assertTrue(setCookie.contains("HttpOnly"), setCookie)
+        assertTrue(setCookie.contains("SameSite=Strict"), setCookie)
     }
 
     @Test
@@ -1061,9 +1086,28 @@ class ConsoleTest {
         assertTrue(setCookie!!.contains("hopa_admin="), setCookie)
         assertTrue(setCookie.contains("Max-Age=0"), setCookie)
         assertTrue(setCookie.contains("HttpOnly"), setCookie)
-        assertTrue(setCookie.contains("Secure"), setCookie)
+        // Plain HTTP: the clearing cookie must carry the same (non-Secure) flag
+        // as the sign-in cookie, or the browser keeps the old session.
+        assertFalse(setCookie.contains("Secure"), setCookie)
         assertTrue(setCookie.contains("SameSite=Strict"), setCookie)
         assertTrue(setCookie.contains("Path=/"), setCookie)
+    }
+
+    @Test
+    fun `sign-out behind a TLS proxy clears a secure cookie`() = testApplication {
+        val admin = seedAdminSession()
+        application { module(config()) }
+
+        val response = client.post("/console/sign-out") {
+            header("Cookie", "hopa_admin=${admin.token}")
+            header("X-Forwarded-Proto", "https")
+        }
+
+        assertEquals(HttpStatusCode.SeeOther, response.status)
+        val setCookie = response.headers[HttpHeaders.SetCookie]
+        assertNotNull(setCookie)
+        assertTrue(setCookie!!.contains("Max-Age=0"), setCookie)
+        assertTrue(setCookie.contains("Secure"), setCookie)
     }
 
     @Test

@@ -123,7 +123,7 @@ fun Application.consoleRoutes(config: ServerConfig) {
                             name = "hopa_admin",
                             value = outcome.value.token,
                             path = "/",
-                            secure = true,
+                            secure = call.secureCookie(),
                             httpOnly = true,
                             extensions = mapOf("SameSite" to "Strict"),
                         ),
@@ -154,7 +154,7 @@ fun Application.consoleRoutes(config: ServerConfig) {
                     value = "",
                     path = "/",
                     maxAge = 0,
-                    secure = true,
+                    secure = call.secureCookie(),
                     httpOnly = true,
                     extensions = mapOf("SameSite" to "Strict"),
                 ),
@@ -608,6 +608,23 @@ private fun ApplicationCall.crossSite(): Boolean {
     // (like the test host) that do not set it.
     val requestHost = request.header(HttpHeaders.Host)?.substringBefore(':') ?: request.local.serverHost
     return !originHost.equals(requestHost, ignoreCase = true)
+}
+
+/**
+ * True when the session cookie must carry `Secure`: the caller reached us over
+ * HTTPS. A local run is plain HTTP, and a browser rejects a `Secure` cookie set
+ * over HTTP, so hard-coding it would bounce every console sign-in back to the
+ * form. Behind a TLS-terminating proxy (Render) the container sees HTTP, so the
+ * proxy's `X-Forwarded-Proto` is the source of truth; otherwise use the scheme
+ * of the connection itself.
+ */
+private fun ApplicationCall.secureCookie(): Boolean {
+    val forwarded = request.header("X-Forwarded-Proto")
+        ?.substringBefore(',')
+        ?.trim()
+        ?.lowercase()
+    if (!forwarded.isNullOrEmpty()) return forwarded == "https"
+    return request.local.scheme.equals("https", ignoreCase = true)
 }
 
 /** The device inventory of one household with live presence attached. */
