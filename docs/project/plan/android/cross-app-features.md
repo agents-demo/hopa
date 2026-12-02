@@ -564,6 +564,10 @@ one returns a denial, and both are visible in the chat and the receipt.
 - [x] Approved plan reaches the prompt: `AppPlan` steps travel as `PlanStep`
       values and the prompt carries an `APP PLAN` block with a current marker.
       Unit-tested.
+- [x] Device test: three named apps in one approved plan (Calculator, Contacts,
+      Photos) opened in order: 3 `ui.launch` steps, all executed, 35,215
+      tokens. This proves the `APP PLAN` block and the step list. Evidence:
+      [evidence/8.4.md](evidence/8.4.md).
 - [ ] Device test: one comparison task across three hotel apps (Booking,
       Hotels.com, third), each step naming its app, rows feeding 8.12. The
       router suggestion must follow the step, not the original goal.
