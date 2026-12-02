@@ -733,7 +733,10 @@ exact screen with the previous state; a stale snapshot is discarded.
       first, and the person's tap is the consent.
 - [x] Privacy review and threat model. See [evidence/8.9.md](evidence/8.9.md):
       opt-in only, no body, keys and PendingIntents stay in memory, payments refused.
-- [ ] Device test: delivery confirm, message reply, payment refusal.
+- [x] Device test: listener, opt-in and digest. The listener was enabled, the
+      debug opt-in admitted `com.android.shell`, and a shell notification
+      appeared as "Shell · time / title"; the body was not stored.
+- [ ] Device test: a real app's reply/confirm action and a payment refusal.
 
 **Definition of done:** a person opts in for one app, performs one safe action,
 and can revoke access; no content is stored.
@@ -787,12 +790,11 @@ are refused with a reason from the registry.
 - [x] Threat model: token theft, confused deputy, replay. Written in
       [evidence/8.11.md](evidence/8.11.md): scopes only, app+scope per action,
       current time and current grant on every check.
-- [ ] Device test: link, act, revoke. The grant/act/revoke behaviour is proven on
-      the device via the persisted store and the debug hook: with `act` granted,
-      Clock `showStopwatch` ran; after a revoked record the same call was refused
-      ("no longer has an active permission grant"). The Connected apps screen now
-      exists; the OAuth link itself is still open and the UI-level device proof is
-      pending.
+- [x] Device test: grant, act, revoke. Connected apps revokes Clock with a
+      confirmation (grants.json scopes empty) and the next `showStopwatch` is
+      refused; granting a picked app writes its `act` scope and the row shows
+      `act` with the date. The Clock act proof is above.
+- [ ] Device test: OAuth link, which needs a configured provider.
 
 **Definition of done:** HOPA can act for the person in one app with a scoped,
 revocable grant; after revoke the next action fails closed.
