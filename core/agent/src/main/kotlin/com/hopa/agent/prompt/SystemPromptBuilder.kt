@@ -90,7 +90,9 @@ class SystemPromptBuilder {
         }
         if (providers.isNotEmpty()) {
             parts += providers
-            parts += "To call one declared provider operation, use " +
+            parts += "Prefer a declared provider operation over tapping when one fits " +
+                "the task: it is faster and returns structured data. If no operation fits, " +
+                "use app.function or the screen. To call one, use " +
                 "{\"kind\":\"api.call\",\"app\":\"<provider id>\",\"ref\":\"<operation id>\"," +
                 "\"text\":\"<json parameters>\"}. Call only an operation listed above. " +
                 "The result is bounded text; never invent a value. A write asks for " +
