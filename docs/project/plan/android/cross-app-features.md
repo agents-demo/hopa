@@ -737,8 +737,9 @@ exact screen with the previous state; a stale snapshot is discarded.
       debug opt-in admitted `com.android.shell`, and a shell notification
       appeared as "Shell · time / title"; the body was not stored.
 - [x] Device test: a live notification action. The Clock upcoming-alarm
-      notification's "Turn off" ran through its PendingIntent; the notification
-      was removed and the digest row fell back to its stored label.
+      notification's "Turn off" ran through its PendingIntent and the
+      notification was removed; the alarm still rang and the person turned it
+      off, so this proves dispatch, not the action's effect.
 - [ ] Device test: a RemoteInput reply from a messaging app and a payment
       action refusal.
 
