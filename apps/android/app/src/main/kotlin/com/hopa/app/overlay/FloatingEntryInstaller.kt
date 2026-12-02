@@ -75,10 +75,21 @@ class FloatingEntryInstaller(
             controller.hidden.collect { current -> _hidden.value = current }
         }
         _hidden.value = controller.hidden.value
-        val window = FloatingEntryWindow(service, controller, persistence)
-        window.attach()
+        // Connect before attaching so the window renders the icon (not Hidden)
+        // and can honestly report whether the view was actually added.
         controller.onServiceConnected(true)
-        this.window = window
+        val window = FloatingEntryWindow(service, controller, persistence)
+        if (window.attach()) {
+            this.window = window
+        } else {
+            // The overlay could not be added (for example no overlay permission):
+            // do not mark the window live, so the next connect retries.
+            window.detach()
+            controller.onServiceConnected(false)
+            this.controller = null
+            hiddenJob?.cancel()
+            hiddenJob = null
+        }
     }
 
     private fun detach() {

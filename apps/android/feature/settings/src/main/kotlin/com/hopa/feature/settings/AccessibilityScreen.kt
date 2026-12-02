@@ -147,13 +147,13 @@ fun AccessibilityScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                "Show HOPA's button over other apps.",
+                                "Floating button",
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = HopaColor.TextPrimary,
                             )
                             Text(
-                                "The draggable HOPA button floats over any app.",
+                                "Show HOPA's button over other apps.",
                                 fontSize = 11.sp,
                                 color = HopaColor.TextHint,
                             )

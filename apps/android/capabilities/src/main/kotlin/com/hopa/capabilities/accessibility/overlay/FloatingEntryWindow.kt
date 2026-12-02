@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -50,12 +51,23 @@ class FloatingEntryWindow(
     private var dragOriginY = 0
     private var dragging = false
 
-    fun attach() {
+    /**
+     * Start collecting the controller's state and render it now. Returns whether
+     * the current state is actually on screen: true when the window holds the
+     * requested view, or when the state is [EntryState.Hidden] and there is
+     * nothing to show. False means the view could not be added (for example the
+     * overlay permission is missing), so the caller must not treat the window as
+     * live.
+     */
+    fun attach(): Boolean {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         this.scope = scope
         scope.launch {
-            controller.state.collect { state -> render(state) }
+            // The current state is rendered below; the collector only drives
+            // later changes, so drop the initial re-emission.
+            controller.state.drop(1).collect { state -> render(state) }
         }
+        return render(controller.state.value)
     }
 
     fun detach() {
@@ -64,32 +76,37 @@ class FloatingEntryWindow(
         removeView()
     }
 
-    private fun render(state: EntryState) {
-        when (state) {
-            EntryState.Hidden -> removeView()
-            EntryState.Icon -> showIcon()
-            else -> showPanel(state)
+    private fun render(state: EntryState): Boolean = when (state) {
+        EntryState.Hidden -> {
+            removeView()
+            true
         }
+        EntryState.Icon -> showIcon()
+        else -> showPanel(state)
     }
 
-    private fun showIcon() {
+    private fun showIcon(): Boolean {
         val view = iconView ?: buildIcon().also { iconView = it }
-        show(view, iconParams)
+        return show(view, iconParams)
     }
 
-    private fun showPanel(state: EntryState) {
+    private fun showPanel(state: EntryState): Boolean {
         val view = panelView ?: EntryPanelView(service, controller).also { panelView = it }
         view.render(state)
-        show(view, panelParams)
-        // Focus the entry field only after the window has attached this view;
-        // that is what makes FLAG_ALT_FOCUSABLE_IM actually open the keyboard.
-        view.post { view.focusEntry() }
+        val added = show(view, panelParams)
+        if (added) {
+            // Focus the entry field only after the window has attached this
+            // view; that is what makes FLAG_ALT_FOCUSABLE_IM open the keyboard.
+            view.post { view.focusEntry() }
+        }
+        return added
     }
 
-    private fun show(view: View, params: WindowManager.LayoutParams) {
+    private fun show(view: View, params: WindowManager.LayoutParams): Boolean {
         removeView()
-        runCatching { windowManager.addView(view, params) }
-        currentView = view
+        val added = runCatching { windowManager.addView(view, params) }.isSuccess
+        currentView = if (added) view else null
+        return added
     }
 
     private fun removeView() {
