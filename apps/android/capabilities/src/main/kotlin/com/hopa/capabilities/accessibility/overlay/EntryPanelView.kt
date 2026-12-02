@@ -1,0 +1,236 @@
+package com.hopa.capabilities.accessibility.overlay
+
+import android.content.Context
+import android.graphics.Typeface
+import android.view.Gravity
+import android.view.inputmethod.EditorInfo
+import android.widget.Button
+import android.widget.EditText
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.hopa.capabilities.R
+
+/**
+ * The card that replaces the icon whenever a prompt or a run is on screen.
+ *
+ * Plain Views only, rebuilt per state: [render] is a full swap of the children,
+ * and every tap here calls back into the [EntryController], never into
+ * [EntryActions]. The window owns the WindowManager placement; this view only
+ * lays out the card's contents.
+ */
+class EntryPanelView(
+    context: Context,
+    private val controller: EntryController,
+) : LinearLayout(context) {
+    private var input: EditText? = null
+
+    init {
+        orientation = VERTICAL
+        setBackgroundResource(R.drawable.hopa_card_bg)
+        val pad = context.dp(20)
+        setPadding(pad, pad, pad, pad)
+    }
+
+    fun render(state: EntryState) {
+        removeAllViews()
+        input = null
+        when (state) {
+            is EntryState.Panel -> renderPanel()
+            is EntryState.Running -> renderRunning(state.text)
+            is EntryState.GuideStep -> renderGuide(state)
+            is EntryState.Approval -> renderApproval(state)
+            is EntryState.Result -> renderResult(state.text)
+            EntryState.Hidden, EntryState.Icon -> Unit
+        }
+    }
+
+    private fun renderPanel() {
+        addView(
+            EditText(context).apply {
+                hint = context.getString(R.string.overlay_hint)
+                isSingleLine = true
+                imeOptions = EditorInfo.IME_ACTION_GO
+                isFocusableInTouchMode = true
+                setTextColor(context.color(R.color.hopa_text))
+                setHintTextColor(context.color(R.color.hopa_text_secondary))
+                requestFocus()
+                input = this
+            },
+            matchWrap(),
+        )
+        addView(
+            LinearLayout(context).apply {
+                orientation = HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(
+                    micButton(),
+                    LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginEnd = context.dp(8) },
+                )
+                addView(
+                    button(context.getString(R.string.overlay_ask), primary = true) {
+                        controller.onSubmitAsk(inputText())
+                    },
+                    LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f),
+                )
+                addView(
+                    button(context.getString(R.string.overlay_guide), primary = true) {
+                        controller.onSubmitGuide(inputText())
+                    },
+                    LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = context.dp(8) },
+                )
+            },
+            matchWrap().apply { topMargin = context.dp(12) },
+        )
+        addView(
+            button(context.getString(R.string.overlay_hide), primary = false) {
+                controller.onHideChosen()
+            },
+            matchWrap().apply { topMargin = context.dp(8) },
+        )
+    }
+
+    private fun renderRunning(text: String) {
+        addView(
+            TextView(context).apply {
+                setBackgroundResource(R.drawable.hopa_chip_bg)
+                this.text = text
+                textSize = 15f
+                setTextColor(context.color(R.color.hopa_text))
+                setPadding(context.dp(16), context.dp(10), context.dp(16), context.dp(10))
+            },
+            matchWrap(),
+        )
+        addView(
+            button(context.getString(R.string.overlay_stop), primary = false) {
+                controller.onStopTapped()
+            },
+            matchWrap().apply { topMargin = context.dp(12) },
+        )
+    }
+
+    private fun renderGuide(step: EntryState.GuideStep) {
+        addView(body(step.text))
+        addView(
+            LinearLayout(context).apply {
+                orientation = HORIZONTAL
+                addView(
+                    button(context.getString(R.string.overlay_next), primary = true) {
+                        controller.onGuideNext()
+                    },
+                    LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f),
+                )
+                addView(
+                    button(context.getString(R.string.overlay_skip), primary = false) {
+                        controller.onGuideSkip()
+                    },
+                    LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = context.dp(8) },
+                )
+            },
+            matchWrap().apply { topMargin = context.dp(12) },
+        )
+        addView(
+            button(context.getString(R.string.overlay_stop), primary = false) {
+                controller.onStopTapped()
+            },
+            matchWrap().apply { topMargin = context.dp(8) },
+        )
+    }
+
+    private fun renderApproval(approval: EntryState.Approval) {
+        addView(title(approval.title))
+        addView(caption(approval.detail), matchWrap().apply { topMargin = context.dp(8) })
+        // Task 8: insert the payment acknowledgement CheckBox here, shown only
+        // when `approval.isPayment`, and disable Allow until it is checked.
+        addView(
+            LinearLayout(context).apply {
+                orientation = HORIZONTAL
+                addView(
+                    button(context.getString(R.string.overlay_deny), primary = false) {
+                        controller.onApprovalDeny()
+                    },
+                    LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f),
+                )
+                addView(
+                    button(context.getString(R.string.overlay_allow), primary = true) {
+                        controller.onApprovalAllow()
+                    },
+                    LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = context.dp(8) },
+                )
+            },
+            matchWrap().apply { topMargin = context.dp(16) },
+        )
+    }
+
+    private fun renderResult(text: String) {
+        addView(
+            closeAffordance(),
+            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.END },
+        )
+        addView(body(text))
+    }
+
+    private fun micButton(): ImageButton = ImageButton(context).apply {
+        setImageResource(R.drawable.ic_mic)
+        contentDescription = context.getString(R.string.overlay_mic)
+        isEnabled = false
+        alpha = DISABLED_ALPHA
+        // Task 9: wire SpeechInput here and enable this button when the phone
+        // has a recognizer and the microphone permission.
+    }
+
+    private fun closeAffordance(): TextView = TextView(context).apply {
+        text = context.getString(R.string.overlay_close)
+        textSize = 24f
+        setTextColor(context.color(R.color.hopa_text_secondary))
+        gravity = Gravity.CENTER
+        setPadding(context.dp(8), 0, context.dp(8), 0)
+        isClickable = true
+        setOnClickListener { controller.onResultDismissed() }
+    }
+
+    private fun button(label: String, primary: Boolean, onClick: () -> Unit): Button =
+        Button(context).apply {
+            text = label
+            isAllCaps = false
+            stateListAnimator = null
+            textSize = 14f
+            setTextColor(context.color(if (primary) R.color.hopa_on_icon else R.color.hopa_text))
+            setBackgroundResource(
+                if (primary) R.drawable.hopa_button_primary_bg else R.drawable.hopa_button_bg,
+            )
+            setOnClickListener { onClick() }
+        }
+
+    private fun title(text: String): TextView = TextView(context).apply {
+        this.text = text
+        textSize = 18f
+        typeface = Typeface.DEFAULT_BOLD
+        setTextColor(context.color(R.color.hopa_text))
+    }
+
+    private fun body(text: String): TextView = TextView(context).apply {
+        this.text = text
+        textSize = 16f
+        setTextColor(context.color(R.color.hopa_text))
+    }
+
+    private fun caption(text: String): TextView = TextView(context).apply {
+        this.text = text
+        textSize = 14f
+        setTextColor(context.color(R.color.hopa_text_secondary))
+    }
+
+    private fun inputText(): String = input?.text?.toString().orEmpty()
+
+    private fun matchWrap() = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
+
+    private companion object {
+        const val DISABLED_ALPHA = 0.4f
+    }
+}
+
+private fun Context.dp(value: Int): Int =
+    (value * resources.displayMetrics.density).toInt()
+
+private fun Context.color(res: Int): Int = getColor(res)

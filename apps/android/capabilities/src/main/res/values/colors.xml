@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Floating entry palette: the HOPA ink/paper pair, kept local to this module. -->
+    <color name="hopa_icon">#17181A</color>
+    <color name="hopa_on_icon">#F5F3EC</color>
+    <color name="hopa_card">#FFFFFF</color>
+    <color name="hopa_text">#17181A</color>
+    <color name="hopa_text_secondary">#5B5F63</color>
+    <color name="hopa_control">#EFEDE6</color>
+</resources>

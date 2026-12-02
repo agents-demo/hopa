@@ -88,6 +88,12 @@ class EntryController(
 
     fun onApprovalDeny() = actions.resolveApproval(false)
 
+    /** The guide card's "Next": advance the coach to the next step. */
+    fun onGuideNext() = actions.guideNext()
+
+    /** The guide card's "Skip": advance without claiming the step was done. */
+    fun onGuideSkip() = actions.guideSkip()
+
     fun onApprovalClosed() {
         if (_state.value is EntryState.Approval) {
             _state.value = EntryState.Running(lastProgress ?: ASK_RUNNING_TEXT)
