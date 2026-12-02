@@ -46,7 +46,9 @@ fun AccessibilityScreen(
     serviceEnabled: Boolean,
     connected: Boolean,
     installedAt: String,
+    floatingHidden: Boolean,
     onToggle: (Boolean) -> Unit,
+    onFloatingHiddenChange: (Boolean) -> Unit,
     onOpenSettings: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -122,6 +124,49 @@ fun AccessibilityScreen(
                         Text(
                             "Turn the switch off and on again; if it stays like this, " +
                                 "restart the phone.",
+                            fontSize = 11.sp,
+                            color = HopaColor.Warning,
+                        )
+                    }
+                }
+            }
+
+            Surface(
+                color = HopaColor.Surface,
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, HopaColor.Divider),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "Show HOPA's button over other apps.",
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = HopaColor.TextPrimary,
+                            )
+                            Text(
+                                "The draggable HOPA button floats over any app.",
+                                fontSize = 11.sp,
+                                color = HopaColor.TextHint,
+                            )
+                        }
+                        Switch(
+                            checked = !floatingHidden,
+                            onCheckedChange = { shown -> onFloatingHiddenChange(!shown) },
+                            enabled = serviceEnabled,
+                        )
+                    }
+                    if (!serviceEnabled) {
+                        Text(
+                            "Turn on the Android service to show the button.",
                             fontSize = 11.sp,
                             color = HopaColor.Warning,
                         )

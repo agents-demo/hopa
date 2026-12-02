@@ -58,7 +58,6 @@ class EntryPanelView(
                 isFocusableInTouchMode = true
                 setTextColor(context.color(R.color.hopa_text))
                 setHintTextColor(context.color(R.color.hopa_text_secondary))
-                requestFocus()
                 input = this
             },
             matchWrap().apply { topMargin = context.dp(8) },
@@ -227,6 +226,16 @@ class EntryPanelView(
     }
 
     private fun inputText(): String = input?.text?.toString().orEmpty()
+
+    /**
+     * Give the entry field keyboard focus once the window has attached this view.
+     * The render-time requestFocus() was a no-op: the view is not attached yet,
+     * so FLAG_ALT_FOCUSABLE_IM never saw a focused field and the keyboard stayed
+     * closed.
+     */
+    fun focusEntry() {
+        input?.requestFocus()
+    }
 
     private fun matchWrap() = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
 

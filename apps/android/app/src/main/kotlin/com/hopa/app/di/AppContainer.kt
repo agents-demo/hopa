@@ -25,6 +25,7 @@ import com.hopa.app.link.remote.RemoteFileReceiver
 import com.hopa.app.link.remote.RemoteRunRequest
 import com.hopa.app.link.remote.RemoteTaskRunner
 import com.hopa.app.link.session.BackendSession
+import com.hopa.app.overlay.FloatingEntryInstaller
 import com.hopa.app.runtime.RemoteRuns
 import com.hopa.app.service.AppVisibility
 import com.hopa.app.service.Notifier
@@ -99,6 +100,16 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     EasyDependencies, PowerDependencies, LaunchpadDependencies, CapabilitiesDependencies,
     ExecutionDependencies, LocalModelHost {
     override val context: Context = context.applicationContext
+
+    /** The floating button's one installer: window, controller and hidden flag. */
+    val floatingEntry: FloatingEntryInstaller by lazy { FloatingEntryInstaller(context) }
+
+    override val floatingHidden: StateFlow<Boolean>
+        get() = floatingEntry.hidden
+
+    override fun setFloatingHidden(hidden: Boolean) {
+        floatingEntry.setHidden(hidden)
+    }
 
     init {
         // One persisted grant store for this process; the action path reads it

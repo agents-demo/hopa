@@ -21,6 +21,16 @@ class AccessibilityViewModel @Inject constructor(
     private val _state = MutableStateFlow(AccessibilityUiState())
     val state: StateFlow<AccessibilityUiState> = _state.asStateFlow()
 
+    init {
+        // The hidden flag is a preference that also flips from the panel's own
+        // Hide button, so follow the installer's flow instead of reading once.
+        viewModelScope.launch {
+            deps.floatingHidden.collect { hidden ->
+                _state.update { it.copy(floatingHidden = hidden) }
+            }
+        }
+    }
+
     fun refresh() {
         viewModelScope.launch {
             val allowed = deps.settings.settings.first().accessibilityAllowed
@@ -39,6 +49,10 @@ class AccessibilityViewModel @Inject constructor(
         viewModelScope.launch {
             deps.settings.update { it.copy(accessibilityAllowed = value) }
         }
+    }
+
+    fun setFloatingHidden(hidden: Boolean) {
+        deps.setFloatingHidden(hidden)
     }
 
     fun openSettings() {

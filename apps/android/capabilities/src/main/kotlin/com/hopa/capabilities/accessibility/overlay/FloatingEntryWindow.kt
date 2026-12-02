@@ -81,6 +81,9 @@ class FloatingEntryWindow(
         val view = panelView ?: EntryPanelView(service, controller).also { panelView = it }
         view.render(state)
         show(view, panelParams)
+        // Focus the entry field only after the window has attached this view;
+        // that is what makes FLAG_ALT_FOCUSABLE_IM actually open the keyboard.
+        view.post { view.focusEntry() }
     }
 
     private fun show(view: View, params: WindowManager.LayoutParams) {
