@@ -20,6 +20,8 @@ import com.hopa.app.link.sync.SyncOwner
 import com.hopa.app.link.sync.SyncOwnership
 import com.hopa.app.link.sync.SyncedConversationStore
 import com.hopa.app.link.remote.ProcessedTaskStore
+import com.hopa.app.link.remote.ReceivedFileOffer
+import com.hopa.app.link.remote.RemoteFileReceiver
 import com.hopa.app.link.remote.RemoteRunRequest
 import com.hopa.app.link.remote.RemoteTaskRunner
 import com.hopa.app.link.session.BackendSession
@@ -87,6 +89,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
 
 @Singleton
 class AppContainer @Inject constructor(@ApplicationContext context: Context) : ChatDependencies, ConversationsDependencies,
@@ -480,6 +483,9 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     /** The household's devices for the send composers; shared with the sidecar's call. */
     val deviceList = com.hopa.backend.devices.DeviceListClient()
 
+    /** One OkHttp pool for every file download, shared across receives. */
+    private val fileHttpClient = OkHttpClient()
+
     /**
      * A task this phone sends to a peer: seal the goal, send it, then show the
      * peer's sealed answer. One composer, one in-flight send.
@@ -515,6 +521,22 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
             postApproval = { Notifier.postApproval(context) },
             releaseSurface = { Surfaces.release() },
             run = { request: RemoteRunRequest -> RemoteRuns.execute(this, request) },
+            receiveFile = { file: com.hopa.backend.link.FileFields ->
+                // The gateway URL and access token follow the live pairing, so a
+                // re-pair keeps downloading; the OkHttp pool is shared.
+                val current = settings.settings.first()
+                val http = com.hopa.backend.files.client.OkHttpFileHttp(
+                    baseUrl = com.hopa.backend.pairing.BackendUrls.httpBase(current.backendUrl),
+                    token = { settings.backendAccessToken() },
+                    client = fileHttpClient,
+                )
+                RemoteFileReceiver(
+                    files = http,
+                    contentKey = { householdContentKey() },
+                    directory = { java.io.File(context.filesDir, "received") },
+                    offer = { saved, name -> ReceivedFileOffer.offer(context, saved, name) },
+                ).receive(file)
+            },
             taskStarted = { backend.taskStarted() },
             taskFinished = { backend.taskFinished() },
         )

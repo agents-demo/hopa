@@ -1,12 +1,15 @@
 # ADR-0033 - Family board: an encrypted op log with scope keys
 
-- Status: proposed
+- Status: proposed; amended 2026-12-01 (Amendments 1-5)
 - Date: 2026-11-25; amended 2026-11-26 (permissions instead of family roles,
-  "Amendment 1") and 2026-11-29 (group-neutral scope names, "Amendment 2")
+  "Amendment 1"), 2026-11-29 (group-neutral scope names, "Amendment 2", and the
+  author's permissions attested per op, "Amendment 3"), and 2026-12-01 (group
+  tenancy, "Amendment 4", and the groups migration renumbers to V12,
+  "Amendment 5")
 - Owners: Chaya (family board); review: Amir (lane A)
 - Relates to: ADR-0016 (each client owns its loop), ADR-0018 (share the data,
   not the loop), ADR-0022 (backend language and shape), ADR-0026 (household
-  content key)
+  content key), ADR-0034 (groups)
 
 ## Context
 
@@ -281,4 +284,42 @@ devices would disagree.
   knows which devices to wrap the private-scope key for after `GET /v1/members`
   says who holds `board.private`. The device still wraps only for keys it
   verified itself (D16).
+
+## Amendment 4 (2026-12-01): the board belongs to a group
+
+ADR-0034 turns the household into a group. The op log keeps its shape; the
+tenant it names changes.
+
+- `households` becomes `groups` with `kind = personal | shared`, and
+  `household_id` becomes `group_id` on every table (V11), `board_heads`,
+  `board_ops`, `board_cursors` and `scope_key_wraps` included. The RLS setting
+  becomes `hopa.group_id`.
+- A board exists only for a `shared` group. A personal space holds that account's
+  conversations and tasks and has no board. The two scopes keep their names on
+  the wire: `shared` and `private`.
+- **The `shared` scope is sealed with the group key, not the household key.**
+  The household key becomes the personal-space key (ADR-0034 §5), which no other
+  member holds, so it cannot seal anything a group reads. The wrap table records
+  the group key under scope `group`; everywhere this ADR says "household key",
+  read "group key" for a shared group.
+- `board.write` (ADR-0034 §4) is required to append a `shared` op. Reading a
+  `shared` op still needs only membership. `private` is unchanged:
+  `board.private` holders read it, write it and hold its key.
+- When a member leaves or is removed, the group key moves to a new epoch
+  (ADR-0034 §5). Ops sealed earlier stay readable to the devices that held the
+  old epoch, and the member who left reads nothing sealed afterwards. The board
+  needs no rewrite for this: every op already carries `key_epoch`.
+- Amendment 3's backfill reads `member_permissions`, which V11 extends with
+  `subject_member_id`. That column is null for every board permission, so the
+  attested permission set is unaffected.
+- The server stays content-blind, and the console still shows counts and
+  metadata, never a body. A group agent admitted under ADR-0034 §9 holds the
+  group key and reads the `shared` scope; it never holds the personal key.
+
+## Amendment 5 (2026-12-01): the groups migration renumbers to V12
+
+The week-3 file migration landed first as `V11__task_files.sql`, so the groups
+migration that Amendment 4 calls V11 is now V12. Where Amendment 4 says "V11",
+read "V12", and week 4's rename covers `file_blobs.household_id` alongside every
+other tenant column.
 

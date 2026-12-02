@@ -2,6 +2,7 @@ package com.hopa.app.link.remote
 
 import com.hopa.backend.wire.BackendEnvelope
 import com.hopa.backend.link.BackendLink
+import com.hopa.backend.link.FileFields
 import com.hopa.backend.link.TaskDraft
 import com.hopa.backend.wire.BackendReplies
 import com.hopa.backend.link.ProcessedTaskLog
@@ -48,6 +49,9 @@ class RemoteTaskRunner(
     private val postApproval: () -> Unit,
     private val releaseSurface: () -> Unit,
     private val run: suspend (RemoteRunRequest) -> TurnResult?,
+    private val receiveFile: suspend (FileFields) -> RemoteFileOutcome = {
+        RemoteFileOutcome.Failed("E_AGENT", false, "the file could not be received")
+    },
     private val taskStarted: () -> Unit = {},
     private val taskFinished: () -> Unit = {},
     private val runTimeoutMs: Long = DEFAULT_TIMEOUT_MS,
@@ -65,8 +69,9 @@ class RemoteTaskRunner(
         // `admin.action`. A sealed body that does not open is a schema error,
         // never a fall back to a plaintext goal beside it.
         val sealed = task.body.containsKey("sealed")
+        val key = if (sealed) contentKey() else null
         val goal = if (sealed) {
-            contentKey()?.let { key -> TaskDraft.goalOf(key, task.body) }
+            key?.let { TaskDraft.goalOf(it, task.body) }
         } else {
             TaskDraft.goalOf(NO_KEY, task.body)
         }.orEmpty().trim()
@@ -76,6 +81,14 @@ class RemoteTaskRunner(
             return
         }
         if (processed.seen(id)) {
+            return
+        }
+        // A file handoff rides a sealed body next to the goal: download and save
+        // it instead of running a screen turn. A goal-only sealed task has no
+        // fileId and runs the normal loop.
+        val file = key?.let { TaskDraft.fileOf(it, task.body) }
+        if (file != null) {
+            handleFile(live, task, id, goal, file)
             return
         }
         // A chat turn or an earlier delivery holds the phone: answer now instead
@@ -210,6 +223,73 @@ class RemoteTaskRunner(
         )
     }
 
+    /**
+     * One delivered file handoff: claim the phone, download, verify and save the
+     * file, then answer. The reply mirrors the screen-turn path: `task.result`
+     * on a saved file, `task.error` with the refusal's code otherwise. A hash
+     * mismatch and a tampered blob both surface [RemoteFileOutcome.Failed] with
+     * `E_FILE_HASH`, so a bad file never reaches storage.
+     */
+    private suspend fun handleFile(
+        live: BackendLink,
+        task: BackendEnvelope,
+        id: String,
+        goal: String,
+        file: FileFields,
+    ) {
+        if (!runGate.claim(goal, com.hopa.runtime.RunSource.DELIVERY)) {
+            sendRefusal(live, task, RemoteRunPlanner.busyRefusal())
+            return
+        }
+        var claimed = false
+        try {
+            runCatching { startService() }
+            taskStarted()
+            gate.withLock {
+                if (!processed.claim(id)) {
+                    return@withLock
+                }
+                claimed = true
+                val outcome = try {
+                    receiveFile(file)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    RemoteFileOutcome.Failed("E_DEVICE", true, "the file could not be received")
+                }
+                when (outcome) {
+                    is RemoteFileOutcome.Saved ->
+                        live.send(BackendReplies.result(task, deviceId(), SAVED))
+
+                    is RemoteFileOutcome.Failed -> {
+                        live.send(
+                            BackendReplies.error(
+                                task,
+                                deviceId(),
+                                outcome.code,
+                                outcome.message,
+                                outcome.retryable,
+                            ),
+                        )
+                        if (outcome.retryable) {
+                            processed.release(id)
+                            claimed = false
+                        }
+                    }
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            if (claimed) {
+                withContext(NonCancellable) { processed.release(id) }
+            }
+            throw cancelled
+        } finally {
+            stopService()
+            taskFinished()
+            runGate.finish()
+        }
+    }
+
     /** Runs the turn and answers; true when the reply was a failure frame. */
     private suspend fun runTurn(
         live: BackendLink,
@@ -333,6 +413,7 @@ class RemoteTaskRunner(
 
         const val INVALID = "the task needs an id and a goal"
         const val OPEN_FAILED = "the task could not be opened"
+        const val SAVED = "Saved the file."
         const val TIMEOUT = "the run did not finish in time"
         const val SURFACE_TIMEOUT = "the screen did not answer in time; send it again"
         const val APPROVAL_REFUSED = "a step needed your approval and was refused"

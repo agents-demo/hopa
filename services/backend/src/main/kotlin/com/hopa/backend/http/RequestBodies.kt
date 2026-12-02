@@ -5,6 +5,7 @@ import io.ktor.http.parseQueryString
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.request.contentLength
 import io.ktor.server.request.receiveChannel
+import io.ktor.utils.io.readBuffer
 import io.ktor.utils.io.readRemaining
 import kotlinx.io.readByteArray
 import kotlinx.serialization.KSerializer
@@ -32,6 +33,21 @@ suspend fun <T> ApplicationCall.receiveBounded(
     val bytes = packet.readByteArray()
     if (bytes.size > maxBytes) throw BodyTooLarge()
     return httpJson.decodeFromString(serializer, bytes.decodeToString())
+}
+
+/**
+ * Reads a raw byte body with a hard cap, for the one route (the file upload)
+ * that raises the shared 64 KiB cap. `Content-Length` is checked first so a
+ * declared oversize body costs nothing; the bounded read covers a chunked body
+ * that declares nothing.
+ */
+suspend fun ApplicationCall.receiveBytesBounded(maxBytes: Int): ByteArray {
+    val declared = request.contentLength()
+    if (declared != null && declared > maxBytes) throw BodyTooLarge()
+    val buffer = receiveChannel().readBuffer(maxBytes.toLong() + 1)
+    val bytes = buffer.readByteArray()
+    if (bytes.size > maxBytes) throw BodyTooLarge()
+    return bytes
 }
 
 /**
