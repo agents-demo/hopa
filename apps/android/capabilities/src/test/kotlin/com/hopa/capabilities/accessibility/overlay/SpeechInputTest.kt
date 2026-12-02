@@ -27,4 +27,19 @@ class SpeechInputTest {
         assertFalse(SpeechInput.micEnabled(recognizerAvailable = false, permissionGranted = true))
         assertFalse(SpeechInput.micEnabled(recognizerAvailable = true, permissionGranted = false))
     }
+
+    @Test
+    fun `on-device is used on API 31 and above when available`() {
+        assertTrue(SpeechInput.useOnDevice(onDeviceAvailable = true, sdkInt = 31))
+    }
+
+    @Test
+    fun `plain recognizer is used on API 31 and above without on-device`() {
+        assertFalse(SpeechInput.useOnDevice(onDeviceAvailable = false, sdkInt = 31))
+    }
+
+    @Test
+    fun `plain recognizer is used on API 30 even when the on-device flag is true`() {
+        assertFalse(SpeechInput.useOnDevice(onDeviceAvailable = true, sdkInt = 30))
+    }
 }

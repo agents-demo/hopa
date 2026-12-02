@@ -32,17 +32,16 @@ class SpeechInput(context: Context) {
     private var started = false
 
     /**
-     * Whether any speech recognizer is present: the on-device one on API 31+,
-     * falling back to the platform's default recognizer either way.
+     * Whether the on-device recognizer is both present and creatable on this
+     * platform (API 31+, where createOnDeviceSpeechRecognizer exists).
      */
-    fun available(): Boolean = runCatching {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext) ||
-                SpeechRecognizer.isRecognitionAvailable(appContext)
-        } else {
-            SpeechRecognizer.isRecognitionAvailable(appContext)
-        }
-    }.getOrDefault(false)
+    private fun onDeviceAvailable(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext) }.getOrDefault(false)
+
+    /** Whether any recognizer is present: on-device if available, else the default one. */
+    fun available(): Boolean =
+        onDeviceAvailable() || runCatching { SpeechRecognizer.isRecognitionAvailable(appContext) }.getOrDefault(false)
 
     /** Whether the app currently holds the microphone permission. */
     fun permissionGranted(): Boolean =
@@ -79,9 +78,10 @@ class SpeechInput(context: Context) {
         if (!started) {
             return
         }
+        val useOnDevice = useOnDevice(onDeviceAvailable(), Build.VERSION.SDK_INT)
         val created = runCatching {
             val recognizer =
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (useOnDevice) {
                     SpeechRecognizer.createOnDeviceSpeechRecognizer(appContext)
                 } else {
                     SpeechRecognizer.createSpeechRecognizer(appContext)
@@ -168,5 +168,12 @@ class SpeechInput(context: Context) {
         /** The panel's rule, expressed in the same two inputs. */
         fun micEnabled(recognizerAvailable: Boolean, permissionGranted: Boolean): Boolean =
             canUse(recognizerAvailable, permissionGranted)
+
+        /**
+         * Pick the on-device recognizer only when it is actually available and
+         * the platform can create it (API 31+); otherwise use the plain one.
+         */
+        fun useOnDevice(onDeviceAvailable: Boolean, sdkInt: Int): Boolean =
+            onDeviceAvailable && sdkInt >= Build.VERSION_CODES.S
     }
 }

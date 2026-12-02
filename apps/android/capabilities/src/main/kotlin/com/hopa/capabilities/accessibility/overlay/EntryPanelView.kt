@@ -93,13 +93,14 @@ class EntryPanelView(
             },
             matchWrap().apply { topMargin = context.dp(12) },
         )
-        addView(
-            caption(if (micEnabled) "" else context.getString(R.string.overlay_mic_disabled)).apply {
-                micCaption = this
-                visibility = if (micEnabled) View.GONE else View.VISIBLE
-            },
-            matchWrap().apply { topMargin = context.dp(8) },
-        )
+        val captionView = caption("").apply {
+            micCaption = this
+            visibility = if (micEnabled) View.GONE else View.VISIBLE
+        }
+        if (!micEnabled) {
+            captionView.text = context.getString(R.string.overlay_mic_disabled)
+        }
+        addView(captionView, matchWrap().apply { topMargin = context.dp(8) })
         addView(
             button(context.getString(R.string.overlay_hide), primary = false) {
                 controller.onHideChosen()
