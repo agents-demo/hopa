@@ -1,0 +1,305 @@
+package com.hopa.app.overlay
+
+import com.hopa.agent.turn.TurnOutcome
+import com.hopa.agent.turn.TurnRequest
+import com.hopa.agent.turn.TurnSource
+import com.hopa.approval.ApprovalQuestion
+import com.hopa.capabilities.accessibility.overlay.EntryActions
+import com.hopa.capabilities.accessibility.overlay.EntryController
+import com.hopa.capabilities.accessibility.overlay.EntryPersistence
+import com.hopa.capabilities.accessibility.overlay.EntryState
+import com.hopa.contracts.approval.ApprovalRequest
+import com.hopa.contracts.chat.ChatMessage
+import com.hopa.contracts.chat.Conversation
+import com.hopa.contracts.error.ErrorCodes
+import com.hopa.contracts.error.HopaError
+import com.hopa.contracts.ports.DevicePort
+import com.hopa.contracts.ports.InstalledApp
+import com.hopa.contracts.wire.Action
+import com.hopa.contracts.wire.Observation
+import com.hopa.contracts.wire.ObservationNode
+import com.hopa.contracts.wire.ScreenSize
+import com.hopa.observation.source.ScreenSourceDevice
+import com.hopa.runtime.RunGate
+import com.hopa.runtime.RunSource
+import com.hopa.stores.AppSettings
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class OverlayRunnerTest {
+
+    @Test
+    fun `a blank target says it cannot see the screen`() = runTest {
+        val fixture = Fixture(this, target = "")
+
+        fixture.runner.ask("search for Prague hotels")
+        advanceUntilIdle()
+
+        assertEquals(
+            EntryState.Result("I can't see the screen right now. Check HOPA's screen access."),
+            fixture.controller.state.value,
+        )
+        assertEquals(0, fixture.turnRuns)
+        assertEquals(0, fixture.servicesStarted)
+    }
+
+    @Test
+    fun `a busy gate says to finish the other task`() = runTest {
+        val fixture = Fixture(this, alreadyClaimed = true)
+
+        fixture.runner.ask("search for Prague hotels")
+        advanceUntilIdle()
+
+        assertEquals(
+            EntryState.Result("HOPA is busy right now. Finish the other task first."),
+            fixture.controller.state.value,
+        )
+        assertEquals(0, fixture.turnRuns)
+        assertEquals(0, fixture.servicesStarted)
+    }
+
+    @Test
+    fun `a run passes the budget, phone access and the pinned accessibility surface`() = runTest {
+        val fixture = Fixture(this, target = "com.shop", label = "Shop")
+
+        fixture.runner.ask("search for Prague hotels")
+        advanceUntilIdle()
+
+        assertEquals(170_000L, fixture.capturedBudget)
+        assertEquals(true, fixture.capturedPhoneAccess)
+        val surface = fixture.capturedDevice!!
+        surface.observe()
+        assertEquals("accessibility", surface.sourceName)
+    }
+
+    @Test
+    fun `leaving the target app stops with the left-app text`() = runTest {
+        val fixture = Fixture(
+            this,
+            target = "com.shop",
+            label = "Shop",
+            turn = { _, _ -> throw LeftTargetException("com.shop", "com.other") },
+        )
+
+        fixture.runner.ask("search for Prague hotels")
+        advanceUntilIdle()
+
+        assertEquals(EntryState.Result("You left Shop, so I stopped."), fixture.controller.state.value)
+    }
+
+    @Test
+    fun `a timed out turn shows its answer and leaves no approval card`() = runTest {
+        val fixture = Fixture(
+            this,
+            question = MutableStateFlow(ApprovalQuestion(paymentRequest())),
+            turn = { _, _ ->
+                TurnOutcome(
+                    source = TurnSource.MODEL,
+                    answer = "I stopped after 2 minutes.",
+                    error = HopaError(ErrorCodes.TIMEOUT, "the turn timed out"),
+                )
+            },
+        )
+
+        fixture.runner.ask("pay the shop")
+        advanceUntilIdle()
+
+        val state = fixture.controller.state.value
+        assertTrue(state is EntryState.Result, "expected a result, got $state")
+        assertTrue((state as EntryState.Result).text.contains("I stopped after"))
+    }
+
+    @Test
+    fun `the conversation gets a user and an assistant message`() = runTest {
+        val fixture = Fixture(this)
+
+        fixture.runner.ask("search for Prague hotels")
+        advanceUntilIdle()
+
+        assertEquals(listOf("user", "assistant"), fixture.messages.map { it.role })
+        assertEquals("search for Prague hotels", fixture.messages[0].text)
+        assertEquals("Done.", fixture.messages[1].text)
+        assertEquals("overlay", fixture.messages[1].proof?.path)
+    }
+
+    @Test
+    fun `history is recorded with the overlay path`() = runTest {
+        val fixture = Fixture(this)
+
+        fixture.runner.ask("search for Prague hotels")
+        advanceUntilIdle()
+
+        assertEquals(1, fixture.history.size)
+        assertEquals("overlay", fixture.history[0].path)
+        assertEquals("search for Prague hotels", fixture.history[0].goal)
+    }
+
+    @Test
+    fun `an approval question shows and resolves to the gateway`() = runTest {
+        val question = MutableStateFlow<ApprovalQuestion?>(null)
+        val proceed = CompletableDeferred<Unit>()
+        val fixture = Fixture(
+            this,
+            question = question,
+            turn = { _, _ ->
+                question.value = ApprovalQuestion(paymentRequest())
+                proceed.await()
+                TurnOutcome(source = TurnSource.MODEL, answer = "Done.")
+            },
+        )
+
+        fixture.runner.ask("pay the shop")
+        advanceUntilIdle()
+
+        val state = fixture.controller.state.value
+        assertTrue(state is EntryState.Approval, "expected an approval, got $state")
+        assertTrue((state as EntryState.Approval).isPayment)
+
+        fixture.runner.resolveApproval(true)
+        assertEquals(listOf(true), fixture.resolved)
+
+        proceed.complete(Unit)
+        advanceUntilIdle()
+    }
+
+    @Test
+    fun `stop cancels the gate`() = runTest {
+        val fixture = Fixture(this)
+
+        fixture.runner.stop()
+
+        assertTrue(fixture.gate.isCancelled())
+    }
+
+    private class Fixture(
+        scope: CoroutineScope,
+        private val target: String = "com.shop",
+        private val label: String = "Shop",
+        alreadyClaimed: Boolean = false,
+        private val question: MutableStateFlow<ApprovalQuestion?> = MutableStateFlow(null),
+        private val turn: suspend (TurnRequest, () -> Boolean) -> TurnOutcome = { _, _ ->
+            TurnOutcome(source = TurnSource.MODEL, answer = "Done.")
+        },
+    ) {
+        val gate = RunGate()
+        val messages = mutableListOf<ChatMessage>()
+        val history = mutableListOf<HistoryEntry>()
+        val spoken = mutableListOf<String>()
+        val resolved = mutableListOf<Boolean>()
+        var turnRuns = 0
+        var servicesStarted = 0
+        var servicesStopped = 0
+        var capturedBudget: Long? = null
+        var capturedPhoneAccess: Boolean? = null
+        var capturedDevice: ScreenSourceDevice? = null
+
+        val controller = EntryController(FakePersistence(), RecordingActions())
+
+        val deps = OverlayDeps(
+            claimGate = { goal, source -> gate.claim(goal, source) },
+            cancelGate = { gate.cancel() },
+            finishGate = { gate.finish() },
+            isCancelled = { gate.isCancelled() },
+            createConversation = { Conversation(id = "conv-1", title = "") },
+            appendMessage = { _, message -> messages += message },
+            settings = { AppSettings() },
+            useGate = { _ -> },
+            useDecisions = { _, _ -> },
+            startRunService = { servicesStarted += 1 },
+            stopRunService = { servicesStopped += 1 },
+            request = { goal, device, settings, runId, traceId, extraMemory, phoneAccess, budgetMillis, onProgress ->
+                capturedBudget = budgetMillis
+                capturedPhoneAccess = phoneAccess
+                capturedDevice = device
+                TurnRequest(goal = goal, device = device, runId = runId, traceId = traceId)
+            },
+            runTurn = { request, isCancelled ->
+                turnRuns += 1
+                turn(request, isCancelled)
+            },
+            approvalQuestion = question,
+            resolveApproval = { allow -> resolved += allow },
+            recordHistory = { at, goal, path, steps, tokens, conversationId ->
+                history += HistoryEntry(at, goal, path, steps, tokens, conversationId)
+            },
+            speak = { text -> spoken += text; true },
+            device = { FakeDevice(target) },
+            targetPackage = { target },
+            appLabel = { label },
+        )
+
+        val runner = OverlayRunner(scope, deps).also { it.controller = controller }
+
+        init {
+            if (alreadyClaimed) {
+                gate.claim("someone else", RunSource.CHAT)
+            }
+        }
+    }
+
+    private data class HistoryEntry(
+        val at: Long,
+        val goal: String,
+        val path: String,
+        val steps: Int,
+        val tokens: Int,
+        val conversationId: String,
+    )
+
+    private class FakePersistence : EntryPersistence {
+        private var savedHidden = false
+        override fun position(): Pair<Int, Int>? = null
+        override fun savePosition(x: Int, y: Int) = Unit
+        override fun hidden(): Boolean = savedHidden
+        override fun saveHidden(hidden: Boolean) {
+            savedHidden = hidden
+        }
+    }
+
+    private class RecordingActions : EntryActions {
+        override fun ask(goal: String) = Unit
+        override fun guide(goal: String) = Unit
+        override fun guideNext() = Unit
+        override fun guideSkip() = Unit
+        override fun resolveApproval(allow: Boolean) = Unit
+        override fun stop() = Unit
+    }
+
+    private class FakeDevice(private val foreground: String) : DevicePort {
+        override suspend fun observe(): Observation = Observation(
+            id = "obs-test",
+            timestamp = 0,
+            screenSize = ScreenSize(width = 1080, height = 2400),
+            tree = ObservationNode(type = "root"),
+        )
+
+        override suspend fun tap(ref: String?, x: Int?, y: Int?) = Unit
+        override suspend fun type(text: String, ref: String?) = Unit
+        override suspend fun swipe(fromX: Int, fromY: Int, toX: Int, toY: Int, velocity: Int) = Unit
+        override suspend fun pressBack() = Unit
+        override suspend fun pressHome() = Unit
+        override suspend fun launch(packageName: String) = Unit
+        override suspend fun stop(packageName: String) = Unit
+        override suspend fun foreground(): String = foreground
+        override suspend fun screenshot(): ByteArray? = null
+        override suspend fun apps(): List<InstalledApp> = emptyList()
+    }
+}
+
+private fun paymentRequest(): ApprovalRequest = ApprovalRequest(
+    title = "Pay Shop",
+    body = "Send money",
+    amount = "$5.00",
+    merchant = "Shop",
+    consequence = "The charge is immediate",
+    isPayment = false,
+    action = Action(kind = "payment.pay"),
+)

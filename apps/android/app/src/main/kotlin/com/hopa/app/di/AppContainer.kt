@@ -26,6 +26,7 @@ import com.hopa.app.link.remote.RemoteRunRequest
 import com.hopa.app.link.remote.RemoteTaskRunner
 import com.hopa.app.link.session.BackendSession
 import com.hopa.app.overlay.FloatingEntryInstaller
+import com.hopa.app.overlay.OverlayDeps
 import com.hopa.app.runtime.RemoteRuns
 import com.hopa.app.service.AppVisibility
 import com.hopa.app.service.Notifier
@@ -102,7 +103,9 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     override val context: Context = context.applicationContext
 
     /** The floating button's one installer: window, controller and hidden flag. */
-    val floatingEntry: FloatingEntryInstaller by lazy { FloatingEntryInstaller(context) }
+    val floatingEntry: FloatingEntryInstaller by lazy {
+        FloatingEntryInstaller(context) { OverlayDeps.from(this) }
+    }
 
     override val floatingHidden: StateFlow<Boolean>
         get() = floatingEntry.hidden

@@ -2,7 +2,6 @@ package com.hopa.app.overlay
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
-import com.hopa.capabilities.accessibility.overlay.EntryActions
 import com.hopa.capabilities.accessibility.overlay.EntryController
 import com.hopa.capabilities.accessibility.overlay.FloatingEntryBridge
 import com.hopa.capabilities.accessibility.overlay.FloatingEntryWindow
@@ -25,11 +24,12 @@ import kotlinx.coroutines.launch
  * [install] registers with [FloatingEntryBridge] at boot and, if the process was
  * started by the accessibility service, attaches at once. Attach is idempotent:
  * a repeated connect with a live window does nothing, so an active run is never
- * reset by a re-delivered connect. Until Task 5 lands the controller gets a
- * [NoopEntryActions]; [OverlayEntryActions] replaces it then.
+ * reset by a re-delivered connect. The controller's actions are [OverlayEntryActions],
+ * which hand the ask off to a real [OverlayRunner] built from [deps].
  */
 class FloatingEntryInstaller(
     context: Context,
+    private val deps: () -> OverlayDeps,
 ) {
     private val persistence = SharedPrefsEntryPersistence(context)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -67,7 +67,9 @@ class FloatingEntryInstaller(
         if (service == null) return
         // A repeated connect with a live window must not reset an active run.
         if (window != null) return
-        val controller = EntryController(persistence, NoopEntryActions)
+        val runner = OverlayRunner(scope, deps())
+        val controller = EntryController(persistence, OverlayEntryActions(runner))
+        runner.controller = controller
         this.controller = controller
         // Follow the controller's flag so a hide chosen from the panel reaches
         // the settings switch; cancel the previous collector on a rebuild.
@@ -99,15 +101,5 @@ class FloatingEntryInstaller(
         controller = null
         hiddenJob?.cancel()
         hiddenJob = null
-    }
-
-    /** Until Task 5, the button hands off to nothing; every method is empty. */
-    private object NoopEntryActions : EntryActions {
-        override fun ask(goal: String) = Unit
-        override fun guide(goal: String) = Unit
-        override fun guideNext() = Unit
-        override fun guideSkip() = Unit
-        override fun resolveApproval(allow: Boolean) = Unit
-        override fun stop() = Unit
     }
 }
