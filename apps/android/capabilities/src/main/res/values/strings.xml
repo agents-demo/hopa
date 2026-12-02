@@ -17,5 +17,5 @@
     <string name="overlay_close">×</string>
     <string name="overlay_close_label">Close</string>
     <string name="overlay_mic">Microphone</string>
-    <string name="overlay_mic_disabled">Allow the microphone in HOPA's chat once.</string>
+    <string name="overlay_mic_disabled">Allow the microphone in HOPA\'s chat once.</string>
 </resources>
