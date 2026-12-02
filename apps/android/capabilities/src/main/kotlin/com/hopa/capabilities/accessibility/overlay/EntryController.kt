@@ -1,0 +1,142 @@
+package com.hopa.capabilities.accessibility.overlay
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * Pure state machine for the floating entry button.
+ *
+ * No Android here: the window and the service (later tasks) drive it through
+ * the callbacks and read [state] to know what to draw. The one rule that is
+ * easy to get wrong is precedence: when the service is not connected the window
+ * must be [EntryState.Hidden] no matter what the hidden flag says, and when a
+ * run is torn down (hide or disconnect) the run is stopped before the window
+ * disappears.
+ */
+class EntryController(
+    private val persistence: EntryPersistence,
+    private val actions: EntryActions,
+    private val clock: () -> Long = System::currentTimeMillis,
+) {
+    private val _state = MutableStateFlow<EntryState>(EntryState.Hidden)
+    val state: StateFlow<EntryState> = _state.asStateFlow()
+
+    /** The persisted flag, not the drawn state: the drawn state is Hidden when disconnected. */
+    private val _hidden = MutableStateFlow(persistence.hidden())
+    val hidden: StateFlow<Boolean> = _hidden.asStateFlow()
+
+    private var connected = false
+    private var lastProgress: String? = null
+
+    fun onServiceConnected(connected: Boolean) {
+        this.connected = connected
+        if (!connected) {
+            if (isRunActive(_state.value)) {
+                actions.stop()
+                lastProgress = null
+            }
+            _state.value = EntryState.Hidden
+            return
+        }
+        _state.value = if (_hidden.value) EntryState.Hidden else EntryState.Icon
+    }
+
+    fun onIconTapped() {
+        if (_state.value == EntryState.Icon) {
+            _state.value = EntryState.Panel
+        }
+    }
+
+    fun onPanelDismissed() {
+        if (_state.value == EntryState.Panel) {
+            _state.value = EntryState.Icon
+        }
+    }
+
+    fun onHideChosen() = setHidden(true)
+
+    fun onSubmitAsk(goal: String) {
+        if (goal.isBlank()) return
+        enterRunning(ASK_RUNNING_TEXT)
+        actions.ask(goal)
+    }
+
+    fun onSubmitGuide(goal: String) {
+        if (goal.isBlank()) return
+        enterRunning(GUIDE_RUNNING_TEXT)
+        actions.guide(goal)
+    }
+
+    fun onProgress(text: String) {
+        if (_state.value is EntryState.Running) {
+            lastProgress = text
+            _state.value = EntryState.Running(text)
+        }
+    }
+
+    fun onGuideStep(index: Int, total: Int, text: String, bounds: List<Int>?) {
+        lastProgress = text
+        _state.value = EntryState.GuideStep(index, total, text, bounds)
+    }
+
+    fun onApproval(title: String, detail: String, isPayment: Boolean) {
+        _state.value = EntryState.Approval(title, detail, isPayment)
+    }
+
+    fun onApprovalAllow() = actions.resolveApproval(true)
+
+    fun onApprovalDeny() = actions.resolveApproval(false)
+
+    fun onApprovalClosed() {
+        if (_state.value is EntryState.Approval) {
+            _state.value = EntryState.Running(lastProgress ?: ASK_RUNNING_TEXT)
+        }
+    }
+
+    fun onResult(text: String) {
+        _state.value = EntryState.Result(text)
+    }
+
+    fun onResultDismissed() {
+        if (_state.value is EntryState.Result) {
+            _state.value = EntryState.Icon
+        }
+    }
+
+    fun onStopTapped() {
+        actions.stop()
+        lastProgress = null
+        _state.value = EntryState.Result(STOPPED_TEXT)
+    }
+
+    fun setHidden(hidden: Boolean) {
+        if (hidden && isRunActive(_state.value)) {
+            actions.stop()
+            lastProgress = null
+        }
+        persistence.saveHidden(hidden)
+        _hidden.value = hidden
+        if (hidden) {
+            _state.value = EntryState.Hidden
+        } else {
+            _state.value = if (connected) EntryState.Icon else EntryState.Hidden
+        }
+    }
+
+    private fun enterRunning(text: String) {
+        lastProgress = text
+        _state.value = EntryState.Running(text)
+    }
+
+    private fun isRunActive(current: EntryState): Boolean = when (current) {
+        is EntryState.Running, is EntryState.GuideStep, is EntryState.Approval -> true
+        else -> false
+    }
+
+    companion object {
+        const val ASK_RUNNING_TEXT = "Thinking…"
+        const val GUIDE_RUNNING_TEXT = "Reading the screen…"
+        const val STOPPED_TEXT = "Stopped."
+    }
+}
