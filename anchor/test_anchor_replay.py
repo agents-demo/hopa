@@ -25,6 +25,10 @@ CALENDAR_APP = json.load(open(os.path.join(HERE, "apps", "calandar", "app.json")
                               encoding="utf-8"))
 CALENDAR_GRAPH = load_graph(os.path.join(HERE, "apps", "calandar", "graph.json"))
 
+AGODA_APP = json.load(open(os.path.join(HERE, "apps", "agoda", "app.json"),
+                             encoding="utf-8"))
+AGODA_GRAPH = load_graph(os.path.join(HERE, "apps", "agoda", "graph.json"))
+
 
 def parse(app, prompt):
     """Parse a prompt; the tests expect OK."""
@@ -634,6 +638,253 @@ class CalendarStateTests(unittest.TestCase):
             {"desc": ctx["today_prefix"] + " Open Day View"},
             {"desc": ctx["next_month_header"]})
         self.assertEqual(ar.identify(nodes, CALENDAR_GRAPH, ctx), "s6")
+
+
+class AgodaParseTests(unittest.TestCase):
+    def test_prompt_kinds(self):
+        for prompt, kind in (
+                ("Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026", "book_hotel"),
+                ("List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026", "list_hotels"),
+                ("List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by price", "list_hotels_sorted"),
+                ("List my hotel reservations", "list_reservations"),
+                ("Show me my hotel reservations", "list_reservations"),
+                ("Cancel the Maggie reservation", "cancel_reservation")):
+            with self.subTest(prompt=prompt):
+                status, kind_out, _, _, reason = ar.parse_mission(
+                    AGODA_APP, prompt)
+                self.assertEqual(status, "OK", "{}: {}".format(prompt, reason))
+                self.assertEqual(kind_out, kind, prompt)
+
+    def test_book_fields(self):
+        _, _, variables, _, _ = ar.parse_mission(
+            AGODA_APP, "Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026")
+        self.assertEqual(variables["name"], "The Maggie Home")
+        self.assertEqual(variables["dst"], "Tel Aviv")
+        self.assertEqual(variables["start"], "12/10/2026")
+        self.assertEqual(variables["end"], "12/12/2026")
+
+    def test_criteria_mapped_to_sort_label(self):
+        _, _, variables, _, _ = ar.parse_mission(
+            AGODA_APP, "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by price")
+        self.assertEqual(variables["criteria"], "Lowest price")
+        _, _, variables, _, _ = ar.parse_mission(
+            AGODA_APP, "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by rating")
+        self.assertEqual(variables["criteria"], "Top guest ratings")
+
+    def test_unknown_criteria_needs_user(self):
+        status, _, _, _, reason = ar.parse_mission(
+            AGODA_APP, "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by size")
+        self.assertEqual(status, "NEEDS_USER")
+        self.assertIn("size", reason)
+
+    def test_date_tokens(self):
+        variables = {"start": "12/10/2026", "end": "12/12/2026"}
+        problems = ar.mission_dates(AGODA_APP, variables)
+        self.assertEqual(problems, [])
+        self.assertEqual(variables["startday"], "10")
+        self.assertEqual(variables["startmonth"], "December")
+        self.assertEqual(variables["startmonthyear"], "December 2026")
+        self.assertEqual(variables["startshort"], "Thu, Dec 10")
+        self.assertEqual(variables["endshort"], "Sat, Dec 12")
+        self.assertEqual(variables["nights"], "2")
+        self.assertEqual(variables["nightslabel"], "2 nights")
+
+    def test_date_formats(self):
+        for start, short in (("12/10/2026", "Thu, Dec 10"),
+                             ("12-10-2026", "Thu, Dec 10"),
+                             ("Dec 10, 2026", "Thu, Dec 10"),
+                             ("10 Dec 2026", "Thu, Dec 10"),
+                             ("2026-12-10", "Thu, Dec 10")):
+            with self.subTest(start=start):
+                variables = {"start": start, "end": "12/12/2026"}
+                self.assertEqual(ar.mission_dates(AGODA_APP, variables), [])
+                self.assertEqual(variables["startshort"], short)
+
+    def test_day_month_first_date(self):
+        # 13/1/2027 is January 13 (the first number cannot be a month)
+        variables = {"start": "1/5/2027", "end": "1/8/2027"}
+        self.assertEqual(ar.mission_dates(AGODA_APP, variables), [])
+        self.assertEqual(variables["startshort"], "Tue, Jan 5")
+        self.assertEqual(variables["startmonthyear"], "January 2027")
+
+    def test_range_must_be_positive(self):
+        variables = {"start": "12/12/2026", "end": "12/10/2026"}
+        problems = ar.mission_dates(AGODA_APP, variables)
+        self.assertTrue(problems)
+        self.assertIn("after check-in", problems[0])
+
+    def test_dates_absent_when_mission_has_none(self):
+        self.assertEqual(ar.mission_dates(AGODA_APP, {"x": "Maggie"}), [])
+
+    def test_sorted_finish_requires_the_sort_sheet(self):
+        # a sorted-list mission may only finish once the sort sheet ran
+        # (s6 in the calls): the results list alone is not enough, or the
+        # driver would claim success without sorting
+        graph = AGODA_GRAPH
+        self.assertFalse(ar.finish_accepted(AGODA_APP, graph, "s5", {},
+                                            ("s1", "s5"), "list_hotels_sorted"))
+        self.assertTrue(ar.finish_accepted(AGODA_APP, graph, "s5", {},
+                                           ("s1", "s5", "s6", "s5"),
+                                           "list_hotels_sorted"))
+        # the unsorted kind has no such requirement
+        self.assertTrue(ar.finish_accepted(AGODA_APP, graph, "s5", {},
+                                           ("s1", "s5"), "list_hotels"))
+
+
+class AgodaStateTests(unittest.TestCase):
+    """State identification against synthetic dumps: the overlays (s3/s4)
+    keep the search form (s2) in the tree, so the overlay states must
+    outrank it; the date picker's s4a/s4b split must hold for 1-night
+    stays and for a stale previous range."""
+
+    def _nodes(self, *fields):
+        out = []
+        for i, f in enumerate(fields):
+            n = {"id": "", "text": "", "desc": "", "class": "android.view.View",
+                 "bounds": "[0,0][10,10]", "clickable": False, "focused": False,
+                 "parent": -1}
+            n.update(f)
+            out.append(n)
+        return out
+
+    def _dates(self, start="12/10/2026", end="12/12/2026"):
+        variables = {"start": start, "end": end}
+        ar.mission_dates(AGODA_APP, variables)
+        return variables
+
+    def test_form_behind_destination_picker_is_the_picker(self):
+        variables = self._dates()
+        nodes = self._nodes(
+            {"text": "Book your stay"}, {"text": "Occupancy"}, {"text": "Search"},
+            {"text": "Select destination"})
+        # s3 and s3t are dump-identical (equal priority): the plan
+        # disambiguates them; the form (s2) must never win over the overlay
+        self.assertIn(ar.identify(nodes, AGODA_GRAPH, variables), ("s3", "s3t"))
+
+    def test_form_behind_date_picker_is_the_picker(self):
+        variables = self._dates()
+        nodes = self._nodes(
+            {"text": "Book your stay"}, {"text": "Occupancy"}, {"text": "Search"},
+            {"text": "Select dates"})
+        self.assertEqual(ar.identify(nodes, AGODA_GRAPH, variables), "s4")
+
+    def test_typed_destination_beats_the_open_picker(self):
+        variables = self._dates()
+        variables["dst"] = "Tel Aviv"
+        nodes = self._nodes(
+            {"text": "Book your stay"}, {"text": "Occupancy"}, {"text": "Search"},
+            {"text": "Select destination"},
+            {"text": "Tel Aviv", "class": "android.widget.EditText", "focused": True})
+        self.assertEqual(ar.identify(nodes, AGODA_GRAPH, variables), "s3b")
+
+    def test_start_tapped_is_s4a(self):
+        variables = self._dates()
+        nodes = self._nodes(
+            {"text": "Select dates"}, {"text": "Confirm (1 night)"},
+            {"text": variables["startshort"]})
+        self.assertEqual(ar.identify(nodes, AGODA_GRAPH, variables), "s4a")
+
+    def test_range_selected_is_s4b(self):
+        variables = self._dates()
+        nodes = self._nodes(
+            {"text": "Select dates"}, {"text": "Confirm (2 nights)"},
+            {"text": variables["startshort"]}, {"text": variables["endshort"]})
+        self.assertEqual(ar.identify(nodes, AGODA_GRAPH, variables), "s4b")
+
+    def test_one_night_range_is_s4b_not_s4a(self):
+        variables = self._dates(end="12/11/2026")
+        nodes = self._nodes(
+            {"text": "Select dates"}, {"text": "Confirm (1 night)"},
+            {"text": variables["startshort"]}, {"text": variables["endshort"]})
+        self.assertEqual(ar.identify(nodes, AGODA_GRAPH, variables), "s4b")
+
+    def test_stale_range_at_open_is_s4_not_s4a(self):
+        # the picker opens on the PREVIOUS range (Dec 5 - Dec 17): even when
+        # that range is one night with the right start, the missing end label
+        # keeps it out of s4a/s4b
+        variables = self._dates(start="12/10/2026", end="12/11/2026")
+        nodes = self._nodes(
+            {"text": "Select dates"}, {"text": "Confirm (2 nights)"},
+            {"text": "Sat, Dec 5"}, {"text": "Thu, Dec 17"})
+        self.assertEqual(ar.identify(nodes, AGODA_GRAPH, variables), "s4")
+
+    def test_results_with_sort_chip_is_s5(self):
+        nodes = self._nodes(
+            {"id": "com.agoda.mobile.consumer:id/HotelListItem_container"},
+            {"text": "Sort"})
+        self.assertEqual(ar.identify(nodes, AGODA_GRAPH, {}), "s5")
+
+    def test_results_list_is_s5_with_or_without_the_header(self):
+        # the results list is one state: the header (destination line and
+        # the Sort chip) is not always exposed by the webview, and the
+        # sorted list's chip label must not matter for identification
+        for texts in (["Sort"], ["Lowest price"], []):
+            nodes = self._nodes(
+                {"id": "com.agoda.mobile.consumer:id/HotelListItem_container"},
+                *[{"text": t} for t in texts])
+            self.assertEqual(ar.identify(nodes, AGODA_GRAPH,
+                                         {"criteria": "Lowest price"}), "s5",
+                             texts)
+
+    def test_day_cell_resolves_within_its_month(self):
+        # the "10" cells of December 2026 and January 2027 both exist; the
+        # ancestor month grid text picks the right one
+        nodes = self._nodes(
+            {"text": "10", "class": "android.widget.Button",
+             "bounds": "[600,500][770,650]"},
+            {"text": "10", "class": "android.widget.Button",
+             "bounds": "[0,1300][150,1480]"},
+            {"text": "December 2026", "class": "android.widget.GridView",
+             "bounds": "[0,400][1080,990]"},
+            {"text": "January 2027", "class": "android.widget.GridView",
+             "bounds": "[0,1100][1080,1800]"})
+        # wire parents: Dec cell 0 -> Dec grid 2; Jan cell 1 -> Jan grid 3
+        nodes[0]["parent"] = 2
+        nodes[1]["parent"] = 3
+        find = {"by": "text", "value": "${startday}",
+                "class": "android.widget.Button",
+                "ancestor_text": "${startmonthyear}"}
+        variables = {"startday": "10", "startmonthyear": "December 2026"}
+        el, err = ar.resolve(find, nodes, variables)
+        self.assertIsNone(err)
+        self.assertEqual(el["bounds"], "[600,500][770,650]")
+
+    def test_collapsed_off_screen_cells_are_never_targeted(self):
+        # an off-screen month's cells collapse to a zero-area sliver
+        nodes = self._nodes(
+            {"text": "10", "class": "android.widget.Button",
+             "bounds": "[600,2339][770,2339]"},
+            {"text": "March 2027", "class": "android.widget.GridView",
+             "bounds": "[0,2339][1080,2339]"})
+        nodes[0]["parent"] = 1
+        find = {"by": "text", "value": "10",
+                "class": "android.widget.Button",
+                "ancestor_text": "March 2027"}
+        el, err = ar.resolve(find, nodes, {})
+        self.assertIsNone(el)
+        self.assertIn("0 nodes", err)
+
+    def test_point_selector_is_a_fixed_tap(self):
+        el, err = ar.resolve({"by": "point", "value": [540, 250]},
+                             self._nodes(), {})
+        self.assertIsNone(err)
+        self.assertEqual(ar.center(el["bounds"]), (540, 250))
+
+    def test_suggestion_row_picks_the_first_city_row(self):
+        # the typed EditText and the underlying form's destination label both
+        # contain the destination text; the class filter keeps only the
+        # suggestion rows and child_index 0 picks the first one
+        nodes = self._nodes(
+            {"text": "Tel Aviv", "class": "android.widget.EditText",
+             "focused": True},
+            {"text": "Tel Aviv", "class": "android.widget.TextView"},
+            {"text": "Tel Aviv City in Israel"},
+            {"text": "Tel Aviv City Center Area in Tel Aviv"})
+        find = {"by": "text", "value": "${dst}", "match": "icontains",
+                "class": "android.view.View", "child_index": 0}
+        el, err = ar.resolve(find, nodes, {"dst": "Tel Aviv"})
+        self.assertIsNone(err)
+        self.assertEqual(el["text"], "Tel Aviv City in Israel")
 
 
 if __name__ == "__main__":

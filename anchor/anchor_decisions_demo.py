@@ -10,9 +10,11 @@ graph are NOT hardcoded: each app keeps its data in apps/<app>/ (rules.json,
 cases.json, graph.json, app.json), picked with --app (default: maps).
 Apps today: maps (Google Maps navigation and search,
 "navigate from ${src} to ${dst} by ..." / "search for ${query}"), gmail
-(compose/send and search). Graph values are templated (${src}, ${dst}, ${to},
-...) and transitions carry selectors ("find") instead of hard-coded tap
-points, so the button is located at runtime.
+(compose/send and search), calandar (calendar navigation and add-event),
+agoda (hotel search, list with sort, reservations). Graph values are
+templated (${src}, ${dst}, ${to}, ...) and transitions carry selectors
+("find") instead of hard-coded tap points, so the button is located at
+runtime.
 
 Semantics: the current state is the last element of `calls`; every firing
 rule votes for a next state with a probability. Votes for the same state are
@@ -410,6 +412,9 @@ class Transition:
     # Outward-facing action (e.g. sending an email): runs, then the app's
     # proof check (verify_send) must confirm it.
     outward: bool = False
+    # Extra settling time after this action (ms), for slow webview
+    # navigations; 0 means the per-op default.
+    wait_ms: int = 0
 
 
 @dataclass(frozen=True)
@@ -475,6 +480,7 @@ def load_graph(path: str) -> Graph:
                 live_discovered=bool(tr.get("live_discovered", False)),
                 approval=bool(tr.get("approval", False)),
                 outward=bool(tr.get("outward", False)),
+                wait_ms=int(tr.get("wait_ms", 0) or 0),
             ))
         explored = item.get("explored", [])
         if not isinstance(explored, list) or not all(isinstance(e, str) for e in explored):

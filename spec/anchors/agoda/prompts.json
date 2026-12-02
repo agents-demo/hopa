@@ -1,0 +1,141 @@
+{
+  "prompts": [
+    {
+      "prompt": "Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "status": "OK",
+      "kind": "book_hotel",
+      "vars": {
+        "name": "The Maggie Home",
+        "dst": "Tel Aviv",
+        "start": "12/10/2026",
+        "end": "12/12/2026"
+      }
+    },
+    {
+      "prompt": "Book a hotel Sea of Galilee in Tiberias from 12/20/2026 to 12/22/2026",
+      "status": "OK",
+      "kind": "book_hotel",
+      "vars": {
+        "name": "Sea of Galilee",
+        "dst": "Tiberias",
+        "start": "12/20/2026",
+        "end": "12/22/2026"
+      }
+    },
+    {
+      "prompt": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "status": "OK",
+      "kind": "list_hotels",
+      "vars": {
+        "dst": "Tel Aviv",
+        "start": "12/10/2026",
+        "end": "12/12/2026"
+      }
+    },
+    {
+      "prompt": "Show me available hotels in Haifa from 12/15/2026 to 12/18/2026",
+      "status": "OK",
+      "kind": "list_hotels",
+      "vars": {
+        "dst": "Haifa",
+        "start": "12/15/2026",
+        "end": "12/18/2026"
+      }
+    },
+    {
+      "prompt": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by price",
+      "status": "OK",
+      "kind": "list_hotels_sorted",
+      "vars": {
+        "dst": "Tel Aviv",
+        "start": "12/10/2026",
+        "end": "12/12/2026",
+        "criteria": "Lowest price"
+      }
+    },
+    {
+      "prompt": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by rating",
+      "status": "OK",
+      "kind": "list_hotels_sorted",
+      "vars": {
+        "dst": "Tel Aviv",
+        "start": "12/10/2026",
+        "end": "12/12/2026",
+        "criteria": "Top guest ratings"
+      }
+    },
+    {
+      "prompt": "List available hotels in Eilat from 1/5/2027 to 1/8/2027 sort by stars",
+      "status": "OK",
+      "kind": "list_hotels_sorted",
+      "vars": {
+        "dst": "Eilat",
+        "start": "1/5/2027",
+        "end": "1/8/2027",
+        "criteria": "Stars (5 to 0)"
+      }
+    },
+    {
+      "prompt": "List my hotel reservations",
+      "status": "OK",
+      "kind": "list_reservations",
+      "vars": {}
+    },
+    {
+      "prompt": "Show me my hotel reservations",
+      "status": "OK",
+      "kind": "list_reservations",
+      "vars": {}
+    },
+    {
+      "prompt": "Cancel the Maggie reservation",
+      "status": "OK",
+      "kind": "cancel_reservation",
+      "vars": {
+        "x": "Maggie"
+      }
+    },
+    {
+      "prompt": "Cancel The Maggie Home reservation",
+      "status": "OK",
+      "kind": "cancel_reservation",
+      "vars": {
+        "x": "Maggie Home"
+      }
+    },
+    {
+      "prompt": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by size",
+      "status": "NEEDS_USER",
+      "kind": "list_hotels",
+      "vars": {}
+    },
+    {
+      "prompt": "Book me hotel The Maggie Home in Tel Aviv from 12/12/2026 to 12/10/2026",
+      "status": "OK",
+      "kind": "book_hotel",
+      "vars": {
+        "name": "The Maggie Home",
+        "dst": "Tel Aviv",
+        "start": "12/12/2026",
+        "end": "12/10/2026"
+      }
+    },
+    {
+      "prompt": "Book me hotel The Maggie Home in Tel Aviv from 12-10-2026 to 12-12-2026",
+      "status": "OK",
+      "kind": "book_hotel",
+      "vars": {
+        "name": "The Maggie Home",
+        "dst": "Tel Aviv",
+        "start": "12-10-2026",
+        "end": "12-12-2026"
+      }
+    },
+    {
+      "prompt": "Play some music",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    }
+  ]
+}

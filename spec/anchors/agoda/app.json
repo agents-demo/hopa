@@ -1,0 +1,148 @@
+{
+  "name": "Agoda",
+  "package": "com.agoda.mobile.consumer",
+  "home_state": "s1",
+  "dates": {
+    "fields": [
+      "start",
+      "end"
+    ]
+  },
+  "strip_app_suffix": [
+    "on Agoda"
+  ],
+  "missions": [
+    {
+      "kind": "book_hotel",
+      "pattern": "^(?:please\\s+)?book\\s+(?:me\\s+)?(?:a\\s+)?(?:room\\s+at\\s+)?hotel\\s+(?P<name>.+?)\\s+in\\s+(?P<dst>.+?)\\s+from\\s+(?P<start>\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4})\\s+to\\s+(?P<end>\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4})\\s*[?.]?$",
+      "engine_task": "book hotel ${name} in ${dst} from ${start} to ${end}",
+      "unique_words": [
+        "in",
+        "from",
+        "to"
+      ],
+      "fields": {
+        "name": "text",
+        "dst": "text",
+        "start": "date",
+        "end": "date"
+      }
+    },
+    {
+      "kind": "list_hotels",
+      "pattern": "^(?:please\\s+)?(?:list|show(?:\\s+me)?|find)\\s+(?:the\\s+|me\\s+the\\s+)?available\\s+hotels\\s+in\\s+(?P<dst>.+?)\\s+from\\s+(?P<start>\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4})\\s+to\\s+(?P<end>\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4})\\s*[?.]?$",
+      "engine_task": "list hotels in ${dst} from ${start} to ${end}",
+      "unique_words": [
+        "in",
+        "from",
+        "to"
+      ],
+      "fields": {
+        "dst": "text",
+        "start": "date",
+        "end": "date"
+      }
+    },
+    {
+      "kind": "list_hotels_sorted",
+      "pattern": "^(?:please\\s+)?(?:list|show(?:\\s+me)?|find)\\s+(?:the\\s+|me\\s+the\\s+)?available\\s+hotels\\s+in\\s+(?P<dst>.+?)\\s+from\\s+(?P<start>\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4})\\s+to\\s+(?P<end>\\d{1,2}[-/]\\d{1,2}[-/]\\d{2,4})\\s+sort\\s+by\\s+(?P<criteria>.+?)\\s*[?.]?$",
+      "engine_task": "list hotels in ${dst} from ${start} to ${end} sort by ${criteria}",
+      "unique_words": [
+        "in",
+        "from",
+        "to",
+        "sort",
+        "by"
+      ],
+      "fields": {
+        "dst": "text",
+        "start": "date",
+        "end": "date",
+        "criteria": "text"
+      },
+      "choices": {
+        "criteria": {
+          "price": "Lowest price",
+          "cheapest": "Lowest price",
+          "lowest price": "Lowest price",
+          "cost": "Lowest price",
+          "expensive": "Highest price",
+          "highest price": "Highest price",
+          "rating": "Top guest ratings",
+          "ratings": "Top guest ratings",
+          "guest rating": "Top guest ratings",
+          "guest ratings": "Top guest ratings",
+          "review score": "Top guest ratings",
+          "reviews": "Top guest ratings",
+          "stars": "Stars (5 to 0)",
+          "star rating": "Stars (5 to 0)",
+          "best": "Best match",
+          "recommended": "Best match",
+          "recommendation": "Best match",
+          "match": "Best match",
+          "default": "Best match"
+        }
+      }
+    },
+    {
+      "kind": "list_reservations",
+      "pattern": "^(?:please\\s+)?(?:list|show)\\s+(?:me\\s+)?my\\s+hotel\\s+reservations\\s*[?.]?$",
+      "engine_task": "list my hotel reservations",
+      "fields": {}
+    },
+    {
+      "kind": "cancel_reservation",
+      "pattern": "^(?:please\\s+)?cancel\\s+(?:the\\s+)?(?P<x>.+?)\\s+reservation\\s*[?.]?$",
+      "engine_task": "cancel the ${x} reservation",
+      "fields": {
+        "x": "text"
+      }
+    }
+  ],
+  "label_cues": {
+    "hotels": [
+      "hotel",
+      "hotels"
+    ],
+    "reservations": [
+      "reservation",
+      "reservations"
+    ],
+    "cancel": [
+      "cancel"
+    ],
+    "sort": [
+      "sort"
+    ]
+  },
+  "kind_terminals": {
+    "book_hotel": [
+      "s11"
+    ],
+    "list_hotels": [
+      "s5"
+    ],
+    "list_hotels_sorted": [
+      "s5"
+    ],
+    "list_reservations": [
+      "s12"
+    ],
+    "cancel_reservation": []
+  },
+  "requires_typed": {
+    "list_hotels_sorted": "s6"
+  },
+  "outcomes": {
+    "s11": "NEEDS_APPROVAL"
+  },
+  "out_of_scope_vars": {
+    "criteria": "the sort choice is mapped to the app's sort sheet labels; an unknown criterion is rejected at parse time"
+  },
+  "error_texts": [
+    "Something went wrong",
+    "Please try again",
+    "Your session has expired"
+  ],
+  "evidence_prefix": "agoda"
+}

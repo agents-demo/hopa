@@ -1,0 +1,888 @@
+{
+  "name": "Agoda - next-state cases",
+  "provenance": "Case inputs follow the command templates 'Book me hotel ${name} in ${dst} from ${start} to ${end}', 'List available hotels in ${dst} from ${start} to ${end}' (optionally 'sort by ${criteria}'), 'List my hotel reservations' and 'Cancel the ${x} reservation', one trajectory per prompt through graph.json (built from capture.xml, Agoda 14.45.0, emulator-5554, device date 2026-12-02). 'calls' is the UI history (last element = current state); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must produce, or 'ask_model' when the engine must fall back to the model. The rules key on the mission kind and the masked engine task, never on the concrete hotel/destination/criteria text, so any values behave identically. The cancel mission reaches My Trips (s12) and then abstains: the reservation cards and the cancel confirmation exist only with a live booking on the account, which the capture session could not create (payment declined); the engine hands that step to the model. The book mission ends at the payment page (s11): pressing BOOK NOW is a payment action, the driver stops with NEEDS_APPROVAL instead of submitting a booking. Illustrative, NOT held-out evaluation data.",
+  "cases": [
+    {
+      "id": "c01-book-home",
+      "task": "Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "book_hotel",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "s12",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c02-book-form",
+      "task": "Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "book_hotel",
+      "calls": [
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "s4",
+        "s5",
+        "s13",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c03-book-dest-open",
+      "task": "Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "book_hotel",
+      "calls": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s3t",
+        "s2",
+        "finish"
+      ],
+      "expected": "s3t"
+    },
+    {
+      "id": "c04-book-dest-focus",
+      "task": "Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "book_hotel",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t"
+      ],
+      "options": [
+        "s3b",
+        "finish"
+      ],
+      "expected": "s3b"
+    },
+    {
+      "id": "c05-book-dest-typed",
+      "task": "Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "book_hotel",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c06-book-open-dates",
+      "task": "Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "book_hotel",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "s4",
+        "s5",
+        "s13",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c07-book-start-day",
+      "task": "Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "book_hotel",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4"
+      ],
+      "options": [
+        "s4a",
+        "finish"
+      ],
+      "expected": "s4a"
+    },
+    {
+      "id": "c08-book-end-day",
+      "task": "Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "book_hotel",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4",
+        "s4a"
+      ],
+      "options": [
+        "s4b",
+        "finish"
+      ],
+      "expected": "s4b"
+    },
+    {
+      "id": "c09-book-confirm-dates",
+      "task": "Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "book_hotel",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4",
+        "s4a",
+        "s4b"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c10-book-search",
+      "task": "Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "book_hotel",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4",
+        "s4a",
+        "s4b",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "s4",
+        "s5",
+        "s13",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c11-book-open-hotel",
+      "task": "Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "book_hotel",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4",
+        "s4a",
+        "s4b",
+        "s2",
+        "s5"
+      ],
+      "options": [
+        "s6",
+        "s8",
+        "s14",
+        "finish"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c12-book-choose-room",
+      "task": "Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "book_hotel",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4",
+        "s4a",
+        "s4b",
+        "s2",
+        "s5",
+        "s8"
+      ],
+      "options": [
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c13-book-room-offer",
+      "task": "Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "book_hotel",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4",
+        "s4a",
+        "s4b",
+        "s2",
+        "s5",
+        "s8",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c14-book-final-step",
+      "task": "Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "book_hotel",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4",
+        "s4a",
+        "s4b",
+        "s2",
+        "s5",
+        "s8",
+        "s9",
+        "s10"
+      ],
+      "options": [
+        "s11",
+        "finish"
+      ],
+      "expected": "s11"
+    },
+    {
+      "id": "c15-book-payment",
+      "task": "Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "book_hotel",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4",
+        "s4a",
+        "s4b",
+        "s2",
+        "s5",
+        "s8",
+        "s9",
+        "s10",
+        "s11"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c16-list-home",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "list_hotels",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "s12",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c17-list-form",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "list_hotels",
+      "calls": [
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "s4",
+        "s5",
+        "s13",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c18-list-dest-open",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "list_hotels",
+      "calls": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s3t",
+        "s2",
+        "finish"
+      ],
+      "expected": "s3t"
+    },
+    {
+      "id": "c19-list-dest-focus",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "list_hotels",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t"
+      ],
+      "options": [
+        "s3b",
+        "finish"
+      ],
+      "expected": "s3b"
+    },
+    {
+      "id": "c20-list-dest-typed",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "list_hotels",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c21-list-open-dates",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "list_hotels",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "s4",
+        "s5",
+        "s13",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c22-list-start-day",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "list_hotels",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4"
+      ],
+      "options": [
+        "s4a",
+        "finish"
+      ],
+      "expected": "s4a"
+    },
+    {
+      "id": "c23-list-end-day",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "list_hotels",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4",
+        "s4a"
+      ],
+      "options": [
+        "s4b",
+        "finish"
+      ],
+      "expected": "s4b"
+    },
+    {
+      "id": "c24-list-confirm-dates",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "list_hotels",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4",
+        "s4a",
+        "s4b"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c25-list-search",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "list_hotels",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4",
+        "s4a",
+        "s4b",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "s4",
+        "s5",
+        "s13",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c26-list-shown",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "question": "",
+      "kind": "list_hotels",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4",
+        "s4a",
+        "s4b",
+        "s2",
+        "s5"
+      ],
+      "options": [
+        "s6",
+        "s8",
+        "s14",
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c27-sort-home",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by price",
+      "question": "",
+      "kind": "list_hotels_sorted",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "s12",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c28-sort-form",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by price",
+      "question": "",
+      "kind": "list_hotels_sorted",
+      "calls": [
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "s4",
+        "s5",
+        "s13",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c29-sort-dest-open",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by price",
+      "question": "",
+      "kind": "list_hotels_sorted",
+      "calls": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s3t",
+        "s2",
+        "finish"
+      ],
+      "expected": "s3t"
+    },
+    {
+      "id": "c30-sort-dest-focus",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by price",
+      "question": "",
+      "kind": "list_hotels_sorted",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t"
+      ],
+      "options": [
+        "s3b",
+        "finish"
+      ],
+      "expected": "s3b"
+    },
+    {
+      "id": "c31-sort-dest-typed",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by price",
+      "question": "",
+      "kind": "list_hotels_sorted",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c32-sort-open-dates",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by price",
+      "question": "",
+      "kind": "list_hotels_sorted",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "s4",
+        "s5",
+        "s13",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c33-sort-start-day",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by price",
+      "question": "",
+      "kind": "list_hotels_sorted",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4"
+      ],
+      "options": [
+        "s4a",
+        "finish"
+      ],
+      "expected": "s4a"
+    },
+    {
+      "id": "c34-sort-end-day",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by price",
+      "question": "",
+      "kind": "list_hotels_sorted",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4",
+        "s4a"
+      ],
+      "options": [
+        "s4b",
+        "finish"
+      ],
+      "expected": "s4b"
+    },
+    {
+      "id": "c35-sort-confirm-dates",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by price",
+      "question": "",
+      "kind": "list_hotels_sorted",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4",
+        "s4a",
+        "s4b"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c36-sort-search",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by price",
+      "question": "",
+      "kind": "list_hotels_sorted",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4",
+        "s4a",
+        "s4b",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "s4",
+        "s5",
+        "s13",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c37-sort-open-sheet",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by price",
+      "question": "",
+      "kind": "list_hotels_sorted",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4",
+        "s4a",
+        "s4b",
+        "s2",
+        "s5"
+      ],
+      "options": [
+        "s6",
+        "s8",
+        "s14",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c38-sort-pick-option",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by price",
+      "question": "",
+      "kind": "list_hotels_sorted",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4",
+        "s4a",
+        "s4b",
+        "s2",
+        "s5",
+        "s6"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c39-sort-shown",
+      "task": "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by price",
+      "question": "",
+      "kind": "list_hotels_sorted",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s3t",
+        "s3b",
+        "s2",
+        "s4",
+        "s4a",
+        "s4b",
+        "s2",
+        "s5",
+        "s6",
+        "s5"
+      ],
+      "options": [
+        "s6",
+        "s8",
+        "s14",
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c40-res-home",
+      "task": "List my hotel reservations",
+      "question": "",
+      "kind": "list_reservations",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "s12",
+        "finish"
+      ],
+      "expected": "s12"
+    },
+    {
+      "id": "c41-res-shown",
+      "task": "List my hotel reservations",
+      "question": "",
+      "kind": "list_reservations",
+      "calls": [
+        "s1",
+        "s12"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c42-cancel-home",
+      "task": "Cancel the Maggie reservation",
+      "question": "",
+      "kind": "cancel_reservation",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "s12",
+        "finish"
+      ],
+      "expected": "s12"
+    },
+    {
+      "id": "c43-cancel-abstain",
+      "task": "Cancel the Maggie reservation",
+      "question": "",
+      "kind": "cancel_reservation",
+      "calls": [
+        "s1",
+        "s12"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "ask_model"
+    }
+  ]
+}

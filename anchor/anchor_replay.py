@@ -151,7 +151,116 @@ def device_date():
     except (ValueError, subprocess.SubprocessError):
         return datetime.now()
 
-_DECLINE_BUTTONS = ("No thanks", "Not now", "Skip", "Maybe later", "No")
+_DECLINE_BUTTONS = ("No thanks", "No, thanks", "Not now", "Maybe later", "Skip", "No")
+# The generic promo-dialog branch below only taps the unambiguous two-word
+# labels; a bare "No" or "Skip" on a legit screen must never be tapped.
+_SAFE_DECLINE = ("No thanks", "No, thanks", "Not now", "Maybe later")
+
+_DATE_SLASH = re.compile(r"^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})$")
+_DATE_MONTH_FIRST = re.compile(
+    r"^([A-Za-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$")
+_DATE_DAY_FIRST = re.compile(
+    r"^(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\.?,?\s+(\d{4})$")
+_DATE_ISO = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+
+
+def parse_date(value):
+    """A mission date into a datetime.date, or None.
+
+    Formats: M/D/Y or M-D-Y (D/M/Y when the first number is not a month),
+    "Month D, Y" / "Month D Y", "D Month Y", ISO Y-M-D. Month names are
+    matched case-insensitively against the fixed English list (the same
+    locale-independent convention as date_context).
+    """
+    from datetime import date
+    value = (value or "").strip()
+    m = _DATE_SLASH.match(value)
+    if m:
+        a, b, year = (int(g) for g in m.groups())
+        if year < 100:
+            year += 2000
+        month, day = a, b
+        if not (1 <= month <= 12 and 1 <= day <= 31):
+            month, day = b, a
+        try:
+            return date(year, month, day)
+        except ValueError:
+            return None
+    m = _DATE_MONTH_FIRST.match(value)
+    if m:
+        month = _month_index(m.group(1))
+        if month:
+            try:
+                return date(int(m.group(3)), month, int(m.group(2)))
+            except ValueError:
+                return None
+    m = _DATE_DAY_FIRST.match(value)
+    if m:
+        month = _month_index(m.group(2))
+        if month:
+            try:
+                return date(int(m.group(3)), month, int(m.group(1)))
+            except ValueError:
+                return None
+    m = _DATE_ISO.match(value)
+    if m:
+        try:
+            return date(*(int(g) for g in m.groups()))
+        except ValueError:
+            return None
+    return None
+
+
+def _month_index(name):
+    lowered = name.lower()
+    for i, month in enumerate(_MONTHS, 1):
+        if month.lower().startswith(lowered) and len(lowered) >= 3:
+            return i
+    return None
+
+
+def mission_dates(app, variables):
+    """Fill the date templating tokens for apps declaring app.json "dates".
+
+    For each field named in "dates".fields (start, end) the mission value is
+    parsed and the driver adds <field>day ("10"), <field>month ("December"),
+    <field>monthyear ("December 2026") and <field>short ("Thu, Dec 10" - the
+    form/picker date chip format). For the range it adds "nights" and
+    "nightslabel". Returns a list of problems; each problem means the dates
+    are unusable and the run must be handed to the model.
+    """
+    spec = app.get("dates") or {}
+    problems = []
+    parsed = {}
+    for name in spec.get("fields", ("start", "end")):
+        if name not in variables:
+            # not every mission of this app carries dates (e.g. reservations)
+            continue
+        d = parse_date(variables.get(name, ""))
+        if d is None:
+            problems.append("{} {!r} is not a recognizable date".format(
+                name, variables.get(name, "")))
+            continue
+        parsed[name] = d
+        variables[name + "day"] = str(d.day)
+        variables[name + "month"] = _MONTHS[d.month - 1]
+        variables[name + "monthyear"] = "{} {}".format(_MONTHS[d.month - 1],
+                                                       d.year)
+        variables[name + "short"] = "{}, {} {}".format(
+            _WEEKDAYS[d.weekday()][:3], _MONTHS[d.month - 1][:3], d.day)
+    if "start" in parsed and "end" in parsed:
+        nights = (parsed["end"] - parsed["start"]).days
+        if nights < 1:
+            problems.append("check-out ({}) must be after check-in ({})".format(
+                variables.get("end"), variables.get("start")))
+        else:
+            variables["nights"] = str(nights)
+            variables["nightslabel"] = "{} night{}".format(
+                nights, "" if nights == 1 else "s")
+        if parsed["start"] < device_date().date():
+            problems.append("the check-in date {} is in the past (device date {})".format(
+                variables.get("start"), device_date().date().isoformat()))
+    return problems
 
 
 def fill(text, variables):
@@ -209,6 +318,7 @@ def nodes_from_xml(path):
             "id": elem.attrib.get("resource-id", ""),
             "text": elem.attrib.get("text", ""),
             "desc": elem.attrib.get("content-desc", ""),
+            "class": elem.attrib.get("class", ""),
             "bounds": elem.attrib.get("bounds", ""),
             "clickable": elem.attrib.get("clickable", "") == "true",
             "focused": elem.attrib.get("focused", "") == "true",
@@ -242,21 +352,82 @@ def center(bounds):
     return (x1 + x2) // 2, (y1 + y2) // 2
 
 
+def _bounds_area(bounds):
+    m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
+    if not m:
+        return 0
+    x1, y1, x2, y2 = (int(v) for v in m.groups())
+    return (x2 - x1) * (y2 - y1)
+
+
+def _bounds_top(bounds):
+    m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
+    if not m:
+        return 0
+    return int(m.group(2))
+
+
+def _ancestors(node, nodes):
+    idx = node.get("parent", -1)
+    while idx != -1:
+        yield idx
+        idx = nodes[idx].get("parent", -1)
+
+
 def resolve(find, nodes, variables):
-    """Resolve a selector against the live dump; (node, error)."""
+    """Resolve a selector against the live dump; (node, error).
+
+    Selector kinds ("by"): resource-id / text / desc / class / point.
+    - "class" matches the Android widget class (match "exact" or
+      "endswith"), so an invisible-to-uiautomator web input can still be
+      typed into once a node of the right class exists.
+    - "point" is a fixed tap point [x, y]: for controls the dump cannot see
+      at all (the Agoda destination search field renders inside a WebView
+      and only appears in the tree once it has focus).
+    Optional filters: "class" (only nodes of exactly this widget class),
+    "ancestor_text" (a node must sit under an ancestor with this text, e.g.
+    the month grid of a calendar day cell). Nodes with an empty bounds area
+    (off-screen webview cells collapse to a sliver) are never targeted.
+    """
     if not find:
         return None, "transition has no selector"
+    if find["by"] == "point":
+        x, y = find["value"]
+        return {"id": "", "text": "", "desc": "", "class": "",
+                "bounds": "[{},{}][{},{}]".format(x - 10, y - 10, x + 10, y + 10),
+                "clickable": False, "focused": False, "parent": -1}, None
     value = fill(find["value"], variables)
-    field = {"resource-id": "id", "text": "text", "desc": "desc"}[find["by"]]
+    by = find["by"]
     match = find.get("match", "exact")
-    if match == "exact":
-        hits = [n for n in nodes if n[field] == value]
-    elif match == "prefix":
-        hits = [n for n in nodes if n[field].startswith(value)]
-    elif match == "icontains":
-        hits = [n for n in nodes if value and value.lower() in n[field].lower()]
-    else:  # contains
-        hits = [n for n in nodes if value and value in n[field]]
+    if by == "class":
+        if match == "endswith":
+            hits = [n for n in nodes if n["class"].endswith(value)]
+        else:
+            hits = [n for n in nodes if n["class"] == value]
+    else:
+        field = {"resource-id": "id", "text": "text", "desc": "desc"}[by]
+        if match == "exact":
+            hits = [n for n in nodes if n[field] == value]
+        elif match == "prefix":
+            hits = [n for n in nodes if n[field].startswith(value)]
+        elif match == "icontains":
+            hits = [n for n in nodes if value and value.lower() in n[field].lower()]
+        else:  # contains
+            hits = [n for n in nodes if value and value in n[field]]
+    if find.get("class"):  # only nodes of exactly this widget class
+        hits = [n for n in hits if n["class"] == find["class"]]
+    ancestor_text = find.get("ancestor_text")
+    if ancestor_text:
+        wanted = fill(ancestor_text, variables)
+        hits = [n for n in hits
+                if any(nodes[i]["text"] == wanted for i in _ancestors(n, nodes))]
+    min_y = find.get("min_y")
+    if min_y is not None:
+        hits = [n for n in hits if _bounds_top(n["bounds"]) >= min_y]
+    max_y = find.get("max_y")
+    if max_y is not None:
+        hits = [n for n in hits if _bounds_top(n["bounds"]) < max_y]
+    hits = [n for n in hits if _bounds_area(n["bounds"]) > 0]
     within = find.get("within_ids")
     if within:  # only nodes with one of these ids (e.g. a result's sender/subject)
         hits = [n for n in hits if any(n["id"].endswith(i) for i in within)]
@@ -444,9 +615,8 @@ def dismiss_environment_modals(nodes):
     if any(n["id"].endswith("com.google.android.gms:id/message") for n in nodes) \
             or any(n["text"] == "Turn on" and n["clickable"] for n in nodes):
         decline = [n for n in nodes
-                   if n["clickable"]
-                   and (n["text"] in _DECLINE_BUTTONS
-                        or n["desc"] in _DECLINE_BUTTONS)]
+                   if n["text"] in _DECLINE_BUTTONS
+                   or n["desc"] in _DECLINE_BUTTONS]
         if decline:
             point = center(decline[0]["bounds"])
             if point is not None:
@@ -461,6 +631,59 @@ def dismiss_environment_modals(nodes):
         print("  [environment] backed out of the location-consent dialog")
         time.sleep(3)
         return True
+    # One-time app promo dialogs may use a non-clickable decline label (the
+    # tap reaches the row's handler anyway): decline without changing app
+    # behavior.
+    decline = [n for n in nodes
+               if n["text"] in _SAFE_DECLINE
+               or n["desc"] in _SAFE_DECLINE]
+    if decline:
+        point = center(decline[0]["bounds"])
+        if point is not None:
+            x, y = point
+            adb(["shell", "input", "tap", str(x), str(y)])
+            print("  [environment] dismissed a one-time promo dialog "
+                  "({})".format(decline[0]["text"] or decline[0]["desc"]))
+            time.sleep(3)
+            return True
+    # One-time coach-mark tutorials (e.g. Agoda's first-search steps) offer
+    # a close label that ends the whole tutorial.
+    close_tutorial = [n for n in nodes if n["text"] == "Close tutorial"]
+    if close_tutorial:
+        point = center(close_tutorial[0]["bounds"])
+        if point is not None:
+            x, y = point
+            adb(["shell", "input", "tap", str(x), str(y)])
+            print("  [environment] closed a one-time tutorial overlay")
+            time.sleep(3)
+            return True
+    # Periodic promo overlays (e.g. Agoda's cusco "TODAY'S OFFER") close via
+    # a btn-close affordance; the promo's own CTA is never tapped.
+    close_btn = [n for n in nodes
+                 if n["clickable"]
+                 and (n["desc"] == "btn-close" or n["text"] == "btn-close")]
+    if close_btn:
+        point = center(close_btn[0]["bounds"])
+        if point is not None:
+            x, y = point
+            adb(["shell", "input", "tap", str(x), str(y)])
+            print("  [environment] closed a promo overlay (btn-close)")
+            time.sleep(3)
+            return True
+    # The one-time price-display sheet ('What you see is what you pay') has
+    # a clickable 'Close sheet' scrim; only dismissed for THAT sheet, never
+    # for the sort sheet the mission itself opens.
+    if any("What you see is what you pay" in n["text"] for n in nodes):
+        close_sheet = [n for n in nodes
+                       if n["clickable"] and n["desc"] == "Close sheet"]
+        if close_sheet:
+            point = center(close_sheet[0]["bounds"])
+            if point is not None:
+                x, y = point
+                adb(["shell", "input", "tap", str(x), str(y)])
+                print("  [environment] closed the one-time price-display sheet")
+                time.sleep(3)
+                return True
     # One-time app promo cards (e.g. Calendar's "Add birthdays" card) carry
     # a secondary 'Not now' button; decline without changing app behavior.
     not_now = [n for n in nodes
@@ -678,6 +901,9 @@ def check_field(name, value, kind):
         return "{} {!r} is neither an email address nor a contact name".format(name, value)
     if '"' in value:
         return "{} contains a double quote".format(name)
+    if kind == "date" and parse_date(value) is None:
+        return "{} {!r} is not a date like 12/10/2026 or Dec 10, 2026".format(
+            name, value)
     if kind in ("text", "email", "recipient"):
         if not _TYPABLE.match(value):
             return "{} has characters that cannot be typed (English text only)".format(name)
@@ -1135,6 +1361,14 @@ def run_mission(app_name, mission, threshold, max_steps, resume, approve):
         variables.update({k: v for k, v in date_context(now).items()
                           if k not in variables})
         print("  date context: device date {}".format(now.isoformat()))
+    if app.get("dates"):
+        # The mission itself carries the dates: derive the templating tokens
+        # the graph references (${startshort}, ${endmonthyear}, ...) and
+        # refuse impossible ranges (end <= start, check-in in the past).
+        problems = mission_dates(app, variables)
+        if problems:
+            return result("NEEDS_MODEL", "unusable dates ({}); hand it to the "
+                          "model".format("; ".join(problems)))
     task = engine_task(app, spec, mission, variables)
     # The label comes from the ENGINE task (masked): an address word like
     # 'Drive' in 'Ocean Drive' must not name the car mode on the evidence.
@@ -1269,6 +1503,32 @@ def run_mission(app_name, mission, threshold, max_steps, resume, approve):
                     continue
             tr = cand
             break
+        if tr is None and misses:
+            # the screen can still be settling right after the previous step
+            # (a form mid-load): poll briefly and retry the candidates before
+            # handing the step over
+            deadline = time.time() + 10.0
+            while tr is None and time.time() < deadline:
+                time.sleep(2.5)
+                nodes = dump_nodes()
+                if dismiss_environment_modals(nodes):
+                    nodes = dump_nodes()
+                misses = []
+                for cand in candidates:
+                    if cand.needs_review:
+                        continue
+                    if cand.op == "click" and cand.find and cand.find.get("by") == "recipient":
+                        el, address, err = resolve_recipient(nodes, fill(cand.find["value"], variables))
+                        if el is None:
+                            continue
+                        variables["to_address"] = address
+                    elif cand.op in ("click", "set_text"):
+                        el, err = resolve(cand.find, nodes, variables)
+                        if el is None:
+                            misses.append("{} ({})".format(fill(cand.target, variables)[:40], err))
+                            continue
+                    tr = cand
+                    break
         if tr is None:
             return delegated(current, "no way to reach {} is on screen: {}".format(
                 nxt, "; ".join(misses)))
@@ -1317,10 +1577,22 @@ def run_mission(app_name, mission, threshold, max_steps, resume, approve):
         note = execute(tr, el, nodes, variables)
         actions += 1
         print("  executed: {}".format(note))
-        time.sleep(WAIT_AFTER.get(tr.op, 2.5))
-        nodes = dump_nodes()
-        if dismiss_environment_modals(nodes):
+        if tr.wait_ms:
+            # slow screens (webviews) settle lazily: poll until the expected
+            # state's landmarks hold or the transition's budget is spent
+            deadline = time.time() + tr.wait_ms / 1000.0
+            while time.time() < deadline:
+                time.sleep(min(3.0, max(0.2, deadline - time.time())))
+                nodes = dump_nodes()
+                if dismiss_environment_modals(nodes):
+                    nodes = dump_nodes()
+                if resolve_actual(nodes, graph, nxt, variables) == nxt:
+                    break
+        else:
+            time.sleep(WAIT_AFTER.get(tr.op, 2.5))
             nodes = dump_nodes()
+            if dismiss_environment_modals(nodes):
+                nodes = dump_nodes()
         if any(n["text"] in app.get("error_texts", []) for n in nodes):
             screenshot(os.path.join(evidence, "failure_step{}_{}.png".format(step, label)))
             raise SystemExit("[step {}] FAIL: app error dialog on screen; discuss".format(step))
@@ -1352,7 +1624,7 @@ def run_mission(app_name, mission, threshold, max_steps, resume, approve):
                     note = execute(tr, retry_node, nodes, variables)
                     actions += 1
                     print("  retried: {}".format(note))
-                    time.sleep(WAIT_AFTER.get(tr.op, 4.0))
+                    time.sleep((tr.wait_ms / 1000.0 if tr.wait_ms else 4.0))
                     nodes = dump_nodes()
                     if dismiss_environment_modals(nodes):
                         nodes = dump_nodes()
