@@ -62,9 +62,13 @@ fourth log to keep in step.
 
 - [ ] `POST /v1/groups/{id}/scope-keys/rotate` records the new epoch and validates
       that the caller's device held the previous one.
+- [ ] All new-epoch wraps land in one transaction, and the epoch becomes current
+      only then; a partial publish leaves the old epoch current, and a retry is
+      idempotent per device, scope and epoch.
 - [ ] A wrap at a stale epoch is refused with `E_CONFLICT`.
 - [ ] **Prove:** `RotationBookkeepingTest` — stale wrap refused, epoch state visible
-      to a remaining device and invisible to the removed one.
+      to a remaining device and invisible to the removed one, and a partial
+      publish leaves the old epoch current.
 
 ## Task 4: Audit view
 

@@ -32,7 +32,7 @@ Week 3's slices are [`tasks/week3a.md`](tasks/week3a.md) (durable end of life)
 and [`tasks/week3b.md`](tasks/week3b.md) (files, console, docs). Week 4's slices
 are [`tasks/week4a.md`](tasks/week4a.md) (membership, group
 frames, keys) and [`tasks/week4b.md`](tasks/week4b.md) (V12, permissions,
-console, clients); week 5's are [`tasks/week5a.md`](tasks/week5a.md) (approvers,
+console, board clients); week 5's are [`tasks/week5a.md`](tasks/week5a.md) (approvers,
 signed answers, cross-member tasks) and [`tasks/week5b.md`](tasks/week5b.md)
 (V13, leaving, audit, team template). Design source for weeks 4–5:
 [`docs/design/decisions/0034-groups-personal-space-and-group-agents.md`](../../../design/decisions/0034-groups-personal-space-and-group-agents.md).

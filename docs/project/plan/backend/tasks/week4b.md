@@ -40,6 +40,8 @@ group's key epoch. A separate history (`db/admin/V7`) recreates the
 
 - A database upgraded from V10 keeps every row: households, members, devices,
   tasks, board ops, sync ops and trace spans, with the same counts.
+- The old household id becomes the family group id, so the board cipher's AAD
+  still matches and an existing `shared` op opens at epoch 0.
 - A device that belonged to a household now sits in its owner's personal group,
   and the old household is a `family` group with its founder still a manager.
 - A member with `approve.for` for two subjects has two rows; a grant for a
@@ -52,14 +54,15 @@ group's key epoch. A separate history (`db/admin/V7`) recreates the
 - [ ] `V12__groups.sql`: create `groups` (`id`, `name`, `kind`, `type`,
       `owner_account_id`, `created_at`) with both checks and the one-personal-group
       partial unique index.
-- [ ] Copy `households` into it with `kind='shared', type='family'`; repoint the
-      sixteen foreign keys; drop `households`.
+- [ ] Copy `households` into it with `kind='shared', type='family'` and the same
+      `id`, so the board AAD and every sealed op still match; repoint the sixteen
+      foreign keys; drop `households`.
 - [ ] **Prove:** `V12SchemaTest` asserts the table, both checks and the index.
 
 ## Task 2: The rename and the policies
 
-- [ ] Rename `household_id` to `group_id` on every tenant table, board and sync
-      included.
+- [ ] Rename `household_id` to `group_id` on every tenant table, board, sync
+      and `file_blobs` included.
 - [ ] Recreate every policy with `hopa.group_id`; do not edit `pg_policy` text.
 - [ ] Rename `household_key_wraps` to `personal_key_wraps`.
 - [ ] **Prove:** `V12SchemaTest` lists every policy and its predicate; a tenant
@@ -69,6 +72,9 @@ group's key epoch. A separate history (`db/admin/V7`) recreates the
 
 - [ ] For each account with a member row: create the personal group, a member row
       in it, the founder permissions, and move that account's devices to it.
+- [ ] Create no personal key: the account's first device to sign in after the
+      upgrade generates it and wraps it for the account's known devices, so V12
+      leaves no task sealed under the wrong key in the gap.
 - [ ] Statements run with FORCE RLS lifted for the transaction only, then
       restored, as V7/V8/V9 do.
 - [ ] **Prove:** a seeded V10 database yields one personal group per account,
@@ -115,12 +121,17 @@ group's key epoch. A separate history (`db/admin/V7`) recreates the
 - [ ] **Prove:** `ConsoleTest` — group page renders, cross-group read is refused,
       an invite secret never appears in HTML.
 
-## Task 9: The rename ripple in clients
+## Task 9: The rename and board client changes (owner: Batya)
 
 - [ ] Android (20 files) and sidecar (25 files): `householdId` → `groupId`; the
       account response carries `groupId` (personal) and `personalGroupId`.
+- [ ] Board clients send the family group's `groupId` on every `board.*` frame,
+      taken from the group row, not from the access token.
+- [ ] Board ops are sealed with the group key, and the AAD binds the group id,
+      which equals the old household id.
 - [ ] Regenerate `spec/` fixtures and `golden.ndjson`.
-- [ ] **Prove:** both clients build; the fixture conformance test is green.
+- [ ] **Prove:** both clients build; the fixture conformance test is green; an
+      existing board op on the renamed stack still decrypts.
 
 ## Task 10: Rehearsal
 

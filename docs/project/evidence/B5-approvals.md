@@ -35,6 +35,7 @@ next to it. No evidence, no tick.
 | a removed member holds no new-epoch wrap | leaving cuts them off | `--tests "*GroupRotationTest*"` | `pending` | - [ ] |
 | remaining devices read both epochs | old history stays readable | same suite | `pending` | - [ ] |
 | a wrap at a stale epoch is refused | no racing wrap lands | `--tests "*RotationBookkeepingTest*"` | `pending` | - [ ] |
+| a partial new-epoch publish leaves the old epoch current | a rotating device that dies halfway never strands the group | `--tests "*GroupRotationTest*"` | `pending` | - [ ] |
 
 ## Suite
 

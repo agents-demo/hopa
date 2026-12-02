@@ -53,7 +53,11 @@ Exit check: Gate 2, both scenarios, plus the rotation test.
 5. **Leaving tombstones the membership and rotates the group key.** The server
    marks `members.removed_at`, drops that member's `scope_key_wraps` rows in one
    transaction and asks a remaining device to publish the next epoch. The server
-   never sees the key; it only carries the wraps.
+   never sees the key; it only carries the wraps. The rotating device publishes
+   every new-epoch wrap in one request; the server applies them in one
+   transaction and only then treats the epoch as current. A partial or failed
+   publish leaves the old epoch current and is retried, so no op is sealed at a
+   half-distributed epoch.
 6. **The last `group.manage` holder cannot leave without handing over.** Same
    invariant as week 4, now reachable by a real endpoint.
 7. **The audit is a join, not a new log.** `task_events`, `task_hops` and
@@ -115,7 +119,9 @@ board ops and audit rows still resolve.
   op keeps its own epoch; the reader tries both.
 - **Key rotation is device work, not server work.** If every remaining device is
   offline, the group cannot read new content until one returns. Recorded, not
-  solved.
+  solved. A rotating device that dies halfway leaves the old epoch current; the
+  next attempt writes the same wraps again, because a wrap is idempotent per
+  device, scope and epoch.
 - **Approver privacy.** The card must carry what the step is and why it asks, and
   nothing else. A card that quotes the subject's conversation leaks it.
 
@@ -205,3 +211,6 @@ rows the week is meant to prove.
       account that does not hold `approve.for` (today: only with the permission).
 - [ ] How long `task_hops` is kept before the group's history is compacted.
 - [ ] Whether the console audit view is per task or per group by default.
+- [ ] The recovery code now also covers the account's group-key wraps
+      (ADR-0026 Amendment 1); its endpoints and UI land with the later admission
+      work, not with this week's rotation.
