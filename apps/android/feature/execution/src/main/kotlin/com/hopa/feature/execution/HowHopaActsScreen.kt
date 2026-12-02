@@ -77,6 +77,8 @@ fun HowHopaActsScreen(
     onStepSource: (String) -> Unit,
     onTreeRanker: (Boolean) -> Unit,
     onOcr: (Boolean) -> Unit,
+    floatingHidden: Boolean,
+    onFloatingHiddenChange: (Boolean) -> Unit,
     onProvider: (String) -> Unit,
     onLocalModel: (String) -> Unit,
     onOpenAnswers: () -> Unit,
@@ -321,6 +323,37 @@ fun HowHopaActsScreen(
                     Switch(
                         checked = state.settings.ocr,
                         onCheckedChange = onOcr,
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            "Floating button",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = HopaColor.TextPrimary,
+                        )
+                        Text(
+                            if (floatingHidden) {
+                                "Hidden. Turn it on to show HOPA over other apps."
+                            } else {
+                                "Show HOPA's button over other apps."
+                            },
+                            fontSize = 11.sp,
+                            color = HopaColor.TextHint,
+                        )
+                    }
+                    Switch(
+                        checked = !floatingHidden,
+                        onCheckedChange = { shown -> onFloatingHiddenChange(!shown) },
                     )
                 }
                 if (state.settings.stepSource != "model" && state.graphPaths.isNotEmpty()) {

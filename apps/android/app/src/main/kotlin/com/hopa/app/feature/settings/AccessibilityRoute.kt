@@ -41,9 +41,7 @@ fun AccessibilityRoute(
         serviceEnabled = access.enabled,
         connected = access.connected,
         installedAt = state.installedAt,
-        floatingHidden = state.floatingHidden,
         onToggle = viewModel::setAllowed,
-        onFloatingHiddenChange = viewModel::setFloatingHidden,
         onOpenSettings = viewModel::openSettings,
         onBack = onBack,
     )
