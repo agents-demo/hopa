@@ -47,6 +47,10 @@ class EntryPanelView(
 
     private fun renderPanel() {
         addView(
+            closeAffordance { controller.onPanelDismissed() },
+            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.END },
+        )
+        addView(
             EditText(context).apply {
                 hint = context.getString(R.string.overlay_hint)
                 isSingleLine = true
@@ -57,7 +61,7 @@ class EntryPanelView(
                 requestFocus()
                 input = this
             },
-            matchWrap(),
+            matchWrap().apply { topMargin = context.dp(8) },
         )
         addView(
             LinearLayout(context).apply {
@@ -164,7 +168,7 @@ class EntryPanelView(
 
     private fun renderResult(text: String) {
         addView(
-            closeAffordance(),
+            closeAffordance { controller.onResultDismissed() },
             LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.END },
         )
         addView(body(text))
@@ -179,14 +183,15 @@ class EntryPanelView(
         // has a recognizer and the microphone permission.
     }
 
-    private fun closeAffordance(): TextView = TextView(context).apply {
+    private fun closeAffordance(onClose: () -> Unit): TextView = TextView(context).apply {
         text = context.getString(R.string.overlay_close)
+        contentDescription = context.getString(R.string.overlay_close_label)
         textSize = 24f
         setTextColor(context.color(R.color.hopa_text_secondary))
         gravity = Gravity.CENTER
         setPadding(context.dp(8), 0, context.dp(8), 0)
         isClickable = true
-        setOnClickListener { controller.onResultDismissed() }
+        setOnClickListener { onClose() }
     }
 
     private fun button(label: String, primary: Boolean, onClick: () -> Unit): Button =

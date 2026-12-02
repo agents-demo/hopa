@@ -15,5 +15,6 @@
     <string name="overlay_allow">Allow</string>
     <string name="overlay_deny">Deny</string>
     <string name="overlay_close">×</string>
+    <string name="overlay_close_label">Close</string>
     <string name="overlay_mic">Microphone</string>
 </resources>

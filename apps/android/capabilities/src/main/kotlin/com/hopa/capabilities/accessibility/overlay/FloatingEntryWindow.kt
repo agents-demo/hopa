@@ -12,7 +12,6 @@ import android.view.ViewConfiguration
 import android.view.WindowManager
 import android.widget.TextView
 import com.hopa.capabilities.R
-import com.hopa.capabilities.voice.Speaker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,8 +24,8 @@ import kotlin.math.abs
  *
  * Exactly one `WindowManager` layout exists at a time: the draggable icon, or
  * the panel/card for every other visible state. [attach] starts collecting
- * [EntryController.state] on the main thread; [detach] removes the view, cancels
- * the collector and stops any speech this window started.
+ * [EntryController.state] on the main thread; [detach] removes the view and
+ * cancels the collector. The window never speaks: answer speech is the runner's.
  */
 class FloatingEntryWindow(
     private val service: AccessibilityService,
@@ -39,7 +38,6 @@ class FloatingEntryWindow(
     private var currentView: View? = null
     private var iconView: TextView? = null
     private var panelView: EntryPanelView? = null
-    private var speaker: Speaker? = null
 
     private val iconParams: WindowManager.LayoutParams by lazy { iconLayoutParams() }
     private val panelParams: WindowManager.LayoutParams by lazy { panelLayoutParams() }
@@ -64,7 +62,6 @@ class FloatingEntryWindow(
         scope?.cancel()
         scope = null
         removeView()
-        speaker?.stop()
     }
 
     private fun render(state: EntryState) {
@@ -84,9 +81,6 @@ class FloatingEntryWindow(
         val view = panelView ?: EntryPanelView(service, controller).also { panelView = it }
         view.render(state)
         show(view, panelParams)
-        if (state is EntryState.Result) {
-            speakResult(state.text)
-        }
     }
 
     private fun show(view: View, params: WindowManager.LayoutParams) {
@@ -158,7 +152,9 @@ class FloatingEntryWindow(
 
     private fun panelLayoutParams(): WindowManager.LayoutParams =
         baseLayoutParams(PANEL_FLAGS).apply {
-            gravity = Gravity.CENTER
+            // The panel is not dragged, so unlike the icon it does not need
+            // TOP|START x/y offsets: center it horizontally, pin it to the top.
+            gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
             width = dp(PANEL_WIDTH_DP)
         }
 
@@ -169,11 +165,6 @@ class FloatingEntryWindow(
         flags,
         PixelFormat.TRANSLUCENT,
     )
-
-    private fun speakResult(text: String) {
-        val speaker = speaker ?: Speaker(service).also { speaker = it }
-        speaker.speak(text)
-    }
 
     private fun clampX(x: Int): Int = x.coerceIn(0, (screen.x - dp(ICON_SIZE_DP)).coerceAtLeast(0))
 
