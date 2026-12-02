@@ -898,8 +898,12 @@ grants, Link/Unlink); this channel adds the calls themselves.
       429/5xx → bounded retry/backoff; no silent fallback to UI automation.
 - [x] Tests: a fake provider (MockWebServer) for call, refresh, 403 and 429, and
       a registry contract test; the record carries no token text.
-- [ ] Device test: one read-only hotel search from two or three providers feeds
-      the 8.12 table; no purchase.
+- [x] Device test (sandbox): a local read-only provider linked through the real
+      OAuth flow returned two hotels through `api.call` and fed the 8.12 table:
+      3 steps, 19,815 tokens; the server saw `GET /hotels auth=ok`, and
+      Comparison showed 2 sources with prices, time and Open.
+- [ ] Device test: one read-only hotel search from two or three real providers
+      feeds the 8.12 table; no purchase.
 
 - [x] Idempotency: a write sends a stable idempotency key, so a retry or a
       redelivery cannot create a second order.
@@ -924,8 +928,8 @@ grants, Link/Unlink); this channel adds the calls themselves.
 opening the app; the token never leaves the phone except to its provider; a
 write is refused without approval.
 
-The channel is coded and unit-proven; the device proof needs a configured
-read-only provider. See [evidence/8.15.md](evidence/8.15.md).
+The channel is coded, unit-proven and sandbox-proven on the device; the real
+read-only provider test stays open. See [evidence/8.15.md](evidence/8.15.md).
 
 ### 8.16 Diagnostics, privacy and data lifecycle
 
@@ -967,7 +971,7 @@ personal state from one place, and no sensitive screen is captured.
 | Notifications | 7 | device test |
 | Capability registry | 11 | ? |
 | Auth/consent | 7 | device test |
-| Provider API | 15 | device test, async result |
+| Provider API | 16 | real-provider device test, async result |
 | Diagnostics/privacy | 0 | diagnostics, denylist, delete, budget, watchdog, localization |
 | Comparison | 5 | three-source device test |
 | Web/install fallback | 5 | — |
