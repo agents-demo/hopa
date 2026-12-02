@@ -43,6 +43,8 @@ class RunService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        val watchdogMillis = intent?.getLongExtra(EXTRA_WATCHDOG_MILLIS, WATCHDOG_MS) ?: WATCHDOG_MS
+        val stopText = intent?.getStringExtra(EXTRA_STOP_TEXT) ?: DEFAULT_STOP_TEXT
         ensureChannel()
         val open = PendingIntent.getActivity(
             this,
@@ -60,7 +62,7 @@ class RunService : Service() {
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setContentTitle("HOPA is working")
-            .setContentText("The run stops on its own after two minutes.")
+            .setContentText(stopText)
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -78,7 +80,7 @@ class RunService : Service() {
         // error ("did not stop within a timeout"). The run is capped at 120 s;
         // this is the belt-and-braces stop for a turn that leaked its finally.
         watchdog.removeCallbacksAndMessages(null)
-        watchdog.postDelayed({ stopSelf() }, WATCHDOG_MS)
+        watchdog.postDelayed({ stopSelf() }, watchdogMillis)
         // The run may end before this start is delivered. The caller withholds
         // its stop in that case, so the service itself has to leave once the
         // gate is free: an immediate check would only see the race.
@@ -121,8 +123,11 @@ class RunService : Service() {
         private const val CHANNEL = "hopa_runs"
         private const val NOTIFICATION_ID = 1001
         private const val ACTION_STOP = "com.hopa.app.STOP_RUN"
+        private const val EXTRA_WATCHDOG_MILLIS = "com.hopa.app.EXTRA_WATCHDOG_MILLIS"
+        private const val EXTRA_STOP_TEXT = "com.hopa.app.EXTRA_STOP_TEXT"
         /** Short of the three-minute shortService limit, longer than the run cap. */
         private const val WATCHDOG_MS = 150_000L
+        private const val DEFAULT_STOP_TEXT = "The run stops on its own after two minutes."
 
         private val gate = ForegroundStartGate()
 
@@ -131,9 +136,18 @@ class RunService : Service() {
          * promise. A caller that stops immediately must use [stop], which
          * withholds the stop until the service has foregrounded.
          */
-        fun start(context: Context) {
+        fun start(
+            context: Context,
+            watchdogMillis: Long = WATCHDOG_MS,
+            stopText: String = DEFAULT_STOP_TEXT,
+        ) {
             gate.requested()
-            ContextCompat.startForegroundService(context, Intent(context, RunService::class.java))
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, RunService::class.java)
+                    .putExtra(EXTRA_WATCHDOG_MILLIS, watchdogMillis)
+                    .putExtra(EXTRA_STOP_TEXT, stopText),
+            )
         }
 
         /**

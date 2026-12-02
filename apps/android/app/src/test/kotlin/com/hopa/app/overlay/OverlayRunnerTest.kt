@@ -282,8 +282,9 @@ class OverlayRunnerTest {
             settings = { appSettings },
             useGate = { _ -> },
             useDecisions = { _, _ -> },
-            startRunService = { servicesStarted += 1 },
+            startRunService = { _, _ -> servicesStarted += 1 },
             stopRunService = { servicesStopped += 1 },
+            setApprovalTimeout = { _ -> },
             request = { goal, device, settings, runId, traceId, extraMemory, phoneAccess, budgetMillis, onProgress ->
                 capturedBudget = budgetMillis
                 capturedPhoneAccess = phoneAccess

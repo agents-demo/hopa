@@ -30,8 +30,9 @@ class OverlayDeps(
     val settings: suspend () -> AppSettings,
     val useGate: (trustedApps: Collection<String>) -> Unit,
     val useDecisions: (mode: String, shadow: Boolean) -> Unit,
-    val startRunService: () -> Unit,
+    val startRunService: (watchdogMillis: Long, stopText: String) -> Unit,
     val stopRunService: () -> Unit,
+    val setApprovalTimeout: (millis: Long) -> Unit,
     val request: suspend (
         goal: String,
         device: ScreenSourceDevice,
@@ -71,8 +72,11 @@ class OverlayDeps(
             settings = { container.settings.settings.first() },
             useGate = { trustedApps -> container.useGate(trustedApps) },
             useDecisions = { mode, shadow -> container.useDecisions(mode, shadow) },
-            startRunService = { RunService.start(container.context) },
+            startRunService = { watchdogMillis, stopText ->
+                RunService.start(container.context, watchdogMillis, stopText)
+            },
             stopRunService = { RunService.stop(container.context) },
+            setApprovalTimeout = { millis -> container.approval.setTimeoutMillis(millis) },
             request = { goal, device, settings, runId, traceId, extraMemory, phoneAccess, budgetMillis, onProgress ->
                 container.runs.request(
                     goal = goal,

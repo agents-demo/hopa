@@ -20,8 +20,20 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 class UiApprovalGateway(
     private val store: PendingApprovalStore? = null,
-    private val timeoutMillis: Long = 120_000,
+    timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS,
 ) : ApprovalGateway {
+    /**
+     * How long a question waits before it is denied. The overlay raises this for
+     * a run and restores it afterwards; one gateway is shared by every path, so
+     * it must not stay raised once the run ends.
+     */
+    @Volatile
+    private var timeoutMillis: Long = timeoutMillis
+
+    fun setTimeoutMillis(millis: Long) {
+        timeoutMillis = millis
+    }
+
     private val _question = MutableStateFlow<ApprovalQuestion?>(null)
 
     /** What the sheet draws: the request and, for another device's question, its checked card. */
@@ -39,13 +51,16 @@ class UiApprovalGateway(
 
     /** Shows [request], drawn from [card] when another device sent one, and waits for the person. */
     suspend fun ask(request: ApprovalRequest, card: A2uiSurface? = null): ApprovalAnswer = oneAtATime.withLock {
+        // Read the deadline once so a run that raises it mid-question cannot
+        // stretch an already-open question beyond what the person was told.
+        val deadline = timeoutMillis
         val answer = CompletableDeferred<ApprovalAnswer>()
         deferred = answer
         _question.value = ApprovalQuestion(request, card)
         _pending.value = request
         runCatching { store?.save(request) }
         try {
-            withTimeoutOrNull(timeoutMillis) { answer.await() } ?: ApprovalAnswer.DENY
+            withTimeoutOrNull(deadline) { answer.await() } ?: ApprovalAnswer.DENY
         } finally {
             _pending.value = null
             _question.value = null
@@ -56,5 +71,9 @@ class UiApprovalGateway(
 
     fun resolve(allow: Boolean, action: A2uiAction? = null) {
         deferred?.complete(ApprovalAnswer(allow, action))
+    }
+
+    companion object {
+        const val DEFAULT_TIMEOUT_MILLIS = 120_000L
     }
 }

@@ -1,6 +1,7 @@
 package com.hopa.app.overlay
 
 import com.hopa.agent.turn.TurnRequest
+import com.hopa.app.service.RunStopText
 import com.hopa.capabilities.accessibility.overlay.EntryController
 import com.hopa.capabilities.device.UnavailableDevicePort
 import com.hopa.contracts.approval.ApprovalRequest
@@ -58,7 +59,10 @@ class OverlayRunner(
             val settings = deps.settings()
             deps.useGate(settings.trustedApps.toList())
             deps.useDecisions(settings.decisionMode, settings.shadowDecisions)
-            deps.startRunService()
+            // A person reading an approval, or a slow local model, needs longer
+            // than the two-minute default; the service must announce that.
+            deps.setApprovalTimeout(OVERLAY_APPROVAL_TIMEOUT_MILLIS)
+            deps.startRunService(WATCHDOG_MILLIS, RunStopText.forBudget(WATCHDOG_MILLIS))
 
             val started = System.currentTimeMillis()
             val surface = ScreenSourceDevice(
@@ -176,6 +180,9 @@ class OverlayRunner(
         } finally {
             collector?.cancel()
             deps.stopRunService()
+            // Restore the shared gateway deadline before the gate frees, so a
+            // following run (chat or remote) never inherits the raised timeout.
+            deps.setApprovalTimeout(DEFAULT_APPROVAL_TIMEOUT_MILLIS)
             deps.finishGate()
             controller.onApprovalClosed()
         }
@@ -201,6 +208,9 @@ class OverlayRunner(
 
     private companion object {
         const val BUDGET_MILLIS = 170_000L
+        const val WATCHDOG_MILLIS = 175_000L
+        const val OVERLAY_APPROVAL_TIMEOUT_MILLIS = 150_000L
+        const val DEFAULT_APPROVAL_TIMEOUT_MILLIS = 120_000L
         const val CANT_SEE_TEXT = "I can't see the screen right now. Check HOPA's screen access."
         const val BUSY_TEXT = "HOPA is busy right now. Finish the other task first."
         const val FAILED_TEXT = "Something went wrong. Try again."
