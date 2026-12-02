@@ -3,14 +3,13 @@ package com.hopa.capabilities.accessibility.overlay
 import android.accessibilityservice.AccessibilityService
 import android.graphics.PixelFormat
 import android.graphics.Point
-import android.graphics.Typeface
 import android.os.Build
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
-import android.widget.TextView
+import android.widget.ImageView
 import com.hopa.capabilities.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,12 +39,11 @@ class FloatingEntryWindow(
     private var scope: CoroutineScope? = null
     private var currentView: View? = null
     private var currentHighlight: View? = null
-    private var iconView: TextView? = null
+    private var iconView: ImageView? = null
     private var panelView: EntryPanelView? = null
     private var highlightView: GuideHighlightView? = null
 
     private val iconParams: WindowManager.LayoutParams by lazy { iconLayoutParams() }
-    private val panelParams: WindowManager.LayoutParams by lazy { panelLayoutParams() }
     private val highlightParams: WindowManager.LayoutParams by lazy { highlightLayoutParams() }
     private val screen: Point by lazy { displaySize() }
     private val touchSlop: Int = ViewConfiguration.get(service).scaledTouchSlop
@@ -121,13 +119,12 @@ class FloatingEntryWindow(
     private fun showPanel(state: EntryState): Boolean {
         val view = panelView ?: EntryPanelView(service, controller).also { panelView = it }
         view.render(state)
-        val params = when (state) {
-            is EntryState.GuideStep -> guidePanelParams(view)
-            is EntryState.Panel -> panelParams
-            else -> cardParams
-        }
+        // Every card opens next to the icon: the icon is gone while a card is
+        // up, so a card pinned to the screen's top edge loses that connection.
+        val typing = state is EntryState.Panel
+        val params = anchoredParams(view, if (typing) PANEL_FLAGS else CARD_FLAGS, typing)
         val added = show(view, params)
-        if (added && state is EntryState.Panel) {
+        if (added && typing) {
             // Focus the entry field only after the window has attached this
             // view; a request before attach cannot raise the keyboard.
             view.post { view.focusEntry() }
@@ -165,13 +162,12 @@ class FloatingEntryWindow(
         currentHighlight = null
     }
 
-    private fun buildIcon(): TextView = TextView(service).apply {
+    private fun buildIcon(): ImageView = ImageView(service).apply {
         setBackgroundResource(R.drawable.hopa_icon_bg)
-        text = ICON_MARK
-        textSize = 24f
-        typeface = Typeface.DEFAULT_BOLD
-        gravity = Gravity.CENTER
-        setTextColor(service.getColor(R.color.hopa_on_icon))
+        setImageResource(R.drawable.hopa_mascot)
+        scaleType = ImageView.ScaleType.CENTER_INSIDE
+        val inset = dp(ICON_ART_INSET_DP)
+        setPadding(inset, inset, inset, inset)
         contentDescription = service.getString(R.string.overlay_icon_label)
         setOnTouchListener { _, event -> onIconTouch(event) }
     }
@@ -221,50 +217,40 @@ class FloatingEntryWindow(
             y = position?.second ?: defaultY()
         }
 
-    private fun panelLayoutParams(): WindowManager.LayoutParams =
-        baseLayoutParams(PANEL_FLAGS).apply {
-            // The panel is not dragged, so unlike the icon it does not need
-            // TOP|START x/y offsets: center it horizontally, pin it to the top.
-            gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
-            width = dp(PANEL_WIDTH_DP)
-            // A focusable window is the only way an EditText in an overlay can
-            // take the keyboard; NOT_FOCUSABLE blocks the IME even with
-            // FLAG_ALT_FOCUSABLE_IM. Ask for the keyboard as the panel opens.
+    /**
+     * Every card is anchored to the icon instead of the screen: above the icon,
+     * flipping below when it would run off the top edge, and centred over the
+     * icon horizontally. Both offsets are clamped so the card never leaves the
+     * screen. The view is measured first so its height is known before it is
+     * positioned; the typing panel also asks for the keyboard here, because a
+     * focusable window is the only way an EditText in an overlay can take it.
+     */
+    private fun anchoredParams(
+        view: View,
+        flags: Int,
+        typing: Boolean,
+    ): WindowManager.LayoutParams = baseLayoutParams(flags).apply {
+        gravity = Gravity.TOP or Gravity.START
+        width = dp(PANEL_WIDTH_DP)
+        view.measure(
+            View.MeasureSpec.makeMeasureSpec(dp(PANEL_WIDTH_DP), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        val cardHeight = view.measuredHeight
+        val gap = dp(GUIDE_GAP_DP)
+        val iconSize = dp(ICON_SIZE_DP)
+        val panelWidth = dp(PANEL_WIDTH_DP)
+        x = (iconParams.x + iconSize / 2 - panelWidth / 2)
+            .coerceIn(0, (screen.x - panelWidth).coerceAtLeast(0))
+        val above = iconParams.y - cardHeight - gap
+        val below = iconParams.y + iconSize + gap
+        y = (if (above >= 0) above else below)
+            .coerceIn(0, (screen.y - cardHeight).coerceAtLeast(0))
+        if (typing) {
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
                 WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
         }
-
-    /** Guide, approval and result cards: tappable, never keyboard-focused. */
-    private val cardParams: WindowManager.LayoutParams by lazy {
-        baseLayoutParams(CARD_FLAGS).apply {
-            gravity = Gravity.CENTER_HORIZONTAL or Gravity.TOP
-            width = dp(PANEL_WIDTH_DP)
-        }
     }
-
-    /**
-     * The guide card is anchored to the icon instead of the screen: above the
-     * icon, flipping below when it would run off the top edge. Horizontal and
-     * vertical offsets are both clamped so the card never leaves the screen.
-     */
-    private fun guidePanelParams(view: View): WindowManager.LayoutParams =
-        baseLayoutParams(PANEL_FLAGS).apply {
-            gravity = Gravity.TOP or Gravity.START
-            width = dp(PANEL_WIDTH_DP)
-            // Measure the card so its height is known before it is positioned.
-            view.measure(
-                View.MeasureSpec.makeMeasureSpec(dp(PANEL_WIDTH_DP), View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-            )
-            val cardHeight = view.measuredHeight
-            val gap = dp(GUIDE_GAP_DP)
-            val iconSize = dp(ICON_SIZE_DP)
-            x = iconParams.x.coerceIn(0, (screen.x - dp(PANEL_WIDTH_DP)).coerceAtLeast(0))
-            val above = iconParams.y - cardHeight - gap
-            val below = iconParams.y + iconSize + gap
-            y = (if (above >= 0) above else below)
-                .coerceIn(0, (screen.y - cardHeight).coerceAtLeast(0))
-        }
 
     private fun highlightLayoutParams(): WindowManager.LayoutParams =
         WindowManager.LayoutParams(
@@ -310,8 +296,8 @@ class FloatingEntryWindow(
         (value * service.resources.displayMetrics.density).toInt()
 
     private companion object {
-        const val ICON_MARK = "H"
         const val ICON_SIZE_DP = 56
+        const val ICON_ART_INSET_DP = 5
         const val ICON_MARGIN_DP = 16
         const val PANEL_WIDTH_DP = 300
         const val GUIDE_GAP_DP = 8
