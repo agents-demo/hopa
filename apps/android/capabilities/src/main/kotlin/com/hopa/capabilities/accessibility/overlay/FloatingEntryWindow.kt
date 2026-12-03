@@ -163,6 +163,9 @@ class FloatingEntryWindow(
         // Every card opens next to the icon: the icon is gone while a card is
         // up, so a card pinned to the screen's top edge loses that connection.
         val typing = state is EntryState.Input
+        // Voice opens the card already listening; a keyboard would cover it and
+        // compete with the recognizer, so only typed Ask/Guide raise it.
+        val keyboard = (state as? EntryState.Input)?.wantsKeyboard == true
         val widthDp = when (state) {
             // A progress line and one Stop button do not need the typing
             // panel's width; a narrow card keeps the app underneath readable.
@@ -175,15 +178,21 @@ class FloatingEntryWindow(
             is EntryState.Input -> INPUT_WIDTH_DP
             else -> PANEL_WIDTH_DP
         }
-        val params = anchoredParams(view, if (typing) PANEL_FLAGS else CARD_FLAGS, typing, widthDp)
+        val params = anchoredParams(
+            view,
+            if (typing) PANEL_FLAGS else CARD_FLAGS,
+            typing,
+            keyboard,
+            widthDp,
+        )
         val added = show(view, params)
-        if (typing) {
+        if (keyboard) {
             // The keyboard covers the lower screen, so the card has to move up
             // to stay whole; ADJUST_RESIZE would instead shrink the window and
             // cut the Hide button off.
             followIme(view, params)
         }
-        if (added && typing) {
+        if (added && keyboard) {
             // Focus the entry field only after the window has attached this
             // view; a request before attach cannot raise the keyboard.
             view.post { view.focusEntry() }
@@ -343,13 +352,15 @@ class FloatingEntryWindow(
      * flipping below when it would run off the top edge, and centred over the
      * icon horizontally. Both offsets are clamped so the card never leaves the
      * screen. The view is measured first so its height is known before it is
-     * positioned; the typing panel also asks for the keyboard here, because a
+     * positioned; a typed panel also asks for the keyboard here, because a
      * focusable window is the only way an EditText in an overlay can take it.
+     * A voice panel asks for the keyboard to stay down instead.
      */
     private fun anchoredParams(
         view: View,
         flags: Int,
         typing: Boolean,
+        keyboard: Boolean,
         widthDp: Int,
     ): WindowManager.LayoutParams = baseLayoutParams(flags).apply {
         gravity = Gravity.TOP or Gravity.START
@@ -371,8 +382,12 @@ class FloatingEntryWindow(
         if (typing) {
             // No resize and no pan: the insets listener moves the card itself,
             // which keeps every button on screen instead of clipping the last.
-            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING or
+            val imeState = if (keyboard) {
                 WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+            } else {
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+            }
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING or imeState
         }
     }
 

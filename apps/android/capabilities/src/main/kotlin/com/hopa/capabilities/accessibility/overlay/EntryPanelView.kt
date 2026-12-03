@@ -2,6 +2,7 @@ package com.hopa.capabilities.accessibility.overlay
 
 import android.content.Context
 import android.graphics.Typeface
+import android.graphics.drawable.InsetDrawable
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
@@ -110,9 +111,10 @@ class EntryPanelView(
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         addView(entryField(mode), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        val target = context.dp(TouchTargets.around(SEND_CIRCLE_DP))
         addView(
             sendButton(mode),
-            LayoutParams(context.dp(SEND_CIRCLE_DP), context.dp(SEND_CIRCLE_DP)).apply { marginStart = context.dp(8) },
+            LayoutParams(target, target).apply { marginStart = context.dp(8) },
         )
     }
 
@@ -140,13 +142,16 @@ class EntryPanelView(
         input = this
     }
 
-    /** The 36dp ink circle with the cream send plane; reads as the card's primary action. */
+    /** The 36dp ink circle with the cream send plane, inside a 48dp touch target. */
     private fun sendButton(mode: InputMode): ImageButton = ImageButton(context).apply {
-        setBackgroundResource(R.drawable.hopa_menu_circle_bg)
+        val inset = context.dp((TouchTargets.around(SEND_CIRCLE_DP) - SEND_CIRCLE_DP) / 2)
+        val circle = context.getDrawable(R.drawable.hopa_menu_circle_bg)
+            ?: error("missing hopa_menu_circle_bg")
+        background = InsetDrawable(circle, inset)
         setImageResource(R.drawable.ic_send)
         scaleType = ImageView.ScaleType.CENTER
-        // The glyph is 24dp; 6dp padding centres it inside the 36dp circle.
-        setPadding(context.dp(6), context.dp(6), context.dp(6), context.dp(6))
+        // The glyph is 24dp; 12dp padding keeps it centred in the 48dp target.
+        setPadding(context.dp(12), context.dp(12), context.dp(12), context.dp(12))
         contentDescription = context.getString(R.string.overlay_send)
         setOnClickListener { submit(mode) }
     }
@@ -168,13 +173,27 @@ class EntryPanelView(
             },
             onError = { message ->
                 listening = false
+                clearCaptionAction()
                 showCaption(message)
             },
         )
         if (started) {
             listening = true
             showCaption(context.getString(R.string.overlay_mic_listening))
+            micCaption?.apply {
+                isClickable = true
+                contentDescription = context.getString(R.string.overlay_mic_listening_label)
+                setOnClickListener { stopVoiceListen() }
+            }
         }
+    }
+
+    /** The listening caption is the Stop control; the field stays available to type. */
+    private fun stopVoiceListen() {
+        speech.stop()
+        listening = false
+        clearCaptionAction()
+        showCaption(context.getString(R.string.overlay_mic_stopped))
     }
 
     private fun renderRunning(text: String) {
@@ -302,6 +321,15 @@ class EntryPanelView(
 
     private fun clearCaption() {
         micCaption?.visibility = View.GONE
+        clearCaptionAction()
+    }
+
+    private fun clearCaptionAction() {
+        micCaption?.apply {
+            isClickable = false
+            contentDescription = null
+            setOnClickListener(null)
+        }
     }
 
     /** Stop any in-flight listen when the panel is torn down. */
@@ -316,6 +344,8 @@ class EntryPanelView(
         textSize = 24f
         setTextColor(context.color(R.color.hopa_text_secondary))
         gravity = Gravity.CENTER
+        minimumWidth = context.dp(TouchTargets.MIN_DP)
+        minimumHeight = context.dp(TouchTargets.MIN_DP)
         setPadding(context.dp(8), 0, context.dp(8), 0)
         isClickable = true
         setOnClickListener { onClose() }
