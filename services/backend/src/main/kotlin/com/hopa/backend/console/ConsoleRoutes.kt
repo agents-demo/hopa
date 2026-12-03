@@ -175,6 +175,7 @@ fun Application.consoleRoutes(config: ServerConfig) {
 
         get("/console/lookup") {
             val admin = call.consoleAdminOrRedirect(config) ?: return@get
+            if (!call.consoleLookupsOr503(config, admin)) return@get
             val lookup = config.groupLookup
             if (lookup == null) {
                 call.respondHtml(HttpStatusCode.ServiceUnavailable, ConsoleViews.error(503, "group lookup is not configured", shell(config, admin)))
@@ -216,6 +217,7 @@ fun Application.consoleRoutes(config: ServerConfig) {
 
         get("/console/groups") {
             val admin = call.consoleAdminOrRedirect(config) ?: return@get
+            if (!call.consoleLookupsOr503(config, admin)) return@get
             val groups = config.groupList
             if (groups == null) {
                 call.respondHtml(
@@ -243,6 +245,7 @@ fun Application.consoleRoutes(config: ServerConfig) {
 
         get("/console/group/{id}") {
             val admin = call.consoleAdminOrRedirect(config) ?: return@get
+            if (!call.consoleLookupsOr503(config, admin)) return@get
             val groupId = call.parameters["id"].orEmpty()
                 .takeIf { UUID_PATTERN.matches(it) }
                 ?.let { UUID.fromString(it).toString() }
@@ -329,6 +332,7 @@ fun Application.consoleRoutes(config: ServerConfig) {
 
         get("/console/phones") {
             val admin = call.consoleAdminOrRedirect(config) ?: return@get
+            if (!call.consoleLookupsOr503(config, admin)) return@get
             val list = config.deviceList
             if (list == null) {
                 call.respondHtml(
@@ -702,6 +706,21 @@ private suspend fun ApplicationCall.consoleAdminOrRedirect(config: ServerConfig)
         respondRedirect("/console/sign-in")
     }
     return identity
+}
+
+/**
+ * The console pages that read tenant rows through the optional admin functions
+ * answer a stable 503 when the deployment skipped them. Without this guard a
+ * missing `admin_*` function surfaces as a 500 instead of the sign-in page's
+ * 503 neighbour. The sign-in and sign-out pages never call an admin function.
+ */
+private suspend fun ApplicationCall.consoleLookupsOr503(config: ServerConfig, admin: AdminIdentity): Boolean {
+    if (config.adminLookups) return true
+    respondHtml(
+        HttpStatusCode.ServiceUnavailable,
+        ConsoleViews.error(503, "admin lookups are not provisioned on this database", shell(config, admin)),
+    )
+    return false
 }
 
 /** The `group` query parameter as a canonical uuid, or null. */

@@ -208,7 +208,9 @@ fun main() {
             null
         },
         deviceList = database?.let(::AdminDeviceList),
-        groupList = database?.let(::AdminGroupList),
+        // The group list reads an optional admin function; without the admin
+        // history the console renders 503 instead of calling a missing function.
+        groupList = if (database != null && adminLookups) AdminGroupList(database) else null,
         devices = devices,
         registry = registry,
         db = database?.let(::PostgresProbe) ?: DbProbe.Unconfigured,

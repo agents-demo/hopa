@@ -73,9 +73,13 @@ class ConsoleTest {
         events.clear()
     }
 
-    private fun config(registry: DeviceRegistry = DeviceRegistry()) = ServerConfig(
+    private fun config(
+        registry: DeviceRegistry = DeviceRegistry(),
+        adminLookups: Boolean = true,
+    ) = ServerConfig(
         version = "0.1.0",
         auth = PgAuth(db),
+        adminLookups = adminLookups,
         devices = PgDevices(db),
         db = PostgresProbe(db),
         tasks = PgTaskStore(db),
@@ -1042,6 +1046,26 @@ class ConsoleTest {
             HttpStatusCode.BadRequest,
             client.console(admin.token, "/console/group/not-a-uuid").status,
         )
+    }
+
+    @Test
+    fun `console lookup pages answer 503 when admin lookups are disabled`() = testApplication {
+        // Keep the admin-backed stores wired: the route guard, not a null store,
+        // must answer 503 when the deployment skipped the admin functions.
+        val fixture = seedAccountGroup()
+        val admin = seedAdminSession()
+        application { module(config(adminLookups = false)) }
+
+        for (path in listOf(
+            "/console/groups",
+            "/console/group/${fixture.groupId}",
+            "/console/lookup?query=${fixture.groupId}",
+            "/console/phones",
+        )) {
+            val response = client.console(admin.token, path)
+            assertEquals(HttpStatusCode.ServiceUnavailable, response.status, path)
+            assertTrue(response.bodyAsText().contains("admin lookups are not provisioned"), path)
+        }
     }
 
     // -- send an action -----------------------------------------------------
