@@ -92,6 +92,17 @@ class V12_2SchemaTest {
                 }
                 assertEquals(1, old)
 
+                val primaryKey = connection.prepareStatement(
+                    "select pg_get_constraintdef(oid) from pg_constraint " +
+                        "where conrelid = 'scope_key_wraps'::regclass and contype = 'p'",
+                ).use { statement ->
+                    statement.executeQuery().use { rows ->
+                        rows.next()
+                        rows.getString(1)
+                    }
+                }
+                assertEquals("PRIMARY KEY (device_id, group_id, scope, key_epoch)", primaryKey)
+
                 // `shared` is accepted now; an unknown scope is still refused.
                 connection.createStatement().use {
                     it.execute(
@@ -99,6 +110,26 @@ class V12_2SchemaTest {
                             "values ('$group', 'shared', 1, '$device', decode(repeat('01', 60), 'hex'))",
                     )
                 }
+
+                // The group is part of the key: one device may hold epoch 0 for two groups.
+                val second = UUID.randomUUID().toString()
+                connection.createStatement().use {
+                    it.execute("insert into groups(id, name, kind, type) values ('$second', 'Two', 'shared', 'family')")
+                    it.execute(
+                        "insert into scope_key_wraps(group_id, scope, key_epoch, device_id, wrapped_key) " +
+                            "values ('$second', 'shared', 0, '$device', decode(repeat('03', 60), 'hex'))",
+                    )
+                }
+                val sharedRows = connection.createStatement().use { statement ->
+                    statement.executeQuery(
+                        "select count(*) from scope_key_wraps where device_id = '$device' and scope = 'shared' " +
+                            "and key_epoch = 0",
+                    ).use { rows ->
+                        rows.next()
+                        rows.getInt(1)
+                    }
+                }
+                assertEquals(2, sharedRows)
             }
             assertThrows<SQLException> {
                 admin.dataSource.connection.use { connection ->

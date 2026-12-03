@@ -219,7 +219,7 @@ internal class GatewayHost(
                 onState = syncTrigger::onState,
             )
         }
-        live.launch { startBoard(link, session, contentKey, { credentials.accessToken }, live) }
+        live.launch { startBoard(link, session, { credentials.accessToken }, live) }
         live.launch { gateway.runForever(live) }
     }
 
@@ -299,13 +299,12 @@ internal class GatewayHost(
      * The family board rides this link (WD2): its frames come through `onBoard`, its HTTP calls use
      * the same rotating token. It selects a `kind='shared'` group from `GET /v1/groups` and opens
      * this device's `shared` wrap; the token's tenant and the session content key are never used as
-     * the board's group or key unless the fetch fails at shared epoch 0 (ADR-0034 §3.12). A board
-     * that cannot resolve a shared group or key leaves tasks and diagnostics untouched.
+     * the board's group or key (ADR-0034 §3.12). A failed resolution leaves tasks and diagnostics
+     * untouched and starts no board.
      */
     private suspend fun startBoard(
         link: BackendLink,
         session: BackendSession,
-        contentKey: ByteArray,
         token: () -> String,
         live: CoroutineScope,
     ) {
@@ -322,8 +321,6 @@ internal class GatewayHost(
             )
             val shared = runtime.resolveShared(
                 link = boardLink,
-                fallbackGroupId = session.groupId,
-                fallbackKey = contentKey,
                 devicePrivateKey = devicePrivateKey,
             ) ?: return@runCatching
             runtime.start(

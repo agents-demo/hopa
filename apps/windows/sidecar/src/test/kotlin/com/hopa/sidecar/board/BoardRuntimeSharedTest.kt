@@ -111,8 +111,6 @@ class BoardRuntimeSharedTest {
         val answer = runBlocking {
             runtime(dir, out).resolveShared(
                 link = BoardLink(http, send = {}),
-                fallbackGroupId = personal,
-                fallbackKey = ByteArray(32) { 9 },
                 devicePrivateKey = devicePrivate,
             )
         }
@@ -144,8 +142,6 @@ class BoardRuntimeSharedTest {
         val answer = runBlocking {
             runtime(dir, Capture()).resolveShared(
                 link = BoardLink(http, send = {}),
-                fallbackGroupId = personal,
-                fallbackKey = null,
                 devicePrivateKey = devicePrivate,
             )
         }
@@ -159,8 +155,6 @@ class BoardRuntimeSharedTest {
         val answer = runBlocking {
             runtime(dir, Capture()).resolveShared(
                 link = BoardLink(http, send = {}),
-                fallbackGroupId = personal,
-                fallbackKey = ByteArray(32),
                 devicePrivateKey = devicePrivate,
             )
         }
@@ -168,22 +162,32 @@ class BoardRuntimeSharedTest {
     }
 
     @Test
-    fun `a failed fetch falls back to the session key at shared epoch 0 and says so`() {
+    fun `a failed group fetch starts no board and never uses the session key`() {
         val dir = Files.createTempDirectory("board-shared")
         val out = Capture()
-        val sessionKey = KeyWrap.generateContentKey()
         val http = FakeHttp(emptyMap())
         val answer = runBlocking {
             runtime(dir, out).resolveShared(
                 link = BoardLink(http, send = {}),
-                fallbackGroupId = personal,
-                fallbackKey = sessionKey,
                 devicePrivateKey = devicePrivate,
             )
         }
-        assertEquals(personal, answer!!.groupId)
-        assertEquals(0, answer.epoch)
-        assertArrayEquals(sessionKey, answer.key)
-        assertTrue(out.logs.any { it.contains("session content key as shared epoch 0") }, out.logs.joinToString())
+        assertNull(answer, "a failed fetch must not fall back to the token's group or key")
+        assertTrue(out.logs.any { it.contains("groups unavailable") }, out.logs.joinToString())
+    }
+
+    @Test
+    fun `a refused scope key starts no board`() {
+        val dir = Files.createTempDirectory("board-shared")
+        val out = Capture()
+        val http = FakeHttp(mapOf("/v1/groups" to groups()))
+        val answer = runBlocking {
+            runtime(dir, out).resolveShared(
+                link = BoardLink(http, send = {}),
+                devicePrivateKey = devicePrivate,
+            )
+        }
+        assertNull(answer)
+        assertTrue(out.logs.any { it.contains("shared scope key refused") }, out.logs.joinToString())
     }
 }

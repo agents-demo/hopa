@@ -85,6 +85,23 @@ class Database(internal val dataSource: HikariDataSource) : AutoCloseable {
         transaction(mapOf("hopa.group_id" to groupId), block)
 
     /**
+     * A tenant transaction that may also read the named devices and their
+     * members even when those devices live in another (personal) group. The
+     * V12.2 `devices_board_lookup`/`members_board_lookup` policies only open
+     * those rows while `hopa.board_device` names their ids; a shared scope-key
+     * wrap needs this to authorize a member's device before the personal-space
+     * move lands (R32). Never expose this to a request path.
+     */
+    fun <T> boardSharedLookup(groupId: String, deviceIds: Collection<String>, block: (Connection) -> T): T =
+        transaction(
+            mapOf(
+                "hopa.group_id" to groupId,
+                "hopa.board_device" to deviceIds.distinct().joinToString(","),
+            ),
+            block,
+        )
+
+    /**
      * The membership lookup, before a group is chosen: the `members` policy
      * `members_account` lets this transaction read only rows whose `account_id`
      * matches. Never use it for a tenant table: with no group setting those

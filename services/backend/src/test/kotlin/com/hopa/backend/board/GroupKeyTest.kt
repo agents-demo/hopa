@@ -95,6 +95,7 @@ class GroupKeyTest {
     fun `a member bootstraps shared at epoch 0 and another reads the wrap`() = testApplication {
         val devicesInGroup = BoardGroups.seed(listOf(HOLDER, MEMBER))
         val (ana, ben) = devicesInGroup
+        devicesInGroup.forEach(BoardGroups::linkAccount)
         val group = ana.groupId
         clearSharedWraps(group)
         application { module(config(devicesInGroup)) }
@@ -125,6 +126,8 @@ class GroupKeyTest {
     @Test
     fun `a stale shared epoch is refused and the current one is required to append`() {
         val (ana, ben) = BoardGroups.seed(listOf(HOLDER, HOLDER))
+        BoardGroups.linkAccount(ana)
+        BoardGroups.linkAccount(ben)
         val group = ana.groupId
 
         assertEquals(
@@ -171,8 +174,10 @@ class GroupKeyTest {
     }
 
     @Test
-    fun `a device without the current shared epoch cannot wrap for another`() {
+    fun `a device without the current shared epoch cannot wrap or append`() {
         val (ana, ben) = BoardGroups.seed(listOf(HOLDER, HOLDER))
+        BoardGroups.linkAccount(ana)
+        BoardGroups.linkAccount(ben)
         val group = ana.groupId
         db.tenant(group) { connection ->
             connection.prepareStatement("delete from scope_key_wraps where scope = 'shared' and device_id = ?::uuid").use {
@@ -186,6 +191,9 @@ class GroupKeyTest {
             WrapRequest(BoardScopes.SHARED, ana.deviceId, ben.deviceId, 0, wrap()),
         )
         assertEquals("E_SCOPE", (outcome as WrapOutcome.Refused).error.code)
+
+        val append = service.append(ana, UUID.randomUUID().toString(), BoardScopes.SHARED, 0, BoardFrames.ciphertext())
+        assertEquals("E_SCOPE", (append as BoardResult.Failed).error.code)
     }
 
     @Test
@@ -226,5 +234,125 @@ class GroupKeyTest {
             listOf(opId),
             (service.opsAfter(identity, BoardScopes.SHARED, 0) as BoardResult.Ok).value.ops.map { it.opId },
         )
+    }
+
+    @Test
+    fun `one device can hold shared epoch-0 wraps for two groups`() {
+        val first = BoardGroups.seed(listOf(MEMBER)).single()
+        val second = BoardGroups.seed(listOf(MEMBER)).single()
+
+        store.putWrap(second.groupId, BoardScopes.SHARED, 0, first.deviceId, ByteArray(60) { 1 }, null)
+
+        assertEquals(0, store.heldEpoch(first.groupId, first.deviceId, BoardScopes.SHARED))
+        assertEquals(0, store.heldEpoch(second.groupId, first.deviceId, BoardScopes.SHARED))
+    }
+
+    @Test
+    fun `a shared wrap authorizes a device that lives in its personal group`() {
+        val sharedGroup = UUID.randomUUID().toString()
+        val account = newAccount()
+        val sharedMember = UUID.randomUUID().toString()
+        val personalGroup = UUID.randomUUID().toString()
+        val personalMember = UUID.randomUUID().toString()
+        val device = UUID.randomUUID().toString()
+        db.tenant(sharedGroup) { connection ->
+            connection.prepareStatement(
+                "insert into groups(id, name, kind, type) values (?::uuid, 'Family', 'shared', 'family')",
+            ).use {
+                it.setString(1, sharedGroup)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into members(id, group_id, role, display_name, account_id) " +
+                    "values (?::uuid, ?::uuid, 'owner', 'Me', ?::uuid)",
+            ).use {
+                it.setString(1, sharedMember)
+                it.setString(2, sharedGroup)
+                it.setString(3, account)
+                it.executeUpdate()
+            }
+        }
+        db.tenant(personalGroup) { connection ->
+            connection.prepareStatement(
+                "insert into groups(id, name, kind, owner_account_id) " +
+                    "values (?::uuid, 'Me', 'personal', ?::uuid)",
+            ).use {
+                it.setString(1, personalGroup)
+                it.setString(2, account)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into members(id, group_id, role, display_name, account_id) " +
+                    "values (?::uuid, ?::uuid, 'owner', 'Me', ?::uuid)",
+            ).use {
+                it.setString(1, personalMember)
+                it.setString(2, personalGroup)
+                it.setString(3, account)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into devices(id, group_id, member_id, platform, name) " +
+                    "values (?::uuid, ?::uuid, ?::uuid, 'windows', 'PC')",
+            ).use {
+                it.setString(1, device)
+                it.setString(2, personalGroup)
+                it.setString(3, personalMember)
+                it.executeUpdate()
+            }
+        }
+
+        val stored = store.writeWrap(sharedGroup, WrapRequest(BoardScopes.SHARED, device, device, 0, wrap()))
+        assertTrue(stored is WrapOutcome.Stored, "a member's device is authorized outside its group: $stored")
+        assertEquals(0, store.heldEpoch(sharedGroup, device, BoardScopes.SHARED))
+
+        val otherAccount = newAccount()
+        val otherPersonal = UUID.randomUUID().toString()
+        val otherMember = UUID.randomUUID().toString()
+        val otherDevice = UUID.randomUUID().toString()
+        db.tenant(otherPersonal) { connection ->
+            connection.prepareStatement(
+                "insert into groups(id, name, kind, owner_account_id) " +
+                    "values (?::uuid, 'Other', 'personal', ?::uuid)",
+            ).use {
+                it.setString(1, otherPersonal)
+                it.setString(2, otherAccount)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into members(id, group_id, role, display_name, account_id) " +
+                    "values (?::uuid, ?::uuid, 'owner', 'Other', ?::uuid)",
+            ).use {
+                it.setString(1, otherMember)
+                it.setString(2, otherPersonal)
+                it.setString(3, otherAccount)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into devices(id, group_id, member_id, platform, name) " +
+                    "values (?::uuid, ?::uuid, ?::uuid, 'android', 'Phone')",
+            ).use {
+                it.setString(1, otherDevice)
+                it.setString(2, otherPersonal)
+                it.setString(3, otherMember)
+                it.executeUpdate()
+            }
+        }
+
+        val refused = store.writeWrap(sharedGroup, WrapRequest(BoardScopes.SHARED, device, otherDevice, 0, wrap()))
+        assertEquals("E_TENANT", (refused as WrapOutcome.Refused).error.code)
+    }
+
+    private fun newAccount(): String {
+        val id = UUID.randomUUID().toString()
+        db.read { connection ->
+            connection.prepareStatement(
+                "insert into accounts(id, phone, password_hash) values (?::uuid, ?, 'hash')",
+            ).use {
+                it.setString(1, id)
+                it.setString(2, "+1555" + id.filter(Char::isDigit).padEnd(10, '0').take(10))
+                it.executeUpdate()
+            }
+        }
+        return id
     }
 }

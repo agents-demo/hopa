@@ -120,8 +120,6 @@ internal fun runBoardCheck(options: CliOptions): Int {
     val shared = runBlocking {
         runtime.resolveShared(
             link = boardLink,
-            fallbackGroupId = session.groupId,
-            fallbackKey = contentKey,
             devicePrivateKey = privateKey,
         )
     }

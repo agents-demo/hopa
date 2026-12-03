@@ -136,17 +136,9 @@ class BoardGatewayTest {
         val caller = home.first().copy(accountId = account)
         linkAccount(caller, account)
         linkAccount(named.first(), account)
-        // A device of a member may hold the named group's shared wrap (Task 4 moves
-        // devices to personal groups; the wrap still lands in the shared group).
-        // The one wrap per device/scope/epoch index means the home copy goes first.
-        db.tenant(caller.groupId) { connection ->
-            connection.prepareStatement(
-                "delete from scope_key_wraps where scope = 'shared' and device_id = ?::uuid",
-            ).use {
-                it.setString(1, caller.deviceId)
-                it.executeUpdate()
-            }
-        }
+        // A device of a member may hold the named group's shared wrap (Task 4
+        // moves devices to personal groups; the wrap still lands in the shared
+        // group). The group is part of the wrap key, so its home wrap stays.
         store.putWrap(named.first().groupId, BoardScopes.SHARED, 0, caller.deviceId, ByteArray(60), named.first().deviceId)
         application { module(config(listOf(caller), membership = PgGroupMembership(db))) }
         val http = createClient { install(WebSockets) }

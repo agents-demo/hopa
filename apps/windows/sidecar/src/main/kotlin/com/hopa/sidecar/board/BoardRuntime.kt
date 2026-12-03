@@ -84,16 +84,11 @@ class BoardRuntime(
      * Resolves the board's shared group and this device's key from the backend
      * (ADR-0034 §3.12): `GET /v1/groups` picks a `kind='shared'` group, then
      * `GET /v1/scope-keys/shared?group=` returns this device's wrap. The
-     * personal group and the session's tenant are never used for board ops.
-     *
-     * A failed fetch may fall back to the session content key at shared epoch 0
-     * — the old household key, which is the same key — and says so. A successful
-     * fetch with no wrap or a wrap that does not open starts no board.
+     * personal group, the token's tenant and the session content key are never
+     * used for board ops; a failed fetch starts no board.
      */
     suspend fun resolveShared(
         link: BoardLink,
-        fallbackGroupId: String,
-        fallbackKey: ByteArray?,
         devicePrivateKey: ByteArray,
     ): SharedBoard? {
         val groups = try {
@@ -101,7 +96,8 @@ class BoardRuntime(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failed: Exception) {
-            return fallback(fallbackGroupId, fallbackKey, "groups unavailable (${failed.javaClass.simpleName})")
+            out.log("board: groups unavailable (${failed.javaClass.simpleName}); the board stays off")
+            return null
         }
         val shared = groups.firstOrNull { it.kind == "shared" }
         if (shared == null) {
@@ -113,7 +109,8 @@ class BoardRuntime(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failed: Exception) {
-            return fallback(fallbackGroupId, fallbackKey, "shared key unavailable (${failed.javaClass.simpleName})")
+            out.log("board: shared key unavailable (${failed.javaClass.simpleName}); the board stays off")
+            return null
         }
         return when (answer) {
             is ScopeKeyAnswer.Held -> {
@@ -137,15 +134,6 @@ class BoardRuntime(
                 null
             }
         }
-    }
-
-    private fun fallback(groupId: String, key: ByteArray?, reason: String): SharedBoard? {
-        if (key == null) {
-            out.log("board: $reason and no session key; the board stays off")
-            return null
-        }
-        out.log("board: $reason; using the session content key as shared epoch 0")
-        return SharedBoard(groupId, key, epoch = 0)
     }
 
     /**
