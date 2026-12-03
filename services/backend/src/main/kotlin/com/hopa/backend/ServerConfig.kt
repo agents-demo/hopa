@@ -6,6 +6,7 @@ import com.hopa.backend.accounts.SmsPort
 import com.hopa.backend.admin.AccountRemoval
 import com.hopa.backend.admin.AdminAuth
 import com.hopa.backend.admin.AdminDeviceList
+import com.hopa.backend.admin.AdminGroupList
 import com.hopa.backend.admin.AdminSessions
 import com.hopa.backend.admin.GroupLookup
 import com.hopa.backend.auth.AuthPort
@@ -53,6 +54,8 @@ data class ServerConfig(
     val accountRemoval: AccountRemoval? = null,
     /** Every device across groups, for the console inventory; absent without a database. */
     val deviceList: AdminDeviceList? = null,
+    /** Every group, for the console's group list; absent without a database. */
+    val groupList: AdminGroupList? = null,
     val devices: DeviceDirectory = DeviceDirectory.Empty,
     /** The one in-memory presence registry shared by the gateway and device routes. */
     val registry: DeviceRegistry = DeviceRegistry(),

@@ -10,6 +10,7 @@ import com.hopa.backend.accounts.otpRoutes
 import com.hopa.backend.admin.AccountRemoval
 import com.hopa.backend.admin.AdminAuth
 import com.hopa.backend.admin.AdminDeviceList
+import com.hopa.backend.admin.AdminGroupList
 import com.hopa.backend.admin.AdminSessions
 import com.hopa.backend.admin.GroupLookup
 import com.hopa.backend.admin.adminRoutes
@@ -207,6 +208,9 @@ fun main() {
             null
         },
         deviceList = database?.let(::AdminDeviceList),
+        // The group list reads an optional admin function; without the admin
+        // history the console renders 503 instead of calling a missing function.
+        groupList = if (database != null && adminLookups) AdminGroupList(database) else null,
         devices = devices,
         registry = registry,
         db = database?.let(::PostgresProbe) ?: DbProbe.Unconfigured,

@@ -40,6 +40,7 @@ class PgMemberStore(
                 grants = row.grants,
                 pendingKey = pending,
                 online = registry.onlineMember(row.id, row.accountId),
+                accountId = row.accountId,
             )
         }
     }

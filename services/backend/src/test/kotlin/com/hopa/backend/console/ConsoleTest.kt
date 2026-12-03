@@ -8,10 +8,13 @@ import com.hopa.backend.accounts.SignUpRequest
 import com.hopa.backend.admin.AdminAuth
 import com.hopa.backend.admin.AccountRemoval
 import com.hopa.backend.admin.AdminDeviceList
+import com.hopa.backend.admin.AdminGroupList
 import com.hopa.backend.admin.AdminSessions
 import com.hopa.backend.admin.GroupLookup
 import com.hopa.backend.auth.DeviceIdentity
 import com.hopa.backend.gateway.DeviceRegistry
+import com.hopa.backend.groups.PgGroupStore
+import com.hopa.backend.groups.PgInviteStore
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
 import com.hopa.backend.harness.newGroup
@@ -21,6 +24,7 @@ import com.hopa.backend.pairing.PgAuth
 import com.hopa.backend.pairing.TokenIssuer
 import com.hopa.backend.pairing.Tokens
 import com.hopa.backend.store.PgDevices
+import com.hopa.backend.store.PgMemberStore
 import com.hopa.backend.store.PgTaskStore
 import com.hopa.backend.store.PostgresProbe
 import com.hopa.backend.trace.PgTraceStore
@@ -69,9 +73,13 @@ class ConsoleTest {
         events.clear()
     }
 
-    private fun config(registry: DeviceRegistry = DeviceRegistry()) = ServerConfig(
+    private fun config(
+        registry: DeviceRegistry = DeviceRegistry(),
+        adminLookups: Boolean = true,
+    ) = ServerConfig(
         version = "0.1.0",
         auth = PgAuth(db),
+        adminLookups = adminLookups,
         devices = PgDevices(db),
         db = PostgresProbe(db),
         tasks = PgTaskStore(db),
@@ -82,6 +90,10 @@ class ConsoleTest {
         groupLookup = GroupLookup(db, log),
         accountRemoval = AccountRemoval(db, PgDevices(db), registry::kick, log),
         deviceList = AdminDeviceList(db),
+        groupList = AdminGroupList(db),
+        members = PgMemberStore(db, registry),
+        groups = PgGroupStore(db),
+        invites = PgInviteStore(db),
         traces = traceStore,
         traceQuery = traceStore,
     )
@@ -207,6 +219,54 @@ class ConsoleTest {
             }
         }
         return device
+    }
+
+    private data class PersonalSpace(val groupId: String, val memberId: String)
+
+    /**
+     * The account's personal space (ADR-0034 §2). A member's devices live here,
+     * not in the shared group the console page is for.
+     */
+    private fun seedPersonalSpace(accountId: String, displayName: String): PersonalSpace {
+        val groupId = newGroup()
+        val memberId = UUID.randomUUID().toString()
+        db.tenant(groupId) { connection ->
+            connection.prepareStatement(
+                "insert into groups(id, name, kind, type, owner_account_id) " +
+                    "values (?::uuid, ?, 'personal', null, ?::uuid)",
+            ).use {
+                it.setString(1, groupId)
+                it.setString(2, displayName)
+                it.setString(3, accountId)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into members(id, group_id, role, display_name, account_id, kind) " +
+                    "values (?::uuid, ?::uuid, 'owner', ?, ?::uuid, 'person')",
+            ).use {
+                it.setString(1, memberId)
+                it.setString(2, groupId)
+                it.setString(3, displayName)
+                it.setString(4, accountId)
+                it.executeUpdate()
+            }
+        }
+        return PersonalSpace(groupId, memberId)
+    }
+
+    private fun grant(group: String, member: String, permission: String, subject: String? = null) {
+        db.tenant(group) { connection ->
+            connection.prepareStatement(
+                "insert into member_permissions(group_id, member_id, permission, subject_member_id) " +
+                    "values (?::uuid, ?::uuid, ?, ?::uuid)",
+            ).use {
+                it.setString(1, group)
+                it.setString(2, member)
+                it.setString(3, permission)
+                it.setString(4, subject)
+                it.executeUpdate()
+            }
+        }
     }
 
     /** Seeds a task and a task event whose bodies carry the sentinel strings. */
@@ -412,6 +472,8 @@ class ConsoleTest {
         for (path in listOf(
             "/console",
             "/console/lookup?query=x",
+            "/console/groups",
+            "/console/group/00000000-0000-0000-0000-000000000000",
             "/console/device/00000000-0000-0000-0000-000000000000?group=00000000-0000-0000-0000-000000000000",
         )) {
             val response = noRedirect.get(path)
@@ -847,6 +909,165 @@ class ConsoleTest {
         assertFalse(audit.second.containsValue(phone), "the reveal line must not carry the phone")
     }
 
+    // -- groups -------------------------------------------------------------
+
+    @Test
+    fun `the groups page lists every group and links to its page`() = testApplication {
+        val first = seedAccountGroup(displayName = "First-${UUID.randomUUID()}")
+        val second = seedAccountGroup(displayName = "Second-${UUID.randomUUID()}")
+        val admin = seedAdminSession()
+        application { module(config()) }
+
+        val response = client.console(admin.token, "/console/groups")
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        val html = response.bodyAsText()
+        assertTrue(html.contains("All groups"), html)
+        assertTrue(html.contains(first.groupId), html)
+        assertTrue(html.contains(second.groupId), html)
+        assertTrue(html.contains("href=\"/console/group/${first.groupId}\""), html)
+        assertTrue(html.contains("href=\"/console/group/${second.groupId}\""), html)
+        // The lookup form and the existing route stay reachable.
+        assertTrue(html.contains("action=\"/console/lookup\""), html)
+        assertTrue(html.contains("href=\"/console/groups\""), html)
+    }
+
+    @Test
+    fun `the group page renders members, grants, pendingKey and invites by state`() = testApplication {
+        val memberName = "Alice-${UUID.randomUUID()}"
+        val personalName = "Personal-${UUID.randomUUID()}"
+        val fixture = seedAccountGroup(displayName = memberName)
+        val personal = seedPersonalSpace(fixture.accountId, personalName)
+        addDevice(personal.groupId, personal.memberId, "windows", "Studio")
+        grant(fixture.groupId, fixture.memberId, "group.manage")
+        val admin = seedAdminSession()
+        val invites = PgInviteStore(db)
+        val pendingSecret = "SENTINEL_INVITE_${UUID.randomUUID()}"
+        val acceptedSecret = "SENTINEL_INVITE_${UUID.randomUUID()}"
+        val expiredSecret = "SENTINEL_INVITE_${UUID.randomUUID()}"
+        val pending = invites.insert(
+            fixture.groupId,
+            fixture.memberId,
+            "parent",
+            Tokens.hash(pendingSecret),
+            System.currentTimeMillis() + 3_600_000,
+        )!!
+        val accepted = invites.insert(
+            fixture.groupId,
+            fixture.memberId,
+            "child",
+            Tokens.hash(acceptedSecret),
+            System.currentTimeMillis() + 3_600_000,
+        )!!
+        invites.insert(
+            fixture.groupId,
+            fixture.memberId,
+            "member",
+            Tokens.hash(expiredSecret),
+            System.currentTimeMillis() - 1_000,
+        )
+        db.tenant(fixture.groupId) { connection ->
+            connection.prepareStatement(
+                "update group_invites set accepted_at = now(), accepted_by_account_id = ?::uuid " +
+                    "where id = ?::uuid",
+            ).use {
+                it.setString(1, fixture.accountId)
+                it.setString(2, accepted.id)
+                it.executeUpdate()
+            }
+        }
+        application { module(config()) }
+
+        val response = client.console(admin.token, "/console/group/${fixture.groupId}")
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        val html = response.bodyAsText()
+        // The shared group's members and grants, and the derived key state.
+        assertTrue(html.contains(memberName), html)
+        assertTrue(html.contains("group.manage"), html)
+        assertTrue(html.contains("Pending key"), html)
+        assertTrue(html.contains("pending"), html)
+        // Devices come from the member's personal group, not this shared group.
+        assertTrue(html.contains("Studio"), html)
+        assertTrue(html.contains(personalName), html)
+        assertTrue(html.contains("?group=${personal.groupId}"), html)
+        // Both invites render by state; neither secret nor its hash appears.
+        assertTrue(html.contains("parent"), html)
+        assertTrue(html.contains("child"), html)
+        assertTrue(html.contains("member"), html)
+        assertTrue(html.contains("accepted"), html)
+        assertTrue(html.contains("expired"), html)
+        assertFalse(html.contains(pendingSecret), "a pending invite secret leaked")
+        assertFalse(html.contains(acceptedSecret), "an accepted invite secret leaked")
+        assertFalse(html.contains(expiredSecret), "an expired invite secret leaked")
+        assertFalse(
+            html.contains(Tokens.hex(Tokens.hash(pendingSecret))),
+            "a pending invite hash leaked",
+        )
+        assertFalse(
+            html.contains(Tokens.hex(Tokens.hash(acceptedSecret))),
+            "an accepted invite hash leaked",
+        )
+        assertFalse(
+            html.contains(Tokens.hex(Tokens.hash(expiredSecret))),
+            "an expired invite hash leaked",
+        )
+        assertTrue(pending.kind == "parent", pending.kind)
+    }
+
+    @Test
+    fun `a group page for another group does not leak that group's members`() = testApplication {
+        val wantedName = "Wanted-${UUID.randomUUID()}"
+        val strangerName = "Stranger-${UUID.randomUUID()}"
+        val first = seedAccountGroup(displayName = wantedName)
+        val second = seedAccountGroup(displayName = strangerName)
+        val admin = seedAdminSession()
+        application { module(config()) }
+
+        val html = client.console(admin.token, "/console/group/${first.groupId}").bodyAsText()
+
+        assertTrue(html.contains(wantedName), html)
+        assertTrue(html.contains(first.groupId), html)
+        assertFalse(html.contains(strangerName), "another group's member leaked")
+        assertFalse(html.contains(second.groupId), "another group's id leaked")
+        assertFalse(html.contains(second.deviceId), "another group's device leaked")
+    }
+
+    @Test
+    fun `a missing group is 404 and a non-uuid group is 400`() = testApplication {
+        val admin = seedAdminSession()
+        application { module(config()) }
+
+        assertEquals(
+            HttpStatusCode.NotFound,
+            client.console(admin.token, "/console/group/${UUID.randomUUID()}").status,
+        )
+        assertEquals(
+            HttpStatusCode.BadRequest,
+            client.console(admin.token, "/console/group/not-a-uuid").status,
+        )
+    }
+
+    @Test
+    fun `console lookup pages answer 503 when admin lookups are disabled`() = testApplication {
+        // Keep the admin-backed stores wired: the route guard, not a null store,
+        // must answer 503 when the deployment skipped the admin functions.
+        val fixture = seedAccountGroup()
+        val admin = seedAdminSession()
+        application { module(config(adminLookups = false)) }
+
+        for (path in listOf(
+            "/console/groups",
+            "/console/group/${fixture.groupId}",
+            "/console/lookup?query=${fixture.groupId}",
+            "/console/phones",
+        )) {
+            val response = client.console(admin.token, path)
+            assertEquals(HttpStatusCode.ServiceUnavailable, response.status, path)
+            assertTrue(response.bodyAsText().contains("admin lookups are not provisioned"), path)
+        }
+    }
+
     // -- send an action -----------------------------------------------------
 
     @Test
@@ -1181,7 +1402,7 @@ class ConsoleTest {
             assertTrue(html.contains("/console/assets/favicon-32.png"), "$path: favicon link")
             assertTrue(html.contains("/console/assets/mark-80.png"), "$path: rail mark")
             assertTrue(html.contains("href=\"/console\""), "$path: Overview rail link")
-            assertTrue(html.contains("href=\"/console/lookup\""), "$path: Groups rail link")
+            assertTrue(html.contains("href=\"/console/groups\""), "$path: Groups rail link")
             assertTrue(html.contains("href=\"/console/phones\""), "$path: Devices rail link")
             assertTrue(html.contains("aria-current=\"page\""), "$path: active rail item")
             assertTrue(html.contains("action=\"/console/sign-out\""), "$path: sign-out form")

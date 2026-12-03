@@ -12,13 +12,13 @@ import org.junit.jupiter.api.assertThrows
  * The admin lookup history across the V12 rename.
  *
  * A deployed console already has admin V5/V6 applied against the pre-V12 tenant.
- * Core V12 then renames the schema, and admin V7 recreates the functions. This
+ * Core V12 then renames the schema, and admin V7/V8 recreate the functions. This
  * test rehearses that order on a scratch database instead of the fresh
  * baseline-at-6 path.
  */
 class AdminLookupUpgradeTest {
     @Test
-    fun `admin V6 to V7 replaces the household lookups with the group lookups`() {
+    fun `admin V6 to V8 replaces the household lookups with the group lookups`() {
         val name = PostgresHarness.scratchDatabase()
 
         PostgresHarness.scratchConnect(name, "hopa_owner").use { owner ->
@@ -50,7 +50,8 @@ class AdminLookupUpgradeTest {
                             "from pg_proc p join pg_namespace n on n.oid = p.pronamespace " +
                             "where n.nspname = 'public' and p.proname in (" +
                             "'admin_resolve_member','admin_resolve_phone','admin_resolve_group'," +
-                            "'admin_list_devices','admin_list_all_devices','admin_resolve_household') " +
+                            "'admin_list_devices','admin_list_all_devices','admin_list_groups'," +
+                            "'admin_resolve_household') " +
                             "order by p.proname",
                     ).use { rows ->
                         buildList { while (rows.next()) add(rows.getString(1)) }
@@ -62,6 +63,7 @@ class AdminLookupUpgradeTest {
                 listOf(
                     "admin_list_all_devices:hopa_admin:true:true",
                     "admin_list_devices:hopa_admin:true:true",
+                    "admin_list_groups:hopa_admin:true:true",
                     "admin_resolve_group:hopa_admin:true:true",
                     "admin_resolve_member:hopa_admin:true:true",
                     "admin_resolve_phone:hopa_admin:true:true",
