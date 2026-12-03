@@ -3,12 +3,14 @@ package com.hopa.capabilities.accessibility.state
 import android.accessibilityservice.AccessibilityService
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import com.hopa.capabilities.accessibility.overlay.FloatingEntryBridge
 
 class HopaAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         instance = this
         android.util.Log.i("HopaA11yState", "onServiceConnected")
         AccessibilityState.connected()
+        FloatingEntryBridge.serviceConnected(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -48,6 +50,7 @@ class HopaAccessibilityService : AccessibilityService() {
         if (instance === this) {
             instance = null
             AccessibilityState.disconnected(this)
+            FloatingEntryBridge.serviceDisconnected()
         }
         return super.onUnbind(intent)
     }
@@ -56,6 +59,7 @@ class HopaAccessibilityService : AccessibilityService() {
         if (instance === this) {
             instance = null
             AccessibilityState.disconnected(this)
+            FloatingEntryBridge.serviceDisconnected()
         }
         super.onDestroy()
     }

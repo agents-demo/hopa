@@ -42,6 +42,9 @@ class HopaApplication : Application() {
         // Seed the shared access state before any screen asks for it. A process
         // started by the accessibility service may not get a fresh ON_RESUME.
         com.hopa.capabilities.accessibility.state.AccessibilityState.refresh(this)
+        // Register the floating button with the service bridge. If this process
+        // was started by the service, the installer attaches to the live instance.
+        container.floatingEntry.install()
         // An approval on disk means the process died while waiting: deny it
         // rather than resurrect a question whose turn is gone.
         scope.launch {

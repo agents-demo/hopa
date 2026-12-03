@@ -72,6 +72,8 @@ class ActScreenshotTest {
                     onStepSource = {},
                     onTreeRanker = {},
                     onOcr = {},
+                    floatingHidden = false,
+                    onFloatingHiddenChange = {},
                     onProvider = {},
                     onLocalModel = {},
                     onOpenAnswers = {},

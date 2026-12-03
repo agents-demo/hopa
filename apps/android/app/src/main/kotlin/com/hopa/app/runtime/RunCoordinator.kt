@@ -110,6 +110,7 @@ class RunCoordinator(
         phoneAccess: Boolean? = null,
         onProgress: ((String) -> Unit)? = null,
         appPlan: com.hopa.agent.plan.AppPlan? = null,
+        budgetMillis: Long? = null,
     ): TurnRequest = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val facts = runCatching { container.memory.promptText() }.getOrDefault("")
         val choices = runCatching { container.usage.promptText() }.getOrDefault("")
@@ -145,7 +146,7 @@ class RunCoordinator(
             // A typed call may need one model decision plus the app's own
             // round trip, and a chained goal changes apps mid-turn, so both get
             // more than the single-app budget.
-            timeoutMillis = if (typed || chained(goal)) 180_000 else 120_000,
+            timeoutMillis = RunBudget.timeoutMillis(typed, chained(goal), budgetMillis),
             checkpoints = checkpoints,
             replay = settings.replaySkills,
             instantCommands = !typed && settings.instantCommands,
