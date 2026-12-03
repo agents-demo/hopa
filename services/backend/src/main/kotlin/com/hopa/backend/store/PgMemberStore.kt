@@ -30,8 +30,13 @@ class PgMemberStore(
     override fun list(groupId: String): List<GroupMember> {
         val state = db.tenant(groupId) { connection -> readState(connection, groupId) }
         return state.members.map { row ->
-            val devices = (row.directDevices + row.accountId?.let(::accountDevices).orEmpty()).distinct()
-            val pending = state.currentSharedEpoch == null || devices.none { it in state.keyHolders }
+            val direct = row.directDevices.map { it.asMemberDevice(row.id) }
+            val account = row.accountId?.let(::accountDevices).orEmpty().map { it.asMemberDevice(row.id) }
+            val devices = (direct + account).distinctBy { it.id }
+            // A personal space has no shared group key, so `pendingKey` is not
+            // applicable there; only a shared member can wait for one.
+            val pending = state.kind == "shared" &&
+                (state.currentSharedEpoch == null || devices.none { it.id in state.keyHolders })
             GroupMember(
                 id = row.id,
                 displayName = row.displayName,
@@ -40,12 +45,18 @@ class PgMemberStore(
                 grants = row.grants,
                 pendingKey = pending,
                 online = registry.onlineMember(row.id, row.accountId),
+                devices = devices,
                 accountId = row.accountId,
             )
         }
     }
 
     override fun change(groupId: String, change: PermissionChange): PermissionOutcome {
+        // A shared member's devices live in that account's personal group after
+        // V12.3. Resolve them before the locked transaction so the private wraps
+        // can be deleted by explicit device id: the tenant subquery alone would
+        // see no device of an account-owned member (Critical 1).
+        val targetDevices = memberDevices(groupId, change.memberId)
         var lostPrivate: List<String> = emptyList()
         val refused = db.tenant(groupId) { connection ->
             AdvisoryLocks.members(connection, groupId)
@@ -67,7 +78,7 @@ class PgMemberStore(
             }
             replace(connection, groupId, change.memberId, change.grants)
             if (Permissions.BOARD_PRIVATE in target!! && Permissions.BOARD_PRIVATE !in change.grants.map { it.permission }) {
-                lostPrivate = dropPrivateWraps(connection, groupId, change.memberId)
+                lostPrivate = dropPrivateWraps(connection, groupId, targetDevices)
             }
             null
         }
@@ -85,16 +96,38 @@ class PgMemberStore(
         val accountId: String?,
         val kind: String,
         val grants: List<MemberGrant>,
-        val directDevices: List<String>,
+        val directDevices: List<DeviceInfo>,
     )
 
+    /** One live device's non-secret fields; the shared member id is applied by [asMemberDevice]. */
+    private class DeviceInfo(
+        val id: String,
+        val publicKey: ByteArray?,
+        val name: String?,
+    ) {
+        fun asMemberDevice(memberId: String): com.hopa.backend.members.MemberDevice =
+            com.hopa.backend.members.MemberDevice(
+                id = id,
+                memberId = memberId,
+                publicKey = publicKey?.let {
+                    java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(it)
+                },
+                name = name,
+            )
+    }
+
     private class State(
+        val kind: String,
         val members: List<MemberRow>,
         val currentSharedEpoch: Int?,
         val keyHolders: Set<String>,
     )
 
     private fun readState(connection: Connection, groupId: String): State {
+        val kind = connection.prepareStatement("select kind from groups where id = ?::uuid").use {
+            it.setString(1, groupId)
+            it.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else "" }
+        }
         val grants = connection.prepareStatement(
             """
             select member_id, permission, subject_member_id
@@ -114,13 +147,19 @@ class PgMemberStore(
             }
         }
         val devices = connection.prepareStatement(
-            "select member_id, id from devices where group_id = ?::uuid and revoked_at is null",
+            "select member_id, id, public_key, name from devices where group_id = ?::uuid and revoked_at is null",
         ).use {
             it.setString(1, groupId)
             it.executeQuery().use { rows ->
-                buildMap<String, MutableList<String>> {
+                buildMap<String, MutableList<DeviceInfo>> {
                     while (rows.next()) {
-                        getOrPut(rows.getString(1)) { mutableListOf() }.add(rows.getString(2))
+                        getOrPut(rows.getString(1)) { mutableListOf() }.add(
+                            DeviceInfo(
+                                id = rows.getString(2),
+                                publicKey = rows.getBytes(3),
+                                name = rows.getString(4),
+                            ),
+                        )
                     }
                 }
             }
@@ -175,7 +214,35 @@ class PgMemberStore(
                 it.executeQuery().use { rows -> buildSet { while (rows.next()) add(rows.getString(1)) } }
             }
         }
-        return State(members, currentEpoch, holders)
+        return State(kind, members, currentEpoch, holders)
+    }
+
+    /**
+     * The live devices that can hold a private wrap for [memberId]: the member's
+     * own devices in this (shared) group, plus the devices of the account's
+     * personal space after V12.3. The latter is read through
+     * [Database.account]/[Database.tenant] because the shared tenant cannot see
+     * another group's devices. An account-less member keeps its direct devices.
+     */
+    private fun memberDevices(groupId: String, memberId: String): List<String> {
+        val resolved = db.tenant(groupId) { connection ->
+            connection.prepareStatement(
+                "select account_id::text from members where id = ?::uuid and removed_at is null",
+            ).use {
+                it.setString(1, memberId)
+                it.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
+            }
+        }
+        val direct = db.tenant(groupId) { connection ->
+            connection.prepareStatement(
+                "select id from devices where member_id = ?::uuid and revoked_at is null",
+            ).use {
+                it.setString(1, memberId)
+                it.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
+            }
+        }
+        val account = resolved?.let(::accountDevices).orEmpty().map { it.id }
+        return (direct + account).distinct()
     }
 
     /**
@@ -184,7 +251,7 @@ class PgMemberStore(
      * shared tenant this store is reading. The membership rows name the
      * candidate group; only the personal one is used.
      */
-    private fun accountDevices(accountId: String): List<String> {
+    private fun accountDevices(accountId: String): List<DeviceInfo> {
         val candidates = db.account(accountId) { connection ->
             connection.prepareStatement(
                 "select group_id, id from members where account_id = ?::uuid and removed_at is null",
@@ -196,7 +263,7 @@ class PgMemberStore(
             }
         }
         for ((groupId, memberId) in candidates) {
-            val devices: List<String>? = db.tenant(groupId) { connection ->
+            val devices: List<DeviceInfo>? = db.tenant(groupId) { connection ->
                 val personal = connection.prepareStatement("select kind from groups where id = ?::uuid").use {
                     it.setString(1, groupId)
                     it.executeQuery().use { rows -> rows.next() && rows.getString(1) == "personal" }
@@ -205,10 +272,16 @@ class PgMemberStore(
                     null
                 } else {
                     connection.prepareStatement(
-                        "select id from devices where member_id = ?::uuid and revoked_at is null",
+                        "select id, public_key, name from devices where member_id = ?::uuid and revoked_at is null",
                     ).use {
                         it.setString(1, memberId)
-                        it.executeQuery().use { rows -> buildList<String> { while (rows.next()) add(rows.getString(1)) } }
+                        it.executeQuery().use { rows ->
+                            buildList<DeviceInfo> {
+                                while (rows.next()) {
+                                    add(DeviceInfo(rows.getString(1), rows.getBytes(2), rows.getString(3)))
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -249,7 +322,12 @@ class PgMemberStore(
 
     private fun managers(connection: Connection): Int =
         connection.prepareStatement(
-            "select count(distinct member_id) from member_permissions where permission = ?",
+            """
+            select count(distinct p.member_id)
+            from member_permissions p
+            join members m on m.id = p.member_id and m.group_id = p.group_id
+            where p.permission = ? and m.removed_at is null
+            """.trimIndent(),
         ).use {
             it.setString(1, Permissions.GROUP_MANAGE)
             it.executeQuery().use { rows ->
@@ -283,23 +361,26 @@ class PgMemberStore(
         }
     }
 
-    /** Drops the `private` wraps of all the member's devices; returns those devices. */
-    private fun dropPrivateWraps(connection: Connection, groupId: String, memberId: String): List<String> {
+    /**
+     * Drops the `private` wraps of exactly [deviceIds] in this group and returns
+     * the devices that were disconnected. The ids are resolved before the
+     * transaction because an account-owned member's devices live in its personal
+     * group, which the shared tenant cannot see (Critical 1).
+     */
+    private fun dropPrivateWraps(connection: Connection, groupId: String, deviceIds: List<String>): List<String> {
+        if (deviceIds.isEmpty()) return emptyList()
         connection.prepareStatement(
             """
             delete from scope_key_wraps
             where group_id = ?::uuid and scope = ?
-              and device_id in (select id from devices where member_id = ?::uuid)
+              and device_id = any (?::uuid[])
             """.trimIndent(),
         ).use {
             it.setString(1, groupId)
             it.setString(2, BoardScopes.PRIVATE)
-            it.setString(3, memberId)
+            it.setArray(3, connection.createArrayOf("uuid", deviceIds.toTypedArray()))
             it.executeUpdate()
         }
-        return connection.prepareStatement("select id from devices where member_id = ?::uuid order by id").use {
-            it.setString(1, memberId)
-            it.executeQuery().use { rows -> buildList { while (rows.next()) add(rows.getString(1)) } }
-        }
+        return deviceIds.sorted()
     }
 }

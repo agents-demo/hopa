@@ -241,15 +241,19 @@ class BoardLinkTest {
     }
 
     @Test
-    fun `members and devices say who holds board private and whose each device is`() = runBlocking {
+    fun `members carry the shared member id and each member's devices`() = runBlocking {
         val http = FakeHttp(
             mutableMapOf(
                 "GET /v1/groups/g-1/members" to HttpAnswer(
                     200,
-                    """{"members":[{"id":"m1","displayName":"A","grants":[{"permission":"board.private"},""" +
-                        """{"permission":"group.manage"},{"permission":"approve.for","subjectMemberId":"m2"}],""" +
-                        """"hasAccount":true,"pendingKey":false},{"id":"m2","displayName":"B","grants":[],""" +
-                        """"hasAccount":true,"pendingKey":true}]}""",
+                    """{"selfMemberId":"m1","members":[{"id":"m1","displayName":"A","grants":""" +
+                        """[{"permission":"board.private"},{"permission":"group.manage"},""" +
+                        """{"permission":"approve.for","subjectMemberId":"m2"}],""" +
+                        """"hasAccount":true,"pendingKey":false,"devices":[""" +
+                        """{"id":"d1","memberId":"m1","publicKey":"abc123","name":"P"}]},""" +
+                        """{"id":"m2","displayName":"B","grants":[],""" +
+                        """"hasAccount":true,"pendingKey":true,"devices":[""" +
+                        """{"id":"d2","memberId":"m2","publicKey":"def456"}]}]}""",
                 ),
                 "GET /v1/devices" to HttpAnswer(
                     200,
@@ -261,10 +265,18 @@ class BoardLinkTest {
             ),
         )
         val link = BoardLink(http, send = {}, groupId = "g-1")
-        val members = link.members()
-        assertEquals(listOf(true, false), members.map { it.holdsPrivate })
-        assertEquals(listOf(false, true), members.map { it.pendingKey })
-        assertEquals("m2", members.first().grants.last().subjectMemberId)
+        val roster = link.members()
+        assertEquals("m1", roster.selfMemberId)
+        assertEquals(listOf(true, false), roster.members.map { it.holdsPrivate })
+        assertEquals(listOf(false, true), roster.members.map { it.pendingKey })
+        assertEquals("m2", roster.members.first().grants.last().subjectMemberId)
+        assertEquals(
+            listOf(
+                MemberDevice("d1", "m1", publicKey = "abc123", name = "P"),
+                MemberDevice("d2", "m2", publicKey = "def456"),
+            ),
+            roster.members.flatMap { it.devices },
+        )
         assertTrue(http.calls.contains("GET /v1/groups/g-1/members"))
         assertEquals(
             listOf(

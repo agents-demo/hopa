@@ -42,6 +42,7 @@ class GroupHttpTest {
     private data class Member(
         val groupId: String,
         val memberId: String,
+        val accountId: String? = null,
     )
 
     private data class Device(
@@ -49,7 +50,12 @@ class GroupHttpTest {
         val deviceId: String,
         val token: String,
     ) {
-        val identity get() = com.hopa.backend.auth.DeviceIdentity(deviceId, member.groupId, member.memberId)
+        val identity get() = com.hopa.backend.auth.DeviceIdentity(
+            deviceId,
+            member.groupId,
+            member.memberId,
+            member.accountId,
+        )
     }
 
     private fun account(): String {
@@ -102,7 +108,7 @@ class GroupHttpTest {
                 }
             }
         }
-        return Member(groupId, memberId)
+        return Member(groupId, memberId, accountId)
     }
 
     private fun addMember(accountId: String?, groupId: String, name: String, permissions: Set<String>): Member {
@@ -129,10 +135,11 @@ class GroupHttpTest {
                 }
             }
         }
-        return Member(groupId, memberId)
+        return Member(groupId, memberId, accountId)
     }
 
     private fun device(member: Member): Device {
+        if (member.accountId != null) return personalDevice(member.accountId)
         val deviceId = UUID.randomUUID().toString()
         val token = Tokens.mint()
         db.tenant(member.groupId) { connection ->
@@ -145,18 +152,70 @@ class GroupHttpTest {
                 it.setString(3, member.memberId)
                 it.executeUpdate()
             }
-            connection.prepareStatement(
-                "insert into access_tokens(id, device_id, group_id, token_hash, expires_at) " +
-                    "values (gen_random_uuid(), ?::uuid, ?::uuid, ?, ?)",
-            ).use {
-                it.setString(1, deviceId)
-                it.setString(2, member.groupId)
-                it.setBytes(3, Tokens.hash(token))
-                it.setTimestamp(4, Timestamp.from(Instant.now().plusSeconds(900)))
-                it.executeUpdate()
-            }
+            insertToken(connection, deviceId, member.groupId, token)
         }
         return Device(member, deviceId, token)
+    }
+
+    /** The account's post-V12 personal space and its first device. */
+    private fun personalDevice(accountId: String): Device {
+        val groupId = newGroup()
+        val memberId = UUID.randomUUID().toString()
+        val deviceId = UUID.randomUUID().toString()
+        val token = Tokens.mint()
+        db.tenant(groupId) { connection ->
+            connection.prepareStatement(
+                "insert into groups(id, name, kind, type, owner_account_id) " +
+                    "values (?::uuid, 'Me', 'personal', null, ?::uuid)",
+            ).use {
+                it.setString(1, groupId)
+                it.setString(2, accountId)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into members(id, group_id, role, display_name, account_id, kind) " +
+                    "values (?::uuid, ?::uuid, 'owner', 'Me', ?::uuid, 'person')",
+            ).use {
+                it.setString(1, memberId)
+                it.setString(2, groupId)
+                it.setString(3, accountId)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into member_permissions(group_id, member_id, permission) values (?::uuid, ?::uuid, ?)",
+            ).use { statement ->
+                for (permission in listOf("board.private", "group.manage")) {
+                    statement.setString(1, groupId)
+                    statement.setString(2, memberId)
+                    statement.setString(3, permission)
+                    statement.executeUpdate()
+                }
+            }
+            connection.prepareStatement(
+                "insert into devices(id, group_id, member_id, platform, name) " +
+                    "values (?::uuid, ?::uuid, ?::uuid, 'android', 'Pixel')",
+            ).use {
+                it.setString(1, deviceId)
+                it.setString(2, groupId)
+                it.setString(3, memberId)
+                it.executeUpdate()
+            }
+            insertToken(connection, deviceId, groupId, token)
+        }
+        return Device(Member(groupId, memberId, accountId), deviceId, token)
+    }
+
+    private fun insertToken(connection: java.sql.Connection, deviceId: String, groupId: String, token: String) {
+        connection.prepareStatement(
+            "insert into access_tokens(id, device_id, group_id, token_hash, expires_at) " +
+                "values (gen_random_uuid(), ?::uuid, ?::uuid, ?, ?)",
+        ).use {
+            it.setString(1, deviceId)
+            it.setString(2, groupId)
+            it.setBytes(3, Tokens.hash(token))
+            it.setTimestamp(4, Timestamp.from(Instant.now().plusSeconds(900)))
+            it.executeUpdate()
+        }
     }
 
     private suspend fun HttpClient.groups(caller: Device): HttpResponse =
@@ -185,18 +244,26 @@ class GroupHttpTest {
 
         assertEquals(HttpStatusCode.OK, response.status)
         val groups = response.json()["groups"]!!.jsonArray.map { it.jsonObject }
-        assertEquals(listOf("Home", "Team"), groups.map { it["name"]!!.jsonPrimitive.content })
-        assertEquals(setOf(home.groupId, team.groupId), groups.map { it["id"]!!.jsonPrimitive.content }.toSet())
+        assertEquals(listOf("Home", "Me", "Team"), groups.map { it["name"]!!.jsonPrimitive.content })
+        assertEquals(
+            setOf(home.groupId, ana.member.groupId, team.groupId),
+            groups.map { it["id"]!!.jsonPrimitive.content }.toSet(),
+        )
         val byId = groups.associateBy { it["id"]!!.jsonPrimitive.content }
         assertEquals(
             listOf("board.private", "group.manage"),
             byId.getValue(home.groupId)["permissions"]!!.jsonArray.map { it.jsonPrimitive.content },
         )
         assertEquals(
+            listOf("board.private", "group.manage"),
+            byId.getValue(ana.member.groupId)["permissions"]!!.jsonArray.map { it.jsonPrimitive.content },
+        )
+        assertEquals(
             listOf("board.private"),
             byId.getValue(team.groupId)["permissions"]!!.jsonArray.map { it.jsonPrimitive.content },
         )
         assertEquals(1, byId.getValue(home.groupId)["memberCount"]!!.jsonPrimitive.int)
+        assertEquals(1, byId.getValue(ana.member.groupId)["memberCount"]!!.jsonPrimitive.int)
         assertEquals(2, byId.getValue(team.groupId)["memberCount"]!!.jsonPrimitive.int)
     }
 

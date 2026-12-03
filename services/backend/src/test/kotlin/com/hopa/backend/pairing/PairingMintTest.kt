@@ -5,6 +5,8 @@ import com.hopa.backend.board.BoardFrames
 import com.hopa.backend.board.BoardResult
 import com.hopa.backend.board.BoardScopes
 import com.hopa.backend.board.BoardService
+import com.hopa.backend.board.WrapOutcome
+import com.hopa.backend.board.WrapRequest
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
 import com.hopa.backend.harness.newGroup
@@ -14,6 +16,7 @@ import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -88,23 +91,22 @@ class PairingMintTest {
             }
         }
         assertTrue("board.write" in permissions, "the family template creator can write the shared board")
+        assertTrue("group.manage" in permissions, "the family template creator can bootstrap the shared key (R6)")
 
-        // The client bootstraps the group key after claiming; seed that wrap so
-        // this test isolates the permission rule rather than the key exchange.
-        db.tenant(group) { connection ->
-            connection.prepareStatement(
-                "insert into scope_key_wraps(group_id, scope, key_epoch, device_id, wrapped_key) " +
-                    "values (?::uuid, 'shared', 0, ?::uuid, ?)",
-            ).use {
-                it.setString(1, group)
-                it.setString(2, claimed.deviceId)
-                it.setBytes(3, ByteArray(60) { 9 })
-                it.executeUpdate()
-            }
-        }
+        // No hand-seeded wrap: the creator bootstraps the group key itself, as
+        // the client does after claiming (Critical 3). The account is null, so
+        // this exercises the account-less founder path in `sharedAccessOf`.
+        val store = PgBoardStore(db)
+        assertNull(store.heldEpoch(group, claimed.deviceId, BoardScopes.SHARED))
+        val bootstrap = store.writeWrap(
+            group,
+            WrapRequest(BoardScopes.SHARED, claimed.deviceId, claimed.deviceId, 0, ByteArray(60) { 9 }),
+        )
+        assertTrue(bootstrap is WrapOutcome.Stored && bootstrap.bootstrap, "the founder bootstraps epoch 0: $bootstrap")
+        assertEquals(0, store.heldEpoch(group, claimed.deviceId, BoardScopes.SHARED))
 
         val identity = DeviceIdentity(claimed.deviceId, group, member)
-        val append = BoardService(PgBoardStore(db)).append(
+        val append = BoardService(store).append(
             identity,
             UUID.randomUUID().toString(),
             BoardScopes.SHARED,
@@ -113,6 +115,8 @@ class PairingMintTest {
         )
 
         assertTrue(append is BoardResult.Ok, "the bootstrap creator appends: $append")
+        val read = BoardService(store).opsAfter(identity, BoardScopes.SHARED, 0)
+        assertTrue(read is BoardResult.Ok && read.value.ops.isNotEmpty(), "the group reads the shared op: $read")
     }
 
     private fun java.sql.Connection.count(sql: String): Int =

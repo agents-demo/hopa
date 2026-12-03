@@ -54,6 +54,12 @@ object ScopeKeyRules {
             if (request.targetDeviceId != request.callerDeviceId) {
                 return refused("E_SCOPE", "the first key is created by a device for itself")
             }
+            if (request.scope == BoardScopes.SHARED && !snapshot.callerManager) {
+                return refused(
+                    "E_SCOPE",
+                    "only a member holding group.manage bootstraps the shared-scope key",
+                )
+            }
             if (request.keyEpoch != state.bootstrapEpoch) {
                 return refused("E_CONFLICT", "a new key starts at epoch ${state.bootstrapEpoch}")
             }

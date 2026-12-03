@@ -8,8 +8,10 @@
 --
 -- In-flight work is cancelled first. Delivery looks up pending work under the
 -- device's group, and a task queued in the family group can never reach a
--- device that now lives in the personal group. Only `queued`, `delivered` and
--- `progress` rows in shared groups move; terminal history stays untouched.
+-- device that now lives in the personal group. Only non-terminal rows in shared
+-- groups whose target device belongs to an account (and therefore moves) are
+-- cancelled; terminal history stays, and a task to an account-less device that
+-- remains in the shared group is still deliverable and is left alone.
 --
 -- `household_key_wraps` held the family key. V12.2 copied those rows to
 -- `scope_key_wraps` under the board's `shared` scope at epoch 0, so the old
@@ -32,21 +34,25 @@ alter table tasks no force row level security;
 alter table household_key_wraps no force row level security;
 
 -- 1. Drain in-flight work in the shared groups. Every state outside the
--- terminal set is undeliverable once its device moves; `needs_approval` is
--- still deliverable, so it must be drained too. The count is reported in the
--- migration log; the test asserts the resulting states.
+-- terminal set is undeliverable once its target device moves to the account's
+-- personal group; `needs_approval` is still deliverable, so it must be drained
+-- too. A task to an account-less device stays in the shared group with that
+-- device, so it is left alone. The count is reported in the migration log.
 do $$
 declare
     drained integer;
 begin
     update tasks t
     set state = 'cancelled', updated_at = now()
-    from groups g
+    from groups g, devices d, members dm
     where t.group_id = g.id
       and g.kind = 'shared'
+      and t.to_device = d.id
+      and d.member_id = dm.id
+      and dm.account_id is not null
       and t.state not in ('done', 'failed', 'cancelled');
     get diagnostics drained = row_count;
-    raise notice 'v12.3 personal spaces: cancelled % in-flight task(s) in shared groups', drained;
+    raise notice 'v12.3 personal spaces: cancelled % in-flight task(s) whose device moved', drained;
 end
 $$;
 
@@ -212,8 +218,11 @@ create or replace function personal_space_device_guard() returns trigger
 language plpgsql as $$
 declare
     member_group uuid;
+    member_account uuid;
+    group_kind text;
 begin
-    select m.group_id into member_group
+    select m.group_id, m.account_id
+    into member_group, member_account
     from members m
     where m.id = new.member_id;
 
@@ -223,6 +232,15 @@ begin
     if member_group <> new.group_id then
         raise exception 'a device must sit in its member''s group' using errcode = '23514';
     end if;
+    -- An account-owned device belongs only to that account's personal space;
+    -- an account-less pairing founder may live in its own shared group (R51).
+    if member_account is not null then
+        select g.kind into group_kind from groups g where g.id = new.group_id;
+        if group_kind is distinct from 'personal' then
+            raise exception 'an account-owned device must sit in its account''s personal group'
+                using errcode = '23514';
+        end if;
+    end if;
     return new;
 end
 $$;
@@ -230,6 +248,29 @@ $$;
 create trigger personal_space_device_guard
 before insert or update of group_id, member_id on devices
 for each row execute function personal_space_device_guard();
+
+-- One live membership per (group, account). A duplicate would list the group
+-- twice and let one account hold two member rows. Do not fail the migration on
+-- data that already has the defect; enforce the invariant everywhere it can be
+-- enforced.
+do $$
+begin
+    if not exists (
+        select 1
+        from members
+        where removed_at is null
+          and account_id is not null
+        group by group_id, account_id
+        having count(*) > 1
+    ) then
+        create unique index if not exists members_group_account_live_idx
+            on members (group_id, account_id)
+            where removed_at is null and account_id is not null;
+    else
+        raise notice 'v12.3: duplicate live memberships exist; members_group_account_live_idx not created';
+    end if;
+end
+$$;
 
 alter table groups force row level security;
 alter table members force row level security;

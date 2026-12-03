@@ -16,6 +16,7 @@ internal class BoardRig(
     val privateKey: ByteArray = X25519Keys.generatePrivateKey(),
     ackTimeoutMs: Long = 2_000,
     var now: Long = 1_795_939_200_000, // 2026-11-29T08:00:00Z
+    private val idPrefix: String = "pc",
 ) {
     val publicKey: ByteArray get() = X25519Keys.publicKeyBytes(privateKey)
     val logs = mutableListOf<String>()
@@ -54,7 +55,7 @@ internal class BoardRig(
             },
             log = { logs += it },
             clock = { now },
-            newId = { "pc-${++ids}" },
+            newId = { "$idPrefix-${++ids}" },
             zone = { BoardKit.ZONE },
         )
         host.attach()

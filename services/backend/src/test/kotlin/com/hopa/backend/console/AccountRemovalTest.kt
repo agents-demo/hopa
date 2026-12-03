@@ -63,19 +63,39 @@ class AccountRemovalTest {
             }
         }
         db.tenant(groupId) { connection ->
-            connection.prepareStatement("insert into groups(id, name, kind, type) values (?::uuid, 'Home', 'shared', 'family')").use {
-                it.setString(1, groupId)
-                it.executeUpdate()
-            }
-            connection.prepareStatement(
-                "insert into members(id, group_id, role, display_name, account_id) " +
-                    "values (?::uuid, ?::uuid, 'owner', 'Alice', " +
-                    (if (withAccount) "?::uuid" else "null") + ")",
-            ).use {
-                it.setString(1, memberId)
-                it.setString(2, groupId)
-                if (withAccount) it.setString(3, accountId)
-                it.executeUpdate()
+            if (withAccount) {
+                connection.prepareStatement(
+                    "insert into groups(id, name, kind, type, owner_account_id) " +
+                        "values (?::uuid, 'Me', 'personal', null, ?::uuid)",
+                ).use {
+                    it.setString(1, groupId)
+                    it.setString(2, accountId)
+                    it.executeUpdate()
+                }
+                connection.prepareStatement(
+                    "insert into members(id, group_id, role, display_name, account_id, kind) " +
+                        "values (?::uuid, ?::uuid, 'owner', 'Alice', ?::uuid, 'person')",
+                ).use {
+                    it.setString(1, memberId)
+                    it.setString(2, groupId)
+                    it.setString(3, accountId)
+                    it.executeUpdate()
+                }
+            } else {
+                connection.prepareStatement(
+                    "insert into groups(id, name, kind, type) values (?::uuid, 'Home', 'shared', 'family')",
+                ).use {
+                    it.setString(1, groupId)
+                    it.executeUpdate()
+                }
+                connection.prepareStatement(
+                    "insert into members(id, group_id, role, display_name) " +
+                        "values (?::uuid, ?::uuid, 'owner', 'Alice')",
+                ).use {
+                    it.setString(1, memberId)
+                    it.setString(2, groupId)
+                    it.executeUpdate()
+                }
             }
             connection.prepareStatement(
                 "insert into devices(id, group_id, member_id, platform, name) " +
@@ -159,8 +179,9 @@ class AccountRemovalTest {
     @Test
     fun `an account still used by another group is not half-erased`() {
         val fixture = seedAccountGroup()
-        // A second group whose member points at the same account: the FK on
-        // members.account_id has no cascade, so deleting the account must fail.
+        // A second group whose member points at the same account: a shared
+        // membership the week-4 eraser cannot leave. The FK on members.account_id
+        // has no cascade, so deleting the account must fail.
         val otherGroup = newGroup()
         db.tenant(otherGroup) { connection ->
             connection.prepareStatement("insert into groups(id, name, kind, type) values (?::uuid, 'Other', 'shared', 'family')").use {
@@ -181,6 +202,10 @@ class AccountRemovalTest {
         val outcome = removal.remove(adminId, fixture.groupId, fixture.memberId)
 
         assertTrue(outcome is AccountRemoval.Outcome.Refused, outcome.toString())
+        val refused = outcome as AccountRemoval.Outcome.Refused
+        assertEquals("E_CONFLICT", refused.code)
+        assertTrue(refused.message.contains("week 5"), refused.message)
+        assertTrue(refused.message.contains("shared group"), refused.message)
         assertTrue(groupExists(fixture.groupId), "the group must survive a failed erase")
         assertTrue(deviceExists(fixture.groupId, fixture.deviceId))
         assertTrue(accountExists(fixture.accountId))

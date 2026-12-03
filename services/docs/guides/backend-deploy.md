@@ -55,10 +55,11 @@ change the limiter key to match.
 
 ## Admin lookups (optional)
 
-Admin lookups read tenant rows through four `SECURITY DEFINER` functions owned by
+Admin lookups read tenant rows through six `SECURITY DEFINER` functions owned by
 `hopa_admin`, a non-login role with `BYPASSRLS`. `FORCE ROW LEVEL SECURITY` binds
 the table owner too, so the functions cannot be owned by the normal migration or
-runtime role. The functions live in `db/admin/V5__admin_lookups.sql` — outside the
+runtime role. The functions live in `db/admin/V7__admin_groups.sql`,
+`V8__admin_group_list.sql` and `V9__admin_phone_personal.sql` — outside the
 core `db/migration` path — and are applied only when `HOPA_ADMIN_LOOKUPS=true`
 through `applyAdminLookups()`, which uses its own Flyway history
 (`hopa_admin_schema_history`). The core schema never depends on them: on a managed

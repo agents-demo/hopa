@@ -34,11 +34,12 @@ file; the full sequence is 1, 2, 3, 4, 5, 6a, 6b, 7, 8.
 personal space per account, every tenant column is `group_id`, the permission
 catalogue grows, invites and templates exist, and the console speaks groups.
 
-**Architecture:** One forward-only migration (V12) renames the tenant column and
-the RLS setting, creates `groups` from `households`, adds a personal group per
-account, moves devices to their owners, and backfills permissions and the family
-group's key epoch. A separate history (`db/admin/V7`) recreates the
-`SECURITY DEFINER` lookups, which read `households` today and would break quietly.
+**Architecture:** A forward-only migration series (`V12`, `V12_1` … `V12_6`)
+renames the tenant column and the RLS setting, creates `groups` from
+`households`, adds a personal group per account, moves devices to their owners,
+and backfills permissions and the family group's key epoch. A separate history
+(`db/admin/V7`–`V9`) recreates the `SECURITY DEFINER` lookups, which read
+`households` today and would break quietly.
 
 **Tech Stack:** Postgres 16 (Flyway), Kotlin 2.4.21, Ktor 3.6.1,
 `ktor-server-html-builder`, Testcontainers.
@@ -48,7 +49,7 @@ group's key epoch. A separate history (`db/admin/V7`) recreates the
 
 ## Global Constraints
 
-- Forward-only. V12 must be data-preserving and rehearsed on a restored copy
+- Forward-only. The V12 series must be data-preserving and rehearsed on a restored copy
   before merge.
 - Every tenant table keeps exactly one tenant column, named `group_id`.
 - Every policy is recreated with `current_setting('hopa.group_id', true)`;

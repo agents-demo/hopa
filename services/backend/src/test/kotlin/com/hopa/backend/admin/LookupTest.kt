@@ -141,13 +141,17 @@ class LookupTest {
             }
         }
         db.tenant(groupId) { connection ->
-            connection.prepareStatement("insert into groups(id, name, kind, type) values (?::uuid, 'Home', 'shared', 'family')").use {
+            connection.prepareStatement(
+                "insert into groups(id, name, kind, type, owner_account_id) " +
+                    "values (?::uuid, 'Me', 'personal', null, ?::uuid)",
+            ).use {
                 it.setString(1, groupId)
+                it.setString(2, accountId)
                 it.executeUpdate()
             }
             connection.prepareStatement(
-                "insert into members(id, group_id, role, display_name, account_id) " +
-                    "values (?::uuid, ?::uuid, 'owner', 'Alice', ?::uuid)",
+                "insert into members(id, group_id, role, display_name, account_id, kind) " +
+                    "values (?::uuid, ?::uuid, 'owner', 'Alice', ?::uuid, 'person')",
             ).use {
                 it.setString(1, memberId)
                 it.setString(2, groupId)
@@ -307,6 +311,44 @@ class LookupTest {
             assertEquals(true, row["verified"]!!.jsonPrimitive.content.toBoolean())
             assertEquals("verified", row["accountStatus"]!!.jsonPrimitive.content)
         }
+    }
+
+    @Test
+    fun `a phone lookup prefers the account's personal space over a shared membership`() = testApplication {
+        val fixture = seedAccountGroup()
+        // The account also belongs to a shared family group (post-V12 shape: the
+        // shared member owns no device). The lookup must return the personal
+        // group, whose device the console action form can target (R49).
+        val sharedGroup = newGroup()
+        val sharedMember = UUID.randomUUID().toString()
+        db.tenant(sharedGroup) { connection ->
+            connection.prepareStatement(
+                "insert into groups(id, name, kind, type, owner_account_id) " +
+                    "values (?::uuid, 'Home', 'shared', 'family', ?::uuid)",
+            ).use {
+                it.setString(1, sharedGroup)
+                it.setString(2, fixture.accountId)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into members(id, group_id, role, display_name, account_id) " +
+                    "values (?::uuid, ?::uuid, 'owner', 'Alice', ?::uuid)",
+            ).use {
+                it.setString(1, sharedMember)
+                it.setString(2, sharedGroup)
+                it.setString(3, fixture.accountId)
+                it.executeUpdate()
+            }
+        }
+        val admin = seedAdminSession()
+        application { module(config()) }
+
+        val response = client.lookup(admin.token, fixture.phone)
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        val row = Json.parseToJsonElement(response.bodyAsText()).jsonArray.single().jsonObject
+        assertEquals(fixture.groupId, row["groupId"]!!.jsonPrimitive.content, "the personal space wins")
+        assertEquals(fixture.memberId, row["memberId"]!!.jsonPrimitive.content)
     }
 
     @Test
