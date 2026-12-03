@@ -182,7 +182,7 @@ internal class FakeBoardServer(private val group: String = BoardKit.GROUP) {
                     }.toString(),
                 )
             }
-            "/v1/members" -> HttpAnswer(
+            "/v1/groups/$group/members" -> HttpAnswer(
                 200,
                 buildJsonObject {
                     put(
@@ -193,8 +193,16 @@ internal class FakeBoardServer(private val group: String = BoardKit.GROUP) {
                                     buildJsonObject {
                                         put("id", member.id)
                                         put("displayName", member.name)
-                                        put("permissions", buildJsonArray { member.permissions.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) } })
+                                        put(
+                                            "grants",
+                                            buildJsonArray {
+                                                member.permissions.forEach {
+                                                    add(buildJsonObject { put("permission", it) })
+                                                }
+                                            },
+                                        )
                                         put("hasAccount", member.hasAccount)
+                                        put("pendingKey", false)
                                     },
                                 )
                             }

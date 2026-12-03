@@ -12,9 +12,9 @@ sealed interface GroupOutcome {
 }
 
 /**
- * The group read API. The membership check runs first; only an allowed group
- * reaches the store, so a foreign group and an unknown one produce the same
- * `E_TENANT`.
+ * The group API. Reads check membership first; only an allowed group reaches the
+ * store, so a foreign group and an unknown one produce the same `E_TENANT`.
+ * Creation applies the type's template exactly here and never again.
  */
 class GroupService(
     private val store: GroupStore,
@@ -34,4 +34,27 @@ class GroupService(
                 }
             }
         }
+
+    fun create(caller: DeviceIdentity, name: String, type: String, wrappedKey: ByteArray): GroupOutcome {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return refused("E_SCHEMA", "name must not be blank")
+        if (trimmed.length > MAX_NAME) return refused("E_SCHEMA", "name is too long")
+        val template = GroupTemplates.of(type)
+            ?: return refused("E_SCHEMA", "unknown group type")
+        if (wrappedKey.size != WRAP_BYTES) {
+            return refused("E_SCHEMA", "wrappedKey must be $WRAP_BYTES bytes of base64")
+        }
+        return when (val outcome = store.create(caller, GroupCreate(trimmed, template.type, wrappedKey, template.creator))) {
+            is GroupCreateOutcome.Created -> GroupOutcome.Found(outcome.group)
+            is GroupCreateOutcome.Refused -> GroupOutcome.Refused(outcome.error)
+        }
+    }
+
+    private fun refused(code: String, message: String) =
+        GroupOutcome.Refused(GatewayError(code, message))
+
+    private companion object {
+        const val WRAP_BYTES = 60
+        const val MAX_NAME = 80
+    }
 }

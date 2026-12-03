@@ -24,7 +24,7 @@ abstract class BoardStoreContract {
     /** A new group with [devices] devices, each of its own member. */
     protected abstract fun seedGroup(devices: Int): List<DeviceIdentity>
 
-    /** Replaces the permissions of [device]'s member, as `PUT /v1/members/{id}/permissions` does. */
+    /** Replaces the permissions of [device]'s member, as `PUT /v1/groups/{id}/members/{memberId}/permissions` does. */
     protected abstract fun setPermissions(device: DeviceIdentity, permissions: Set<String>)
 
     private fun op(

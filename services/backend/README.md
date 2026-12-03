@@ -133,7 +133,7 @@ Package `com.hopa.backend`:
 | `gateway` | the WebSocket gateway and the live `DeviceRegistry` |
 | `tasks` | task store/router and the server-authored `diag.*` path |
 | `board` | the family board: store, service (scope rule), gateway fan-out and wakes, `/v1/board/*` and scope-key routes, wrap rules |
-| `members` | the group's members and permissions: `/v1/members` routes, permission rules, founder grant |
+| `members` | the group's members and permissions: `/v1/groups/{id}/members` routes, permission rules, founder grant |
 | `push` | FCM sender and the guarded push port |
 | `trace` | trace span store, recorder and query routes |
 | `store` | the `Database` pool, Flyway, probes, device, task, board and member persistence |

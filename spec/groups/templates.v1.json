@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "templates": {
+    "family": {
+      "creator": [
+        "board.private",
+        "board.write",
+        "group.manage",
+        "member.invite",
+        "presence.see",
+        "task.ask"
+      ],
+      "invites": {
+        "parent": {
+          "label": "Parent",
+          "permissions": [
+            "board.private",
+            "board.write",
+            "group.manage",
+            "member.invite",
+            "presence.see",
+            "task.ask"
+          ]
+        },
+        "child": {
+          "label": "Child",
+          "permissions": [
+            "board.write",
+            "presence.see",
+            "task.ask"
+          ]
+        },
+        "member": {
+          "label": "Member",
+          "permissions": [
+            "board.write",
+            "presence.see",
+            "task.ask"
+          ]
+        }
+      },
+      "agent": [
+        "board.write",
+        "task.ask"
+      ]
+    },
+    "team": {
+      "creator": [
+        "board.private",
+        "board.write",
+        "group.manage",
+        "member.invite",
+        "presence.see",
+        "task.ask"
+      ],
+      "invites": {
+        "lead": {
+          "label": "Lead",
+          "permissions": [
+            "board.private",
+            "board.write",
+            "group.manage",
+            "member.invite",
+            "presence.see",
+            "task.ask"
+          ]
+        },
+        "member": {
+          "label": "Member",
+          "permissions": [
+            "board.write",
+            "presence.see",
+            "task.ask"
+          ]
+        }
+      },
+      "agent": [
+        "board.write",
+        "task.ask"
+      ]
+    }
+  }
+}

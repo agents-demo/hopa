@@ -132,6 +132,10 @@ class InMemoryBoardStore(
         state(groupId, scope)
     }
 
+    override fun permissions(groupId: String, memberId: String): Set<String> = synchronized(lock) {
+        permissions["$groupId/$memberId"].orEmpty()
+    }
+
     override fun writeWrap(groupId: String, request: WrapRequest): WrapOutcome = synchronized(lock) {
         val state = state(groupId, request.scope)
         val current = state.currentEpoch

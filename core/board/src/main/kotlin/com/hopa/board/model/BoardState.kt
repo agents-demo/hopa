@@ -78,7 +78,7 @@ data class Group(
 )
 
 /**
- * A member of the group as `GET /v1/members` lists it (D17): their [permissions], never a role. A
+ * A member of the group as `GET /v1/groups/{id}/members` lists it (D17): their [permissions], never a role. A
  * holder of `board.private` reads and writes the private scope; the screens choose what to call a
  * holder.
  */

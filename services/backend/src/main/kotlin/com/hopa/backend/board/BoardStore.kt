@@ -41,6 +41,9 @@ interface BoardStore {
     /** [deviceId]'s wrap of [scope] at the current epoch, or null when it holds none. */
     fun scopeKeyWrap(groupId: String, deviceId: String, scope: String): ScopeKeyWrap?
 
+    /** The permission names [memberId] holds in [groupId]. */
+    fun permissions(groupId: String, memberId: String): Set<String>
+
     fun scopeKeyState(groupId: String, scope: String): ScopeKeyState
 
     /**

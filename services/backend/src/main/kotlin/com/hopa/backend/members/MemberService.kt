@@ -1,32 +1,54 @@
 package com.hopa.backend.members
 
-import com.hopa.backend.auth.DeviceIdentity
 import com.hopa.backend.gateway.DeviceRegistry
 import com.hopa.backend.protocol.GatewayError
 import java.util.UUID
 
 /**
  * Members and permissions on top of [MemberStore]. The caller's group and
- * member always come from [DeviceIdentity]. A member who loses
- * [Permissions.BOARD_PRIVATE] has their live sockets closed after the commit,
- * so their devices start again from what they may read now; from then on the
- * server gives them no `private` op and no new wrap.
+ * member come from [GroupGrant], which the route resolved from the access token
+ * and the group named in the path.
+ *
+ * A member who loses [Permissions.BOARD_PRIVATE] has their live sockets closed
+ * after the commit, so their devices start again from what they may read now;
+ * from then on the server gives them no `private` op and no new wrap.
  */
 class MemberService(
     private val store: MemberStore,
     private val registry: DeviceRegistry,
 ) {
-    fun list(caller: DeviceIdentity): List<GroupMember> = store.list(caller.groupId)
+    /** The group's members. Presence is present only when the caller holds [Permissions.PRESENCE_SEE]. */
+    fun list(caller: GroupGrant): List<GroupMember> {
+        val members = store.list(caller.groupId)
+        val seesPresence = members
+            .firstOrNull { it.id == caller.memberId }
+            ?.permissions
+            ?.contains(Permissions.PRESENCE_SEE) == true
+        return if (seesPresence) members else members.map { it.copy(online = null) }
+    }
 
-    fun change(caller: DeviceIdentity, memberId: String, permissions: List<String>): PermissionOutcome {
+    fun change(caller: GroupGrant, memberId: String, grants: List<MemberGrant>): PermissionOutcome {
         if (!isUuid(memberId)) return refused("E_SCHEMA", "member id must be a UUID")
-        if (permissions.any { it !in Permissions.ALL }) return refused("E_SCHEMA", "unknown permission")
-        if (permissions.size != permissions.toSet().size) return refused("E_SCHEMA", "a permission is listed twice")
-        val outcome = store.change(caller.groupId, PermissionChange(caller.memberId, memberId, permissions.toSet()))
+        for (grant in grants) {
+            if (grant.permission !in Permissions.ALL) return refused("E_SCHEMA", "unknown permission")
+            if (grant.permission == Permissions.APPROVE_FOR) {
+                if (grant.subjectMemberId == null || !isUuid(grant.subjectMemberId)) {
+                    return refused("E_SCHEMA", "approve.for needs a subject member id")
+                }
+            } else if (grant.subjectMemberId != null) {
+                return refused("E_SCHEMA", "only approve.for names a subject")
+            }
+        }
+        if (grants.size != grants.toSet().size) return refused("E_SCHEMA", "a permission is listed twice")
+        val outcome = store.change(
+            caller.groupId,
+            PermissionChange(caller.memberId, memberId, grants.toSet()),
+        )
         if (outcome is PermissionOutcome.Changed) {
             // After the commit, so a socket is never closed before the rights it
             // would reconnect to are gone.
             outcome.lostPrivate.forEach(registry::disconnect)
+            return PermissionOutcome.Changed(outcome.member.copy(online = null), outcome.lostPrivate)
         }
         return outcome
     }

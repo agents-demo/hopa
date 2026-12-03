@@ -242,6 +242,17 @@ class PgBoardStore(
         val wrapperPublicKey: ByteArray?,
     )
 
+    override fun permissions(groupId: String, memberId: String): Set<String> =
+        db.tenant(groupId) { connection ->
+            connection.prepareStatement(
+                "select permission from member_permissions where group_id = ?::uuid and member_id = ?::uuid",
+            ).use {
+                it.setString(1, groupId)
+                it.setString(2, memberId)
+                it.executeQuery().use { rows -> buildSet { while (rows.next()) add(rows.getString(1)) } }
+            }
+        }
+
     override fun scopeKeyState(groupId: String, scope: String): ScopeKeyState =
         db.tenant(groupId) { connection -> state(connection, groupId, scope) }
 
