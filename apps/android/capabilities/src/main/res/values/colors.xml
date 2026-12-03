@@ -12,4 +12,6 @@
     <color name="hopa_control">#EFEDE6</color>
     <color name="hopa_highlight_stroke">#2E6BE6</color>
     <color name="hopa_highlight_fill">#332E6BE6</color>
+    <!-- The menu fan circle: the mascot's ink, so the cream glyph pops. -->
+    <color name="hopa_menu_circle">#17181A</color>
 </resources>

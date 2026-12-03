@@ -21,4 +21,10 @@
     <string name="overlay_mic_listening">Listening…</string>
     <string name="overlay_mic_listening_label">Stop listening</string>
     <string name="overlay_mic_disabled">Allow the microphone in HOPA\'s chat once.</string>
+
+    <!-- Menu fan circles: separate entries so card copy can change on its own. -->
+    <string name="overlay_menu_ask">Ask</string>
+    <string name="overlay_menu_guide">Guide me</string>
+    <string name="overlay_menu_voice">Microphone</string>
+    <string name="overlay_menu_hide">Hide</string>
 </resources>
