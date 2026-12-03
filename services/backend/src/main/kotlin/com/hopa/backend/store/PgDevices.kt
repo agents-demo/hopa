@@ -184,12 +184,15 @@ class PgDevices(private val db: Database) : DeviceDirectory, DeviceInventory {
 
     /**
      * Every effect of a revoke commits together: the device row, its access
-     * tokens, its refresh family, its group key wrap and its board
-     * scope-key wraps (ADR-0033). The first read is
+     * tokens, its refresh family, its personal key wrap and every board
+     * scope-key wrap it holds, in every group (ADR-0034 §2). The first read is
      * also the tenancy check; row-level security hides another group's id.
+     * [Database.revokeDevice] opens exactly this transaction: the scope-key
+     * delete crosses groups through V12.4's one-device policy, every other
+     * statement stays on the device's own group.
      */
     override fun revokeDevice(deviceId: String, groupId: String): Boolean =
-        db.tenant(groupId) { connection ->
+        db.revokeDevice(deviceId, groupId) { connection ->
             val present = connection.prepareStatement(
                 "select 1 from devices " +
                     "where id = ?::uuid and group_id = ?::uuid",
@@ -198,11 +201,11 @@ class PgDevices(private val db: Database) : DeviceDirectory, DeviceInventory {
                 it.setString(2, groupId)
                 it.executeQuery().use { rows -> rows.next() }
             }
-            if (!present) return@tenant false
+            if (!present) return@revokeDevice false
 
-            // RLS already scopes these; the explicit group predicate is a
-            // second, independent guard so a future policy change cannot turn
-            // a revoke into a cross-tenant operation.
+            // RLS already scopes the device, token and refresh rows; the
+            // explicit group predicate is a second, independent guard so a
+            // future policy change cannot widen those writes across groups.
             connection.prepareStatement(
                 "update devices set revoked_at = now() " +
                     "where id = ?::uuid and group_id = ?::uuid and revoked_at is null",
@@ -227,20 +230,21 @@ class PgDevices(private val db: Database) : DeviceDirectory, DeviceInventory {
                 it.setString(2, groupId)
                 it.executeUpdate()
             }
+            // The personal wrap lives in the device's group, so RLS already
+            // narrows this to it. The scope-key wraps do not: the `shared` ones
+            // sit in every shared group the device could reach, and V12.4's
+            // `scope_key_wraps_revoke_*` policies let this transaction see and
+            // delete exactly this device's rows there too.
             connection.prepareStatement(
-                "delete from personal_key_wraps " +
-                    "where device_id = ?::uuid and group_id = ?::uuid",
+                "delete from personal_key_wraps where device_id = ?::uuid",
             ).use {
                 it.setString(1, deviceId)
-                it.setString(2, groupId)
                 it.executeUpdate()
             }
             connection.prepareStatement(
-                "delete from scope_key_wraps " +
-                    "where device_id = ?::uuid and group_id = ?::uuid",
+                "delete from scope_key_wraps where device_id = ?::uuid",
             ).use {
                 it.setString(1, deviceId)
-                it.setString(2, groupId)
                 it.executeUpdate()
             }
             true

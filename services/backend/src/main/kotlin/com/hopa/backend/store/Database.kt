@@ -16,8 +16,9 @@ import org.flywaydb.core.Flyway
  * group is chosen; [token] sets `hopa.token_hash` so a token row can only be
  * read by a caller who already holds that token; [tenantAndToken] sets both
  * when one statement must be allowed by the presented-hash branch and checked
- * by the tenant branch (a vouch binding a pending pairing to its group). All
- * are `SET LOCAL`
+ * by the tenant branch (a vouch binding a pending pairing to its group);
+ * [revokeDevice] adds the one device whose wraps a revoke may delete in every
+ * group. All are `SET LOCAL`
  * (`set_config(..., true)`), so the value cannot leak to the next borrower of a
  * pooled connection. A query outside these helpers sees nothing, because the
  * policies default to deny.
@@ -97,6 +98,23 @@ class Database(internal val dataSource: HikariDataSource) : AutoCloseable {
             mapOf(
                 "hopa.group_id" to groupId,
                 "hopa.board_device" to deviceIds.distinct().joinToString(","),
+            ),
+            block,
+        )
+
+    /**
+     * The one revoke transaction: a tenant transaction that may also delete the
+     * named device's `scope_key_wraps` in every group. V12.4's
+     * `scope_key_wraps_revoke_*` policies read `hopa.revoke_device`; this is the
+     * only helper that sets it and the caller must be that device's revoke.
+     * Both settings are `SET LOCAL`, so neither survives the commit. Never use
+     * it for anything else.
+     */
+    fun <T> revokeDevice(deviceId: String, groupId: String, block: (Connection) -> T): T =
+        transaction(
+            mapOf(
+                "hopa.group_id" to groupId,
+                "hopa.revoke_device" to deviceId,
             ),
             block,
         )
