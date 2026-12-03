@@ -21,8 +21,9 @@ object MenuFan {
     // Full fan spread across the four circles.
     private const val FULL_SPAN_DEG = 135.0
 
-    // Below this arc we prefer shrinking the radius over squeezing the fan.
-    private const val MIN_SPAN_DEG = 90.0
+    // Ceiling on the angle floor: a screen too small for even a wide fan must
+    // still terminate in the clamp fallback rather than shrink forever.
+    private const val MAX_FLOOR_DEG = 90.0
 
     // Angular sampling step used to locate the feasible run.
     private const val STEP_DEG = 0.25
@@ -59,7 +60,8 @@ object MenuFan {
         var r = radius.toDouble()
         while (true) {
             val run = feasibleRun(outwardDeg, centreX, centreY, r, lowX, highX, lowY, highY)
-            if (run != null && run.spanDeg >= MIN_SPAN_DEG) {
+            val floor = minSpanFor(circleSize.toDouble(), r)
+            if (run != null && run.spanDeg >= floor) {
                 return place(centreX, centreY, r, half, outwardDeg, run)
             }
             if (r <= minRadius) break
@@ -72,6 +74,18 @@ object MenuFan {
     // degrees on screen, which has no boundary to shift against.
     private class Run(val startDeg: Double, val spanDeg: Double, val fullCircle: Boolean) {
         val endDeg: Double get() = startDeg + spanDeg
+    }
+
+    // Smallest fan we accept at a given radius: just wide enough that adjacent
+    // circles stay a full circle width apart. The chord between neighbours is
+    // 2*r*sin(span/6), so require it to reach circleSize; the 1.05 slack
+    // absorbs the 0.25-degree sampling rounding. Capped at MAX_FLOOR_DEG so a
+    // screen too small for any reasonable fan still falls back to clamping.
+    private fun minSpanFor(circleSize: Double, r: Double): Double {
+        val ratio = circleSize * 1.05 / (2.0 * r)
+        val bounded = minOf(1.0, ratio)
+        val derived = Math.ceil(Math.toDegrees(6.0 * Math.asin(bounded)))
+        return minOf(MAX_FLOOR_DEG, derived)
     }
 
     private fun feasibleRun(

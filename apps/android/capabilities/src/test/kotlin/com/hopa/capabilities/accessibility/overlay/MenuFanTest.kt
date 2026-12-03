@@ -36,6 +36,22 @@ class MenuFanTest {
     }
 
     @Test
+    fun `a tight corner fans in without stacking circles`() {
+        val points = MenuFan.corners(1075, 10, 191, 164, 1280, 2772, 355, 27)
+        assertEquals(4, points.size)
+        assertTrue(points.all { it.first >= 27 && it.first + 164 <= 1280 - 27 })
+        assertTrue(points.all { it.second >= 27 && it.second + 164 <= 2772 - 27 })
+        for (i in 0 until points.size) {
+            for (j in i + 1 until points.size) {
+                assertTrue(
+                    distance(points[i], points[j]) >= 164.0,
+                    "circles $i and $j overlap: ${points[i]} vs ${points[j]}",
+                )
+            }
+        }
+    }
+
+    @Test
     fun `the screen centre still uses the full fan`() {
         val points = corners(544, 1290)
         var minAdjacent = Double.MAX_VALUE
