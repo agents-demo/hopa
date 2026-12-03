@@ -14,6 +14,7 @@ import com.hopa.backend.board.InMemoryBoardStore
 import com.hopa.backend.files.BlobStore
 import com.hopa.backend.gateway.DeviceRegistry
 import com.hopa.backend.groups.GroupStore
+import com.hopa.backend.groups.InviteStore
 import com.hopa.backend.http.RateLimiter
 import com.hopa.backend.log.EventLog
 import com.hopa.backend.members.GroupMembership
@@ -80,6 +81,8 @@ data class ServerConfig(
     val membership: GroupMembership = GroupMembership.Empty,
     /** The group catalogue and the caller's permissions (week 4); Postgres in production. */
     val groups: GroupStore = GroupStore.Empty,
+    /** Single-use group invites (V12.6); Postgres in production. */
+    val invites: InviteStore = InviteStore.Empty,
     /** Personal-space key wraps (V12.3); Postgres in production. */
     val personalKeys: PersonalKeyStore = PersonalKeyStore.Empty,
     val messageLimit: RateLimiter = RateLimiter(20, 1_000),

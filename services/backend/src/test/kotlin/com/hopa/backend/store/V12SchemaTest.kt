@@ -89,6 +89,7 @@ class V12SchemaTest {
             "board_ops",
             "devices",
             "file_blobs",
+            "group_invites",
             "idempotency_keys",
             "member_permissions",
             "members",
@@ -139,12 +140,12 @@ class V12SchemaTest {
                 "select relname || ':' || relrowsecurity || ':' || relforcerowsecurity " +
                     "from pg_class where relname = 'groups' or relname in (" +
                     "'access_tokens','board_cursors','board_heads','board_ops','devices','file_blobs'," +
-                    "'personal_key_wraps','idempotency_keys','member_permissions','members'," +
+                    "'group_invites','personal_key_wraps','idempotency_keys','member_permissions','members'," +
                     "'pairing_sessions','pending_pairings','refresh_tokens','scope_key_wraps'," +
                     "'sync_heads','sync_ops','task_events','tasks','trace_spans') order by relname",
             )
         }
-        assertEquals(20, flags.size, flags.joinToString())
+        assertEquals(21, flags.size, flags.joinToString())
         assertTrue(flags.all { it.endsWith(":true:true") }, flags.joinToString())
     }
 

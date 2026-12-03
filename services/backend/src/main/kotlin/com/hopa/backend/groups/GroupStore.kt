@@ -2,7 +2,10 @@ package com.hopa.backend.groups
 
 import com.hopa.backend.auth.DeviceIdentity
 import com.hopa.backend.protocol.GatewayError
+import com.hopa.backend.store.AdvisoryLocks
 import com.hopa.backend.store.Database
+import com.hopa.backend.store.TRIGGER_REFUSAL
+import java.sql.SQLException
 import java.util.UUID
 import kotlinx.serialization.Serializable
 
@@ -134,50 +137,64 @@ class PgGroupStore(private val db: Database) : GroupStore {
             )
         val groupId = UUID.randomUUID().toString()
         val memberId = UUID.randomUUID().toString()
-        val displayName = personalDisplayName(accountId)
+        val displayName = personalDisplayName(db, accountId)
 
-        db.tenant(groupId) { connection ->
-            connection.prepareStatement(
-                "insert into groups(id, name, kind, type, owner_account_id) " +
-                    "values (?::uuid, ?, 'shared', ?, ?::uuid)",
-            ).use {
-                it.setString(1, groupId)
-                it.setString(2, request.name)
-                it.setString(3, request.type)
-                it.setString(4, accountId)
-                it.executeUpdate()
-            }
-            connection.prepareStatement(
-                "insert into members(id, group_id, role, display_name, account_id, kind) " +
-                    "values (?::uuid, ?::uuid, 'owner', ?, ?::uuid, 'person')",
-            ).use {
-                it.setString(1, memberId)
-                it.setString(2, groupId)
-                it.setString(3, displayName)
-                it.setString(4, accountId)
-                it.executeUpdate()
-            }
-            connection.prepareStatement(
-                "insert into member_permissions(group_id, member_id, permission) values (?::uuid, ?::uuid, ?)",
-            ).use { statement ->
-                for (permission in request.creatorPermissions.sorted()) {
-                    statement.setString(1, groupId)
-                    statement.setString(2, memberId)
-                    statement.setString(3, permission)
-                    statement.addBatch()
+        try {
+            db.tenant(groupId) { connection ->
+                // Serialize the account's shared-group count with an invite
+                // acceptance before the trigger reads it.
+                AdvisoryLocks.accountGroups(connection, accountId)
+                connection.prepareStatement(
+                    "insert into groups(id, name, kind, type, owner_account_id) " +
+                        "values (?::uuid, ?, 'shared', ?, ?::uuid)",
+                ).use {
+                    it.setString(1, groupId)
+                    it.setString(2, request.name)
+                    it.setString(3, request.type)
+                    it.setString(4, accountId)
+                    it.executeUpdate()
                 }
-                statement.executeBatch()
+                connection.prepareStatement(
+                    "insert into members(id, group_id, role, display_name, account_id, kind) " +
+                        "values (?::uuid, ?::uuid, 'owner', ?, ?::uuid, 'person')",
+                ).use {
+                    it.setString(1, memberId)
+                    it.setString(2, groupId)
+                    it.setString(3, displayName)
+                    it.setString(4, accountId)
+                    it.executeUpdate()
+                }
+                connection.prepareStatement(
+                    "insert into member_permissions(group_id, member_id, permission) " +
+                        "values (?::uuid, ?::uuid, ?)",
+                ).use { statement ->
+                    for (permission in request.creatorPermissions.sorted()) {
+                        statement.setString(1, groupId)
+                        statement.setString(2, memberId)
+                        statement.setString(3, permission)
+                        statement.addBatch()
+                    }
+                    statement.executeBatch()
+                }
+                connection.prepareStatement(
+                    "insert into scope_key_wraps(group_id, scope, key_epoch, device_id, wrapped_key, " +
+                        "wrapper_device_id, wrapped_at) " +
+                        "values (?::uuid, 'shared', 0, ?::uuid, ?, ?::uuid, now())",
+                ).use {
+                    it.setString(1, groupId)
+                    it.setString(2, caller.deviceId)
+                    it.setBytes(3, request.wrappedKey)
+                    it.setString(4, caller.deviceId)
+                    it.executeUpdate()
+                }
             }
-            connection.prepareStatement(
-                "insert into scope_key_wraps(group_id, scope, key_epoch, device_id, wrapped_key, " +
-                    "wrapper_device_id, wrapped_at) values (?::uuid, 'shared', 0, ?::uuid, ?, ?::uuid, now())",
-            ).use {
-                it.setString(1, groupId)
-                it.setString(2, caller.deviceId)
-                it.setBytes(3, request.wrappedKey)
-                it.setString(4, caller.deviceId)
-                it.executeUpdate()
+        } catch (problem: SQLException) {
+            if (problem.sqlState == TRIGGER_REFUSAL) {
+                return GroupCreateOutcome.Refused(
+                    GatewayError("E_CONFLICT", "the account has reached its shared-group limit"),
+                )
             }
+            throw problem
         }
 
         val group = read(groupId, memberId)
@@ -185,31 +202,31 @@ class PgGroupStore(private val db: Database) : GroupStore {
         return GroupCreateOutcome.Created(group)
     }
 
-    /** The account's personal display name; "Member" when it cannot be read. */
-    private fun personalDisplayName(accountId: String): String {
-        val candidates = db.account(accountId) { connection ->
-            connection.prepareStatement(
-                "select group_id, display_name from members " +
-                    "where account_id = ?::uuid and removed_at is null order by created_at, id",
-            ).use {
-                it.setString(1, accountId)
-                it.executeQuery().use { rows ->
-                    buildList { while (rows.next()) add(rows.getString(1) to rows.getString(2)) }
-                }
-            }
-        }
-        for ((groupId, name) in candidates) {
-            val personal = db.tenant(groupId) { connection ->
-                connection.prepareStatement("select kind from groups where id = ?::uuid").use {
-                    it.setString(1, groupId)
-                    it.executeQuery().use { rows -> rows.next() && rows.getString(1) == "personal" }
-                }
-            }
-            if (personal) return name
-        }
-        return "Member"
-    }
-
     private fun split(joined: String): List<String> =
         if (joined.isEmpty()) emptyList() else joined.split(',')
+}
+
+/** The account's personal-space display name; "Member" when it cannot be read. Never the phone. */
+internal fun personalDisplayName(db: Database, accountId: String): String {
+    val candidates = db.account(accountId) { connection ->
+        connection.prepareStatement(
+            "select group_id, display_name from members " +
+                "where account_id = ?::uuid and removed_at is null order by created_at, id",
+        ).use {
+            it.setString(1, accountId)
+            it.executeQuery().use { rows ->
+                buildList { while (rows.next()) add(rows.getString(1) to rows.getString(2)) }
+            }
+        }
+    }
+    for ((groupId, name) in candidates) {
+        val personal = db.tenant(groupId) { connection ->
+            connection.prepareStatement("select kind from groups where id = ?::uuid").use {
+                it.setString(1, groupId)
+                it.executeQuery().use { rows -> rows.next() && rows.getString(1) == "personal" }
+            }
+        }
+        if (personal) return name
+    }
+    return "Member"
 }
