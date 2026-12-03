@@ -1,6 +1,7 @@
 package com.hopa.backend.board
 
 import com.hopa.backend.auth.DeviceIdentity
+import com.hopa.backend.members.Permissions
 import com.hopa.backend.protocol.GatewayError
 import java.util.UUID
 
@@ -9,10 +10,11 @@ import java.util.UUID
  *
  * The scope rule lives here, not in RLS: a device reads or writes `private`
  * only while it holds a `scope_key_wraps` row for `private` at the current
- * epoch; otherwise the call is `E_SCOPE`. `shared` is open to every device of
- * the group to read, and to write only while it holds the current `shared`
- * epoch (the family group key, which starts at 0). The caller's group, device
- * and member always come from [DeviceIdentity], never from the request.
+ * epoch; otherwise the call is `E_SCOPE`. `shared` is open to every member to
+ * read, and to write only while the member holds `board.write` and the device
+ * holds the current `shared` epoch (the group key, which starts at 0). The
+ * caller's group, device and member always come from [DeviceIdentity], never
+ * from the request.
  *
  * Key epochs: an op carries the current epoch of its scope, the one the device
  * holds. The server does not know the key, only which device was given a wrap.
@@ -33,6 +35,9 @@ class BoardService(
         if (!isUuid(opId)) return schema("op id must be a UUID")
         if (ciphertext.size < MIN_CIPHERTEXT_BYTES) return schema("ciphertext is shorter than IV and tag")
         if (ciphertext.size > maxCiphertextBytes) return schema("ciphertext is larger than $maxCiphertextBytes bytes")
+        if (scope == BoardScopes.SHARED && Permissions.BOARD_WRITE !in store.permissions(caller.groupId, caller.memberId)) {
+            return BoardResult.Failed(GatewayError("E_SCOPE", "this member may not append to the shared board"))
+        }
         val expectedEpoch = store.heldEpoch(caller.groupId, caller.deviceId, scope) ?: return refused(scope)
         if (keyEpoch != expectedEpoch) return refused(scope)
         val op = NewBoardOp(opId, scope, caller.deviceId, caller.memberId, keyEpoch, ciphertext)

@@ -149,7 +149,7 @@ class BoardGatewayTest {
 
         val stored = store.opsAfter(named.first().groupId, BoardScopes.SHARED, 0, 10).single()
         assertEquals(named.first().memberId, stored.memberId, "member id must come from the named group")
-        assertEquals(listOf("board.private"), stored.actorPermissions)
+        assertEquals(listOf("board.private", "board.write"), stored.actorPermissions)
         assertTrue(store.opsAfter(caller.groupId, BoardScopes.SHARED, 0, 10).isEmpty(), "home group stays untouched")
     }
 

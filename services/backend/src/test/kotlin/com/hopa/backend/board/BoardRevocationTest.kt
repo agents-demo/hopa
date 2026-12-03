@@ -11,6 +11,8 @@ import com.hopa.backend.gateway.DeviceRegistry
 import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.bodyString
+import com.hopa.backend.members.GroupGrant
+import com.hopa.backend.members.MemberGrant
 import com.hopa.backend.members.MemberService
 import com.hopa.backend.members.PermissionOutcome
 import com.hopa.backend.members.Permissions
@@ -102,10 +104,10 @@ class BoardRevocationTest {
         val anaSocket = online(http, ana.deviceId)
         val benSocket = online(http, ben.deviceId)
 
-        val changed = client.put("/v1/members/${ben.memberId}/permissions") {
+        val changed = client.put("/v1/groups/${ana.groupId}/members/${ben.memberId}/permissions") {
             header("Authorization", "Bearer tok-${ana.deviceId}")
             contentType(ContentType.Application.Json)
-            setBody("""{"permissions":[]}""")
+            setBody("""{"grants":[]}""")
         }
 
         assertEquals(HttpStatusCode.OK, changed.status)
@@ -133,9 +135,9 @@ class BoardRevocationTest {
         val (ana, _, dan) = group
         val service = MemberService(members, DeviceRegistry())
 
-        val kept = service.change(ana, ana.memberId, Permissions.FOUNDER.toList())
-        val granted = service.change(ana, dan.memberId, listOf(Permissions.BOARD_PRIVATE))
-        val absent = service.change(ana, "00000000-0000-0000-0000-000000000000", emptyList())
+        val kept = service.change(grant(ana), ana.memberId, Permissions.FOUNDER.map { MemberGrant(it) })
+        val granted = service.change(grant(ana), dan.memberId, listOf(MemberGrant(Permissions.BOARD_PRIVATE)))
+        val absent = service.change(grant(ana), "00000000-0000-0000-0000-000000000000", emptyList())
 
         assertEquals(emptyList<String>(), (kept as PermissionOutcome.Changed).lostPrivate)
         assertEquals(emptyList<String>(), (granted as PermissionOutcome.Changed).lostPrivate)
@@ -143,4 +145,6 @@ class BoardRevocationTest {
         assertEquals(1, wrapRows(ana))
         assertEquals(0, wrapRows(dan), "the permission alone hands out no key: a holder wraps it")
     }
+
+    private fun grant(device: DeviceIdentity) = GroupGrant(device.groupId, device.memberId, device.accountId)
 }

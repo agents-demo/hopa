@@ -63,6 +63,17 @@ class DeviceRegistry(private val clock: () -> Long = System::currentTimeMillis) 
     /** True while any authenticated socket for the device is open, hello or not. */
     fun connected(deviceId: String): Boolean = live[deviceId]?.isNotEmpty() == true
 
+    /**
+     * True while any of the member's devices is present. A device of the member
+     * itself matches [memberId] (a legacy device inside the shared group); a
+     * personal-space device matches the account carried by the token.
+     */
+    fun onlineMember(memberId: String, accountId: String?): Boolean =
+        sessions.values.any { session ->
+            session.identity.memberId == memberId ||
+                (accountId != null && session.identity.accountId == accountId)
+        }
+
     /** Presence-only join: a tombstoned device never becomes online. */
     fun join(session: Session): Boolean = synchronized(lock) {
         if (tombstoned(session.identity.deviceId)) {

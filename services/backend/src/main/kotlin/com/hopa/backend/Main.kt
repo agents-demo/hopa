@@ -222,7 +222,7 @@ fun main() {
         boardStore = database?.let { PgBoardStore(it) } ?: InMemoryBoardStore(),
         syncStore = database?.let { PgSyncStore(it) } ?: InMemorySyncStore(),
         blobStore = database?.let(::PgBlobStore),
-        members = database?.let { PgMemberStore(it) } ?: MemberStore.Empty,
+        members = database?.let { PgMemberStore(it, registry) } ?: MemberStore.Empty,
         membership = database?.let { PgGroupMembership(it) } ?: GroupMembership.Empty,
         groups = database?.let { PgGroupStore(it) } ?: GroupStore.Empty,
         personalKeys = database?.let { PgPersonalKeyStore(it) } ?: PersonalKeyStore.Empty,

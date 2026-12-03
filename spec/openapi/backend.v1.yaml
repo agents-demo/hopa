@@ -1553,6 +1553,46 @@ paths:
                     type: array
                     items: { $ref: "#/components/schemas/GroupView" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      summary: Create a shared group from a template
+      description: |
+        Creates a `shared` group of the named type, its creator member and the
+        template's creator permissions, and writes the creator device's
+        `shared` scope-key wrap at epoch 0, all in one transaction. The client
+        generates the group key; the server stores the 60-byte wrap it cannot
+        open. Only `family` and `team` have templates in this release.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, type, wrappedKey]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 80 }
+                type: { type: string, enum: [family, team] }
+                wrappedKey:
+                  type: string
+                  description: Base64 or base64url of the 60-byte group-key wrap (IV || key || tag).
+      responses:
+        "201":
+          description: Created; the group as `GET /v1/groups/{id}` would read it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GroupView" }
+        "400":
+          description: A blank name, an unknown type, a malformed wrap, or a malformed body (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: The caller has no account to own the group (`E_TENANT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /v1/groups/{id}:
     get:
       summary: One group's metadata and the caller's permissions
@@ -1584,15 +1624,23 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
-  /v1/members:
+  /v1/groups/{id}/members:
     get:
-      summary: The members of this device's group and their permissions
-      description: >-
-        Any device of the group reads the list (V7). The server stores permissions
-        only; how a client names their holders is its own business. The group always
-        comes from the bearer token.
+      summary: The named group's members, grants and pending-key state
+      description: |
+        Any live member of the named group reads the list. The group is checked
+        against the caller's membership before any tenant read, so an unknown
+        group and a foreign group both answer 404 `E_TENANT`. `pendingKey` is
+        derived: no live device of the member holds a wrap at the group's
+        current `shared` epoch. `online` appears only when the caller holds
+        `presence.see`.
       security:
         - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
       responses:
         "200":
           description: Every member, by display name then id
@@ -1605,20 +1653,36 @@ paths:
                   members:
                     type: array
                     items: { $ref: "#/components/schemas/GroupMember" }
+        "400":
+          description: A group id that is not a UUID (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
-  /v1/members/{id}/permissions:
+        "404":
+          description: No such group, or the caller is not a member (`E_TENANT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/groups/{id}/members/{memberId}/permissions:
     put:
-      summary: Set a member's permissions (only a member holding `group.manage`)
-      description: >-
-        Replaces the member's permissions with exactly the listed ones. Taking
-        `board.private` away drops the `private` key wraps of all the member's devices
-        in the same transaction and closes their sockets. Granting it hands out no key:
-        a device that holds the key wraps it for the member's devices. A group keeps at
-        least one member with `group.manage`.
+      summary: Set a member's grants (only a member holding `group.manage`)
+      description: |
+        Replaces the member's grants with exactly the listed ones. `approve.for`
+        names its subject and may appear once per subject; every other
+        permission has no subject. Taking `board.private` away drops the
+        `private` key wraps of all the member's devices in the same transaction
+        and closes their sockets. Granting it hands out no key: a device that
+        holds the key wraps it for the member's devices. A group keeps at least
+        one member with `group.manage`.
       security:
         - bearerAuth: []
       parameters:
         - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: memberId
           in: path
           required: true
           schema: { type: string, format: uuid }
@@ -1628,12 +1692,12 @@ paths:
           application/json:
             schema:
               type: object
-              required: [permissions]
+              required: [grants]
               properties:
-                permissions:
+                grants:
                   type: array
                   uniqueItems: true
-                  items: { $ref: "#/components/schemas/Permission" }
+                  items: { $ref: "#/components/schemas/MemberGrant" }
       responses:
         "200":
           description: Stored; the member as the list now shows them
@@ -1641,7 +1705,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/GroupMember" }
         "400":
-          description: An unknown or repeated permission, a member id that is not a UUID, or a malformed body (`E_SCHEMA`)
+          description: An unknown or repeated grant, a missing or foreign subject, a member id that is not a UUID, or a malformed body (`E_SCHEMA`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -1652,7 +1716,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "404":
-          description: No such member in this group (`E_TENANT`)
+          description: No such group or member in this group, or an `approve.for` subject outside it (`E_TENANT`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -1737,8 +1801,18 @@ components:
       description: "thread.upsert seals a thread's metadata (deletedAt > 0 is a tombstone); turn.append adds one turn to a thread."
     Permission:
       type: string
-      enum: [board.private, group.manage]
-      description: "board.private: read and write the private scope and hold its key. group.manage: change the members' permissions."
+      enum: [group.manage, member.invite, board.write, board.private, task.ask, approve.for, presence.see]
+      description: "group.manage: change permissions and admit an agent. member.invite: create invites. board.write: append shared board ops (reading needs only membership). board.private: read and write the private scope and hold its key. task.ask: send a task to another member. approve.for: answer approvals for the named subject (always carries a subject). presence.see: see which members are online."
+    MemberGrant:
+      type: object
+      required: [permission]
+      properties:
+        permission: { $ref: "#/components/schemas/Permission" }
+        subjectMemberId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The member whose approvals this grant answers; set only for approve.for.
     GroupView:
       type: object
       required: [id, kind, name, memberCount, permissions]
@@ -1758,14 +1832,22 @@ components:
           description: The caller's permissions in this group. A string list, not a fixed enum, so the catalogue can grow.
     GroupMember:
       type: object
-      required: [id, displayName, permissions, hasAccount]
+      required: [id, displayName, hasAccount, kind, grants, pendingKey]
       properties:
         id: { type: string, format: uuid }
         displayName: { type: string }
-        permissions:
-          type: array
-          items: { $ref: "#/components/schemas/Permission" }
         hasAccount: { type: boolean, description: An account stands behind the member (a small child may have none). }
+        kind: { type: string, enum: [person, agent] }
+        grants:
+          type: array
+          items: { $ref: "#/components/schemas/MemberGrant" }
+        pendingKey:
+          type: boolean
+          description: No live device of the member holds a wrap at the group's current shared epoch.
+        online:
+          type: boolean
+          nullable: true
+          description: Present only when the caller holds presence.see; true when any live device of the member is present.
     Error:
       type: object
       required: [code, message, retryable, traceId]

@@ -419,7 +419,7 @@
         "actorPermissions": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["board.private", "group.manage"] },
+          "items": { "enum": ["group.manage", "member.invite", "board.write", "board.private", "task.ask", "approve.for", "presence.see"] },
           "description": "Server-attested permissions of the author when the op was appended (ADR-0033 Amendment 3). The reducer checks the author's rights against these, never against the roster a device holds today, so a replay after a permission change reaches the same state."
         },
         "op": { "$ref": "#" }

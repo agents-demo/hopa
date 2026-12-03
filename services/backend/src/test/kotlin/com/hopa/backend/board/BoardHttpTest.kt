@@ -96,7 +96,7 @@ class BoardHttpTest {
         assertEquals(opId, op["opId"]!!.jsonPrimitive.content)
         assertEquals(ana.deviceId, op["fromDevice"]!!.jsonPrimitive.content)
         assertEquals(ana.memberId, op["memberId"]!!.jsonPrimitive.content)
-        assertEquals(listOf("board.private"), op["actorPermissions"]!!.jsonArray.map { it.jsonPrimitive.content })
+        assertEquals(listOf("board.private", "board.write"), op["actorPermissions"]!!.jsonArray.map { it.jsonPrimitive.content })
         assertEquals(0, op["keyEpoch"]!!.jsonPrimitive.int)
         assertEquals(Base64.getEncoder().encodeToString(ct), op["ct"]!!.jsonPrimitive.content)
         assertTrue(op["at"]!!.jsonPrimitive.content.endsWith("Z"))

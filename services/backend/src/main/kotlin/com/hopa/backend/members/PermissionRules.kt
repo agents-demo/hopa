@@ -17,7 +17,8 @@ object PermissionRules {
             return GatewayError("E_SCOPE", "only a member who manages the group may change permissions")
         }
         val current = snapshot.target ?: return GatewayError("E_TENANT", "no such member in this group")
-        val dropsManager = Permissions.GROUP_MANAGE in current && Permissions.GROUP_MANAGE !in change.permissions
+        val keepsManager = change.grants.any { it.permission == Permissions.GROUP_MANAGE }
+        val dropsManager = Permissions.GROUP_MANAGE in current && !keepsManager
         if (dropsManager && snapshot.managers <= 1) {
             return GatewayError("E_CONFLICT", "the group must keep at least one manager")
         }

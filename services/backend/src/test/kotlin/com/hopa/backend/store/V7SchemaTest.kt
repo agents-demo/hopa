@@ -122,7 +122,16 @@ class V7SchemaTest {
                         "group by m.display_name order by m.display_name",
                 )
             }
-            assertEquals(listOf("Founder:board.private,group.manage", "Parent:board.private"), granted)
+            assertEquals(
+                listOf(
+                    "Founder:approve.for,approve.for,board.private,board.write,group.manage",
+                    "Later:board.write",
+                    "Parent:approve.for,approve.for,board.private,board.write",
+                    "Plain:board.write",
+                    "Teen:board.write",
+                ),
+                granted,
+            )
             val forced = admin.dataSource.connection.use { connection ->
                 connection.strings("select relforcerowsecurity::text from pg_class where relname = 'members'")
             }
