@@ -43,13 +43,33 @@ class EntryController(
     }
 
     fun onIconTapped() {
-        if (_state.value == EntryState.Icon) {
-            _state.value = EntryState.Panel
+        when (_state.value) {
+            EntryState.Icon -> _state.value = EntryState.Menu
+            EntryState.Menu -> _state.value = EntryState.Icon
+            else -> Unit
         }
     }
 
-    fun onPanelDismissed() {
-        if (_state.value == EntryState.Panel) {
+    fun onAskChosen() {
+        if (_state.value == EntryState.Menu) {
+            _state.value = EntryState.Input(InputMode.ASK)
+        }
+    }
+
+    fun onGuideChosen() {
+        if (_state.value == EntryState.Menu) {
+            _state.value = EntryState.Input(InputMode.GUIDE)
+        }
+    }
+
+    fun onVoiceChosen() {
+        if (_state.value == EntryState.Menu) {
+            _state.value = EntryState.Input(InputMode.ASK, voice = true)
+        }
+    }
+
+    fun onInputDismissed() {
+        if (_state.value is EntryState.Input) {
             _state.value = EntryState.Icon
         }
     }
@@ -57,12 +77,14 @@ class EntryController(
     fun onHideChosen() = setHidden(true)
 
     fun onSubmitAsk(goal: String) {
+        if (_state.value !is EntryState.Input) return
         if (goal.isBlank()) return
         enterRunning(ASK_RUNNING_TEXT)
         actions.ask(goal)
     }
 
     fun onSubmitGuide(goal: String) {
+        if (_state.value !is EntryState.Input) return
         if (goal.isBlank()) return
         enterRunning(GUIDE_RUNNING_TEXT)
         actions.guide(goal)

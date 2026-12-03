@@ -48,17 +48,17 @@ class EntryPanelView(
         input = null
         mic = null
         // The panel is the only state with a mic; leaving it ends the listen.
-        if (state !is EntryState.Panel && listening) {
+        if (state !is EntryState.Input && listening) {
             speech.stop()
             listening = false
         }
         when (state) {
-            is EntryState.Panel -> renderPanel()
+            is EntryState.Input -> renderPanel()
             is EntryState.Running -> renderRunning(state.text)
             is EntryState.GuideStep -> renderGuide(state)
             is EntryState.Approval -> renderApproval(state)
             is EntryState.Result -> renderResult(state.text)
-            EntryState.Hidden, EntryState.Icon -> Unit
+            EntryState.Hidden, EntryState.Icon, EntryState.Menu -> Unit
         }
     }
 
@@ -66,7 +66,7 @@ class EntryPanelView(
         val micEnabled = SpeechInput.micEnabled(speech.available(), speech.permissionGranted())
         micCaption = null
         addView(
-            closeAffordance { controller.onPanelDismissed() },
+            closeAffordance { controller.onInputDismissed() },
             LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.END },
         )
         addView(

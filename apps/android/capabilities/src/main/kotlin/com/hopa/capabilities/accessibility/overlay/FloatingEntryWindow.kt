@@ -86,7 +86,7 @@ class FloatingEntryWindow(
     private fun render(state: EntryState): Boolean {
         // Anything other than the input panel means the mic is off-screen, so
         // stop any in-flight listen before it can outlive the button.
-        if (state != EntryState.Panel) {
+        if (state !is EntryState.Input) {
             panelView?.release()
         }
         return when (state) {
@@ -96,6 +96,12 @@ class FloatingEntryWindow(
                 true
             }
             EntryState.Icon -> {
+                removeHighlight()
+                showIcon()
+            }
+            // Temporary: Task 7 draws the fan here. Until then the mascot stays
+            // visible so opening the menu does not blank the window.
+            EntryState.Menu -> {
                 removeHighlight()
                 showIcon()
             }
@@ -123,7 +129,7 @@ class FloatingEntryWindow(
         view.render(state)
         // Every card opens next to the icon: the icon is gone while a card is
         // up, so a card pinned to the screen's top edge loses that connection.
-        val typing = state is EntryState.Panel
+        val typing = state is EntryState.Input
         val widthDp = when (state) {
             // A progress line and one Stop button do not need the typing
             // panel's width; a narrow card keeps the app underneath readable.

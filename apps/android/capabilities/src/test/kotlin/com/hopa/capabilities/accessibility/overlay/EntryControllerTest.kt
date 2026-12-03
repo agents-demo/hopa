@@ -21,14 +21,15 @@ class EntryControllerTest {
     }
 
     @Test
-    fun `submitting a blank ask keeps the panel`() {
+    fun `submitting a blank ask keeps the input`() {
         val controller = controller()
         controller.onServiceConnected(true)
         controller.onIconTapped()
+        controller.onAskChosen()
 
         controller.onSubmitAsk("   ")
 
-        assertEquals(EntryState.Panel, controller.state.value)
+        assertEquals(EntryState.Input(InputMode.ASK), controller.state.value)
         assertTrue(actions.calls.isEmpty())
     }
 
@@ -37,6 +38,7 @@ class EntryControllerTest {
         val controller = controller()
         controller.onServiceConnected(true)
         controller.onIconTapped()
+        controller.onAskChosen()
 
         controller.onSubmitAsk("what time is it")
 
@@ -55,6 +57,7 @@ class EntryControllerTest {
         val controller = controller()
         controller.onServiceConnected(true)
         controller.onIconTapped()
+        controller.onAskChosen()
         controller.onSubmitAsk("a goal")
 
         controller.onHideChosen()
@@ -69,6 +72,7 @@ class EntryControllerTest {
         val controller = controller()
         controller.onServiceConnected(true)
         controller.onIconTapped()
+        controller.onAskChosen()
         controller.onSubmitAsk("a goal")
 
         controller.onServiceConnected(false)
@@ -96,6 +100,7 @@ class EntryControllerTest {
         val controller = controller()
         controller.onServiceConnected(true)
         controller.onIconTapped()
+        controller.onAskChosen()
         controller.onSubmitAsk("a goal")
 
         controller.onProgress("Fetching…")
@@ -116,6 +121,52 @@ class EntryControllerTest {
         controller.onApprovalDeny()
 
         assertEquals(listOf("resolve:true", "resolve:false"), actions.calls)
+    }
+
+    @Test
+    fun `the icon opens and closes the menu`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onIconTapped()
+        assertEquals(EntryState.Menu, controller.state.value)
+        controller.onIconTapped()
+        assertEquals(EntryState.Icon, controller.state.value)
+    }
+
+    @Test
+    fun `choosing an action opens its input`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onIconTapped()
+        controller.onAskChosen()
+        assertEquals(EntryState.Input(InputMode.ASK), controller.state.value)
+        controller.onInputDismissed()
+        controller.onIconTapped()
+        controller.onGuideChosen()
+        assertEquals(EntryState.Input(InputMode.GUIDE), controller.state.value)
+        controller.onInputDismissed()
+        controller.onIconTapped()
+        controller.onVoiceChosen()
+        assertEquals(EntryState.Input(InputMode.ASK, voice = true), controller.state.value)
+    }
+
+    @Test
+    fun `a submit from the menu does nothing`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onIconTapped()
+        controller.onSubmitAsk("a goal")
+        assertEquals(EntryState.Menu, controller.state.value)
+        assertTrue(actions.calls.isEmpty())
+    }
+
+    @Test
+    fun `a disconnect from the menu hides everything`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onIconTapped()
+        controller.onServiceConnected(false)
+        assertEquals(EntryState.Hidden, controller.state.value)
     }
 
     private class FakePersistence(
