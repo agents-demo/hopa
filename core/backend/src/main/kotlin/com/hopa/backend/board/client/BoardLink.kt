@@ -132,9 +132,8 @@ class BoardLink(
     }
 
     /** The latest seq of each scope this device may read in this link's board group. */
-    suspend fun head(): Map<String, Long> =
-        ok(http.get(withGroup("/v1/board/head")))
-            .getValue("heads").jsonObject.mapValues { it.value.jsonPrimitive.long }
+    suspend fun head(): Map<String, Long> = ok(http.get(withGroup("/v1/board/head")))
+        .getValue("heads").jsonObject.mapValues { it.value.jsonPrimitive.long }
 
     /** Records what this device has applied in [scope]. */
     suspend fun putCursor(scope: String, seq: Long) {
