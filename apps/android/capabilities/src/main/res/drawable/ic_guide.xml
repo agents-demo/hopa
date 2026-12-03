@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Guide: a route, read as "follow this path". A filled start dot at the
-     lower-left, a thick curve that rises straight up then bends toward the
-     upper-right, and a filled arrowhead at the end of the curve. The bend (not
-     a straight diagonal) is what sets it apart from the rejected ask arrow. -->
+<!-- Guide: a three-step list, read as "follow the steps". Each row is a filled
+     round bullet on the left and one long rounded bar on the right; three rows
+     map to the guide overlay's Step 1 of 3 / Next / Skip flow. Drawn as filled
+     shapes (no strokes) so the weight matches ic_voice, ic_hide and ic_ask at
+     24dp, and every bar has the same length so the block reads as one list
+     rather than a staircase. The caps are true semicircles: each end arc has a
+     radius of exactly half the bar height. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
-        android:pathData="M5.5,18C5.5,10 10,13 15.5,8"
-        android:strokeColor="@color/hopa_on_icon"
-        android:strokeWidth="2.4"
-        android:strokeLineCap="round"
-        android:fillColor="@android:color/transparent" />
+        android:fillColor="@color/hopa_on_icon"
+        android:pathData="M3.75,6.5a1.25,1.25 0,1 0,2.5 0a1.25,1.25 0,1 0,-2.5 0zM9.85,5.25L17.95,5.25A1.25,1.25 0,0 1,19.2,6.5A1.25,1.25 0,0 1,17.95,7.75L9.85,7.75A1.25,1.25 0,0 1,8.6,6.5A1.25,1.25 0,0 1,9.85,5.25z" />
     <path
         android:fillColor="@color/hopa_on_icon"
-        android:pathData="M3.7,18a1.8,1.8 0,1 0,3.6 0a1.8,1.8 0,1 0,-3.6 0z" />
+        android:pathData="M3.75,12a1.25,1.25 0,1 0,2.5 0a1.25,1.25 0,1 0,-2.5 0zM9.85,10.75L17.95,10.75A1.25,1.25 0,0 1,19.2,12A1.25,1.25 0,0 1,17.95,13.25L9.85,13.25A1.25,1.25 0,0 1,8.6,12A1.25,1.25 0,0 1,9.85,10.75z" />
     <path
         android:fillColor="@color/hopa_on_icon"
-        android:pathData="M18.5,5L16.8,9.3L14.2,6.7z" />
+        android:pathData="M3.75,17.5a1.25,1.25 0,1 0,2.5 0a1.25,1.25 0,1 0,-2.5 0zM9.85,16.25L17.95,16.25A1.25,1.25 0,0 1,19.2,17.5A1.25,1.25 0,0 1,17.95,18.75L9.85,18.75A1.25,1.25 0,0 1,8.6,17.5A1.25,1.25 0,0 1,9.85,16.25z" />
 </vector>
