@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Send: a paper plane pointing right, read as "submit". The body is one
+     triangle — tail corners at (3,3)/(3,21), tip at (22,12) — with a V-notch
+     folded into the left edge (3,8) -> (16,12) -> (3,16) so the fold reads as
+     the plane's crease instead of a solid arrowhead. One path, symmetric about
+     y 12, ink stays inside the 2..22 inset to match the other 24dp glyphs. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/hopa_on_icon"
+        android:pathData="M3,21L22,12L3,3L3,8L16,12L3,16z" />
+</vector>

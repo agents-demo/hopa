@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Voice: a capsule body inside a U-shaped cradle, on a short stem and base.
+     Drawn as filled shapes rather than strokes so the weight matches the other
+     glyphs at 24dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/hopa_on_icon"
+        android:pathData="M12,4A2.8,2.8 0,0 1,14.8 6.8L14.8,9.6A2.8,2.8 0,0 1,9.2 9.6L9.2,6.8A2.8,2.8 0,0 1,12 4z" />
+    <path
+        android:fillColor="@color/hopa_on_icon"
+        android:pathData="M6.8,10A5.2,5.2 0,0 0,17.2 10L15.4,10A3.4,3.4 0,0 1,8.6 10z" />
+    <path
+        android:fillColor="@color/hopa_on_icon"
+        android:pathData="M11.1,14.8L12.9,14.8L12.9,18L11.1,18z" />
+    <path
+        android:fillColor="@color/hopa_on_icon"
+        android:pathData="M9.2,18L14.8,18L14.8,19.7L9.2,19.7z" />
+</vector>

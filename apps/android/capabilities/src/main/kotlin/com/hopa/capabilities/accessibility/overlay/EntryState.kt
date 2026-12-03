@@ -10,7 +10,8 @@ package com.hopa.capabilities.accessibility.overlay
 sealed interface EntryState {
     data object Hidden : EntryState
     data object Icon : EntryState
-    data object Panel : EntryState
+    data object Menu : EntryState
+    data class Input(val mode: InputMode, val voice: Boolean = false) : EntryState
     data class Running(val text: String) : EntryState
     data class GuideStep(val index: Int, val total: Int, val text: String, val bounds: List<Int>?) : EntryState
     data class Approval(val title: String, val detail: String, val isPayment: Boolean) : EntryState

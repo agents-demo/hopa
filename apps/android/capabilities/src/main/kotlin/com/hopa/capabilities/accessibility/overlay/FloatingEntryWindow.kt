@@ -49,6 +49,17 @@ class FloatingEntryWindow(
     private val highlightParams: WindowManager.LayoutParams by lazy { highlightLayoutParams() }
     private val screen: Point by lazy { displaySize() }
     private val touchSlop: Int = ViewConfiguration.get(service).scaledTouchSlop
+    private val longPressTimeout: Int = ViewConfiguration.getLongPressTimeout()
+
+    /** The four action circles; each choice goes straight to the controller. */
+    private val menu = MenuOverlay(service, windowManager) { action ->
+        when (action) {
+            MenuAction.ASK -> controller.onAskChosen()
+            MenuAction.GUIDE -> controller.onGuideChosen()
+            MenuAction.VOICE -> controller.onVoiceChosen()
+            MenuAction.HIDE -> controller.onHideChosen()
+        }
+    }
 
     private var dragStartX = 0
     private var dragStartY = 0
@@ -79,6 +90,7 @@ class FloatingEntryWindow(
         scope?.cancel()
         scope = null
         panelView?.release()
+        menu.hide(animated = false)
         removeView()
         removeHighlight()
     }
@@ -86,22 +98,49 @@ class FloatingEntryWindow(
     private fun render(state: EntryState): Boolean {
         // Anything other than the input panel means the mic is off-screen, so
         // stop any in-flight listen before it can outlive the button.
-        if (state != EntryState.Panel) {
+        if (state !is EntryState.Input) {
             panelView?.release()
         }
         return when (state) {
             EntryState.Hidden -> {
                 removeView()
                 removeHighlight()
+                menu.hide(animated = false)
                 true
             }
             EntryState.Icon -> {
                 removeHighlight()
+                // Only the user's own tap collapses the fan with the animation;
+                // every other exit already closed it without one.
+                menu.hide(animated = true)
                 showIcon()
             }
-            is EntryState.GuideStep -> showGuide(state)
+            EntryState.Menu -> {
+                removeHighlight()
+                val iconShown = showIcon()
+                if (iconShown) {
+                    // The system can offset the icon window below the status
+                    // bar, so the fan must anchor to where the mascot actually
+                    // is on screen, not to the saved layout params.
+                    val location = IntArray(2)
+                    val icon = iconView
+                    if (icon != null) {
+                        icon.getLocationOnScreen(location)
+                    } else {
+                        location[0] = iconParams.x
+                        location[1] = iconParams.y
+                    }
+                    menu.show(location[0], location[1], dp(ICON_SIZE_DP), screen)
+                }
+                iconShown
+            }
+            is EntryState.GuideStep -> {
+                menu.hide(animated = false)
+                showGuide(state)
+            }
             else -> {
                 removeHighlight()
+                menu.hide(animated = false)
                 showPanel(state)
             }
         }
@@ -123,7 +162,7 @@ class FloatingEntryWindow(
         view.render(state)
         // Every card opens next to the icon: the icon is gone while a card is
         // up, so a card pinned to the screen's top edge loses that connection.
-        val typing = state is EntryState.Panel
+        val typing = state is EntryState.Input
         val widthDp = when (state) {
             // A progress line and one Stop button do not need the typing
             // panel's width; a narrow card keeps the app underneath readable.
@@ -131,6 +170,9 @@ class FloatingEntryWindow(
             // Guide copy is longer than a progress line but still one short
             // instruction per step, so it sits between the two widths.
             is EntryState.GuideStep -> GUIDE_WIDTH_DP
+            // The typing card is narrower than the Result/Approval cards so the
+            // app stays visible while the keyboard is up.
+            is EntryState.Input -> INPUT_WIDTH_DP
             else -> PANEL_WIDTH_DP
         }
         val params = anchoredParams(view, if (typing) PANEL_FLAGS else CARD_FLAGS, typing, widthDp)
@@ -160,6 +202,10 @@ class FloatingEntryWindow(
     }
 
     private fun moveAboveIme(view: View, params: WindowManager.LayoutParams) {
+        // A submit inside the ~1.1s IME-check window swaps the shared panel to a
+        // Running/Result card; the delayed callback must not re-apply the Input
+        // params (260dp, focusable) to the card that replaced it.
+        if (controller.state.value !is EntryState.Input || currentView !== view) return
         val ime = service.windows.firstOrNull {
             it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD
         } ?: return
@@ -178,6 +224,21 @@ class FloatingEntryWindow(
     }
 
     private fun show(view: View, params: WindowManager.LayoutParams): Boolean {
+        if (currentView === view) {
+            // Same view already on screen: apply the fresh params in place. A
+            // remove + add would flicker the mascot when the fan opens, and the
+            // panel reuses one view across states, so this is how its width,
+            // flags, soft-input mode and position actually change per state. A
+            // failed update may leave the view still attached, so drop it before
+            // clearing the reference: otherwise the next addView fails with
+            // "already added" and the window becomes an untracked zombie.
+            val updated = runCatching { windowManager.updateViewLayout(view, params) }.isSuccess
+            if (!updated) {
+                runCatching { windowManager.removeView(view) }
+                currentView = null
+            }
+            return updated
+        }
         removeView()
         val added = runCatching { windowManager.addView(view, params) }.isSuccess
         currentView = if (added) view else null
@@ -231,6 +292,13 @@ class FloatingEntryWindow(
                 val dx = event.rawX.toInt() - dragStartX
                 val dy = event.rawY.toInt() - dragStartY
                 if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
+                    // Close the fan through the controller, not behind its back:
+                    // hiding the circles directly would leave the state in Menu
+                    // while the circles are gone, so the next tap would close a
+                    // fan that is not there.
+                    if (controller.state.value == EntryState.Menu) {
+                        controller.onIconTapped()
+                    }
                     dragging = true
                 }
                 if (dragging) {
@@ -241,10 +309,18 @@ class FloatingEntryWindow(
                 return true
             }
             MotionEvent.ACTION_UP -> {
-                if (dragging) {
-                    persistence.savePosition(iconParams.x, iconParams.y)
-                } else {
+                // A quick stationary press toggles; a drag saves the position, and
+                // a hold past the long-press timeout does nothing. No timer needed:
+                // the duration check here already makes the hold a no-op.
+                val tapped = EntryGestures.isTap(
+                    dragging = dragging,
+                    pressDurationMs = event.eventTime - event.downTime,
+                    longPressTimeoutMs = longPressTimeout.toLong(),
+                )
+                if (tapped) {
                     controller.onIconTapped()
+                } else if (dragging) {
+                    persistence.savePosition(iconParams.x, iconParams.y)
                 }
                 return true
             }
@@ -348,6 +424,7 @@ class FloatingEntryWindow(
         const val ICON_ART_INSET_DP = 5
         const val ICON_MARGIN_DP = 16
         const val PANEL_WIDTH_DP = 300
+        const val INPUT_WIDTH_DP = 260
         const val GUIDE_WIDTH_DP = 260
         const val RUNNING_WIDTH_DP = 200
         const val GUIDE_GAP_DP = 8

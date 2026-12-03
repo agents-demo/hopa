@@ -1,7 +1,6 @@
 package com.hopa.capabilities.accessibility.overlay
 
 import android.content.Context
-import android.graphics.PorterDuff
 import android.graphics.Typeface
 import android.text.TextUtils
 import android.view.Gravity
@@ -13,6 +12,7 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.hopa.capabilities.R
@@ -31,7 +31,6 @@ class EntryPanelView(
     private val controller: EntryController,
 ) : LinearLayout(context) {
     private var input: EditText? = null
-    private var mic: ImageButton? = null
     private var micCaption: TextView? = null
     private var listening = false
     private val speech = SpeechInput(context)
@@ -46,87 +45,136 @@ class EntryPanelView(
     fun render(state: EntryState) {
         removeAllViews()
         input = null
-        mic = null
         // The panel is the only state with a mic; leaving it ends the listen.
-        if (state !is EntryState.Panel && listening) {
+        if (state !is EntryState.Input && listening) {
             speech.stop()
             listening = false
         }
         when (state) {
-            is EntryState.Panel -> renderPanel()
+            is EntryState.Input -> renderInput(state)
             is EntryState.Running -> renderRunning(state.text)
             is EntryState.GuideStep -> renderGuide(state)
             is EntryState.Approval -> renderApproval(state)
             is EntryState.Result -> renderResult(state.text)
-            EntryState.Hidden, EntryState.Icon -> Unit
+            EntryState.Hidden, EntryState.Icon, EntryState.Menu -> Unit
         }
     }
 
-    private fun renderPanel() {
+    /**
+     * The compact input card: a header row (mode label + close), the field with
+     * a circular send button, and, in voice mode, a listening/disabled caption.
+     */
+    private fun renderInput(state: EntryState.Input) {
         val micEnabled = SpeechInput.micEnabled(speech.available(), speech.permissionGranted())
         micCaption = null
-        addView(
-            closeAffordance { controller.onPanelDismissed() },
-            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.END },
-        )
-        addView(
-            EditText(context).apply {
-                hint = context.getString(R.string.overlay_hint)
-                isSingleLine = true
-                imeOptions = EditorInfo.IME_ACTION_GO
-                isFocusableInTouchMode = true
-                setTextColor(context.color(R.color.hopa_text))
-                setHintTextColor(context.color(R.color.hopa_text_secondary))
-                setOnEditorActionListener { _, actionId, event ->
-                    val go = actionId == EditorInfo.IME_ACTION_GO ||
-                        event?.keyCode == KeyEvent.KEYCODE_ENTER
-                    if (go) {
-                        controller.onSubmitAsk(inputText())
-                        hideKeyboard()
-                    }
-                    go
-                }
-                input = this
-            },
-            matchWrap().apply { topMargin = context.dp(8) },
-        )
-        addView(
-            LinearLayout(context).apply {
-                orientation = HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                addView(
-                    micButton(micEnabled),
-                    LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginEnd = context.dp(8) },
-                )
-                addView(
-                    button(context.getString(R.string.overlay_ask), primary = true) {
-                        controller.onSubmitAsk(inputText())
-                    },
-                    LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f),
-                )
-                addView(
-                    button(context.getString(R.string.overlay_guide), primary = true) {
-                        controller.onSubmitGuide(inputText())
-                    },
-                    LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = context.dp(8) },
-                )
-            },
-            matchWrap().apply { topMargin = context.dp(12) },
-        )
+        addView(headerRow(state.mode), matchWrap())
+        addView(fieldRow(state.mode), matchWrap().apply { topMargin = context.dp(12) })
         val captionView = caption("").apply {
             micCaption = this
-            visibility = if (micEnabled) View.GONE else View.VISIBLE
-        }
-        if (!micEnabled) {
-            captionView.text = context.getString(R.string.overlay_mic_disabled)
+            visibility = View.GONE
         }
         addView(captionView, matchWrap().apply { topMargin = context.dp(8) })
+        if (state.voice) {
+            if (micEnabled) {
+                startVoiceListen()
+            } else {
+                captionView.text = context.getString(R.string.overlay_mic_disabled)
+                captionView.visibility = View.VISIBLE
+            }
+        }
+    }
+
+    private fun headerRow(mode: InputMode): LinearLayout = LinearLayout(context).apply {
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        addView(modeLabel(mode), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
         addView(
-            button(context.getString(R.string.overlay_hide), primary = false) {
-                controller.onHideChosen()
-            },
-            matchWrap().apply { topMargin = context.dp(8) },
+            closeAffordance { controller.onInputDismissed() },
+            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT),
         )
+    }
+
+    private fun modeLabel(mode: InputMode): TextView = TextView(context).apply {
+        text = context.getString(
+            when (mode) {
+                InputMode.ASK -> R.string.overlay_input_ask
+                InputMode.GUIDE -> R.string.overlay_input_guide
+            },
+        )
+        textSize = 11f
+        setTextColor(context.color(R.color.hopa_text_secondary))
+        letterSpacing = 0.08f
+    }
+
+    private fun fieldRow(mode: InputMode): LinearLayout = LinearLayout(context).apply {
+        orientation = HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        addView(entryField(mode), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        addView(
+            sendButton(mode),
+            LayoutParams(context.dp(SEND_CIRCLE_DP), context.dp(SEND_CIRCLE_DP)).apply { marginStart = context.dp(8) },
+        )
+    }
+
+    private fun entryField(mode: InputMode): EditText = EditText(context).apply {
+        hint = context.getString(
+            when (mode) {
+                InputMode.ASK -> R.string.overlay_ask_hint
+                InputMode.GUIDE -> R.string.overlay_guide_hint
+            },
+        )
+        isSingleLine = true
+        imeOptions = EditorInfo.IME_ACTION_SEND
+        isFocusableInTouchMode = true
+        setTextColor(context.color(R.color.hopa_text))
+        setHintTextColor(context.color(R.color.hopa_text_secondary))
+        setOnEditorActionListener { _, actionId, event ->
+            val send = actionId == EditorInfo.IME_ACTION_SEND ||
+                event?.keyCode == KeyEvent.KEYCODE_ENTER
+            if (send) {
+                submit(mode)
+                hideKeyboard()
+            }
+            send
+        }
+        input = this
+    }
+
+    /** The 36dp ink circle with the cream send plane; reads as the card's primary action. */
+    private fun sendButton(mode: InputMode): ImageButton = ImageButton(context).apply {
+        setBackgroundResource(R.drawable.hopa_menu_circle_bg)
+        setImageResource(R.drawable.ic_send)
+        scaleType = ImageView.ScaleType.CENTER
+        // The glyph is 24dp; 6dp padding centres it inside the 36dp circle.
+        setPadding(context.dp(6), context.dp(6), context.dp(6), context.dp(6))
+        contentDescription = context.getString(R.string.overlay_send)
+        setOnClickListener { submit(mode) }
+    }
+
+    private fun submit(mode: InputMode) {
+        when (mode) {
+            InputMode.ASK -> controller.onSubmitAsk(inputText())
+            InputMode.GUIDE -> controller.onSubmitGuide(inputText())
+        }
+    }
+
+    /** Voice mode: start the single-shot recognizer once; text appends, never auto-submits. */
+    private fun startVoiceListen() {
+        if (listening) return
+        val started = speech.start(
+            onText = { text ->
+                listening = false
+                onSpeechText(text)
+            },
+            onError = { message ->
+                listening = false
+                showCaption(message)
+            },
+        )
+        if (started) {
+            listening = true
+            showCaption(context.getString(R.string.overlay_mic_listening))
+        }
     }
 
     private fun renderRunning(text: String) {
@@ -235,60 +283,6 @@ class EntryPanelView(
         addView(body(text))
     }
 
-    private fun micButton(enabled: Boolean): ImageButton = ImageButton(context).apply {
-        setImageResource(R.drawable.ic_mic)
-        contentDescription = context.getString(R.string.overlay_mic)
-        isEnabled = enabled
-        alpha = if (enabled) 1f else DISABLED_ALPHA
-        mic = this
-        if (enabled) {
-            setOnClickListener { onMicTapped() }
-        }
-    }
-
-    /**
-     * One tap starts a single-shot listen and makes the button say so; a second
-     * tap stops it. Nothing happens while the mic is disabled.
-     */
-    private fun onMicTapped() {
-        if (listening) {
-            speech.stop()
-            setListening(false)
-            return
-        }
-        val started = speech.start(
-            onText = { text ->
-                setListening(false)
-                onSpeechText(text)
-            },
-            onError = { message ->
-                setListening(false)
-                showCaption(message)
-            },
-        )
-        setListening(started)
-    }
-
-    /** The visible listening state: accent tint, "Listening…", and a stop label. */
-    private fun setListening(value: Boolean) {
-        listening = value
-        mic?.apply {
-            contentDescription = context.getString(
-                if (value) R.string.overlay_mic_listening_label else R.string.overlay_mic,
-            )
-            if (value) {
-                setColorFilter(context.color(R.color.hopa_highlight_stroke), PorterDuff.Mode.SRC_IN)
-            } else {
-                clearColorFilter()
-            }
-        }
-        if (value) {
-            showCaption(context.getString(R.string.overlay_mic_listening))
-        } else {
-            clearCaption()
-        }
-    }
-
     /** Speech appends to what is already typed, separated by a space, and never auto-submits. */
     private fun onSpeechText(text: String) {
         val field = input ?: return
@@ -314,7 +308,6 @@ class EntryPanelView(
     fun release() {
         speech.stop()
         listening = false
-        mic = null
     }
 
     private fun closeAffordance(onClose: () -> Unit): TextView = TextView(context).apply {
@@ -406,6 +399,7 @@ class EntryPanelView(
     private companion object {
         const val DISABLED_ALPHA = 0.4f
         const val IME_RETRY_MS = 180L
+        const val SEND_CIRCLE_DP = 36
     }
 }
 
