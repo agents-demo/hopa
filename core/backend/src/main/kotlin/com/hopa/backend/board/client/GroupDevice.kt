@@ -6,4 +6,6 @@ data class GroupDevice(
     val memberId: String,
     val revoked: Boolean,
     val current: Boolean,
+    /** Base64url X25519 public key for a live device; null when absent. */
+    val publicKey: String? = null,
 )

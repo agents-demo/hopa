@@ -28,8 +28,8 @@ sealed interface AccountOutcome<out T> {
  * logged. A wrong phone and a wrong password are the same uniform `E_AUTH`.
  *
  * Every unauthenticated route is rate limited per IP and per phone. Sign-up
- * writes the account, its group of one, the owner member, the phone's
- * device, the group key wrap and the tokens in one tenant transaction.
+ * writes the account, its personal group, the owner member, the phone's
+ * device, the personal key wrap and the tokens in one tenant transaction.
  */
 class AccountService(
     private val db: Database,
@@ -91,11 +91,11 @@ class AccountService(
         val memberId = UUID.randomUUID().toString()
         val passwordHash = Passwords.hash(request.password.toCharArray())
 
-        // Account, group, owner member, device, wrap and tokens commit in one
-        // tenant transaction. A failure anywhere rolls the whole thing back. A
-        // concurrent duplicate phone slips past the pre-check above and hits the
-        // partial unique index (SQLState 23505) here; that is refused with the
-        // same uniform E_AUTH rather than surfacing as a 500.
+        // Account, personal group, owner member, device, personal key wrap and
+        // tokens commit in one tenant transaction. A failure anywhere rolls the
+        // whole thing back. A concurrent duplicate phone slips past the pre-check
+        // above and hits the partial unique index (SQLState 23505) here; that is
+        // refused with the same uniform E_AUTH rather than surfacing as a 500.
         val signedIn = try {
             db.tenant(groupId) { connection ->
                 createAccountGroupAndMember(
@@ -117,9 +117,11 @@ class AccountService(
                     publicKey,
                     request.pushToken,
                 )
+                // R11/R28: the request's wrap is the account's personal key,
+                // wrapped to this first device. It is not a group key.
                 connection.prepareStatement(
-                    "insert into scope_key_wraps(group_id, scope, key_epoch, device_id, wrapped_key, wrapper_device_id) " +
-                        "values (?::uuid, 'shared', 0, ?::uuid, ?, ?::uuid)",
+                    "insert into personal_key_wraps(group_id, device_id, wrapped_key, wrapper_device_id) " +
+                        "values (?::uuid, ?::uuid, ?, ?::uuid)",
                 ).use {
                     it.setString(1, groupId)
                     it.setString(2, device.deviceId)
@@ -182,10 +184,11 @@ class AccountService(
             return AccountOutcome.Refused("E_AUTH", AUTH_FAILED)
         }
 
-        // The group of one the account owns. The definer function is the only
-        // non-tenant path into members; the phone never leaves the server.
-        val location = resolveLocation(phone)
-            ?: return AccountOutcome.Refused("E_AUTH", AUTH_FAILED)
+        // The account's personal group. Resolve it from the account's live
+        // member rows, never from the first member row: after V12.3 the first
+        // row can be a shared family group, and a device must not land there.
+        val location = resolvePersonalLocation(account.id)
+            ?: return AccountOutcome.Refused("E_TENANT", "account has no personal space")
 
         // A signed-in device and its tokens; no wrap, no history.
         val signedIn = db.tenant(location.groupId) { connection ->
@@ -213,8 +216,8 @@ class AccountService(
      * account binds to that same account and stamps `verified_at` (no second
      * account). A `deleted_at` account is refused, never resurrected. A phone
      * with no account is provisioned on the spot: an account already verified,
-     * its group of one, the owner member and the device in one transaction,
-     * with no content-key wrap.
+     * its personal group, the owner member and the device in one transaction,
+     * with no personal-key wrap.
      */
     internal fun signInOrProvisionViaOtp(
         phone: String,
@@ -239,8 +242,8 @@ class AccountService(
         }
 
         if (account != null) {
-            val location = resolveLocation(phone)
-                ?: return AccountOutcome.Refused("E_AUTH", AUTH_FAILED)
+            val location = resolvePersonalLocation(account.id)
+                ?: return AccountOutcome.Refused("E_TENANT", "account has no personal space")
             val signedIn = db.tenant(location.groupId) { connection ->
                 issueSignedInDevice(
                     connection,
@@ -359,8 +362,8 @@ class AccountService(
     }
 
     /**
-     * The shared sign-up/provision seam: inserts the account, its group of
-     * one and the owner member in the caller's transaction. Sign-up leaves the
+     * The shared sign-up/provision seam: inserts the account, its personal
+     * group and the owner member in the caller's transaction. Sign-up leaves the
      * account unverified; an OTP provisioning marks it verified (`verified_at =
      * now()`).
      */
@@ -384,10 +387,12 @@ class AccountService(
             it.executeUpdate()
         }
         connection.prepareStatement(
-            "insert into groups(id, name, kind, type) values (?::uuid, ?, 'shared', 'family')",
+            "insert into groups(id, name, kind, type, owner_account_id) " +
+                "values (?::uuid, ?, 'personal', null, ?::uuid)",
         ).use {
             it.setString(1, groupId)
-            it.setString(2, "Home")
+            it.setString(2, displayName)
+            it.setString(3, accountId)
             it.executeUpdate()
         }
         connection.prepareStatement(
@@ -412,23 +417,42 @@ class AccountService(
         }
 
     /**
-     * Resolves the account's group of one through `admin_resolve_phone`, which
-     * returns the account's first member row by `created_at`. Correct while every
-     * account has exactly one group of one; once week-4 invites attach an
-     * account to a second group, this must let the device choose a group
-     * instead of silently binding to the first member row.
+     * Resolves the account's personal group. The account policy returns the
+     * account's live member rows across every group; each candidate is then
+     * read in its own tenant and only a group whose `kind` is `personal` and
+     * whose owner is this account is accepted. When none exists the caller
+     * refuses rather than silently binding a device to the family group.
      */
-    private fun resolveLocation(phone: String): GroupLocation? =
-        db.read { connection ->
+    private fun resolvePersonalLocation(accountId: String): GroupLocation? {
+        val candidates = db.account(accountId) { connection ->
             connection.prepareStatement(
-                "select group_id::text, member_id::text from admin_resolve_phone(?)",
+                "select id::text, group_id::text from members " +
+                    "where account_id = ?::uuid and removed_at is null " +
+                    "order by created_at, id",
             ).use {
-                it.setString(1, phone)
+                it.setString(1, accountId)
                 it.executeQuery().use { rows ->
-                    if (rows.next()) GroupLocation(rows.getString(1), rows.getString(2)) else null
+                    buildList {
+                        while (rows.next()) add(MemberCandidate(rows.getString(1), rows.getString(2)))
+                    }
                 }
             }
         }
+        for (candidate in candidates) {
+            val personal = db.tenant(candidate.groupId) { connection ->
+                connection.prepareStatement(
+                    "select 1 from groups where id = ?::uuid and kind = 'personal' " +
+                        "and owner_account_id = ?::uuid",
+                ).use {
+                    it.setString(1, candidate.groupId)
+                    it.setString(2, accountId)
+                    it.executeQuery().use { rows -> rows.next() }
+                }
+            }
+            if (personal) return GroupLocation(candidate.groupId, candidate.memberId)
+        }
+        return null
+    }
 
     private fun throwawayPasswordHash(): String {
         val bytes = ByteArray(32)
@@ -474,6 +498,8 @@ class AccountService(
     private data class OtpAccountRow(val id: String, val verified: Boolean)
 
     private data class GroupLocation(val groupId: String, val memberId: String)
+
+    private data class MemberCandidate(val memberId: String, val groupId: String)
 
     private companion object {
         const val MAX_NAME = 100

@@ -4,6 +4,7 @@ import com.hopa.backend.auth.DeviceIdentity
 import com.hopa.backend.tasks.DeviceDirectory
 import java.sql.Timestamp
 import java.time.Instant
+import java.util.Base64
 
 /** One device as the inventory lists it; [memberId] only in the group's own listing. */
 data class DeviceRow(
@@ -13,6 +14,8 @@ data class DeviceRow(
     val lastSeenAt: String? = null,
     val revokedAt: String? = null,
     val memberId: String? = null,
+    /** The device's X25519 public key, base64url without padding; null when absent. */
+    val publicKey: String? = null,
 )
 
 /** Listing and revocation are SQL-backed; the gateway's [DeviceDirectory] stays read-only. */
@@ -122,21 +125,25 @@ class PgDevices(private val db: Database) : DeviceDirectory, DeviceInventory {
     override fun list(groupId: String): List<DeviceRow> =
         db.tenant(groupId) { connection ->
             connection.prepareStatement(
-                "select id, platform, name, last_seen_at, revoked_at, member_id from devices " +
+                "select id, platform, name, last_seen_at, revoked_at, member_id, public_key from devices " +
                     "where group_id = ?::uuid order by created_at, id",
             ).use {
                 it.setString(1, groupId)
                 it.executeQuery().use { rows ->
                     buildList {
                         while (rows.next()) {
+                            val revokedAt = rows.getTimestamp(5)?.toInstant()?.toString()
                             add(
                                 DeviceRow(
                                     id = rows.getString(1),
                                     platform = rows.getString(2),
                                     name = rows.getString(3),
                                     lastSeenAt = rows.getTimestamp(4)?.toInstant()?.toString(),
-                                    revokedAt = rows.getTimestamp(5)?.toInstant()?.toString(),
+                                    revokedAt = revokedAt,
                                     memberId = rows.getString(6),
+                                    publicKey = rows.getBytes(7)
+                                        ?.takeIf { revokedAt == null }
+                                        ?.let { key -> Base64.getUrlEncoder().withoutPadding().encodeToString(key) },
                                 ),
                             )
                         }
@@ -221,7 +228,7 @@ class PgDevices(private val db: Database) : DeviceDirectory, DeviceInventory {
                 it.executeUpdate()
             }
             connection.prepareStatement(
-                "delete from household_key_wraps " +
+                "delete from personal_key_wraps " +
                     "where device_id = ?::uuid and group_id = ?::uuid",
             ).use {
                 it.setString(1, deviceId)

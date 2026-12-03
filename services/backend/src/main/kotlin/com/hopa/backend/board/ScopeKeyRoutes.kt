@@ -68,10 +68,15 @@ internal class ScopeKeyStored(
  * and a device holding the current epoch hands the key to another device in the
  * group, or bootstraps it.
  *
- * `private` reads the token's group and follows `board.private`; a `group`
- * query on it is refused. `shared` names its group with `?group=`, which is
- * membership-checked with the same `E_TENANT` as every other group route; the
- * family group key is the old household key at epoch 0.
+ * `private` follows `board.private` and may name its group with `?group=`;
+ * without it the token's group is used. `shared` must name its group with
+ * `?group=`. Both names are membership-checked with the same `E_TENANT` as
+ * every other group route; the family group key is the old household key at
+ * epoch 0.
+ *
+ * The private scope must name the group whose board it protects after V12.3:
+ * the token now names the personal space, and a member's device may live there
+ * while the private wrap lives in a shared group (R37).
  *
  * The server stores 60-byte wraps it cannot open; which public key a wrap is
  * for was verified on the devices (D16), never here.
@@ -183,9 +188,10 @@ private suspend fun ApplicationCall.scopeName(): String? {
 }
 
 /**
- * The group the scope's wraps live in. `shared` must name it: it is checked
- * against the caller's membership before any tenant read. `private` keeps the
- * token's group and refuses a group parameter rather than silently ignoring it.
+ * The group the scope's wraps live in. `shared` must name it; `private` may
+ * name it and otherwise uses the token's group. A named group is checked against
+ * the caller's membership before any tenant read, so a device living in its
+ * personal group can reach the private board of a shared group it belongs to.
  */
 private suspend fun ApplicationCall.scopeGrant(
     identity: DeviceIdentity,
@@ -193,28 +199,18 @@ private suspend fun ApplicationCall.scopeGrant(
     access: GroupAccess,
 ): GroupGrant? {
     val group = request.queryParameters["group"]
-    val requested = when (scope) {
-        BoardScopes.PRIVATE -> {
-            if (group != null) {
-                respondError(HttpStatusCode.BadRequest, "E_SCHEMA", "the private scope uses the token's group")
-                return null
-            }
-            null
+    val requested = if (group == null) {
+        if (scope == BoardScopes.SHARED) {
+            respondError(HttpStatusCode.BadRequest, "E_SCHEMA", "the shared scope needs ?group=")
+            return null
         }
-
-        BoardScopes.SHARED -> {
-            if (group == null) {
-                respondError(HttpStatusCode.BadRequest, "E_SCHEMA", "the shared scope needs ?group=")
-                return null
-            }
-            if (canonicalUuid(group) == null) {
-                respondError(HttpStatusCode.BadRequest, "E_SCHEMA", "group must be a uuid")
-                return null
-            }
-            group
+        null
+    } else {
+        if (canonicalUuid(group) == null) {
+            respondError(HttpStatusCode.BadRequest, "E_SCHEMA", "group must be a uuid")
+            return null
         }
-
-        else -> return null
+        group
     }
     return when (val resolution = access.resolve(identity, requested)) {
         is GroupResolution.Refused -> {

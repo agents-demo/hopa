@@ -77,6 +77,10 @@ class BoardKeysTest {
 
         assertTrue(rig.keys.holdsPrivate())
         assertTrue(Scope.PRIVATE in rig.host.withBoard { e, _ -> e.scopes }!!)
+        assertTrue(
+            server.httpCalls.contains("GET /v1/scope-keys/private?group=${BoardKit.GROUP}"),
+            "the private key read names the resolved board group: ${server.httpCalls}",
+        )
     }
 
     @Test
@@ -109,6 +113,10 @@ class BoardKeysTest {
 
         assertEquals(1, server.currentEpoch)
         assertTrue(rig.vault.containsKey(1))
+        assertTrue(
+            server.httpCalls.contains("POST /v1/scope-keys/private?group=${BoardKit.GROUP}"),
+            "the private bootstrap names the resolved board group: ${server.httpCalls}",
+        )
         assertEquals(ProposeResult.Queued("pc-1"), rig.host.propose(Scope.PRIVATE, BoardKit.createBody("item-p")))
         rig.host.sync()
         val stored = server.opsIn("private").single()

@@ -717,6 +717,14 @@ paths:
                     lastSeenAt: { type: string, format: date-time, nullable: true }
                     revokedAt: { type: string, format: date-time, nullable: true }
                     current: { type: boolean }
+                    publicKey:
+                      type: string
+                      format: byte
+                      nullable: true
+                      description: |
+                        The device's X25519 public key, base64url without padding, for a
+                        live device of the caller's group. A public key is not secret
+                        (ADR-0033 D16); a revoked device and one without a key omit it.
         "401": { $ref: "#/components/responses/Unauthorized" }
         "503":
           description: This deployment has no SQL-backed device inventory (`E_UNSUPPORTED`)
@@ -756,6 +764,85 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /v1/personal-key-wraps:
+    get:
+      summary: This device's personal-space key wrap
+      description: |
+        The account's personal space is the token's group after V12.3. Returns
+        this device's wrap of the personal key, plus the device that made it and
+        its public key (not secret, ADR-0033 D16). A device with no wrap yet
+        answers 404 `E_KEY`; the first device generates the key and writes the
+        wrap. A group that is not this account's personal space answers 404
+        `E_TENANT`.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: This device's wrap
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deviceId, wrappedKey, wrappedAt]
+                properties:
+                  deviceId: { type: string, format: uuid }
+                  wrappedKey: { type: string, format: byte, description: "Base64url of IV(12) || ciphertext || tag(16)." }
+                  wrappedAt: { type: string, format: date-time }
+                  wrapperDeviceId: { type: string, format: uuid, nullable: true }
+                  wrapperPublicKey:
+                    type: string
+                    format: byte
+                    nullable: true
+                    description: Base64url X25519 public key of the wrapping device.
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: No wrap for this device (`E_KEY`), or not the caller's personal space (`E_TENANT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    post:
+      summary: Store a personal-space key wrap for a device
+      description: |
+        Writes the caller's wrap of the personal key for a live device in the
+        caller's personal space, upserted on the device. The caller must be a
+        live device there. This is the first device's write path after it
+        generates the key, and the path a holder uses for the account's other
+        devices.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deviceId, wrappedKey]
+              properties:
+                deviceId: { type: string, format: uuid }
+                wrappedKey: { type: string, format: byte, description: "Base64url of IV(12) || ciphertext || tag(16); 60 bytes." }
+      responses:
+        "201":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deviceId]
+                properties:
+                  deviceId: { type: string, format: uuid }
+                  wrapperDeviceId: { type: string, format: uuid, nullable: true }
+        "400":
+          description: Malformed device id or wrap (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: The target or caller is not a live device in the caller's personal space (`E_TENANT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
   /v1/files:
     post:
       summary: Store an encrypted file for the group
@@ -1073,6 +1160,15 @@ paths:
           in: query
           required: false
           schema: { type: integer, minimum: 1, maximum: 500, default: 500 }
+        - name: group
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+          description: |
+            The board group. It is membership-checked before any tenant read; an
+            unknown or foreign group answers the same 404 `E_TENANT`. After V12.3
+            the token's group is the personal space, so a board client names its
+            shared group here.
       responses:
         "200":
           description: One page of ops
@@ -1116,6 +1212,14 @@ paths:
         holds the current private-scope key. 0 for a scope with no op yet.
       security:
         - bearerAuth: []
+      parameters:
+        - name: group
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+          description: |
+            The board group, membership-checked as on `/v1/board/ops`. Absent
+            means the token's group (the personal space after V12.3).
       responses:
         "200":
           description: The heads
@@ -1135,6 +1239,14 @@ paths:
       summary: Record what this device has applied in a scope
       security:
         - bearerAuth: []
+      parameters:
+        - name: group
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+          description: |
+            The board group, membership-checked as on `/v1/board/ops`. Absent
+            means the token's group (the personal space after V12.3).
       requestBody:
         required: true
         content:
@@ -1287,17 +1399,18 @@ paths:
         in: path
         required: true
         description: |
-          `private` is the board's private scope and uses the token's group.
-          `shared` is the family group key (ADR-0034 §3.13) and names its group
-          with the `group` query parameter.
+          `private` is the board's private scope. It may name its group with the
+          `group` query parameter; without it the token's group is used (the
+          personal space after V12.3). `shared` is the family group key
+          (ADR-0034 §3.13) and always names its group.
         schema: { type: string, enum: [private, shared] }
       - name: group
         in: query
         required: false
         description: |
-          The group whose `shared` key is read or written. Required for `shared`
-          and checked against the caller's live membership; refused for
-          `private`, which always uses the token's group.
+          The group whose key is read or written. Required for `shared`; optional
+          for `private` (absent means the token's group). A named group is checked
+          against the caller's live membership before any tenant read.
         schema: { type: string, format: uuid }
     get:
       summary: This device's wrap of the scope key at the current epoch
@@ -1310,9 +1423,10 @@ paths:
         when set, is the earlier epoch whose ops no device can read any more (the
         client must say so).
 
-        A `shared` request must name a group with `?group=`; a group the caller is
-        not a member of is the same 404 `E_TENANT` as an unknown one, checked
-        before any tenant row is read.
+        A request may name a group with `?group=`; a group the caller is not a
+        member of is the same 404 `E_TENANT` as an unknown one, checked before
+        any tenant row is read. `shared` requires the parameter; `private` falls
+        back to the token's group when it is absent.
       security:
         - bearerAuth: []
       responses:
@@ -1330,15 +1444,15 @@ paths:
                   wrapperDeviceId: { type: string, format: uuid, nullable: true }
                   wrapperPublicKey: { type: string, nullable: true, description: base64url raw X25519 public key }
         "400":
-          description: A malformed scope, a `shared` request without `group`, a `group` on `private`, or a non-uuid group (`E_SCHEMA`)
+          description: A malformed scope, a `shared` request without `group`, or a non-uuid group (`E_SCHEMA`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404":
           description: |
-            This device holds no current wrap (`E_SCOPE`), or `shared` names a
-            group the caller is not a member of (`E_TENANT`).
+            This device holds no current wrap (`E_SCOPE`), or a named group the
+            caller is not a member of (`E_TENANT`).
           content:
             application/json:
               schema:
@@ -1356,12 +1470,14 @@ paths:
         verified (it admitted that device, or the person compared a fingerprint on
         both screens; ADR-0033 D16).
 
-        `private`: the target must be a live device of a member holding
-        `board.private`, and so must the caller. With no wrap in the group, such a
-        device bootstraps the key for itself at `bootstrapEpoch` (a Postgres
-        advisory lock lets one of two concurrent bootstraps win; the other gets
-        409). Otherwise only a device holding the current epoch may wrap, at that
-        epoch.
+        `private`: the target must be a live device and either sit in the named
+        group with a member holding `board.private` (an account-less founder
+        keeps working) or belong to an account with a live member row there
+        whose member holds `board.private`. The caller must satisfy the same
+        rule. With no wrap in the group, such a device bootstraps the key for
+        itself at `bootstrapEpoch` (a Postgres advisory lock lets one of two
+        concurrent bootstraps win; the other gets 409). Otherwise only a device
+        holding the current epoch may wrap, at that epoch.
 
         `shared`: the target may be any live device of a live member of the
         `?group=` group, and the caller must hold the current shared epoch to wrap

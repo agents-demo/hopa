@@ -57,6 +57,7 @@ internal class FakeBoardServer(private val group: String = BoardKit.GROUP) {
     var ackLost = false
     var appendCalls = 0
     var keyRequests = 0
+    val httpCalls = mutableListOf<String>()
 
     fun memberOf(device: String) = devices.first { it.id == device }.member
 
@@ -123,11 +124,18 @@ internal class FakeBoardServer(private val group: String = BoardKit.GROUP) {
     }
 
     fun http(device: String): BoardHttp = object : BoardHttp {
-        override suspend fun get(path: String): HttpAnswer = handleGet(device, path)
+        override suspend fun get(path: String): HttpAnswer {
+            httpCalls += "GET $path"
+            return handleGet(device, path)
+        }
 
-        override suspend fun post(path: String, json: String): HttpAnswer = handlePost(device, path, json)
+        override suspend fun post(path: String, json: String): HttpAnswer {
+            httpCalls += "POST $path"
+            return handlePost(device, path, json)
+        }
 
         override suspend fun put(path: String, json: String): HttpAnswer {
+            httpCalls += "PUT $path"
             val body = Json.parseToJsonElement(json).jsonObject
             cursors[device to body.getValue("scope").jsonPrimitive.content] = body.getValue("seq").jsonPrimitive.content.toLong()
             return HttpAnswer(204, "")
@@ -234,7 +242,8 @@ internal class FakeBoardServer(private val group: String = BoardKit.GROUP) {
     }
 
     private fun handlePost(device: String, path: String, json: String): HttpAnswer {
-        if (path != "/v1/scope-keys/private") return HttpAnswer(404, "")
+        val route = path.substringBefore('?')
+        if (route != "/v1/scope-keys/private") return HttpAnswer(404, "")
         if (!holds(device)) return HttpAnswer(403, "{\"code\":\"E_SCOPE\"}")
         val body = Json.parseToJsonElement(json).jsonObject
         val target = body.getValue("deviceId").jsonPrimitive.content

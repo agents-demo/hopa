@@ -13,4 +13,6 @@ data class GroupDevice(
     val lastSeenAt: String? = null,
     val revokedAt: String? = null,
     val current: Boolean = false,
+    /** Base64url X25519 public key for a live device (ADR-0033 D16); null when absent. */
+    val publicKey: String? = null,
 )

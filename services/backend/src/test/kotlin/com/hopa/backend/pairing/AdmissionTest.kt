@@ -42,7 +42,7 @@ import org.junit.jupiter.api.Test
  * The admission journey: a phone that already belongs to group A mints a
  * pending session as the PC, vouches for it with the group key wrapped to
  * the PC's X25519 key, and the PC claims it with the same key. The wrap parks on
- * the pending row until that claim, then lands in `scope_key_wraps` together
+ * the pending row until that claim, then lands in `personal_key_wraps` together
  * with the device and its tokens.
  */
 class AdmissionTest {
@@ -235,10 +235,10 @@ class AdmissionTest {
             }
         }
 
-    private fun storedWraps(group: String): List<ByteArray> =
+    private fun storedPersonalWraps(group: String): List<ByteArray> =
         db.tenant(group) { connection ->
             connection.createStatement().use { statement ->
-                statement.executeQuery("select wrapped_key from scope_key_wraps where scope = 'shared'").use { rows ->
+                statement.executeQuery("select wrapped_key from personal_key_wraps").use { rows ->
                     buildList {
                         while (rows.next()) add(rows.getBytes(1))
                     }
@@ -278,7 +278,7 @@ class AdmissionTest {
         assertTrue(parked.vouched)
         assertFalse(parked.claimed)
         // R25: no device exists yet, so no wrap row may exist yet either.
-        assertEquals(0, storedWraps(phone.group).size)
+        assertEquals(0, storedPersonalWraps(phone.group).size)
 
         val claimed = client.claim(secret)
 
@@ -300,7 +300,7 @@ class AdmissionTest {
         assertEquals(1, devices.size)
         assertEquals(deviceId, devices.single().id)
         assertArrayEquals(pcKey, devices.single().publicKey)
-        val wraps = storedWraps(phone.group)
+        val wraps = storedPersonalWraps(phone.group)
         assertEquals(1, wraps.size)
         assertArrayEquals(wrap, wraps.single())
 
@@ -362,7 +362,7 @@ class AdmissionTest {
         assertEquals("E_SCHEMA", errorCode(again))
         assertEquals("unknown, expired or already vouched pairing session", errorMessage(again))
         assertArrayEquals(wrap, pendingRow(secret).wrap)
-        assertEquals(0, storedWraps(phone.group).size)
+        assertEquals(0, storedPersonalWraps(phone.group).size)
     }
 
     @Test
@@ -424,7 +424,7 @@ class AdmissionTest {
         assertEquals(HttpStatusCode.BadRequest, again.status)
         assertEquals("E_SCHEMA", errorCode(again))
         assertEquals(1, pcDevices(phone.group).size)
-        assertEquals(1, storedWraps(phone.group).size)
+        assertEquals(1, storedPersonalWraps(phone.group).size)
     }
 
     @Test
@@ -441,7 +441,7 @@ class AdmissionTest {
         assertEquals("E_SCHEMA", errorCode(response))
         assertEquals("expired", bodyOf(client.resolve(secret))["state"]!!.jsonPrimitive.content)
         assertEquals(0, pcDevices(phone.group).size)
-        assertEquals(0, storedWraps(phone.group).size)
+        assertEquals(0, storedPersonalWraps(phone.group).size)
     }
 
     @Test
@@ -459,7 +459,7 @@ class AdmissionTest {
 
         assertEquals(HttpStatusCode.BadRequest, swapped.status)
         assertEquals("E_SCHEMA", errorCode(swapped))
-        assertEquals(0, storedWraps(phone.group).size)
+        assertEquals(0, storedPersonalWraps(phone.group).size)
         assertEquals(
             "pending",
             bodyOf(client.resolve(otherSecret))["state"]!!.jsonPrimitive.content,
@@ -480,14 +480,14 @@ class AdmissionTest {
         assertEquals(HttpStatusCode.BadRequest, wrongKey.status)
         assertEquals("E_SCHEMA", errorCode(wrongKey))
         assertEquals(0, pcDevices(phone.group).size)
-        assertEquals(0, storedWraps(phone.group).size)
+        assertEquals(0, storedPersonalWraps(phone.group).size)
         assertEquals("vouched", bodyOf(client.resolve(secret))["state"]!!.jsonPrimitive.content)
 
         val rightKey = client.claim(secret, pcKey, address = "198.51.100.29")
 
         assertEquals(HttpStatusCode.Created, rightKey.status)
         assertEquals(1, pcDevices(phone.group).size)
-        assertEquals(1, storedWraps(phone.group).size)
+        assertEquals(1, storedPersonalWraps(phone.group).size)
         assertArrayEquals(pcKey, pcDevices(phone.group).single().publicKey)
     }
 
@@ -504,7 +504,7 @@ class AdmissionTest {
         assertEquals(HttpStatusCode.Created, response.status)
         // pcDevices selects platform = windows and name = Studio.
         assertEquals(1, pcDevices(phone.group).size)
-        assertEquals(1, storedWraps(phone.group).size)
+        assertEquals(1, storedPersonalWraps(phone.group).size)
     }
 
     @Test
@@ -569,7 +569,7 @@ class AdmissionTest {
             },
         )
         assertEquals(1, pcDevices(phone.group).size)
-        assertEquals(1, storedWraps(phone.group).size)
+        assertEquals(1, storedPersonalWraps(phone.group).size)
     }
 
     @Test
@@ -595,7 +595,7 @@ class AdmissionTest {
         assertEquals("E_SCHEMA", errorCode(response))
         assertEquals("pairing session has no voucher public key", errorMessage(response))
         assertEquals(0, pcDevices(phone.group).size)
-        assertEquals(0, storedWraps(phone.group).size)
+        assertEquals(0, storedPersonalWraps(phone.group).size)
         assertEquals("vouched", bodyOf(client.resolve(secret))["state"]!!.jsonPrimitive.content)
     }
 
@@ -612,7 +612,7 @@ class AdmissionTest {
         assertFalse(body.containsKey("wrappedKey"))
         assertFalse(body.containsKey("voucherPublicKey"))
         val group = body["groupId"]!!.jsonPrimitive.content
-        assertEquals(0, storedWraps(group).size)
+        assertEquals(0, storedPersonalWraps(group).size)
         assertEquals(1, count(group, "select count(*) from devices"))
     }
 }

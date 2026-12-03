@@ -84,7 +84,7 @@ class TokenRotationTest {
     private fun seedWrap(group: String, device: String) {
         db.tenant(group) { connection ->
             connection.prepareStatement(
-                "insert into household_key_wraps(group_id, device_id, wrapped_key) " +
+                "insert into personal_key_wraps(group_id, device_id, wrapped_key) " +
                     "values (?::uuid, ?::uuid, ?)",
             ).use {
                 it.setString(1, group)
@@ -109,7 +109,7 @@ class TokenRotationTest {
     private fun wrapCount(group: String, device: String): Int =
         db.tenant(group) { connection ->
             connection.prepareStatement(
-                "select count(*) from household_key_wraps where device_id = ?::uuid",
+                "select count(*) from personal_key_wraps where device_id = ?::uuid",
             ).use {
                 it.setString(1, device)
                 it.executeQuery().use { rows -> rows.next(); rows.getInt(1) }

@@ -89,12 +89,12 @@ class V12SchemaTest {
             "board_ops",
             "devices",
             "file_blobs",
-            "household_key_wraps",
             "idempotency_keys",
             "member_permissions",
             "members",
             "pairing_sessions",
             "pending_pairings",
+            "personal_key_wraps",
             "refresh_tokens",
             "scope_key_wraps",
             "sync_heads",
@@ -131,7 +131,7 @@ class V12SchemaTest {
             )
         }
         assertTrue(groupPolicies.contains("groups:groups_own"), groupPolicies.joinToString())
-        assertTrue(groupPolicies.contains("household_key_wraps:household_key_wraps_own"), groupPolicies.joinToString())
+        assertTrue(groupPolicies.contains("personal_key_wraps:personal_key_wraps_own"), groupPolicies.joinToString())
         assertTrue(groupPolicies.contains("file_blobs:file_blobs_select"), groupPolicies.joinToString())
 
         val flags = PostgresHarness.adminDatabase().dataSource.connection.use { connection ->
@@ -139,7 +139,7 @@ class V12SchemaTest {
                 "select relname || ':' || relrowsecurity || ':' || relforcerowsecurity " +
                     "from pg_class where relname = 'groups' or relname in (" +
                     "'access_tokens','board_cursors','board_heads','board_ops','devices','file_blobs'," +
-                    "'household_key_wraps','idempotency_keys','member_permissions','members'," +
+                    "'personal_key_wraps','idempotency_keys','member_permissions','members'," +
                     "'pairing_sessions','pending_pairings','refresh_tokens','scope_key_wraps'," +
                     "'sync_heads','sync_ops','task_events','tasks','trace_spans') order by relname",
             )
@@ -149,11 +149,10 @@ class V12SchemaTest {
     }
 
     @Test
-    fun `only the surviving table name appears in schema object names`() {
+    fun `only the group table name appears in schema object names`() {
         val constraints = PostgresHarness.adminDatabase().dataSource.connection.use { connection ->
             connection.strings(
-                "select conname from pg_constraint where conname ilike '%household%' " +
-                    "and conname not like 'household\\_key\\_wraps%' order by conname",
+                "select conname from pg_constraint where conname ilike '%household%' order by conname",
             )
         }
         assertEquals(emptyList<String>(), constraints)
@@ -161,8 +160,7 @@ class V12SchemaTest {
         val indexes = PostgresHarness.adminDatabase().dataSource.connection.use { connection ->
             connection.strings(
                 "select indexname from pg_indexes where schemaname = 'public' " +
-                    "and indexname ilike '%household%' and indexname not like 'household\\_key\\_wraps%' " +
-                    "order by indexname",
+                    "and indexname ilike '%household%' order by indexname",
             )
         }
         assertEquals(emptyList<String>(), indexes)
@@ -223,7 +221,7 @@ class V12SchemaTest {
                 }
             }
 
-            migrate(owner, null)
+            migrate(owner, "12")
         }
 
         PostgresHarness.scratchConnect(name, "postgres").use { admin ->
