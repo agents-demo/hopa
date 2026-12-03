@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Week 4 groups for HOPA: what shipped, how it was verified, the rulings made, and what remains before Gate 1.">
+<title>HOPA backend — Week 4 groups</title>
+<style>
+  :root {
+    --bg: #f6f6f3;
+    --surface: #ffffff;
+    --surface-2: #eef0ea;
+    --text: #1b1e1a;
+    --muted: #4f574d;
+    --border: #d8dcd2;
+    --accent: #1f6b4a;
+    --on-accent: #ffffff;
+    --accent-weak: #e7f2ec;
+    --warn: #7a5300;
+    --warn-weak: #fff3d6;
+    --danger: #9d2f2f;
+    --danger-weak: #fdecec;
+    --code-bg: #151a16;
+    --code-text: #e9eee9;
+    --code-border: #2c3530;
+    --shadow: 0 1px 2px rgb(0 0 0 / 5%), 0 10px 30px rgb(0 0 0 / 4%);
+    --radius: 14px;
+    color-scheme: light dark;
+    accent-color: var(--accent);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1211;
+      --surface: #171b18;
+      --surface-2: #1e2420;
+      --text: #e9ede8;
+      --muted: #b8c0b6;
+      --border: #2b332e;
+      --accent: #74d6a7;
+      --on-accent: #082015;
+      --accent-weak: #163025;
+      --warn: #f0c46d;
+      --warn-weak: #332a14;
+      --danger: #ffa1a1;
+      --danger-weak: #3b1e1e;
+      --code-bg: #0a0d0b;
+      --code-text: #e9eee9;
+      --code-border: #2c3530;
+      --shadow: 0 1px 2px rgb(0 0 0 / 35%), 0 10px 30px rgb(0 0 0 / 25%);
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.62;
+  }
+
+  a {
+    color: var(--accent);
+    text-underline-offset: 0.16em;
+  }
+
+  a:hover { text-decoration-thickness: 2px; }
+
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .skip-link {
+    position: absolute;
+    inset-block-start: -100px;
+    inset-inline-start: 1rem;
+    z-index: 10;
+    padding: 0.6rem 0.9rem;
+    border-radius: 8px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 700;
+  }
+
+  .skip-link:focus { inset-block-start: 1rem; }
+
+  .visually-hidden {
+    position: absolute !important;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .shell {
+    display: grid;
+    gap: 2rem;
+    max-inline-size: 1280px;
+    margin-inline: auto;
+    padding: 1.25rem clamp(1rem, 3vw, 2.5rem) 5rem;
+  }
+
+  @media (min-width: 900px) {
+    .shell {
+      grid-template-columns: 232px minmax(0, 1fr);
+      gap: 2.5rem;
+      align-items: start;
+    }
+
+    .sidebar { position: sticky; inset-block-start: 1.25rem; }
+  }
+
+  @media (min-width: 1180px) {
+    .shell { gap: 3.5rem; }
+  }
+
+  .sidebar { font-size: 0.88rem; }
+
+  .toc {
+    scroll-target-group: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    padding: 1rem 1rem 0.85rem;
+    box-shadow: var(--shadow);
+  }
+
+  .toc-title {
+    margin: 0 0 0.6rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  .toc ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.1rem;
+  }
+
+  .toc a {
+    display: block;
+    padding: 0.28rem 0.5rem;
+    border-radius: 7px;
+    color: var(--muted);
+    text-decoration: none;
+    line-height: 1.35;
+  }
+
+  .toc a:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .toc a:is(:target-current, .target-current) {
+    background: var(--accent-weak);
+    color: var(--accent);
+    font-weight: 700;
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+
+  .sidebar-note {
+    margin-block-start: 0.85rem;
+    padding-inline: 0.5rem;
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+
+  @media (max-width: 899px) {
+    .toc { padding: 0.7rem 0.75rem 0.75rem; }
+    .toc-title { margin-block-end: 0.4rem; }
+    .toc ol {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+    }
+    .toc a {
+      padding: 0.16rem 0.55rem;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 0.78rem;
+      line-height: 1.4;
+    }
+    .toc a:is(:target-current, .target-current) {
+      background: var(--accent);
+      color: var(--on-accent);
+      box-shadow: none;
+    }
+    .sidebar-note { display: none; }
+  }
+
+  main { min-inline-size: 0; }
+
+  .hero {
+    background:
+      radial-gradient(circle at 12% 0%, var(--accent-weak), transparent 52%),
+      linear-gradient(135deg, var(--surface), var(--surface-2));
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: clamp(1.4rem, 4vw, 2.9rem);
+    box-shadow: var(--shadow);
+  }
+
+  h1 {
+    margin: 0 0 0.8rem;
+    font-size: clamp(2.1rem, 5.4vw, 3.7rem);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .lede {
+    max-inline-size: 66ch;
+    margin: 0;
+    color: var(--muted);
+    font-size: clamp(1rem, 1.6vw, 1.14rem);
+  }
+
+  .status-rail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-block-start: 1.25rem;
+  }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    padding: 0.3rem 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .status .dot {
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: 999px;
+    background: var(--accent);
+    flex: none;
+  }
+
+  .status[data-state="later"] .dot { background: var(--warn); }
+  .status[data-state="open"] .dot { background: var(--danger); }
+
+  .hero-meta {
+    margin-block-start: 1.2rem;
+    padding-block-start: 0.9rem;
+    border-block-start: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  section {
+    scroll-margin-block-start: 1.5rem;
+    margin-block-start: 3.4rem;
+  }
+
+  h2 {
+    margin: 0 0 0.35rem;
+    font-size: clamp(1.45rem, 2.6vw, 2rem);
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  h3 {
+    margin: 0 0 0.3rem;
+    font-size: 1.02rem;
+    line-height: 1.35;
+  }
+
+  .section-intro {
+    max-inline-size: 74ch;
+    margin: 0 0 1.2rem;
+    color: var(--muted);
+  }
+
+  /* Two verification clocks: a board, not a row of metric cards. */
+  .clocks {
+    display: grid;
+    gap: 1px;
+    margin: 1.4rem 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--border);
+    overflow: hidden;
+  }
+
+  @media (min-width: 760px) {
+    .clocks { grid-template-columns: 1fr 1fr; }
+  }
+
+  .clock {
+    display: grid;
+    align-content: start;
+    gap: 0.35rem;
+    padding: 1.25rem 1.3rem;
+    background: var(--surface);
+  }
+
+  .clock.later { background: var(--surface-2); }
+
+  .clock-label {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+  }
+
+  .clock strong {
+    display: block;
+    font-size: clamp(1.7rem, 3.2vw, 2.4rem);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+
+  .clock > p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.86rem;
+  }
+
+  .clock ul {
+    list-style: none;
+    margin: 0.55rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.35rem;
+    font-size: 0.88rem;
+  }
+
+  .clock li {
+    position: relative;
+    padding-inline-start: 1.1rem;
+  }
+
+  .clock li::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 0.62em;
+    inline-size: 0.42rem;
+    block-size: 0.42rem;
+    border-radius: 999px;
+    background: var(--accent);
+  }
+
+  .clock.later li::before { background: var(--warn); }
+
+  .clock-foot {
+    margin-block-start: 0.7rem;
+    padding-block-start: 0.7rem;
+    border-block-start: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+
+  .callout {
+    margin: 1.2rem 0;
+    padding: 1rem 1.2rem;
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    background: var(--accent-weak);
+  }
+
+  .callout.warn {
+    border-color: var(--warn);
+    background: var(--warn-weak);
+  }
+
+  .callout.danger {
+    border-color: var(--danger);
+    background: var(--danger-weak);
+  }
+
+  .callout p { margin: 0; }
+  .callout p + p { margin-block-start: 0.55rem; }
+
+  .callout-label {
+    margin: 0 0 0.35rem;
+    font-weight: 800;
+    font-size: 0.95rem;
+  }
+
+  /* Feature ledger: one scannable row per contract, not a card grid. */
+  .ledger {
+    list-style: none;
+    margin: 1.2rem 0;
+    padding: 0;
+    border-block-start: 1px solid var(--border);
+  }
+
+  .ledger > li {
+    display: grid;
+    grid-template-columns: 2.3rem minmax(0, 1fr);
+    gap: 0.8rem;
+    padding: 1.05rem 0;
+    border-block-end: 1px solid var(--border);
+  }
+
+  .ledger .num {
+    display: grid;
+    place-items: center;
+    inline-size: 2.1rem;
+    block-size: 2.1rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--accent);
+    font-size: 0.78rem;
+    font-weight: 800;
+  }
+
+  .ledger h3 { margin-block-start: 0.1rem; }
+
+  .ledger p {
+    margin: 0.25rem 0 0;
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.55rem;
+    margin-block-start: 0.5rem !important;
+    font-size: 0.78rem !important;
+    line-height: 1.5;
+  }
+
+  .meta-label {
+    color: var(--muted);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* One admission, five moves. */
+  .flow {
+    list-style: none;
+    margin: 1.2rem 0;
+    padding: 0;
+    display: grid;
+    gap: 0.7rem;
+    counter-reset: move;
+  }
+
+  .flow li {
+    counter-increment: move;
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.2rem minmax(0, 1fr);
+    gap: 0.8rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .flow li::before {
+    content: counter(move);
+    display: grid;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 0.82rem;
+    font-weight: 800;
+  }
+
+  .flow strong { display: block; }
+  .flow p { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.88rem; }
+
+  .flow code { white-space: nowrap; }
+
+  /* Per-feature proof disclosures. */
+  .proof {
+    margin: 0.7rem 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .proof summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.4rem 1rem;
+    padding: 0.9rem 1rem;
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  /* A drawn disclosure cue: flex removes the native summary marker. */
+  .proof summary::before {
+    content: "";
+    inline-size: 0.46rem;
+    block-size: 0.46rem;
+    border-inline-end: 2px solid var(--muted);
+    border-block-end: 2px solid var(--muted);
+    transform: rotate(-45deg);
+    transition: transform 0.15s ease;
+    flex: none;
+  }
+
+  .proof[open] summary::before { transform: rotate(45deg); }
+  .proof summary::marker { color: var(--accent); }
+  .proof[open] summary { border-block-end: 1px solid var(--border); }
+
+  .proof-title { font-size: 0.98rem; }
+
+  .proof-count {
+    margin-inline-start: auto;
+    padding: 0.12rem 0.48rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .proof-body { padding: 0.9rem 1rem 1rem; }
+  .proof-body p { margin: 0.35rem 0 0; color: var(--muted); }
+  .proof-body p strong { color: var(--text); }
+  .proof-body .code-block { margin-block: 0.55rem 0.8rem; }
+
+  .steps {
+    counter-reset: step;
+    list-style: none;
+    margin: 1.1rem 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .steps > li {
+    counter-increment: step;
+    position: relative;
+    min-inline-size: 0;
+    padding-inline-start: 2.85rem;
+  }
+
+  .steps > li::before {
+    content: counter(step);
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 0.05rem;
+    display: grid;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 800;
+    font-size: 0.9rem;
+  }
+
+  .steps h3 { margin-block-start: 0.15rem; }
+  .steps p { margin: 0.2rem 0 0.55rem; color: var(--muted); }
+  .steps p strong { color: var(--text); }
+
+  .code-block {
+    position: relative;
+    min-inline-size: 0;
+    margin: 0.85rem 0 1.1rem;
+  }
+
+  .code-block::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 1px;
+    inset-inline-end: 1px;
+    inline-size: 6.6rem;
+    block-size: 2.6rem;
+    border-start-end-radius: 12px;
+    background: linear-gradient(to right, transparent, var(--code-bg) 34%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .code-block pre {
+    margin: 0;
+    max-inline-size: 100%;
+    padding: 1rem 1.1rem;
+    padding-inline-end: 5.4rem;
+    overflow: auto;
+    border: 1px solid var(--code-border);
+    border-radius: 12px;
+    background: var(--code-bg);
+    color: var(--code-text);
+    font-size: 0.84rem;
+    line-height: 1.6;
+    tab-size: 2;
+  }
+
+  .code-block code {
+    font-family: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, "Liberation Mono", monospace;
+    white-space: pre;
+  }
+
+  .code-block > .copy-button {
+    position: absolute;
+    inset-block-start: 0.55rem;
+    inset-inline-end: 0.55rem;
+    z-index: 1;
+  }
+
+  .copy-button {
+    min-inline-size: 2.6rem;
+    min-block-size: 2rem;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--code-border);
+    border-radius: 8px;
+    background: #232b26;
+    color: #e9eee9;
+    font: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease, transform 0.15s ease;
+  }
+
+  .copy-button:hover { background: #303b34; }
+  .copy-button:active { transform: translateY(1px); }
+  .copy-button[data-copied] { background: var(--accent); color: var(--on-accent); }
+  .copy-button[data-failed] { background: var(--danger); color: #fff; }
+
+  .tip {
+    position: absolute;
+    inset-block-start: 0.55rem;
+    inset-inline-end: 4.4rem;
+    z-index: 1;
+    padding: 0.2rem 0.45rem;
+    border-radius: 6px;
+    background: #232b26;
+    color: #e9eee9;
+    font-size: 0.74rem;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .copy-button[data-copied] + .tip,
+  .copy-button[data-failed] + .tip { opacity: 1; }
+
+  .table-wrap {
+    container-type: inline-size;
+    overflow: auto;
+    max-inline-size: 100%;
+    margin: 1rem 0;
+    padding: 0.3rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  table {
+    inline-size: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.9rem;
+  }
+
+  caption {
+    padding: 0.8rem 1rem 0.2rem;
+    text-align: start;
+    font-weight: 700;
+    font-size: 0.88rem;
+  }
+
+  th, td {
+    padding: 0.65rem 0.9rem;
+    text-align: start;
+    vertical-align: top;
+    border-block-start: 1px solid var(--border);
+  }
+
+  thead th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  tbody th { font-weight: 700; }
+  tbody tr:first-child th,
+  tbody tr:first-child td { border-block-start: 0; }
+
+  .fit-headers tbody th { white-space: nowrap; }
+  .fit-headers tbody th code { white-space: nowrap; }
+
+  @container (width < 620px) {
+    table, tbody, tr, th, td { display: block; }
+    thead { display: none; }
+    caption { padding-block-end: 0.45rem; }
+    tr {
+      padding-block: 0.45rem;
+      border-block-start: 1px solid var(--border);
+    }
+    tbody tr:first-child { border-block-start: 0; }
+    th, td { border: 0; padding: 0.3rem 1rem; }
+    tbody th {
+      background: var(--surface-2);
+      padding-block: 0.5rem;
+    }
+    td[data-label]::before {
+      content: attr(data-label) ": ";
+      color: var(--muted);
+      font-weight: 700;
+    }
+  }
+
+  code:not(pre code) {
+    padding: 0.1em 0.35em;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--surface-2);
+    font-family: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, "Liberation Mono", monospace;
+    font-size: 0.88em;
+    overflow-wrap: anywhere;
+  }
+
+  .plain-list {
+    margin: 0.8rem 0;
+    padding-inline-start: 1.15rem;
+    color: var(--muted);
+  }
+
+  .plain-list li { margin-block: 0.3rem; }
+  .plain-list strong { color: var(--text); }
+
+  details:not(.proof) {
+    margin: 1rem 0;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    padding: 0.85rem 1rem;
+  }
+
+  details:not(.proof) summary {
+    cursor: pointer;
+    font-weight: 700;
+  }
+
+  details:not(.proof) summary::marker { color: var(--accent); }
+  details:not(.proof)[open] summary { margin-block-end: 0.7rem; }
+
+  .footer {
+    margin-block-start: 3.5rem;
+    padding-block-start: 1.2rem;
+    border-block-start: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  .footer p { margin: 0.35rem 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+
+  @media print {
+    :root { color-scheme: light; }
+    body { background: #fff; color: #000; }
+    .sidebar, .copy-button, .tip, .skip-link { display: none !important; }
+    .shell { display: block; max-inline-size: none; padding: 0; }
+    .hero, .clock, .proof, .flow li, table, details { box-shadow: none; break-inside: avoid; }
+    .code-block pre { white-space: pre-wrap; }
+    a { color: #000; text-decoration: underline; }
+    .code-block::after { display: none; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="shell">
+  <aside class="sidebar">
+    <nav class="toc" aria-label="On this page">
+      <p class="toc-title">On this page</p>
+      <ol>
+        <li><a href="#summary">The week in one page</a></li>
+        <li><a href="#prs">How it merged</a></li>
+        <li><a href="#shipped">What shipped</a></li>
+        <li><a href="#model">The model</a></li>
+        <li><a href="#verify">Verify it</a></li>
+        <li><a href="#rulings">Rulings</a></li>
+        <li><a href="#pending">What is left</a></li>
+        <li><a href="#evidence">Evidence</a></li>
+      </ol>
+    </nav>
+    <p class="sidebar-note">
+      Static page. Open it directly in a browser; it needs no server and no network.
+      Commands assume the repository root and a shell with JDK 17 for Gradle.
+    </p>
+  </aside>
+
+  <main id="main">
+    <header class="hero">
+      <h1>Week 4 is on <code>main</code>.<br>One integration PR is left.</h1>
+      <p class="lede">
+        The household tenant became groups; every account got a personal space; a shared
+        group got its own key; permissions, templates, invites, limits, revoke and the
+        console caught up. The per-task PRs are merged through PR 8. The one remaining PR
+        closes the cross-task gaps a whole-branch review found only when the pieces were
+        put together.
+      </p>
+      <div class="status-rail" aria-label="Week 4 status">
+        <span class="status" data-state="ok"><span class="dot" aria-hidden="true"></span>PRs 1–8 merged to main</span>
+        <span class="status" data-state="ok"><span class="dot" aria-hidden="true"></span>546 backend tests</span>
+        <span class="status" data-state="ok"><span class="dot" aria-hidden="true"></span>Gate 1: 1000/1000 refused</span>
+        <span class="status" data-state="ok"><span class="dot" aria-hidden="true"></span>Privacy: 52/52 + dump</span>
+        <span class="status" data-state="later"><span class="dot" aria-hidden="true"></span>PR 9 open</span>
+        <span class="status" data-state="later"><span class="dot" aria-hidden="true"></span>Render dump pending</span>
+      </div>
+      <p class="hero-meta">
+        Branch <code>week4/pr9-integration</code> · code head <code>3aae6ea6</code> ·
+        <a href="https://github.com/agents-demo/hopa/pull/278">PR #278</a> ·
+        updated 3 Dec 2026<br>
+        <code>main</code> head <code>21d2075c</code> (merge of PR #277) ·
+        tests recorded from the integration branch · no deployment claimed
+      </p>
+    </header>
+
+    <section id="summary" tabindex="-1" aria-labelledby="summary-title">
+      <h2 id="summary-title">The week in one page</h2>
+      <p class="section-intro">
+        Week 4 replaces “one household per device” with groups. A person owns one
+        personal space and may belong to many shared groups. The token still identifies a
+        device and its account; a frame or route names the group it acts in; the server
+        proves membership before it sets the tenant.
+      </p>
+
+      <div class="clocks">
+        <section class="clock now" aria-labelledby="clock-now-title">
+          <p class="clock-label" id="clock-now-title">Proven here</p>
+          <strong>546 backend · 265 sidecar</strong>
+          <p>93 backend suites · 46 sidecar suites · 187 core · 304 board</p>
+          <ul>
+            <li>The full V12→V12_6 series on a synthetic pre-V12 dump</li>
+            <li>1,000 cross-group attempts, two foreign spaces, every route/frame</li>
+            <li>A fully permissioned member reaches nothing of another space</li>
+            <li>Invites, permissions, revoke and the console under real RLS</li>
+          </ul>
+          <span class="clock-foot">
+            These run locally with Docker/Testcontainers. The sidecar board half runs
+            locally; the Android half does not run without an SDK or device.
+          </span>
+        </section>
+
+        <section class="clock later" aria-labelledby="clock-later-title">
+          <p class="clock-label" id="clock-later-title">Operator steps</p>
+          <strong>2 open</strong>
+          <p>Render dump · Android append</p>
+          <ul>
+            <li>Run the V12 series on a restored pre-V12 Render test-stack dump</li>
+            <li>Paste the redacted summary into the six migration rows</li>
+            <li>Append one board op from Android on the renamed stack</li>
+            <li>Do not deploy between PR 8 and the integration PR</li>
+          </ul>
+          <span class="clock-foot">
+            The evidence file leaves those rows unticked on purpose. No Render number and
+            no Android result is invented here.
+          </span>
+        </section>
+      </div>
+
+      <div class="callout">
+        <p class="callout-label">The rule for this page</p>
+        <p>
+          “Done” means the command ran and the output is recorded. The per-task suites
+          prove the branch; the Render dump proves the deployed data; the Android device
+          proves the phone client. This page keeps those three claims separate.
+        </p>
+      </div>
+    </section>
+
+    <section id="prs" tabindex="-1" aria-labelledby="prs-title">
+      <h2 id="prs-title">How it merged</h2>
+      <p class="section-intro">
+        The work moved as a stack: each PR was based on the one before it. That kept every
+        diff to its own task, but GitHub merges a stacked PR into its base branch, not
+        into <code>main</code>. PR 8 was retargeted to <code>main</code> and carried PRs
+        5–8 with it; PR 9 is the only one still open.
+      </p>
+
+      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="prs-caption">
+        <table>
+          <caption id="prs-caption">The week-4 PR chain</caption>
+          <thead>
+            <tr><th scope="col">PR</th><th scope="col">Scope</th><th scope="col">Merged into</th><th scope="col">State</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><a href="https://github.com/agents-demo/hopa/pull/267">#267</a></td><td>1 · tenant rename, V12, admin V7</td><td><code>main</code></td><td>Merged</td></tr>
+            <tr><td><a href="https://github.com/agents-demo/hopa/pull/268">#268</a> / <a href="https://github.com/agents-demo/hopa/pull/272">#272</a></td><td>2 · membership, <code>groupId</code>, group reads</td><td>stack branch · then <code>main</code> via #272</td><td>Merged</td></tr>
+            <tr><td><a href="https://github.com/agents-demo/hopa/pull/269">#269</a></td><td>3 · shared group key, sidecar board</td><td><code>main</code></td><td>Merged</td></tr>
+            <tr><td><a href="https://github.com/agents-demo/hopa/pull/270">#270</a></td><td>4 · personal spaces (the switch)</td><td><code>main</code></td><td>Merged</td></tr>
+            <tr><td><a href="https://github.com/agents-demo/hopa/pull/271">#271</a></td><td>5 · revoke fan-out</td><td>PR 4 branch; reached <code>main</code> via #277</td><td>Merged</td></tr>
+            <tr><td><a href="https://github.com/agents-demo/hopa/pull/273">#273</a></td><td>6a · permissions, templates, group create, member routes</td><td>PR 5 branch; reached <code>main</code> via #277</td><td>Merged</td></tr>
+            <tr><td><a href="https://github.com/agents-demo/hopa/pull/274">#274</a></td><td>6b · invites and limits</td><td>PR 6a branch; reached <code>main</code> via #277</td><td>Merged</td></tr>
+            <tr><td><a href="https://github.com/agents-demo/hopa/pull/275">#275</a></td><td>7 · console group pages</td><td>PR 6b branch; reached <code>main</code> via #277</td><td>Merged</td></tr>
+            <tr><td><a href="https://github.com/agents-demo/hopa/pull/277">#277</a></td><td>8 · Gate 1, privacy, rehearsal, evidence</td><td><code>main</code> (carried 5–8)</td><td>Merged</td></tr>
+            <tr><td><a href="https://github.com/agents-demo/hopa/pull/278">#278</a></td><td>9 · integration fixes before Gate 1</td><td><code>main</code></td><td>Open</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <p class="callout-label">Merge order matters</p>
+        <p>
+          PR 9 must land last. PRs 4–8 were green individually; the integration gaps only
+          appeared when the personal-space switch, the sidecar roster and the permission
+          backfill were combined. Do not deploy <code>main</code> between PR 8 and PR 9.
+        </p>
+      </div>
+    </section>
+
+    <section id="shipped" tabindex="-1" aria-labelledby="shipped-title">
+      <h2 id="shipped-title">What shipped</h2>
+      <p class="section-intro">
+        Nine contracts, each with a named test class and a file you can open. The
+        per-task report and the ledger carry the review history; this is the operator’s
+        view.
+      </p>
+
+      <ol class="ledger">
+        <li>
+          <span class="num" aria-hidden="true">01</span>
+          <div>
+            <h3>The tenant becomes a group</h3>
+            <p>
+              <code>V12__groups_rename.sql</code> renames <code>households</code> to
+              <code>groups</code> in place, keeps every id and foreign key, adds
+              <code>kind</code>, <code>type</code> and a nullable
+              <code>owner_account_id</code>, and renames the tenant column on all 19 tenant
+              tables. Every RLS policy is recreated against
+              <code>current_setting('hopa.group_id')</code>. The admin lookups move to
+              <code>db/admin/V7</code>.
+            </p>
+            <p class="meta"><span class="meta-label">Proves</span> <code>V12SchemaTest</code> · upgrade/backfill test · no <code>household</code> identifier outside the kept wrap table · single-user pairing/task/board still pass.</p>
+          </div>
+        </li>
+        <li>
+          <span class="num" aria-hidden="true">02</span>
+          <div>
+            <h3>Membership is the gate, not the token</h3>
+            <p>
+              <code>V12_1__account_membership.sql</code> adds a SELECT-only
+              <code>members</code> policy keyed by <code>hopa.account_id</code>.
+              <code>DeviceIdentity</code> carries a nullable <code>accountId</code>;
+              <code>GroupAccess.resolve</code> accepts the device’s own group or a live
+              account membership. Frames gain optional <code>groupId</code>; absent means
+              the caller’s default group; unknown and foreign groups answer the same
+              <code>E_TENANT</code>.
+            </p>
+            <p class="meta"><span class="meta-label">Proves</span> <code>GroupMembershipTest</code> · <code>GatewayGroupTest</code> · gateway fixtures · cross-group task/board stores the named group’s member.</p>
+          </div>
+        </li>
+        <li>
+          <span class="num" aria-hidden="true">03</span>
+          <div>
+            <h3>The family key becomes the shared group key</h3>
+            <p>
+              <code>V12_2__shared_scope.sql</code> adds the <code>shared</code> scope,
+              copies every <code>household_key_wraps</code> row at epoch 0, and gives the
+              wrap table a group-aware key. <code>GET/POST /v1/scope-keys/{scope}</code>
+              serves both scopes; shared writes require the held epoch. The sidecar selects
+              a shared group, fetches its wrap, sends <code>groupId</code> on every
+              <code>board.*</code> frame and stops falling back to the session key.
+            </p>
+            <p class="meta"><span class="meta-label">Proves</span> <code>GroupKeyTest</code> · <code>V12_2SchemaTest</code> · <code>BoardRuntimeSharedTest</code> · a pre-V12 board op still opens.</p>
+          </div>
+        </li>
+        <li>
+          <span class="num" aria-hidden="true">04</span>
+          <div>
+            <h3>Personal spaces — the switch</h3>
+            <p>
+              <code>V12_3__personal_spaces.sql</code> drains non-terminal tasks in shared
+              groups, creates one personal group per account with its owner member and
+              founder set, moves devices, tokens, pairing sessions and grouped pending
+              pairings, renames the old wrap table to <code>personal_key_wraps</code> and
+              leaves it empty. Sign-up creates only the personal space; sign-in resolves it
+              through the account policy; pairing joins the phone’s personal group.
+            </p>
+            <p class="meta"><span class="meta-label">Proves</span> <code>V12_3SchemaTest</code> (seeded V11 → V12.3) · sign-up/sign-in · admission · board reads with <code>?group=</code>.</p>
+          </div>
+        </li>
+        <li>
+          <span class="num" aria-hidden="true">05</span>
+          <div>
+            <h3>Revocation cuts the device out of every group</h3>
+            <p>
+              <code>V12_4__revoke_scope_wraps.sql</code> adds a transaction-local
+              <code>hopa.revoke_device</code> policy. One revoke transaction tombstones the
+              device, deletes its access token, revokes its refresh family, deletes its
+              personal wrap and every <code>scope_key_wraps</code> row it holds in every
+              group.
+            </p>
+            <p class="meta"><span class="meta-label">Proves</span> <code>DeviceRevokeTest</code> · cross-group wrap deletion · control device’s wraps survive · refresh is <code>401 E_AUTH</code>.</p>
+          </div>
+        </li>
+        <li>
+          <span class="num" aria-hidden="true">06</span>
+          <div>
+            <h3>Permissions and templates</h3>
+            <p>
+              <code>V12_5__permissions.sql</code> gives <code>member_permissions</code> a
+              surrogate id, a subject, the seven-value catalogue, two partial unique
+              indexes and same-group composite FKs. Templates in
+              <code>spec/groups/templates.v1.json</code> define family and team; the server
+              applies them only at creation. <code>POST /v1/groups</code> creates the
+              group, creator member, grants and creator’s shared epoch-0 wrap in one
+              transaction.
+            </p>
+            <p class="meta"><span class="meta-label">Proves</span> <code>TemplateTest</code> · <code>GroupMembersTest</code> · <code>V12_5SchemaTest</code> · shared append refused without <code>board.write</code>.</p>
+          </div>
+        </li>
+        <li>
+          <span class="num" aria-hidden="true">07</span>
+          <div>
+            <h3>Invites and limits</h3>
+            <p>
+              <code>V12_6__invites_limits.sql</code> adds single-use, 24-hour, hashed
+              invites and four triggers: 50 live members, 20 shared groups per account,
+              1 agent, and no removal of the last <code>group.manage</code> holder. The
+              secret is returned once and never listed; acceptance applies the invite
+              kind’s grants; an inviter cannot grant a permission they lack.
+            </p>
+            <p class="meta"><span class="meta-label">Proves</span> <code>InviteTest</code> · <code>GroupLimitsTest</code> · <code>GroupInvariantsTest</code> · <code>pendingKey</code> clears when a wrap lands.</p>
+          </div>
+        </li>
+        <li>
+          <span class="num" aria-hidden="true">08</span>
+          <div>
+            <h3>The console speaks groups</h3>
+            <p>
+              <code>/console/groups</code> lists every group; <code>/console/group/{id}</code>
+              shows members with grants and <code>pendingKey</code>, invites by state, and
+              devices by each member’s personal space. A new
+              <code>admin_list_groups()</code> in <code>db/admin/V8</code> returns metadata
+              only. The pages are admin-guarded, escaped, and answer 503 rather than 500
+              when optional lookups are disabled.
+            </p>
+            <p class="meta"><span class="meta-label">Proves</span> <code>ConsoleTest</code> · invite secrets/hashes absent · another group’s member/device absent · unauth redirect · lookups-disabled 503.</p>
+          </div>
+        </li>
+        <li>
+          <span class="num" aria-hidden="true">09</span>
+          <div>
+            <h3>Gate 1, privacy and the rehearsal</h3>
+            <p>
+              <code>GroupIsolationTest</code> cycles 26 route/frame operations against two
+              foreign spaces 1,000 times and snapshots every tenant table.
+              <code>PrivacyBoundaryTest</code> uses a fully permissioned member, real
+              X25519/AES-GCM wraps and sealed task/file/sync/board rows; the dump contains
+              ciphertext and no plaintext marker. <code>rehearse-v12.sh</code> runs the
+              whole series on a restored dump; the local proof uses a synthetic pre-V12
+              dump.
+            </p>
+            <p class="meta"><span class="meta-label">Proves</span> 1000/1000 <code>E_TENANT</code> · 52/52 privacy attempts · plaintext-free dump · synthetic rehearsal PASS.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section id="model" tabindex="-1" aria-labelledby="model-title">
+      <h2 id="model-title">The model</h2>
+      <p class="section-intro">
+        One transaction acts in one space. The token names the device and its account;
+        the request names the group; the server proves membership before it sets the
+        tenant; RLS does the rest.
+      </p>
+
+      <h3>The migration series</h3>
+      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="migrations-caption">
+        <table>
+          <caption id="migrations-caption">V12 is a series, not one file</caption>
+          <thead>
+            <tr><th scope="col">File</th><th scope="col">What it does</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>V12__groups_rename.sql</code></td><td><code>groups</code>, <code>group_id</code>, policies, <code>members.removed_at</code>, admin V7</td></tr>
+            <tr><td><code>V12_1__account_membership.sql</code></td><td>account-scoped <code>members</code> read for membership and the group list</td></tr>
+            <tr><td><code>V12_2__shared_scope.sql</code></td><td><code>shared</code> scope, epoch-0 copy, group-aware wrap key</td></tr>
+            <tr><td><code>V12_3__personal_spaces.sql</code></td><td>personal group per account, device/token move, <code>personal_key_wraps</code>, guards</td></tr>
+            <tr><td><code>V12_4__revoke_scope_wraps.sql</code></td><td>revoke-only GUC/policies for every wrap of one device</td></tr>
+            <tr><td><code>V12_5__permissions.sql</code></td><td>seven permissions, subjects, same-group FKs, <code>members.kind</code></td></tr>
+            <tr><td><code>V12_6__invites_limits.sql</code></td><td>invites, 50/20/1 limits, last-manager trigger</td></tr>
+            <tr><td><code>db/admin/V7–V9</code></td><td>group lookups, group list, personal-first phone lookup</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>The five narrow settings</h3>
+      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="gucs-caption">
+        <table>
+          <caption id="gucs-caption">Every GUC is <code>SET LOCAL</code> through one helper</caption>
+          <thead>
+            <tr><th scope="col">Setting</th><th scope="col">Who may set it</th><th scope="col">What it opens</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>hopa.group_id</code></td><td><code>Database.tenant</code></td><td>the tenant rows of one group</td></tr>
+            <tr><td><code>hopa.account_id</code></td><td><code>Database.account</code></td><td>the caller’s own <code>members</code> rows, SELECT only</td></tr>
+            <tr><td><code>hopa.board_device</code></td><td><code>Database.boardSharedLookup</code></td><td>the named devices and their members for a scope-key wrap, SELECT only</td></tr>
+            <tr><td><code>hopa.revoke_device</code></td><td><code>Database.revokeDevice</code></td><td>one device’s <code>scope_key_wraps</code> across groups</td></tr>
+            <tr><td><code>hopa.invite_hash</code></td><td><code>Database.invite</code></td><td>one invite row by its presented hash, SELECT only</td></tr>
+            <tr><td><code>hopa.token_hash</code></td><td><code>Database.token</code></td><td>one token/pairing row by the secret the caller already holds</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <p class="callout-label">What the server can see</p>
+        <p>
+          No content key, no board plaintext, no task body, no file plaintext, no phone
+          in a token or a log. The server stores wraps it cannot open, ciphertext, and the
+          routing metadata (scope, seq, epoch, author, time, size). The privacy test seeds
+          a marker through the task, file, sync and board paths and greps the dump for it.
+        </p>
+      </div>
+    </section>
+
+    <section id="verify" tabindex="-1" aria-labelledby="verify-title">
+      <h2 id="verify-title">Verify it</h2>
+      <p class="section-intro">
+        Every row below is a command that ran on this branch. The counts are from the
+        integration head, not from an earlier task.
+      </p>
+
+      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="tests-caption">
+        <table>
+          <caption id="tests-caption">Recorded verification</caption>
+          <thead>
+            <tr><th scope="col">Command</th><th scope="col">Result</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>./apps/android/gradlew -p services/backend :test --rerun-tasks</code></td><td>93 suites · 546 tests · 0 failures · 2 pre-existing <code>BoardScene*</code> skips</td></tr>
+            <tr><td><code>./apps/android/gradlew -p apps/windows/sidecar test --rerun-tasks</code></td><td>46 suites · 265 tests · 0 failures</td></tr>
+            <tr><td>Core and board inside that build</td><td>187 core · 304 board · 0 failures</td></tr>
+            <tr><td><code>--tests "*GroupIsolationTest*"</code></td><td>1,000/1,000 refused, 26 operations × 2 foreign spaces, 0 rows written</td></tr>
+            <tr><td><code>--tests "*PrivacyBoundaryTest*"</code></td><td>52/52 refused or unreadable; dump holds no marker, hex or base64</td></tr>
+            <tr><td><code>tools/scripts/rehearse-v12-synthetic.sh</code></td><td>PASS: 18 row counts preserved, 4 personal groups, 0 account-owned devices in shared groups, epoch-0 family key, admin lookup resolved</td></tr>
+            <tr><td><code>python3 tools/scripts/plan-status.py --plan docs/project/plan/backend</code></td><td>83 items · 0 in progress · 218 done · 135 remaining</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <p class="callout-label">What these tests do not prove</p>
+        <p>
+          The Render test-stack dump has not run here. The Android board append has not
+          run here. The two pre-existing board-scene skips remain pre-existing. The
+          synthetic rehearsal proves the script and the schema/data facts, not the
+          deployed service.
+        </p>
+      </div>
+    </section>
+
+    <section id="rulings" tabindex="-1" aria-labelledby="rulings-title">
+      <h2 id="rulings-title">Rulings</h2>
+      <p class="section-intro">
+        These are the decisions taken where the plan was silent, wrong about the code, or
+        needed a split. Each is a ledger entry; the cost column is what would need rework
+        if the decision is reversed.
+      </p>
+
+      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="rulings-caption">
+        <table>
+          <caption id="rulings-caption">52 rulings, in the order they were made</caption>
+          <thead>
+            <tr><th scope="col">#</th><th scope="col">Decision</th><th scope="col">Cost if wrong</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>R1</td><td>The rename keeps only the literal <code>household_key_wraps</code> table name.</td><td>One missed literal; tests catch it.</td></tr>
+            <tr><td>R2</td><td>PR 1 owns the code/route rename; PR 7 only adds console pages.</td><td>Duplicate or omitted rename.</td></tr>
+            <tr><td>R3</td><td>Membership applies to authenticated tenant routes; the device’s own group always passes.</td><td>Pairing founders locked out.</td></tr>
+            <tr><td>R4</td><td><code>DeviceIdentity.accountId</code> is nullable.</td><td>Type churn.</td></tr>
+            <tr><td>R5</td><td>The board uses a <code>shared</code> group; none means no board; never the session key.</td><td>Board lands in the personal space.</td></tr>
+            <tr><td>R6</td><td>A shared epoch-0 bootstrap is for the creator/<code>group.manage</code> holder.</td><td>Bootstrap refused.</td></tr>
+            <tr><td>R7</td><td><code>/v1/members</code> is replaced by the group-scoped routes, no aliases.</td><td>Stale clients.</td></tr>
+            <tr><td>R8</td><td>Permissions stay string values, not a fixed enum.</td><td>PR 6a breaks PR 2’s output.</td></tr>
+            <tr><td>R9</td><td>Grouped pending pairings move; ungrouped ones stay pending.</td><td>Stranded pairing rows.</td></tr>
+            <tr><td>R10</td><td>One branch per task initially; later overridden by R39.</td><td>PR shape only.</td></tr>
+            <tr><td>R11</td><td>PR 3’s sign-up shared wrap is temporary; PR 4 makes it personal.</td><td>Dead write path.</td></tr>
+            <tr><td>R12</td><td>Migration backfills run as the datasource user, like V7/V8.</td><td>RLS backfill fails.</td></tr>
+            <tr><td>R13</td><td>Task 8 updates the plan docs last, from the real PR sequence.</td><td>Stale docs.</td></tr>
+            <tr><td>R14</td><td>Android compilation is not verifiable locally; CI is the signal.</td><td>Late CI failures (it found two ktlint issues).</td></tr>
+            <tr><td>R15</td><td>Admin/console routes are renamed once, no aliases.</td><td>Broken links.</td></tr>
+            <tr><td>R16</td><td><code>V12_1</code> adds the account-scoped <code>members</code> read.</td><td>No group list or pre-tenant membership.</td></tr>
+            <tr><td>R17</td><td>An own-group request passes even with a null account.</td><td>Pairing founders locked out.</td></tr>
+            <tr><td>R18</td><td>The scoped identity copies the named group’s <code>memberId</code>, not just the group.</td><td>Cross-group rows attributed to the wrong member (caught in review).</td></tr>
+            <tr><td>R19</td><td><code>E_TENANT</code> keeps the uniform 404 mapping.</td><td>Existence oracle.</td></tr>
+            <tr><td>R20</td><td>Cross-member real-time delivery is not a week-4 gate.</td><td>Delayed push.</td></tr>
+            <tr><td>R21</td><td>The scope-key API stays <code>GET/POST /v1/scope-keys/{scope}</code>, not <code>PUT</code>.</td><td>Route shape differs from the prose.</td></tr>
+            <tr><td>R22</td><td><code>shared</code> epochs start at 0.</td><td>Key mismatch with existing ops.</td></tr>
+            <tr><td>R23</td><td><code>shared</code> wraps authorize by live membership.</td><td>Shared writes fail.</td></tr>
+            <tr><td>R24</td><td>Only the sidecar has a board client; Android does not.</td><td>Phantom Android work.</td></tr>
+            <tr><td>R25</td><td>Sync keeps the token group; no group selector this week.</td><td>Shared sync delayed.</td></tr>
+            <tr><td>R26</td><td>Shared-group sync is a week-6 non-goal.</td><td>Same.</td></tr>
+            <tr><td>R27</td><td>Personal groups are <code>kind='personal'</code>, <code>type=null</code>, named from the member, with the founder set.</td><td>Wrong ownership or permissions.</td></tr>
+            <tr><td>R28</td><td>Task 4 adds <code>GET/POST /v1/personal-key-wraps</code>.</td><td>No bootstrap write path.</td></tr>
+            <tr><td>R29</td><td><code>GET /v1/devices</code> exposes <code>publicKey</code> for the caller’s devices.</td><td>Cannot wrap for peers.</td></tr>
+            <tr><td>R30</td><td>Personal-key bootstrap is client-side; existing devices keep their stored key until the follow-up.</td><td>Key separation delayed.</td></tr>
+            <tr><td>R31</td><td>Personal spaces are <code>V12_3</code> after the series shift.</td><td>Migration numbering churn.</td></tr>
+            <tr><td>R32</td><td>Shared authorization uses the account membership, not <code>devices.group_id</code>.</td><td>Shared writes fail after PR 4.</td></tr>
+            <tr><td>R33</td><td>The wrap primary key gains <code>group_id</code> now, while the migration is unmerged.</td><td>One shared group per device.</td></tr>
+            <tr><td>R34</td><td>Sign-in resolves the personal group through the account policy, not the admin phone lookup.</td><td>Devices bind to the family group.</td></tr>
+            <tr><td>R35</td><td>A new account has no shared group until PR 6 creates or joins one.</td><td>Empty board initially.</td></tr>
+            <tr><td>R36</td><td>PR 4 ships the server and sidecar; Android bootstrap is deferred.</td><td>Key separation delayed.</td></tr>
+            <tr><td>R37</td><td>Both board scopes authorize by account membership and use <code>boardSharedLookup</code>.</td><td>Private board breaks after PR 4.</td></tr>
+            <tr><td>R38</td><td>The sidecar roster moves to the group route in PR 6.</td><td>Personal-only roster; this became Critical 2 and was fixed in PR 9.</td></tr>
+            <tr><td>R39</td><td>The work moves as stacked PRs, one per task.</td><td>Merge order and rebase discipline.</td></tr>
+            <tr><td>R40</td><td>Revoke uses a device-scoped GUC to delete every wrap in every group.</td><td>Revoked device keeps shared wraps.</td></tr>
+            <tr><td>R41</td><td><code>members.kind</code> represents the one-agent limit.</td><td>No way to represent an agent.</td></tr>
+            <tr><td>R42</td><td><code>POST /v1/groups</code> takes the creator’s wrapped key.</td><td>Extra round trip or bootstrap failure.</td></tr>
+            <tr><td>R43</td><td>The permission body is <code>{grants:[{permission, subjectMemberId?}]}</code>.</td><td>Cannot express multiple <code>approve.for</code> subjects.</td></tr>
+            <tr><td>R44</td><td>Invite acceptance defaults <code>displayName</code> to the personal member name, never the phone.</td><td>PII leak or blank name.</td></tr>
+            <tr><td>R45</td><td>An inviter cannot grant a permission they lack.</td><td>Privilege escalation.</td></tr>
+            <tr><td>R46</td><td>An account-scoped advisory lock serializes the 20-group cap.</td><td>Concurrent joins exceed 20.</td></tr>
+            <tr><td>R47</td><td>The 20-group trigger counts existing shared memberships only.</td><td>Limit off by one.</td></tr>
+            <tr><td>R48</td><td>The members API carries <code>selfMemberId</code> and live devices; the sidecar shares the shared key.</td><td>Board key distribution broken.</td></tr>
+            <tr><td>R49</td><td>The phone lookup prefers the personal group; multi-group erasure refuses clearly.</td><td>Console targets an empty group or half-erases an account.</td></tr>
+            <tr><td>R50</td><td>An account-less founder can bootstrap a shared key.</td><td>PC-first board dead.</td></tr>
+            <tr><td>R51</td><td>The device guard enforces personal spaces; fixtures use the real post-V12 shape.</td><td>Devices stranded in shared groups.</td></tr>
+            <tr><td>R52</td><td>The integration fixes land as PR 9, last in the stack.</td><td>Broken intermediate <code>main</code> if merged out of order.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="pending" tabindex="-1" aria-labelledby="pending-title">
+      <h2 id="pending-title">What is left</h2>
+      <p class="section-intro">
+        The code is in review; the operator steps are not code. Keep them unticked until
+        their output exists.
+      </p>
+
+      <div class="table-wrap" role="region" tabindex="0" aria-labelledby="pending-caption">
+        <table>
+          <caption id="pending-caption">Open items</caption>
+          <thead>
+            <tr><th scope="col">Item</th><th scope="col">Why it is open</th><th scope="col">How to close it</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Render dump rehearsal</td><td>No Render dump or database access here.</td><td><code>rehearse-v12.sh</code> with <code>HOPA_REHEARSAL_DUMP</code> and <code>HOPA_REHEARSAL_ADMIN=1</code>; paste the redacted summary into the six <code>B4-groups.md</code> rows.</td></tr>
+            <tr><td>Android board append</td><td>No Android SDK or device here.</td><td>Run the HAP on a device against the renamed stack and append one shared op.</td></tr>
+            <tr><td>PR 9</td><td>Integration fixes are open as #278.</td><td>Merge #278 after its checks; then deploy.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout">
+        <p class="callout-label">Deferred on purpose</p>
+        <ul>
+          <li>Permission editing and invite creation in the console — week 5 UI.</li>
+          <li>Cross-member tasks, approvals routing, audit and signed answers — week 5.</li>
+          <li>Shared-group sync and the active-group switcher — week 5–6.</li>
+          <li>The cloud agent runtime and traits — post-beta; only <code>members.kind</code> and the 1-agent limit ship now.</li>
+          <li>Group-owned devices — out of scope (ADR-0034 §2).</li>
+          <li>A short list of non-load-bearing polish notes is in the ledger for a later pass.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="evidence" tabindex="-1" aria-labelledby="evidence-title">
+      <h2 id="evidence-title">Evidence</h2>
+      <p class="section-intro">
+        The operator evidence file is the source of truth for ticks. This page explains
+        the week; it does not replace the recorded commands.
+      </p>
+      <ul class="plain-list">
+        <li><a href="../../evidence/B4-groups.md">B4-groups.md</a> — Gate 1, privacy, migration, suite and single-user evidence.</li>
+        <li><a href="week4.md">week4.md</a> — the week-4 spec, decisions, API and exit check.</li>
+        <li><a href="tasks/week4a.md">tasks/week4a.md</a> and <a href="tasks/week4b.md">tasks/week4b.md</a> — the task-to-PR map.</li>
+        <li><a href="../../../design/decisions/0034-groups-personal-space-and-group-agents.md">ADR-0034</a> — groups, personal space and the group agent.</li>
+        <li><a href="../../../design/decisions/0033-family-board-encrypted-op-log.md">ADR-0033</a> Amendment 3 — the board scopes, epoch and permissions.</li>
+        <li><a href="https://github.com/agents-demo/hopa/pull/278">PR #278</a> — the integration fixes.</li>
+      </ul>
+    </section>
+
+    <footer class="footer">
+      <p><strong>Week 4 groups</strong> · updated 3 Dec 2026 · static page, no build step.</p>
+      <p>
+        This page is intentionally explicit about the two operator steps that could not
+        run here. A tick without recorded output would make the rest of the evidence
+        worthless.
+      </p>
+    </footer>
+  </main>
+</div>
+</body>
+</html>
+

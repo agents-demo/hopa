@@ -1,14 +1,16 @@
 # Week 4 · 6–10 Dec 2026: groups, a personal space, and the membership check
 
-Status: **implemented** in PRs 1–8; the Render test-stack V12 rehearsal and the
-Android board-client append are the operator steps pending. Owner: **Amir** for
+Status: **implemented** in PRs 1–8, with the integration fixes in PR 9; the
+Render test-stack V12 rehearsal and the Android board-client append are the
+operator steps pending. Owner: **Amir** for
 both slices; the week is single-threaded. Written 2026-12-01. Parent:
 [`weekly-plan.md`](weekly-plan.md), tracked in
 [#32](https://github.com/agents-demo/hopa/issues/32). Design source:
 [ADR-0034](../../../design/decisions/0034-groups-personal-space-and-group-agents.md).
 Supersedes the "Households" week in `weekly-plan.md`. Evidence:
 [`B4-groups.md`](../../evidence/B4-groups.md), which records the commands and
-outputs.
+outputs. Operator summary: [`week4-groups.html`](week4-groups.html) — what
+shipped, how it was verified, and the rulings made.
 
 This week replaces the household with groups. Every account gets one **personal
 space** that owns its devices, its conversations and its own tasks; a person may
