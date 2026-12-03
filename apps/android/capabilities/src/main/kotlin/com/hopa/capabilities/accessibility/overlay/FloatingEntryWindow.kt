@@ -119,7 +119,18 @@ class FloatingEntryWindow(
                 removeHighlight()
                 val iconShown = showIcon()
                 if (iconShown) {
-                    menu.show(iconParams.x, iconParams.y, dp(ICON_SIZE_DP), screen)
+                    // The system can offset the icon window below the status
+                    // bar, so the fan must anchor to where the mascot actually
+                    // is on screen, not to the saved layout params.
+                    val location = IntArray(2)
+                    val icon = iconView
+                    if (icon != null) {
+                        icon.getLocationOnScreen(location)
+                    } else {
+                        location[0] = iconParams.x
+                        location[1] = iconParams.y
+                    }
+                    menu.show(location[0], location[1], dp(ICON_SIZE_DP), screen)
                 }
                 iconShown
             }
@@ -191,6 +202,10 @@ class FloatingEntryWindow(
     }
 
     private fun moveAboveIme(view: View, params: WindowManager.LayoutParams) {
+        // A submit inside the ~1.1s IME-check window swaps the shared panel to a
+        // Running/Result card; the delayed callback must not re-apply the Input
+        // params (260dp, focusable) to the card that replaced it.
+        if (controller.state.value !is EntryState.Input || currentView !== view) return
         val ime = service.windows.firstOrNull {
             it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD
         } ?: return
