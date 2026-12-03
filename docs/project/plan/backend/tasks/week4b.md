@@ -1,5 +1,11 @@
 # Backend week 4, slice B: the V12 migration, permissions, templates, console
 
+> **Owner:** Amir. Both week-4 slices are Amir's; the week runs as one sequence,
+> not two parallel lanes. See [`../week4.md`](../week4.md) §6.
+
+> **Order:** Tasks 1–2 (V12 and the rename) land before any of slice A; the rest
+> of this slice interleaves with slice A as §6 lists.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (or
 > superpowers:subagent-driven-development) to implement this plan task-by-task.
 > Steps use checkbox (`- [ ]`) syntax for tracking.
@@ -121,7 +127,7 @@ group's key epoch. A separate history (`db/admin/V7`) recreates the
 - [ ] **Prove:** `ConsoleTest` — group page renders, cross-group read is refused,
       an invite secret never appears in HTML.
 
-## Task 9: The rename and board client changes (owner: Batya)
+## Task 9: The rename and board client changes
 
 - [ ] Android (20 files) and sidecar (25 files): `householdId` → `groupId`; the
       account response carries `groupId` (personal) and `personalGroupId`.
