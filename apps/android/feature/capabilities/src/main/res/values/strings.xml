@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_today">TODAY</string>
+    <string name="notifications_clear_all">Clear all</string>
+    <string name="notifications_loading">Loading…</string>
+    <string name="notifications_empty">No notifications today.</string>
+    <string name="notifications_allowed_apps">ALLOWED APPS</string>
+    <string name="notifications_reply">Reply</string>
+    <string name="notifications_message">Message</string>
+    <string name="notifications_send">Send</string>
+    <string name="notifications_cancel">Cancel</string>
+    <string name="notifications_consent_title">Today\'s alerts</string>
+    <string name="notifications_consent_body">HOPA keeps the app, the time and the title. The message body is never stored.</string>
+    <string name="notifications_access_note">Android notification access is opt-in per app. Turn an app off to stop its alerts.</string>
+    <string name="notifications_clear">Clear</string>
+
+    <string name="comparison_title">Comparison</string>
+    <string name="comparison_clear">Clear</string>
+    <string name="comparison_loading">Loading…</string>
+    <string name="comparison_empty">No comparison yet. Ask HOPA to compare two or three sources.</string>
+    <string name="comparison_sources_title">Sources side by side</string>
+    <string name="comparison_sources_body">Every row keeps its source, price and time. Opening a row is not a purchase; HOPA never buys from this table.</string>
+    <string name="comparison_open">Open</string>
+    <plurals name="comparison_sources">
+        <item quantity="one">%1$d source · %2$s</item>
+        <item quantity="other">%1$d sources · %2$s</item>
+    </plurals>
+
+    <string name="connected_title">Connected apps</string>
+    <string name="connected_granted">GRANTED</string>
+    <string name="connected_linked_accounts">LINKED ACCOUNTS</string>
+    <string name="connected_grant_section">GRANT ACCESS</string>
+    <string name="connected_loading">Loading…</string>
+    <string name="connected_empty">No apps are connected yet.</string>
+    <string name="connected_no_provider">No account provider is configured.</string>
+    <string name="connected_linked">Linked</string>
+    <string name="connected_not_linked">Not linked</string>
+    <string name="connected_no_operations">No API operations declared</string>
+    <string name="connected_calls_today">Calls today: %1$d/%2$d</string>
+    <string name="connected_link">Link</string>
+    <string name="connected_unlink">Unlink</string>
+    <string name="connected_revoke">Revoke</string>
+    <string name="connected_cancel">Cancel</string>
+    <string name="connected_revoke_title">Revoke access?</string>
+    <string name="connected_revoke_body">HOPA will stop acting in this app. You can grant it again later.</string>
+    <string name="connected_consent_title">What a grant means</string>
+    <string name="connected_consent_body">HOPA may tap and type in the app while a task runs. Payments and other irreversible steps still ask. Revoke any time.</string>
+    <string name="connected_revoked">Revoked</string>
+    <string name="connected_choose_app">Choose an app</string>
+    <string name="connected_grant_body">HOPA may tap and type in this app while a task runs. Payments still ask.</string>
+    <string name="connected_grant_access">Grant access</string>
+    <string name="connected_write_suffix">, write</string>
+</resources>

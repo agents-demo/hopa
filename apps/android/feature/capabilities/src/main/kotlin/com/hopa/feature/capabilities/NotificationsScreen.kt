@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,7 +55,7 @@ fun NotificationsScreen(
     Scaffold(
         containerColor = HopaColor.Bg,
         topBar = {
-            HopaPageHeader(title = "Notifications", onBack = onBack)
+            HopaPageHeader(title = stringResource(R.string.notifications_title), onBack = onBack)
         },
     ) { padding ->
         LazyColumn(
@@ -82,22 +83,33 @@ fun NotificationsScreen(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SectionLabel("TODAY", modifier = Modifier.weight(1f))
+                    SectionLabel(
+                        stringResource(R.string.notifications_today),
+                        modifier = Modifier.weight(1f),
+                    )
                     if (state.entries.isNotEmpty()) {
                         TextButton(onClick = onClearAll) {
-                            Text("Clear all", fontSize = 12.sp, color = HopaColor.TextSecondary)
+                            Text(
+                                stringResource(R.string.notifications_clear_all),
+                                fontSize = 12.sp,
+                                color = HopaColor.TextSecondary,
+                            )
                         }
                     }
                 }
             }
             if (state.loading) {
                 item {
-                    Text("Loading…", fontSize = 13.sp, color = HopaColor.TextHint)
+                    Text(
+                        stringResource(R.string.notifications_loading),
+                        fontSize = 13.sp,
+                        color = HopaColor.TextHint,
+                    )
                 }
             } else if (state.entries.isEmpty()) {
                 item {
                     Text(
-                        "No notifications today.",
+                        stringResource(R.string.notifications_empty),
                         fontSize = 13.sp,
                         color = HopaColor.TextHint,
                     )
@@ -117,7 +129,10 @@ fun NotificationsScreen(
                 }
             }
             item {
-                SectionLabel("ALLOWED APPS", modifier = Modifier.padding(top = 10.dp))
+                SectionLabel(
+                    stringResource(R.string.notifications_allowed_apps),
+                    modifier = Modifier.padding(top = 10.dp),
+                )
             }
             items(state.apps) { app ->
                 Row(
@@ -158,13 +173,13 @@ fun NotificationsScreen(
                 replyTo = null
                 replyText = ""
             },
-            title = { Text("Reply") },
+            title = { Text(stringResource(R.string.notifications_reply)) },
             text = {
                 OutlinedTextField(
                     value = replyText,
                     onValueChange = { replyText = it },
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("Message") },
+                    placeholder = { Text(stringResource(R.string.notifications_message)) },
                 )
             },
             confirmButton = {
@@ -176,7 +191,7 @@ fun NotificationsScreen(
                     },
                     enabled = replyText.isNotBlank(),
                 ) {
-                    Text("Send")
+                    Text(stringResource(R.string.notifications_send))
                 }
             },
             dismissButton = {
@@ -186,7 +201,7 @@ fun NotificationsScreen(
                         replyText = ""
                     },
                 ) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.notifications_cancel))
                 }
             },
         )
@@ -204,15 +219,19 @@ private fun ConsentCard() {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            text = "Today's alerts",
+            text = stringResource(R.string.notifications_consent_title),
             fontSize = 16.sp,
             fontWeight = FontWeight.Medium,
             color = HopaColor.TextPrimary,
         )
         Text(
-            text = "HOPA keeps the app, the time and the title. " +
-                "The message body is never stored.",
+            text = stringResource(R.string.notifications_consent_body),
             fontSize = 11.5.sp,
+            color = HopaColor.TextHint,
+        )
+        Text(
+            text = stringResource(R.string.notifications_access_note),
+            fontSize = 11.sp,
             color = HopaColor.TextHint,
         )
     }
@@ -252,7 +271,7 @@ private fun DigestRow(
             IconButton(onClick = onClear) {
                 Icon(
                     imageVector = Icons.Outlined.Close,
-                    contentDescription = "Clear",
+                    contentDescription = stringResource(R.string.notifications_clear),
                     tint = HopaColor.TextHint,
                 )
             }

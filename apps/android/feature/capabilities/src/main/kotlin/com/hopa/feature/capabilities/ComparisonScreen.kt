@@ -21,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,7 +43,7 @@ fun ComparisonScreen(
     Scaffold(
         containerColor = HopaColor.Bg,
         topBar = {
-            HopaPageHeader(title = "Comparison", onBack = onBack)
+            HopaPageHeader(title = stringResource(R.string.comparison_title), onBack = onBack)
         },
     ) { padding ->
         LazyColumn(
@@ -60,23 +62,38 @@ fun ComparisonScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "${state.rows.size} sources · ${date(state.createdAt)}",
+                            text = pluralStringResource(
+                                R.plurals.comparison_sources,
+                                state.rows.size,
+                                state.rows.size,
+                                date(state.createdAt),
+                            ),
                             fontSize = 11.sp,
                             color = HopaColor.TextHint,
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(onClick = onClear) {
-                            Text("Clear", fontSize = 12.sp, color = HopaColor.TextSecondary)
+                            Text(
+                                stringResource(R.string.comparison_clear),
+                                fontSize = 12.sp,
+                                color = HopaColor.TextSecondary,
+                            )
                         }
                     }
                 }
             }
             if (state.loading) {
-                item { Text("Loading…", fontSize = 13.sp, color = HopaColor.TextHint) }
+                item {
+                    Text(
+                        stringResource(R.string.comparison_loading),
+                        fontSize = 13.sp,
+                        color = HopaColor.TextHint,
+                    )
+                }
             } else if (state.rows.isEmpty()) {
                 item {
                     Text(
-                        "No comparison yet. Ask HOPA to compare two or three sources.",
+                        stringResource(R.string.comparison_empty),
                         fontSize = 13.sp,
                         color = HopaColor.TextHint,
                     )
@@ -111,14 +128,13 @@ private fun ReadOnlyCard() {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            text = "Sources side by side",
+            text = stringResource(R.string.comparison_sources_title),
             fontSize = 16.sp,
             fontWeight = FontWeight.Medium,
             color = HopaColor.TextPrimary,
         )
         Text(
-            text = "Every row keeps its source, price and time. Opening a row is not " +
-                "a purchase; HOPA never buys from this table.",
+            text = stringResource(R.string.comparison_sources_body),
             fontSize = 11.5.sp,
             color = HopaColor.TextHint,
         )
@@ -164,7 +180,7 @@ private fun ComparisonCard(
             )
         }
         TextButton(onClick = onOpen) {
-            Text("Open", fontSize = 12.sp)
+            Text(stringResource(R.string.comparison_open), fontSize = 12.sp)
         }
     }
 }

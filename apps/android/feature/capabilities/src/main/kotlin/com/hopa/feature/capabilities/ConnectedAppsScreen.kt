@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,7 +54,7 @@ fun ConnectedAppsScreen(
     Scaffold(
         containerColor = HopaColor.Bg,
         topBar = {
-            HopaPageHeader(title = "Connected apps", onBack = onBack)
+            HopaPageHeader(title = stringResource(R.string.connected_title), onBack = onBack)
         },
     ) { padding ->
         LazyColumn(
@@ -68,14 +69,23 @@ fun ConnectedAppsScreen(
                 ConsentCard()
             }
             item {
-                SectionLabel("GRANTED", modifier = Modifier.padding(top = 8.dp))
+                SectionLabel(
+                    stringResource(R.string.connected_granted),
+                    modifier = Modifier.padding(top = 8.dp),
+                )
             }
             if (state.loading) {
-                item { Text("Loading…", fontSize = 13.sp, color = HopaColor.TextHint) }
+                item {
+                    Text(
+                        stringResource(R.string.connected_loading),
+                        fontSize = 13.sp,
+                        color = HopaColor.TextHint,
+                    )
+                }
             } else if (state.grants.isEmpty()) {
                 item {
                     Text(
-                        "No apps are connected yet.",
+                        stringResource(R.string.connected_empty),
                         fontSize = 13.sp,
                         color = HopaColor.TextHint,
                     )
@@ -89,12 +99,15 @@ fun ConnectedAppsScreen(
                 }
             }
             item {
-                SectionLabel("LINKED ACCOUNTS", modifier = Modifier.padding(top = 10.dp))
+                SectionLabel(
+                    stringResource(R.string.connected_linked_accounts),
+                    modifier = Modifier.padding(top = 10.dp),
+                )
             }
             if (state.providers.isEmpty()) {
                 item {
                     Text(
-                        "No account provider is configured.",
+                        stringResource(R.string.connected_no_provider),
                         fontSize = 13.sp,
                         color = HopaColor.TextHint,
                     )
@@ -128,17 +141,24 @@ fun ConnectedAppsScreen(
                                 color = HopaColor.TextHint,
                             )
                             Text(
-                                text = if (active) "Linked" else "Not linked",
+                                text = stringResource(
+                                    if (active) {
+                                        R.string.connected_linked
+                                    } else {
+                                        R.string.connected_not_linked
+                                    },
+                                ),
                                 fontSize = 11.sp,
                                 color = HopaColor.TextSecondary,
                             )
                             Text(
                                 text = if (provider.operations.isEmpty()) {
-                                    "No API operations declared"
+                                    stringResource(R.string.connected_no_operations)
                                 } else {
+                                    val write = stringResource(R.string.connected_write_suffix)
                                     provider.operations.joinToString(" · ") { operation ->
-                                        val write = if (operation.write) ", write" else ""
-                                        "${operation.id} (${operation.scope}$write)"
+                                        val suffix = if (operation.write) write else ""
+                                        "${operation.id} (${operation.scope}$suffix)"
                                     }
                                 },
                                 fontSize = 10.5.sp,
@@ -146,7 +166,11 @@ fun ConnectedAppsScreen(
                             )
                             state.usage[provider.id]?.let { used ->
                                 Text(
-                                    text = "Calls today: ${used.today}/${used.perDay}",
+                                    text = stringResource(
+                                        R.string.connected_calls_today,
+                                        used.today,
+                                        used.perDay,
+                                    ),
                                     fontSize = 10.5.sp,
                                     color = HopaColor.TextHint,
                                 )
@@ -158,7 +182,9 @@ fun ConnectedAppsScreen(
                             },
                         ) {
                             Text(
-                                text = if (active) "Unlink" else "Link",
+                                text = stringResource(
+                                    if (active) R.string.connected_unlink else R.string.connected_link,
+                                ),
                                 fontSize = 12.sp,
                                 color = if (active) HopaColor.Danger else HopaColor.Primary,
                             )
@@ -167,7 +193,10 @@ fun ConnectedAppsScreen(
                 }
             }
             item {
-                SectionLabel("GRANT ACCESS", modifier = Modifier.padding(top = 10.dp))
+                SectionLabel(
+                    stringResource(R.string.connected_grant_section),
+                    modifier = Modifier.padding(top = 10.dp),
+                )
             }
             item {
                 GrantForm(
@@ -190,9 +219,9 @@ fun ConnectedAppsScreen(
     pendingRevoke?.let { app ->
         AlertDialog(
             onDismissRequest = { pendingRevoke = null },
-            title = { Text("Revoke access?") },
+            title = { Text(stringResource(R.string.connected_revoke_title)) },
             text = {
-                Text("HOPA will stop acting in this app. You can grant it again later.")
+                Text(stringResource(R.string.connected_revoke_body))
             },
             confirmButton = {
                 TextButton(
@@ -201,11 +230,13 @@ fun ConnectedAppsScreen(
                         onRevoke(app)
                     },
                 ) {
-                    Text("Revoke", color = HopaColor.Danger)
+                    Text(stringResource(R.string.connected_revoke), color = HopaColor.Danger)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { pendingRevoke = null }) { Text("Cancel") }
+                TextButton(onClick = { pendingRevoke = null }) {
+                    Text(stringResource(R.string.connected_cancel))
+                }
             },
         )
     }
@@ -222,14 +253,13 @@ private fun ConsentCard() {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            text = "What a grant means",
+            text = stringResource(R.string.connected_consent_title),
             fontSize = 16.sp,
             fontWeight = FontWeight.Medium,
             color = HopaColor.TextPrimary,
         )
         Text(
-            text = "HOPA may tap and type in the app while a task runs. " +
-                "Payments and other irreversible steps still ask. Revoke any time.",
+            text = stringResource(R.string.connected_consent_body),
             fontSize = 11.5.sp,
             color = HopaColor.TextHint,
         )
@@ -265,7 +295,7 @@ private fun GrantCard(
             )
             Text(
                 text = if (grant.revoked) {
-                    "Revoked"
+                    stringResource(R.string.connected_revoked)
                 } else {
                     grant.scopes.joinToString(", ") + " · " + date(grant.grantedAt)
                 },
@@ -275,7 +305,11 @@ private fun GrantCard(
         }
         if (!grant.revoked) {
             TextButton(onClick = onRevoke) {
-                Text("Revoke", fontSize = 12.sp, color = HopaColor.Danger)
+                Text(
+                    stringResource(R.string.connected_revoke),
+                    fontSize = 12.sp,
+                    color = HopaColor.Danger,
+                )
             }
         }
     }
@@ -303,7 +337,7 @@ private fun GrantForm(
         Box {
             TextButton(onClick = onOpenPicker) {
                 Text(
-                    text = selected?.label ?: "Choose an app",
+                    text = selected?.label ?: stringResource(R.string.connected_choose_app),
                     fontSize = 14.sp,
                     color = HopaColor.TextPrimary,
                 )
@@ -321,13 +355,12 @@ private fun GrantForm(
             }
         }
         Text(
-            text = "HOPA may tap and type in this app while a task runs. " +
-                "Payments still ask.",
+            text = stringResource(R.string.connected_grant_body),
             fontSize = 11.sp,
             color = HopaColor.TextHint,
         )
         Button(onClick = onGrant, enabled = enabled) {
-            Text("Grant access")
+            Text(stringResource(R.string.connected_grant_access))
         }
     }
 }

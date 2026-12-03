@@ -948,10 +948,12 @@ read-only provider test stays open. See [evidence/8.15.md](evidence/8.15.md).
       a turn stops after its token cap and the next turn is refused at the cap.
 - [x] Crash/ANR watchdog: record the last crash or ANR locally and show it on the
       diagnostics screen; self-heal is not the only trace.
-- [ ] Play policy disclosures: the accessibility and notification-listener uses
-      are explained in-app and in the listing; no silent broad access.
-- [ ] Localization: Notifications, Comparison and Connected apps have Russian
-      strings, not English-only.
+- [x] Play policy disclosures: the accessibility and notification-listener uses
+      are explained in-app and in the listing; no silent broad access. The
+      listing text lives in [play-disclosures.md](play-disclosures.md).
+- [x] Localization: Notifications, Comparison and Connected apps have Russian
+      strings, not English-only. The labels moved from Kotlin literals to
+      `values/strings.xml` and `values-ru/strings.xml`.
 - [x] Backup/restore note: keystore tokens are not backed up; grants, accounts,
       recipes and settings are; the restore path is documented.
 
@@ -979,7 +981,7 @@ personal state from one place, and no sensitive screen is captured.
 | Capability registry | 11 | ? |
 | Auth/consent | 7 | device test |
 | Provider API | 16 | real-provider device test, async result |
-| Diagnostics/privacy | 2 | Play disclosures, localization |
+| Diagnostics/privacy | 0 | device pass and a real crash/ANR capture |
 | Comparison | 5 | three-source device test |
 | Web/install fallback | 5 | — |
 | Usage memory | 6 | — |
