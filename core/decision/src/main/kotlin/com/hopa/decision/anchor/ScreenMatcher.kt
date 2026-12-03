@@ -1,0 +1,218 @@
+package com.hopa.decision.anchor
+
+import com.hopa.contracts.wire.ObservationNode
+
+/**
+ * Which state the screen is in, and which node a selector means. Same
+ * semantics as `landmarks_hold`, `identify`, `resolve` and
+ * `resolve_recipient` in `anchor/anchor_replay.py`.
+ */
+object ScreenMatcher {
+    private val address = Regex("""[^\s,;<>()"']+@[^\s,;<>()"']+""")
+    private val variable = Regex("""\$\{(\w+)\}""")
+    const val ADD_RECIPIENT = "Add recipient"
+
+    fun flatten(root: ObservationNode): List<FlatNode> {
+        val out = ArrayList<FlatNode>()
+        fun walk(node: ObservationNode, parent: Int) {
+            val index = out.size
+            out += FlatNode(node, index, parent)
+            node.children.forEach { walk(it, index) }
+        }
+        walk(root, -1)
+        return out
+    }
+
+    fun fill(text: String, variables: Map<String, String>): String = variable.replace(text) { m ->
+        variables[m.groupValues[1]] ?: m.value
+    }
+
+    fun addresses(text: String): Set<String> = address.findAll(text).map { it.value.lowercase().trimEnd('.') }.toSet()
+
+    fun squash(text: String): String = text.replace(Regex("\\s+"), "").lowercase()
+
+    fun holds(conditions: List<Condition>, nodes: List<FlatNode>, variables: Map<String, String>): Boolean =
+        conditions.all { holds(it, nodes, variables) }
+
+    fun holds(cond: Condition, all: List<FlatNode>, variables: Map<String, String>): Boolean {
+        val values = cond.values.map { fill(it, variables) }
+        val nodes = (if (cond.id != null) all.filter { it.node.id.endsWith(cond.id) } else all).map { it.node }
+        return when (cond.kind) {
+            "clickable_desc" -> nodes.any { n -> n.clickable && values.any { n.description == it } }
+            "desc" -> nodes.any { n -> values.any { n.description == it } }
+            "desc_prefix" -> nodes.any { n -> values.any { n.description.startsWith(it) } }
+            "desc_has_address" -> nodes.any { n ->
+                val found = addresses(n.description)
+                values.any { it.isNotEmpty() && it.lowercase() in found }
+            }
+            "exactly_one_id" -> values.all { v -> all.count { it.node.id.endsWith(v) } == 1 }
+            "text", "text_any" -> nodes.any { n -> values.any { n.text == it } }
+            "text_prefix" -> nodes.any { n -> values.any { n.text.startsWith(it) } }
+            "text_contains" -> nodes.any { n ->
+                values.any { it.isNotEmpty() && n.text.lowercase().contains(it.lowercase()) }
+            }
+            "text_squashed" -> nodes.any { n -> values.any { it.isNotEmpty() && squash(n.text) == squash(it) } }
+            "focused_text" -> nodes.any { n -> n.focused && values.any { n.text == it } }
+            "none_text" -> nodes.none { n -> values.any { n.text == it } }
+            "none_desc" -> nodes.none { n -> values.any { n.description == it } }
+            "none_desc_prefix" -> nodes.none { n -> values.any { n.description.startsWith(it) } }
+            "has_id" -> nodes.any { n -> values.any { n.id.endsWith(it) } }
+            "none_id" -> nodes.none { n -> values.any { n.id.endsWith(it) } }
+            "focused_id" -> nodes.any { n -> n.focused && values.any { n.id.endsWith(it) } }
+            "none_focused_id" -> nodes.none { n -> n.focused && values.any { n.id.endsWith(it) } }
+            else -> false
+        }
+    }
+
+    /** Highest-priority state whose landmarks all hold; null when none does. */
+    fun identify(graph: AnchorGraph, nodes: List<FlatNode>, variables: Map<String, String>): String? =
+        graph.states.values
+            .filter { it.priority > 0 && it.conditions.isNotEmpty() }
+            .sortedByDescending { it.priority }
+            .firstOrNull { holds(it.conditions, nodes, variables) }
+            ?.id
+
+    /**
+     * The node a selector means, or an error. Never a guess between two nodes.
+     * Selector kinds: resource-id / text / desc / class / point, the same as
+     * `resolve` in `anchor/anchor_replay.py` - "class" matches the Android
+     * widget class, "point" is a fixed tap point for controls the tree cannot
+     * see at all (Agoda's WebView field). Nodes with an empty bounds area are
+     * never targeted.
+     */
+    fun resolve(find: Selector, nodes: List<FlatNode>, variables: Map<String, String>): Pair<FlatNode?, String?> {
+        find.point?.let { (x, y) ->
+            val node = ObservationNode(bounds = listOf(x - 10, y - 10, x + 10, y + 10))
+            return FlatNode(node, -1, -1) to null
+        }
+        val value = fill(find.value, variables)
+        fun field(n: ObservationNode) = when (find.by) {
+            "resource-id" -> n.id
+            "desc" -> n.description
+            "class" -> n.type
+            else -> n.text
+        }
+        var hits = nodes.filter { f ->
+            val v = field(f.node)
+            when (find.match) {
+                "exact" -> v == value
+                "prefix" -> v.startsWith(value)
+                "endswith" -> v.endsWith(value)
+                "icontains" -> value.isNotEmpty() && v.lowercase().contains(value.lowercase())
+                else -> value.isNotEmpty() && v.contains(value)
+            }
+        }
+        find.widgetClass?.let { wanted -> hits = hits.filter { f -> f.node.type == wanted } }
+        find.ancestorText?.let { wanted ->
+            val text = fill(wanted, variables)
+            hits = hits.filter { f ->
+                var up = f.parent
+                while (up != -1 && nodes[up].node.text != text) up = nodes[up].parent
+                up != -1
+            }
+        }
+        fun top(f: FlatNode): Int? = f.node.bounds?.getOrNull(1)
+        find.minY?.let { limit -> hits = hits.filter { f -> (top(f) ?: return@filter false) >= limit } }
+        find.maxY?.let { limit -> hits = hits.filter { f -> (top(f) ?: return@filter false) < limit } }
+        hits = hits.filter { f ->
+            // Off-screen webview cells collapse to a zero-area sliver and are
+            // never targeted; a node without bounds is unknown, not zero.
+            val b = f.node.bounds ?: return@filter true
+            (b.getOrNull(2) ?: 0) > (b.getOrNull(0) ?: 0) && (b.getOrNull(3) ?: 0) > (b.getOrNull(1) ?: 0)
+        }
+        if (find.withinIds.isNotEmpty()) {
+            hits = hits.filter { f -> find.withinIds.any { f.node.id.endsWith(it) } }
+        }
+        find.childIndex?.let { i -> hits = if (hits.size > i) listOf(hits[i]) else emptyList() }
+        if (hits.size > 1) {
+            val clickable = hits.filter { it.node.clickable }
+            if (clickable.size == 1) hits = clickable
+        }
+        return if (hits.size == 1) hits[0] to null else null to "selector matched ${hits.size} nodes"
+    }
+
+    /**
+     * The rows of a mail list on this screen, top to bottom: field -> text.
+     * Same semantics as `list_rows` in `anchor/anchor_replay.py`.
+     */
+    fun listRows(nodes: List<FlatNode>, spec: ListSpec): List<Map<String, String>> {
+        val keyId = spec.fields[spec.key] ?: return emptyList()
+        val rows = LinkedHashMap<Int, LinkedHashMap<String, String>>()
+        for (flat in nodes) {
+            if (!flat.node.id.endsWith(keyId)) continue
+            var row = flat.parent
+            while (row != -1 && !nodes[row].node.clickable) row = nodes[row].parent
+            if (row != -1) rows.getOrPut(row) { LinkedHashMap() }
+        }
+        for (flat in nodes) {
+            var up = flat.parent
+            while (up != -1 && up !in rows) up = nodes[up].parent
+            if (up == -1) continue
+            val text = flat.node.text.trim()
+            if (text.isEmpty()) continue
+            for ((name, id) in spec.fields) {
+                if (flat.node.id.endsWith(id)) rows.getValue(up).putIfAbsent(name, text)
+            }
+        }
+        return rows.values.toList()
+    }
+
+    /** The node to tap: the match itself, or its nearest clickable ancestor (a list row). */
+    fun tapTarget(hit: FlatNode, nodes: List<FlatNode>, ancestor: Boolean): FlatNode {
+        if (!ancestor) return hit
+        var index = hit.parent
+        while (index != -1) {
+            if (nodes[index].node.clickable) return nodes[index]
+            index = nodes[index].parent
+        }
+        return hit
+    }
+
+    /**
+     * Fingerprint of the Sent rows whose subject is exactly [rowText], as the
+     * whole text of their clickable row. Gmail groups same-subject mails into
+     * one conversation, so a new send may update a row instead of adding one:
+     * the rows' whole text is compared, not their number. Same semantics as
+     * `sent_rows` in `anchor/anchor_replay.py`.
+     */
+    fun sentRows(nodes: List<FlatNode>, rowTextId: String, rowText: String): List<String> {
+        val rows = ArrayList<String>()
+        for (flat in nodes) {
+            if (!flat.node.id.endsWith(rowTextId) || flat.node.text != rowText) continue
+            var index = flat.parent
+            while (index != -1 && !nodes[index].node.clickable) index = nodes[index].parent
+            if (index != -1) rows += nodes[index].node.text.ifBlank { nodes[index].node.description }
+        }
+        return rows.sorted()
+    }
+
+    /**
+     * The one suggestion row for [wanted]: an exact address, or an exact contact
+     * name (never the "Add recipient" row, whose address is the typed text).
+     * Returns (row node, address, error); two addresses for one name is an error.
+     */
+    fun resolveRecipient(nodes: List<FlatNode>, wanted: String): Triple<FlatNode?, String?, String?> {
+        val byEmail = MissionParser.EMAIL.matches(wanted)
+        val hits = ArrayList<Pair<FlatNode, String>>()
+        for (method in nodes) {
+            if (!method.node.id.endsWith("peoplekit_listview_contact_method")) continue
+            val name = nodes.firstOrNull {
+                it.parent == method.parent && it.node.id.endsWith("peoplekit_listview_contact_name")
+            }?.node?.text.orEmpty()
+            val addr = method.node.text.trim()
+            val ok = if (byEmail) {
+                addr.equals(wanted, ignoreCase = true)
+            } else {
+                name.trim().equals(wanted, ignoreCase = true) && name != ADD_RECIPIENT &&
+                    MissionParser.EMAIL.matches(addr)
+            }
+            if (ok) hits += method to addr
+        }
+        val distinct = hits.map { it.second.lowercase() }.toSortedSet()
+        return when {
+            hits.isEmpty() -> Triple(null, null, "no suggestion is exactly '$wanted'")
+            distinct.size > 1 -> Triple(null, null, "'$wanted' matches several addresses: ${distinct.joinToString()}")
+            else -> Triple(hits[0].first, hits[0].second, null)
+        }
+    }
+}

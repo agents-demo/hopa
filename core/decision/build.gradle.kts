@@ -23,8 +23,19 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 }
 
+// Decision anchors (ADR-0027): this module reads the shared data in
+// spec/anchors/<app>/. The app gets the graph, rules and app description; the
+// tests read all of spec/ below, so they also get the shared cases and prompts.
+val anchorData = tasks.register<Sync>("anchorData") {
+    from(file("../../spec/anchors")) { include("*/app.json", "*/graph.json", "*/rules.json") }
+    into(layout.buildDirectory.dir("anchor-data/main/anchors"))
+}
+
 // The conformance and comparison tests read the shared corpus.
 sourceSets {
+    main {
+        resources.srcDir(anchorData.map { layout.buildDirectory.dir("anchor-data/main").get() })
+    }
     test {
         resources.srcDir(file("../../spec"))
     }

@@ -69,6 +69,11 @@ data class DecisionOutcome(
     val raw: String? = null,
     /** Which policy spoke, so the receipt can name the path that ran. */
     val policy: String? = null,
+    /**
+     * Why earlier rungs passed this step on, as "policy: reason" (for example
+     * "anchors: unknown screen"). The receipt shows it next to the step.
+     */
+    val handoffs: List<String> = emptyList(),
 )
 
 /**

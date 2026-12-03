@@ -32,6 +32,9 @@ TOP_LEVEL = {
     "tools",
     "docs",
     ".github",
+    # ADR-0007 addendum 2026-12-03: the decision-anchors workspace (specs,
+    # the live replay driver, reports and evidence). It ships nothing.
+    "anchor",
 }
 JUNK = {"utils", "helpers", "common", "misc", "shared"}
 ENGINE_PACKAGES = {

@@ -19,13 +19,16 @@ class ChainDecisionPolicy(
 
     override suspend fun decide(input: DecisionInput): DecisionOutcome {
         var last: DecisionOutcome? = null
+        // Why each rung passed, so the step that runs says who gave up before it.
+        val passed = mutableListOf<String>()
         for (policy in policies) {
             val outcome = policy.decide(input)
             if (outcome.decision !is Decision.NoPath) {
-                return outcome
+                return if (passed.isEmpty()) outcome else outcome.copy(handoffs = passed + outcome.handoffs)
             }
+            passed += outcome.handoffs
             last = outcome
         }
-        return last ?: DecisionOutcome(Decision.NoPath)
+        return (last ?: DecisionOutcome(Decision.NoPath)).copy(handoffs = passed)
     }
 }

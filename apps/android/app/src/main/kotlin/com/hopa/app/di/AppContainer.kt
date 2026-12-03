@@ -54,6 +54,8 @@ import com.hopa.decision.DecisionRegistry
 import com.hopa.decision.DecisionSelector
 import com.hopa.decision.LayerMetadata
 import com.hopa.decision.classifier.IntentClassifier
+import com.hopa.decision.anchor.AnchorApp
+import com.hopa.decision.anchor.AnchorCatalog
 import com.hopa.decision.graph.GraphCatalog
 import com.hopa.decision.graph.GraphStepSource
 import com.hopa.decision.graph.HandGraphSource
@@ -85,6 +87,7 @@ import com.hopa.runlog.record.RunRecordFactory
 import com.hopa.stores.AppSettings
 import com.hopa.stores.ConversationStore
 import com.hopa.stores.SettingsRepository
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.Flow
@@ -443,13 +446,26 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     /** Hand-written graphs for a few known apps; a miss goes to the model. */
     val graphs: GraphStepSource = HandGraphSource(GraphCatalog.load())
 
+    /**
+     * Decision anchors (Maps, Gmail, Calendar, Agoda): the graph slot, the
+     * model below 20% (ADR-0027). Parsed once on the IO pool, kicked off at
+     * construction, so the first turn never pays the parse on its own thread
+     * (the chat path would otherwise parse all four graphs on the main thread).
+     */
+    private val anchorsDeferred = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO,
+    ).async { AnchorCatalog.load() }
+    val anchors: List<AnchorApp>
+        get() = kotlinx.coroutines.runBlocking { anchorsDeferred.await() }
+
     override val decisionLayers: List<LayerMetadata>
         get() = decisionRegistry.all().map { it.metadata }
 
     override val graphPaths: List<String>
-        get() = GraphCatalog.summary()
+        get() = GraphCatalog.summary() + anchors.map { "${it.name} (anchors)" }
 
-    override fun graphTarget(goal: String): com.hopa.decision.graph.GraphTarget? = graphs.target(goal)
+    override fun graphTarget(goal: String): com.hopa.decision.graph.GraphTarget? =
+        graphs.target(goal) ?: AnchorCatalog.target(anchors, goal)
 
     override fun activeDecision(actionClass: ActionClass): String =
         DecisionSelector(decisionRegistry).select(decisionMode, actionClass).layer?.metadata?.id

@@ -44,6 +44,7 @@ class RunCoordinator(
             decisions = container.decisions,
             commands = container.commands,
             graphs = container.graphs,
+            anchors = container.anchors,
             tree = com.hopa.agent.decision.tree.TreeRankerDecisionPolicy(
                 scorer = { container.treeScorer() },
                 enabled = { container.settings.settings.first().treeRanker },

@@ -1,0 +1,177 @@
+{
+  "name": "Google Maps",
+  "package": "com.google.android.apps.maps",
+  "home_state": "s1",
+  "strip_app_suffix": [
+    "on google maps",
+    "in google maps",
+    "on maps"
+  ],
+  "mask_vars": [
+    "src",
+    "dst"
+  ],
+  "task_mask": true,
+  "time_words": [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+    "mon",
+    "tue",
+    "wed",
+    "thu",
+    "fri",
+    "sat",
+    "sun",
+    "weekend",
+    "today",
+    "tomorrow",
+    "tonight",
+    "morning",
+    "afternoon",
+    "evening",
+    "noon",
+    "midnight"
+  ],
+  "missions": [
+    {
+      "kind": "navigate",
+      "pattern": "^.*?\\bfrom (?P<src>.+?) to (?P<dst>.+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$"
+    },
+    {
+      "kind": "search",
+      "pattern": "^.*?\\bsearch for (?P<query>.+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$",
+      "fill": {
+        "src": "query",
+        "dst": "query"
+      },
+      "engine_task": "search for ${query}"
+    },
+    {
+      "kind": "search",
+      "pattern": "^.*?\\bfind (?:me )?(?P<query>.+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$",
+      "fill": {
+        "src": "query",
+        "dst": "query"
+      },
+      "engine_task": "search for ${query}"
+    },
+    {
+      "kind": "search",
+      "pattern": "^.*?\\b(?:what'?s|what is|where'?s|where is|show me|recommend(?: me)?|suggest(?: me)?|looking for)\\s+(?P<query>.+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$",
+      "fill": {
+        "src": "query",
+        "dst": "query"
+      },
+      "engine_task": "search for ${query}"
+    }
+  ],
+  "mode_cues": {
+    "car": [
+      "car",
+      "drive",
+      "driving"
+    ],
+    "walk": [
+      "walk",
+      "walking",
+      "foot"
+    ],
+    "transit": [
+      "train",
+      "bus",
+      "transit",
+      "public",
+      "transportation",
+      "metro"
+    ],
+    "bicycle": [
+      "bicycle",
+      "bicycling",
+      "bike",
+      "cycling"
+    ]
+  },
+  "mode_terminals": {
+    "car": [
+      "s9"
+    ],
+    "transit": [
+      "s10",
+      "s49"
+    ],
+    "walk": [
+      "s11"
+    ],
+    "bicycle": [
+      "s50"
+    ],
+    "default": [
+      "s9",
+      "s10",
+      "s11",
+      "s49",
+      "s50"
+    ]
+  },
+  "requires_typed": {
+    "navigate": "s8"
+  },
+  "require_final_kinds": [
+    "search"
+  ],
+  "label_cues": {
+    "car": [
+      "car",
+      "drive",
+      "driving"
+    ],
+    "walk": [
+      "walk",
+      "walking",
+      "foot"
+    ],
+    "transit": [
+      "train",
+      "bus",
+      "transit",
+      "public",
+      "transportation",
+      "metro"
+    ],
+    "bicycle": [
+      "bicycle",
+      "bicycling",
+      "bike",
+      "cycling"
+    ],
+    "search": [
+      "search",
+      "find",
+      "what",
+      "where",
+      "show",
+      "recommend",
+      "suggest",
+      "looking"
+    ]
+  },
+  "out_of_scope_vars": {
+    "time": "departure time is not applied yet; the route is planned without it"
+  },
+  "finish_states": [
+    "s9",
+    "s10",
+    "s11",
+    "s49",
+    "s50"
+  ],
+  "error_texts": [
+    "Something went wrong"
+  ],
+  "evidence_prefix": "route"
+}

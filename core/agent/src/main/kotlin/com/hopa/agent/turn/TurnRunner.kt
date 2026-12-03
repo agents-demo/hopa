@@ -4,6 +4,8 @@ import com.hopa.agent.action.ActionExecutor
 import com.hopa.agent.decision.DecisionPolicy
 import com.hopa.agent.decision.DecisionRuntime
 import com.hopa.agent.decision.StepPolicy
+import com.hopa.agent.decision.anchor.AnchorApprovalStore
+import com.hopa.agent.decision.anchor.AnchorDecisionPolicy
 import com.hopa.agent.decision.command.CommandDecisionPolicy
 import com.hopa.agent.decision.fallback.FallbackDecisionPolicy
 import com.hopa.agent.decision.graph.ChainDecisionPolicy
@@ -25,10 +27,15 @@ import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.turn.PlanStep
 import com.hopa.contracts.turn.TurnContext
 import com.hopa.contracts.turn.TurnResult
+import com.hopa.decision.anchor.AnchorApp
+import com.hopa.decision.anchor.MissionParser
 import com.hopa.decision.classifier.IntentClassifier
 import com.hopa.decision.graph.GraphStepSource
 import com.hopa.runlog.store.RunRecorder
 import kotlinx.coroutines.withTimeoutOrNull
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * One goal, one turn, one path - for every client.
@@ -64,9 +71,14 @@ class TurnRunner(
     private val commands: IntentClassifier? = null,
     /** Hand-written known-app graphs; null disables the path. */
     private val graphs: GraphStepSource? = null,
+    /** Decision-anchor apps (ADR-0027): the graph slot, after the hand-written graph; empty disables it. */
+    private val anchors: List<AnchorApp> = emptyList(),
     /** The tree ranker rung, between commands and the model; null disables it. */
     private val tree: DecisionPolicy? = null,
 ) {
+    /** Pending anchor questions and their answers, across turns (ADR-0027). */
+    private val anchorApprovals = AnchorApprovalStore()
+
     suspend fun run(
         request: TurnRequest,
         beforeStep: suspend () -> StepGate = { StepGate.Proceed },
@@ -116,6 +128,24 @@ class TurnRunner(
         } else {
             null
         }
+        // The anchors share the graph slot: the hand-written graph first, then
+        // the anchor apps. They take the steps they are sure of; NoPath hands a
+        // step to the next rung, so an unsure anchor never answers for the model.
+        // A "Yes"/"No" answer to a pending anchor question resumes the reviewed
+        // step through the store even though it matches no mission pattern.
+        val anchor =
+            if (request.useGraphs && (coveredByAnchors(request.goal) || anchorApprovals.peek(request.goal) != null)) {
+                AnchorDecisionPolicy(
+                    request.goal,
+                    anchors,
+                    // The calendar's selectors are relative to the DEVICE date, not
+                    // the host's: the clock reads the phone.
+                    now = LocalDate.ofInstant(Instant.ofEpochMilli(clock.nowMillis()), ZoneId.systemDefault()),
+                    approvals = anchorApprovals,
+                )
+            } else {
+                null
+            }
         val command = commands
             ?.takeIf { request.instantCommands }
             ?.let { CommandDecisionPolicy(it) }
@@ -129,7 +159,9 @@ class TurnRunner(
                     .getOrNull() != null
         } == true
         // A goal a graph covers needs no plan: its steps are written already.
-        if (!graphOnly && request.planFirst && !request.planApproved && known == null && !commandCanAnswer) {
+        if (!graphOnly && request.planFirst && !request.planApproved && known == null && !commandCanAnswer &&
+            anchor == null
+        ) {
             return plan(request, started)
         }
 
@@ -152,15 +184,21 @@ class TurnRunner(
             graphOnly -> ChainDecisionPolicy(
                 listOfNotNull(
                     graph,
+                    anchor,
                     SayDecisionPolicy(
                         answer = GRAPH_ONLY_ANSWER,
                         error = HopaError(ErrorCodes.BLOCKED, "no graph for this goal"),
                     ),
                 ),
             )
-            else -> ChainDecisionPolicy(listOfNotNull(recipe, graph, command, tree, model, cloud))
+            else -> ChainDecisionPolicy(listOfNotNull(recipe, graph, anchor, command, tree, model, cloud))
         }
-        return fromModel(request, started, isCancelled, tables, policy, graph != null, beforeStep)
+        return fromModel(request, started, isCancelled, tables, policy, graph != null || anchor != null, beforeStep)
+    }
+
+    /** True when some anchor app has a pattern this goal fully matches. */
+    private fun coveredByAnchors(goal: String): Boolean = anchors.any { app ->
+        runCatching { MissionParser.parse(app, goal).status == "OK" }.getOrDefault(false)
     }
 
 /** Answers with the steps to approve; the person's yes sends a new request. */
@@ -264,6 +302,8 @@ class TurnRunner(
             options = result.options,
             error = result.error,
             usage = result.usage,
+            stepSources = result.stepSources,
+            handoffs = result.handoffs,
             functionResults = result.functionResults,
             surfaceName = request.surfaceName,
             checkpoints = verification,

@@ -1,0 +1,444 @@
+package com.hopa.agent.decision.anchor
+
+import com.hopa.agent.decision.Decision
+import com.hopa.agent.decision.DecisionInput
+import com.hopa.contracts.turn.TurnContext
+import com.hopa.contracts.wire.Observation
+import com.hopa.contracts.wire.ObservationNode
+import com.hopa.contracts.wire.ScreenSize
+import com.hopa.decision.anchor.AnchorApp
+import com.hopa.decision.anchor.AnchorCatalog
+import com.hopa.decision.anchor.AnchorEngine
+import com.hopa.decision.anchor.AnchorGraph
+import com.hopa.decision.anchor.AnchorRule
+import com.hopa.decision.anchor.AnchorState
+import com.hopa.decision.anchor.AnchorTransition
+import com.hopa.decision.anchor.Condition
+import com.hopa.decision.anchor.MissionParser
+import com.hopa.decision.anchor.MissionSpec
+import com.hopa.decision.anchor.ScreenMatcher
+import com.hopa.decision.anchor.Selector
+import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.time.LocalDate
+
+/**
+ * The anchors answer known Gmail screens themselves; anything they are not sure
+ * of is NoPath, so the next rung (the model) takes that step.
+ */
+class AnchorDecisionPolicyTest {
+    private companion object {
+        const val EDIT = "android.widget.EditText"
+        const val BUTTON = "android.widget.Button"
+    }
+
+    private val g = "com.google.android.gm:id/"
+    private val gmail = "com.google.android.gm"
+    private val app = AnchorCatalog.load(listOf("gmail")).single()
+    private val send = "send an email to a@b.com with subject Lunch saying see you at 1"
+
+    private fun screen(app: String, vararg nodes: ObservationNode) = Observation(
+        id = "obs",
+        timestamp = 0,
+        screenSize = ScreenSize(1080, 2340),
+        app = app,
+        tree = ObservationNode(ref = "e0", type = "root", children = nodes.toList()),
+    )
+
+    private fun inbox(vararg rows: ObservationNode) = screen(
+        gmail,
+        ObservationNode(ref = "e1", type = EDIT, id = g + "open_search", text = "Search in mail"),
+        *rows,
+        ObservationNode(ref = "e2", type = BUTTON, id = g + "compose_button", text = "Compose", clickable = true),
+    )
+
+    private fun draft(to: String, subject: String, body: String) = screen(
+        gmail,
+        ObservationNode(ref = "e3", type = BUTTON, id = g + "send", description = "Send", clickable = true),
+        ObservationNode(ref = "e4", type = BUTTON, id = g + "peoplekit_chip", description = "Shira, $to"),
+        ObservationNode(ref = "e5", type = EDIT, id = g + "subject", text = subject),
+        ObservationNode(ref = "e6", type = EDIT, id = "editor", text = body),
+    )
+
+    private fun row(ref: String, from: String, subject: String, date: String) = ObservationNode(
+        ref = ref,
+        clickable = true,
+        children = listOf(
+            ObservationNode(id = g + "senders", text = from),
+            ObservationNode(id = g + "subject", text = subject),
+            ObservationNode(id = g + "date", text = date),
+        ),
+    )
+
+    private fun results(query: String, vararg rows: ObservationNode) = screen(
+        gmail,
+        ObservationNode(ref = "e1", type = EDIT, id = g + "open_search", text = query, clickable = true),
+        ObservationNode(text = "Search results showing"),
+        *rows,
+        ObservationNode(ref = "e2", type = BUTTON, id = g + "compose_button", text = "Compose", clickable = true),
+    )
+
+    private fun policy(goal: String, approvals: AnchorApprovalStore? = null) =
+        AnchorDecisionPolicy(goal, listOf(app), approvals = approvals)
+
+    private fun AnchorDecisionPolicy.on(goal: String, observation: Observation?): Decision = runBlocking {
+        decide(DecisionInput(context = TurnContext(goal = goal), observation = observation, step = 0)).decision
+    }
+
+    @Test
+    fun `a send mission snapshots Sent before composing`() {
+        val p = policy(send)
+        // The first step of a send is the Sent snapshot: open the search box.
+        val decision = p.on(send, inbox())
+        assertTrue(decision is Decision.Act, "reason=${p.lastReason}")
+        val act = decision as Decision.Act
+        assertEquals("ui.tap", act.action.kind)
+        assertEquals("e1", act.action.ref)
+    }
+
+    @Test
+    fun `the snapshot drives back to the inbox and then taps Compose`() {
+        val p = policy(send)
+        // inbox -> search box (s10), type the query (s11), submit (s12), read, back
+        assertEquals("e1", (p.on(send, inbox()) as Decision.Act).action.ref)
+        assertEquals("ui.type", (p.on(send, searchBox()) as Decision.Act).action.kind)
+        assertEquals("ui.tap", (p.on(send, typed()) as Decision.Act).action.kind)
+        val rows = p.on(send, results("in:sent subject:\"Lunch\"", row("r1", "me", "Lunch", "9:00")))
+        assertEquals("ui.back", (rows as Decision.Act).action.kind)
+        assertEquals("ui.back", (p.on(send, results("in:sent subject:\"Lunch\"")) as Decision.Act).action.kind)
+        assertEquals("ui.back", (p.on(send, typed()) as Decision.Act).action.kind)
+        assertEquals("e2", (p.on(send, inbox()) as Decision.Act).action.ref)
+    }
+
+    private fun searchBox() = screen(
+        gmail,
+        ObservationNode(ref = "e1", type = EDIT, id = g + "open_search_view_edit_text", focused = true),
+    )
+
+    private fun typed() = screen(
+        gmail,
+        ObservationNode(
+            ref = "e1",
+            type = EDIT,
+            id = g + "open_search_view_edit_text",
+            text = "in:sent subject:\"Lunch\"",
+            focused = true,
+        ),
+        ObservationNode(ref = "e2", description = "Suggestion: in:sent subject:\"Lunch\"", clickable = true),
+    )
+
+    /** The shipped app without the Sent proof, so a test can reach the draft directly. */
+    private val noProof = app.copy(verifySend = null)
+
+    @Test
+    fun `the finished draft asks before it sends, and a Yes sends once`() {
+        val store = AnchorApprovalStore()
+        val ask = AnchorDecisionPolicy(send, listOf(noProof), approvals = store)
+            .on(
+                send,
+                draft("a@b.com", "Lunch", "see you at 1"),
+            ) as Decision.Ask
+        assertTrue(ask.answer.contains("Nothing was done"), ask.answer)
+        assertEquals(listOf("Yes", "No"), ask.options)
+        // The person answers Yes: a fresh turn on the same draft screen sends it.
+        val resumed = AnchorDecisionPolicy("Yes", listOf(app), approvals = store)
+        val act = resumed.on("Yes", draft("a@b.com", "Lunch", "see you at 1")) as Decision.Act
+        assertEquals("ui.tap", act.action.kind)
+        assertEquals("e3", act.action.ref)
+        // The approved step is consumed: a second Yes cannot resend the draft.
+        val again = AnchorDecisionPolicy("Yes", listOf(app), approvals = store)
+        assertEquals(Decision.NoPath, again.on("Yes", draft("a@b.com", "Lunch", "see you at 1")))
+    }
+
+    @Test
+    fun `the approved screen must be the reviewed draft`() {
+        val store = AnchorApprovalStore()
+        AnchorDecisionPolicy(send, listOf(noProof), approvals = store)
+            .on(send, draft("a@b.com", "Lunch", "see you at 1"))
+        // The person says yes, but the screen moved: nothing runs.
+        val resumed = AnchorDecisionPolicy("Yes", listOf(app), approvals = store)
+        assertEquals(Decision.NoPath, resumed.on("Yes", inbox()))
+    }
+
+    @Test
+    fun `a No consumes the question without acting`() {
+        val store = AnchorApprovalStore()
+        AnchorDecisionPolicy(send, listOf(noProof), approvals = store)
+            .on(send, draft("a@b.com", "Lunch", "see you at 1"))
+        val resumed = AnchorDecisionPolicy("No", listOf(app), approvals = store)
+        assertEquals(Decision.NoPath, resumed.on("No", draft("a@b.com", "Lunch", "see you at 1")))
+        // the No is consumed: the next Yes has nothing to resume
+        val yes = AnchorDecisionPolicy("Yes", listOf(app), approvals = store)
+        assertEquals(Decision.NoPath, yes.on("Yes", draft("a@b.com", "Lunch", "see you at 1")))
+    }
+
+    @Test
+    fun `an approval transition is a question, never a tap`() {
+        // A delete will be marked like this; here Send stands in for it.
+        val states = app.graph.states.mapValues { (_, state) ->
+            state.copy(transitions = state.transitions.map { it.copy(approval = it.outward) })
+        }
+        val guarded = app.copy(graph = app.graph.copy(states = states), verifySend = null)
+        val decision = AnchorDecisionPolicy(send, listOf(guarded)).on(send, draft("a@b.com", "Lunch", "see you at 1"))
+        val ask = decision as Decision.Ask
+        assertTrue(ask.answer.contains("Nothing was done"))
+    }
+
+    @Test
+    fun `a similar recipient is not the draft`() {
+        assertEquals(Decision.NoPath, policy(send).on(send, draft("dana@b.com", "Lunch", "see you at 1")))
+    }
+
+    @Test
+    fun `another app in front is opened first`() {
+        val act = policy(send).on(send, screen("com.android.launcher")) as Decision.Act
+        assertEquals("ui.launch", act.action.kind)
+        assertEquals(gmail, act.action.app)
+    }
+
+    @Test
+    fun `an unknown prompt is NoPath`() {
+        val goal = "reply to the last email"
+        assertEquals(Decision.NoPath, policy(goal).on(goal, inbox()))
+    }
+
+    @Test
+    fun `an ambiguous prompt is NoPath, so the model gets it before the person`() {
+        val goal = "send an email to a@b.com with subject Notes saying he kept saying no"
+        val p = policy(goal)
+        assertEquals(Decision.NoPath, p.on(goal, inbox()))
+        assertTrue(p.lastReason.startsWith("ambiguous prompt"), p.lastReason)
+    }
+
+    @Test
+    fun `an unknown screen is NoPath`() {
+        val other = screen(gmail, ObservationNode(ref = "e9", text = "Something else"))
+        assertEquals(Decision.NoPath, policy(send).on(send, other))
+    }
+
+    @Test
+    fun `the step the model takes says why the anchors passed it on`() = runBlocking {
+        val model = object : com.hopa.agent.decision.DecisionPolicy {
+            override val name = "model"
+
+            override suspend fun decide(input: DecisionInput) = com.hopa.agent.decision.DecisionOutcome(
+                Decision.Act(com.hopa.contracts.wire.Action(kind = "ui.back")),
+                policy = name,
+            )
+        }
+        val other = screen(gmail, ObservationNode(ref = "e9", text = "Something else"))
+        val chain = com.hopa.agent.decision.graph.ChainDecisionPolicy(listOf(policy(send), model))
+
+        val outcome = chain.decide(DecisionInput(context = TurnContext(goal = send), observation = other, step = 0))
+
+        assertEquals("model", outcome.policy)
+        assertEquals(listOf("anchors: unknown screen"), outcome.handoffs)
+    }
+
+    @Test
+    fun `a step the anchors take carries no handoff`() = runBlocking {
+        val input = DecisionInput(context = TurnContext(goal = send), observation = inbox(), step = 0)
+        val outcome = policy(send).decide(input)
+        assertEquals("anchors", outcome.policy)
+        assertTrue(outcome.handoffs.isEmpty())
+    }
+
+    @Test
+    fun `no screen is NoPath`() {
+        assertEquals(Decision.NoPath, policy(send).on(send, null))
+    }
+
+    @Test
+    fun `a search reads every result, scrolling until nothing new shows`() {
+        val goal = "find emails from Google"
+        val page = results(
+            "Google",
+            row("r1", "Google", "Security alert", "8:24"),
+            row("r2", "Google Play", "Receipt", "7:00"),
+        )
+        val p = policy(goal)
+        assertEquals("ui.scroll", (p.on(goal, page) as Decision.Act).action.kind)
+        val say = p.on(goal, page) as Decision.Say
+        assertTrue(say.answer.contains("2 email(s)"), say.answer)
+        assertTrue(say.answer.contains("Google Play · Receipt · 7:00"), say.answer)
+    }
+
+    @Test
+    fun `check my gmail lists the inbox`() {
+        val goal = "Check my gmail"
+        val page = inbox(row("r1", "me", "Anchor test", "8:40"))
+        val p = policy(goal)
+        assertEquals("ui.scroll", (p.on(goal, page) as Decision.Act).action.kind)
+        val say = p.on(goal, page) as Decision.Say
+        assertTrue(say.answer.contains("me · Anchor test · 8:40"), say.answer)
+    }
+
+    @Test
+    fun `a folder prompt maps to the name Gmail shows`() {
+        assertEquals(mapOf("folder" to "All mail"), MissionParser.parse(app, "all mails in gmail").variables)
+        assertEquals(mapOf("folder" to "Drafts"), MissionParser.parse(app, "View email drafts").variables)
+        // AitW prompts carry tabs: they are layout, not "non-English text"
+        assertEquals("OK", MissionParser.parse(app, "Search for all emails from 'a@b.com'\t").status)
+        assertEquals("most_recent", MissionParser.parse(app, "Open the most recent email from 'a@b.com'").kind)
+    }
+
+    @Test
+    fun `recipient is picked by exact address or exact name only`() {
+        fun rows(vararg pairs: Pair<String, String>) = ScreenMatcher.flatten(
+            ObservationNode(
+                ref = "e0",
+                children = pairs.mapIndexed { i, (name, address) ->
+                    ObservationNode(
+                        ref = "r$i",
+                        clickable = true,
+                        children = listOf(
+                            ObservationNode(id = g + "peoplekit_listview_contact_name", text = name),
+                            ObservationNode(id = g + "peoplekit_listview_contact_method", text = address),
+                        ),
+                    )
+                },
+            ),
+        )
+        fun pick(wanted: String, vararg pairs: Pair<String, String>) =
+            ScreenMatcher.resolveRecipient(rows(*pairs), wanted)
+        assertEquals("a@b.com", pick("a@b.com", "Dana" to "dana@b.com", "Add recipient" to "a@b.com").second)
+        assertEquals("dana@b.com", pick("dana cohen", "Dana Cohen" to "dana@b.com").second)
+        assertNull(pick("Dana", "Add recipient" to "Dana").first)
+        assertNull(pick("Dana", "Dana Cohen" to "dana@b.com").first)
+        assertNull(pick("Dana Cohen", "Dana Cohen" to "d@b.com", "Dana Cohen" to "d@work.com").first)
+        assertFalse("a@b.com" in ScreenMatcher.addresses("Dana, dana@b.com"))
+    }
+
+    // ── Synthetic apps: the gates the graphs exercise on real screens ────────
+
+    private fun node(ref: String, text: String? = null, clickable: Boolean = false) = ObservationNode(
+        ref = ref,
+        text = text.orEmpty(),
+        clickable = clickable,
+    )
+
+    private fun tap(to: String, target: String) = AnchorTransition(
+        to = to,
+        op = "click",
+        target = target,
+        find = Selector(by = "text", value = target),
+        text = null,
+        key = null,
+        approval = false,
+    )
+
+    private fun state(id: String, label: String, text: String, priority: Int, final: Boolean = false) = AnchorState(
+        id = id,
+        label = label,
+        final = final,
+        priority = priority,
+        conditions = listOf(Condition(kind = "text", values = listOf(text))),
+        transitions = emptyList(),
+    )
+
+    /** start (Z) -> mid (X) -> end (E, final), one rule per step. */
+    private fun syntheticApp(requiresTyped: Map<String, String> = emptyMap()) = AnchorApp(
+        name = "synthetic",
+        packageName = "com.synthetic",
+        homeState = "start",
+        missions = listOf(
+            MissionSpec(
+                kind = "go",
+                pattern = Regex("^go$", RegexOption.IGNORE_CASE),
+                groups = emptyList(),
+                uniqueWords = emptyList(),
+                fields = emptyMap(),
+            ),
+        ),
+        finishStates = emptySet(),
+        outcomes = emptyMap(),
+        labelCues = emptyMap(),
+        graph = AnchorGraph(
+            states = mapOf(
+                "start" to state("start", "start", "Z", 1).copy(transitions = listOf(tap("mid", "go"))),
+                "mid" to state("mid", "mid", "X", 5).copy(transitions = listOf(tap("end", "next"))),
+                "end" to state("end", "end", "E", 1, final = true),
+            ),
+        ),
+        rules = listOf(
+            AnchorRule("r1", "mid", "task_word", listOf("go"), "last_call", "start", 0.9, "go on"),
+            AnchorRule("r2", "end", "task_word", listOf("go"), "last_call", "mid", 0.9, "next"),
+            AnchorRule("r3", AnchorEngine.FINISH, "task_word", listOf("go"), "last_call", "end", 0.9, "done"),
+        ),
+        requiresTyped = requiresTyped,
+    )
+
+    @Test
+    fun `a strictly higher-priority match overrides the tracked state`() {
+        // low holds text X at priority 5; high holds X+Y at priority 9. A screen
+        // with both must resolve to high, the resolve_actual rule in Python.
+        val app = syntheticApp().copy(
+            graph = AnchorGraph(
+                states = mapOf(
+                    "start" to state("start", "start", "Z", 1).copy(transitions = listOf(tap("low", "go"))),
+                    "low" to state("low", "low", "X", 5),
+                    "high" to state("high", "high", "Y", 9, final = true).copy(
+                        conditions = listOf(
+                            Condition(kind = "text", values = listOf("X")),
+                            Condition(kind = "text", values = listOf("Y")),
+                        ),
+                    ),
+                ),
+            ),
+            rules = listOf(
+                AnchorRule("r1", "low", "task_word", listOf("go"), "last_call", "start", 0.9, "go on"),
+            ),
+        )
+        val p = AnchorDecisionPolicy("go", listOf(app))
+        val start = screen(
+            "com.synthetic",
+            node("z", text = "Z"),
+            node("g", text = "go", clickable = true),
+        )
+        assertEquals("ui.tap", (p.on("go", start) as Decision.Act).action.kind)
+        val both = screen(
+            "com.synthetic",
+            node("x", text = "X"),
+            node("y", text = "Y"),
+        )
+        // the settle round sees the tracked low first, then the re-observation
+        assertEquals("ui.observe", (p.on("go", both) as Decision.Act).action.kind)
+        val say = p.on("go", both) as Decision.Say
+        assertTrue(say.answer.contains("high"), say.answer)
+    }
+
+    @Test
+    fun `a finish needs the typed state in the call history`() {
+        val startScreen = screen("com.synthetic", node("z", text = "Z"), node("g", text = "go", clickable = true))
+        val midScreen = screen("com.synthetic", node("m", text = "X"), node("n", text = "next", clickable = true))
+        val endScreen = screen("com.synthetic", node("e", text = "E"))
+
+        // mid is the state that proves the mission's data made it on screen.
+        val typed = AnchorDecisionPolicy("go", listOf(syntheticApp(requiresTyped = mapOf("go" to "mid"))))
+        assertEquals("ui.tap", (typed.on("go", startScreen) as Decision.Act).action.kind)
+        assertEquals("ui.tap", (typed.on("go", midScreen) as Decision.Act).action.kind)
+        val say = typed.on("go", endScreen) as Decision.Say
+        assertTrue(say.answer.contains("end"), say.answer)
+
+        // without the required state in the history, a finish is refused.
+        val untyped = AnchorDecisionPolicy("go", listOf(syntheticApp(requiresTyped = mapOf("go" to "never"))))
+        assertEquals("ui.tap", (untyped.on("go", startScreen) as Decision.Act).action.kind)
+        assertEquals("ui.tap", (untyped.on("go", midScreen) as Decision.Act).action.kind)
+        assertEquals(Decision.NoPath, untyped.on("go", endScreen))
+        assertTrue(untyped.lastReason.startsWith("finish at"), untyped.lastReason)
+    }
+
+    @Test
+    fun `an impossible Agoda range hands the whole turn to the model`() {
+        val agoda = AnchorCatalog.load(listOf("agoda")).single()
+        val goal = "list available hotels in Tel Aviv from 12/12/2026 to 12/10/2026"
+        val p = AnchorDecisionPolicy(goal, listOf(agoda), now = LocalDate.of(2026, 12, 3))
+        val decision = p.on(goal, screen("com.agoda.mobile.consumer", node("a", text = "Agoda")))
+        assertEquals(Decision.NoPath, decision)
+        assertTrue(p.lastReason.startsWith("unusable dates"), p.lastReason)
+    }
+}

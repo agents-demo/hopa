@@ -1,0 +1,845 @@
+{
+  "meta": {
+    "device": "medium_phone (emulator-5554)",
+    "screen": "1080x2400",
+    "sdk": "36",
+    "app_version": "14.45.0",
+    "app": "Agoda",
+    "package": "com.agoda.mobile.consumer",
+    "task": "Agoda hotel flow: search by destination and dates, the results list and its sort options, hotel details, room selection, guest details up to the payment page, and the My Trips (bookings) tab",
+    "note": "Captured on 2026-12-02 (device date). Destination search and the booking pages render inside a WebView (Capybara); uiautomator sees the a11y tree of the web content (react-aria elements) with dynamically generated resource-id prefixes. The destination search field is invisible to uiautomator until it has focus: the driver taps its fixed position before typing. Dates are the ones typed during capture; graph.json templates them via mission variables. Mission-dependent values in identify conditions and selectors use ${...} templates the replay driver fills from the mission (app.json \"dates\"): ${dst}, ${name}, ${startday}/${endday}, ${startmonthyear}/${endmonthyear}, ${startshort}/${endshort}, ${criteria}. The destination search field is invisible to uiautomator until focused; the driver taps its fixed overlay position (find by point) before typing.",
+    "generated_from": "capture.xml",
+    "capture_task": "Agoda hotel flow: search by destination and dates, results list and sort, hotel details, room selection, guest details up to the payment page; My Trips (bookings) tab",
+    "templating": "${dst} typed destination and suggestion rows; ${name} the hotel name on the result card and details header; ${startday}/${endday} day cells within their ${startmonthyear}/${endmonthyear} month grids; ${startshort}/${endshort} the \"Thu, Dec 10\"-style date chips; ${criteria} the chosen sort row label",
+    "synthetic_states": [
+      "finish"
+    ],
+    "states": "17",
+    "transitions": "23"
+  },
+  "states": [
+    {
+      "id": "s1",
+      "label": "Home (bottom tabs: Home / My Trips / Deals / More)",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Hotels"
+          },
+          {
+            "kind": "text",
+            "value": "My Trips"
+          },
+          {
+            "kind": "text",
+            "value": "Deals"
+          },
+          {
+            "kind": "text",
+            "value": "More"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "ad-home-slot1-medium",
+          "agoda-spa",
+          "baymax-stamp",
+          "trending-destinations",
+          "trending-destinations-domestic-toggle",
+          "trending-destinations-segment-domestic",
+          "trending-destinations-segment-overseas"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(text='Hotels', tap=clickable_ancestor)",
+          "target": "Hotels tab (book your stay)",
+          "find": {
+            "by": "text",
+            "value": "Hotels"
+          },
+          "wait_ms": 90000
+        },
+        {
+          "to": "s12",
+          "op": "click",
+          "action": "ui.click(text='My Trips', tap=clickable_ancestor)",
+          "target": "My Trips bottom tab",
+          "find": {
+            "by": "text",
+            "value": "My Trips"
+          },
+          "wait_ms": 90000
+        }
+      ],
+      "explored": [
+        "promo dialogs and coupon cards vary per session; the bottom tabs (Home / My Trips / Deals / More) and the top Hotels tab are the stable landmarks"
+      ]
+    },
+    {
+      "id": "s2",
+      "label": "Book your stay - hotel search form (destination, dates, occupancy)",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Book your stay"
+          },
+          {
+            "kind": "text",
+            "value": "Occupancy"
+          },
+          {
+            "kind": "text",
+            "value": "Search"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "agoda-spa",
+          "baymax-stamp"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "click",
+          "action": "ui.click(text='Check-in/Check-out', tap=clickable_ancestor)",
+          "target": "check-in/check-out row",
+          "find": {
+            "by": "text",
+            "value": "Check-in"
+          }
+        },
+        {
+          "to": "s3",
+          "op": "click",
+          "action": "ui.click(text='Text search', tap=clickable_ancestor)",
+          "target": "destination search field",
+          "find": {
+            "by": "text",
+            "value": "Text search"
+          }
+        },
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(text='Search', tap=clickable_ancestor)",
+          "target": "Search button",
+          "find": {
+            "by": "text",
+            "value": "Search"
+          },
+          "wait_ms": 90000
+        },
+        {
+          "to": "s13",
+          "op": "click",
+          "action": "ui.click(text='Occupancy', tap=clickable_ancestor)",
+          "target": "occupancy row",
+          "find": {
+            "by": "text",
+            "value": "Occupancy"
+          }
+        }
+      ],
+      "explored": [
+        "Check-out chip opens the same date picker (the edge is recorded on Check-in); the app remembers the last destination and dates across launches"
+      ]
+    },
+    {
+      "id": "s3",
+      "label": "Destination search entry (text field + suggestions)",
+      "final": false,
+      "identify": {
+        "priority": 72,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Select destination"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "6f8643acb104",
+          "agoda-spa",
+          "baymax-stamp",
+          "navigation-root"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3t",
+          "op": "click",
+          "action": "ui.click(point 540,250: focus the webview search field)",
+          "target": "hidden search field (fixed overlay position)",
+          "find": {
+            "by": "point",
+            "value": [
+              540,
+              250
+            ]
+          }
+        },
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(text='Close')",
+          "target": "Close button (cancel destination picker)",
+          "find": {
+            "by": "text",
+            "value": "Close"
+          }
+        }
+      ],
+      "explored": [
+        "picking a suggestion closes the picker and returns to the form (the edge is recorded on s3b); Close cancels without a change"
+      ]
+    },
+    {
+      "id": "s4",
+      "label": "Select dates - calendar picker (months, day cells, Confirm N nights)",
+      "final": false,
+      "identify": {
+        "priority": 72,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Select dates"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "052f845f95073",
+          "active-day",
+          "agoda-spa",
+          "baymax-stamp",
+          "navigation-root"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4a",
+          "op": "click",
+          "action": "ui.click(day cell of start, within its month)",
+          "target": "start day cell",
+          "find": {
+            "by": "text",
+            "value": "${startday}",
+            "class": "android.widget.Button",
+            "ancestor_text": "${startmonthyear}"
+          }
+        }
+      ],
+      "explored": [
+        "day taps keep the picker open: s4 -> s4a -> s4b; months beyond the visible window (Dec 2026 - Feb 2027 at capture) are not reachable - a documented limit"
+      ]
+    },
+    {
+      "id": "s5",
+      "label": "Hotel search results list (Tel Aviv, Dec 10-12)",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "HotelListItem_container"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "HotelListItem_container",
+          "SSR_BenefitAndRewardsSection_container",
+          "SSR_List_container",
+          "SSR_PriceSection_container",
+          "SSR_RatingAndAreaSection_container",
+          "SSR_banner_container",
+          "corInfoIcon"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "click",
+          "action": "ui.click(text='Sort', tap=clickable_ancestor)",
+          "target": "Sort chip",
+          "find": {
+            "by": "text",
+            "value": "Sort"
+          },
+          "wait_ms": 5000
+        },
+        {
+          "to": "s6",
+          "op": "click",
+          "action": "ui.click(text='Sort', tap=clickable_ancestor)",
+          "target": "Sort chip",
+          "find": {
+            "by": "point",
+            "value": [
+              636,
+              455
+            ]
+          },
+          "wait_ms": 5000
+        },
+        {
+          "to": "s14",
+          "op": "click",
+          "action": "ui.click(text='Filters', tap=clickable_ancestor)",
+          "target": "Filters chip",
+          "find": {
+            "by": "text",
+            "value": "Filters"
+          }
+        },
+        {
+          "to": "s8",
+          "op": "click",
+          "action": "ui.click(text matching the hotel name, tap=clickable_ancestor)",
+          "target": "hotel card in the list",
+          "find": {
+            "by": "text",
+            "value": "${name}",
+            "match": "icontains"
+          },
+          "wait_ms": 90000
+        }
+      ],
+      "explored": [
+        "Price and Filters chips and the map view exist but no mission uses them; Filters is recorded as s14"
+      ]
+    },
+    {
+      "id": "s6",
+      "label": "Sort sheet (Best match / Lowest price / Highest price / Top guest ratings / Stars)",
+      "final": false,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Sort by:"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "HotelListItem_container",
+          "SSR_BenefitAndRewardsSection_container",
+          "SSR_List_container",
+          "SSR_PriceSection_container",
+          "SSR_RatingAndAreaSection_container",
+          "SSR_banner_container",
+          "corInfoIcon"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(text='Lowest price')",
+          "target": "sort option row",
+          "find": {
+            "by": "text",
+            "value": "${criteria}",
+            "min_y": 1400
+          },
+          "wait_ms": 8000
+        }
+      ],
+      "explored": [
+        "the Close-sheet scrim returns to s5 but the edge is not on a mission path, so it is omitted and the rules history gates cannot leak into the sort sheet",
+        "the sorted list (chip showing the chosen criteria label) is the results screen with a header element the webview does not reliably expose: the sort status lives in the plan history (requires_typed s6), so s6 -> s5 returns to the one results state"
+      ]
+    },
+    {
+      "id": "s8",
+      "label": "Hotel details (photos, rating, bottom bar Choose my room)",
+      "final": false,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "property-bottom-bar"
+          },
+          {
+            "kind": "text",
+            "value": "Choose my room"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "agoda-spa",
+          "baymax-stamp",
+          "property-bottom-bar",
+          "property-top-amenities-section-title",
+          "reviews-section",
+          "scrolling-panel-1",
+          "scrolling-tab-1",
+          "scrolling-tab-2",
+          "scrolling-tab-3"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(text='Choose my room')",
+          "target": "bottom bar choose-room button",
+          "find": {
+            "by": "text",
+            "value": "Choose my room"
+          },
+          "wait_ms": 90000
+        }
+      ],
+      "explored": [
+        "the map thumbnail opens the results map view (not recorded; no mission needs it)"
+      ]
+    },
+    {
+      "id": "s9",
+      "label": "Room selection (room cards with offers, Book <room> buttons)",
+      "final": false,
+      "identify": {
+        "priority": 78,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "roomGridContent"
+          },
+          {
+            "kind": "has_id",
+            "value": "room-filter-title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "agoda-spa",
+          "baymax-stamp",
+          "kids_stay_free",
+          "last_room",
+          "navigation-root",
+          "property-bottom-bar",
+          "property-top-amenities-section-title",
+          "reviews-section",
+          "room-filter-title",
+          "room-item-:r4:",
+          "room-item-:r5:",
+          "roomGridContent",
+          "scrolling-panel-1",
+          "scrolling-tab-1",
+          "scrolling-tab-2",
+          "scrolling-tab-3",
+          "sub-title-text"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(text prefix 'Book')",
+          "target": "Book <room> button",
+          "find": {
+            "by": "text",
+            "value": "Book",
+            "match": "prefix"
+          },
+          "wait_ms": 90000
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s10",
+      "label": "Guest details (payment option, lead guest, arrival time, price, NEXT: FINAL STEP)",
+      "final": false,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Guest details"
+          },
+          {
+            "kind": "text",
+            "value": "NEXT: FINAL STEP"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "47efd42b1c74d",
+          "SiteContent",
+          "SiteContentCanvas",
+          "agoda-spa",
+          "baymax-stamp",
+          "c834f9f710f26",
+          "helper-message-additionalHospitality.forms.i0.arrivalTime",
+          "spa-portal"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s11",
+          "op": "click",
+          "action": "ui.click(text='NEXT: FINAL STEP')",
+          "target": "next-final-step button",
+          "find": {
+            "by": "text",
+            "value": "NEXT: FINAL STEP"
+          },
+          "wait_ms": 90000
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s11",
+      "label": "Payment details (card form, BOOK NOW & PAY LATER!)",
+      "final": false,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Payment details"
+          },
+          {
+            "kind": "text_prefix",
+            "value": "BOOK NOW"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "SiteContent",
+          "SiteContentCanvas",
+          "agoda-spa",
+          "baymax-stamp",
+          "cc-form",
+          "e24a2f78ca61"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "BOOK NOW & PAY LATER! submits a booking with payment data: a payment-classified action outside the anchors; the capture stopped before submitting"
+      ]
+    },
+    {
+      "id": "s12",
+      "label": "My Trips - empty (No bookings, no trips!)",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "trip-page-header-title"
+          },
+          {
+            "kind": "text",
+            "value": "All bookings"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "page-identification",
+          "trip-list-mobile-page-root",
+          "trip-page-header-title"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "the account has no bookings; the reservation cards and the cancel confirmation exist only with a live booking and are not capturable (see LIVE_VERIFICATION.md)"
+      ]
+    },
+    {
+      "id": "s4a",
+      "label": "Select dates - start day tapped (Check-in = Check-out = start)",
+      "final": false,
+      "identify": {
+        "priority": 88,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Select dates"
+          },
+          {
+            "kind": "text",
+            "value": "Confirm (1 night)"
+          },
+          {
+            "kind": "text",
+            "value": "${startshort}"
+          },
+          {
+            "kind": "none_text",
+            "value": "${endshort}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "57ca1910ba038",
+          "active-day",
+          "agoda-spa",
+          "baymax-stamp",
+          "navigation-root"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4b",
+          "op": "click",
+          "action": "ui.click(day cell of end, within its month)",
+          "target": "end day cell",
+          "find": {
+            "by": "text",
+            "value": "${endday}",
+            "class": "android.widget.Button",
+            "ancestor_text": "${endmonthyear}"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s4b",
+      "label": "Select dates - range selected (Check-in start, Check-out end)",
+      "final": false,
+      "identify": {
+        "priority": 90,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Select dates"
+          },
+          {
+            "kind": "text",
+            "value": "${startshort}"
+          },
+          {
+            "kind": "text",
+            "value": "${endshort}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "57ca1910ba038",
+          "active-day",
+          "agoda-spa",
+          "baymax-stamp",
+          "navigation-root"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(text prefix 'Confirm (')",
+          "target": "Confirm (N nights) button",
+          "find": {
+            "by": "text",
+            "value": "Confirm",
+            "match": "prefix"
+          },
+          "wait_ms": 8000
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s13",
+      "label": "Select rooms and guests (rooms/adults/children steppers, Confirm)",
+      "final": false,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Select rooms and guests"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "2d49fc17c1fe3",
+          "agoda-spa",
+          "baymax-stamp",
+          "navigation-root"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(text='Confirm')",
+          "target": "Confirm button",
+          "find": {
+            "by": "text",
+            "value": "Confirm"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s14",
+      "label": "Filters sheet (star rating, review score, budget, neighborhoods, property type)",
+      "final": false,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Star rating"
+          },
+          {
+            "kind": "text",
+            "value": "Show list"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(text='Show list')",
+          "target": "Show list button",
+          "find": {
+            "by": "text",
+            "value": "Show list"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s3t",
+      "label": "Destination picker - field focused (dump-identical to s3; plan disambiguates)",
+      "final": false,
+      "identify": {
+        "priority": 72,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Select destination"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "agoda-spa",
+          "baymax-stamp",
+          "ce2c74a11b3fd",
+          "navigation-root",
+          "react-aria4168465121-:r3:",
+          "react-aria4168465121-:r3:-option-0",
+          "react-aria4168465121-:r3:-option-1",
+          "recent-searches-title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3b",
+          "op": "set_text",
+          "action": "ui.setText('Tel Aviv' into the search field)",
+          "target": "search field",
+          "text": "${dst}",
+          "find": {
+            "by": "point",
+            "value": [
+              540,
+              250
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "dump-identical to s3: the webview search field is invisible to uiautomator until it has focus, so the plan disambiguates the two"
+      ]
+    },
+    {
+      "id": "s3b",
+      "label": "Destination picker - text typed (suggestions listed)",
+      "final": false,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Select destination"
+          },
+          {
+            "kind": "focused_text",
+            "value": "${dst}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "agoda-spa",
+          "baymax-stamp",
+          "ce2c74a11b3fd",
+          "navigation-root",
+          "react-aria4168465121-:re:",
+          "react-aria4168465121-:re:-option-1365188",
+          "react-aria4168465121-:re:-option-140540",
+          "react-aria4168465121-:re:-option-141697",
+          "react-aria4168465121-:re:-option-1450138",
+          "react-aria4168465121-:re:-option-160171",
+          "react-aria4168465121-:re:-option-1692",
+          "react-aria4168465121-:re:-option-17437",
+          "react-aria4168465121-:re:-option-18655",
+          "react-aria4168465121-:re:-option-18947",
+          "react-aria4168465121-:re:-option-216601",
+          "react-aria4168465121-:re:-option-245328",
+          "react-aria4168465121-:re:-option-3535036",
+          "react-aria4168465121-:re:-option-499743",
+          "react-aria4168465121-:re:-option-95474",
+          "react-aria4168465121-:re:-option-9804436"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(first suggestion containing the destination)",
+          "target": "destination suggestion row",
+          "find": {
+            "by": "text",
+            "value": "${dst}",
+            "match": "icontains",
+            "class": "android.view.View",
+            "child_index": 0
+          },
+          "wait_ms": 8000
+        }
+      ],
+      "explored": []
+    }
+  ]
+}
