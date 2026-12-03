@@ -55,6 +55,8 @@ class AgentLoop(
      * policy still decides; nothing here changes what executes.
      */
     private val decisions: DecisionRuntime? = null,
+    /** Stop once the turn has spent more than this; 0 disables the cap. */
+    private val maxTokensPerTurn: Int = 0,
 ) {
     suspend fun run(
         runId: String,
@@ -135,6 +137,12 @@ class AgentLoop(
                 ),
             )
             usage = usage.plus(outcome.usage)
+            if (maxTokensPerTurn > 0 && usage.totalTokens > maxTokensPerTurn) {
+                return finish(
+                    answer = "I stopped: this turn reached its $maxTokensPerTurn-token budget.",
+                    error = HopaError(ErrorCodes.BUDGET, "per-turn token budget reached"),
+                )
+            }
             outcome.policy?.let { used += it }
             outcome.raw?.let { notes += ModelMessage("assistant", it) }
 

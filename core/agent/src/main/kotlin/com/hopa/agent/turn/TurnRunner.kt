@@ -200,6 +200,7 @@ class TurnRunner(
             webAvailable = request.webAvailable,
             knowledge = tables,
             decisions = decisions,
+            maxTokensPerTurn = request.maxTokensPerTurn,
         )
         val result = withTimeoutOrNull(request.timeoutMillis) {
             loop.run(

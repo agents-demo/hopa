@@ -203,6 +203,22 @@ fun SelfCheckScreen(
                     color = HopaColor.TextPrimary,
                 )
             }
+            CheckRow(
+                title = "Token budget",
+                value = if (state.tokensPerDay > 0) {
+                    "${state.tokensToday} of ${state.tokensPerDay} today"
+                } else {
+                    "${state.tokensToday} today · no daily cap"
+                },
+                ok = !state.tokenWarning,
+                detail = if (state.tokenWarning) {
+                    "Near the daily cap; the next turn can be refused."
+                } else if (state.tokensPerTurn > 0) {
+                    "Stops a turn at ${state.tokensPerTurn} tokens."
+                } else {
+                    "No per-turn cap."
+                },
+            )
 
             Button(
                 onClick = onRetry,
@@ -227,8 +243,8 @@ fun SelfCheckScreen(
             }
             Text(
                 "Clears chats, runs, snapshots, notifications, comparisons, grants, linked " +
-                    "accounts, recipes, memory, skills and usage. Keystore tokens are removed; " +
-                    "local models stay.",
+                    "accounts, recipes, memory, skills, usage and the token budget. Keystore " +
+                    "tokens are removed; local models stay.",
                 fontSize = 10.5.sp,
                 color = HopaColor.TextHint,
             )

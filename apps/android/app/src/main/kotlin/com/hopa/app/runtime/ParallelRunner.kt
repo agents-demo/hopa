@@ -115,6 +115,14 @@ class ParallelRunner(
                 finish(id, "failed", "The hidden screen did not answer")
                 return
             }
+            if (outcome.source == TurnSource.BUDGET) {
+                append(
+                    conversation.id,
+                    outcome.answer.ifBlank { "Today's token budget is used." },
+                )
+                finish(id, "failed", "Token budget reached")
+                return
+            }
 
             val answer = outcome.answer
             val steps = outcome.replaySteps.ifEmpty {

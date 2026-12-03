@@ -2,6 +2,8 @@ package com.hopa.app.runtime
 
 import com.hopa.app.di.AppContainer
 import com.hopa.capabilities.device.UnavailableDevicePort
+import com.hopa.contracts.error.ErrorCodes
+import com.hopa.contracts.error.HopaError
 import com.hopa.contracts.model.ModelMessage
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.routing.RoutePreference
@@ -15,6 +17,7 @@ import com.hopa.agent.recipe.ReplayAnswer
 import com.hopa.agent.turn.TurnOutcome
 import com.hopa.agent.turn.TurnRequest
 import com.hopa.agent.turn.TurnRunner
+import com.hopa.agent.turn.TurnSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -178,7 +181,30 @@ class RunCoordinator(
         request: TurnRequest,
         isCancelled: () -> Boolean = { false },
     ): TurnOutcome {
-        val outcome = runner.run(request, isCancelled = isCancelled)
+        // The daily cap is checked before the turn starts; the per-turn cap is
+        // enforced by the loop after each model reply.
+        val gate = container.tokenBudget.gate()
+        if (!gate.allowed) {
+            DiagnosticsLog.turn(
+                source = TurnSource.BUDGET.name,
+                error = gate.reason,
+                millis = 0,
+                tokens = 0,
+                surface = request.surfaceName,
+            )
+            return TurnOutcome(
+                source = TurnSource.BUDGET,
+                answer = gate.reason,
+                error = HopaError(ErrorCodes.BUDGET, gate.reason),
+                surfaceName = request.surfaceName,
+            )
+        }
+        val budgeted = if (request.maxTokensPerTurn > 0) {
+            request
+        } else {
+            request.copy(maxTokensPerTurn = container.tokenBudget.perTurn)
+        }
+        val outcome = runner.run(budgeted, isCancelled = isCancelled)
         DiagnosticsLog.turn(
             source = outcome.source.name,
             error = outcome.error?.message.orEmpty(),
@@ -212,6 +238,18 @@ class RunCoordinator(
             }
         }.onFailure {
             android.util.Log.i("HopaSnapshot", "save failed: ${it.message}")
+        }
+        val usage = container.tokenBudget.record(outcome.usage.totalTokens)
+        // Warn while there is still budget left; a refusal is its own answer.
+        if (
+            usage.warning &&
+            outcome.error?.code != ErrorCodes.BUDGET &&
+            outcome.answer.isNotBlank()
+        ) {
+            return outcome.copy(
+                answer = outcome.answer.trimEnd() +
+                    "\n\nToken budget: ${usage.today} of ${usage.perDay} used today.",
+            )
         }
         return outcome
     }

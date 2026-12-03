@@ -170,6 +170,11 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         java.io.File(context.filesDir, "provider-calls.json"),
     )
 
+    /** Per-turn and per-day token caps; the daily count is persisted. */
+    val tokenBudget = com.hopa.stores.TokenBudget(
+        java.io.File(context.filesDir, "token-budget.txt"),
+    )
+
     /** Calls one documented provider operation; the token stays in the keystore. */
     val providerCalls = com.hopa.app.link.provider.ProviderCallClient(
         providers = oauthProviders,

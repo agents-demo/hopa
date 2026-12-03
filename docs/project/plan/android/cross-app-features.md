@@ -936,13 +936,16 @@ read-only provider test stays open. See [evidence/8.15.md](evidence/8.15.md).
 - [x] Diagnostics screen: local StrictMode violations, the last run error, the
       helper health, model latency and the current surface, so a white screen or
       an ANR leaves a trace. The existing self-check now opens as Diagnostics.
-- [ ] Sensitive-screen denylist: banking, password and 2FA screens are never read
+- [x] Sensitive-screen denylist: banking, password and 2FA screens are never read
       or captured, even with accessibility on; the block is visible in the run.
+      A listed package or password/2FA wording replaces the screen with a marker,
+      drops the refs and skips the OCR frame.
 - [x] One delete path: runs, snapshots, notifications, comparisons, grants,
       linked accounts and recipes can be cleared from one screen, with counts.
       It also clears chats, memory, skills, usage and the keystore tokens.
-- [ ] Cost and usage budget: a per-turn and per-day token cap with a visible
-      warning and a hard stop, not a surprise bill.
+- [x] Cost and usage budget: a per-turn and per-day token cap with a visible
+      warning and a hard stop, not a surprise bill. The daily count is persisted;
+      a turn stops after its token cap and the next turn is refused at the cap.
 - [x] Crash/ANR watchdog: record the last crash or ANR locally and show it on the
       diagnostics screen; self-heal is not the only trace.
 - [ ] Play policy disclosures: the accessibility and notification-listener uses
@@ -976,7 +979,7 @@ personal state from one place, and no sensitive screen is captured.
 | Capability registry | 11 | ? |
 | Auth/consent | 7 | device test |
 | Provider API | 16 | real-provider device test, async result |
-| Diagnostics/privacy | 4 | sensitive-screen denylist, token budget, Play disclosures, localization |
+| Diagnostics/privacy | 2 | Play disclosures, localization |
 | Comparison | 5 | three-source device test |
 | Web/install fallback | 5 | — |
 | Usage memory | 6 | — |

@@ -218,6 +218,23 @@ class AgentLoopTest {
     }
 
     @Test
+    fun a_turn_stops_at_its_token_cap() {
+        val harness = Harness(
+            replies = listOf(OBSERVE, OBSERVE, "Done."),
+            maxTokensPerTurn = 5,
+        )
+        harness.model.usage = ModelUsage(promptTokens = 1, completionTokens = 2, totalTokens = 3)
+
+        val result = runBlocking {
+            harness.loop.run("run-budget", "trace-budget", TurnContext("look")) { false }
+        }
+
+        assertEquals(ErrorCodes.BUDGET, result.error?.code)
+        assertEquals(2, harness.model.calls)
+        assertTrue(result.answer.contains("budget"), result.answer)
+    }
+
+    @Test
     fun a_shadow_vote_is_recorded_and_changes_nothing() {
         val votes = mutableListOf<DecisionRun>()
         val asking = object : DecisionLayer {
@@ -345,6 +362,7 @@ class AgentLoopTest {
         val device: FakeDevice = FakeDevice(),
         approval: FakeApproval = FakeApproval(),
         decisions: DecisionRuntime? = null,
+        maxTokensPerTurn: Int = 0,
     ) {
         val recorder = InMemoryRunRecorder()
         val model = ScriptedModel(replies)
@@ -370,6 +388,7 @@ class AgentLoopTest {
             clock = clock,
             knowledge = TestCatalog.value,
             decisions = decisions,
+            maxTokensPerTurn = maxTokensPerTurn,
         )
     }
 

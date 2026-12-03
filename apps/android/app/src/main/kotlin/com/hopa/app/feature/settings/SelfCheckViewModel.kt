@@ -70,6 +70,7 @@ class SelfCheckViewModel @Inject constructor(
                 runCatching { container.usage.clearAll() }
                 runCatching { container.pendingApprovals.clearAll() }
                 runCatching { container.providerCallBudget.clear() }
+                runCatching { container.tokenBudget.clear() }
                 runCatching { crashLog().clear() }
                 DiagnosticsLog.reset()
             }
@@ -88,6 +89,7 @@ class SelfCheckViewModel @Inject constructor(
             null
         }
         val diagnostics = DiagnosticsLog.snapshot()
+        val budget = runCatching { container.tokenBudget.usage() }.getOrNull()
         return@withContext SelfCheckUiState(
             provider = settings.provider,
             model = provider.label(),
@@ -105,6 +107,10 @@ class SelfCheckViewModel @Inject constructor(
             grants = runCatching { container.grants.list().size }.getOrDefault(0),
             linked = runCatching { container.linkedAccounts.list().size }.getOrDefault(0),
             recipes = runCatching { container.recipes.all().size }.getOrDefault(0),
+            tokensToday = budget?.today ?: 0,
+            tokensPerTurn = budget?.perTurn ?: 0,
+            tokensPerDay = budget?.perDay ?: 0,
+            tokenWarning = budget?.warning ?: false,
             lastTurnAt = diagnostics.turnAt,
             lastTurnSource = diagnostics.turnSource,
             lastTurnError = diagnostics.turnError,
