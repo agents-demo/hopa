@@ -4,7 +4,7 @@
 # Render dump is still the operator's real rehearsal.
 #
 # Usage (psql, pg_dump and pg_restore must be on PATH):
-#   HOPA_REHEARSAL_SERVER_URL=postgresql://postgres:hopa@db:5432 \
+#   HOPA_REHEARSAL_SERVER_URL=postgresql://USER:PASSWORD@db:5432 \
 #   tools/scripts/rehearse-v12-synthetic.sh
 #
 # Optional:
@@ -15,7 +15,7 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-SERVER=${HOPA_REHEARSAL_SERVER_URL:?set HOPA_REHEARSAL_SERVER_URL, e.g. postgresql://postgres:hopa@db:5432}
+SERVER=${HOPA_REHEARSAL_SERVER_URL:?set HOPA_REHEARSAL_SERVER_URL, e.g. postgresql://USER:PASSWORD@db:5432}
 SOURCE_DB=${HOPA_REHEARSAL_SOURCE_DB:-hopa_rehearsal_source}
 TARGET_DB=${HOPA_REHEARSAL_TARGET_DB:-hopa_rehearsal_target}
 OUT=${HOPA_REHEARSAL_OUT:-"$ROOT/tools/rehearsal/v12-synthetic"}

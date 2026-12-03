@@ -82,7 +82,7 @@ fails the health check instead of serving half a schema.
 | `V12_3__personal_spaces.sql` | one personal group per account, devices/tokens moved, `household_key_wraps` → `personal_key_wraps` (empty), personal-space guards |
 | `V12_4__revoke_scope_wraps.sql` | revoke policies that delete a device's scope wraps in every group |
 | `V12_5__permissions.sql` | the seven-permission catalogue, `approve.for` subject, surrogate key, same-group foreign keys, founder/parent backfill |
-| `V12_6__invites_limits.sql` | `group_invites`, `pendingKey` inputs, 50-member / 20-group / one-agent limits, last-manager guard |
+| `V12_6__invites_limits.sql` | `group_invites`, 50-member / 20-group / one-agent limits, last-manager guard |
 
 The `hopa_admin`-owned `SECURITY DEFINER` lookup functions live in a separate
 optional location. V5/V6 are the pre-V12 history; `db/admin/V7__admin_groups.sql`

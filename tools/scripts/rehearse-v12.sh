@@ -42,6 +42,14 @@ one() {
   sql -c "$1" | tr -d '\n'
 }
 
+# The evidence summary is safe to paste: show the host and database, never the
+# user, password or query parameters.
+safe_target() {
+  local rest=${1#*://}
+  rest=${rest#*@}
+  printf '%s\n' "${rest%%\?*}"
+}
+
 count_in() {
   local table=$1 file=$2
   awk -F '\t' -v t="$table" '$1 == t { print $2; found = 1 } END { if (!found) print "" }' "$file"
@@ -83,7 +91,7 @@ sql -F $'\t' -c "select household_id::text, device_id::text, encode(wrapped_key,
 sql -c "select count(distinct account_id) from members where account_id is not null" > "$OUT/pre-accounts.txt"
 sql -F $'\t' -c "select permission, count(*) from member_permissions group by permission order by permission" > "$OUT/pre-permissions.tsv"
 sql -c "select count(*) from members" > "$OUT/pre-members.txt"
-sql -c "select coalesce(phone, '') from accounts where deleted_at is null order by created_at, id limit 1" > "$OUT/pre-phone.txt"
+pre_phone=$(one "select coalesce(phone, '') from accounts where deleted_at is null order by created_at, id limit 1")
 sql -c "select count(*) from member_permissions holder join members subject on subject.household_id = holder.household_id where holder.permission = 'board.private' and not exists (select 1 from member_permissions private where private.household_id = subject.household_id and private.member_id = subject.id and private.permission = 'board.private')" > "$OUT/pre-approvals.txt"
 
 # The series must be V12, V12_1 ... V12_6, not lexical order (V12_1 sorts
@@ -175,9 +183,12 @@ bad_members=$(one "select count(*) from groups g where g.kind = 'personal' and (
 bad_owner=$(one "select count(*) from groups g join members m on m.group_id = g.id where g.kind = 'personal' and (m.account_id is distinct from g.owner_account_id or m.role <> 'owner')")
 [ "$bad_owner" = "0" ] || fail "$bad_owner personal group(s) do not have their owner account as the owner member"
 
-shared_devices=$(one "select count(*) from devices d join groups g on g.id = d.group_id where g.kind = 'shared'")
-[ "$shared_devices" = "0" ] ||
-  fail "$shared_devices device(s) still sit in a shared group; V12 moves owned devices to their personal group"
+# V12_3 moves a device only when its member has an account. A PC-first pairing
+# founder may legitimately stay in its shared group; owned devices must not.
+owned_shared_devices=$(one "select count(*) from devices d join groups g on g.id = d.group_id join members m on m.id = d.member_id where g.kind = 'shared' and m.account_id is not null")
+accountless_shared_devices=$(one "select count(*) from devices d join groups g on g.id = d.group_id join members m on m.id = d.member_id where g.kind = 'shared' and m.account_id is null")
+[ "$owned_shared_devices" = "0" ] ||
+  fail "$owned_shared_devices owned device(s) still sit in a shared group; V12 moves owned devices to their personal group"
 
 # Permissions in the old shared groups (all pre-V12 groups are shared).
 pre_board_private=$(awk -F '\t' '$1 == "board.private" { print $2 }' "$OUT/pre-permissions.tsv")
@@ -229,11 +240,12 @@ admin_phone="not checked"
 if [ "$ADMIN" = "1" ]; then
   functions=$(one "select count(*) from pg_proc where proname in ('admin_resolve_phone', 'admin_resolve_group', 'admin_list_devices', 'admin_list_all_devices')")
   [ "$functions" = "4" ] || fail "only $functions of the four admin lookup functions exist after db/admin V7-V8"
-  phone=$(tr -d '\n' < "$OUT/pre-phone.txt")
+  phone=$pre_phone
   if [ -n "$phone" ]; then
     found=$(one "select count(*) from admin_resolve_phone('$phone')")
     [ "$found" -ge 1 ] || fail "admin_resolve_phone('$phone') returned no row on the migrated copy"
-    admin_phone="$phone resolved"
+    # Never put the phone number in the pasted summary.
+    admin_phone="resolved"
   fi
 fi
 
@@ -243,14 +255,14 @@ fi
 {
   echo "V12 rehearsal (restored pre-V12 dump)"
   echo "dump: $DUMP"
-  echo "target: $TARGET_URL"
+  echo "target: $(safe_target "$TARGET_URL")"
   echo "migrations: ${v12[*]}"
   echo "row counts: preserved for ${#preserved[@]} tables; households=$households groups=$groups"
   echo "personal groups: $personal (accounts with members: $accounts)"
-  echo "devices in shared groups: $shared_devices"
+  echo "devices in shared groups: $owned_shared_devices owned, $accountless_shared_devices account-less (allowed)"
   echo "permissions (shared groups): board.private=$post_board_private group.manage=$post_group_manage board.write=$post_board_write approve.for=$post_approvals"
   echo "family groups: $(count_in households "$before") old ids kept, $(count_in household_key_wraps "$before") epoch-0 wraps copied"
-  echo "admin lookups: $admin_phone"
+  echo "admin lookups: $admin_phone (phone masked)"
   echo "result: PASS"
 } | tee "$OUT/summary.txt"
 

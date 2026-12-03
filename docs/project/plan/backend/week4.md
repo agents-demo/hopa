@@ -1,8 +1,8 @@
 # Week 4 · 6–10 Dec 2026: groups, a personal space, and the membership check
 
-Status: **implemented** in PRs 1–8; the Render test-stack V12 rehearsal is
-the only operator step pending. Owner: **Amir** for both slices; the week is
-single-threaded. Written 2026-12-01. Parent:
+Status: **implemented** in PRs 1–8; the Render test-stack V12 rehearsal and the
+Android board-client append are the operator steps pending. Owner: **Amir** for
+both slices; the week is single-threaded. Written 2026-12-01. Parent:
 [`weekly-plan.md`](weekly-plan.md), tracked in
 [#32](https://github.com/agents-demo/hopa/issues/32). Design source:
 [ADR-0034](../../../design/decisions/0034-groups-personal-space-and-group-agents.md).
@@ -45,10 +45,10 @@ copy of the deployed test stack.
 
 From ADR-0034, plus the calls this plan makes on top of it:
 
-1. **The migration is V12**, because `V10__sync.sql` holds sync v0. The admin
-   lookup functions live in a separate history and get
-   `db/admin/V7__admin_groups.sql`; without it the console lookup breaks quietly
-   after the rename.
+1. **The migration is the V12 series (`V12`, `V12_1` … `V12_6`)**, because
+   `V10__sync.sql` holds sync v0. The admin lookup functions live in a separate
+   history and get `db/admin/V7__admin_groups.sql`; without it the console
+   lookup breaks quietly after the rename.
 2. **Membership is checked before the tenant setting.** Every group-scoped route
    resolves `(accountId, groupId)` through `members`, and only then calls
    `db.tenant(groupId)`. Refusal is `E_TENANT`, never 404: a 404 is an existence
@@ -117,7 +117,12 @@ its description ("household_id is deliberately absent"), and the fixtures in
 `spec/fixtures/gateway-{v0,board,sync}.json` change in the same pull request, and
 gain a negative case.
 
-## 5. Data model additions (V12)
+## 5. Data model additions (V12 series)
+
+The changes below are split across `V12` (the rename), `V12_1` (account
+membership), `V12_2` (the shared scope key), `V12_3` (personal spaces),
+`V12_4` (revoke fan-out), `V12_5` (permissions) and `V12_6` (invites and
+limits).
 
 | Change | Why |
 |---|---|
@@ -142,9 +147,10 @@ Backfill:
    household's history, which is now a shared group;
 4. the old household key becomes that group's key at **epoch 0** in
    `scope_key_wraps` scope `shared`, matching every existing `shared` op and
-   W4.6's new groups; V12 creates no personal key, so each account's first device
-   after the upgrade generates it and wraps it for the account's known devices,
-   and until then a device queues personal-space sends locally;
+   W4.6's new groups; the V12_3 personal-space step creates no personal key, so
+   each account's first device after the upgrade generates it and wraps it for
+   the account's known devices, and until then a device queues personal-space
+   sends locally;
 5. today's `board.private` holders get `approve.for` for every member of the same
    group without `board.private` ("parents approve", preserved).
 
@@ -205,12 +211,12 @@ run proves the script and the Render row stays open.
    requests another member's personal space and group B through every route and
    frame: `E_TENANT` or ciphertext it cannot unwrap, and a dump finds no
    plaintext.
-3. **Migration rehearsal.** V12 runs to completion on a restored copy of the
-   Render test stack: row counts preserved, one personal group per account,
-   devices moved, permissions backfilled, and the full suite green against the
-   copy.
+3. **Migration rehearsal.** The V12 series runs to completion on a restored
+   copy of the Render test stack: row counts preserved, one personal group per
+   account, devices moved, permissions backfilled, and the full suite green
+   against the copy.
 4. **The suite is green.** The week-2 baseline was 66 suites and 409 tests; the
-   new tests join it and nothing is skipped.
+   new tests join it; only the two pre-existing `BoardScene` skips remain.
 5. **The single-user path still works.** Pairing, sync and one task each way on
    the renamed stack, because the single-user path is what this week must not
    break.
@@ -325,11 +331,12 @@ run proves the script and the Render row stays open.
 
 ## 10. Rollback
 
-Flyway is forward-only and the Render test stack holds data, so V12 has no
-in-place undo. Before the merge: take a dump of the test stack, run V12 against a
-restored copy, and keep the dump until the week's exit check passes. A failed V12
-is restored from the dump, not reversed. Both clients ship together; there are no
-production users, and no compatibility path is kept for `household`.
+Flyway is forward-only and the Render test stack holds data, so the V12 series
+has no in-place undo. Before the merge: take a dump of the test stack, run the
+series against a restored copy, and keep the dump until the week's exit check
+passes. A failed series is restored from the dump, not reversed. Both clients
+ship together; there are no production users, and no compatibility path is kept
+for `household`.
 
 ## 11. Open decisions
 

@@ -464,7 +464,8 @@ class GroupIsolationTest {
         assertEquals(1_000, refused)
         assertEquals(before, snapshot(bobShared.groupId, bob.groupId), "a refused attempt changed a foreign row")
         println(
-            "GroupIsolationTest: $refused cross-group attempts refused with E_TENANT across " +
+            "GroupIsolationTest: two-group control OK (personal + shared readable, targets absent); " +
+                "$refused/$refused cross-group attempts refused with E_TENANT across " +
                 "${attempts.size} routes/frames and ${targets.size} foreign spaces; 0 rows written",
         )
         socket.close()

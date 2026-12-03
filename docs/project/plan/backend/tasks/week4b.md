@@ -16,16 +16,19 @@
 | Task | PR |
 |---|---|
 | 1 The `groups` table | 1 |
-| 2 The rename and the policies | 1 |
+| 2 The rename and the policies | 1 (tenant columns and policies) / 4 (`household_key_wraps` → `personal_key_wraps`) |
 | 3 Personal groups and devices | 4 |
 | 4 Permissions | 6a |
-| 5 Invariants as triggers | 6a (personal-space and last-manager rules) / 6b (limits) |
+| 5 Invariants as triggers | 4 (personal-space rules) / 6b (limits and last-manager guard) |
 | 6 Invites, templates, config | 6b (templates applied in 6a) |
 | 7 Admin lookups | 1 |
 | 8 Console | 7 |
 | 9 The rename and board client changes | 1 (rename) / 3 (board `groupId`, group key, AAD) |
 | 10 Rehearsal | 8 |
 
+PR 2 (the membership port, `groupId` and group API) is week4a's base and lands
+between this slice's PR 1 and PR 4. The table above names only the tasks in this
+file; the full sequence is 1, 2, 3, 4, 5, 6a, 6b, 7, 8.
 
 **Goal:** Postgres moves from one household per device to `groups` with a
 personal space per account, every tenant column is `group_id`, the permission

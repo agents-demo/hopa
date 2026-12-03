@@ -2,10 +2,10 @@
 --
 -- It is deliberately small but representative: one family group with a founder,
 -- a parent who holds board.private, a plain member and an account-less member
--- (without a device, because devices move with their account); a second group
--- with its own account; the household key wraps; one board op, one task, one
--- board cursor, one sync op, one file and one trace span; and the tokens a live
--- device would hold. No plaintext marker is seeded: the rehearsal only proves
+-- whose PC stays in the shared group (V12_3 moves only owned devices); a second
+-- group with its own account; the household key wraps; one board op, one task,
+-- one board cursor, one sync op, one file and one trace span; and the tokens a
+-- live device would hold. No plaintext marker is seeded: the rehearsal only proves
 -- the schema and the backfill.
 --
 -- Every id is fixed so a rerun produces the same counts and the output is
@@ -32,7 +32,8 @@ insert into devices (id, household_id, member_id, platform, name, public_key, al
     ('40000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', 'android', 'Pixel', decode(repeat('11', 32), 'hex'), 'x25519'),
     ('40000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000002', 'windows', 'Desk',  decode(repeat('22', 32), 'hex'), 'x25519'),
     ('40000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000003', 'android', 'Teen',  decode(repeat('33', 32), 'hex'), 'x25519'),
-    ('40000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000005', 'android', 'Second', decode(repeat('44', 32), 'hex'), 'x25519');
+    ('40000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000005', 'android', 'Second', decode(repeat('44', 32), 'hex'), 'x25519'),
+    ('40000000-0000-4000-8000-000000000005', '20000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000004', 'windows', 'Guest PC', decode(repeat('55', 32), 'hex'), 'x25519');
 
 insert into member_permissions (household_id, member_id, permission) values
     ('20000000-0000-4000-8000-000000000001', '30000000-0000-4000-8000-000000000001', 'group.manage'),
@@ -44,7 +45,8 @@ insert into household_key_wraps (household_id, device_id, wrapped_key) values
     ('20000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000001', decode(repeat('a1', 60), 'hex')),
     ('20000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000002', decode(repeat('a2', 60), 'hex')),
     ('20000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000003', decode(repeat('a3', 60), 'hex')),
-    ('20000000-0000-4000-8000-000000000002', '40000000-0000-4000-8000-000000000004', decode(repeat('a4', 60), 'hex'));
+    ('20000000-0000-4000-8000-000000000002', '40000000-0000-4000-8000-000000000004', decode(repeat('a4', 60), 'hex')),
+    ('20000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000005', decode(repeat('a5', 60), 'hex'));
 
 insert into scope_key_wraps (household_id, scope, key_epoch, device_id, wrapped_key, wrapper_device_id) values
     ('20000000-0000-4000-8000-000000000001', 'private', 1, '40000000-0000-4000-8000-000000000002', decode(repeat('b2', 60), 'hex'), '40000000-0000-4000-8000-000000000001');
