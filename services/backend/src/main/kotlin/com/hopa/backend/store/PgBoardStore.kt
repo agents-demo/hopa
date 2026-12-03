@@ -222,14 +222,16 @@ class PgBoardStore(
         // with a permission change dropping the target's wraps.
         AdvisoryLocks.scopeKeyWraps(connection, groupId, request.scope)
         val state = state(connection, groupId, request.scope)
-        val caller = privateOf(connection, groupId, request.callerDeviceId)
-        val target = privateOf(connection, groupId, request.targetDeviceId)
+        val caller = accessOf(connection, groupId, request.callerDeviceId)
+        val target = accessOf(connection, groupId, request.targetDeviceId)
         val current = state.currentEpoch
         val callerHolds = current != null && holds(connection, groupId, request.callerDeviceId, request.scope, current)
         val snapshot = WrapSnapshot(
-            callerPrivate = caller == true,
+            callerPrivate = caller?.private == true,
+            callerMember = caller?.member == true,
             targetExists = target != null,
-            targetPrivate = target == true,
+            targetPrivate = target?.private == true,
+            targetMember = target?.member == true,
             state = state,
             callerHolds = callerHolds,
         )
@@ -263,27 +265,40 @@ class PgBoardStore(
                 rows.next()
                 val current = rows.getInt(1).takeUnless { rows.wasNull() }
                 val fromOps = rows.getInt(2).takeUnless { rows.wasNull() } ?: 0
-                ScopeKeyState(current, maxOf(current ?: 0, fromOps))
+                ScopeKeyState(scope, current, maxOf(current ?: 0, fromOps))
             }
         }
 
     /**
-     * Whether a live device's member holds `board.private`; null when the
-     * device is not live in the group.
+     * A live device in the group and what its member may do: [member] is a live
+     * member of this group (all `shared` needs), [private] holds
+     * `board.private`. Null when the device is not live in the group.
      */
-    private fun privateOf(connection: Connection, groupId: String, deviceId: String): Boolean? =
+    private class DeviceAccess(val member: Boolean, val private: Boolean)
+
+    private fun accessOf(connection: Connection, groupId: String, deviceId: String): DeviceAccess? =
         connection.prepareStatement(
             """
-            select exists (
-                select 1 from member_permissions p where p.member_id = d.member_id and p.permission = 'board.private'
-            )
+            select m.id is not null and m.removed_at is null and m.group_id = ?::uuid,
+                   exists (
+                       select 1 from member_permissions p
+                       where p.member_id = d.member_id and p.permission = 'board.private'
+                   )
             from devices d
+            left join members m on m.id = d.member_id
             where d.id = ?::uuid and d.group_id = ?::uuid and d.revoked_at is null
             """.trimIndent(),
         ).use {
-            it.setString(1, deviceId)
-            it.setString(2, groupId)
-            it.executeQuery().use { rows -> if (rows.next()) rows.getBoolean(1) else null }
+            it.setString(1, groupId)
+            it.setString(2, deviceId)
+            it.setString(3, groupId)
+            it.executeQuery().use { rows ->
+                if (!rows.next()) {
+                    null
+                } else {
+                    DeviceAccess(member = rows.getBoolean(1), private = rows.getBoolean(2))
+                }
+            }
         }
 
     private fun holds(connection: Connection, groupId: String, deviceId: String, scope: String, epoch: Int): Boolean =

@@ -222,7 +222,7 @@ class PendingPairingService(
      * the group the update writes. The CAS refuses an expired, already
      * claimed or already vouched session with the same message, so a caller
      * holding an arbitrary secret cannot tell those apart. No
-     * `household_key_wraps` row is written here: there is no device to key it
+     * `scope_key_wraps` row is written here: there is no device to key it
      * on until the claim.
      */
     fun vouch(identity: DeviceIdentity, request: VouchRequest): PairingOutcome<Vouched> {
@@ -410,14 +410,16 @@ internal fun claimPendingSession(
             }
 
             // The parked ciphertext moves to the device it was wrapped for, in
-            // the same transaction that created that device.
+            // the same transaction that created that device. The family group
+            // key is the board's `shared` scope key at epoch 0.
             connection.prepareStatement(
-                "insert into household_key_wraps(group_id, device_id, wrapped_key) " +
-                    "values (?::uuid, ?::uuid, ?)",
+                "insert into scope_key_wraps(group_id, scope, key_epoch, device_id, wrapped_key, wrapper_device_id) " +
+                    "values (?::uuid, 'shared', 0, ?::uuid, ?, ?::uuid)",
             ).use {
                 it.setString(1, groupId)
                 it.setString(2, device)
                 it.setBytes(3, wrap)
+                it.setString(4, parked.voucherDeviceId)
                 it.executeUpdate()
             }
 

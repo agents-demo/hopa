@@ -42,7 +42,7 @@ import org.junit.jupiter.api.Test
  * The admission journey: a phone that already belongs to group A mints a
  * pending session as the PC, vouches for it with the group key wrapped to
  * the PC's X25519 key, and the PC claims it with the same key. The wrap parks on
- * the pending row until that claim, then lands in `household_key_wraps` together
+ * the pending row until that claim, then lands in `scope_key_wraps` together
  * with the device and its tokens.
  */
 class AdmissionTest {
@@ -238,7 +238,7 @@ class AdmissionTest {
     private fun storedWraps(group: String): List<ByteArray> =
         db.tenant(group) { connection ->
             connection.createStatement().use { statement ->
-                statement.executeQuery("select wrapped_key from household_key_wraps").use { rows ->
+                statement.executeQuery("select wrapped_key from scope_key_wraps where scope = 'shared'").use { rows ->
                     buildList {
                         while (rows.next()) add(rows.getBytes(1))
                     }

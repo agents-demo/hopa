@@ -10,6 +10,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.Base64
@@ -45,6 +46,7 @@ class BoardLinkTest {
         while (sent.isEmpty()) yield()
         assertEquals("board.op", sent.single().type)
         assertEquals("op-1", sent.single().id)
+        assertNull(sent.single().groupId)
         assertEquals(1, sent.single().body.getValue("keyEpoch").jsonPrimitive.int)
         assertArrayEquals(
             byteArrayOf(1, 2, 3),
@@ -61,6 +63,26 @@ class BoardLinkTest {
             ),
         )
         assertEquals(AppendResult.Acked("private", 42, duplicate = false), result.await())
+    }
+
+    @Test
+    fun `a board op names the shared group it belongs to`() = runBlocking {
+        val sent = mutableListOf<BackendEnvelope>()
+        val link = BoardLink(FakeHttp(mutableMapOf()), send = { sent += it }, groupId = "g-1")
+        val result = async { link.append("shared", "op-1", 0, byteArrayOf(1)) }
+        while (sent.isEmpty()) yield()
+        assertEquals("g-1", sent.single().groupId)
+        link.receive(
+            frame(
+                "board.op.ack",
+                buildJsonObject {
+                    put("scope", "shared")
+                    put("seq", 1)
+                    put("duplicate", false)
+                },
+            ),
+        )
+        assertEquals(AppendResult.Acked("shared", 1, duplicate = false), result.await())
     }
 
     @Test
@@ -115,6 +137,35 @@ class BoardLinkTest {
         assertEquals("m1", ops.first().memberId)
         assertEquals(listOf("board.private"), ops.first().actorPermissions)
         assertArrayEquals(byteArrayOf(9, 9), ops.first().ct)
+    }
+
+    @Test
+    fun `groups list the shared group and a shared scope key names it`() = runBlocking {
+        val wrapped = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(60) { 2 })
+        val http = FakeHttp(
+            mutableMapOf(
+                "GET /v1/groups" to HttpAnswer(
+                    200,
+                    """{"groups":[{"id":"g-personal","kind":"personal","type":null,"name":"Me",""" +
+                        """"memberCount":1,"permissions":[]},{"id":"g-shared","kind":"shared",""" +
+                        """"type":"family","name":"Home","memberCount":3,"permissions":[]}]}""",
+                ),
+                "GET /v1/scope-keys/shared?group=g-shared" to HttpAnswer(
+                    200,
+                    """{"scope":"shared","keyEpoch":0,"wrappedKey":"$wrapped",""" +
+                        """"wrapperDeviceId":null,"wrapperPublicKey":null}""",
+                ),
+                "POST /v1/scope-keys/shared?group=g-shared" to HttpAnswer(201, ""),
+            ),
+        )
+        val link = BoardLink(http, send = {})
+        assertEquals(listOf("g-personal", "g-shared"), link.groups().map { it.id })
+        assertEquals("family", link.groups().single { it.kind == "shared" }.type)
+        val held = link.scopeKey("shared", "g-shared") as ScopeKeyAnswer.Held
+        assertEquals(0, held.keyEpoch)
+        link.putScopeKey("shared", "dev-2", ByteArray(60), 0, group = "g-shared")
+        assertTrue(http.calls.contains("GET /v1/scope-keys/shared?group=g-shared"))
+        assertTrue(http.calls.any { it.startsWith("POST /v1/scope-keys/shared?group=g-shared") })
     }
 
     @Test

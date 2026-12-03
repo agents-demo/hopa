@@ -135,10 +135,14 @@ class InMemoryBoardStore(
     override fun writeWrap(groupId: String, request: WrapRequest): WrapOutcome = synchronized(lock) {
         val state = state(groupId, request.scope)
         val current = state.currentEpoch
+        val caller = accessOf(groupId, request.callerDeviceId)
+        val target = accessOf(groupId, request.targetDeviceId)
         val snapshot = WrapSnapshot(
-            callerPrivate = isPrivate(groupId, request.callerDeviceId),
-            targetExists = devices[request.targetDeviceId]?.groupId == groupId,
-            targetPrivate = isPrivate(groupId, request.targetDeviceId),
+            callerPrivate = caller?.private == true,
+            callerMember = caller?.member == true,
+            targetExists = target != null,
+            targetPrivate = target?.private == true,
+            targetMember = target?.member == true,
             state = state,
             callerHolds = current != null && wraps[groupId].orEmpty().any {
                 it.scope == request.scope && it.keyEpoch == current && it.deviceId == request.callerDeviceId
@@ -157,11 +161,16 @@ class InMemoryBoardStore(
     private fun state(groupId: String, scope: String): ScopeKeyState {
         val current = currentEpoch(groupId, scope)
         val fromOps = ops[groupId].orEmpty().filter { it.op.scope == scope }.maxOfOrNull { it.op.keyEpoch } ?: 0
-        return ScopeKeyState(current, maxOf(current ?: 0, fromOps))
+        return ScopeKeyState(scope, current, maxOf(current ?: 0, fromOps))
     }
 
-    private fun isPrivate(groupId: String, deviceId: String): Boolean {
-        val device = devices[deviceId]?.takeIf { it.groupId == groupId } ?: return false
-        return Permissions.BOARD_PRIVATE in permissions["$groupId/${device.memberId}"].orEmpty()
+    private class Access(val member: Boolean, val private: Boolean)
+
+    private fun accessOf(groupId: String, deviceId: String): Access? {
+        val device = devices[deviceId]?.takeIf { it.groupId == groupId } ?: return null
+        return Access(
+            member = true,
+            private = Permissions.BOARD_PRIVATE in permissions["$groupId/${device.memberId}"].orEmpty(),
+        )
     }
 }

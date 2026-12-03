@@ -118,12 +118,13 @@ class AccountService(
                     request.pushToken,
                 )
                 connection.prepareStatement(
-                    "insert into household_key_wraps(group_id, device_id, wrapped_key) " +
-                        "values (?::uuid, ?::uuid, ?)",
+                    "insert into scope_key_wraps(group_id, scope, key_epoch, device_id, wrapped_key, wrapper_device_id) " +
+                        "values (?::uuid, 'shared', 0, ?::uuid, ?, ?::uuid)",
                 ).use {
                     it.setString(1, groupId)
                     it.setString(2, device.deviceId)
                     it.setBytes(3, wrapped)
+                    it.setString(4, device.deviceId)
                     it.executeUpdate()
                 }
                 device

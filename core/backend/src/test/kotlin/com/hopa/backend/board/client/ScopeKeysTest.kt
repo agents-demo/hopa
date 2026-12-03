@@ -65,6 +65,20 @@ class ScopeKeysTest {
     }
 
     @Test
+    fun `a shared wrap opens under either label with a candidate key`() {
+        val key = KeyWrap.generateContentKey()
+        // V12.2 copies the old household (content-key) wrap and pairing wraps use the same label.
+        val contentWrap = KeyWrap.wrapForDevice(key, dad.publicKey, mom.privateKey)
+        // A shared wrap written through the scope-key route uses the scope label.
+        val scopeWrap = requireNotNull(ScopeKeys(mom.privateKey, listOf(dad.verified)).wrapFor("dad-laptop", key))
+        val dadKeys = ScopeKeys(dad.privateKey, emptyList())
+
+        assertArrayEquals(key, dadKeys.tryUnwrapShared(contentWrap, listOf(mom.publicKey)))
+        assertArrayEquals(key, dadKeys.tryUnwrapShared(scopeWrap, listOf(mom.publicKey)))
+        assertNull(dadKeys.tryUnwrapShared(contentWrap, listOf(server.publicKey)))
+    }
+
+    @Test
     fun `fingerprints are stable and differ per key`() {
         assertEquals(KeyFingerprint.of(mom.publicKey), KeyFingerprint.of(mom.publicKey.copyOf()))
         assertTrue(KeyFingerprint.of(mom.publicKey) != KeyFingerprint.of(dad.publicKey))

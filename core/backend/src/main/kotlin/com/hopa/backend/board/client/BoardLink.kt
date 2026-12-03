@@ -34,6 +34,11 @@ class BoardLink(
     private val send: suspend (BackendEnvelope) -> Unit,
     private val clock: () -> Long = System::currentTimeMillis,
     private val ackTimeoutMs: Long = DEFAULT_ACK_TIMEOUT_MS,
+    /**
+     * The shared group this link's `board.*` frames name (ADR-0034). Null only
+     * while resolving it; the sidecar sets it before the board starts.
+     */
+    var groupId: String? = null,
 ) {
     private val appending = Mutex()
 
@@ -48,6 +53,7 @@ class BoardLink(
         id = opId,
         type = "board.op",
         ts = clock(),
+        groupId = groupId,
         body = buildJsonObject {
             put("scope", scope)
             put("ct", Base64.getEncoder().encodeToString(ct))
@@ -141,8 +147,27 @@ class BoardLink(
         if (answer.status != NO_CONTENT && answer.status != OK) throw failure(answer)
     }
 
-    suspend fun scopeKey(scope: String): ScopeKeyAnswer {
-        val answer = http.get("/v1/scope-keys/$scope")
+    /** The caller account's groups (`GET /v1/groups`); the board picks the `shared` one. */
+    suspend fun groups(): List<BoardGroup> = ok(
+        http.get("/v1/groups"),
+    ).getValue("groups").jsonArray.map { element ->
+        val group = element.jsonObject
+        BoardGroup(
+            id = group.getValue("id").jsonPrimitive.content,
+            kind = group.getValue("kind").jsonPrimitive.content,
+            type = group["type"]?.jsonPrimitive?.contentOrNull,
+            name = group.getValue("name").jsonPrimitive.content,
+            permissions = group["permissions"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(),
+        )
+    }
+
+    /**
+     * This device's wrap of [scope] at the current epoch. A `shared` scope names
+     * its group; a `private` scope leaves [group] off and uses the token's group
+     * (the server refuses a group parameter on `private`).
+     */
+    suspend fun scopeKey(scope: String, group: String? = null): ScopeKeyAnswer {
+        val answer = http.get(path("/v1/scope-keys/$scope", group))
         val body = parse(answer)
         return when (answer.status) {
             OK -> ScopeKeyAnswer.Held(
@@ -161,15 +186,24 @@ class BoardLink(
     }
 
     /** Stores [wrappedKey] for [deviceId] at [keyEpoch] (a bootstrap when it is this device's own). */
-    suspend fun putScopeKey(scope: String, deviceId: String, wrappedKey: ByteArray, keyEpoch: Int): HttpAnswer =
+    suspend fun putScopeKey(
+        scope: String,
+        deviceId: String,
+        wrappedKey: ByteArray,
+        keyEpoch: Int,
+        group: String? = null,
+    ): HttpAnswer =
         http.post(
-            "/v1/scope-keys/$scope",
+            path("/v1/scope-keys/$scope", group),
             buildJsonObject {
                 put("deviceId", deviceId)
                 put("wrappedKey", Base64.getUrlEncoder().withoutPadding().encodeToString(wrappedKey))
                 put("keyEpoch", keyEpoch)
             }.toString(),
         )
+
+    private fun path(base: String, group: String?): String =
+        if (group == null) base else "$base?group=$group"
 
     /** The group's members and their permissions (`GET /v1/members`, D17). */
     suspend fun members(): List<GroupMember> = ok(

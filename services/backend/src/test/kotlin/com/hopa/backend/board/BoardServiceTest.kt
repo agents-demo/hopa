@@ -168,7 +168,6 @@ class BoardServiceTest {
             service.append(home.ana, "not-a-uuid", BoardScopes.SHARED, 0, ct()),
             service.append(home.ana, newOpId(), BoardScopes.SHARED, 0, ct(BoardService.MIN_CIPHERTEXT_BYTES - 1)),
             service.append(home.ana, newOpId(), BoardScopes.SHARED, 0, ct(BoardService.MAX_CIPHERTEXT_BYTES + 1)),
-            service.append(home.ana, newOpId(), BoardScopes.SHARED, 2, ct()),
             service.opsAfter(home.ana, "friends", 0),
             service.opsAfter(home.ana, BoardScopes.SHARED, -1),
             service.opsAfter(home.ana, BoardScopes.SHARED, 0, limit = 0),
@@ -176,6 +175,7 @@ class BoardServiceTest {
         )
 
         assertEquals(List(refused.size) { "E_SCHEMA" }, refused.map { code(it) })
+        assertEquals("E_SCOPE", code(service.append(home.ana, newOpId(), BoardScopes.SHARED, 1, ct())))
         assertEquals(mapOf(BoardScopes.SHARED to 0L, BoardScopes.PRIVATE to 0L), service.head(home.ana))
         val largest = service.append(home.ana, newOpId(), BoardScopes.SHARED, 0, ct(BoardService.MAX_CIPHERTEXT_BYTES))
         assertEquals(1L, ok(largest).seq)

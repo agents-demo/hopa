@@ -1,14 +1,16 @@
 package com.hopa.sidecar.board
 
 import com.hopa.backend.board.client.BoardLink
-import com.hopa.backend.board.client.OkHttpBoardHttp
+import com.hopa.backend.board.client.ScopeKeyAnswer
+import com.hopa.backend.board.client.ScopeKeys
 import com.hopa.backend.link.BackendLink
 import com.hopa.backend.link.BackendState
-import com.hopa.backend.pairing.BackendUrls
+import com.hopa.backend.pairing.X25519Keys
 import com.hopa.board.model.Scope
 import java.nio.file.Path
 import java.time.ZoneId
 import java.util.Base64
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
@@ -32,6 +34,9 @@ interface BoardFrames {
 
     fun secretPut(scope: String, deviceId: String, epoch: Int, keyB64: String): JsonObject
 }
+
+/** The shared group a board runs in and the group key this PC holds for it. */
+data class SharedBoard(val groupId: String, val key: ByteArray, val epoch: Int)
 
 /**
  * The board in a running sidecar: built when the gateway starts from a stored session (one per
@@ -75,20 +80,102 @@ class BoardRuntime(
         return mine.associate { it.epoch to it.key }
     }
 
+    /**
+     * Resolves the board's shared group and this device's key from the backend
+     * (ADR-0034 §3.12): `GET /v1/groups` picks a `kind='shared'` group, then
+     * `GET /v1/scope-keys/shared?group=` returns this device's wrap. The
+     * personal group and the session's tenant are never used for board ops.
+     *
+     * A failed fetch may fall back to the session content key at shared epoch 0
+     * — the old household key, which is the same key — and says so. A successful
+     * fetch with no wrap or a wrap that does not open starts no board.
+     */
+    suspend fun resolveShared(
+        link: BoardLink,
+        fallbackGroupId: String,
+        fallbackKey: ByteArray?,
+        devicePrivateKey: ByteArray,
+    ): SharedBoard? {
+        val groups = try {
+            link.groups()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failed: Exception) {
+            return fallback(fallbackGroupId, fallbackKey, "groups unavailable (${failed.javaClass.simpleName})")
+        }
+        val shared = groups.firstOrNull { it.kind == "shared" }
+        if (shared == null) {
+            out.log("board: this account has no shared group; the board stays off")
+            return null
+        }
+        val answer = try {
+            link.scopeKey("shared", shared.id)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failed: Exception) {
+            return fallback(fallbackGroupId, fallbackKey, "shared key unavailable (${failed.javaClass.simpleName})")
+        }
+        return when (answer) {
+            is ScopeKeyAnswer.Held -> {
+                val key = tryUnwrapShared(answer, devicePrivateKey)
+                if (key == null) {
+                    out.log("board: this device's shared wrap did not open; the board stays off")
+                    null
+                } else {
+                    out.log("board: using shared group ${shared.id} at epoch ${answer.keyEpoch}")
+                    SharedBoard(shared.id, key, answer.keyEpoch)
+                }
+            }
+
+            is ScopeKeyAnswer.Missing -> {
+                out.log("board: this device holds no shared key; the board stays off")
+                null
+            }
+
+            is ScopeKeyAnswer.Refused -> {
+                out.log("board: shared scope key refused (${answer.status} ${answer.code})")
+                null
+            }
+        }
+    }
+
+    private fun fallback(groupId: String, key: ByteArray?, reason: String): SharedBoard? {
+        if (key == null) {
+            out.log("board: $reason and no session key; the board stays off")
+            return null
+        }
+        out.log("board: $reason; using the session content key as shared epoch 0")
+        return SharedBoard(groupId, key, epoch = 0)
+    }
+
+    /**
+     * The wrap came from V12.2 with no wrapper id, so try the wrapper the server
+     * did name, this device's own key and every key in `board-trust.json`.
+     */
+    private fun tryUnwrapShared(answer: ScopeKeyAnswer.Held, devicePrivateKey: ByteArray): ByteArray? {
+        val candidates = mutableListOf<ByteArray>()
+        fun consider(key: ByteArray?) {
+            if (key != null && candidates.none { it.contentEquals(key) }) candidates += key
+        }
+        consider(answer.wrapperPublicKey)
+        consider(X25519Keys.publicKeyBytes(devicePrivateKey))
+        BoardTrust(dataDir.resolve(BoardTrust.FILE)).all().forEach { consider(it.publicKey) }
+        return ScopeKeys(devicePrivateKey, emptyList()).tryUnwrapShared(answer.wrappedKey, candidates)
+    }
+
     /** Builds the board on [link] and starts its worker and alert clock in [scope]. */
     @Synchronized
     fun start(
         link: BackendLink,
+        boardLink: BoardLink,
         groupId: String,
         deviceId: String,
-        gatewayUrl: String,
         contentKey: ByteArray,
         devicePrivateKey: ByteArray,
-        token: suspend () -> String,
         scope: CoroutineScope,
         alertLoop: Boolean = true,
     ) {
-        val boardLink = BoardLink(OkHttpBoardHttp(BackendUrls.httpBase(gatewayUrl), token), send = link::send)
+        boardLink.groupId = groupId
         link.onBoard = boardLink::receive
         val keys = BoardKeys(
             groupKey = contentKey,

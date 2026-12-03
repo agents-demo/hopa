@@ -30,7 +30,13 @@ internal class BoardRig(
     val host: BoardHost
 
     init {
-        link = BoardLink(server.http(device), send = server.sender(device) { link }, clock = { now }, ackTimeoutMs = ackTimeoutMs)
+        link = BoardLink(
+            server.http(device),
+            send = server.sender(device) { link },
+            clock = { now },
+            ackTimeoutMs = ackTimeoutMs,
+            groupId = BoardKit.GROUP,
+        )
         host = BoardHost(
             link = link,
             groupId = BoardKit.GROUP,
