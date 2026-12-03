@@ -49,6 +49,17 @@ class FloatingEntryWindow(
     private val highlightParams: WindowManager.LayoutParams by lazy { highlightLayoutParams() }
     private val screen: Point by lazy { displaySize() }
     private val touchSlop: Int = ViewConfiguration.get(service).scaledTouchSlop
+    private val longPressTimeout: Int = ViewConfiguration.getLongPressTimeout()
+
+    /** The four action circles; each choice goes straight to the controller. */
+    private val menu = MenuOverlay(service, windowManager) { action ->
+        when (action) {
+            MenuAction.ASK -> controller.onAskChosen()
+            MenuAction.GUIDE -> controller.onGuideChosen()
+            MenuAction.VOICE -> controller.onVoiceChosen()
+            MenuAction.HIDE -> controller.onHideChosen()
+        }
+    }
 
     private var dragStartX = 0
     private var dragStartY = 0
@@ -79,6 +90,7 @@ class FloatingEntryWindow(
         scope?.cancel()
         scope = null
         panelView?.release()
+        menu.hide(animated = false)
         removeView()
         removeHighlight()
     }
@@ -93,21 +105,31 @@ class FloatingEntryWindow(
             EntryState.Hidden -> {
                 removeView()
                 removeHighlight()
+                menu.hide(animated = false)
                 true
             }
             EntryState.Icon -> {
                 removeHighlight()
+                // Only the user's own tap collapses the fan with the animation;
+                // every other exit already closed it without one.
+                menu.hide(animated = true)
                 showIcon()
             }
-            // Temporary: Task 7 draws the fan here. Until then the mascot stays
-            // visible so opening the menu does not blank the window.
             EntryState.Menu -> {
                 removeHighlight()
-                showIcon()
+                val iconShown = showIcon()
+                if (iconShown) {
+                    menu.show(iconParams.x, iconParams.y, dp(ICON_SIZE_DP), screen)
+                }
+                iconShown
             }
-            is EntryState.GuideStep -> showGuide(state)
+            is EntryState.GuideStep -> {
+                menu.hide(animated = false)
+                showGuide(state)
+            }
             else -> {
                 removeHighlight()
+                menu.hide(animated = false)
                 showPanel(state)
             }
         }
@@ -137,6 +159,9 @@ class FloatingEntryWindow(
             // Guide copy is longer than a progress line but still one short
             // instruction per step, so it sits between the two widths.
             is EntryState.GuideStep -> GUIDE_WIDTH_DP
+            // The typing card is narrower than the Result/Approval cards so the
+            // app stays visible while the keyboard is up.
+            is EntryState.Input -> INPUT_WIDTH_DP
             else -> PANEL_WIDTH_DP
         }
         val params = anchoredParams(view, if (typing) PANEL_FLAGS else CARD_FLAGS, typing, widthDp)
@@ -184,6 +209,9 @@ class FloatingEntryWindow(
     }
 
     private fun show(view: View, params: WindowManager.LayoutParams): Boolean {
+        // The mascot is already attached while the fan is open, so re-showing it
+        // must not tear the window down and back up; that would flicker.
+        if (currentView === view) return true
         removeView()
         val added = runCatching { windowManager.addView(view, params) }.isSuccess
         currentView = if (added) view else null
@@ -237,6 +265,13 @@ class FloatingEntryWindow(
                 val dx = event.rawX.toInt() - dragStartX
                 val dy = event.rawY.toInt() - dragStartY
                 if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
+                    // Close the fan through the controller, not behind its back:
+                    // hiding the circles directly would leave the state in Menu
+                    // while the circles are gone, so the next tap would close a
+                    // fan that is not there.
+                    if (controller.state.value == EntryState.Menu) {
+                        controller.onIconTapped()
+                    }
                     dragging = true
                 }
                 if (dragging) {
@@ -247,10 +282,18 @@ class FloatingEntryWindow(
                 return true
             }
             MotionEvent.ACTION_UP -> {
-                if (dragging) {
-                    persistence.savePosition(iconParams.x, iconParams.y)
-                } else {
+                // A quick stationary press toggles; a drag saves the position, and
+                // a hold past the long-press timeout does nothing. No timer needed:
+                // the duration check here already makes the hold a no-op.
+                val tapped = EntryGestures.isTap(
+                    dragging = dragging,
+                    pressDurationMs = event.eventTime - event.downTime,
+                    longPressTimeoutMs = longPressTimeout.toLong(),
+                )
+                if (tapped) {
                     controller.onIconTapped()
+                } else if (dragging) {
+                    persistence.savePosition(iconParams.x, iconParams.y)
                 }
                 return true
             }
@@ -354,6 +397,7 @@ class FloatingEntryWindow(
         const val ICON_ART_INSET_DP = 5
         const val ICON_MARGIN_DP = 16
         const val PANEL_WIDTH_DP = 300
+        const val INPUT_WIDTH_DP = 260
         const val GUIDE_WIDTH_DP = 260
         const val RUNNING_WIDTH_DP = 200
         const val GUIDE_GAP_DP = 8
