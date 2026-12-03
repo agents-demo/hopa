@@ -11,6 +11,8 @@ import com.hopa.backend.harness.FakeFcm
 import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.bodyString
+import com.hopa.backend.members.GroupMembership
+import com.hopa.backend.members.PgGroupMembership
 import com.hopa.backend.module
 import com.hopa.backend.protocol.DecodeResult
 import com.hopa.backend.protocol.Envelope
@@ -60,16 +62,45 @@ class BoardGatewayTest {
         const val FIXTURE_GROUP = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
     }
 
-    private fun config(group: List<DeviceIdentity>, push: PushPort = PushPort.None, traces: PgTraceStore? = null) =
-        ServerConfig(
-            version = "0.1.0",
-            auth = MapAuth(group.associateBy { "tok-${it.deviceId}" }),
-            devices = devices,
-            boardStore = store,
-            push = push,
-            traces = traces ?: TraceRecorder.None,
-            traceQuery = traces,
-        )
+    private fun config(
+        group: List<DeviceIdentity>,
+        push: PushPort = PushPort.None,
+        traces: PgTraceStore? = null,
+        membership: GroupMembership = GroupMembership.Empty,
+    ) = ServerConfig(
+        version = "0.1.0",
+        auth = MapAuth(group.associateBy { "tok-${it.deviceId}" }),
+        devices = devices,
+        boardStore = store,
+        push = push,
+        traces = traces ?: TraceRecorder.None,
+        traceQuery = traces,
+        membership = membership,
+    )
+
+    private fun account(): String {
+        val id = UUID.randomUUID().toString()
+        db.read { connection ->
+            connection.prepareStatement(
+                "insert into accounts(id, phone, password_hash) values (?::uuid, ?, 'hash')",
+            ).use {
+                it.setString(1, id)
+                it.setString(2, "+9725" + id.filter(Char::isDigit).padEnd(8, '0').take(8))
+                it.executeUpdate()
+            }
+        }
+        return id
+    }
+
+    private fun linkAccount(device: DeviceIdentity, accountId: String) {
+        db.tenant(device.groupId) { connection ->
+            connection.prepareStatement("update members set account_id = ?::uuid where id = ?::uuid").use {
+                it.setString(1, accountId)
+                it.setString(2, device.memberId)
+                it.executeUpdate()
+            }
+        }
+    }
 
     private fun pushToken(device: DeviceIdentity, token: String) {
         devices.touch(device.deviceId, device.groupId, token, System.currentTimeMillis())
@@ -95,6 +126,27 @@ class BoardGatewayTest {
         assertEquals("1", changed.bodyString("seq"))
         assertEquals(ben.deviceId, changed.to)
         anaSocket.expectNothing("board.changed")
+    }
+
+    @Test
+    fun `a cross-group op stores the named group's member and permissions`() = testApplication {
+        val account = account()
+        val home = group()
+        val named = group()
+        val caller = home.first().copy(accountId = account)
+        linkAccount(caller, account)
+        linkAccount(named.first(), account)
+        application { module(config(listOf(caller), membership = PgGroupMembership(db))) }
+        val http = createClient { install(WebSockets) }
+        val socket = online(http, caller.deviceId)
+
+        socket.send(op(BoardScopes.SHARED).copy(groupId = named.first().groupId))
+        socket.expect("board.op.ack")
+
+        val stored = store.opsAfter(named.first().groupId, BoardScopes.SHARED, 0, 10).single()
+        assertEquals(named.first().memberId, stored.memberId, "member id must come from the named group")
+        assertEquals(listOf("board.private"), stored.actorPermissions)
+        assertTrue(store.opsAfter(caller.groupId, BoardScopes.SHARED, 0, 10).isEmpty(), "home group stays untouched")
     }
 
     @Test

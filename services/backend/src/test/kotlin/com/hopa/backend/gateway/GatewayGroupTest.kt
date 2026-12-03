@@ -106,7 +106,9 @@ class GatewayGroupTest {
 
         val ack = anaSocket.expect("task.ack")
         val taskId = ack.bodyString("task")!!
-        assertNotNull(tasks.find(taskId, groupB), "the task is stored in the resolved group")
+        val stored = tasks.find(taskId, groupB)
+        assertNotNull(stored, "the task is stored in the resolved group")
+        assertEquals("member-of-$groupB", stored!!.memberId, "the task must use the named group's member row")
         assertEquals(null, tasks.find(taskId, groupA))
         val delivered = benSocket.expect("task.create")
         assertEquals(ben.deviceId, delivered.to)

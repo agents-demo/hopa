@@ -168,7 +168,7 @@ fun Application.gatewayRoutes(
                     // same E_TENANT for an unknown and a foreign group. The
                     // socket keeps the token's group for presence; the task and
                     // board paths act as the resolved group.
-                    val groupId = when (val resolution = groupAccess.resolve(identity, envelope.groupId)) {
+                    val scoped = when (val resolution = groupAccess.resolve(identity, envelope.groupId)) {
                         is GroupResolution.Refused -> {
                             outgoing.send(
                                 GatewayCodec.encode(
@@ -178,9 +178,18 @@ fun Application.gatewayRoutes(
                             continue
                         }
 
-                        is GroupResolution.Allowed -> resolution.grant.groupId
+                        is GroupResolution.Allowed -> {
+                            val grant = resolution.grant
+                            if (grant.groupId == identity.groupId) {
+                                identity
+                            } else {
+                                // The member row belongs to the named group; keeping
+                                // the home member here would write a foreign member id
+                                // into tasks and board ops.
+                                identity.copy(groupId = grant.groupId, memberId = grant.memberId)
+                            }
+                        }
                     }
-                    val scoped = if (groupId == identity.groupId) identity else identity.copy(groupId = groupId)
 
                     val traceparent = EnvelopeValidator.traceOf(envelope)
                     config.traces.span(

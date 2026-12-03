@@ -26,6 +26,7 @@ object BackendCodec {
         frame.from?.let { put("from", it) }
         frame.to?.let { put("to", it) }
         frame.task?.let { put("task", it) }
+        frame.groupId?.let { put("groupId", it) }
         put("body", frame.body)
     }.toString()
 
@@ -41,6 +42,7 @@ object BackendCodec {
             from = frame["from"]?.jsonPrimitive?.contentOrNull,
             to = frame["to"]?.jsonPrimitive?.contentOrNull,
             task = frame["task"]?.jsonPrimitive?.contentOrNull,
+            groupId = frame["groupId"]?.jsonPrimitive?.contentOrNull,
             body = frame["body"]?.jsonObject ?: JsonObject(emptyMap()),
         ).takeIf { it.v == 1 && it.id.isNotBlank() && it.type.isNotBlank() }
     } catch (error: Exception) {
