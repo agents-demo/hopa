@@ -50,6 +50,8 @@ object EnvelopeValidator {
     private val TRACEPARENT = Regex("^00-[0-9a-f]{32}-[0-9a-f]{16}-01$")
     private val MESSAGE_ID =
         Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+    private val GROUP_ID =
+        Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
     private val random = SecureRandom()
 
     fun validate(raw: String, envelope: Envelope): GatewayError? = when {
@@ -67,6 +69,9 @@ object EnvelopeValidator {
 
         !MESSAGE_ID.matches(envelope.id) ->
             GatewayError("E_SCHEMA", "message id is not a UUID")
+
+        envelope.groupId?.let { !GROUP_ID.matches(it) } == true ->
+            GatewayError("E_SCHEMA", "groupId is not a UUID")
 
         envelope.from?.isBlank() == true ||
             envelope.to?.isBlank() == true ||

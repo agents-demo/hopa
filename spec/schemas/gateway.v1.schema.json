@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://hopa.dev/contracts/schemas/gateway.v1.schema.json",
   "title": "HOPA gateway envelope v1",
-  "description": "One frame on the /v1/gateway WebSocket, and the same shape in a task queue row. A group id is deliberately absent: the server derives identity from the access token, so a client cannot name another group. Unknown fields are ignored, not refused: a newer minor version may add one, and the server keeps accepting the current major version.",
+  "description": "One frame on the /v1/gateway WebSocket, and the same shape in a task queue row. The optional groupId names the group a frame belongs to; absent means the caller's default group, the group the access token resolves to. The server checks the caller's membership before routing and refuses a group it cannot read with E_TENANT, identical for an unknown and a foreign group. Unknown fields are ignored, not refused: a newer minor version may add one, and the server keeps accepting the current major version.",
   "type": "object",
   "required": ["v", "id", "type", "ts"],
   "properties": {
@@ -63,6 +63,11 @@
       "type": "string",
       "minLength": 1,
       "description": "Server-assigned task id, copied on every message after the first task.create or task.needs_approval."
+    },
+    "groupId": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+      "description": "Optional group the frame belongs to. Absent means the default group the access token resolves to. A malformed value is E_SCHEMA; a group the caller cannot read is E_TENANT, checked before any handler work."
     },
     "body": {
       "type": "object",

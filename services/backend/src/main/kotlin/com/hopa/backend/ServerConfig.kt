@@ -13,8 +13,10 @@ import com.hopa.backend.board.BoardStore
 import com.hopa.backend.board.InMemoryBoardStore
 import com.hopa.backend.files.BlobStore
 import com.hopa.backend.gateway.DeviceRegistry
+import com.hopa.backend.groups.GroupStore
 import com.hopa.backend.http.RateLimiter
 import com.hopa.backend.log.EventLog
+import com.hopa.backend.members.GroupMembership
 import com.hopa.backend.members.MemberStore
 import com.hopa.backend.pairing.PairingApi
 import com.hopa.backend.pairing.PendingPairingService
@@ -73,6 +75,10 @@ data class ServerConfig(
     val blobStore: BlobStore? = null,
     /** The group's members and their permissions (V7); Postgres in production. */
     val members: MemberStore = MemberStore.Empty,
+    /** The account's live membership rows, checked before any tenant is set. */
+    val membership: GroupMembership = GroupMembership.Empty,
+    /** The group catalogue and the caller's permissions (week 4); Postgres in production. */
+    val groups: GroupStore = GroupStore.Empty,
     val messageLimit: RateLimiter = RateLimiter(20, 1_000),
     val log: EventLog = EventLog.None,
     val push: PushPort = PushPort.None,

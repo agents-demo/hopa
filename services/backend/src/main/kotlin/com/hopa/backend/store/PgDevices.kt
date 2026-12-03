@@ -34,8 +34,10 @@ class PgDevices(private val db: Database) : DeviceDirectory, DeviceInventory {
     override fun lookup(deviceId: String, groupId: String): DeviceIdentity? =
         db.tenant(groupId) { connection ->
             connection.prepareStatement(
-                "select id, group_id, member_id from devices " +
-                    "where id = ?::uuid and revoked_at is null",
+                "select d.id, d.group_id, d.member_id, m.account_id " +
+                    "from devices d " +
+                    "left join members m on m.id = d.member_id and m.group_id = d.group_id " +
+                    "where d.id = ?::uuid and d.revoked_at is null",
             ).use {
                 it.setString(1, deviceId)
                 it.executeQuery().use { rows ->
@@ -46,6 +48,7 @@ class PgDevices(private val db: Database) : DeviceDirectory, DeviceInventory {
                             deviceId = rows.getString(1),
                             groupId = rows.getString(2),
                             memberId = rows.getString(3),
+                            accountId = rows.getString(4),
                         )
                     }
                 }
@@ -65,14 +68,23 @@ class PgDevices(private val db: Database) : DeviceDirectory, DeviceInventory {
     override fun groupDevices(groupId: String): List<DeviceIdentity> =
         db.tenant(groupId) { connection ->
             connection.prepareStatement(
-                "select id, group_id, member_id from devices " +
-                    "where group_id = ?::uuid and revoked_at is null order by id",
+                "select d.id, d.group_id, d.member_id, m.account_id " +
+                    "from devices d " +
+                    "left join members m on m.id = d.member_id and m.group_id = d.group_id " +
+                    "where d.group_id = ?::uuid and d.revoked_at is null order by d.id",
             ).use {
                 it.setString(1, groupId)
                 it.executeQuery().use { rows ->
                     buildList {
                         while (rows.next()) {
-                            add(DeviceIdentity(rows.getString(1), rows.getString(2), rows.getString(3)))
+                            add(
+                                DeviceIdentity(
+                                    rows.getString(1),
+                                    rows.getString(2),
+                                    rows.getString(3),
+                                    rows.getString(4),
+                                ),
+                            )
                         }
                     }
                 }
