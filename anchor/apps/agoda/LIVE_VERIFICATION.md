@@ -8,7 +8,7 @@ reset app state; every action is derived from the anchor inputs
 hard-coded coordinates except where the app's WebView is invisible to
 uiautomator (see "Invisible controls" below). Threshold 20%.
 
-## Runs (2026-12-02)
+## Runs (2026-12-02; the launch-clause rows 2026-12-03 on a cold boot)
 
 | Mission | Result | Notes |
 | --- | --- | --- |
@@ -17,6 +17,17 @@ uiautomator (see "Invisible controls" below). Threshold 20%.
 | `List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026` | **SUCCESS** at s5 (results) | full search: form → destination typed → first suggestion → date picker (start day, end day, Confirm) → results |
 | `List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by price` | **SUCCESS** at s5 (results) | additionally opens the sort sheet and taps the chosen criterion ("price" → "Lowest price") |
 | `Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026` | **NEEDS_MODEL** at s11 (payment page) | the anchors walk to the payment page and then abstain: entering credit-card details and submitting the booking are payment actions, so the step goes to the model (anchor → model → person) |
+| `Open agoda and list my hotel reservations` | **SUCCESS** at s12 (My Trips) | a leading launch clause (`strip_app_prefix`) is stripped before matching: the rest of the prompt parses as the mission, and the driver launches the app itself |
+| `Open agoda and list available hotels in Tel Aviv from 12/10/2026 to 12/12/2026` | **SUCCESS** at s5 (results) | launch clause + full search: form → destination typed → suggestion → date picker (start, end, Confirm) → results, 8 anchor-derived actions |
+
+The launch-clause rows run on a cold-booted emulator (fresh install state): the
+driver reset Agoda to home and dismissed the one-time promo dialog as usual.
+`strip_app_prefix` ("open agoda and", "open agoda to", "open the agoda app
+and", …) strips at most one leading clause before the mission patterns are
+tried; a prompt whose remainder matches no pattern ("open agoda and play some
+music") still falls to the model. The Kotlin port (`MissionParser`) has the
+same semantics, shared cases in `spec/anchors/agoda/prompts.json` pin them on
+both sides.
 
 Every search/book run also passed the environment guards: the launch
 coupon dialog ("No, thanks"), the periodic cusco promo overlays
@@ -90,8 +101,9 @@ device settles succeeds.
 
 ## Offline checks
 
-- `python -m unittest test_anchor_replay` — **83/83** (adds AgodaParseTests,
-  AgodaStateTests; PromptCases auto-covers `apps/agoda/prompts.json`).
+- `python -m unittest test_anchor_replay` — **86/86** (adds AgodaParseTests,
+  AgodaStateTests and the launch-clause parse tests; PromptCases auto-covers
+  `apps/agoda/prompts.json`).
 - `python anchor_decisions_demo.py --app agoda --self-test` — **17/17**
   (43 cases produce their expected next state; rules/cases/graph
   cross-validated).
