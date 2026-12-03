@@ -10,6 +10,7 @@ import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.seedAccount
 import com.hopa.backend.members.PgGroupMembership
+import com.hopa.backend.members.Permissions
 import com.hopa.backend.module
 import com.hopa.backend.pairing.Tokens
 import com.hopa.backend.store.PgBoardStore
@@ -245,6 +246,29 @@ class InviteTest {
             .single { it.string("acceptedBy") == null }
         assertNull(unused.string("acceptedAt"), "a refused duplicate leaves the invite usable")
         assertNull(unused.string("acceptedBy"))
+    }
+
+    @Test
+    fun `an inviter cannot hand out a permission they do not hold`() = testApplication {
+        val canInviteMembers = setOf(
+            Permissions.MEMBER_INVITE,
+            Permissions.BOARD_WRITE,
+            Permissions.PRESENCE_SEE,
+            Permissions.TASK_ASK,
+        )
+        val inviteOnly = setOf(Permissions.MEMBER_INVITE)
+        val (manager, limited, pure) = BoardGroups.seed(listOf(MANAGER, canInviteMembers, inviteOnly))
+        application { module(config(listOf(manager, limited, pure))) }
+
+        val parent = client.createInvite(limited, kind = "parent")
+        val member = client.createInvite(limited, kind = "member")
+        val pureMember = client.createInvite(pure, kind = "member")
+
+        assertEquals(HttpStatusCode.Forbidden, parent.status)
+        assertEquals("E_SCOPE", parent.code())
+        assertEquals(HttpStatusCode.Created, member.status, member.bodyAsText())
+        assertEquals(HttpStatusCode.Forbidden, pureMember.status)
+        assertEquals("E_SCOPE", pureMember.code())
     }
 
     @Test

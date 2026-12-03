@@ -121,6 +121,9 @@ class PgInviteStore(private val db: Database) : InviteStore {
         val name = displayName ?: personalDisplayName(db, accountId)
         return try {
             db.tenant(record.groupId) { connection ->
+                // The account lock comes first so a concurrent group creation
+                // and this join cannot both find room for the twentieth group.
+                AdvisoryLocks.accountGroups(connection, accountId)
                 AdvisoryLocks.members(connection, record.groupId)
                 if (isLiveMember(connection, record.groupId, accountId)) {
                     return@tenant AcceptInviteOutcome.Refused(

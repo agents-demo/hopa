@@ -9,6 +9,7 @@ import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
 import com.hopa.backend.harness.newGroup
 import com.hopa.backend.harness.seedAccount
+import com.hopa.backend.harness.seedGroup
 import com.hopa.backend.harness.seedMember
 import com.hopa.backend.members.PgGroupMembership
 import com.hopa.backend.module
@@ -111,6 +112,55 @@ class GroupLimitsTest {
             }
         }
         assertEquals(21, memberships, "the personal space plus twenty shared groups")
+    }
+
+    @Test
+    fun `an account without a personal row is still capped at twenty shared groups`() = testApplication {
+        val accountId = UUID.randomUUID().toString()
+        db.read { connection ->
+            connection.prepareStatement(
+                "insert into accounts(id, phone, password_hash, verified_at) values (?::uuid, ?, 'hash', now())",
+            ).use {
+                it.setString(1, accountId)
+                it.setString(2, "+972" + accountId.replace("-", "").take(9))
+                it.executeUpdate()
+            }
+        }
+
+        var identity: DeviceIdentity? = null
+        repeat(19) {
+            val group = newGroup()
+            val member = UUID.randomUUID().toString()
+            val device = newDevice()
+            seedGroup(db, group, device, member)
+            db.tenant(group) { connection ->
+                connection.prepareStatement("update members set account_id = ?::uuid where id = ?::uuid").use {
+                    it.setString(1, accountId)
+                    it.setString(2, member)
+                    it.executeUpdate()
+                }
+            }
+            identity = DeviceIdentity(device, group, member, accountId)
+        }
+        val caller = identity!!
+
+        application { module(config(listOf(caller))) }
+
+        val wrappedKey = Base64.getEncoder().encodeToString(ByteArray(60) { 6 })
+        val twentieth = client.post("/v1/groups") {
+            header("Authorization", "Bearer tok-${caller.deviceId}")
+            contentType(ContentType.Application.Json)
+            setBody("""{"name":"Shared 20","type":"family","wrappedKey":"$wrappedKey"}""")
+        }
+        assertEquals(HttpStatusCode.Created, twentieth.status, twentieth.bodyAsText())
+
+        val refused = client.post("/v1/groups") {
+            header("Authorization", "Bearer tok-${caller.deviceId}")
+            contentType(ContentType.Application.Json)
+            setBody("""{"name":"Shared 21","type":"family","wrappedKey":"$wrappedKey"}""")
+        }
+        assertEquals(HttpStatusCode.Conflict, refused.status, refused.bodyAsText())
+        assertEquals("E_CONFLICT", refused.code())
     }
 
     @Test

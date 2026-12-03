@@ -2,6 +2,7 @@ package com.hopa.backend.groups
 
 import com.hopa.backend.auth.DeviceIdentity
 import com.hopa.backend.protocol.GatewayError
+import com.hopa.backend.store.AdvisoryLocks
 import com.hopa.backend.store.Database
 import com.hopa.backend.store.TRIGGER_REFUSAL
 import java.sql.SQLException
@@ -140,6 +141,9 @@ class PgGroupStore(private val db: Database) : GroupStore {
 
         try {
             db.tenant(groupId) { connection ->
+                // Serialize the account's shared-group count with an invite
+                // acceptance before the trigger reads it.
+                AdvisoryLocks.accountGroups(connection, accountId)
                 connection.prepareStatement(
                     "insert into groups(id, name, kind, type, owner_account_id) " +
                         "values (?::uuid, ?, 'shared', ?, ?::uuid)",

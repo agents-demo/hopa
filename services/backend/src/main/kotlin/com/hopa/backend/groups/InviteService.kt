@@ -49,7 +49,13 @@ class InviteService(
         if (group.kind != "shared") return refused("E_SCOPE", "invites belong to shared groups")
         val template = group.type?.let(GroupTemplates::of)
             ?: return refused("E_CONFLICT", "the group has no template")
-        if (kind !in template.invites) return refused("E_SCHEMA", "unknown invite kind")
+        val inviteKind = template.invites[kind]
+            ?: return refused("E_SCHEMA", "unknown invite kind")
+        // An inviter can hand out only what they already hold: a member with
+        // member.invite alone may not mint a parent/lead who manages the group.
+        if (!group.permissions.containsAll(inviteKind.permissions)) {
+            return refused("E_SCOPE", "an inviter cannot grant a permission they do not hold")
+        }
 
         val secret = Tokens.mint()
         val expiresAt = clock() + INVITE_MS

@@ -96,16 +96,18 @@ create trigger group_member_limit_guard
 before insert or update on members
 for each row execute function group_member_limit_guard();
 
--- 2. At most 20 shared groups per account. Every account has one personal
--- member row (V12.3), so 21 live memberships is the ceiling: 20 shared plus the
--- personal space. The count is taken with `hopa.account_id` enabled only for
--- this statement; V12.1's account policy is SELECT-only and already lets the
--- membership lookup read exactly the account's own rows.
+-- 2. At most 20 shared groups per account. The account policy (V12.1) makes
+-- the account's member rows visible while `hopa.account_id` is set; each
+-- candidate group's own tenant then answers whether it is shared. The personal
+-- space is not counted, so an account with no personal row is still capped.
+-- V12.1's policy is SELECT-only and already scoped to the account's rows.
 create or replace function group_shared_limit_guard() returns trigger
 language plpgsql as $$
 declare
     previous_account text;
-    memberships integer;
+    previous_group text;
+    shared_groups integer := 0;
+    candidate record;
 begin
     if new.account_id is null or new.removed_at is not null then
         return new;
@@ -117,15 +119,29 @@ begin
     end if;
 
     previous_account := coalesce(current_setting('hopa.account_id', true), '');
+    previous_group := coalesce(current_setting('hopa.group_id', true), '');
     perform set_config('hopa.account_id', new.account_id::text, true);
-    select count(distinct m.group_id) into memberships
-    from members m
-    where m.account_id = new.account_id
-      and m.removed_at is null
-      and m.id <> new.id;
+
+    for candidate in
+        select distinct m.group_id
+        from members m
+        where m.account_id = new.account_id
+          and m.removed_at is null
+          and m.id <> new.id
+    loop
+        perform set_config('hopa.group_id', candidate.group_id::text, true);
+        if exists (
+            select 1 from groups g
+            where g.id = candidate.group_id and g.kind = 'shared'
+        ) then
+            shared_groups := shared_groups + 1;
+        end if;
+    end loop;
+
+    perform set_config('hopa.group_id', previous_group, true);
     perform set_config('hopa.account_id', previous_account, true);
 
-    if memberships >= 21 then
+    if shared_groups >= 20 then
         raise exception 'an account joins at most 20 shared groups'
             using errcode = 'P0001';
     end if;
