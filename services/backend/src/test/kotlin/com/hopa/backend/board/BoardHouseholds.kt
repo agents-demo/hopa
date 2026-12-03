@@ -63,6 +63,17 @@ object BoardHouseholds {
         }
     }
 
+    /** Sets the display name of the device's member (the harness seeds every member as "Test"). */
+    fun rename(device: DeviceIdentity, name: String) {
+        PostgresHarness.appDatabase().tenant(device.householdId) { connection ->
+            connection.prepareStatement("update members set display_name = ? where id = ?::uuid").use {
+                it.setString(1, name)
+                it.setString(2, device.memberId)
+                it.executeUpdate()
+            }
+        }
+    }
+
     /** Stores a device's raw X25519 public key, as a claim does. */
     fun setPublicKey(device: DeviceIdentity, publicKey: ByteArray) {
         PostgresHarness.appDatabase().tenant(device.householdId) { connection ->

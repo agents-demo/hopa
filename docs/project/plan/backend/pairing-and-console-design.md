@@ -1,7 +1,9 @@
 # Pairing in the PC app, actions from the console, and the console dashboard
 
-Status: **designed, not started.** Written 2026-11-26 on `backend-tests`.
-Product record: [PRODUCT.md](../../../../PRODUCT.md). Design system:
+Status: **implemented, 2026-12-01** — parts 1–3 are on `main` (`b510623d`,
+`e5f749ed`, `6ba6372c`, `3266cf1f`); see §11 for the record. Written
+2026-11-26 on `backend-tests`. Product record:
+[PRODUCT.md](../../../../PRODUCT.md). Design system:
 [DESIGN.md](../../../../DESIGN.md).
 
 Three changes that depend on each other:
@@ -160,50 +162,51 @@ is not enough: it lists every online household device, phones and PCs alike.
 
 ### 4.2 Engine tasks
 
-- [ ] `QrRender.png(matrix): ByteArray` beside `writePng`; keep the file variant
+- [x] `QrRender.png(matrix): ByteArray` beside `writePng`; keep the file variant
       for `--pair-backend`.
-- [ ] `BackendAdmission` gains a `qr: (QrPayload) -> Unit` seam (`link`,
+- [x] `BackendAdmission` gains a `qr: (QrPayload) -> Unit` seam (`link`,
       `png`, `fingerprint`, `expiresAt`); stderr output stays for the headless path.
-- [ ] `BackendHandler`: reply immediately with the gate result, run the admission
+- [x] `BackendHandler`: reply immediately with the gate result, run the admission
       on the existing scope, emit `backend.qr` then `backend.pair.result`, always
       release `PairingGate`.
-- [ ] `backend.pair.cancel`: cancel the running job, release the gate.
-- [ ] `backend.status`: read `BackendSessionStore` + `BackendState`; emit on pair
+- [x] `backend.pair.cancel`: cancel the running job, release the gate.
+- [x] `backend.status`: read `BackendSessionStore` + `BackendState`; emit on pair
       success, on `hello.ack`, and on disconnect. Reply from a coroutine if it
       waits (the dispatcher is serial).
-- [ ] **Prerequisite, core:** `BackendClient.handleFrame` gains a reply seam —
+- [x] **Prerequisite, core:** `BackendClient.handleFrame` gains a reply seam —
       `task.ack | task.progress | task.result | task.error → dispatch(frame, onReply)`
       (new `var onReply` on `BackendLink`). Without it the phone's approval answer
       is dropped and every ask times out into a deny. `BackendDeliveriesTest`
       covers the new dispatch.
-- [ ] `gateway.approval.ask {request, timeoutMs}` → `{allow, body?}`: send
+- [x] `gateway.approval.ask {request, timeoutMs}` → `{allow, body?}`: send
       `task.needs_approval` to `phoneDeviceId`, await the relayed `task.result`
       matched by `task` id, deny on timeout. Runs on the backend scope so the
       stdin loop never blocks.
-- [ ] `GatewayHost` / `BackendGateway` writes `config.setGatewayState(paired,
+- [x] `GatewayHost` / `BackendGateway` writes `config.setGatewayState(paired,
       phoneOnline)` from its own `BackendState` transitions: the window's
       `gateway.state` messages stop in this slice, and both `CapabilitiesCollector`
       and the config summary read these flags.
 
 ### 4.3 Window tasks
 
-- [ ] `EngineTransport.IsEvent` += `backend.qr`, `backend.pair.result`,
+- [x] `EngineTransport.IsEvent` += `backend.qr`, `backend.pair.result`,
       `backend.status`.
-- [ ] `EngineHostClient`: `PairBackendAsync`, `CancelPairingAsync`,
+- [x] `EngineHostClient`: `PairBackendAsync`, `CancelPairingAsync`,
       `BackendStatusAsync`; events `BackendQrReceived`, `BackendPairFinished`,
-      `BackendStatusChanged`, `GatewayApprovalAnswered`.
-- [ ] Settings → General: replace the link box and "Pair this PC" with a **Phone
+      `BackendStatusChanged` (the planned `GatewayApprovalAnswered` event was
+      dropped as dormant; approvals ride the `gateway.approval.ask` reply).
+- [x] Settings → General: replace the link box and "Pair this PC" with a **Phone
       link** panel — `[Pair this phone]` → QR image + fingerprint + countdown +
       Cancel → **Connected** (device id, household id) — plus a failure state with
       the reason and Retry.
-- [ ] `IApprovalPhone` reimplemented over `gateway.approval.ask`, so
+- [x] `IApprovalPhone` reimplemented over `gateway.approval.ask`, so
       `ApprovalRouter` keeps its order and its deny-on-failure rule.
-- [ ] Retire `Integrations/Gateway/{GatewayClient,GatewayClient.Requests,GatewayClient.Socket,GatewayCredentials,GatewayPairing,GatewayFrame,GatewayFrames,IApprovalPhone}.cs`,
+- [x] Retire `Integrations/Gateway/{GatewayClient,GatewayClient.Requests,GatewayClient.Socket,GatewayCredentials,GatewayPairing,GatewayFrame,GatewayFrames,IApprovalPhone}.cs`,
       `EngineSession.Gateway`, `EngineHostClient.SendGatewayState`, and the
       `hopa.gateway` credential (delete once, log it). The replacement writer for
       the gateway flags is the engine task above, or `capabilities` reports
       `gatewayPaired=false` forever.
-- [ ] One commit must both stop the window's socket and let the engine's run, so
+- [x] One commit must both stop the window's socket and let the engine's run, so
       no build ever holds two.
 
 ---
@@ -212,29 +215,29 @@ is not enough: it lists every online household device, phones and PCs alike.
 
 ### 5.1 Backend
 
-- [ ] `TaskRouter.createServerAction(adminId, target, goal)`:
+- [x] `TaskRouter.createServerAction(adminId, target, goal)`:
       type `admin.action`, body `{"goal": "…"}` in plaintext; goal trimmed,
       1…2 000 chars, frame body ≤ 32 KiB; tenancy from `DeviceDirectory.lookup`
       (same refusal as diag); state `delivered` when online, otherwise `queued` +
       wake; audit `admin.action.send` with ids only — never the text
       (`JsonEventLog` already drops `body`).
-- [ ] `relay()` untouched: the device's `task.result` / `task.error` ends the
+- [x] `relay()` untouched: the device's `task.result` / `task.error` ends the
       task and there is no relay target.
 
 ### 5.2 Engine
 
-- [ ] `BackendGateway.handle`: `frame.type == "admin.action"` → plaintext goal →
+- [x] `BackendGateway.handle`: `frame.type == "admin.action"` → plaintext goal →
       `runner.run(goal)` → `task.result {plaintext: true}`; failure →
       `task.error`. Log frame type and task id only.
-- [ ] The answer goes into the engine's records/conversation, so the person at
+- [x] The answer goes into the engine's records/conversation, so the person at
       the PC sees it there.
 
 ### 5.3 Phone
 
-- [ ] `BackendClient.handleFrame`: `"admin.action" -> dispatch(frame, onTask)`
+- [x] `BackendClient.handleFrame`: `"admin.action" -> dispatch(frame, onTask)`
       (`core/backend`, one line plus tests). The runner path is unchanged: it
       already reads `body.goal`, acks, and runs under the approval policy.
-- [ ] `RemoteTaskRunner` replies **status-only** for an `admin.action` delivery:
+- [x] `RemoteTaskRunner` replies **status-only** for an `admin.action` delivery:
       the final `task.result` carries `{"plaintext": true}` with no summary, and
       `task.progress` notes are suppressed for this frame type.
       `BackendReplies.result(task, device, result.answer)` is the default and
@@ -243,12 +246,12 @@ is not enough: it lists every online household device, phones and PCs alike.
 
 ### 5.4 Console
 
-- [ ] `POST /console/action` (`household`, `device`, `goal`): login cross-site
+- [x] `POST /console/action` (`household`, `device`, `goal`): login cross-site
       guard, `400` bad uuid, `403 E_TENANT` device outside the household, `422`
       empty/oversized goal. The form disables its submit button on submit — every
       POST mints a new `messageId`, so a double-click runs the goal twice.
-- [ ] Accepted page (`202`): task id, state, trace, target device, links back.
-- [ ] `GET /console/action/{taskId}?household=…`: reads `TaskStore.find` and
+- [x] Accepted page (`202`): task id, state, trace, target device, links back.
+- [x] `GET /console/action/{taskId}?household=…`: reads `TaskStore.find` and
       renders `queued | delivered | acked | progress | done | failed` with
       `<meta http-equiv="refresh" content="3">` while non-terminal. **Never a
       body.**
@@ -360,14 +363,16 @@ illustrations, backgrounds or empty-state art.
 
 ### 6.5 Implementation tasks
 
-- [ ] `get("/console/assets/{name}")`: allowlisted bytes for `app.css`,
+- [x] `get("/console/assets/{name}")`: allowlisted bytes for `app.css`,
       `mark-80.png`, `favicon-32.png` — no dependency, no path join.
-- [ ] `ConsoleViews.page()` becomes `layout(active, title) { … }`; one function
+- [x] `ConsoleViews.page()` becomes `layout(active, title) { … }`; one function
       owns the rail, top bar and footer.
-- [ ] Restyle every view; every value stays a text node or an attribute, never
+- [x] Restyle every view; every value stays a text node or an attribute, never
       `unsafe`.
-- [ ] `PRODUCT.md`, `DESIGN.md`, `.impeccable/config.json` (done).
-- [ ] Mechanical detector run and screenshot checks at 1440 and 390 wide.
+- [x] `PRODUCT.md`, `DESIGN.md`, `.impeccable/config.json` (done).
+- [x] Mechanical detector run and screenshot checks at 1440 and 390 wide
+      (confirmed manually on 2026-12-01; the screenshots themselves are not
+      committed).
 
 ```kotlin
 private data class Asset(val body: ByteArray, val type: ContentType)
@@ -393,13 +398,13 @@ get("/console/assets/{name}") {
 Each slice ships alone and proves itself.
 
 **Slice 1 — pair from the app**
-- [ ] engine protocol (`backend.qr`, `backend.pair.result`, `backend.status`,
+- [x] engine protocol (`backend.qr`, `backend.pair.result`, `backend.status`,
       `backend.pair.cancel`, id echo, QR seam)
-- [ ] core reply seam (`task.result`/`error`/`progress`/`ack → onReply`)
-- [ ] engine writes `RuntimeConfig.setGatewayState` from its own state
-- [ ] window panel + events; retire the window's gateway; approval over the
+- [x] core reply seam (`task.result`/`error`/`progress`/`ack → onReply`)
+- [x] engine writes `RuntimeConfig.setGatewayState` from its own state
+- [x] window panel + events; retire the window's gateway; approval over the
       engine; delete `hopa.gateway`
-- [ ] tests: `ProtocolFamilyTest` (pair carries an id), `BackendHandlerTest` (qr,
+- [x] tests: `ProtocolFamilyTest` (pair carries an id), `BackendHandlerTest` (qr,
       result, gate, cancel), `BackendDeliveriesTest` (reply frames reach
       `onReply`), `Hopa.Windows.Tests` (transport events, panel states, approval
       delegation)
@@ -408,16 +413,17 @@ Each slice ships alone and proves itself.
   `gatewayPaired=true, phoneOnline=true`.
 
 **Slice 2 — action backend**
-- [ ] `admin.action` in `TaskRouter`, `POST /console/action`, accepted and status
+- [x] `admin.action` in `TaskRouter`, `POST /console/action`, accepted and status
       pages
-- [ ] tests: `TaskRouterTest` (type allowed, goal limits, tenancy, audit name),
-      `ConsoleTest` (form on the household page, 403 cross-household, 422 empty
-      goal, status page shows state and no text)
+- [x] tests: `TaskRouterTest` (landed as `TaskRoutingTest`: type allowed, goal
+      limits, tenancy, audit name) and `ConsoleTest` (form on the household
+      page, 403 cross-household, 422 empty goal, status page shows state and no
+      text)
 - **Proves:** a `tasks` row exists, state `queued`, and the console shows it.
 
 **Slice 3 — action clients**
-- [ ] engine plaintext branch; core `admin.action` dispatch; phone status-only reply
-- [ ] tests: `BackendGatewayTest` (goal → result, error path), `BackendClient`
+- [x] engine plaintext branch; core `admin.action` dispatch; phone status-only reply
+- [x] tests: `BackendGatewayTest` (goal → result, error path), `BackendClient`
       routing, `RemoteTaskRunnerTest` (an `admin.action` run answers with no
       summary and the answer stays local)
 - **Proves:** console → phone reaches `done`; console → PC runs a turn whose
@@ -425,9 +431,11 @@ Each slice ships alone and proves itself.
   `admin.action` holds no device output.
 
 **Slice 4 — dashboard**
-- [ ] stylesheet, layout, every page
-- [ ] serve the committed icon derivatives, rail mark and `<link rel="icon">`
-- [ ] tests: `ConsoleTest` for each page's essentials; detector clean; screenshots
+- [x] stylesheet, layout, every page
+- [x] serve the committed icon derivatives, rail mark and `<link rel="icon">`
+- [x] tests: `ConsoleTest` for each page's essentials; detector clean; screenshots
+      (`ConsoleTest` covers the pages; detector and screenshots confirmed
+      manually on 2026-12-01, see §6.5).
 - **Proves:** screenshots at 1440 and 390 with no bare tables left, the mark at
   40px beside the wordmark, and the tab icon served at 32px instead of 381 KB.
 
@@ -492,3 +500,32 @@ timestamps, in the style already used there.
 - Sealed console actions (would need the household key in the console).
 - Sealing device-to-device reply bodies (`summary`, `note` are plaintext today).
 - A console activity feed (the event log is stdout-only).
+
+---
+
+## 11. Implementation record (2026-12-01)
+
+Merged to `main`:
+
+| Slice | Commit | What landed |
+|---|---|---|
+| 1 — pair from the app | `b510623d` | Engine-owned identity and socket; `backend.qr`, `backend.pair.result`, `backend.status`, `backend.pair.cancel`; the `backend.pair` id echo; the core reply seam (`onReply`); the Settings → Phone link panel; the window gateway retired (files deleted, `hopa.gateway` dropped) |
+| 2 — action backend | `e5f749ed` | `admin.action` in `TaskRouter`, `POST /console/action`, accepted and status pages |
+| 3 — action clients | `6ba6372c` | Engine plaintext branch, `admin.action` dispatch in `BackendClient`, phone status-only reply |
+| 4 — dashboard | `3266cf1f` | Stylesheet, shared layout, every page restyled, icon derivatives and `<link rel="icon">` served |
+
+Tests named by the plan exist: `ProtocolFamilyTest` (`backend.pair` carries an
+id), `BackendHandlerTest`, `BackendDeliveriesTest`, `EngineHostClientBackendTests`
+and `EngineApprovalPhoneTests`, `TaskRoutingTest` (goal limits, tenancy, audit
+name), `ConsoleTest` (form, cross-household refusal, empty goal, status page),
+`BackendGatewayTest`, `RemoteTaskRunnerTest`.
+
+**Slice 1's live run is proven:** a real phone scanned the app's QR and the app
+reported **Connected**, confirmed manually on 2026-12-01 and recorded in
+[`B2-accounts.md`](../../evidence/B2-accounts.md) (ids and timestamps were not
+captured).
+
+The §6.5 detector and screenshot pass at 1440 and 390 wide was confirmed
+manually on 2026-12-01; the screenshot files are not committed. All boxes in
+this design are now ticked; only the screenshot artifacts themselves are
+missing from the repository.

@@ -525,4 +525,16 @@ private class RacingStore : TaskStore {
 
     override fun event(taskId: String, householdId: String, kind: String, body: JsonObject, at: Long) =
         inner.event(taskId, householdId, kind, body, at)
+
+    override fun expireDue(householdId: String, now: Long): List<TaskRecord> =
+        inner.expireDue(householdId, now)
+
+    override fun failUndeliverable(taskId: String, householdId: String, now: Long): TaskRecord? =
+        inner.failUndeliverable(taskId, householdId, now)
+
+    override fun deliveryCount(taskId: String, householdId: String): Int =
+        inner.deliveryCount(taskId, householdId)
+
+    override fun eventKinds(taskId: String, householdId: String): List<String> =
+        inner.eventKinds(taskId, householdId)
 }

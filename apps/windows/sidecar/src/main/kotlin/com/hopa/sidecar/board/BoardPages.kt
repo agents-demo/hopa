@@ -63,11 +63,12 @@ object BoardPages {
             when (name) {
                 "myDay" -> {
                     val start = BoardClock.zonedToUtc(today, "00:00", zone)
-                    put("occurrences", occurrences(items.map { it.scope to it.item }, start, start + DAY_MS, zone))
-                    put(
-                        "items",
-                        itemsJson(items.filter { mine(it.item, me) && live(it.item) }.map { it.scope to it.item }),
-                    )
+                    val all = items.map { it.scope to it.item }
+                    val occurring = occurrences(all, start, start + DAY_MS, zone)
+                    val todayIds = occurring.map { (it as JsonObject).getValue("itemId").let { id -> (id as JsonPrimitive).content } }.toSet()
+                    put("occurrences", occurring)
+                    // This member's open items, and every item that happens today (to show its title).
+                    put("items", itemsJson(all.filter { (_, item) -> (mine(item, me) && live(item)) || item.id in todayIds }))
                 }
                 "group" -> put("items", itemsJson(items.map { it.scope to it.item }))
                 "calendar" -> {

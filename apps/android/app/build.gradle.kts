@@ -19,6 +19,10 @@ val keystoreProperties = Properties().apply {
 }
 val releaseKeystore = keystoreProperties.getProperty("storeFile")?.let { rootProject.file(it) }
 val hasReleaseSigning = releaseKeystore?.exists() == true
+// R8 is the long pole in a debug build. `-Phopa.fastDebug=true` skips it for a
+// local loop; CI and release stay minified, so shrinking problems are still
+// caught before a push and before a release.
+val fastDebug = providers.gradleProperty("hopa.fastDebug").orNull?.toBoolean() == true
 
 // The gateway address is a developer override: debug reads it from
 // local.properties (key `hopa.backendUrl`), release always ships null. The file
@@ -69,8 +73,8 @@ android {
 
     buildTypes {
         debug {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = !fastDebug
+            isShrinkResources = !fastDebug
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

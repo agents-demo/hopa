@@ -59,7 +59,7 @@ class ProtocolGoldenTest {
             ),
             Protocol.alertCancel("i-1:2026-11-29.confirm:a1"),
             Protocol.alertAnswered("b-6", "op-2"),
-            Protocol.secretPut("private", 1, "AAAA"),
+            Protocol.secretPut("private", "device-1", 1, "AAAA"),
         )
 
         assertEquals(golden.size, built.size, "the golden file has a different frame count")

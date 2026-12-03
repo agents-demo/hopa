@@ -23,6 +23,7 @@ import com.hopa.contracts.error.ErrorCodes
 import com.hopa.contracts.error.HopaError
 import com.hopa.contracts.ports.Clock
 import com.hopa.contracts.ports.DevicePort
+import com.hopa.contracts.turn.PlanStep
 import com.hopa.contracts.turn.TurnContext
 import com.hopa.contracts.turn.TurnResult
 import com.hopa.decision.anchor.AnchorApp
@@ -162,6 +163,7 @@ class TurnRunner(
         val recipe = if (!graphOnly && request.replay) {
             runCatching { recipes?.find(request.goal) }.getOrNull()
                 ?.takeIf { it.replayable }
+                ?.takeIf { it.supports(request.installedApps) }
                 ?.takeIf { stored ->
                     stored.app.isBlank() ||
                         request.installedApps.any { it.packageName.equals(stored.app, ignoreCase = true) }
@@ -199,6 +201,11 @@ class TurnRunner(
         return TurnOutcome(
             source = TurnSource.PLAN,
             pendingPlan = steps,
+            appPlan = com.hopa.agent.plan.AppPlan.of(
+                goal = request.goal,
+                lines = steps,
+                installed = request.installedApps,
+            ),
             error = if (steps.isEmpty()) HopaError(ErrorCodes.MODEL, "No plan came back") else null,
             surfaceName = request.surfaceName,
             millis = clock.nowMillis() - started,
@@ -237,9 +244,16 @@ class TurnRunner(
                     platform = request.platform,
                     vision = request.vision,
                     appFunctions = request.appFunctions,
+                    providers = request.providers,
                     phoneAccess = request.phoneAccess,
+                    routePreferences = request.routePreferences,
+                    stopOnAppFailure = (request.appPlan?.steps?.count { it.app.isNotBlank() } ?: 0) > 1,
+                    planSteps = request.appPlan?.steps
+                        ?.map { PlanStep(goal = it.goal, app = it.app) }
+                        .orEmpty(),
                 ),
                 isCancelled = isCancelled,
+                onProgress = request.onProgress,
                 beforeStep = beforeStep,
             )
         }
@@ -281,6 +295,7 @@ class TurnRunner(
             usage = result.usage,
             stepSources = result.stepSources,
             handoffs = result.handoffs,
+            functionResults = result.functionResults,
             surfaceName = request.surfaceName,
             checkpoints = verification,
             finalScreen = screen,
@@ -320,12 +335,26 @@ class TurnRunner(
             return false
         }
         return runCatching {
+            val versions = result.records
+                .mapNotNull { record -> record.action.app?.takeIf { it.isNotBlank() } }
+                .distinct()
+                .associateWith { packageName ->
+                    request.installedApps
+                        .firstOrNull { it.packageName.equals(packageName, ignoreCase = true) }
+                        ?.version
+                        .orEmpty()
+                }
             store.save(
                 goal = request.goal,
                 steps = result.records.map { it.action },
                 anchors = result.records.map { it.targetKey.orEmpty() },
                 screenHash = result.records.first().beforeHash.orEmpty(),
                 endHash = result.records.last().afterHash.orEmpty(),
+                summary = result.answer,
+                results = result.records.map { record ->
+                    if (record.executed) "done" else "failed: ${record.error.orEmpty()}"
+                },
+                versions = versions,
             )
         }.isSuccess
     }

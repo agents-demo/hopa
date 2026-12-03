@@ -22,6 +22,7 @@ import com.hopa.backend.board.scopeKeyRoutes
 import com.hopa.backend.console.consoleRoutes
 import com.hopa.backend.gateway.DeviceRegistry
 import com.hopa.backend.gateway.gatewayRoutes
+import com.hopa.backend.http.fileRoutes
 import com.hopa.backend.http.healthRoutes
 import com.hopa.backend.http.knowledgeRoutes
 import com.hopa.backend.http.modelRoutes
@@ -42,6 +43,7 @@ import com.hopa.backend.push.PushPort
 import com.hopa.backend.push.ServiceAccountFcmAuth
 import com.hopa.backend.store.Database
 import com.hopa.backend.store.DbProbe
+import com.hopa.backend.store.PgBlobStore
 import com.hopa.backend.store.PgBoardStore
 import com.hopa.backend.store.PgDevices
 import com.hopa.backend.store.PgMemberStore
@@ -87,6 +89,7 @@ fun Application.module(config: ServerConfig) {
     lookupRoutes(config)
     consoleRoutes(config)
     traceRoutes(config)
+    fileRoutes(config)
     boardRoutes(config)
     syncRoutes(config)
     scopeKeyRoutes(config)
@@ -208,6 +211,7 @@ fun main() {
         tasks = database?.let { PgTaskStore(it) } ?: InMemoryTaskStore(),
         boardStore = database?.let { PgBoardStore(it) } ?: InMemoryBoardStore(),
         syncStore = database?.let { PgSyncStore(it) } ?: InMemorySyncStore(),
+        blobStore = database?.let(::PgBlobStore),
         members = database?.let { PgMemberStore(it) } ?: MemberStore.Empty,
         push = push,
         traces = traceStore ?: TraceRecorder.None,

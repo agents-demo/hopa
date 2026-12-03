@@ -76,6 +76,11 @@ fun Application.gatewayRoutes(
         log = config.log,
         push = config.push,
         traces = config.traces,
+        // The blob sweep rides the hello catch-up, on the same best-effort
+        // tolerance as the upload sweep, reusing the one BlobStore from wiring.
+        sweepBlobs = config.blobStore?.let { store ->
+            { householdId: String, now: Long -> store.sweepExpired(householdId, now) }
+        } ?: { _, _ -> },
     ),
     board: BoardGateway = BoardGateway(
         service = BoardService(config.boardStore),
@@ -177,6 +182,10 @@ fun Application.gatewayRoutes(
                             )
                             val ids = registry.deviceIds(identity.householdId)
                             val peers = registry.peers(identity.householdId, identity.deviceId)
+                            // The blob sweep must finish before the ack so the
+                            // hello/upload ordering is deterministic: it runs
+                            // once per hello, ahead of the queued count.
+                            router.sweepOnHello(identity.householdId)
                             val queued = router.queuedFor(identity.deviceId, identity.householdId)
                             // The newcomer learns the roster from the ack; one
                             // event per join tells the others, so a replay or an

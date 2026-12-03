@@ -27,6 +27,18 @@ class HopaApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Debug builds log any disk, network or socket work that lands on the
+        // main thread; that is the ANR class this app must not ship.
+        if (BuildConfig.DEBUG) {
+            android.os.StrictMode.setThreadPolicy(
+                android.os.StrictMode.ThreadPolicy.Builder()
+                    .detectDiskReads()
+                    .detectDiskWrites()
+                    .detectNetwork()
+                    .penaltyLog()
+                    .build(),
+            )
+        }
         // Seed the shared access state before any screen asks for it. A process
         // started by the accessibility service may not get a fresh ON_RESUME.
         com.hopa.capabilities.accessibility.state.AccessibilityState.refresh(this)

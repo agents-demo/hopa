@@ -103,7 +103,7 @@ class ProtocolFamilyTest {
             ),
             "alert.cancel" to Protocol.alertCancel("k"),
             "alert.answered" to Protocol.alertAnswered("aa-1", null),
-            "secret.put" to Protocol.secretPut("private", 1, "AAAA"),
+            "secret.put" to Protocol.secretPut("private", "device-1", 1, "AAAA"),
         )
 
         val withoutId = setOf(

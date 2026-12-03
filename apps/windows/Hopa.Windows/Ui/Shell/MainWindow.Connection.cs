@@ -53,6 +53,8 @@ public partial class MainWindow : Window
             client = started.Client;
             approvalPhone = new EngineApprovalPhone(client);
             _ = approvalPhone.RefreshAsync();
+            AttachBoard(started.Client);
+            started.Start();
             chatController = new ChatController(started.Client, Chat.Model, Sidebar.Model);
             chatController.MessagesChanged += Chat.ScrollToEnd;
 

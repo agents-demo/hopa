@@ -663,6 +663,40 @@ class AgodaParseTests(unittest.TestCase):
         self.assertEqual(variables["start"], "12/10/2026")
         self.assertEqual(variables["end"], "12/12/2026")
 
+    def test_launch_clause_is_stripped(self):
+        # "open agoda and ..." is a launch, not part of the mission: the rest
+        # of the prompt must parse against the mission patterns.
+        cases = (
+            ("Open Agoda and book me hotel The Maggie Home in Tel Aviv "
+             "from 12/10/2026 to 12/12/2026", "book_hotel"),
+            ("open agoda and list available hotels in Tel Aviv "
+             "from 12/10/2026 to 12/12/2026", "list_hotels"),
+            ("Launch agoda to list available hotels in Haifa from 12/15/2026 "
+             "to 12/18/2026 sort by price", "list_hotels_sorted"),
+            ("Open agoda and show me my hotel reservations", "list_reservations"),
+            ("Open the Agoda app and list my hotel reservations", "list_reservations"),
+        )
+        for prompt, kind in cases:
+            with self.subTest(prompt=prompt):
+                status, kind_out, _, _, reason = ar.parse_mission(AGODA_APP, prompt)
+                self.assertEqual(status, "OK", "{}: {}".format(prompt, reason))
+                self.assertEqual(kind_out, kind, prompt)
+
+    def test_launch_clause_and_suffix_both_strip(self):
+        status, kind, variables, _, reason = ar.parse_mission(
+            AGODA_APP,
+            "Open agoda and book me hotel The Maggie Home in Tel Aviv "
+            "from 12/10/2026 to 12/12/2026 on Agoda")
+        self.assertEqual(status, "OK", reason)
+        self.assertEqual(kind, "book_hotel")
+        self.assertEqual(variables["dst"], "Tel Aviv")
+
+    def test_launch_clause_alone_is_not_a_mission(self):
+        for prompt in ("open agoda", "Open agoda and play some music"):
+            with self.subTest(prompt=prompt):
+                status, _, _, _, _ = ar.parse_mission(AGODA_APP, prompt)
+                self.assertEqual(status, "NEEDS_MODEL")
+
     def test_criteria_mapped_to_sort_label(self):
         _, _, variables, _, _ = ar.parse_mission(
             AGODA_APP, "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by price")

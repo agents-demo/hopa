@@ -982,15 +982,20 @@ def parse_mission(app, mission):
       - NEEDS_MODEL no pattern matched: the rules do not cover this prompt.
     A pattern may list "unique_words": each must appear exactly once outside
     quoted text, otherwise the split between fields is ambiguous (e.g. the
-    subject itself contains "saying"). A trailing app-name suffix listed in
-    app.json "strip_app_suffix" ("... on Maps") is stripped before matching
-    so it is never parsed as a travel-method clause.
+    subject itself contains "saying"). A leading launch clause listed in
+    app.json "strip_app_prefix" ("open agoda and ...", longest first) and a
+    trailing app-name suffix listed in "strip_app_suffix" ("... on Maps") are
+    stripped before matching, so the launch words are never parsed as part of
+    the mission.
     """
     # tabs and runs of spaces are layout, not content (AitW prompts carry tabs)
     text = " ".join(mission.split())
     if not _TYPABLE.match(text):
         return "NEEDS_USER", None, {}, None, "only English text is supported"
     stripped = text
+    for prefix in sorted(app.get("strip_app_prefix", ()), key=len, reverse=True):
+        stripped = re.sub(r"^\s*" + re.escape(prefix) + r"\s+", "",
+                          stripped, flags=re.I, count=1)
     for suffix in app.get("strip_app_suffix", ()):
         stripped = re.sub(r"\s+" + re.escape(suffix) + r"\s*$", "",
                           stripped, flags=re.I)

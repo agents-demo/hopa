@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "fold": [],
+  "polite": [
+    "please",
+    "could",
+    "would",
+    "can",
+    "you"
+  ],
+  "politePrefixes": [
+    "请帮我",
+    "麻烦你",
+    "麻烦",
+    "请"
+  ],
+  "appPrefixes": [
+    "app "
+  ],
+  "appSuffixes": [
+    "应用",
+    "app"
+  ],
+  "launchVerbs": [
+    "打开",
+    "开启",
+    "启动",
+    "运行",
+    "open",
+    "launch",
+    "start"
+  ],
+  "back": [
+    "返回",
+    "后退",
+    "回退",
+    "back",
+    "go back"
+  ],
+  "home": [
+    "回到主页",
+    "回主屏幕",
+    "主页",
+    "桌面",
+    "home",
+    "go home",
+    "home screen"
+  ],
+  "scrollDown": [
+    "向下滚动",
+    "往下滚",
+    "下滑",
+    "scroll down"
+  ],
+  "scrollUp": [
+    "向上滚动",
+    "往上滚",
+    "上滑",
+    "scroll up"
+  ],
+  "wait": [
+    "等一下",
+    "稍等",
+    "等待",
+    "wait",
+    "wait a moment",
+    "wait a second"
+  ]
+}

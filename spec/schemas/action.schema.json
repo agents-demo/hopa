@@ -28,6 +28,7 @@
         "web.click",
         "web.type",
         "system.setAlarm",
+        "system.setTimer",
         "system.addEvent",
         "system.openLink",
         "system.share",
@@ -37,6 +38,8 @@
         "system.uninstall",
         "system.reset",
         "sandbox.run",
+        "compare.show",
+        "api.call",
         "payment.pay",
         "payment.confirm",
         "payment.checkout",
@@ -79,8 +82,12 @@
       "then": { "required": ["url"] }
     },
     {
-      "if": { "properties": { "kind": { "enum": ["system.call", "system.sendMessage", "system.delete", "sandbox.run"] } }, "required": ["kind"] },
+      "if": { "properties": { "kind": { "enum": ["system.call", "system.sendMessage", "system.delete", "sandbox.run", "compare.show", "system.setTimer"] } }, "required": ["kind"] },
       "then": { "required": ["text"] }
+    },
+    {
+      "if": { "properties": { "kind": { "enum": ["api.call"] } }, "required": ["kind"] },
+      "then": { "required": ["app", "ref"] }
     }
   ]
 }

@@ -115,6 +115,13 @@ class ObservationProducer(
         return SECRET_FIELD.containsMatchIn(haystack)
     }
 
+    /**
+     * The same redaction the tree gets, for text an Android OCR pass adds to
+     * an observation. Public so the screen reader can reuse the rules instead
+     * of keeping a second, weaker copy.
+     */
+    fun redactText(value: String): String = redact(value)
+
     private fun redact(value: String): String {
         if (value.isEmpty()) {
             return value

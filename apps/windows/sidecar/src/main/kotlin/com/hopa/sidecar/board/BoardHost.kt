@@ -375,9 +375,16 @@ class BoardHost(
         return any
     }
 
-    /** A create without an item id gets one here: the reducer never mints ids (D10). */
+    /**
+     * New ids are minted here, never by the reducer (D10): a board `create` without `item.id`, and a
+     * capability's add (`item.add`, `store.add`, ...: a `v: 2` op with `ns`) without `id`.
+     */
     private fun withItemId(op: JsonObject): JsonObject {
-        if ((op["kind"] as? JsonPrimitive)?.content != "create") return op
+        val kind = (op["kind"] as? JsonPrimitive)?.content
+        if (op["ns"] != null && kind?.endsWith(".add") == true && op["id"] == null) {
+            return JsonObject(op + ("id" to JsonPrimitive(newId())))
+        }
+        if (kind != "create") return op
         val item = op["item"] as? JsonObject ?: return op
         if (item["id"] != null) return op
         return JsonObject(op + ("item" to JsonObject(item + ("id" to JsonPrimitive(newId())))))

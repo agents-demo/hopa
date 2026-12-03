@@ -78,4 +78,18 @@ class RunNarratorTest {
             RunNarrator.lines(records),
         )
     }
+
+    @Test
+    fun `an opened link says finish in the app`() {
+        val link = Action(
+            schemaVersion = "1",
+            kind = "system.openLink",
+            url = "https://wa.me/972501234567",
+            timeoutMs = 3000,
+        )
+        assertEquals(
+            "Open https://wa.me/972501234567 (finish in the app)",
+            RunNarrator.line(link, executed = true),
+        )
+    }
 }

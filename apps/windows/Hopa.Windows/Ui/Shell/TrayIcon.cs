@@ -50,9 +50,17 @@ internal sealed class TrayIcon : IDisposable
         return new System.Drawing.Icon(stream);
     }
 
-    public void ShowBalloon(string title, string text)
+    /// <summary>
+    /// Shows a balloon. <paramref name="record"/> false keeps it out of the notification history
+    /// (a board reminder's text is never kept there).
+    /// </summary>
+    public void ShowBalloon(string title, string text, bool record = true)
     {
-        NotificationHistory.Record(title, text);
+        if (record)
+        {
+            NotificationHistory.Record(title, text);
+        }
+
         icon.ShowBalloonTip(
             4000,
             title,

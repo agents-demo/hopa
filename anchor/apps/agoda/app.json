@@ -11,6 +11,20 @@
   "strip_app_suffix": [
     "on Agoda"
   ],
+  "strip_app_prefix": [
+    "open agoda and",
+    "open agoda to",
+    "open the agoda app and",
+    "open the agoda app to",
+    "launch agoda and",
+    "launch agoda to",
+    "launch the agoda app and",
+    "launch the agoda app to",
+    "open agoda",
+    "open the agoda app",
+    "launch agoda",
+    "launch the agoda app"
+  ],
   "missions": [
     {
       "kind": "book_hotel",

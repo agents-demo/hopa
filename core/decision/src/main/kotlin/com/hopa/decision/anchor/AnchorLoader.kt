@@ -54,6 +54,8 @@ object AnchorLoader {
                     backStates = home.array("back_states").map { it.text() }.toSet(),
                 )
             },
+            stripPrefix = app.array("strip_app_prefix").map { it.text() },
+            stripSuffix = app.array("strip_app_suffix").map { it.text() },
         )
     }
 

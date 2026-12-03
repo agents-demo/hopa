@@ -52,6 +52,38 @@ object CatalogRoutes {
         return apps + sites
     }
 
+    /**
+     * Add the installed apps the catalog does not name, but only when the goal
+     * or a remembered choice makes them relevant. A bare installed list is not
+     * enough: a courier app must not become the answer to "order dinner" just
+     * because it is installed.
+     */
+    fun withInstalled(
+        targets: List<RouteTarget>,
+        installed: List<InstalledApp>,
+        include: (InstalledApp) -> Boolean,
+    ): List<RouteTarget> {
+        val known = targets
+            .filter { it.bundle.isNotBlank() }
+            .map { it.bundle.lowercase() }
+            .toSet()
+        val extra = installed
+            .filter { it.packageName.lowercase() !in known && include(it) }
+            .distinctBy { it.packageName.lowercase() }
+            .map { app ->
+                RouteTarget(
+                    name = app.packageName,
+                    display = app.label,
+                    kind = "app",
+                    bundle = app.packageName,
+                    aliases = listOf(app.label),
+                    status = "ready",
+                    target = app.packageName,
+                )
+            }
+        return targets + extra
+    }
+
     /** The catalog block for this platform; null when the platform is unknown. */
     private fun platformTarget(app: CatalogApp, platform: String): CatalogTarget? = when (platform.lowercase()) {
         "android" -> app.android

@@ -85,6 +85,8 @@ class ApprovalProvenanceTest {
             system = object : SystemPort {
                 override suspend fun openLink(url: String) = Unit
                 override suspend fun setAlarm(hour: Int, minute: Int, label: String) = Unit
+
+                override suspend fun setTimer(seconds: Int, label: String) = Unit
                 override suspend fun addEvent(title: String, startMillis: Long, endMillis: Long) = Unit
                 override suspend fun share(text: String) = Unit
                 override suspend fun sendMessage(target: String, text: String) = Unit

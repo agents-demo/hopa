@@ -14,6 +14,8 @@ class HostSystem(private val device: HostDevice) : SystemPort {
 
     override suspend fun setAlarm(hour: Int, minute: Int, label: String) = unsupported("alarm")
 
+    override suspend fun setTimer(seconds: Int, label: String) = unsupported("timer")
+
     override suspend fun addEvent(title: String, startMillis: Long, endMillis: Long) =
         unsupported("calendar")
 

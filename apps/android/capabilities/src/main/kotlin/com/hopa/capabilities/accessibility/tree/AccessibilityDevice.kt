@@ -23,10 +23,20 @@ import kotlin.coroutines.resume
 
 class AccessibilityDevice(
     private val context: Context,
+    /** OCR captures pixels; the person opts in before the first sparse screen. */
+    private val ocrEnabled: suspend () -> Boolean = { false },
 ) : DevicePort {
     private var refs: Map<String, AccessibilityNodeInfo> = emptyMap()
     private val producer = com.hopa.observation.produce.ObservationProducer()
     private var lastShot = 0L
+
+    /** Set when the system refused the last capture; cleared per observation. */
+    @Volatile
+    private var captureBlocked = false
+
+    /** The last real frame, reused inside the system's one-per-second window. */
+    @Volatile
+    private var lastFrame: ByteArray? = null
 
     override suspend fun observe(): Observation {
         // A rebind after an update can leave a short window where access is on
@@ -36,7 +46,48 @@ class AccessibilityDevice(
         val reader = NodeTreeReader(service)
         val raw = reader.read()
         refs = reader.refs
-        return producer.produce(raw)
+        return withSparseOcr(producer.produce(raw))
+    }
+
+    /**
+     * A canvas, a game or a Compose surface can expose almost no text in the
+     * tree. When the tree says less than a line, read the pixels on-device and
+     * append the text under the same redaction rules. The screenshot never
+     * leaves the phone here, and a screen with a normal tree pays nothing.
+     */
+    private suspend fun withSparseOcr(observation: Observation): Observation {
+        if (!runCatching { ocrEnabled() }.getOrDefault(false)) {
+            return observation
+        }
+        if (!SparseOcrPolicy.shouldRead(observation.text)) {
+            return observation
+        }
+        captureBlocked = false
+        val shot = runCatching { screenshot() }.getOrNull()
+        if (shot == null) {
+            // A normal app cannot read the FLAG_SECURE bit; the system only
+            // refuses the capture. Say that instead of showing a black frame.
+            return if (captureBlocked) {
+                observation.copy(text = SparseOcrPolicy.blocked(observation.text))
+            } else {
+                observation
+            }
+        }
+        val recognised = ScreenOcr.recognize(shot, SparseOcrPolicy.MAX_OCR_CHARS)
+        if (recognised.isBlank()) {
+            return observation
+        }
+        val redacted = producer.redactText(recognised).take(SparseOcrPolicy.MAX_OCR_CHARS)
+        val merged = SparseOcrPolicy.merge(observation.text, redacted)
+        val updated = observation.copy(
+            text = merged,
+            truncated = observation.truncated ||
+                merged.length >= SparseOcrPolicy.MAX_OBSERVATION_CHARS,
+        )
+        // Keep the tree-only hash: OCR is nondeterministic, and a changing hash
+        // would make a no-op action look "verified". The model still reads the
+        // merged text; change detection does not.
+        return updated
     }
 
     override suspend fun tap(ref: String?, x: Int?, y: Int?) {
@@ -149,6 +200,18 @@ class AccessibilityDevice(
     override suspend fun foreground(): String =
         HopaAccessibilityService.instance?.activeRoot()?.packageName?.toString().orEmpty()
 
+    /**
+     * AppFunctions are executed through the hidden-screen helper. The visible
+     * accessibility path cannot call them; say so instead of a generic failure.
+     */
+    override suspend fun appFunction(
+        packageName: String,
+        function: String,
+        parameters: String,
+    ): String = throw UnsupportedOperationException(
+        "App functions need the hidden screen. Start it in Act > Setup & test, then ask again.",
+    )
+
     override suspend fun screenshot(): ByteArray? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             // takeScreenshot() is API 30+. On Android 10 use MediaProjection when
@@ -158,12 +221,15 @@ class AccessibilityDevice(
         }
         val now = System.currentTimeMillis()
         if (now - lastShot < 1_000) {
-            return null
+            // Android allows about one frame a second. A second caller in the
+            // same turn gets the frame the first one already paid for, instead
+            // of an unexplained null.
+            return lastFrame
         }
         val service = runCatching { awaitService(ACTION_WAIT_MS) }.getOrNull() ?: return null
         lastShot = now
-        return try {
-            suspendCancellableCoroutine { continuation ->
+        val frame = try {
+            suspendCancellableCoroutine<ByteArray?> { continuation ->
                 service.takeScreenshot(
                     Display.DEFAULT_DISPLAY,
                     context.mainExecutor,
@@ -182,6 +248,7 @@ class AccessibilityDevice(
                         override fun onFailure(errorCode: Int) {
                             // FLAG_SECURE lands here; say nothing rather than
                             // capture something the app asked to hide.
+                            captureBlocked = true
                             continuation.resume(null)
                         }
                     },
@@ -190,6 +257,23 @@ class AccessibilityDevice(
         } catch (error: Exception) {
             null
         }
+        // Some devices answer a secure window with a black bitmap instead of an
+        // error. That frame says nothing and must not look like an empty screen.
+        lastFrame = frame?.takeUnless { ScreenOcr.isBlank(it) }
+        if (frame != null && lastFrame == null) {
+            captureBlocked = true
+        }
+        return lastFrame
+    }
+
+    /**
+     * A frame for the vision model, with every recognised card/OTP/phone block
+     * blacked out first. Null means "do not send the image": an unredacted
+     * frame is never a fallback.
+     */
+    override suspend fun screenshotForVision(): ByteArray? {
+        val shot = screenshot() ?: return null
+        return ScreenOcr.redact(shot, producer::redactText)
     }
 
     override suspend fun apps(): List<InstalledApp> =

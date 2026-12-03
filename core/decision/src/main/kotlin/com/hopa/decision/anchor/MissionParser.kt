@@ -2,8 +2,10 @@ package com.hopa.decision.anchor
 
 /**
  * Reads a prompt with an app's mission patterns and checks every field before
- * anything runs. Same semantics as `parse_mission` in `anchor/anchor_replay.py`;
- * `spec/anchors/<app>/prompts.json` holds the shared cases.
+ * anything runs. Same semantics as `parse_mission` in `anchor/anchor_replay.py`:
+ * a launch clause ("open agoda and ...") and an app-name suffix ("... on Agoda")
+ * are stripped before matching. `spec/anchors/<app>/prompts.json` holds the
+ * shared cases.
  */
 object MissionParser {
     val EMAIL = Regex("""^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$""")
@@ -33,9 +35,21 @@ object MissionParser {
         // tabs and runs of spaces are layout, not content (AitW prompts carry tabs)
         val text = mission.trim().split(Regex("\\s+")).joinToString(" ")
         if (!typable.matches(text)) return ParsedMission("NEEDS_USER", reason = "only English text is supported")
+        // A leading "open agoda and" / "launch agoda to" clause is the launch,
+        // not the mission; a trailing "... on Agoda" is the app name. Longest
+        // prefixes first, so "open agoda and" strips before "open agoda".
+        var stripped = text
+        for (prefix in app.stripPrefix.sortedByDescending { it.length }) {
+            stripped = Regex("^${Regex.escape(prefix)}\\s+", RegexOption.IGNORE_CASE)
+                .replaceFirst(stripped, "")
+        }
+        for (suffix in app.stripSuffix) {
+            stripped = Regex("\\s+${Regex.escape(suffix)}\\s*$", RegexOption.IGNORE_CASE)
+                .replaceFirst(stripped, "")
+        }
         for (spec in app.missions) {
-            val match = spec.pattern.matchEntire(text) ?: continue
-            val tokens = AnchorEngine.words(quoted.replace(text, " "))
+            val match = spec.pattern.matchEntire(stripped) ?: continue
+            val tokens = AnchorEngine.words(quoted.replace(stripped, " "))
             for (word in spec.uniqueWords) {
                 val count = tokens.count { it == word }
                 if (count != 1) {

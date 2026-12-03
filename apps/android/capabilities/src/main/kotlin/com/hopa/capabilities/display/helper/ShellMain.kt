@@ -185,9 +185,7 @@ object ShellMain {
                     }
                     val mode = if (parts[0] == "mute") "ignore" else "default"
                     val output = runCatching {
-                        ProcessBuilder("sh", "-c", "appops set $packageName PLAY_AUDIO $mode")
-                            .redirectErrorStream(true)
-                            .start()
+                        cleanProcess("sh", "-c", "appops set $packageName PLAY_AUDIO $mode")
                             .also { it.waitFor() }
                     }
                     if (output.isSuccess) {
@@ -199,29 +197,61 @@ object ShellMain {
 
                 "appfn" -> {
                     val packageName = parts.getOrNull(1)
-                    if (packageName == null || !packageName.matches(Regex("[A-Za-z][A-Za-z0-9_.]*"))) {
+                    if (packageName == null) {
+                        // No package: one call for the whole phone. Listing each
+                        // package separately took tens of seconds on the S24.
+                        reply("ok " + oneLine(shellOut("cmd app_function list-app-functions")))
+                        continue
+                    }
+                    if (!packageName.matches(Regex("[A-Za-z][A-Za-z0-9_.]*"))) {
                         reply("err appfn needs a package")
                         continue
                     }
-                    reply("ok " + shellOut(
+                    reply("ok " + oneLine(shellOut(
                         "cmd app_function list-app-functions --package $packageName",
-                    ))
+                    )))
                 }
 
                 "appfn-call" -> {
                     val packageName = parts.getOrNull(1)
                     val function = parts.getOrNull(2)
-                    val parameters = parts.drop(3).joinToString(" ")
-                    if (packageName == null || function == null ||
-                        !packageName.matches(Regex("[A-Za-z][A-Za-z0-9_.]*"))
+                    val encoded = parts.getOrNull(3)
+                    if (
+                        packageName == null || function == null || encoded == null ||
+                        !packageName.matches(Regex("[A-Za-z][A-Za-z0-9_.]*")) ||
+                        !function.matches(Regex("[A-Za-z0-9_.:#-]+"))
                     ) {
-                        reply("err appfn-call needs a package and a function")
+                        reply("err appfn-call needs a package, a function and parameters")
                         continue
                     }
-                    reply("ok " + shellOut(
-                        "cmd app_function execute-app-function --package $packageName " +
-                            "--function '$function' --parameters '$parameters'",
-                    ))
+                    val parameters = runCatching {
+                        java.util.Base64.getDecoder().decode(encoded)
+                            .toString(Charsets.UTF_8)
+                    }.getOrNull()
+                    if (parameters == null) {
+                        reply("err appfn-call has bad parameters")
+                        continue
+                    }
+                    val result = runCatching {
+                        val process = cleanProcess(
+                            "/system/bin/cmd", "app_function", "execute-app-function",
+                            "--package", packageName,
+                            "--function", function,
+                            "--parameters", parameters,
+                        )
+                        val output = process.inputStream.bufferedReader().use { it.readText() }.trim()
+                        process.waitFor() to output
+                    }.getOrNull()
+                    if (result == null) {
+                        reply("err appfn-call failed to start")
+                        continue
+                    }
+                    val (exit, output) = result
+                    if (exit != 0) {
+                        reply("err appfn-call exit $exit: ${oneLine(output).take(300)}")
+                    } else {
+                        reply("ok " + oneLine(output))
+                    }
                 }
 
                 "finish" -> {
@@ -232,9 +262,7 @@ object ShellMain {
                     var closed = 0
                     for (packageName in packages) {
                         val output = runCatching {
-                            ProcessBuilder("sh", "-c", "am force-stop $packageName")
-                                .redirectErrorStream(true)
-                                .start()
+                            cleanProcess("sh", "-c", "am force-stop $packageName")
                                 .also { it.waitFor() }
                         }
                         if (output.isSuccess) {
@@ -258,16 +286,33 @@ object ShellMain {
         }
     }
 
+    /**
+     * The protocol is one line per reply. The platform prints JSON prettily, and
+     * a multi-line payload makes the client stop at the first `{` and leaves the
+     * helper blocked on the rest of the write. Newlines are structural here, so
+     * removing them keeps every JSON string intact.
+     */
+    private fun oneLine(text: String): String = text.replace("\r", "").replace("\n", "")
+
+    /**
+     * A child shell must not inherit the helper's CLASSPATH: it points at the
+     * HOPA APK, and `/system/bin/cmd` then runs with the wrong classes and
+     * blocks in binder instead of answering. Every child gets a clean classpath.
+     */
+    private fun cleanProcess(vararg command: String): Process {
+        val builder = ProcessBuilder(*command).redirectErrorStream(true)
+        builder.environment().remove("CLASSPATH")
+        return builder.start()
+    }
+
     /** Run a shell command from the helper and return its output. */
     private fun shellOut(command: String): String = runCatching {
-        ProcessBuilder("sh", "-c", command)
-            .redirectErrorStream(true)
-            .start()
-            .also { it.waitFor() }
-            .inputStream
-            .bufferedReader()
-            .readText()
-            .trim()
+        val process = cleanProcess("sh", "-c", command)
+        // Read first: `cmd app_function list-app-functions` prints ~900 KB, more
+        // than a pipe holds. Waiting for exit before reading deadlocks the child.
+        val output = process.inputStream.bufferedReader().use { it.readText() }
+        process.waitFor()
+        output.trim()
     }.getOrDefault("")
 
     /** A Context from a bare `app_process`: the system context is enough here. */

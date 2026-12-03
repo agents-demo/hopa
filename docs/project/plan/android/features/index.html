@@ -1,0 +1,1057 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  :root{--bg:#F7F4EC;--card:#FBF9F3;--ink:#1B2A4A;--muted:#5B6B85;
+    --blue:#EAF1FB;--blue2:#5B7FD4;--green:#DDEFE3;--green2:#3F8F5A;
+    --gold:#FFF4D6;--gold2:#C9962F;--red:#FBE4E4;--red2:#BF5252;--line:#DCE6F5;}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);}
+  body{width:1200px;font-family:"Segoe UI",Inter,Arial,sans-serif;color:var(--ink);}
+  .card{width:1200px;height:900px;background:var(--card);border:1px solid #E7E0D2;
+        border-radius:32px;padding:36px 54px 28px;position:relative;overflow:hidden;margin:0 0 40px}
+  .card.tall{height:1040px}
+  .top{display:flex;align-items:flex-start;gap:14px}
+  .num{width:48px;height:48px;border-radius:15px;background:var(--blue);color:var(--blue2);
+       display:grid;place-items:center;font-size:21px;font-weight:700;flex:none}
+  h1{font-size:37px;line-height:1.08;margin:0;letter-spacing:-.4px}
+  .sub{font-size:18.5px;color:var(--muted);margin:7px 0 0 62px;line-height:1.3}
+  .story{display:flex;align-items:flex-start;justify-content:center;gap:22px;margin-top:14px}
+  .stepwrap{width:206px;display:flex;flex-direction:column;align-items:center}
+  .phone{width:206px;height:400px;border:6px solid var(--ink);border-radius:30px;background:#fff;
+         padding:8px;display:flex;flex-direction:column;box-shadow:0 6px 0 #E7E0D2}
+  .story.three .stepwrap{width:250px}
+  .story.three .phone{width:250px;height:470px}
+  .story.three .arrow{height:470px}
+  .story.five{gap:12px}
+  .story.five .stepwrap{width:180px}
+  .story.five .phone{width:180px;height:360px}
+  .story.five .arrow{width:16px;height:360px;font-size:18px}
+  .screen{flex:1;background:#F4F7FD;border-radius:19px;padding:8px;display:flex;
+          flex-direction:column;gap:6px;overflow:hidden;position:relative}
+  .status{display:flex;justify-content:space-between;font-size:7.5px;font-weight:700;
+          color:#94A3B9;letter-spacing:.2px}
+  .appbar{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);font-weight:700}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--green2)}
+  .msg{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 8px;font-size:10.5px;line-height:1.25}
+  .you{background:var(--blue);border-color:#B9CCEA}
+  .row{display:flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--line);
+       border-radius:10px;padding:6px 7px;font-size:10.5px;line-height:1.2}
+  .row.good{border-color:var(--green2);background:var(--green)}
+  .row.hot{border-color:var(--blue2);background:var(--blue)}
+  .row.bad{border-color:var(--red2);background:var(--red)}
+  .row.warn{border-color:var(--gold2);background:var(--gold)}
+  .icon{width:23px;height:23px;border-radius:7px;display:grid;place-items:center;color:#fff;
+        font-size:8.5px;font-weight:800;flex:none}
+  .g{background:var(--green2)} .b{background:var(--blue2)} .n{background:var(--ink)}
+  .y{background:var(--gold2)} .r{background:var(--red2)}
+  .tag{font-size:8.5px;color:var(--muted);font-weight:600;line-height:1.25}
+  .btn{display:flex;align-items:center;justify-content:center;padding:7px 5px;border-radius:8px;
+       background:var(--blue2);color:#fff;font-size:10px;font-weight:700;text-align:center}
+  .btn.ghost{background:#fff;color:var(--blue2);border:1px solid #B9CCEA}
+  .btn.bottom{margin-top:auto}
+  .check{color:var(--green2);font-weight:800;font-size:13px;margin-left:auto}
+  .x{color:var(--red2);font-weight:800;font-size:13px;margin-left:auto}
+  .arrow{width:22px;height:400px;display:flex;align-items:center;justify-content:center;
+         font-size:22px;color:#8A97AB;flex:none}
+  .step{margin-top:7px;font-size:12px;font-weight:700;color:var(--muted);text-align:center}
+  .cap{margin-top:3px;font-size:10.5px;color:var(--muted);text-align:center;line-height:1.3;max-width:230px}
+  .hood{margin-top:12px;background:#fff;border:2px solid var(--line);border-radius:18px;padding:10px 18px}
+  .hood h2{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin:0 0 2px}
+  .hrow{display:grid;grid-template-columns:104px 1fr;gap:14px;padding:4.5px 0;border-top:1px solid #EEF2F8}
+  .hrow b{font-size:13px;line-height:1.25}
+  .hrow span{font-size:13px;line-height:1.3;color:var(--muted)}
+  .note{margin-top:8px;font-size:14.5px;line-height:1.3;color:var(--muted)}
+  .note-in{margin-top:0;font-size:8.5px;line-height:1.3;color:var(--muted)}
+  .toggle{width:34px;height:20px;border-radius:999px;background:var(--green2);position:relative;flex:none}
+  .toggle:after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff}
+  .notify{background:#fff;border:2px solid var(--line);border-radius:14px;padding:9px;font-size:11px}
+  .actions{display:flex;gap:5px;margin-top:7px}
+  .actions.bottom{margin-top:auto}
+  .actions .btn{flex:1;font-size:9.5px;padding:6px 3px}
+  .addr{background:#F4F7FD;border-radius:7px;padding:5px 8px;font-size:9px;color:var(--muted)}
+  .readbar{display:flex;align-items:center;gap:4px;background:var(--blue);border:1px solid #B9CCEA;
+           border-radius:6px;padding:3px 6px;font-size:8px;color:var(--blue2);font-weight:700}
+  .pipeline{background:#F1F5FC;border:1px solid var(--line);border-radius:18px;
+            padding:10px 16px 12px;margin-top:8px}
+  .stage{display:grid;grid-template-columns:132px 1fr;gap:14px;align-items:start;margin-top:10px}
+  .stage-label{font-size:11.5px;letter-spacing:1.1px;text-transform:uppercase;color:#3F5375;
+               font-weight:700;padding-top:10px}
+  .stage-body{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .dbox{background:#fff;border:2px solid var(--line);border-radius:12px;padding:10px 14px;
+        font-size:13.5px;line-height:1.25;box-shadow:0 1px 0 #E7E0D2}
+  .dbox b{font-size:14.5px}
+  .dbox .tag{font-size:11px}
+  .dbox.hot{border-color:var(--blue2);background:var(--blue)}
+  .dbox.good{border-color:var(--green2);background:var(--green)}
+  .dbox.warn{border-color:var(--gold2);background:var(--gold)}
+  .chip2{background:#fff;border:1px solid #C9D6EA;border-radius:999px;padding:6px 11px;
+         font-size:12px;font-weight:600;color:#425574}
+  .chip2 b{color:var(--ink)}
+  .json{font-family:Consolas,monospace;font-size:11.5px;background:#fff;border:1px solid #C9D6EA;
+        border-radius:8px;padding:7px 10px;color:#33456B}
+  .hint{font-size:11.5px;color:#425574;line-height:1.3}
+  .darrow{text-align:center;color:#6F7F96;font-size:16px;line-height:1;margin:3px 0}
+  .bubble{position:absolute;right:8px;bottom:10px;width:32px;height:32px;border-radius:50%;
+          background:var(--ink);color:#fff;display:grid;place-items:center;font-size:9px;
+          font-weight:800;box-shadow:0 2px 6px rgba(20,30,50,.25)}
+  .locked{background:#1B2A4A;color:#fff;border-radius:12px;padding:14px 10px;text-align:center;
+          font-size:11px;line-height:1.4}
+  .locked b{font-size:13px;display:block;margin-bottom:2px}
+  .later{width:30px;height:360px;display:flex;align-items:center;justify-content:center;
+         flex:none;position:relative}
+  .later:before{content:"";position:absolute;top:8%;bottom:8%;left:50%;border-left:2px dashed #C9D6EA}
+  .later span{background:var(--card);padding:4px 1px;font-size:9px;color:var(--muted);
+              writing-mode:vertical-rl;letter-spacing:.6px;z-index:1}
+  .asksheet{background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px;margin-top:auto}
+  .asksheet .title{font-size:10px;font-weight:700;color:var(--ink);margin-bottom:2px}
+  .inputrow{display:flex;align-items:center;gap:5px;margin-top:5px}
+  .doc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:9.5px;
+       line-height:1.55;color:#33456B}
+  .doc .line{display:flex;justify-content:space-between;gap:8px}
+  .doc b{font-size:10.5px}
+  .doc .total{border-top:1px solid var(--line);margin-top:4px;padding-top:4px;font-weight:700}
+  .doc.mini{background:#F4F7FD;font-size:8.5px;line-height:1.4;padding:6px 8px}
+  .doc.mini b{font-size:9px}
+  .shot{width:160px;margin:2px auto;background:#fff;border:2px solid #C9D6EA;border-radius:10px;
+        padding:5px 7px;box-shadow:0 1px 0 #E7E0D2;position:relative}
+  .shot .top2{display:flex;justify-content:space-between;font-size:6.5px;color:#94A3B9;font-weight:700}
+  .shot .app2{font-size:8px;font-weight:700;color:#5B6B85;margin:2px 0 3px}
+  .shot .l2{display:flex;justify-content:space-between;align-items:center;font-size:7.5px;
+            color:#33456B;line-height:1.6}
+  .shot .mask2{width:34px;height:6px;border-radius:2px;background:#1B2A4A}
+  .ports{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+  .trace{margin-top:14px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px}
+  .trace-title{font-size:10.5px;letter-spacing:1.1px;text-transform:uppercase;color:#3F5375;font-weight:700}
+  .trace-row{display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap}
+  .tbox{background:#F4F7FD;border:1px solid #C9D6EA;border-radius:9px;padding:6px 10px;font-size:11.5px;line-height:1.25}
+  .tbox b{display:block;font-size:12px}
+  .tarrow{color:#6F7F96;font-size:14px}
+  .branches{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:4px}
+  .branch{background:#fff;border:2px solid var(--line);border-top:5px solid var(--blue2);
+          border-radius:14px;padding:9px 10px;min-height:244px}
+  .branch h3{font-size:13.5px;margin:0 0 4px}
+  .branch .kinds{font-family:Consolas,monospace;font-size:9.5px;line-height:1.55;color:#33456B}
+  .branch .mech{font-size:10.5px;color:var(--muted);margin-top:6px;line-height:1.35}
+  .branch .mech b{color:var(--ink)}
+  .branch .op{font-size:10px;color:#425574;margin-top:6px;line-height:1.3}
+  .fan{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;text-align:center;
+       color:#6F7F96;font-size:14px;margin-top:2px}
+  .envelope{margin-top:12px;background:#fff;border:2px solid var(--line);border-radius:12px;
+            padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px}
+  .returns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .ways{background:#F1F5FC;border:1px solid var(--line);border-radius:18px;padding:8px 18px 4px;margin-top:10px}
+  .way{display:grid;grid-template-columns:30px 250px 1fr 280px;gap:10px;align-items:center;
+       padding:11px 0;border-top:1px solid #DCE6F5}
+  .way.head{border-top:0;padding:6px 0;font-size:9.5px;letter-spacing:1px;text-transform:uppercase;
+            color:#3F5375;font-weight:700}
+  .way b{font-size:12.5px}
+  .way .ch{font-size:10px;color:#7A8AA5;font-weight:600}
+  .way .tag{display:inline-block;margin-left:2px;background:var(--blue);border-radius:999px;
+            padding:1px 5px;font-size:8.5px;font-weight:700;color:var(--blue2)}
+  .way span{font-size:12px;color:#425574;line-height:1.3}
+  .way .ex{font-size:11.5px;color:#33456B;background:#fff;border:1px solid #C9D6EA;
+           border-radius:7px;padding:4px 7px}
+  .way.sub{padding:8px 0}
+  .way.sub b{font-size:12px;font-weight:600}
+  .way.sub span{font-size:11.5px}
+  .way.sub .ex{font-size:11px}
+  .way.sub .wnum{background:#fff;border:1px solid #C9D6EA;color:#7A8AA5;font-size:8.5px}
+  .wnum{width:24px;height:24px;border-radius:7px;background:var(--blue);color:var(--blue2);
+        display:grid;place-items:center;font-size:10px;font-weight:800}
+  .safety{margin-top:8px;background:var(--gold);border:2px solid var(--gold2);border-radius:12px;
+          padding:7px 12px;font-size:12px;color:#5B4A1E}
+  .ways.roomy .way{padding:20px 0}
+  .ways.roomy .way b{font-size:14px}
+  .ways.roomy .way span{font-size:13px}
+  .ways.roomy .way .ex{font-size:12.5px;padding:5px 8px}
+  .ways.compact .way{padding:7px 0}
+  .ways.compact .way b{font-size:12px}
+  .ways.compact .way span{font-size:11.5px}
+  .ways.compact .way .ex{font-size:11px;padding:4px 7px}
+  .ways.compact .way.head{padding:5px 0}
+  .prices{display:flex;flex-direction:column;gap:6px}
+  .price{background:#fff;border:2px solid var(--line);border-radius:10px;padding:7px 9px;font-size:10.5px;line-height:1.3}
+  .price.hot{border-color:var(--blue2);background:var(--blue)}
+  .price b{font-size:13px;margin-left:4px}
+  .composer{display:flex;gap:5px;align-items:center;margin-top:auto}
+  .input{flex:1;background:#fff;border:1px solid var(--line);border-radius:999px;
+         padding:6px 9px;font-size:9.5px;color:#8A97AB}
+  .send{width:24px;height:24px;border-radius:50%;background:var(--blue2);color:#fff;
+        display:grid;place-items:center;font-size:10px;flex:none}
+  .mic{width:56px;height:56px;border-radius:50%;background:var(--blue2);color:#fff;
+       display:grid;place-items:center;font-size:22px;margin:6px auto 0}
+  .chip{font-size:8px;padding:3px 6px;border-radius:999px;background:var(--blue);color:var(--blue2);
+        font-weight:700;flex:none}
+  .clock{font-size:30px;font-weight:700;line-height:1;text-align:center;margin-top:6px}
+  .date{font-size:10px;color:var(--muted);text-align:center;margin-bottom:4px}
+  .total{display:flex;justify-content:space-between;font-size:11px;font-weight:700;padding:4px 2px}
+  .sel{background:#FFF0B8;border-radius:3px;padding:0 2px}
+  .canvas{background:#E8EDF7;border:2px dashed #B9C7DE;border-radius:12px;padding:10px;
+          text-align:center;font-size:12px;font-weight:700;line-height:1.4;color:#33456B}
+  .big{font-size:20px;letter-spacing:.5px}
+</style>
+</head>
+<body>
+
+<!-- 0 -->
+<div class="card" style="height:740px">
+  <div class="top"><div class="num">0</div><h1>Ways HOPA can act in another app</h1></div>
+  <div class="sub">Five ways to act in a target app and one service account; HOPA uses what the task needs.</div>
+
+  <div class="ways roomy">
+    <div class="way head"><div></div><div>Family</div><div>What happens</div><div>Real example</div></div>
+    <div class="way"><div class="wnum">1</div><b>Tap and type in the target app <span class="ch">(accessibility)</span></b><span>HOPA sees the screen and taps or types like a person.</span><div class="ex">Tap &#8220;Book&#8221; in the restaurant app.</div></div>
+    <div class="way"><div class="wnum">2</div><b>Hand off to Android <span class="ch">(intents)</span></b><span>Android routes a request to the target app that handles it; all 16 actions are on the next card.</span><div class="ex">Open a chat, share a photo, send an SMS.</div></div>
+    <div class="way"><div class="wnum">3</div><b>Ask the target app to do it <span class="ch">(AppFunctions)</span></b><span>The target app declares an action; HOPA lists it and gets the result.</span><div class="ex">Book a table, get reservation 88213.</div></div>
+    <div class="way"><div class="wnum">4</div><b>Press a notification button <span class="ch">(notification action)</span></b><span>HOPA presses the target app&#8217;s own Confirm or Reply.</span><div class="ex">Confirm the delivery from its notification.</div></div>
+    <div class="way"><div class="wnum">5</div><b>Act with your permission <span class="ch">(OAuth, service)</span></b><span>A scoped permission lets HOPA act on your account through the provider&#8217;s API.</span><div class="ex">Add the dinner to Google Calendar.</div></div>
+    <div class="way"><div class="wnum">6</div><b>Use the website <span class="ch">(WebView)</span></b><span>Only when no target app handles the task.</span><div class="ex">Book on the cafe site when there is no app.</div></div>
+  </div>
+
+  <div class="safety">Payments always ask, whichever way HOPA uses.</div>
+  <div class="note">Reading the screen is not an operation: HOPA only looks. Macros repeat one of these ways. OAuth is service-level: HOPA calls the provider, and the target app only shows the result; MCP is the same idea for tool servers.</div>
+</div>
+
+<!-- 0.1 -->
+<div class="card" style="height:1100px">
+  <div class="top"><div class="num" style="font-size:16px">0.1</div><h1>Hand-off actions HOPA can use</h1></div>
+  <div class="sub">All sixteen actions of the Android intent family.</div>
+
+  <div class="ways compact">
+    <div class="way head"><div></div><div>Action</div><div>What happens</div><div>Real example</div></div>
+    <div class="way sub"><div class="wnum">2.1</div><b>Open a screen <span class="ch">(ACTION_VIEW)</span></b><span>Opens a named screen with an allowlisted URI.</span><div class="ex">Open wa.me/&#8230; in WhatsApp.</div></div>
+    <div class="way sub"><div class="wnum">2.2</div><b>Send content <span class="ch">(ACTION_SEND)</span></b><span>Sends text or a file through the chooser.</span><div class="ex">Share a photo to Telegram.</div></div>
+    <div class="way sub"><div class="wnum">2.3</div><b>Send a message <span class="ch">(ACTION_SENDTO)</span></b><span>Hands the number and text to the target messaging app.</span><div class="ex">Text Liat the address.</div></div>
+    <div class="way sub"><div class="wnum">2.4</div><b>Start a call <span class="ch">(ACTION_DIAL)</span></b><span>Hands the number to the dialer; the call is not placed.</span><div class="ex">Open the dialer for the cafe.</div></div>
+    <div class="way sub"><div class="wnum">2.5</div><b>Set a time <span class="ch">(ACTION_SET_ALARM)</span></b><span>Hands the hour and minute to the target clock app.</span><div class="ex">Wake me at 06:30.</div></div>
+    <div class="way sub"><div class="wnum">2.6</div><b>Remove an app <span class="ch">(ACTION_DELETE)</span></b><span>Asks the system to remove it; the person confirms.</span><div class="ex">Remove the old game.</div></div>
+    <div class="way sub"><div class="wnum">2.7</div><b>Add to Calendar <span class="ch">(ACTION_INSERT)</span></b><span>Creates the event with fields prefilled.</span><div class="ex">Dinner, tomorrow 19:00.</div></div>
+    <div class="way sub"><div class="wnum">2.8</div><b>Open a file <span class="ch">(ACTION_OPEN_DOCUMENT)</span></b><span>Lets the person pick a document; HOPA gets read access. <span class="tag">returns a URI</span></span><div class="ex">Attach the receipt PDF.</div></div>
+    <div class="way sub"><div class="wnum">2.9</div><b>Save a file <span class="ch">(ACTION_CREATE_DOCUMENT)</span></b><span>Asks where to save; HOPA writes one file. <span class="tag">returns a URI</span></span><div class="ex">Save the receipt PDF.</div></div>
+    <div class="way sub"><div class="wnum">2.10</div><b>Take a photo <span class="ch">(ACTION_IMAGE_CAPTURE)</span></b><span>Opens the camera and returns the photo. <span class="tag">returns a photo</span></span><div class="ex">Photograph the damage.</div></div>
+    <div class="way sub"><div class="wnum">2.11</div><b>Pick a photo or contact <span class="ch">(ACTION_PICK / GET_CONTENT)</span></b><span>Opens the picker; one item comes back. <span class="tag">returns the item</span></span><div class="ex">Choose a photo for the claim.</div></div>
+    <div class="way sub"><div class="wnum">2.12</div><b>Share several files <span class="ch">(ACTION_SEND_MULTIPLE)</span></b><span>Sends more than one file at once.</span><div class="ex">Share three damage photos.</div></div>
+    <div class="way sub"><div class="wnum">2.13</div><b>Set a timer <span class="ch">(ACTION_SET_TIMER)</span></b><span>Starts a countdown in the clock app.</span><div class="ex">Timer for 20 minutes.</div></div>
+    <div class="way sub"><div class="wnum">2.14</div><b>Play media <span class="ch">(ACTION_MEDIA_PLAY_FROM_SEARCH)</span></b><span>Asks the target media app to play a query.</span><div class="ex">Play Liat&#8217;s playlist.</div></div>
+    <div class="way sub"><div class="wnum">2.15</div><b>Add or edit a contact <span class="ch">(ACTION_INSERT_OR_EDIT)</span></b><span>Opens the contact form prefilled.</span><div class="ex">Save the plumber&#8217;s number.</div></div>
+    <div class="way sub"><div class="wnum">2.16</div><b>Open app settings <span class="ch">(ACTION_APPLICATION_DETAILS_SETTINGS)</span></b><span>Takes the person to the screen that fixes a permission.</span><div class="ex">Turn on Delivery notifications.</div></div>
+  </div>
+
+  <div class="safety">These are still Android intents: the target app decides what to do with them.</div>
+  <div class="note">Only Open a file, Save a file, Take a photo and Pick return data; the rest report “started”, not a result. A structured answer comes from AppFunctions or OAuth. The six families are on card 0.</div>
+</div>
+
+<!-- 1 -->
+<div class="card">
+  <div class="top"><div class="num">1</div><h1>One task across several apps</h1></div>
+  <div class="sub">One request uses several apps in order and ends with one result.</div>
+  <div class="story">
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg you">Book a table for 2, tomorrow 19:00.</div>
+      <div class="msg"><b>Plan</b><div class="tag">1. Maps: find a place</div><div class="tag">2. Booking: reserve</div><div class="tag">3. Calendar: add</div></div>
+      <div class="msg">Looking for a place&#8230;</div>
+      <div class="composer"><div class="input">Message&#8230;</div><div class="send">&#8593;</div></div>
+    </div></div><div class="step">1. Request</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Maps</div>
+      <div class="addr">Search: cafe near me</div>
+      <div class="msg"><b>Blue Cafe</b><div class="tag">4.7 &#183; 0.8 km &#183; open</div></div>
+      <div class="msg"><b>Green Bistro</b><div class="tag">4.5 &#183; 1.2 km &#183; open</div></div>
+      <div class="btn bottom">Reserve for 2 at 19:00</div>
+    </div></div><div class="step">2. Find</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:43</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Booking</div>
+      <div class="msg"><b>Table for 2</b><div class="tag">Blue Cafe</div></div>
+      <div class="row"><div class="icon b">D</div><div><b>Tomorrow</b><div class="tag">19:00</div></div></div>
+      <div class="row"><div class="icon b">P</div><div><b>2 people</b></div></div>
+      <div class="btn bottom">Confirm</div>
+    </div></div><div class="step">3. Book</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:44</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Calendar</div>
+      <div class="msg"><b>Dinner &#183; Blue Cafe</b><div class="tag">Tomorrow, 19:00</div></div>
+      <div class="row"><div class="icon b">D</div><div><b>Tomorrow</b><div class="tag">19:00&#8211;21:00</div></div></div>
+      <div class="row"><div class="icon b">L</div><div><b>Blue Cafe</b><div class="tag">12 Herzl St</div></div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Added to calendar</b></div><span class="check">&#10003;</span></div>
+      <div class="note-in">Reservation id: 88213</div>
+    </div></div><div class="step">4. Confirm</div></div>
+  </div>
+  <div class="hood"><h2>Under the hood</h2>
+    <div class="hrow"><b>Goal</b><span>Text becomes <b>place, date, time, party size</b>; the model does not guess a venue.</span></div>
+    <div class="hrow"><b>Open</b><span>Maps via <b>https://www.google.com/maps/search/?api=1&amp;query=&#8230;</b> or the app's documented link.</span></div>
+    <div class="hrow"><b>Call</b><span>The app is found in the <b>capability registry</b> and called through <b>book_table({venueId, date, time, party})</b>.</span></div>
+    <div class="hrow"><b>Proof</b><span>Only <b>{status, reservationId}</b> counts. Without it: <b>&#8220;opened, not confirmed&#8221;</b>.</span></div>
+    <div class="hrow"><b>Calendar</b><span><b>ACTION_INSERT</b> with <b>CalendarContract.Events</b>; no calendar scraping.</span></div>
+    <div class="hrow"><b>Limits</b><span>No screen scraping. No typed action &#8594; <b>ACTION_VIEW + hopa://callback?requestId=&#8230;</b>; a result is still required.</span></div>
+  </div>
+  <div class="note">The person sees one request and one result. HOPA does not report a booking it cannot prove.</div>
+</div>
+
+<!-- 2 -->
+<div class="card">
+  <div class="top"><div class="num">2</div><h1>Choosing an app for a task</h1></div>
+  <div class="sub">HOPA picks an installed app that fits the task and the person's past choice.</div>
+  <div class="story three">
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg you">Get me a taxi home.</div>
+      <div class="msg">Checking installed apps and your last choice&#8230;</div>
+      <div class="row"><div class="icon n">U</div><div><b>Uber</b><div class="tag">installed</div></div></div>
+      <div class="row"><div class="icon n">Y</div><div><b>Yandex Go</b><div class="tag">installed</div></div></div>
+      <div class="row bad"><div class="icon r">B</div><div><b>Bolt</b><div class="tag">not installed</div></div><span class="x">&#10005;</span></div>
+      <div class="composer"><div class="input">Message&#8230;</div><div class="send">&#8593;</div></div>
+    </div></div><div class="step">1. Request</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Choose an app</div>
+      <div class="msg">Uber first &#8212; used for 4 of the last 5 rides.</div>
+      <div class="row hot"><div class="icon b">U</div><div><b>Uber</b><div class="tag">usual choice</div></div><span class="check">&#10003;</span></div>
+      <div class="row"><div class="icon n">Y</div><div><b>Yandex Go</b></div></div>
+      <div class="row bad"><div class="icon r">B</div><div><b>Bolt</b><div class="tag">not installed</div></div><span class="x">&#10005;</span></div>
+      <div class="btn ghost bottom">Choose another app</div>
+    </div></div><div class="step">2. Choose</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Uber</div>
+      <div class="msg"><b>Ride to Home</b><div class="tag">12 Herzl St &#8594; Home &#183; 4.2 km</div></div>
+      <div class="row hot"><div class="icon b">X</div><div><b>UberX</b><div class="tag">4 min away</div></div><b>&#8362;42</b></div>
+      <div class="row"><div class="icon n">C</div><div><b>Comfort</b><div class="tag">3 min away</div></div><b>&#8362;58</b></div>
+      <div class="btn bottom">Choose UberX</div>
+    </div></div><div class="step">3. Open</div><div class="cap">HOPA opened this screen and stopped.</div></div>
+  </div>
+  <div class="hood"><h2>Under the hood</h2>
+    <div class="hrow"><b>Input</b><span>Goal + <b>installed app list</b> + past choices per task class.</span></div>
+    <div class="hrow"><b>Filter</b><span>Drop apps that are not installed or do not declare the action.</span></div>
+    <div class="hrow"><b>Rank</b><span>Task fit, availability, then the person's past choice; a tie asks.</span></div>
+    <div class="hrow"><b>Open</b><span><b>ACTION_VIEW</b> with the app's https/deep link; <b>setPackage</b> when known.</span></div>
+    <div class="hrow"><b>Result</b><span>Routing ends at the app screen; the ride itself is confirmed in Uber.</span></div>
+  </div>
+  <div class="note">The router chooses and opens; it does not book the ride.</div>
+</div>
+
+<!-- 3 -->
+<div class="card">
+  <div class="top"><div class="num">3</div><h1>Sending content between apps</h1></div>
+  <div class="sub">A selection comes into HOPA because HOPA can act on it, not just pass it on.</div>
+  <div class="story">
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Browser</div>
+      <div class="addr">bluecafe.example/contact</div>
+      <div class="msg"><b>Blue Cafe</b><div class="tag">contact page</div><span class="sel">12 Herzl St, Tel Aviv</span></div>
+      <div class="msg">Open daily 09:00&#8211;23:00<div class="tag">+972 3 555 0182</div></div>
+      <div class="btn ghost bottom">Share selected text</div>
+    </div></div><div class="step">1. Select</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Share to</div>
+      <div class="row good"><div class="icon g">H</div><div><b>HOPA</b><div class="tag">recognize and act</div></div><span class="check">&#10003;</span></div>
+      <div class="row"><div class="icon g">W</div><div><b>WhatsApp</b><div class="tag">plain relay</div></div></div>
+      <div class="row"><div class="icon b">T</div><div><b>Telegram</b><div class="tag">plain relay</div></div></div>
+      <div class="row"><div class="icon n">M</div><div><b>Messages</b><div class="tag">SMS</div></div></div>
+      <div class="btn ghost bottom">More apps</div>
+    </div></div><div class="step">2. Share to HOPA</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Shared text</div>
+      <div class="msg"><b>Address found</b><div class="tag">12 Herzl St, Tel Aviv</div></div>
+      <div class="row hot"><div class="icon b">M</div><div><b>Open in Maps</b><div class="tag">route to the address</div></div><span class="check">&#10003;</span></div>
+      <div class="row"><div class="icon g">W</div><div><b>Send to Liat</b><div class="tag">WhatsApp</div></div></div>
+      <div class="row"><div class="icon n">S</div><div><b>Save address</b><div class="tag">for later</div></div></div>
+      <div class="btn bottom">Open in Maps</div>
+    </div></div><div class="step">3. Act on it</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Maps</div>
+      <div class="addr">12 Herzl St, Tel Aviv</div>
+      <div class="msg"><b>Blue Cafe</b><div class="tag">0.8 km &#183; 4 min drive</div></div>
+      <div class="msg">Route from your location<div class="tag">fastest &#183; 3.1 km</div></div>
+      <div class="btn bottom">Start</div>
+    </div></div><div class="step">4. Done</div></div>
+  </div>
+  <div class="hood"><h2>Under the hood</h2>
+    <div class="hrow"><b>Inbound</b><span><b>ACTION_PROCESS_TEXT</b> or <b>ACTION_SEND</b> opens HOPA with the selected text or the file.</span></div>
+    <div class="hrow"><b>Parse</b><span>The text is classified as an address, date, amount or link; the person sees what HOPA recognized.</span></div>
+    <div class="hrow"><b>Act</b><span>Each choice is a real action: <b>geo:</b> in Maps, <b>ACTION_SEND</b> to a chat, <b>CalendarContract</b> insert.</span></div>
+    <div class="hrow"><b>Relay</b><span>Plain "send to app" is Android's share sheet; HOPA does not insert itself when it adds nothing.</span></div>
+    <div class="hrow"><b>Audit</b><span>The record names the text, the action and the target.</span></div>
+  </div>
+  <div class="note">If HOPA cannot add an action, the system share sheet is the right path.</div>
+</div>
+
+<!-- 4 -->
+<div class="card">
+  <div class="top"><div class="num">4</div><h1>A task that starts outside HOPA</h1></div>
+  <div class="sub">A lease arrives in Files; HOPA lists the providers and updates their apps one by one.</div>
+  <div class="story five">
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Files</div>
+      <div class="row"><div class="icon r">P</div><div><b>Lease 12 Herzl.pdf</b><div class="tag">from 1 Jan &#183; 2 pages</div></div></div>
+      <div class="row"><div class="icon n">L</div><div><b>Landlord</b><div class="tag">keys on 31 Dec</div></div></div>
+      <div class="notify" style="margin-top:auto"><b>Share to</b>
+        <div class="row hot" style="margin-top:6px"><div class="icon g">H</div><div><b>HOPA</b><div class="tag">what do I update?</div></div><span class="check">&#10003;</span></div>
+        <div class="row" style="margin-top:5px"><div class="icon g">W</div><div><b>WhatsApp</b></div></div>
+      </div>
+    </div></div><div class="step">1. Lease</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Move</div>
+      <div class="msg"><b>Move on 1 Jan</b><div class="tag">5 places to update</div></div>
+      <div class="msg"><b>Places</b><div class="tag">Electricity &#183; Water &#183; Internet</div><div class="tag">Bank &#183; City tax</div></div>
+      <div class="note-in">Each app needs the new address and the date.</div>
+      <div class="btn bottom">Start with electricity</div>
+    </div></div><div class="step">2. List</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Power Co</div>
+      <div class="msg"><b>Move-out / move-in</b><div class="tag">31 Dec &#8594; 1 Jan</div></div>
+      <div class="row"><div class="icon n">A</div><div><b>New address</b><div class="tag">12 Herzl St</div></div></div>
+      <div class="row"><div class="icon n">C</div><div><b>Account</b><div class="tag">&#183;&#183;&#183;&#183;4417</div></div></div>
+      <div class="note-in">HOPA filled the form; it has not submitted it.</div>
+      <div class="actions bottom"><span class="btn">Submit</span><span class="btn ghost">Cancel</span></div>
+    </div></div><div class="step">3. Power app</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:43</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Fiber</div>
+      <div class="msg"><b>Transfer request</b><div class="tag">install 2 Jan</div></div>
+      <div class="row"><div class="icon n">A</div><div><b>New address</b><div class="tag">12 Herzl St</div></div></div>
+      <div class="row"><div class="icon n">S</div><div><b>Slot</b><div class="tag">2 Jan, 10:00</div></div></div>
+      <div class="note-in">HOPA booked nothing yet.</div>
+      <div class="actions bottom"><span class="btn">Book</span><span class="btn ghost">Cancel</span></div>
+    </div></div><div class="step">4. Internet app</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:44</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Move</div>
+      <div class="msg"><b>Move checklist</b><div class="tag">5 results</div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Electricity</b><div class="tag">submitted</div></div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Water</b><div class="tag">submitted</div></div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Internet</b><div class="tag">booked 2 Jan</div></div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Bank</b><div class="tag">appointment 3 Jan</div></div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>City tax</b><div class="tag">form ready</div></div></div>
+    </div></div><div class="step">5. Results</div></div>
+  </div>
+  <div class="hood"><h2>Under the hood</h2>
+    <div class="hrow"><b>Inbound</b><span>The lease is shared from Files; HOPA reads the new address and the date.</span></div>
+    <div class="hrow"><b>List</b><span>The providers come from installed apps and the person's accounts; the person can remove one.</span></div>
+    <div class="hrow"><b>Apps</b><span>Each provider app is opened and driven through accessibility; no API is assumed.</span></div>
+    <div class="hrow"><b>Approval</b><span>A form is submitted or a slot booked only after the person taps.</span></div>
+    <div class="hrow"><b>Proof</b><span>Each app's confirmation is the result; a missing confirmation stays "not done".</span></div>
+    <div class="hrow"><b>Limit</b><span>A provider without an app goes to its site; HOPA says so instead of pretending.</span></div>
+  </div>
+  <div class="note">The person knows the address, not the list; HOPA does the list.</div>
+</div>
+
+<!-- 5 -->
+<div class="card">
+  <div class="top"><div class="num">5</div><h1>Saving and resuming a task</h1></div>
+  <div class="sub">HOPA saves the basket or form and returns to the same screen, or discards it when stale.</div>
+  <div class="story three">
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Shop</div>
+      <div class="msg"><b>Your basket</b><div class="tag">2 items</div></div>
+      <div class="row"><div class="icon n">N</div><div><b>Notebook</b></div><b>&#8362;89</b></div>
+      <div class="row"><div class="icon n">P</div><div><b>Pen set</b></div><b>&#8362;100</b></div>
+      <div class="total"><span>Total</span><span>&#8362;189</span></div>
+      <div class="btn ghost bottom">Leave for now</div>
+    </div></div><div class="step">1. Leave</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Saved task</div>
+      <div class="msg"><b>Saved for later</b><div class="tag">Shop &#183; basket</div></div>
+      <div class="row warn"><div class="icon y">B</div><div><b>Basket</b><div class="tag">2 items, &#8362;189</div></div></div>
+      <div class="row"><div class="icon b">S</div><div><b>Screen</b><div class="tag">Shop &#8594; Basket</div></div></div>
+      <div class="row"><div class="icon n">T</div><div><b>Expires</b><div class="tag">in 24 hours</div></div></div>
+      <div class="btn bottom">Resume now</div>
+    </div></div><div class="step">2. Save</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>18:20</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Shop</div>
+      <div class="msg"><b>Your basket</b><div class="tag">restored</div></div>
+      <div class="row"><div class="icon n">N</div><div><b>Notebook</b></div><b>&#8362;89</b></div>
+      <div class="row"><div class="icon n">P</div><div><b>Pen set</b></div><b>&#8362;100</b></div>
+      <div class="total"><span>Total</span><span>&#8362;189</span></div>
+      <div class="btn bottom">Continue</div>
+    </div></div><div class="step">3. Return</div></div>
+  </div>
+  <div class="hood"><h2>Under the hood</h2>
+    <div class="hrow"><b>Snapshot</b><span>Encrypted screen key, basket/form fields and a TTL.</span></div>
+    <div class="hrow"><b>Return</b><span>Deep link or Intent back to the screen; no generic app snapshot.</span></div>
+    <div class="hrow"><b>Expiry</b><span>TTL + delete-on-read; a stale snapshot is discarded, not shown.</span></div>
+    <div class="hrow"><b>Limits</b><span>Only apps with a documented return link; otherwise HOPA says it cannot resume.</span></div>
+  </div>
+  <div class="note">Resume means the app's own screen, not a reconstructed copy.</div>
+</div>
+
+<!-- 6 -->
+<div class="card">
+  <div class="top"><div class="num">6</div><h1>One place for notifications</h1></div>
+  <div class="sub">Today's notifications are grouped by what needs the person, what changed and what can wait.</div>
+  <div class="story five">
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>16:10</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Today</div>
+      <div class="msg"><b>While you were out</b><div class="tag">12 notifications &#183; 4 apps</div></div>
+      <div class="row warn"><div class="icon y">!</div><div><b>3 need you</b><div class="tag">confirm, review, reply</div></div></div>
+      <div class="row"><div class="icon b">C</div><div><b>1 changed</b><div class="tag">meeting moved to 15:30</div></div></div>
+      <div class="row"><div class="icon n">8</div><div><b>8 updates</b><div class="tag">no action needed</div></div></div>
+      <div class="btn bottom">Review 3</div>
+    </div></div><div class="step">1. Catch up</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>16:10</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Needs you</div>
+      <div class="row"><div class="icon g">D</div><div><b>Package arriving</b><div class="tag">16:00 &#183; Delivery</div></div><span class="chip">Confirm</span></div>
+      <div class="row"><div class="icon n">B</div><div><b>Card payment &#8362;89</b><div class="tag">14:20 &#183; Bank</div></div><span class="chip">Review</span></div>
+      <div class="row"><div class="icon g">M</div><div><b>Liat: running late</b><div class="tag">11:40 &#183; Messages</div></div><span class="chip">Reply</span></div>
+      <div class="note-in">Each action is the app's own button.</div>
+    </div></div><div class="step">2. Review</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>16:10</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Confirm</div>
+      <div class="msg"><b>Confirm the delivery?</b><div class="tag">Delivery &#183; 16:00&#8211;18:00</div></div>
+      <div class="msg">HOPA will press the notification's own Confirm.</div>
+      <div class="note-in">The original notification stays in Delivery.</div>
+      <div class="actions bottom"><span class="btn">Confirm</span><span class="btn ghost">Cancel</span></div>
+    </div></div><div class="step">3. Tap the action</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>16:11</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Delivery</div>
+      <div class="msg"><b>Delivery confirmed</b><div class="tag">Today, 16:00&#8211;18:00</div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Confirmed by the app</b></div><span class="check">&#10003;</span></div>
+      <div class="note-in">The app updated its own notification.</div>
+    </div></div><div class="step">4. App acts</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>16:11</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Today</div>
+      <div class="msg"><b>2 need you</b><div class="tag">delivery done at 16:11</div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Delivery</b><div class="tag">confirmed</div></div><span class="check">&#10003;</span></div>
+      <div class="row warn"><div class="icon y">B</div><div><b>Bank &#8362;89</b><div class="tag">review</div></div><span class="chip">Review</span></div>
+      <div class="row"><div class="icon g">M</div><div><b>Liat</b><div class="tag">reply</div></div><span class="chip">Reply</span></div>
+      <div class="btn ghost bottom">Clear today</div>
+    </div></div><div class="step">5. Back</div></div>
+  </div>
+  <div class="hood"><h2>Under the hood</h2>
+    <div class="hrow"><b>Access</b><span><b>NotificationListenerService</b>; the system grant is all-or-nothing.</span></div>
+    <div class="hrow"><b>Digest</b><span>Per-app opt-in; app, time, title and actions stay <b>on this phone for today</b>.</span></div>
+    <div class="hrow"><b>Groups</b><span><b>Needs you</b>, <b>changed</b>, <b>updates</b>; the first group is what the person may have missed.</span></div>
+    <div class="hrow"><b>Action</b><span>HOPA fires the notification's <b>PendingIntent</b>; the app acts as itself.</span></div>
+    <div class="hrow"><b>Original</b><span>The app keeps its notification; HOPA never hides or reposts it.</span></div>
+    <div class="hrow"><b>Clear</b><span>One row or the whole day; no model call with the body unless the person asks.</span></div>
+    <div class="hrow"><b>Limit</b><span>An app without actions is read-only; payments from a notification still ask.</span></div>
+  </div>
+  <div class="note">The list starts with what needs the person, not with the newest ping.</div>
+</div>
+
+<!-- 7 -->
+<div class="card">
+  <div class="top"><div class="num">7</div><h1>App capability information</h1></div>
+  <div class="sub">The app's declared actions and version are shown before HOPA uses them.</div>
+  <div class="story three">
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg you">What can the Restaurant app do?</div>
+      <div class="row"><div class="icon n">R</div><div><b>Blue Cafe</b><div class="tag">Restaurant app &#183; v4.2</div></div></div>
+      <div class="msg">The list comes from the app, not from a guess.</div>
+      <div class="btn bottom">Show actions</div>
+    </div></div><div class="step">1. Ask</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Actions</div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Book a table</b><div class="tag">date, time, party</div></div><span class="check">&#10003;</span></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Cancel booking</b><div class="tag">reservation id</div></div><span class="check">&#10003;</span></div>
+      <div class="row bad"><div class="icon r">&#10005;</div><div><b>Pay</b><div class="tag">not offered</div></div><span class="x">&#10005;</span></div>
+      <div class="note-in">Checked just now: v4.2, no update.</div>
+      <div class="btn ghost bottom">Refresh</div>
+    </div></div><div class="step">2. List</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg"><b>This app cannot pay.</b><div class="tag">Pay is not in the registry.</div></div>
+      <div class="row bad"><div class="icon r">&#10005;</div><div><b>Pay</b><div class="tag">no declared action</div></div></div>
+      <div class="note-in">HOPA does not invent a button that the app never declared.</div>
+      <div class="btn ghost bottom">Open the website instead</div>
+    </div></div><div class="step">3. Use</div></div>
+  </div>
+  <div class="hood"><h2>Under the hood</h2>
+    <div class="hrow"><b>Source</b><span>App-declared <b>AppFunctions</b> or manifest metadata.</span></div>
+    <div class="hrow"><b>Schema</b><span>Action id, parameters, result, version, auth, availability.</span></div>
+    <div class="hrow"><b>Check</b><span><b>versionName/lastUpdateTime</b> before the call; a mismatch refuses.</span></div>
+    <div class="hrow"><b>Readers</b><span>The model, the router and the UI read the same registry.</span></div>
+    <div class="hrow"><b>Refusal</b><span>A missing action returns an explicit reason; no guess.</span></div>
+  </div>
+  <div class="note">No invented buttons: the list is the contract.</div>
+</div>
+
+<!-- 8 -->
+<div class="card">
+  <div class="top"><div class="num">8</div><h1>Permission to act in an app</h1></div>
+  <div class="sub">A real Google Calendar grant lets HOPA create and cancel events; no password, no payment.</div>
+  <div class="story five">
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg you">Dinner with Liat, tomorrow 19:00. Add it and remind me.</div>
+      <div class="msg"><b>Google Calendar can do this.</b><div class="tag">HOPA needs your permission</div></div>
+      <div class="btn bottom">Review the permission</div>
+    </div></div><div class="step">1. Ask</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Google &#183; Permission</div>
+      <div class="msg"><b>HOPA wants access to your Google Account</b><div class="tag">you can remove it later</div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Create and change events</b><div class="tag">calendar.events</div></div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>See your calendars</b><div class="tag">read-only</div></div></div>
+      <div class="row bad"><div class="icon r">&#10005;</div><div><b>Gmail, Drive, payments</b><div class="tag">not requested</div></div></div>
+      <div class="note-in">HOPA never sees your password.</div>
+      <div class="btn bottom">Allow</div>
+    </div></div><div class="step">2. Google grant</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Calendar</div>
+      <div class="msg"><b>Dinner with Liat</b><div class="tag">tomorrow, 19:00</div></div>
+      <div class="row"><div class="icon b">U</div><div><b>Using grant</b><div class="tag">calendar.events</div></div></div>
+      <div class="msg">Creating the event&#8230;<div class="tag">in your Google Calendar</div></div>
+      <div class="note-in">No password; the token stays in the phone keystore.</div>
+    </div></div><div class="step">3. Act</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Calendar</div>
+      <div class="msg"><b>Dinner with Liat</b><div class="tag">Tomorrow, 19:00</div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Created in Google Calendar</b></div><span class="check">&#10003;</span></div>
+      <div class="note-in">The calendar returned the event.</div>
+    </div></div><div class="step">4. Result</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:43</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Access</div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Google Calendar</b><div class="tag">calendar.events &#183; active</div></div></div>
+      <div class="note-in">Revoke here or at myaccount.google.com.</div>
+      <div class="btn ghost bottom">Revoke access</div>
+    </div></div><div class="step">5. Keep or revoke</div><div class="cap">The grant stays until the person removes it.</div></div>
+  </div>
+  <div class="hood"><h2>Under the hood</h2>
+    <div class="hrow"><b>Grant</b><span>Google OAuth with scope <b>calendar.events</b>; HOPA never sees the password.</span></div>
+    <div class="hrow"><b>Store</b><span>The token stays in the phone keystore; Google handles refresh.</span></div>
+    <div class="hrow"><b>Enforce</b><span>HOPA's <b>ActionExecutor</b> (the app's own action layer, not Android) checks the grant before each Calendar call.</span></div>
+    <div class="hrow"><b>Revoke</b><span>In HOPA or at <b>myaccount.google.com</b>; the next call is refused.</span></div>
+    <div class="hrow"><b>Audit</b><span>The run record names the scope, action and result.</span></div>
+    <div class="hrow"><b>Limit</b><span>Without the grant, <b>ACTION_INSERT</b> opens Calendar prefilled; the person saves it.</span></div>
+  </div>
+  <div class="note">The grant is for Calendar only; Gmail, Drive and payments are not requested.</div>
+</div>
+
+<!-- 9 -->
+<div class="card">
+  <div class="top"><div class="num">9</div><h1>Comparing options from several apps</h1></div>
+  <div class="sub">HOPA opens each installed app, reads its results screen, and shows one table; the booking stays in the app.</div>
+  <div class="story five">
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg you">Find a hotel for two nights.</div>
+      <div class="msg"><b>Reading 3 apps</b><div class="tag">Booking &#183; Hotels &#183; Airbnb</div></div>
+      <div class="btn bottom">Start</div>
+    </div></div><div class="step">1. Ask</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Booking</div>
+      <div class="readbar">&#9679; HOPA is reading this screen</div>
+      <div class="addr">Tel Aviv &#183; 2 nights</div>
+      <div class="row hot"><div class="icon b">B</div><div><b>Blue Hotel</b><div class="tag">free cancel</div></div><b>&#8362;420</b></div>
+      <div class="row"><div class="icon n">C</div><div><b>City Inn</b><div class="tag">free cancel</div></div><b>&#8362;455</b></div>
+    </div></div><div class="step">2. Booking</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Hotels</div>
+      <div class="readbar">&#9679; HOPA is reading this screen</div>
+      <div class="addr">Tel Aviv &#183; 2 nights</div>
+      <div class="row"><div class="icon b">H</div><div><b>Blue Hotel</b><div class="tag">free cancel</div></div><b>&#8362;480</b></div>
+      <div class="row"><div class="icon n">C</div><div><b>City Inn</b><div class="tag">free cancel</div></div><b>&#8362;440</b></div>
+    </div></div><div class="step">3. Hotels</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Airbnb</div>
+      <div class="readbar">&#9679; HOPA is reading this screen</div>
+      <div class="addr">Tel Aviv &#183; 2 nights</div>
+      <div class="row"><div class="icon b">A</div><div><b>Flat &#183; 2 beds</b><div class="tag">free cancel</div></div><b>&#8362;510</b></div>
+      <div class="row"><div class="icon n">R</div><div><b>Room &#183; 1 bed</b><div class="tag">no refund</div></div><b>&#8362;390</b></div>
+    </div></div><div class="step">4. Airbnb</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Compare</div>
+      <div class="msg"><b>3 apps read</b><div class="tag">prices as shown in each app</div></div>
+      <div class="row hot"><div class="icon b">B</div><div><b>Booking</b><div class="tag">free cancel</div></div><b>&#8362;420</b></div>
+      <div class="row"><div class="icon n">H</div><div><b>Hotels</b><div class="tag">free cancel</div></div><b>&#8362;480</b></div>
+      <div class="row"><div class="icon n">A</div><div><b>Airbnb</b><div class="tag">free cancel</div></div><b>&#8362;510</b></div>
+      <div class="note-in">Checked 2 min ago. The row opens the same hotel in that app.</div>
+      <div class="btn bottom">Open Booking</div>
+    </div></div><div class="step">5. Compare</div></div>
+  </div>
+  <div class="hood"><h2>Under the hood</h2>
+    <div class="hrow"><b>Sources</b><span>Each installed app is opened and its results screen read through accessibility; no API.</span></div>
+    <div class="hrow"><b>Normalize</b><span>Price, currency, cancellation and a timestamp per row.</span></div>
+    <div class="hrow"><b>Table</b><span>One row per app, source visible; no hidden ranking.</span></div>
+    <div class="hrow"><b>Action</b><span>The row or the button launches the source app on the same hotel: a documented link, or the saved screen.</span></div>
+    <div class="hrow"><b>Limits</b><span>Read-only; stale data is labelled, and no purchase happens in HOPA.</span></div>
+  </div>
+  <div class="note">The apps are read; the person still books in the app.</div>
+</div>
+
+<!-- 10 -->
+<div class="card">
+  <div class="top"><div class="num">10</div><h1>Website fallback</h1></div>
+  <div class="sub">If the app is missing, HOPA opens the website or the store; nothing installs by itself.</div>
+  <div class="story three">
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg you">Book at Blue Cafe.</div>
+      <div class="row warn"><div class="icon y">!</div><div><b>App not installed</b></div></div>
+      <div class="row bad"><div class="icon r">&#10005;</div><div><b>No handler</b><div class="tag">the link opens nothing</div></div></div>
+      <div class="btn bottom">Use the website</div>
+    </div></div><div class="step">1. Missing</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Browser</div>
+      <div class="addr">https://bluecafe.example</div>
+      <div class="msg"><b>Book a table</b><div class="tag">Blue Cafe &#183; today 19:00</div></div>
+      <div class="msg">Table for 2 &#183; no account needed</div>
+      <div class="note-in">The result comes from the web page.</div>
+      <div class="btn bottom">Open the website</div>
+    </div></div><div class="step">2. Web</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:43</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Store</div>
+      <div class="msg"><b>Blue Cafe app</b><div class="tag">com.bluecafe &#183; 12 MB</div></div>
+      <div class="row warn"><div class="icon y">!</div><div><b>Not installed</b></div></div>
+      <div class="note-in">Nothing installs without your tap.</div>
+      <div class="btn ghost bottom">Get the app</div>
+    </div></div><div class="step">3. Store</div></div>
+  </div>
+  <div class="hood"><h2>Under the hood</h2>
+    <div class="hrow"><b>Detect</b><span>No handler for the link, or the package is not installed.</span></div>
+    <div class="hrow"><b>Fallback</b><span><b>BrowserPort</b> web/PWA first; the store link second.</span></div>
+    <div class="hrow"><b>Install</b><span><b>market://details?id=&#8230;</b> with an explicit tap; no silent install.</span></div>
+    <div class="hrow"><b>Return</b><span>The web result is the result; HOPA states what it could not confirm.</span></div>
+  </div>
+  <div class="note">A missing app is not a dead end, but nothing installs by itself.</div>
+</div>
+
+<!-- 11 -->
+<div class="card">
+  <div class="top"><div class="num">11</div><h1>Remembering app choices</h1></div>
+  <div class="sub">HOPA remembers which app the person uses for a task; the person can see and clear it.</div>
+  <div class="story three">
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg you">Order a taxi.</div>
+      <div class="msg">Checking past choices&#8230;</div>
+      <div class="row"><div class="icon n">T</div><div><b>Taxi</b><div class="tag">Uber &#183; 4 of 5</div></div></div>
+      <div class="row"><div class="icon n">F</div><div><b>Food</b><div class="tag">Wolt &#183; 3 of 3</div></div></div>
+      <div class="note-in">Only choices the person made inside HOPA.</div>
+      <div class="composer"><div class="input">Message&#8230;</div><div class="send">&#8593;</div></div>
+    </div></div><div class="step">1. Request</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg">Uber first &#8212; used for 4 of the last 5 rides.</div>
+      <div class="row hot"><div class="icon b">U</div><div><b>Uber</b><div class="tag">usual</div></div><span class="check">&#10003;</span></div>
+      <div class="row"><div class="icon n">Y</div><div><b>Yandex Go</b></div></div>
+      <div class="row"><div class="icon n">B</div><div><b>Bolt</b></div></div>
+      <div class="btn ghost bottom">Choose another</div>
+    </div></div><div class="step">2. Suggest</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Memory</div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Taxi &#8594; Uber</b><div class="tag">4 of 5 &#183; last used today</div></div><div class="toggle"></div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Food &#8594; Wolt</b><div class="tag">3 of 3 &#183; 2 days ago</div></div><div class="toggle"></div></div>
+      <div class="note-in">Saved from this request: Taxi &#8594; Uber.</div>
+      <div class="btn ghost bottom">Clear this memory</div>
+    </div></div><div class="step">3. Control</div></div>
+  </div>
+  <div class="hood"><h2>Under the hood</h2>
+    <div class="hrow"><b>Store</b><span><b>DataStore</b> on the phone: task class &#8594; package, count, last used. No server.</span></div>
+    <div class="hrow"><b>Record</b><span>Only when the person picks an app or finishes the task; a dismissed suggestion is not a vote.</span></div>
+    <div class="hrow"><b>Rank</b><span>Count in the recent window, then recency; a tie asks; an uninstalled app is dropped.</span></div>
+    <div class="hrow"><b>Explain</b><span>"4 of the last 5" is read from the record, not written by the model.</span></div>
+    <div class="hrow"><b>Clear</b><span>One row or all; the next route uses the new state at once.</span></div>
+    <div class="hrow"><b>Consent</b><span>Memory is off until the person enables it; every row can be removed.</span></div>
+    <div class="hrow"><b>Privacy</b><span>Choices only; no clipboard, notification or screen inference.</span></div>
+  </div>
+  <div class="note">A small memory, visible and removable.</div>
+</div>
+
+<!-- 12 -->
+<div class="card">
+  <div class="top"><div class="num">12</div><h1>Opening a specific screen in another app</h1></div>
+  <div class="sub">HOPA opens another app on a named screen and reports "opened", not a result.</div>
+  <div class="story three">
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg you">Open the chat with Liat.</div>
+      <div class="msg">Target: WhatsApp &#183; chat with Liat</div>
+      <div class="row"><div class="icon g">W</div><div><b>wa.me/972&#8230;</b><div class="tag">allowlisted link</div></div></div>
+      <div class="btn bottom">Open in WhatsApp</div>
+      <div class="note-in">The link fills the chat; it does not send a message.</div>
+    </div></div><div class="step">1. Ask</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> WhatsApp &#183; Liat</div>
+      <div class="msg">See you at 19:00</div>
+      <div class="msg">Thanks, confirmed.</div>
+      <div class="composer"><div class="input">Message&#8230;</div><div class="send">&#8593;</div></div>
+      <div class="note-in">The app opened on the named chat screen.</div>
+    </div></div><div class="step">2. Open</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Receipt</div>
+      <div class="msg"><b>Opened, not confirmed.</b><div class="tag">no result came back</div></div>
+      <div class="row"><div class="icon g">W</div><div><b>WhatsApp</b><div class="tag">chat with Liat</div></div></div>
+      <div class="row warn"><div class="icon y">!</div><div><b>No callback yet</b><div class="tag">request 4471</div></div></div>
+      <div class="note-in">HOPA reports what it saw, not what it hopes.</div>
+    </div></div><div class="step">3. Report</div></div>
+  </div>
+  <div class="hood"><h2>Under the hood</h2>
+    <div class="hrow"><b>Link</b><span><b>ACTION_VIEW</b> with an allowlisted <b>https</b>, <b>wa.me</b>, <b>t.me</b> or <b>geo:</b> URI.</span></div>
+    <div class="hrow"><b>Check</b><span><b>resolveActivity</b> before opening; no handler &#8594; UNSUPPORTED, not a generic failure.</span></div>
+    <div class="hrow"><b>Params</b><span>Prefill in the URI (phone, text, coordinates); no secrets in the link.</span></div>
+    <div class="hrow"><b>Result</b><span><b>hopa://callback?requestId=&#8230;&amp;status=&#8230;</b> if the app supports it; otherwise "opened".</span></div>
+    <div class="hrow"><b>Refused</b><span><b>intent://</b>, <b>file://</b>, <b>content://</b>, <b>javascript:</b> never reach the executor.</span></div>
+  </div>
+  <div class="note">A deep link is navigation. HOPA does not call it a result.</div>
+</div>
+
+<!-- 13 -->
+<div class="card">
+  <div class="top"><div class="num">13</div><h1>Asking about the screen</h1></div>
+  <div class="sub">The ticket is an image; HOPA reads it, adds the trip to Calendar, and refuses a protected screen.</div>
+  <div class="story">
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Tickets</div>
+      <div class="canvas">TRAIN TL 2048<div class="big">14:32</div>Platform 3</div>
+      <div class="asksheet">
+        <div class="title">Ask about this screen</div>
+        <div class="tag">Tickets &#183; this screen</div>
+        <div class="inputrow"><div class="input">Add this train to my calendar</div><div class="send">&#8593;</div></div>
+      </div>
+    </div></div><div class="step">1. Ask</div><div class="cap">Typed over the app; the ticket stays open.</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg you">Add this train to my calendar, 20 min before.</div>
+      <div class="shot">
+        <div class="top2"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+        <div class="app2">Tickets</div>
+        <div class="l2"><span>TRAIN TL 2048</span><span>14:32</span></div>
+        <div class="l2"><span>Platform 3</span><span>Car 5</span></div>
+      </div>
+      <div class="hint" style="text-align:center">Screenshot &#183; read by HOPA</div>
+      <div class="msg">Added: <b>Train TL 2048</b>, tomorrow 14:32. Reminder at 14:12.</div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Created in Calendar</b></div></div>
+      <div class="btn ghost bottom">Open the event</div>
+    </div></div><div class="step">2. Read</div></div><div class="later" style="height:400px"><span>later</span></div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Bank</div>
+      <div class="locked"><b>&#128274; Protected screen</b>Bank hides this screen from capture</div>
+      <div class="asksheet">
+        <div class="title">Ask about this screen</div>
+        <div class="tag">Bank &#183; protected</div>
+        <div class="inputrow"><div class="input">What is my balance?</div><div class="send">&#8593;</div></div>
+      </div>
+    </div></div><div class="step">3. Another screen</div><div class="cap">The same field, over a protected screen.</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg you">What is my balance?</div>
+      <div class="msg"><b>I cannot read this screen</b><div class="tag">FLAG_SECURE</div></div>
+      <div class="msg">Nothing was captured, and I will not guess the balance.</div>
+      <div class="btn ghost bottom">Open the bank app</div>
+    </div></div><div class="step">4. Refuse</div></div>
+  </div>
+  <div class="hood"><h2>Under the hood</h2>
+    <div class="hrow"><b>Entry</b><span>The bubble opens an input over the app; the question is typed or spoken.</span></div>
+    <div class="hrow"><b>Scope</b><span>One screen per read; the bank run is separate from the train task.</span></div>
+    <div class="hrow"><b>Read</b><span>Accessibility tree first; text only, no screenshots stored.</span></div>
+    <div class="hrow"><b>Action</b><span>The read text becomes the parameters of the next step; the person retypes nothing.</span></div>
+    <div class="hrow"><b>OCR</b><span>ML Kit on-device, only when opted in and the tree has <b>under 80 characters</b>.</span></div>
+    <div class="hrow"><b>Protected</b><span><b>FLAG_SECURE</b> &#8594; "cannot see this screen"; never a black frame or a guess.</span></div>
+    <div class="hrow"><b>Hash</b><span>OCR text is excluded from the change and verification hash.</span></div>
+    <div class="hrow"><b>Privacy</b><span>Email, card, phone and OTP are redacted before the model sees text.</span></div>
+  </div>
+  <div class="note">Screen reading is read-only and local; nothing is captured in the background.</div>
+</div>
+
+<!-- 13.1 -->
+<div class="card">
+  <div class="top"><div class="num" style="font-size:16px">13.1</div><h1>Understanding a complex screen</h1></div>
+  <div class="sub">A dense document is on screen; the person asks what the lines mean, and HOPA explains without acting.</div>
+  <div class="story three">
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Payslip &#183; Nov</div>
+      <div class="doc">
+        <div class="line"><b>Gross</b><span>&#8362;18,400</span></div>
+        <div class="line"><span>Income tax</span><span>&#8362;2,310</span></div>
+        <div class="line"><span>Bituach Leumi</span><span>&#8362;1,180</span></div>
+        <div class="line"><span>Pension</span><span>&#8362;1,100</span></div>
+        <div class="line"><span>Keren hishtalmut</span><span>&#8362;920</span></div>
+        <div class="line total"><span>Net</span><span>&#8362;12,890</span></div>
+      </div>
+      <div class="asksheet">
+        <div class="title">Ask about this screen</div>
+        <div class="tag">Payslip &#183; image</div>
+        <div class="inputrow"><div class="input">What are these deductions?</div><div class="send">&#8593;</div></div>
+      </div>
+    </div></div><div class="step">1. Ask</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg you">What are these deductions?</div>
+      <div class="shot">
+        <div class="top2"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+        <div class="app2">Payslip &#183; Nov</div>
+        <div class="l2"><span>Gross</span><span class="mask2"></span></div>
+        <div class="l2"><span>Income tax</span><span class="mask2"></span></div>
+        <div class="l2"><span>Pension</span><span class="mask2"></span></div>
+        <div class="l2"><span>Net</span><span class="mask2"></span></div>
+      </div>
+      <div class="hint" style="text-align:center">&#128274; Screenshot &#183; amounts hidden</div>
+      <div class="msg"><b>Each line, in plain words</b><div class="tag">read from this payslip</div></div>
+      <div class="row"><div class="icon n">T</div><div><b>Income tax</b><div class="tag">monthly tax on the salary</div></div></div>
+      <div class="row"><div class="icon n">B</div><div><b>Bituach Leumi</b><div class="tag">national insurance</div></div></div>
+      <div class="row"><div class="icon n">P</div><div><b>Pension</b><div class="tag">retirement savings</div></div></div>
+      <div class="row"><div class="icon n">K</div><div><b>Keren hishtalmut</b><div class="tag">savings fund</div></div></div>
+      <div class="note-in">Net &#8362;12,890, as on the screen. Not tax advice.</div>
+    </div></div><div class="step">2. Explain</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg you">Why is the pension deducted?</div>
+      <div class="msg">It is your money, not a fee. It goes to your pension fund; this payslip shows this month&#8217;s amount.</div>
+      <div class="msg">The fund holds the balance, not this document.</div>
+      <div class="note-in">HOPA explains the screen; it does not change the payslip.</div>
+    </div></div><div class="step">3. Follow up</div></div>
+  </div>
+  <div class="hood"><h2>Under the hood</h2>
+    <div class="hrow"><b>Read</b><span>Accessibility tree first; OCR for the PDF because the tree has no text.</span></div>
+    <div class="hrow"><b>Explain</b><span>Each line is mapped to a plain term; the amounts are quoted from the screen, not recomputed.</span></div>
+    <div class="hrow"><b>Limits</b><span>No tax or legal advice; a line HOPA cannot identify is marked unknown, not guessed.</span></div>
+    <div class="hrow"><b>Action</b><span>None: the answer does not change the document or any app.</span></div>
+    <div class="hrow"><b>Privacy</b><span>Salary is sensitive; the source preview masks amounts, logs are redacted, nothing is stored.</span></div>
+    <div class="hrow"><b>Proof</b><span>Every amount in the answer is one visible on the screen.</span></div>
+  </div>
+  <div class="note">This is understanding, not doing: the screen is read, the lines are explained, nothing is changed.</div>
+</div>
+
+<!-- 14 -->
+<div class="card">
+  <div class="top"><div class="num">14</div><h1>An app answering with a result</h1></div>
+  <div class="sub">HOPA calls an action the app declares and shows the result the app returns.</div>
+  <div class="story three">
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg you">What is my balance?</div>
+      <div class="row"><div class="icon n">W</div><div><b>Wallet</b><div class="tag">declares get_balance()</div></div></div>
+      <div class="msg">Calling the app&#8230;<div class="tag">no screen taps</div></div>
+      <div class="btn ghost bottom">Cancel</div>
+    </div></div><div class="step">1. Ask</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Result</div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Status: ok</b></div><span class="check">&#10003;</span></div>
+      <div class="row"><div class="icon n">&#8362;</div><div><b>Amount</b><div class="tag">&#8362;1,240.00</div></div></div>
+      <div class="row"><div class="icon n">W</div><div><b>Wallet v3.1</b><div class="tag">returned by the app</div></div></div>
+      <div class="note-in">The fields come from the app, not from the model.</div>
+    </div></div><div class="step">2. Result</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Result</div>
+      <div class="msg"><b>The app returned: denied.</b><div class="tag">not signed in</div></div>
+      <div class="row bad"><div class="icon r">&#10005;</div><div><b>No balance shown</b><div class="tag">reason from the app</div></div></div>
+      <div class="note-in">A denial is a result, not a failure to hide.</div>
+      <div class="btn ghost bottom">Open the app to sign in</div>
+    </div></div><div class="step">3. Denial</div></div>
+  </div>
+  <div class="hood"><h2>Under the hood</h2>
+    <div class="hrow"><b>Call</b><span><b>app.function</b> &#8594; helper <b>execute-app-function</b>; parameters are base64 and an argument list.</span></div>
+    <div class="hrow"><b>Schema</b><span>Action id, parameters and result type are checked before the call.</span></div>
+    <div class="hrow"><b>Result</b><span>The app's <b>{status, &#8230;}</b> becomes a result card; a denial is shown, not hidden.</span></div>
+    <div class="hrow"><b>Limits</b><span>Helper-only today; a stock phone gets an explicit "not available", not a fake success.</span></div>
+    <div class="hrow"><b>Trust</b><span><b>app.function</b> is not a trusted app for payments; payment still asks.</span></div>
+  </div>
+  <div class="note">The app answers; HOPA relays the answer and never invents one.</div>
+</div>
+
+<!-- 15 -->
+<div class="card">
+  <div class="top"><div class="num">15</div><h1>A repair under warranty</h1></div>
+  <div class="sub">The machine is broken and the person does not know the warranty rules; HOPA checks them and writes the steps down.</div>
+  <div class="story five">
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA</div>
+      <div class="msg you">My washing machine is broken. Error E4.</div>
+      <div class="row"><div class="icon b">P</div><div><b>Receipt 8841.pdf</b><div class="tag">attached</div></div></div>
+      <div class="msg">Checking the receipt and the warranty&#8230;</div>
+      <div class="composer"><div class="input">Message&#8230;</div><div class="send">&#8593;</div></div>
+    </div></div><div class="step">1. Problem</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:41</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; What to do</div>
+      <div class="msg"><b>Covered until 14 Mar 2027</b><div class="tag">receipt 8841 &#183; 2-year warranty</div></div>
+      <div class="msg"><b>What needs to happen</b><div class="tag">1. Book an authorized service</div><div class="tag">2. Bring the receipt and serial</div><div class="tag">3. Keep the repair report</div></div>
+      <div class="btn bottom">Find a service slot</div>
+    </div></div><div class="step">2. Steps</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:42</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> Service app</div>
+      <div class="msg"><b>Warranty repair</b><div class="tag">authorized &#183; 2.1 km</div></div>
+      <div class="row hot"><div class="icon b">T</div><div><b>Tue 10:00</b><div class="tag">first slot</div></div><span class="check">&#10003;</span></div>
+      <div class="row"><div class="icon n">W</div><div><b>Wed 14:00</b></div></div>
+      <div class="row"><div class="icon n">T</div><div><b>Thu 09:00</b></div></div>
+      <div class="btn bottom">Book Tue 10:00</div>
+    </div></div><div class="step">3. Slot</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:43</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Approval</div>
+      <div class="msg"><b>Book Tue 10:00?</b><div class="tag">warranty repair &#183; no charge</div></div>
+      <div class="row"><div class="icon n">S</div><div><b>Service</b><div class="tag">authorized &#183; 2.1 km</div></div></div>
+      <div class="row"><div class="icon n">B</div><div><b>Bring</b><div class="tag">receipt, serial</div></div></div>
+      <div class="note-in">Nothing is booked until the person approves.</div>
+      <div class="actions bottom"><span class="btn">Approve</span><span class="btn ghost">Deny</span></div>
+    </div></div><div class="step">4. Approve</div></div><div class="arrow">&#8594;</div>
+    <div class="stepwrap"><div class="phone"><div class="screen">
+      <div class="status"><span>9:44</span><span>&#9646;&#9646;&#9646;</span></div>
+      <div class="appbar"><span class="dot"></span> HOPA &#183; Done</div>
+      <div class="msg"><b>3 of 3 done</b><div class="tag">one result for each</div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Visit</b><div class="tag">Tue 10:00</div></div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Documents</b><div class="tag">receipt + serial</div></div></div>
+      <div class="row good"><div class="icon g">&#10003;</div><div><b>Reminder</b><div class="tag">Tue 09:00</div></div></div>
+    </div></div><div class="step">5. Done</div></div>
+  </div>
+  <div class="hood"><h2>Under the hood</h2>
+    <div class="hrow"><b>Inbound</b><span>The person attaches the receipt in the chat; HOPA reads that file, not the mailbox.</span></div>
+    <div class="hrow"><b>Check</b><span>Purchase date and warranty term come from the receipt; the error code is not treated as a diagnosis.</span></div>
+    <div class="hrow"><b>Apps</b><span>The service app and the file picker are driven through accessibility; no API is assumed.</span></div>
+    <div class="hrow"><b>Plan</b><span>Three steps, each with the reason the person needs it; the list is shown before anything runs.</span></div>
+    <div class="hrow"><b>Run</b><span>A saved macro when one exists; otherwise the model plans the step. The person approves the booking.</span></div>
+    <div class="hrow"><b>Proof</b><span>The booking confirmation and the document list are the results, not the model's claim.</span></div>
+    <div class="hrow"><b>Failure</b><span>Expired warranty or no slot &#8594; stop and say so; no invented appointment.</span></div>
+  </div>
+  <div class="note">The person did not know the warranty rules; HOPA checked them and wrote the steps down.</div>
+</div>
+
+</body>
+</html>

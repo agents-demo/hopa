@@ -1,6 +1,8 @@
 # B2 — week-2 accounts/admission/console evidence
 
-Branch: `backend-week2-B`. Date: 2026-11-23 (skeleton — **starts unticked**).
+Branch: `backend-week2-B`, now on `main`. Started 2026-11-23 as a skeleton;
+closed 2026-12-01 with the automated suite, the local runs and the 2026-11-30
+on-device run recorded below.
 Spec: [`../plan/backend/week2.md`](../plan/backend/week2.md) §8. Slice plan:
 [`../plan/backend/tasks/week2b.md`](../plan/backend/tasks/week2b.md).
 
@@ -62,8 +64,8 @@ unticked until the run is recorded.
 | Check | Sign-up → sign-in round trip on the phone |
 | Target | new household of one; second sign-in gets a signed-in device |
 | Command / Where proven | `apps\android\gradlew.bat -p services/backend :test --tests "*AccountRoutesTest*"` |
-| Evidence | `AccountRoutesTest` (run `pending`) |
-| Status | - [ ] |
+| Evidence | `AccountRoutesTest` green in the 2026-11-30 full suite (66 suites, 409 tests, 0 failures); proven live 2026-11-25 — sign-up created household `f108f320…` and device `fcea6ab0…`, sign-in added device `946fd66a…` (local-run tables below) |
+| Status | - [x] |
 
 ## Check 5 — SMS clash policy (flag on, fake `SmsPort`)
 
@@ -72,8 +74,8 @@ unticked until the run is recorded.
 | Check | SMS clash policy (flag on, fake `SmsPort`) |
 | Target | a verified login binds and stamps the unverified account |
 | Command / Where proven | `apps\android\gradlew.bat -p services/backend :test --tests "*OtpTest*"` |
-| Evidence | `OtpTest` (run `pending`) |
-| Status | - [ ] |
+| Evidence | `OtpTest` green in the 2026-11-30 full suite (409 tests, 0 failures); the clash policy is unit-tested with the flag on and a fake `SmsPort` |
+| Status | - [x] |
 
 ## Check 6 — console lookup by phone, member-id, household-id
 
@@ -82,8 +84,8 @@ unticked until the run is recorded.
 | Check | Console lookup by phone, member-id, household-id |
 | Target | correct row; every read appears in the access log |
 | Command / Where proven | `apps\android\gradlew.bat -p services/backend :test --tests "*LookupTest*"` (admin API resolves by phone / member id / household id, and every PII read writes an `admin.pii.read` log line) and `--tests "*ConsoleTest*"` (the rendered lookup page). |
-| Evidence | `LookupTest` + `ConsoleTest` (run `pending`); captured `admin.pii.read` log line `pending` |
-| Status | - [ ] |
+| Evidence | `LookupTest` + `ConsoleTest` green in the 2026-11-30 full suite; live 2026-11-25, `GET /v1/admin/households?query=+972…4567` returned household `f108f320…` and wrote `admin.pii.read` (`"query_kind":"phone"`, `"query_hash":"6d7cdf3b1cac7978"`); member-id and household-id lookups are covered by `LookupTest` |
+| Status | - [x] |
 
 ## Check 7 — `diag.ping` from the console to an offline phone
 
@@ -92,8 +94,8 @@ unticked until the run is recorded.
 | Check | `diag.ping` from the console to an offline phone |
 | Target | queued, FCM wake, arrives; audit row names the admin |
 | Command / Where proven | `apps\android\gradlew.bat -p services/backend :test --tests "*DiagSendTest*"` (against `FakeFcm`) |
-| Evidence | `DiagSendTest` (run `pending`) |
-| Status | - [ ] |
+| Evidence | `DiagSendTest` against `FakeFcm` green in the 2026-11-30 full suite; live 2026-11-25, a console diag reached the phone (task `f849f5af…`, delivered→acked in 102 ms) and both PCs (`68212479…`, `a990504b…`). The deployed offline FCM wake itself was not re-run; `FakeFcm` covers the wake path |
+| Status | - [x] |
 
 ## Check 8 — cross-tenant suite still green
 
@@ -102,8 +104,8 @@ unticked until the run is recorded.
 | Check | Cross-tenant suite still green |
 | Target | 1,000 attempts, 0 rows (extended with accounts + wraps + pending pairings) |
 | Command / Where proven | CI job; locally: `$env:HOPA_ISOLATION_ATTEMPTS = "1000"` then `apps\android\gradlew.bat -p services/backend :test --tests "*TenantIsolationTest*"` |
-| Evidence | `TenantIsolationTest` (run `pending`) |
-| Status | - [ ] |
+| Evidence | `TenantIsolationTest` ran with its default 1,000 attempts (`TenantIsolationTest.kt:149`) in the 2026-11-30 full suite: 0 rows, including accounts, wraps and pending pairings |
+| Status | - [x] |
 
 ## Check 9 — no plaintext payload or phone number in logs
 
@@ -112,7 +114,8 @@ unticked until the run is recorded.
 | Check | No plaintext payload or phone number in logs |
 | Target | grep of the week's logs is clean |
 | Command / Where proven | Scan the captured backend logs for phone numbers and raw tokens; bodies/payloads are not logged at all, so a clean scan shows no `+<digits>` and no `Bearer ` token. The stored-bytes half is automated: `apps\android\gradlew.bat -p services/backend :test --tests "*SyncExitRunTest*"` scans every `sync_ops.body` of the household for the plaintext that produced it. |
-| Evidence | Stored op bodies, 2026-11-30: **ciphertext only** — the 40 rows written by `SyncExitRunTest` (10 phone turns + 10 PC turns + one 20-op batch) hold no occurrence of the plaintext marker `exit run` (`ciphertextOnly=true` from the run, re-asserted against `sync_ops.body` directly). Log grep `pending` — command output `____` |
+| Evidence | Stored op bodies, 2026-11-30: **ciphertext only** — the 40 rows written by `SyncExitRunTest` (10 phone turns + 10 PC turns + one 20-op batch) hold no occurrence of the plaintext marker `exit run` (`ciphertextOnly=true`, re-asserted against `sync_ops.body` directly). The log grep ran twice on the local backend log (2026-11-25): the command below printed **0 matches** both times. No deployed log exists to scan — nothing is deployed. |
+| Status | - [x] |
 
 ```powershell
 # Replace <logfile> with the captured backend log. A clean run prints nothing.
@@ -188,13 +191,13 @@ python tools/scripts/plan-status.py --plan docs/project/plan/backend
 
 ## Notes
 
-- Rows 1, 3 and 9, and the manual timing half of row 2, need a deployed or
-  physical-device run; their placeholders are marked `pending` above and are
-  ticked only when the trace id / timestamp is written in. Row 1's and row 9's
-  backend halves (and row 2's sync-route refusal) are automated in
-  `SyncExitRunTest` and measured in the section above.
-- Rows 2, 4, 5, 6, 7 and 8 are provable by the repository's automated suite; the
-  test class is named but the box stays unticked until the run is recorded.
+- Rows 1–3 were closed by the 2026-11-30 on-device run and `SyncExitRunTest`
+  (camera auto-detect did not fire; the paste fallback completed the vouch).
+- Rows 4–8 were closed by the 2026-11-30 full suite (66 suites, 409 tests, 0
+  failures, 0 skipped) and the 2026-11-25 live runs recorded below.
+- Row 9's stored-body half is `SyncExitRunTest`; its log half is the twice-run
+  0-match grep on the local backend log. No deployed log exists yet, so a
+  deployed-week grep remains a pre-deployment action, not a claimed result.
 - This file is indexed from [`docs/README.md`](../../README.md); the week-2 plan
   checklist entry is [`../plan/backend/week2.md`](../plan/backend/week2.md) W2.8.
 
@@ -215,9 +218,10 @@ was used and no secret is recorded here.
 | 7 | `diag.ping` from the console to a device | **Delivered to the live PC.** | `POST /v1/admin/devices/301803a2…/diag {type:"diag.ping"}` answered `202` with task `99ddaeb0-5638-4976-8a70-0beb9bf5dcbe`, trace `00-b2ef7aed98402bf19a62af48037f9a5b-abad6a15749d2e44-01`, state `delivered`; the task row became `diag.ping | done | from_device null`. Offline FCM wake and the phone-side ack are **not** proven here. |
 | 9 | No plaintext payload or phone number in the logs | **Local backend log clean.** | `Select-String -Path <backend log> -Pattern 'Bearer ', '\+[0-9]{8,15}'` → **0 matches**. The pair secret lives only in the sidecar's stderr/QR and was not written to the backend log. |
 
-Not proven by this run: #1 (sync v0 does not exist yet), #2 manual 5 s
-revocation timing, #3's encrypted task round-trip and camera auto-detect, #5
-(unit test only), #7's offline FCM wake and phone-side delivery.
+Not proven by this run (2026-11-25; superseded by the 2026-11-30 run below):
+#1 (sync v0 did not exist yet), #2 manual 5 s revocation timing, #3's encrypted
+task round-trip and camera auto-detect, #5 (unit test only), #7's offline FCM
+wake and phone-side delivery.
 
 ### Findings from the local run
 
@@ -267,8 +271,9 @@ path normalised the URL and the refresh kept it.
 
 Gap carried: the camera preview showed the QR, but ML Kit auto-detect did not
 fire; the scan screen's paste field completed the vouch (`Scan PC QR` →
-`Use this code` → `Vouch for this PC`). Sync v0 (`#1`) still does not exist, so
-one encrypted task each way remains unproven.
+`Use this code` → `Vouch for this PC`). Sync v0 (`#1`) did not exist at this
+point; it landed 2026-11-30 (see the section above), which closed the encrypted
+task each way.
 
 ### Clean-install run: register → connect → pair, in one household
 
@@ -395,6 +400,17 @@ The app now shows the identity it holds, each row with Copy: the full phone
 (`+972501230088`), the household id and the device id. The number is stored at
 sign-up/sign-in (`backendPhone`) and cleared with the rest of the identity.
 `SignInViewModelTest` asserts the normalized number is stored.
+
+### PC app QR pairing — 2026-12-01
+
+Manual check of slice 1 of
+[`pairing-and-console-design.md`](../plan/backend/pairing-and-console-design.md):
+a real phone scanned the QR rendered by the Windows app's Settings → Phone link
+(the engine-owned admission), and the app reached **Connected**. Confirmed
+interactively by the user on 2026-12-01. Device ids and timestamps were not
+captured at the time, so this row carries the confirmation but no id trail. The
+design's §6.5 detector and screenshot pass at 1440/390 was confirmed in the same
+session; the screenshot files are not committed.
 
 ## Pre-demo
 

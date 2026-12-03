@@ -132,6 +132,13 @@ class BackendSession(
                 if (!primed) {
                     primed = true
                     observed = current.backendDeviceId
+                    // A sign-in can store the identity before this collector
+                    // starts. That value is then the first emission, not a
+                    // change, so open it here; connect is idempotent and the
+                    // onForeground call may already have run.
+                    if (observed.isNotBlank() && foreground) {
+                        connect()
+                    }
                     return@collect
                 }
                 if (current.backendDeviceId != observed) {

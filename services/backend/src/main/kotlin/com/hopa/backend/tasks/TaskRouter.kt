@@ -63,6 +63,7 @@ class TaskRouter(
     private val traces: TraceRecorder = TraceRecorder.None,
     private val newTaskId: () -> String = { UUID.randomUUID().toString() },
     private val now: () -> Long = System::currentTimeMillis,
+    private val sweepBlobs: (householdId: String, now: Long) -> Unit = { _, _ -> },
 ) {
     private val deadlineMs = 10 * 60 * 1000L
     private val maxDeadlineMs = 24L * 60 * 60 * 1000
@@ -83,8 +84,11 @@ class TaskRouter(
         /** A result, error or cancel ends the task; nothing may move it again. */
         val TERMINAL_STATES = setOf("done", "failed", "cancelled")
 
-        /** Late delivery signals that must not reopen a terminal task. */
-        val POST_TERMINAL_TYPES = setOf("task.ack", "task.progress")
+        /** Every relayed frame must not reopen a terminal task. */
+        val POST_TERMINAL_TYPES = setOf("task.ack", "task.progress", "task.result", "task.error", "task.cancel")
+
+        /** Deliveries a task may have before it is closed as undeliverable. */
+        const val RETRY_CAP = 3
     }
 
     fun route(
@@ -106,9 +110,31 @@ class TaskRouter(
 
     /** Deliveries owed to a device that just came online, or never acked one. */
     fun deliverPending(deviceId: String, householdId: String): List<TaskRecord> {
+        expireDue(householdId)
         val due = store.pendingFor(deviceId, householdId, now())
         due.forEach { task -> deliver(task) }
         return due
+    }
+
+    /**
+     * Best-effort sweep of the household's expired blobs, on the same tolerance
+     * as the upload sweep: a stale blob must never block a hello. Runs exactly
+     * once per hello, ahead of the ack, so the sweep is deterministic relative
+     * to the frames the client sees.
+     */
+    fun sweepOnHello(householdId: String) {
+        runCatching { sweepBlobs(householdId, now()) }
+    }
+
+    /**
+     * Closes every task of the household whose deadline has passed and tells an
+     * online sender why. Claimed on the tenant's next hello, not by a timer: RLS
+     * has no cross-tenant read, so a sweeper would be a second tenancy path.
+     */
+    fun expireDue(householdId: String) {
+        store.expireDue(householdId, now()).forEach { task ->
+            relayTaskError(task, E_DEADLINE_BODY)
+        }
     }
 
     /** How much work a device would find if it came online right now. */
@@ -384,9 +410,11 @@ class TaskRouter(
 
         // A client may ack after its result (the sidecar sends result then ack).
         // Terminal means terminal: record the event, but never move the state
-        // back to acked/progress or relay a stale signal.
+        // back or relay a stale signal. A refused cancel is recorded as
+        // `cancel.ignored` so the console can tell a real cancel from a late one.
         if (task.state in TERMINAL_STATES && envelope.type in POST_TERMINAL_TYPES) {
-            store.event(task.id, identity.householdId, envelope.type, envelope.body, now())
+            val kind = if (envelope.type == "task.cancel") "cancel.ignored" else envelope.type
+            store.event(task.id, identity.householdId, kind, envelope.body, now())
             return RouteResult.Accepted(task, duplicate = false)
         }
 
@@ -442,6 +470,13 @@ class TaskRouter(
             task.id,
         ) {
             val session = registry.sessionFor(task.to) ?: return@span task
+            // Three deliveries without an ack closes the task: the row stays the
+            // durable record, and the sender learns why on the same best-effort
+            // terms as expiry. An offline target never reaches here, so an absent
+            // socket does not consume an attempt.
+            if (store.deliveryCount(task.id, task.householdId) >= RETRY_CAP) {
+                return@span failUndeliverable(task)
+            }
             // The hello catch-up runs after the hello ack, so it can see a task
             // `create` has just delivered on this same socket. Sending it again
             // would duplicate the frame; a reconnect gets a fresh session, so an
@@ -481,6 +516,41 @@ class TaskRouter(
             store.event(task.id, task.householdId, "deliver", JsonObject(emptyMap()), now())
             task.copy(state = "delivered")
         }
+
+    /** Close a task that reached the retry cap without an ack. */
+    private fun failUndeliverable(task: TaskRecord): TaskRecord {
+        val failed = store.failUndeliverable(task.id, task.householdId, now()) ?: return task
+        relayTaskError(failed, E_UNDELIVERABLE_BODY)
+        return failed
+    }
+
+    /**
+     * The best-effort push to a task's sender, on the same terms a [relay] uses:
+     * a live socket only, an offline sender is dropped, and a sender who never
+     * reconnects has the row and its events as the whole record.
+     */
+    private fun relayTaskError(task: TaskRecord, body: JsonObject) {
+        if (task.from == SERVER) return
+        val sender = registry.sessionFor(task.from) ?: return
+        val relayed = sender.outgoing.trySend(
+            GatewayCodec.encode(
+                Envelope(
+                    v = 1,
+                    id = newTaskId(),
+                    type = "task.error",
+                    ts = now(),
+                    trace = task.trace,
+                    from = task.to,
+                    to = task.from,
+                    task = task.id,
+                    body = body,
+                ),
+            ),
+        ).isSuccess
+        if (!relayed) {
+            registry.leave(sender)
+        }
+    }
 
     /**
      * `trace_spans.device_id` is a uuid, so a server-authored task's span must

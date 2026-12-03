@@ -61,5 +61,18 @@ fun ActivityRoute(
                 Toast.LENGTH_SHORT,
             ).show()
         },
+        onResume = { snapshot ->
+            val launch = context.packageManager.getLaunchIntentForPackage(snapshot.app)
+            if (launch == null) {
+                Toast.makeText(
+                    context,
+                    "That app cannot be opened right now.",
+                    Toast.LENGTH_SHORT,
+                ).show()
+            } else {
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                runCatching { context.startActivity(launch) }
+            }
+        },
     )
 }

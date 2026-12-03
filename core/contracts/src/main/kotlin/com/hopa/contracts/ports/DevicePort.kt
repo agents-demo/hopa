@@ -33,6 +33,13 @@ interface DevicePort {
 
     suspend fun screenshot(): ByteArray?
 
+    /**
+     * The frame a vision model may see. Null unless the adapter can black out
+     * the cards, codes and phone numbers it recognises: a raw screenshot is
+     * never a fallback, so an adapter without redaction simply sends no image.
+     */
+    suspend fun screenshotForVision(): ByteArray? = null
+
     /** Call a typed function an app publishes (Android 16 AppFunctions). */
     suspend fun appFunction(packageName: String, function: String, parameters: String): String =
         throw UnsupportedOperationException(

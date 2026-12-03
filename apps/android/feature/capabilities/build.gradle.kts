@@ -41,4 +41,5 @@ dependencies {
     api(project(":runlog"))
     api(project(":stores"))
     api(project(":capabilities"))
+    implementation(project(":catalog"))
 }

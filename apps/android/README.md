@@ -46,6 +46,16 @@ cd apps/android
 python ../../tools/checks/check-android-structure.py
 ```
 
+For a fast local loop, skip R8 and resource shrinking:
+
+```powershell
+.\gradlew.bat :app:assembleDebug "-Phopa.fastDebug=true"
+```
+
+The APK is larger and unobfuscated, but installs the same code. CI and release
+builds do not pass the flag, so they stay minified and still catch missing keep
+rules.
+
 The debug APK is `app/build/outputs/apk/debug/app-debug.apk`.
 
 `adb install` is blocked by the host security policy on this machine; the APK

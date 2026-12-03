@@ -5,12 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.hopa.capabilities.accessibility.state.AccessibilityState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The counts on the capabilities page and the two switches they depend on. */
 @HiltViewModel
@@ -22,14 +24,22 @@ class CapabilitiesViewModel @Inject constructor(
 
     fun refresh() {
         viewModelScope.launch {
-            val records = deps.recorder.all().size
-            val facts = deps.memory.all().size
-            val skills = deps.skills.all().size
+            val counts = withContext(Dispatchers.IO) {
+                val records = runCatching { deps.recorder.all().size }.getOrDefault(0)
+                val facts = runCatching { deps.memory.all().size }.getOrDefault(0)
+                val skills = runCatching { deps.skills.all().size }.getOrDefault(0)
+                Triple(records, facts, skills)
+            }
             val allowed = deps.settings.settings.first().accessibilityAllowed
             _state.update {
-                it.copy(records = records, facts = facts, skills = skills, allowed = allowed)
+                it.copy(
+                    records = counts.first,
+                    facts = counts.second,
+                    skills = counts.third,
+                    allowed = allowed,
+                )
             }
-            AccessibilityState.refresh(deps.context)
+            withContext(Dispatchers.IO) { AccessibilityState.refresh(deps.context) }
         }
     }
 

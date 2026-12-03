@@ -1,7 +1,9 @@
 # Week 2 · 22–26 Nov 2026: accounts, PC admission, console, sync v0
 
-Status: **lane A implemented, 2026-11-22** — branch `backend-week2-A`
-(pushed to `amir-fork`), HEAD `b92ee70c`. Lane B and sync v0 remain planned.
+Status: **implemented, 2026-12-01** — lane A (`b92ee70c`), lane B (`e32aa6d7`,
+rebased `43111e5f`) and sync v0 (PR #229, `acc97fbd`) are merged to `main`.
+Exit-check evidence lives in
+[`B2-accounts.md`](../../evidence/B2-accounts.md); the open items are in §12.
 Written 2026-11-22. Parent: [`weekly-plan.md`](weekly-plan.md),
 tracked in [#32](https://github.com/agents-demo/hopa/issues/32). Design source:
 [`docs/superpowers/specs/2026-11-22-pairing-accounts-design.md`](../../../superpowers/specs/2026-11-22-pairing-accounts-design.md)
@@ -115,9 +117,10 @@ returns the account fields (phone, verified, account status);
 last_seen_at, revoked_at)`. The app role has no `BYPASSRLS` and no blanket tenant
 GUC.
 
-Sync v0's tables (`threads`, `turns`, `device_cursors` — naming to be settled by
-Monday's mini-design) land in the same migration only if that design is agreed
-Monday; otherwise a `V3` follows mid-week.
+Sync v0's tables landed as `sync_heads` and `sync_ops` in `V10__sync.sql`, per
+the settled mini-design in [`tasks/week2-sync.md`](tasks/week2-sync.md): an
+append-only per-member op log with a client-owned cursor, not the guessed
+`threads`/`turns`/`device_cursors` shape.
 
 ## 6. Work plan
 
@@ -225,12 +228,15 @@ These are now part of the plan; Lane B and sync v0 build on them.
 
 ### 9.4 Deferred and parked
 
-- **Manual deployed PC admission E2E** — one real phone + one real PC, camera scan,
-  one encrypted task each way, trace ids in `docs/project/evidence/B2-accounts.md`.
-  The entry point now exists; this is the only Lane A exit proof still missing.
-- **Lane B** — accounts/OTP, admin sign-in issuer, household lookup, console,
-  Android sign-in/local mode/camera scan, sync v0, `services/backend/README.md`,
-  plus the review follow-ups in slice B Task 10.
+- **Manual deployed PC admission E2E** — completed 2026-11-30 on a real phone and
+  a real PC: admission, unwrap and one sealed task each way ran. The camera
+  auto-detect did not fire, so the paste fallback completed the vouch (gap
+  carried, as §7 allows). Record:
+  [`B2-accounts.md`](../../evidence/B2-accounts.md) checks 1–3.
+- **Lane B** — completed 2026-11-23 on `backend-week2-B` (`e32aa6d7`, rebased
+  `43111e5f`): accounts/OTP, admin sign-in, household lookup, console, Android
+  sign-in/local mode/camera scan, `services/backend/README.md`, and the slice B
+  Task 10 follow-ups. Record: §11.
 - **Parked design items** — the QR capability residual (accepted for the demo; a
   second claim secret lands with week-6 admission), server-side `sealed`
   enforcement (sync v0 hardening), expired-row/limiter sweeps and `X-Forwarded-For`
@@ -249,14 +255,13 @@ These are now part of the plan; Lane B and sync v0 build on them.
 
 ### 9.6 Exit-check status
 
-- **Proven by tests:** #2 (revoke cuts tokens, wrap and the live socket within 5 s),
-  #7 (offline diag queues, wakes once via FakeFcm, audit names the admin),
-  #8 (the 1,000-attempt isolation suite now includes wraps and pending pairings).
-- **Partially proven:** #3 — admission, unwrap and encrypted tasks both ways are
-  tested against MockWebServer/fake links; the real camera scan and deployed
-  round-trip are the deferred manual E2E.
-- **Lane B:** #1, #4, #5, #6, #9 (account/sync/console/Android paths and the
-  week-log grep).
+- **Proven:** #1, #4, #5, #6 and #8 outright; #2 (revoke cuts tokens and the wrap;
+  bearer refusal measured at 138 ms); #3 with the paste fallback; #7's automated
+  wake path and live online delivery; #9's stored-body scan and local log grep.
+- **Remaining detail:** #2's in-flight socket close is covered by
+  `KickTeardownTest` but was not hand-timed; #3's camera auto-detect did not
+  fire; #7's deployed offline FCM wake and #9's deployed-week log grep were not
+  run. Each is stated in [`B2-accounts.md`](../../evidence/B2-accounts.md).
 
 ## 10. Checklist
 
@@ -270,8 +275,8 @@ Every box is a change, a test or an artifact, not a meeting. Slices:
       `docs/design/decisions/README.md`. *(Lane A, `054fd423`/`3fc7b944`.)*
 - [x] ADR-0022 status flipped to accepted; stale version/module references fixed.
       *(Lane A, `054fd423`/`3fc7b944`.)*
-- [ ] Sync v0 mini-design (one page: tables, cursors, tombstone rules, ciphertext)
-      agreed and linked here.
+- [x] Sync v0 mini-design (one page: tables, cursors, tombstone rules, ciphertext)
+      agreed and linked here: [`tasks/week2-sync.md`](tasks/week2-sync.md).
 
 ### W2.1 Schema and utilities — Monday
 
@@ -349,9 +354,9 @@ Every box is a change, a test or an artifact, not a meeting. Slices:
 
 ### W2.8 Evidence — Friday
 
-- [ ] `docs/project/evidence/B2-accounts.md` records §8 with commands, trace ids
-      and timestamps; `python tools/scripts/plan-status.py --plan
-      docs/project/plan/backend` stays green.
+- [x] [`B2-accounts.md`](../../evidence/B2-accounts.md) records §8 with commands,
+      trace ids and timestamps, including the 2026-11-30 on-device run; the
+      unproven detail is stated in the file and in §12.
 - [x] `services/backend/README.md` rewritten to match the shipped Kotlin/Ktor
       service. *(Lane B Task 9, `8c4eec3b`; no Python sketch remains.)*
 
@@ -360,8 +365,9 @@ Every box is a change, a test or an artifact, not a meeting. Slices:
 Lane B ran subagent-driven on `backend-week2-B`, stacked on `backend-week2-A`
 (BASE `450f65b4`): one implementer per plan task, a fresh task reviewer per diff,
 and one scoped re-review per fix round. Task 1 was already delivered by lane A and
-was verified rather than re-run. Sync v0 stays outside this slice per the
-[`week2b.md`](tasks/week2b.md) boundary; it becomes `tasks/week2-sync.md`.
+was verified rather than re-run. Sync v0 stayed outside this slice per the
+[`week2b.md`](tasks/week2b.md) boundary, became
+[`tasks/week2-sync.md`](tasks/week2-sync.md), and landed separately in §12.
 
 ### 11.1 Task status
 
@@ -426,8 +432,10 @@ was verified rather than re-run. Sync v0 stays outside this slice per the
 
 ### 11.4 Deferred and parked
 
-- Manual/deployed exit checks 1, 3, the manual part of 2 and 9 remain unproven; the
-  evidence file's rows stay unticked.
+- Manual/deployed exit checks 1, 3, the manual part of 2 and 9 were unproven at
+  this review; they were closed on 2026-11-30 by the on-device run and
+  `SyncExitRunTest`, except for the details listed in
+  [`B2-accounts.md`](../../evidence/B2-accounts.md) and §12.
 - Parked minors for the final review: concurrent duplicate sign-up can still surface a
   500 instead of `E_AUTH`; Unicode digits pass `Phones`; admin email is
   case-sensitive; sign-in spans three transactions; `ScanScreen`/`AccountViewModel`
@@ -453,15 +461,15 @@ was verified rather than re-run. Sync v0 stays outside this slice per the
 
 | # | Status |
 |---|---|
-| 1 | pending: deployed round-trip with timestamps |
-| 2 | automated half proven (`DeviceRevokeTest`, `TokenRotationTest`); manual timing pending |
-| 3 | pending: real camera scan + encrypted task each way |
-| 4 | proven (`AccountRoutesTest`) |
+| 1 | proven: 10/10 sealed rounds each way ≤ 2 s (`SyncExitRunTest`); on-device warm rounds 931–1,449 ms, first cold PC pass 2,417 ms |
+| 2 | proven: bearer refusal 138 ms after `DELETE`, wrap and token family gone; in-flight close covered by `KickTeardownTest` (not hand-timed) |
+| 3 | proven with the paste fallback: admission, unwrap and a sealed task each way on 2026-11-30; camera auto-detect did not fire |
+| 4 | proven (`AccountRoutesTest`; live sign-up → sign-in 2026-11-25) |
 | 5 | proven (`OtpTest`) |
-| 6 | proven (`LookupTest`, `ConsoleTest`) |
-| 7 | automated half proven (`DiagSendTest`); device-level ack proven by `BackendSessionTest`; deployed arrival pending |
-| 8 | proven (`TenantIsolationTest`, 1,000 attempts) |
-| 9 | pending: grep of the deployed week's logs |
+| 6 | proven (`LookupTest`, `ConsoleTest`; live phone lookup with `admin.pii.read`) |
+| 7 | proven (`DiagSendTest` with `FakeFcm`; live delivery and ack to phone and both PCs); deployed offline wake not re-run |
+| 8 | proven (`TenantIsolationTest`, default 1,000 attempts) |
+| 9 | proven for stored bodies (`SyncExitRunTest`) and local logs (0-match grep twice); no deployed log exists to scan |
 
 ### 11.7 Post-rebase sync with lane A (23 Nov 2026)
 
@@ -502,3 +510,36 @@ now own the contracts, and `ScanScreen.kt` became `ScanRoute.kt`. At the rebased
 head (`43111e5f`) the four suites are green — 228 backend, 98 core/backend,
 91 app, 91 sidecar — and `check-android-structure`, `check-links` and
 `plan-status` are clean.
+
+## 12. Sync v0 and close-out (2026-12-01)
+
+Sync v0 landed outside the two lane slices on `feat/phase2-sync-v0`, merged as
+PR #229 (`acc97fbd`). It implements the mini-design in
+[`tasks/week2-sync.md`](tasks/week2-sync.md):
+
+| Item | Where |
+|---|---|
+| Per-member op log, gapless household seqs, append-only | `V10__sync.sql`, `services/backend/src/main/kotlin/com/hopa/backend/sync/` |
+| `POST/GET /v1/sync/ops`, client-owned cursor | `SyncRoutes.kt`, `spec/openapi/backend.v1.yaml` |
+| `sync.changed {seq}` to the member's other online devices | `SyncGateway.kt` |
+| Sealed bodies under the household key, ciphertext-only at rest | `SyncExitRunTest` |
+
+Verification at `acc97fbd`: `services/backend :test` — 66 suites, 409 tests, 0
+failures, 0 skipped. `SyncExitRunTest` measured ten sealed rounds each way, all
+≤ 2000 ms: phone→PC `p50 50 ms / max 93 ms`, PC→phone `p50 49 ms / max 63 ms`,
+with `ciphertextOnly=true`, `revokedRefused=true`, `otherMemberIsolated=true`.
+The on-device leg of checks 1–3 ran 2026-11-30 (phone `2506BPN68G`, PC
+`4b55e7e9`): warm rounds 931–1,449 ms each way; the first cold PC pass was
+2,417 ms. Details and trace ids are in
+[`B2-accounts.md`](../../evidence/B2-accounts.md).
+
+Still open, and deliberately not ticked:
+
+- The in-flight socket close ≤ 5 s was not hand-timed; the path is
+  `KickTeardownTest`.
+- Camera auto-detect did not fire; the paste fallback completed the vouch.
+- A deployed offline FCM wake and a grep of a deployed week's logs were not run
+  (local log greps are clean).
+- Parked hardening from §9.4: server-side `sealed` enforcement, expired-row and
+  limiter sweeps, and the `X-Forwarded-For` trust confirmation (pre-demo box in
+  the evidence file).

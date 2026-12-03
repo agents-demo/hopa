@@ -11,6 +11,7 @@ import com.hopa.backend.admin.HouseholdLookup
 import com.hopa.backend.auth.AuthPort
 import com.hopa.backend.board.BoardStore
 import com.hopa.backend.board.InMemoryBoardStore
+import com.hopa.backend.files.BlobStore
 import com.hopa.backend.gateway.DeviceRegistry
 import com.hopa.backend.http.RateLimiter
 import com.hopa.backend.log.EventLog
@@ -68,6 +69,8 @@ data class ServerConfig(
     val boardStore: BoardStore = InMemoryBoardStore(),
     /** The per-member sync op log (V10); Postgres in production. */
     val syncStore: SyncStore = InMemorySyncStore(),
+    /** The file blobs (V11); Postgres in production. Absent without a database. */
+    val blobStore: BlobStore? = null,
     /** The group's members and their permissions (V7); Postgres in production. */
     val members: MemberStore = MemberStore.Empty,
     val messageLimit: RateLimiter = RateLimiter(20, 1_000),

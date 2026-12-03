@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -35,6 +36,52 @@ class TaskDraftTest {
         val opened = Json.parseToJsonElement(String(plaintext, Charsets.UTF_8)).jsonObject
         assertEquals("open the settings app", opened["goal"]!!.jsonPrimitive.content)
         assertEquals("open the settings app", TaskDraft.goalOf(key, body))
+    }
+
+    @Test
+    fun `a sealed body round-trips the four file fields`() {
+        val file = FileFields(
+            fileId = "f-1",
+            name = "photo.png",
+            size = 12_345,
+            sha256 = "a".repeat(64),
+        )
+        val body = TaskDraft.sealedBody(key, "send this file", file)
+
+        val sealed = body["sealed"]!!.jsonPrimitive.content
+        val plaintext = PayloadCipher.open(key, Base64.getUrlDecoder().decode(sealed))
+        val opened = Json.parseToJsonElement(String(plaintext, Charsets.UTF_8)).jsonObject
+        assertEquals("send this file", opened["goal"]!!.jsonPrimitive.content)
+        assertEquals("f-1", opened["fileId"]!!.jsonPrimitive.content)
+        assertEquals("photo.png", opened["name"]!!.jsonPrimitive.content)
+        assertEquals(12_345L, opened["size"]!!.jsonPrimitive.long)
+        assertEquals("a".repeat(64), opened["sha256"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `fileOf reads the four fields and is null for a goal-only body`() {
+        val file = FileFields(
+            fileId = "f-9",
+            name = "report.txt",
+            size = 7,
+            sha256 = "b".repeat(64),
+        )
+        val withFile = TaskDraft.sealedBody(key, "send this file", file)
+        assertEquals(file, TaskDraft.fileOf(key, withFile))
+
+        val goalOnly = TaskDraft.sealedBody(key, "open settings")
+        assertNull(TaskDraft.fileOf(key, goalOnly))
+    }
+
+    @Test
+    fun `a draft without a file produces exactly today's body`() {
+        val body = TaskDraft.sealedBody(key, "open settings")
+
+        val sealed = body["sealed"]!!.jsonPrimitive.content
+        val plaintext = PayloadCipher.open(key, Base64.getUrlDecoder().decode(sealed))
+        val opened = Json.parseToJsonElement(String(plaintext, Charsets.UTF_8)).jsonObject
+        assertEquals(setOf("goal"), opened.keys)
+        assertEquals("open settings", opened["goal"]!!.jsonPrimitive.content)
     }
 
     @Test

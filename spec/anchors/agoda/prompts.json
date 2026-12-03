@@ -132,6 +132,67 @@
       }
     },
     {
+      "prompt": "Open Agoda and book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "status": "OK",
+      "kind": "book_hotel",
+      "vars": {
+        "name": "The Maggie Home",
+        "dst": "Tel Aviv",
+        "start": "12/10/2026",
+        "end": "12/12/2026"
+      }
+    },
+    {
+      "prompt": "open agoda and list available hotels in Tel Aviv from 12/10/2026 to 12/12/2026",
+      "status": "OK",
+      "kind": "list_hotels",
+      "vars": {
+        "dst": "Tel Aviv",
+        "start": "12/10/2026",
+        "end": "12/12/2026"
+      }
+    },
+    {
+      "prompt": "Launch agoda to list available hotels in Haifa from 12/15/2026 to 12/18/2026 sort by price",
+      "status": "OK",
+      "kind": "list_hotels_sorted",
+      "vars": {
+        "dst": "Haifa",
+        "start": "12/15/2026",
+        "end": "12/18/2026",
+        "criteria": "Lowest price"
+      }
+    },
+    {
+      "prompt": "Open agoda and show me my hotel reservations",
+      "status": "OK",
+      "kind": "list_reservations",
+      "vars": {}
+    },
+    {
+      "prompt": "Open agoda and book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026 on Agoda",
+      "status": "OK",
+      "kind": "book_hotel",
+      "vars": {
+        "name": "The Maggie Home",
+        "dst": "Tel Aviv",
+        "start": "12/10/2026",
+        "end": "12/12/2026"
+      }
+    },
+    {
+      "prompt": "open agoda and play some music",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "open agoda",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
       "prompt": "Play some music",
       "status": "NEEDS_MODEL",
       "kind": "",

@@ -26,6 +26,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -484,6 +485,10 @@ class BackendHandlerTest {
 
         override fun close() {
             scope.cancel()
+            // Wait for cancelled admissions to unwind before restoring the
+            // global streams: a late log line would otherwise land in the next
+            // test's capture and make "no link on stderr" flaky.
+            runBlocking { withTimeoutOrNull(2_000) { scopeJob.join() } }
             System.setOut(originalOut)
             System.setErr(originalErr)
             backend.close()

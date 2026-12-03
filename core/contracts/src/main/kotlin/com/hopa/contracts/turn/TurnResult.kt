@@ -11,6 +11,8 @@ data class TurnResult(
     val options: List<String> = emptyList(),
     val error: HopaError? = null,
     val usage: ModelUsage = ModelUsage(),
+    /** Typed app calls that ran; empty when the turn used taps or the web. */
+    val functionResults: List<AppFunctionResult> = emptyList(),
     /**
      * Which policies answered a step, in no particular order: "anchors",
      * "command", "model". The receipt names the path from this, not from a guess.

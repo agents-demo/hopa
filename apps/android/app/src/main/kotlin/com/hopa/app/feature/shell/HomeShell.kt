@@ -59,6 +59,10 @@ fun HomeShell(
     onOpenActMode: () -> Unit,
     onOpenBrowser: () -> Unit,
     onOpenAccount: () -> Unit,
+    onOpenAppCapabilities: () -> Unit = {},
+    onOpenNotifications: () -> Unit = {},
+    onOpenConnectedApps: () -> Unit = {},
+    onOpenComparison: () -> Unit = {},
     initialGoal: String = "",
     banner: String? = null,
 ) {
@@ -102,6 +106,10 @@ fun HomeShell(
             onOpenActMode = onOpenActMode,
             onOpenBrowser = onOpenBrowser,
             onOpenAccount = onOpenAccount,
+            onOpenAppCapabilities = onOpenAppCapabilities,
+            onOpenNotifications = onOpenNotifications,
+            onOpenConnectedApps = onOpenConnectedApps,
+            onOpenComparison = onOpenComparison,
             accountTitle = accountTitle,
             accountHint = accountHint,
             initialGoal = initialGoal,
@@ -147,6 +155,10 @@ fun HomeShell(
                 accountTitle = accountTitle,
                 accountHint = accountHint,
                 onOpenAccount = onOpenAccount,
+                onOpenAppCapabilities = onOpenAppCapabilities,
+                onOpenNotifications = onOpenNotifications,
+                onOpenConnectedApps = onOpenConnectedApps,
+                onOpenComparison = onOpenComparison,
             )
 
             else -> ChatRoute(
@@ -227,6 +239,10 @@ private fun PowerShell(
     onOpenActMode: () -> Unit,
     onOpenBrowser: () -> Unit,
     onOpenAccount: () -> Unit,
+    onOpenAppCapabilities: () -> Unit = {},
+    onOpenNotifications: () -> Unit = {},
+    onOpenConnectedApps: () -> Unit = {},
+    onOpenComparison: () -> Unit = {},
     accountTitle: String,
     accountHint: String,
     initialGoal: String,
@@ -277,6 +293,10 @@ private fun PowerShell(
                 accountTitle = accountTitle,
                 accountHint = accountHint,
                 onOpenAccount = onOpenAccount,
+                onOpenAppCapabilities = onOpenAppCapabilities,
+                onOpenNotifications = onOpenNotifications,
+                onOpenConnectedApps = onOpenConnectedApps,
+                onOpenComparison = onOpenComparison,
             )
 
             chatStarted -> ChatRoute(

@@ -246,6 +246,103 @@ class ConsoleTest {
         }
     }
 
+    /** Seeds a task with a controllable state and deadline, returning its id. */
+    private fun seedTask(
+        household: String,
+        member: String,
+        device: String,
+        state: String,
+        deadline: String,
+    ): String {
+        val taskId = UUID.randomUUID().toString()
+        db.tenant(household) { connection ->
+            connection.prepareStatement(
+                "insert into tasks(id, household_id, member_id, from_device, to_device, message_id, " +
+                    "state, trace_id, body, deadline_at) " +
+                    "values (?::uuid, ?::uuid, ?::uuid, null, ?::uuid, ?::uuid, ?, ?, ?, $deadline)",
+            ).use {
+                it.setString(1, taskId)
+                it.setString(2, household)
+                it.setString(3, member)
+                it.setString(4, device)
+                it.setString(5, UUID.randomUUID().toString())
+                it.setString(6, state)
+                it.setString(7, "trace-${UUID.randomUUID()}")
+                it.setBytes(8, "{}".toByteArray(Charsets.UTF_8))
+                it.executeUpdate()
+            }
+        }
+        return taskId
+    }
+
+    /**
+     * Seeds a task whose trace has real spans and whose events carry the given
+     * kinds, with sentinel strings in the task body and every event body. The
+     * spans get explicit increasing `started_at`s so their render order is
+     * deterministic, and distinct durations so each row is assertable.
+     */
+    private fun seedTracedTask(
+        household: String,
+        member: String,
+        device: String,
+        traceId: String,
+        spans: List<Triple<String, Long, String>>,
+        kinds: List<String>,
+        taskSentinel: String,
+        eventSentinel: String,
+    ): String {
+        val taskId = UUID.randomUUID().toString()
+        val traceparent = "00-$traceId-${"0".repeat(16)}-01"
+        db.tenant(household) { connection ->
+            connection.prepareStatement(
+                "insert into tasks(id, household_id, member_id, from_device, to_device, message_id, " +
+                    "state, trace_id, body, deadline_at) " +
+                    "values (?::uuid, ?::uuid, ?::uuid, null, ?::uuid, ?::uuid, 'queued', ?, ?, now() + interval '1 hour')",
+            ).use {
+                it.setString(1, taskId)
+                it.setString(2, household)
+                it.setString(3, member)
+                it.setString(4, device)
+                it.setString(5, UUID.randomUUID().toString())
+                it.setString(6, traceparent)
+                it.setBytes(7, """{"sentinel":"$taskSentinel"}""".toByteArray(Charsets.UTF_8))
+                it.executeUpdate()
+            }
+            kinds.forEachIndexed { seq, kind ->
+                connection.prepareStatement(
+                    "insert into task_events(task_id, household_id, member_id, seq, kind, body, at) " +
+                        "values (?::uuid, ?::uuid, ?::uuid, ?, ?, ?, now())",
+                ).use {
+                    it.setString(1, taskId)
+                    it.setString(2, household)
+                    it.setString(3, member)
+                    it.setInt(4, seq)
+                    it.setString(5, kind)
+                    it.setBytes(6, """{"eventSentinel":"$eventSentinel-$seq"}""".toByteArray(Charsets.UTF_8))
+                    it.executeUpdate()
+                }
+            }
+            spans.forEachIndexed { idx, (operation, startedAt, status) ->
+                connection.prepareStatement(
+                    "insert into trace_spans(household_id, trace_id, span_id, operation, device_id, task_id, started_at, duration_ms, status) " +
+                        "values (?::uuid, ?, ?, ?, ?::uuid, ?::uuid, ?, ?, ?)",
+                ).use {
+                    it.setString(1, household)
+                    it.setString(2, traceId)
+                    it.setString(3, "%016x".format(idx))
+                    it.setString(4, operation)
+                    it.setString(5, device)
+                    it.setString(6, taskId)
+                    it.setTimestamp(7, Timestamp.from(Instant.ofEpochMilli(startedAt)))
+                    it.setLong(8, 10L + idx)
+                    it.setString(9, status)
+                    it.executeUpdate()
+                }
+            }
+        }
+        return taskId
+    }
+
     // -- HTTP helpers -------------------------------------------------------
 
     private suspend fun HttpClient.console(token: String?, path: String): HttpResponse =
@@ -253,13 +350,18 @@ class ConsoleTest {
             if (token != null) header("Cookie", "hopa_admin=$token")
         }
 
-    private suspend fun HttpClient.signInForm(email: String, password: String): HttpResponse =
+    private suspend fun HttpClient.signInForm(
+        email: String,
+        password: String,
+        block: HttpRequestBuilder.() -> Unit = {},
+    ): HttpResponse =
         submitForm(
             url = "/console/sign-in",
             formParameters = Parameters.build {
                 append("email", email)
                 append("password", password)
             },
+            block = block,
         )
 
     private suspend fun HttpClient.diagForm(
@@ -319,7 +421,7 @@ class ConsoleTest {
     }
 
     @Test
-    fun `sign-in sets secure cookies and never echoes the token`() = testApplication {
+    fun `sign-in over http sets a non-secure cookie and never echoes the token`() = testApplication {
         val email = "admin-${UUID.randomUUID()}@hopa.test"
         val password = "correct horse battery staple"
         seedAdmin(email, password)
@@ -337,7 +439,9 @@ class ConsoleTest {
         assertNotNull(setCookie)
         assertTrue(setCookie!!.contains("hopa_admin="), setCookie)
         assertTrue(setCookie.contains("HttpOnly"), setCookie)
-        assertTrue(setCookie.contains("Secure"), setCookie)
+        // Plain HTTP: a Secure cookie would be dropped by the browser and bounce
+        // the console straight back to the sign-in form.
+        assertFalse(setCookie.contains("Secure"), setCookie)
         assertTrue(setCookie.contains("SameSite=Strict"), setCookie)
         assertTrue(setCookie.contains("Path=/"), setCookie)
 
@@ -348,6 +452,24 @@ class ConsoleTest {
         val console = client.console(token, "/console")
         assertEquals(HttpStatusCode.OK, console.status)
         assertFalse(console.bodyAsText().contains(token), "the token must not be in a rendered page")
+    }
+
+    @Test
+    fun `sign-in behind a TLS proxy sets a secure cookie`() = testApplication {
+        val email = "admin-${UUID.randomUUID()}@hopa.test"
+        val password = "correct horse battery staple"
+        seedAdmin(email, password)
+        application { module(config()) }
+
+        val ok = client.signInForm(email, password) {
+            header("X-Forwarded-Proto", "https")
+        }
+        assertEquals(HttpStatusCode.SeeOther, ok.status)
+        val setCookie = ok.headers[HttpHeaders.SetCookie]
+        assertNotNull(setCookie)
+        assertTrue(setCookie!!.contains("Secure"), setCookie)
+        assertTrue(setCookie.contains("HttpOnly"), setCookie)
+        assertTrue(setCookie.contains("SameSite=Strict"), setCookie)
     }
 
     @Test
@@ -788,6 +910,136 @@ class ConsoleTest {
     }
 
     @Test
+    fun `a stale non-terminal task is labelled expired, unclaimed`() = testApplication {
+        val fixture = seedAccountHousehold()
+        val taskId = seedTask(
+            fixture.householdId,
+            fixture.memberId,
+            fixture.deviceId,
+            "queued",
+            "now() - interval '1 minute'",
+        )
+        val admin = seedAdminSession()
+        application { module(config()) }
+
+        val html = client.console(
+            admin.token,
+            "/console/action/$taskId?household=${fixture.householdId}",
+        ).bodyAsText()
+
+        assertTrue(html.contains("expired, unclaimed"), html)
+        // The row is not mutated: the state stays queued, only the label changes.
+        assertTrue(html.contains("queued"), html)
+    }
+
+    @Test
+    fun `the status page renders the span timeline in order`() = testApplication {
+        val fixture = seedAccountHousehold()
+        val traceId = "a".repeat(32)
+        val taskId = seedTracedTask(
+            household = fixture.householdId,
+            member = fixture.memberId,
+            device = fixture.deviceId,
+            traceId = traceId,
+            spans = listOf(
+                Triple("route", 1_000L, "ok"),
+                Triple("deliver", 2_000L, "ok"),
+                Triple("ack", 3_000L, "ok"),
+            ),
+            kinds = listOf("create", "deliver", "ack"),
+            taskSentinel = "T_${UUID.randomUUID()}",
+            eventSentinel = "E_${UUID.randomUUID()}",
+        )
+        val admin = seedAdminSession()
+        application { module(config()) }
+
+        val status = client.console(
+            admin.token,
+            "/console/action/$taskId?household=${fixture.householdId}",
+        )
+        assertEquals(HttpStatusCode.OK, status.status)
+        val html = status.bodyAsText()
+
+        // Each span renders as its own mono table cell; the trace table is the
+        // only place `<td class="mono">route</td>` etc. can appear, so the
+        // positions are unambiguous (unlike a bare "ack", which "Back to the
+        // household" also contains).
+        val routeAt = html.indexOf("<td class=\"mono\">route</td>")
+        val deliverAt = html.indexOf("<td class=\"mono\">deliver</td>")
+        val ackAt = html.indexOf("<td class=\"mono\">ack</td>")
+        assertTrue(routeAt >= 0, html)
+        assertTrue(deliverAt > routeAt, "spans must render in order: $html")
+        assertTrue(ackAt > deliverAt, "spans must render in order: $html")
+        assertTrue(html.contains(" ms"), "a span duration must render: $html")
+    }
+
+    @Test
+    fun `the status page renders the event kinds in sequence`() = testApplication {
+        val fixture = seedAccountHousehold()
+        val traceId = "b".repeat(32)
+        val kinds = listOf("create", "deliver", "ack", "expired", "undeliverable", "cancel.ignored")
+        val taskId = seedTracedTask(
+            household = fixture.householdId,
+            member = fixture.memberId,
+            device = fixture.deviceId,
+            traceId = traceId,
+            spans = emptyList(),
+            kinds = kinds,
+            taskSentinel = "T_${UUID.randomUUID()}",
+            eventSentinel = "E_${UUID.randomUUID()}",
+        )
+        val admin = seedAdminSession()
+        application { module(config()) }
+
+        val status = client.console(
+            admin.token,
+            "/console/action/$taskId?household=${fixture.householdId}",
+        )
+        assertEquals(HttpStatusCode.OK, status.status)
+        val html = status.bodyAsText()
+
+        // Each kind renders inside its own mono span, so ordering is asserted on
+        // the wrapped token, not the bare word ("ack" would also match "Back").
+        var previous = -1
+        for (kind in kinds) {
+            val at = html.indexOf("<span class=\"mono\">$kind</span>")
+            assertTrue(at >= 0, "$kind missing: $html")
+            assertTrue(at > previous, "events must render in sequence ($kind): $html")
+            previous = at
+        }
+    }
+
+    @Test
+    fun `a task body and event body never appear on the status page`() = testApplication {
+        val fixture = seedAccountHousehold()
+        val traceId = "c".repeat(32)
+        val taskSentinel = "SENTINEL_TASK_${UUID.randomUUID()}"
+        val eventSentinel = "SENTINEL_EVENT_${UUID.randomUUID()}"
+        val taskId = seedTracedTask(
+            household = fixture.householdId,
+            member = fixture.memberId,
+            device = fixture.deviceId,
+            traceId = traceId,
+            spans = listOf(Triple("route", 1_000L, "ok")),
+            kinds = listOf("create", "deliver"),
+            taskSentinel = taskSentinel,
+            eventSentinel = eventSentinel,
+        )
+        val admin = seedAdminSession()
+        application { module(config()) }
+
+        val html = client.console(
+            admin.token,
+            "/console/action/$taskId?household=${fixture.householdId}",
+        ).bodyAsText()
+
+        assertTrue(html.contains("route"), html)
+        assertTrue(html.contains("create"), html)
+        assertFalse(html.contains(taskSentinel), "the task body must not render: $html")
+        assertFalse(html.contains(eventSentinel), "the event body must not render: $html")
+    }
+
+    @Test
     fun `a cross-site action post is refused`() = testApplication {
         val fixture = seedAccountHousehold()
         val admin = seedAdminSession()
@@ -834,9 +1086,28 @@ class ConsoleTest {
         assertTrue(setCookie!!.contains("hopa_admin="), setCookie)
         assertTrue(setCookie.contains("Max-Age=0"), setCookie)
         assertTrue(setCookie.contains("HttpOnly"), setCookie)
-        assertTrue(setCookie.contains("Secure"), setCookie)
+        // Plain HTTP: the clearing cookie must carry the same (non-Secure) flag
+        // as the sign-in cookie, or the browser keeps the old session.
+        assertFalse(setCookie.contains("Secure"), setCookie)
         assertTrue(setCookie.contains("SameSite=Strict"), setCookie)
         assertTrue(setCookie.contains("Path=/"), setCookie)
+    }
+
+    @Test
+    fun `sign-out behind a TLS proxy clears a secure cookie`() = testApplication {
+        val admin = seedAdminSession()
+        application { module(config()) }
+
+        val response = client.post("/console/sign-out") {
+            header("Cookie", "hopa_admin=${admin.token}")
+            header("X-Forwarded-Proto", "https")
+        }
+
+        assertEquals(HttpStatusCode.SeeOther, response.status)
+        val setCookie = response.headers[HttpHeaders.SetCookie]
+        assertNotNull(setCookie)
+        assertTrue(setCookie!!.contains("Max-Age=0"), setCookie)
+        assertTrue(setCookie.contains("Secure"), setCookie)
     }
 
     @Test

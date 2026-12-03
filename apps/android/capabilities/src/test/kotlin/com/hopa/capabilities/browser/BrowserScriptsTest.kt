@@ -19,6 +19,13 @@ class BrowserScriptsTest {
     }
 
     @Test
+    fun typing_without_a_selector_uses_the_focused_field() {
+        val script = BrowserScripts.typeActive("hello")
+        assertTrue(script.contains("document.activeElement"))
+        assertTrue(script.contains("\"hello\""))
+    }
+
+    @Test
     fun the_read_cap_is_twenty_thousand_characters() {
         assertEquals(20_000, BrowserScripts.cap("x".repeat(25_000)).length)
     }

@@ -26,6 +26,9 @@ public partial class ConversationsView : UserControl
 
     public event Action? SettingsRequested;
 
+    /// <summary>The family board hub was asked for (W2.3).</summary>
+    public event Action? BoardRequested;
+
     public event Action? BridgeHintRequested;
 
     public event Action? IncludeArchivedChanged;
@@ -63,6 +66,8 @@ public partial class ConversationsView : UserControl
     private void NewChat_Click(object sender, RoutedEventArgs e) => NewChatRequested?.Invoke();
 
     private void Settings_Click(object sender, RoutedEventArgs e) => SettingsRequested?.Invoke();
+
+    private void Board_Click(object sender, RoutedEventArgs e) => BoardRequested?.Invoke();
 
     private void NoBridge_Click(object sender, MouseButtonEventArgs e) => BridgeHintRequested?.Invoke();
 

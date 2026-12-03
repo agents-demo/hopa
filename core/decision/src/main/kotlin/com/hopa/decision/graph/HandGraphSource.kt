@@ -3,6 +3,7 @@ package com.hopa.decision.graph
 import com.hopa.contracts.wire.Action
 import com.hopa.contracts.wire.Observation
 import com.hopa.contracts.wire.ObservationNode
+import com.hopa.decision.classifier.CommandText
 
 /**
  * Follows a hand-written graph for a few known apps.
@@ -182,9 +183,7 @@ class HandGraphSource(private val graphs: List<AppGraph>) : GraphStepSource {
         return (left + right) / 2 to (top + bottom) / 2
     }
 
-    private fun normalize(text: String): String = text
-        .lowercase()
-        .replace('ё', 'е')
+    private fun normalize(text: String): String = CommandText.fold(text)
         .replace('\u2011', '-')
         .replace(Regex("\\s+"), " ")
         .trim()

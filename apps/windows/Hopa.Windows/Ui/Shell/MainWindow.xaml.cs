@@ -69,6 +69,7 @@ public partial class MainWindow : Window
         Sidebar.ExportRequested += row => _ = ExportAsync(row);
         Sidebar.NewChatRequested += () => _ = NewChatAsync();
         Sidebar.SettingsRequested += () => _ = OpenSettingsAsync();
+        Sidebar.BoardRequested += OpenBoard;
         Sidebar.BridgeHintRequested += () => _ = OpenSettingsAsync();
         Sidebar.IncludeArchivedChanged += () => _ = ReloadConversationsAsync();
         Sidebar.SelectionChanged += row => _ = SelectAsync(row.Id);

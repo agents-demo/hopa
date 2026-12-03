@@ -30,6 +30,18 @@ data class AnchorApp(
      * app has no such path.
      */
     val homeVia: HomeVia? = null,
+    /**
+     * Launch-clause prefixes stripped before mission matching: "open agoda and",
+     * "launch the agoda app to". Longest first, so a "... and" clause strips
+     * before the bare "open agoda". Same semantics as `strip_app_prefix` in
+     * `anchor/anchor_replay.py`.
+     */
+    val stripPrefix: List<String> = emptyList(),
+    /**
+     * App-name suffixes stripped before mission matching ("... on Agoda"), the
+     * same way `strip_app_suffix` works in the Python prototype.
+     */
+    val stripSuffix: List<String> = emptyList(),
 )
 
 /**

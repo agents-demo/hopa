@@ -162,6 +162,8 @@ private class FakeChatDependencies : ChatDependencies {
         runId: String,
         traceId: String,
         history: List<com.hopa.contracts.model.ModelMessage>,
+        onProgress: ((String) -> Unit)?,
+        appPlan: com.hopa.agent.plan.AppPlan?,
     ): TurnRequest = error("unused in this test")
 
     override suspend fun runTurn(request: TurnRequest, isCancelled: () -> Boolean): TurnOutcome =

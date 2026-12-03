@@ -21,6 +21,7 @@ fun RecipesRoute(
     RecipesScreen(
         recipes = state.recipes,
         names = state.names,
+        versions = state.versions,
         onBack = onBack,
         onDelete = viewModel::delete,
     )

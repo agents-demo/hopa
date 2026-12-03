@@ -38,6 +38,9 @@ class ActivityViewModel @Inject constructor(
             val latest = conversations.maxByOrNull { it.updatedAt }
             val goal = latest?.messages?.lastOrNull { it.role == "user" }?.text.orEmpty()
             val week = weekRecords(records)
+            val snapshots = runCatching { container.snapshots.fresh() }
+                .getOrDefault(emptyList())
+                .take(3)
             _state.update {
                 it.copy(
                     records = records,
@@ -46,6 +49,7 @@ class ActivityViewModel @Inject constructor(
                     weekActions = week.size,
                     weekDone = week.count { record -> record.executed },
                     weekApps = week.count { record -> record.action.kind == "ui.launch" },
+                    snapshots = snapshots,
                     ready = AccessibilityState.isEnabled(container.context),
                 )
             }

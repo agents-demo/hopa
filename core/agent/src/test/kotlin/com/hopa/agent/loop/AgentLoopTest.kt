@@ -81,6 +81,46 @@ class AgentLoopTest {
     }
 
     @Test
+    fun a_failed_app_step_stops_a_multi_app_plan() {
+        val device = FakeDevice().apply { launchError = IllegalStateException("no window") }
+        val clock = FakeClock()
+        val recorder = InMemoryRunRecorder()
+        val loop = AgentLoop(
+            policy = CommandDecisionPolicy(IntentClassifier()),
+            device = device,
+            executor = ActionExecutor(
+                device = device,
+                browser = null,
+                system = null,
+                sandbox = null,
+                policy = { ApprovalPolicy() },
+                approval = FakeApproval(),
+                recorder = recorder,
+                factory = RunRecordFactory(clock),
+                clock = clock,
+            ),
+            recorder = recorder,
+            clock = clock,
+            knowledge = TestCatalog.value,
+        )
+
+        val result = runBlocking {
+            loop.run(
+                "run-plan",
+                "trace-plan",
+                TurnContext(
+                    goal = "open calculator",
+                    installedApps = listOf(InstalledApp("calc.exe", "Calculator")),
+                    stopOnAppFailure = true,
+                ),
+            ) { false }
+        }
+
+        assertTrue(result.answer.startsWith("Stopped at"), result.answer)
+        assertEquals(ErrorCodes.DEVICE, result.error?.code)
+    }
+
+    @Test
     fun a_cancelled_takeover_stops_instead_of_claiming_success() {
         val harness = Harness(replies = listOf(TAP, "All done."))
         val result = runBlocking {

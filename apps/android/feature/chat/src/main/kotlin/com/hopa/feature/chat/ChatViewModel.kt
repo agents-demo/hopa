@@ -48,13 +48,12 @@ class ChatViewModel @Inject constructor(
                 }
             }
         }
-        // A goal handed over from the shell starts a turn on arrival; send()
-        // marks the app busy before it returns, so the next queued goal is
-        // routed to the parallel runner instead of replacing this one.
+        // A goal handed over from the shell arrives prefilled. The person
+        // reviews it and presses send: an exported intent must not start a turn
+        // on its own.
         viewModelScope.launch {
             for (goal in container.pendingGoals) {
                 prefill(goal)
-                send()
             }
         }
         viewModelScope.launch { load() }
@@ -112,12 +111,17 @@ class ChatViewModel @Inject constructor(
     }
 
     fun onInput(value: String) {
-        _state.update { it.copy(input = value) }
+        _state.update {
+            it.copy(input = value, sharedActions = com.hopa.catalog.share.SharedText.actions(value))
+        }
     }
 
     /** A deep link or a shared selection lands in the composer, never sent. */
     fun prefill(text: String) {
-        _state.update { it.copy(input = text.trim()) }
+        val value = text.trim()
+        _state.update {
+            it.copy(input = value, sharedActions = com.hopa.catalog.share.SharedText.actions(value))
+        }
     }
 
     // ── Voice ─────────────────────────────────────────────────────────────────
@@ -191,6 +195,7 @@ class ChatViewModel @Inject constructor(
                     input = "",
                     error = null,
                     options = emptyList(),
+                    sharedActions = emptyList(),
                 )
             }
         }
@@ -260,7 +265,7 @@ class ChatViewModel @Inject constructor(
             // display instead of being dropped on the floor.
             if (text.isNotBlank() && container.canStartTask()) {
                 container.startTask(text)
-                _state.update { it.copy(input = "") }
+                _state.update { it.copy(input = "", sharedActions = emptyList()) }
             }
             return
         }
@@ -298,6 +303,7 @@ class ChatViewModel @Inject constructor(
 
     private var planApprovedFor = ""
     private var pendingGoal = ""
+    private var pendingAppPlan: com.hopa.agent.plan.AppPlan? = null
 
     /** The person read the plan; run exactly that goal now. */
     fun approvePlan() {
@@ -309,16 +315,22 @@ class ChatViewModel @Inject constructor(
         planApprovedFor = goal
         _state.update { it.copy(pendingPlan = null) }
         // The message is already in the chat: the plan was read above it.
-        sendText(goal, appendUser = false)
+        sendText(goal, appendUser = false, plan = pendingAppPlan?.approve())
+        pendingAppPlan = null
     }
 
     /** The stop button: the loop checks the gate, the native decode checks its flag. */
     fun stop() {
-        container.stopTurn()
+        // The native decode abort must not run on the main thread: it can block
+        // or throw, which showed up as an ANR or a crash on the button.
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { container.stopTurn() }
+        }
     }
 
     fun cancelPlan() {
         pendingGoal = ""
+        pendingAppPlan = null
         _state.update { it.copy(pendingPlan = null) }
     }
 
@@ -356,6 +368,9 @@ class ChatViewModel @Inject constructor(
         if (goal.isBlank() || settings.stepSource == "model") {
             return ""
         }
+        if (com.hopa.catalog.routing.AppFunctionIntent.asks(goal)) {
+            return ""
+        }
         val target = runCatching { container.graphTarget(goal) }.getOrNull()
         return when {
             target != null -> "Anchors \u00B7 ${target.name}"
@@ -368,6 +383,7 @@ class ChatViewModel @Inject constructor(
         text: String,
         attachment: Attachment? = null,
         appendUser: Boolean = true,
+        plan: com.hopa.agent.plan.AppPlan? = null,
     ) {
         val conversation = _state.value.current ?: return
         val body = text.ifBlank { attachment?.let(AttachmentRules::describe).orEmpty() }
@@ -380,8 +396,10 @@ class ChatViewModel @Inject constructor(
                 busy = true,
                 liveText = "",
                 liveLabel = liveLabelFor(body, settings.value),
+                liveStep = "",
                 error = null,
                 options = emptyList(),
+                sharedActions = emptyList(),
                 attachment = null,
                 attachmentNotice = null,
             )
@@ -444,13 +462,18 @@ class ChatViewModel @Inject constructor(
                     }
                 } else {
                     pendingGoal = body
+                    pendingAppPlan = outcome.appPlan
                     _state.update { it.copy(busy = false, pendingPlan = outcome.pendingPlan) }
                 }
                 return@launch
             }
 
             val device = container.surfaces(current)
-            device.observe()
+            // Reading the accessibility tree is a synchronous walk; a large
+            // screen must not do it on the main thread.
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                device.observe()
+            }
             val request = container.request(
                 goal = body,
                 device = device,
@@ -458,12 +481,18 @@ class ChatViewModel @Inject constructor(
                 history = history,
                 runId = "run-$now",
                 traceId = UUID.randomUUID().toString(),
+                onProgress = { line -> _state.update { it.copy(liveStep = line) } },
+                appPlan = plan,
             )
             val outcome = try {
                 container.runTurn(request) { container.runGate.isCancelled() }
             } finally {
                 container.stopRunService()
-                container.releaseSurfaces()
+                // The hidden display closes with a blocking helper call; keep
+                // it off the main thread so a slow helper cannot become an ANR.
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    container.releaseSurfaces()
+                }
             }
             when (outcome.source) {
                 TurnSource.PLAN -> Unit // handled above; a plan never reaches here
@@ -613,6 +642,22 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /** Remember which app this task used, so the next turn can prefer it. */
+    private suspend fun recordUsage(result: TurnOutcome, goal: String) {
+        val task = com.hopa.catalog.routing.TaskClass.of(goal) ?: return
+        val used = result.records
+            .firstOrNull { it.action.kind == "ui.launch" && !it.action.app.isNullOrBlank() }
+            ?.action?.app
+            ?: result.records.firstOrNull { !it.action.app.isNullOrBlank() }?.action?.app
+            ?: return
+        android.util.Log.i(
+            "HopaUsage",
+            "task=${task.label} used=$used " +
+                "records=" + result.records.joinToString { "${it.action.kind}:${it.action.app ?: it.action.url}" },
+        )
+        runCatching { container.usage.record(task.label, used) }
+    }
+
     /** Persists the turn result and publishes the final state to the UI. */
     private suspend fun recordTurn(
         result: TurnOutcome,
@@ -632,17 +677,29 @@ class ChatViewModel @Inject constructor(
             "${record.step}. ${record.action.kind}${if (target.isBlank()) "" else " $target"}" +
                 whoDecided(result, record.step)
         } + endedBy(result)
+        recordUsage(result, body)
         val proof = com.hopa.contracts.chat.MessageProof(
             path = result.surfaceName,
-            executed = result.executed,
+            // A refused typed call has no successful action, but the receipt
+            // must still say that the call was attempted and failed.
+            executed = if (result.executed == 0 && result.records.isNotEmpty()) {
+                result.records.size
+            } else {
+                result.executed
+            },
             verified = result.verified,
             tokens = result.usage.totalTokens,
             millis = System.currentTimeMillis() - now,
             steps = steps,
+            appSummaries = com.hopa.agent.turn.AppRunSummary.of(result.records).map { it.line },
             fellBack = preferred == ScreenPath.AUTO && result.surfaceName == "accessibility",
             knowledgeVersion = result.knowledgeVersion,
             model = _state.value.receiptModel,
             source = result.source.name.lowercase(),
+            functionApp = result.functionResults.lastOrNull()?.app.orEmpty(),
+            functionName = result.functionResults.lastOrNull()?.function.orEmpty(),
+            functionStatus = result.functionResults.lastOrNull()?.status.orEmpty(),
+            functionPayload = result.functionResults.lastOrNull()?.payload.orEmpty(),
         )
         container.conversations.append(
             conversationId,
@@ -651,7 +708,7 @@ class ChatViewModel @Inject constructor(
                 role = "assistant",
                 text = answer,
                 timestamp = System.currentTimeMillis(),
-                proof = proof.takeIf { it.executed > 0 },
+                proof = proof.takeIf { it.executed > 0 || it.functionStatus.isNotBlank() },
             ),
         )
         val all = container.conversations.all()
@@ -681,6 +738,7 @@ class ChatViewModel @Inject constructor(
                 current = all.firstOrNull { item -> item.id == conversationId },
                 conversations = all,
                 busy = false,
+                liveStep = "",
                 error = result.error?.message,
                 options = result.options,
             )

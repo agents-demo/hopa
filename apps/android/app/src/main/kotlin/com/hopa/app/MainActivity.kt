@@ -17,6 +17,7 @@ import com.hopa.app.di.AppContainer
 import com.hopa.app.service.ScreenCaptureRequester
 import com.hopa.app.service.ScreenCaptureService
 import com.hopa.bridge.session.BridgeClient
+import com.hopa.catalog.routing.LinkCallback
 import kotlinx.coroutines.launch
 import com.hopa.app.link.session.BackendLaunchName
 import com.hopa.app.navigation.LaunchPairing
@@ -24,6 +25,9 @@ import com.hopa.app.service.AppVisibility
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    /** When this Activity last resumed, so a first-layout frame is not "blank". */
+    private var resumedAt = 0L
+
     // Screen-capture consent (Android 10 screenshots). Only an Activity can ask;
     // on OK the token goes to the foreground service that holds the projection.
     private val screenCapture = registerForActivityResult(
@@ -49,6 +53,43 @@ class MainActivity : ComponentActivity() {
             val manager = getSystemService(MediaProjectionManager::class.java)
             runCatching { screenCapture.launch(manager.createScreenCaptureIntent()) }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        resumedAt = android.os.SystemClock.uptimeMillis()
+    }
+
+    /**
+     * A window/inset bug can collapse the Compose root to zero height while the
+     * Activity stays resumed, which shows a blank screen until a force-stop.
+     * Watch each frame; a root that stays shorter than half the window for more
+     * than a moment is rebuilt once (the cooldown stops a loop).
+     */
+    private fun watchForBlankWindow() {
+        window.decorView.viewTreeObserver.addOnPreDrawListener(
+            object : android.view.ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    val settled = android.os.SystemClock.uptimeMillis() - resumedAt > 1_500
+                    if (!settled) {
+                        return true
+                    }
+                    val windowHeight = window.decorView.height
+                    val content = findViewById<android.view.ViewGroup>(android.R.id.content)
+                    val child = content?.getChildAt(0)
+                    val blank = windowHeight > 0 &&
+                        (child == null || child.height < windowHeight / 2)
+                    if (blank) {
+                        val now = System.currentTimeMillis()
+                        if (now - lastEmptyWindowHeal > HEAL_COOLDOWN_MS) {
+                            lastEmptyWindowHeal = now
+                            window.decorView.post { recreate() }
+                        }
+                    }
+                    return true
+                }
+            },
+        )
     }
 
     override fun onStop() {
@@ -78,10 +119,13 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             intakeFrom(intent, container)
         }
+        callbackFrom(intent, container)
+        oauthFrom(intent, container)
         val goal = goalFrom(intent)
         setContent {
             HopaApp(container = container, initialGoal = goal)
         }
+        watchForBlankWindow()
     }
 
     /**
@@ -141,6 +185,34 @@ class MainActivity : ComponentActivity() {
             }
         }
         intakeFrom(intent, container)
+        callbackFrom(intent, container)
+        oauthFrom(intent, container)
+    }
+
+    /** A callback is stored and shown; it never starts a turn by itself. */
+    private fun callbackFrom(intent: Intent?, container: AppContainer) {
+        val callback = LinkCallback.parse(intent?.dataString) ?: return
+        container.linkCallbacks.record(callback)
+        val detail = callback.text?.takeIf { it.isNotBlank() } ?: callback.status
+        container.pendingNotice.value =
+            "App result: $detail (request ${callback.requestId})."
+    }
+
+    /** `hopa://oauth?...` completes a pending account link; it never starts a turn. */
+    private fun oauthFrom(intent: Intent?, container: AppContainer) {
+        val data = intent?.data ?: return
+        if (data.scheme != "hopa" || data.host != "oauth") {
+            return
+        }
+        lifecycleScope.launch {
+            val result = container.oauth.complete(data.toString())
+            container.pendingNotice.value = when (result) {
+                is com.hopa.app.link.oauth.OAuthResult.Linked ->
+                    "Linked ${result.account.provider}."
+
+                is com.hopa.app.link.oauth.OAuthResult.Failed -> result.message
+            }
+        }
     }
 
     /**
@@ -154,6 +226,11 @@ class MainActivity : ComponentActivity() {
         container: AppContainer,
         pairBackend: Boolean = true,
     ) {
+        // Automation extras are a debug/E2E door. A share, a link or another
+        // app's VIEW intent must never rewrite the bridge or the account.
+        if (!BuildConfig.DEBUG || intent.action != Intent.ACTION_MAIN) {
+            return
+        }
         // The gateway is handled before the bridge's early return: a device
         // test may pair the backend while leaving the PC bridge untouched.
         val backendName = intent.getStringExtra(EXTRA_BACKEND_NAME)
@@ -207,5 +284,9 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_BACKEND_URL = "hopa.backendUrl"
         const val EXTRA_BACKEND_PAIR = "hopa.backendPair"
         const val EXTRA_BACKEND_NAME = "hopa.backendName"
+
+        /** When the last blank-window rebuild happened, so a failure cannot loop. */
+        var lastEmptyWindowHeal = 0L
+        const val HEAL_COOLDOWN_MS = 10_000L
     }
 }

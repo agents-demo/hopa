@@ -84,9 +84,10 @@ internal fun runBoardCheck(options: CliOptions): Int {
 
         override fun alertCancel(key: String) = Protocol.alertCancel(key)
 
-        override fun secretPut(scope: String, epoch: Int, keyB64: String) = buildJsonObject {
+        override fun secretPut(scope: String, deviceId: String, epoch: Int, keyB64: String) = buildJsonObject {
             put("type", "secret.put")
             put("scope", scope)
+            put("deviceId", deviceId)
             put("epoch", epoch)
         }
     }
@@ -107,7 +108,7 @@ internal fun runBoardCheck(options: CliOptions): Int {
     )
     val runtime = BoardRuntime(dataDir, out, frames, clock = { now.get() })
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    runtime.secretsLoaded(emptyMap())
+    runtime.secretsLoaded(emptyList())
     runtime.start(
         link = link,
         householdId = session.householdId,

@@ -35,7 +35,7 @@ class ShellClient(
             // A socket can look connected after the helper died; one round trip
             // tells the truth, and a stale client then reconnects instead of
             // driving a dead helper.
-            if (send(protocol.ping()).first) {
+            if (sendOnce(protocol.ping()).first) {
                 return true
             }
             close()
@@ -51,11 +51,11 @@ class ShellClient(
             input = created.getInputStream()
             output = created.getOutputStream()
             reader = BufferedReader(InputStreamReader(created.getInputStream()))
-            if (!send(protocol.auth(token)).first) {
+            if (!sendOnce(protocol.auth(token)).first) {
                 close()
                 return false
             }
-            send("ping").first
+            sendOnce("ping").first
         }.onFailure { error ->
             // The reason matters: "off" without a cause is a dead end.
             android.util.Log.w("HopaShell", "connect failed: ${error.message}", error)
@@ -79,17 +79,26 @@ class ShellClient(
     /** True only when the helper answered this round trip. */
     fun ping(): Boolean = send(protocol.ping()).first
 
+    @Synchronized
     fun shot(): ByteArray? {
         val (ok, payload) = send(protocol.shot())
         if (!ok) {
+            close()
             return null
         }
-        val size = payload.toIntOrNull() ?: return null
+        val size = payload.toIntOrNull() ?: run {
+            close()
+            return null
+        }
         val bytes = ByteArray(size)
         var read = 0
         while (read < size) {
-            val count = input?.read(bytes, read, size - read) ?: return null
+            val count = input?.read(bytes, read, size - read) ?: run {
+                close()
+                return null
+            }
             if (count <= 0) {
+                close()
                 return null
             }
             read += count
@@ -104,8 +113,12 @@ class ShellClient(
         packageName: String,
         function: String,
         parameters: String,
-    ): Pair<Boolean, String> =
-        send(protocol.appFunctionCall(packageName, function, parameters.replace(" ", "")))
+    ): Pair<Boolean, String> {
+        val json = parameters.ifBlank { "{}" }
+        val encoded = java.util.Base64.getEncoder()
+            .encodeToString(json.toByteArray(Charsets.UTF_8))
+        return send(protocol.appFunctionCall(packageName, function, encoded))
+    }
 
     fun mute(packageName: String): Pair<Boolean, String> = send(protocol.mute(packageName))
 
@@ -128,11 +141,31 @@ class ShellClient(
 
     @Synchronized
     private fun send(command: String): Pair<Boolean, String> {
+        if (!connected && !connect()) {
+            return false to "helper is not connected"
+        }
+        val first = sendOnce(command)
+        if (first.second == OUT_OF_SYNC) {
+            // A screenshot or an interrupted read can leave bytes in the socket.
+            // Throw the stream away and retry once on a clean connection.
+            close()
+            if (connect()) {
+                return sendOnce(command)
+            }
+        }
+        return first
+    }
+
+    /** One write and one reply line; the caller owns reconnects. */
+    private fun sendOnce(command: String): Pair<Boolean, String> {
         val writer = output ?: return false to "helper is not connected"
         return runCatching {
             writer.write((command + "\n").toByteArray())
             writer.flush()
             val line = reader?.readLine() ?: return false to "helper closed the socket"
+            if (!line.startsWith("ok") && !line.startsWith("err")) {
+                return false to OUT_OF_SYNC
+            }
             protocol.parse(line)
         }.onFailure { error ->
             android.util.Log.w("HopaShell", "command failed: $command", error)
@@ -142,5 +175,6 @@ class ShellClient(
     private companion object {
         const val CONNECT_TIMEOUT_MS = 1_500
         const val READ_TIMEOUT_MS = 30_000
+        const val OUT_OF_SYNC = "helper reply was out of sync"
     }
 }

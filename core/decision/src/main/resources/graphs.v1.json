@@ -5,57 +5,57 @@
       "app": "com.android.settings",
       "name": "Settings",
       "nodes": [
-        { "id": "settings", "texts": ["Settings", "Настройки", "Connected devices", "Modes and Routines", "Sounds and vibration", "Notifications"] },
-        { "id": "connections", "texts": ["Ultra-wideband", "Flight mode", "Mobile networks", "SIM manager", "Подключения"] },
-        { "id": "wifi", "texts": ["Wi-Fi", "Wi‑Fi", "Wi-Fi settings"] },
-        { "id": "bluetooth", "texts": ["Bluetooth", "Bluetooth settings"] }
+        { "id": "settings", "texts": ["Settings", "设置", "Connected devices", "Modes and Routines", "Sounds and vibration", "Notifications"] },
+        { "id": "connections", "texts": ["Ultra-wideband", "Flight mode", "Mobile networks", "SIM manager", "连接", "飞行模式"] },
+        { "id": "wifi", "texts": ["Wi-Fi", "Wi‑Fi", "Wi-Fi settings", "WLAN", "无线局域网"] },
+        { "id": "bluetooth", "texts": ["Bluetooth", "Bluetooth settings", "蓝牙"] }
       ],
       "edges": [
         {
           "from": "start",
           "to": "settings",
-          "goal": ["settings", "настройки", "настройках"],
+          "goal": ["settings", "设置"],
           "action": { "kind": "launch", "app": "com.android.settings" }
         },
         {
           "from": "any",
-          "goal": ["settings", "настройки", "настройках", "wi-fi", "wifi", "вай-фай", "вайфай", "bluetooth", "блютуз", "connections", "подключения"],
+          "goal": ["settings", "设置", "wi-fi", "wifi", "wlan", "bluetooth", "蓝牙", "connections", "连接"],
           "action": { "kind": "back" }
         },
         {
           "from": "settings",
           "to": "connections",
-          "goal": ["wi-fi", "wifi", "вай-фай", "вайфай", "bluetooth", "блютуз", "connections", "подключения"],
-          "action": { "kind": "tap", "texts": ["Connections", "Подключения"] }
+          "goal": ["wi-fi", "wifi", "wlan", "bluetooth", "蓝牙", "connections", "连接"],
+          "action": { "kind": "tap", "texts": ["Connections", "连接"] }
         },
         {
           "from": "settings",
           "to": "wifi",
-          "goal": ["wi-fi", "wifi", "вай-фай", "вайфай"],
-          "action": { "kind": "tap", "texts": ["Wi-Fi", "Wi‑Fi"] },
+          "goal": ["wi-fi", "wifi", "wlan"],
+          "action": { "kind": "tap", "texts": ["Wi-Fi", "Wi‑Fi", "WLAN"] },
           "answer": "Opened Wi-Fi settings.",
           "done": true
         },
         {
           "from": "connections",
           "to": "wifi",
-          "goal": ["wi-fi", "wifi", "вай-фай", "вайфай"],
-          "action": { "kind": "tap", "texts": ["Wi-Fi", "Wi‑Fi"] },
+          "goal": ["wi-fi", "wifi", "wlan"],
+          "action": { "kind": "tap", "texts": ["Wi-Fi", "Wi‑Fi", "WLAN"] },
           "answer": "Opened Wi-Fi settings.",
           "done": true
         },
         {
           "from": "connections",
           "to": "bluetooth",
-          "goal": ["bluetooth", "блютуз", "блюпуп"],
-          "action": { "kind": "tap", "texts": ["Bluetooth"] },
+          "goal": ["bluetooth", "蓝牙"],
+          "action": { "kind": "tap", "texts": ["Bluetooth", "蓝牙"] },
           "answer": "Opened Bluetooth settings.",
           "done": true
         },
         {
           "from": "connections",
           "to": "connections",
-          "goal": ["wi-fi", "wifi", "вай-фай", "вайфай"],
+          "goal": ["wi-fi", "wifi", "wlan"],
           "action": { "kind": "scroll", "direction": "up" }
         }
       ]
@@ -64,30 +64,30 @@
       "app": "com.sec.android.app.clockpackage",
       "name": "Clock",
       "nodes": [
-        { "id": "clock", "texts": ["Clock", "Часы", "Alarm", "Будильник", "Timer", "Таймер"] },
-        { "id": "alarms", "texts": ["Alarms", "Будильники"] },
-        { "id": "timer", "texts": ["Timer", "Таймер"] }
+        { "id": "clock", "texts": ["Clock", "时钟", "Alarm", "闹钟", "Timer", "计时器"] },
+        { "id": "alarms", "texts": ["Alarms", "闹钟"] },
+        { "id": "timer", "texts": ["Timer", "计时器"] }
       ],
       "edges": [
         {
           "from": "start",
           "to": "clock",
-          "goal": ["clock", "часы", "alarm", "будильник", "timer", "таймер"],
+          "goal": ["clock", "时钟", "alarm", "闹钟", "timer", "计时器"],
           "action": { "kind": "launch", "app": "com.sec.android.app.clockpackage" }
         },
         {
           "from": "clock",
           "to": "alarms",
-          "goal": ["alarm", "будильник"],
-          "action": { "kind": "tap", "texts": ["Alarm", "Будильник"] },
+          "goal": ["alarm", "闹钟"],
+          "action": { "kind": "tap", "texts": ["Alarm", "闹钟"] },
           "answer": "Opened Alarms.",
           "done": true
         },
         {
           "from": "clock",
           "to": "timer",
-          "goal": ["timer", "таймер"],
-          "action": { "kind": "tap", "texts": ["Timer", "Таймер"] },
+          "goal": ["timer", "计时器"],
+          "action": { "kind": "tap", "texts": ["Timer", "计时器"] },
           "answer": "Opened Timer.",
           "done": true
         }
@@ -101,7 +101,7 @@
         {
           "from": "start",
           "to": null,
-          "goal": ["camera", "камера", "камеру"],
+          "goal": ["camera", "相机", "照相机"],
           "action": { "kind": "launch", "app": "com.sec.android.app.camera" },
           "answer": "Opened Camera.",
           "done": true

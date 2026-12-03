@@ -50,10 +50,12 @@ class DataStoreSettingsRepository(
             prefs[INSTANT_COMMANDS] = next.instantCommands
             prefs[STEP_SOURCE] = next.stepSource
             prefs[TREE_RANKER] = next.treeRanker
+            prefs[OCR] = next.ocr
             prefs[CLOUD_FALLBACK] = next.cloudFallback
             prefs[VISION] = next.vision
             prefs[MASCOT_FRAMED] = next.mascotFramed
             prefs[TRUSTED_APPS] = next.trustedApps
+            prefs[NOTIFICATION_APPS] = next.notificationApps
             prefs[DECISION_MODE] = next.decisionMode
             prefs[SHADOW_DECISIONS] = next.shadowDecisions
             prefs[ACCEPTED_MODEL_LICENCES] = next.acceptedModelLicences
@@ -162,10 +164,12 @@ class DataStoreSettingsRepository(
             instantCommands = prefs[INSTANT_COMMANDS] ?: true,
             stepSource = prefs[STEP_SOURCE] ?: if (prefs[KNOWN_GRAPHS] == false) "model" else "auto",
             treeRanker = prefs[TREE_RANKER] ?: false,
+            ocr = prefs[OCR] ?: false,
             cloudFallback = prefs[CLOUD_FALLBACK] ?: false,
             vision = prefs[VISION] ?: false,
             mascotFramed = prefs[MASCOT_FRAMED] ?: false,
             trustedApps = prefs[TRUSTED_APPS] ?: emptySet(),
+            notificationApps = prefs[NOTIFICATION_APPS] ?: emptySet(),
             decisionMode = prefs[DECISION_MODE] ?: "off",
             shadowDecisions = prefs[SHADOW_DECISIONS] ?: false,
             acceptedModelLicences = prefs[ACCEPTED_MODEL_LICENCES] ?: emptySet(),
@@ -201,10 +205,12 @@ class DataStoreSettingsRepository(
         val KNOWN_GRAPHS = booleanPreferencesKey("known_graphs")
         val STEP_SOURCE = stringPreferencesKey("step_source")
         val TREE_RANKER = booleanPreferencesKey("tree_ranker")
+        val OCR = booleanPreferencesKey("ocr")
         val CLOUD_FALLBACK = booleanPreferencesKey("cloud_fallback")
         val VISION = booleanPreferencesKey("vision")
         val MASCOT_FRAMED = booleanPreferencesKey("mascot_framed")
         val TRUSTED_APPS = stringSetPreferencesKey("trusted_apps")
+        val NOTIFICATION_APPS = stringSetPreferencesKey("notification_apps")
         val DECISION_MODE = stringPreferencesKey("decision_mode")
         val SHADOW_DECISIONS = booleanPreferencesKey("shadow_decisions")
         val ACCEPTED_MODEL_LICENCES = stringSetPreferencesKey("accepted_model_licences")
