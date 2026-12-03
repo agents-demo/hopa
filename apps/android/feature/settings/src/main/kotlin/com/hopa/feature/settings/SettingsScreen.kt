@@ -56,7 +56,7 @@ fun SettingsScreen(
         Searchable("Alerts", "notifications, answer ready", Icons.Filled.Notifications,
             { onOpenPage(PAGE_NOTIFICATIONS) }),
         Searchable("Modes", "profiles, everyday", Icons.Filled.Person, onOpenProfiles),
-        Searchable("Health check", "self-check, diagnostics", Icons.Filled.Info,
+        Searchable("Diagnostics", "self-check, crash, strict mode", Icons.Filled.Info,
             onOpenSelfCheck),
         Searchable("Privacy", "what left your phone, tokens", Icons.Filled.Lock,
             { onOpenPage(PAGE_PRIVACY) }),

@@ -8,6 +8,7 @@ import com.hopa.contracts.routing.RoutePreference
 import com.hopa.agent.decision.model.ModelStepPolicy
 import com.hopa.observation.source.ScreenSourceDevice
 import com.hopa.stores.AppSettings
+import com.hopa.stores.DiagnosticsLog
 import com.hopa.agent.goal.Checkpoint
 import com.hopa.agent.plan.ModelPlanSource
 import com.hopa.agent.recipe.ReplayAnswer
@@ -178,6 +179,13 @@ class RunCoordinator(
         isCancelled: () -> Boolean = { false },
     ): TurnOutcome {
         val outcome = runner.run(request, isCancelled = isCancelled)
+        DiagnosticsLog.turn(
+            source = outcome.source.name,
+            error = outcome.error?.message.orEmpty(),
+            millis = outcome.millis,
+            tokens = outcome.usage.totalTokens,
+            surface = outcome.surfaceName.ifBlank { request.surfaceName },
+        )
         runCatching {
             val app = outcome.records
                 .lastOrNull { !it.action.app.isNullOrBlank() }

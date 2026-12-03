@@ -78,4 +78,9 @@ class LinkedAccountStore(
             file.writeText(json.encodeToString(accounts))
         }
     }
+
+    /** Forget every linked account; the keystore token is cleared by unlink. */
+    fun clear() {
+        write(emptyList())
+    }
 }

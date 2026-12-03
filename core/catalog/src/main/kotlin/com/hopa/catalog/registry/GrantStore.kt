@@ -89,4 +89,9 @@ class GrantStore(
             file.writeText(json.encodeToString(grants))
         }
     }
+
+    /** Forget every consent record; the audit file stays as the history. */
+    fun clear() {
+        write(emptyList())
+    }
 }

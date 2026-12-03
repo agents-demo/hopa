@@ -1,6 +1,7 @@
 package com.hopa.stores
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -51,5 +52,18 @@ class ProviderCallBudgetTest {
         nextDay.take("acme", "run-2", at = 86_400_000 + 1)
 
         assertEquals(1, nextDay.usage("acme", at = 86_400_000 + 2).today)
+    }
+
+    @Test
+    fun `clear forgets the day and removes the file`() {
+        val file = File(folder, "provider-calls.json")
+        val budget = ProviderCallBudget(file, perDay = 1)
+        budget.take("acme", "run-1", at = 1_000)
+
+        budget.clear()
+
+        assertEquals(0, budget.usage("acme", at = 1_001).today)
+        assertFalse(file.exists())
+        budget.take("acme", "run-2", at = 1_002)
     }
 }

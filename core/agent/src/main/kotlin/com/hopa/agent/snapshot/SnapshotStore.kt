@@ -76,6 +76,8 @@ class SnapshotStore(
 
     private fun normalise(value: String): String = value.lowercase().replace(Regex("\\s+"), " ").trim()
 
+    fun count(): Int = all().size
+
     private companion object {
         const val MAX = 10
         const val MAX_SCREEN = 4_000
