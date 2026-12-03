@@ -192,18 +192,16 @@ class BoardLink(
         wrappedKey: ByteArray,
         keyEpoch: Int,
         group: String? = null,
-    ): HttpAnswer =
-        http.post(
-            path("/v1/scope-keys/$scope", group),
-            buildJsonObject {
-                put("deviceId", deviceId)
-                put("wrappedKey", Base64.getUrlEncoder().withoutPadding().encodeToString(wrappedKey))
-                put("keyEpoch", keyEpoch)
-            }.toString(),
-        )
+    ): HttpAnswer = http.post(
+        path("/v1/scope-keys/$scope", group),
+        buildJsonObject {
+            put("deviceId", deviceId)
+            put("wrappedKey", Base64.getUrlEncoder().withoutPadding().encodeToString(wrappedKey))
+            put("keyEpoch", keyEpoch)
+        }.toString(),
+    )
 
-    private fun path(base: String, group: String?): String =
-        if (group == null) base else "$base?group=$group"
+    private fun path(base: String, group: String?): String = if (group == null) base else "$base?group=$group"
 
     /** The group's members and their permissions (`GET /v1/members`, D17). */
     suspend fun members(): List<GroupMember> = ok(
