@@ -103,6 +103,7 @@ class OverlayRunner(
                         "you may open the app the task needs."
                 },
                 true,
+                !pinned,
                 BUDGET_MILLIS,
                 { text -> controller.onProgress(text) },
             )

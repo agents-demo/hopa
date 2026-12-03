@@ -86,6 +86,7 @@ class OverlayRunnerTest {
         advanceUntilIdle()
 
         assertTrue(fixture.capturedMemory!!.contains("do not switch apps"))
+        assertEquals(false, fixture.capturedWebAvailable)
         val surface = fixture.capturedDevice!!
         surface.observe()
         val thrown = runCatching { surface.launch("com.other") }.exceptionOrNull()
@@ -106,6 +107,7 @@ class OverlayRunnerTest {
 
         assertFalse(fixture.capturedMemory!!.contains("do not switch apps"))
         assertTrue(fixture.capturedMemory!!.contains("you may open the app"))
+        assertEquals(true, fixture.capturedWebAvailable)
         val surface = fixture.capturedDevice!!
         surface.observe()
         surface.launch("com.other")
@@ -338,6 +340,7 @@ class OverlayRunnerTest {
         var capturedPhoneAccess: Boolean? = null
         var capturedDevice: ScreenSourceDevice? = null
         var capturedMemory: String? = null
+        var capturedWebAvailable: Boolean? = null
 
         val controller = EntryController(FakePersistence(), RecordingActions())
 
@@ -357,9 +360,10 @@ class OverlayRunnerTest {
             startRunService = { _, _ -> servicesStarted += 1 },
             stopRunService = { servicesStopped += 1 },
             setApprovalTimeout = { _ -> },
-            request = { goal, device, settings, runId, traceId, extraMemory, phoneAccess, budgetMillis, onProgress ->
+            request = { goal, device, settings, runId, traceId, extraMemory, phoneAccess, webAvailable, budgetMillis, onProgress ->
                 capturedBudget = budgetMillis
                 capturedPhoneAccess = phoneAccess
+                capturedWebAvailable = webAvailable
                 capturedDevice = device
                 capturedMemory = extraMemory
                 TurnRequest(goal = goal, device = device, runId = runId, traceId = traceId)

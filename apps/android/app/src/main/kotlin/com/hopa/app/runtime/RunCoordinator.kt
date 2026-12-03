@@ -108,6 +108,7 @@ class RunCoordinator(
         extraMemory: String = "",
         appFunctions: String? = null,
         phoneAccess: Boolean? = null,
+        webAvailable: Boolean = true,
         onProgress: ((String) -> Unit)? = null,
         appPlan: com.hopa.agent.plan.AppPlan? = null,
         budgetMillis: Long? = null,
@@ -156,9 +157,9 @@ class RunCoordinator(
             surfaceName = device.sourceName,
             surfaceAvailable = device.sourceName != "fallback",
             surfaceError = device.lastError,
-            // The off-screen browser is always available on Android, so the
-            // model may open and read a page instead of tapping an app.
-            webAvailable = true,
+            // The off-screen browser is available unless the caller is pinned to
+            // the app in front, where the page would open where nobody can see it.
+            webAvailable = webAvailable,
         )
     }
     /**

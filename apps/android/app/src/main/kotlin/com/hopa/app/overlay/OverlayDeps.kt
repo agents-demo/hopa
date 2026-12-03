@@ -44,6 +44,7 @@ class OverlayDeps(
         traceId: String,
         extraMemory: String,
         phoneAccess: Boolean,
+        webAvailable: Boolean,
         budgetMillis: Long,
         onProgress: ((String) -> Unit)?,
     ) -> TurnRequest,
@@ -84,7 +85,7 @@ class OverlayDeps(
                 },
                 stopRunService = { RunService.stop(container.context) },
                 setApprovalTimeout = { millis -> container.approval.setTimeoutMillis(millis) },
-                request = { goal, device, settings, runId, traceId, extraMemory, phoneAccess, budgetMillis, onProgress ->
+                request = { goal, device, settings, runId, traceId, extraMemory, phoneAccess, webAvailable, budgetMillis, onProgress ->
                     container.runs.request(
                         goal = goal,
                         device = device,
@@ -93,6 +94,7 @@ class OverlayDeps(
                         traceId = traceId,
                         extraMemory = extraMemory,
                         phoneAccess = phoneAccess,
+                        webAvailable = webAvailable,
                         onProgress = onProgress,
                         budgetMillis = budgetMillis,
                     )
