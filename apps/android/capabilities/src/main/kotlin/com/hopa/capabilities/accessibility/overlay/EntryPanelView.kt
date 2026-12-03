@@ -388,6 +388,12 @@ class EntryPanelView(
         field.requestFocus()
         val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
         imm?.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT)
+        // An overlay window often loses the first keyboard request: it may not
+        // be focused yet when the view attaches. One retry after the window has
+        // settled is what actually raises it.
+        postDelayed({
+            imm?.showSoftInput(field, InputMethodManager.SHOW_IMPLICIT)
+        }, IME_RETRY_MS)
     }
 
     private fun hideKeyboard() {
@@ -399,6 +405,7 @@ class EntryPanelView(
 
     private companion object {
         const val DISABLED_ALPHA = 0.4f
+        const val IME_RETRY_MS = 180L
     }
 }
 

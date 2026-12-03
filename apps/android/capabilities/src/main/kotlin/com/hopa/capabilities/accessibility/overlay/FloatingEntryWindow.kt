@@ -3,12 +3,14 @@ package com.hopa.capabilities.accessibility.overlay
 import android.accessibilityservice.AccessibilityService
 import android.graphics.PixelFormat
 import android.graphics.Point
+import android.graphics.Rect
 import android.os.Build
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
+import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.ImageView
 import com.hopa.capabilities.R
 import kotlinx.coroutines.CoroutineScope
@@ -122,14 +124,57 @@ class FloatingEntryWindow(
         // Every card opens next to the icon: the icon is gone while a card is
         // up, so a card pinned to the screen's top edge loses that connection.
         val typing = state is EntryState.Panel
-        val params = anchoredParams(view, if (typing) PANEL_FLAGS else CARD_FLAGS, typing)
+        val widthDp = when (state) {
+            // A progress line and one Stop button do not need the typing
+            // panel's width; a narrow card keeps the app underneath readable.
+            is EntryState.Running -> RUNNING_WIDTH_DP
+            // Guide copy is longer than a progress line but still one short
+            // instruction per step, so it sits between the two widths.
+            is EntryState.GuideStep -> GUIDE_WIDTH_DP
+            else -> PANEL_WIDTH_DP
+        }
+        val params = anchoredParams(view, if (typing) PANEL_FLAGS else CARD_FLAGS, typing, widthDp)
         val added = show(view, params)
+        if (typing) {
+            // The keyboard covers the lower screen, so the card has to move up
+            // to stay whole; ADJUST_RESIZE would instead shrink the window and
+            // cut the Hide button off.
+            followIme(view, params)
+        }
         if (added && typing) {
             // Focus the entry field only after the window has attached this
             // view; a request before attach cannot raise the keyboard.
             view.post { view.focusEntry() }
         }
         return added
+    }
+
+    /** Keeps the typing card's bottom above the keyboard, whole. */
+    private fun followIme(view: View, params: WindowManager.LayoutParams) {
+        // An accessibility overlay never receives the real IME inset: the
+        // inset reads as just the navigation bar. The window list knows where
+        // the keyboard actually is, so check a few times while it animates in.
+        for (delay in IME_CHECKS_MS) {
+            view.postDelayed({ moveAboveIme(view, params) }, delay)
+        }
+    }
+
+    private fun moveAboveIme(view: View, params: WindowManager.LayoutParams) {
+        val ime = service.windows.firstOrNull {
+            it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD
+        } ?: return
+        val bounds = Rect()
+        ime.getBoundsInScreen(bounds)
+        // Some IMEs report the whole display; only a bottom-half keyboard
+        // tells us where the card has to stop.
+        if (bounds.top <= screen.y / 2) return
+        val target = params.y.coerceAtMost(
+            (bounds.top - view.measuredHeight - dp(GUIDE_GAP_DP)).coerceAtLeast(0),
+        )
+        if (params.y != target) {
+            params.y = target
+            runCatching { windowManager.updateViewLayout(view, params) }
+        }
     }
 
     private fun show(view: View, params: WindowManager.LayoutParams): Boolean {
@@ -229,17 +274,18 @@ class FloatingEntryWindow(
         view: View,
         flags: Int,
         typing: Boolean,
+        widthDp: Int,
     ): WindowManager.LayoutParams = baseLayoutParams(flags).apply {
         gravity = Gravity.TOP or Gravity.START
-        width = dp(PANEL_WIDTH_DP)
+        val panelWidth = dp(widthDp)
+        width = panelWidth
         view.measure(
-            View.MeasureSpec.makeMeasureSpec(dp(PANEL_WIDTH_DP), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(panelWidth, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
         )
         val cardHeight = view.measuredHeight
         val gap = dp(GUIDE_GAP_DP)
         val iconSize = dp(ICON_SIZE_DP)
-        val panelWidth = dp(PANEL_WIDTH_DP)
         x = (iconParams.x + iconSize / 2 - panelWidth / 2)
             .coerceIn(0, (screen.x - panelWidth).coerceAtLeast(0))
         val above = iconParams.y - cardHeight - gap
@@ -247,8 +293,10 @@ class FloatingEntryWindow(
         y = (if (above >= 0) above else below)
             .coerceIn(0, (screen.y - cardHeight).coerceAtLeast(0))
         if (typing) {
-            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
-                WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
+            // No resize and no pan: the insets listener moves the card itself,
+            // which keeps every button on screen instead of clipping the last.
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING or
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
         }
     }
 
@@ -300,7 +348,11 @@ class FloatingEntryWindow(
         const val ICON_ART_INSET_DP = 5
         const val ICON_MARGIN_DP = 16
         const val PANEL_WIDTH_DP = 300
+        const val GUIDE_WIDTH_DP = 260
+        const val RUNNING_WIDTH_DP = 200
         const val GUIDE_GAP_DP = 8
+        // The keyboard animates in; check a few times rather than once.
+        val IME_CHECKS_MS = longArrayOf(250, 600, 1100)
         const val ICON_FLAGS =
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
         // The panel is focusable so its field can take the keyboard. Cards use

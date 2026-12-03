@@ -19,7 +19,10 @@ class Speaker(
         tts = TextToSpeech(app) { status ->
             ready = status == TextToSpeech.SUCCESS
             if (ready) {
-                tts?.language = Locale.getDefault()
+                // Replies are English, so the voice is pinned to English even
+                // when the phone's own language is something else. A language
+                // setting can replace this later.
+                tts?.language = REPLY_LOCALE
             }
         }
     }
@@ -59,5 +62,10 @@ class Speaker(
         runCatching { player?.release() }
         player = null
         tts?.stop()
+    }
+
+    companion object {
+        /** English until Settings grows a reply-language choice. */
+        val REPLY_LOCALE: Locale = Locale.US
     }
 }
