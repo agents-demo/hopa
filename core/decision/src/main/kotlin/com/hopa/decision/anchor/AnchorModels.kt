@@ -1,7 +1,5 @@
 package com.hopa.decision.anchor
 
-import com.hopa.contracts.wire.ObservationNode
-
 /**
  * Decision-anchor data for one app, loaded from `spec/anchors/<app>/`
  * (ADR-0027). The Python prototype in `anchor/` reads the same files.
@@ -161,6 +159,3 @@ data class ParsedMission(
     val variables: Map<String, String> = emptyMap(),
     val reason: String = "",
 )
-
-/** A tree node with its parent, so a matched label can tap its clickable row. */
-data class FlatNode(val node: ObservationNode, val index: Int, val parent: Int)
