@@ -1,6 +1,7 @@
 package com.hopa.backend.members
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * One member as a device of the same group sees them: the display name, the
@@ -17,6 +18,11 @@ data class GroupMember(
     val grants: List<MemberGrant>,
     val pendingKey: Boolean,
     val online: Boolean? = null,
+    /**
+     * The account behind the member, for the console's personal-group device
+     * read. Internal only: it is deliberately absent from the member JSON.
+     */
+    @Transient val accountId: String? = null,
 ) {
     /** The permission names, without subjects. */
     val permissions: List<String> get() = grants.map { it.permission }

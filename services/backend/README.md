@@ -79,13 +79,13 @@ fails the health check instead of serving half a schema.
 
 The `hopa_admin`-owned `SECURITY DEFINER` lookup functions live in a separate
 optional location. V5/V6 are the pre-V12 history; `db/admin/V7__admin_groups.sql`
-recreates them against `groups`/`group_id`, and a fresh admin history baselines
-at V6 so only V7 runs. They are applied only when `HOPA_ADMIN_LOOKUPS=true`
-(see below).
+recreates them against `groups`/`group_id`, `db/admin/V8__admin_group_list.sql`
+adds the console's group list, and a fresh admin history baselines at V6 so only
+V7 and V8 run. They are applied only when `HOPA_ADMIN_LOOKUPS=true` (see below).
 
 ### Admin lookups (optional)
 
-Admin lookups read tenant rows through five `SECURITY DEFINER` functions owned by
+Admin lookups read tenant rows through six `SECURITY DEFINER` functions owned by
 `hopa_admin`, a non-login role with `BYPASSRLS`. `FORCE ROW LEVEL SECURITY` binds
 the table owner too, so these functions cannot be owned by the normal runtime
 role. They are applied only when `HOPA_ADMIN_LOOKUPS=true`, through
