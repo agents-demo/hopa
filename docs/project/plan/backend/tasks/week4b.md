@@ -3,12 +3,29 @@
 > **Owner:** Amir. Both week-4 slices are Amir's; the week runs as one sequence,
 > not two parallel lanes. See [`../week4.md`](../week4.md) §6.
 
-> **Order:** Tasks 1–2 (V12 and the rename) land before any of slice A; the rest
-> of this slice interleaves with slice A as §6 lists.
+> **Order:** Tasks 1–2 (V12 and the rename) land as PR 1, before any of slice A;
+> the rest of this slice interleaves with slice A as §6 lists. One engineer,
+> one sequence.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (or
 > superpowers:subagent-driven-development) to implement this plan task-by-task.
 > Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**PR mapping (single engineer):**
+
+| Task | PR |
+|---|---|
+| 1 The `groups` table | 1 |
+| 2 The rename and the policies | 1 |
+| 3 Personal groups and devices | 4 |
+| 4 Permissions | 6a |
+| 5 Invariants as triggers | 6a (personal-space and last-manager rules) / 6b (limits) |
+| 6 Invites, templates, config | 6b (templates applied in 6a) |
+| 7 Admin lookups | 1 |
+| 8 Console | 7 |
+| 9 The rename and board client changes | 1 (rename) / 3 (board `groupId`, group key, AAD) |
+| 10 Rehearsal | 8 |
+
 
 **Goal:** Postgres moves from one household per device to `groups` with a
 personal space per account, every tenant column is `group_id`, the permission

@@ -23,9 +23,9 @@ tasks.
 ## What it explicitly does not store
 
 - **Content keys.** The server never sees the group content key. It stores
-  only `household_key_wraps` rows — the key wrapped to each device's X25519
-  public key (X25519 ECDH → HKDF-SHA256 → AES-256-GCM). The server is
-  content-blind by construction.
+  only `personal_key_wraps` and `scope_key_wraps` rows — the key wrapped to
+  each device's X25519 public key (X25519 ECDH → HKDF-SHA256 →
+  AES-256-GCM). The server is content-blind by construction.
 - **Family board content.** Board ops are stored as ciphertext only
   (`board_ops.body`), sealed on the devices with the group key or the
   private-scope key; that key is stored only as `scope_key_wraps` rows wrapped
@@ -76,6 +76,13 @@ fails the health check instead of serving half a schema.
 | `V7__member_permissions.sql` | member_permissions (RLS `FORCE`): `board.private`, `group.manage`; backfills V6's role and the founders, drops `members.family_role` |
 | `V8__board_scope_names.sql` | board scopes renamed `family` → `shared`, `parents` → `private` (rows and checks) |
 | `V9__board_actor_permissions.sql` | `board_ops.actor_permissions`: the author's permissions when the op was appended (ADR-0033 Amendment 3) |
+| `V12__groups_rename.sql` | `households` → `groups` (`kind`, `type`, `owner_account_id`), every tenant column → `group_id`, policies recreated for `hopa.group_id` |
+| `V12_1__account_membership.sql` | the account membership policy and `(account_id, group_id)` live-member index |
+| `V12_2__shared_scope.sql` | the group key under `scope_key_wraps` scope `shared` epoch 0; board lookup policies for members' devices |
+| `V12_3__personal_spaces.sql` | one personal group per account, devices/tokens moved, `household_key_wraps` → `personal_key_wraps` (empty), personal-space guards |
+| `V12_4__revoke_scope_wraps.sql` | revoke policies that delete a device's scope wraps in every group |
+| `V12_5__permissions.sql` | the seven-permission catalogue, `approve.for` subject, surrogate key, same-group foreign keys, founder/parent backfill |
+| `V12_6__invites_limits.sql` | `group_invites`, `pendingKey` inputs, 50-member / 20-group / one-agent limits, last-manager guard |
 
 The `hopa_admin`-owned `SECURITY DEFINER` lookup functions live in a separate
 optional location. V5/V6 are the pre-V12 history; `db/admin/V7__admin_groups.sql`
