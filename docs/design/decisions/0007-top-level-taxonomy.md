@@ -33,11 +33,19 @@ Three problems motivated this record:
   | `spec/` | what both sides may share | data only |
   | `tools/` | how we build and check | never |
   | `docs/` | why it is like this | never |
+  | `anchor/` | how a decision anchor is specified, replayed and evidenced | never |
 
 - `build-logic/` holds the Gradle convention plugins (addendum 2026-11-18).
   It is a composite build, not a module: the Android app, the Windows sidecar
   and the backend each `includeBuild` it, because all three include `core/`
   and the module files cannot belong to one of them. It ships nothing.
+
+- `anchor/` holds the decision-anchors workspace (addendum 2026-12-03): the
+  per-app anchor specs and their canonical copies under `spec/anchors/`, the
+  live replay driver and host tests (`anchor_replay.py`,
+  `anchor_decisions_demo.py`, `test_anchor_replay.py`), per-app reports and
+  evidence screenshots. It is evaluation tooling, like `evals/`, and ships
+  nothing; the engine it verifies lives in `core/decision`.
 
 - **`agent` is a product word**: `apps/harmony/core/agent`, and later
   `services/backend/runtime`. Evaluation code is a *baseline* or a *driver*.
