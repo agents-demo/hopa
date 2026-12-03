@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Vouch for a pending PC by wrapping this phone's household content key for the
+ * Vouch for a pending PC by wrapping this phone's group content key for the
  * PC's X25519 key and posting the wrap. The session secret lives only in the
  * scanned QR; the content key, private key and access token are read from the
  * secret store and never appear in a message or a log line.
@@ -54,7 +54,7 @@ class VouchViewModel(
             _state.update { it.copy(busy = true, error = null) }
             val contentKey = settings.backendContentKey()
             if (contentKey.isBlank()) {
-                _state.update { it.copy(busy = false, confirm = null, error = NO_HOUSEHOLD_KEY) }
+                _state.update { it.copy(busy = false, confirm = null, error = NO_GROUP_KEY) }
                 return@launch
             }
             try {
@@ -132,7 +132,7 @@ class VouchViewModel(
     )
 
     private companion object {
-        const val NO_HOUSEHOLD_KEY =
+        const val NO_GROUP_KEY =
             "This phone isn't connected yet. Sign in on the phone that set up the account."
         const val NOT_A_CODE = "That is not a PC pairing code."
         const val COULD_NOT_READ = "Could not read this pairing code."

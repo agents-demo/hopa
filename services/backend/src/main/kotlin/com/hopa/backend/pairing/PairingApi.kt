@@ -14,9 +14,9 @@ sealed interface PairingOutcome<out T> {
 
 @Serializable
 data class MintRequest(
-    val householdName: String,
+    val groupName: String,
     val memberName: String,
-    val householdId: String? = null,
+    val groupId: String? = null,
 )
 
 @Serializable
@@ -39,12 +39,12 @@ data class ClaimRequest(
 @Serializable
 data class Claimed(
     val deviceId: String,
-    val householdId: String,
+    val groupId: String,
     val accessToken: String,
     val refreshToken: String,
     val expiresAt: String,
     /**
-     * Base64url of the household key wrap this device was admitted with, when it
+     * Base64url of the group key wrap this device was admitted with, when it
      * came through a vouched pending session. Null (and omitted from the JSON)
      * for an operator-minted session, which carries no wrap.
      */
@@ -59,10 +59,10 @@ data class Claimed(
 
 interface PairingApi {
     fun mint(
-        householdName: String,
+        groupName: String,
         memberName: String,
         remoteAddress: String,
-        householdId: String? = null,
+        groupId: String? = null,
     ): PairingOutcome<Minted>
 
     fun claim(request: ClaimRequest, remoteAddress: String): PairingOutcome<Claimed>

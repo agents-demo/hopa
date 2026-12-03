@@ -38,18 +38,18 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
 /**
- * The app's half of sync v0: one pull-then-push pass against the household op
+ * The app's half of sync v0: one pull-then-push pass against the group op
  * log, on the same store the chat already uses.
  *
  * A pass is built from one credential generation: the epoch is captured before
  * the identity, token and key reads and checked after them, so a claim or a
- * sign-up that lands mid-pass aborts instead of mixing two households. The
+ * sign-up that lands mid-pass aborts instead of mixing two groups. The
  * engine owns the wire rules; this class only maps [ConversationStore] rows to
  * its target, builds the local backlog and serializes passes.
  *
  * Two local rules matter here:
  * - The titles the last finished pass established are persisted, with the
- *   household they belong to, so a title is pushed only when it differs from
+ *   group they belong to, so a title is pushed only when it differs from
  *   that record. A pulled title is authoritative (server seq decides): it
  *   overwrites a local rename this phone has not pushed yet, and the record
  *   then keeps that rename from being pushed back.
@@ -153,7 +153,7 @@ internal class BackendSync(
         // pieces (tokens, key, identity, in different orders per flow), so two
         // identity reads can agree while the token and key come from different
         // pairings. The epoch is bumped when any part of the tuple lands: if it
-        // moved, the three reads below may belong to two households. The check
+        // moved, the three reads below may belong to two groups. The check
         // cannot see a pass whose whole read falls inside that write sequence,
         // so a tear is still possible in a window a few store writes wide.
         val current = settings.settings.first()
@@ -173,7 +173,7 @@ internal class BackendSync(
         // A sign-out clears the epoch back to 0, so the marker alone cannot see
         // it; the identity still can.
         if (confirmed.backendDeviceId != current.backendDeviceId ||
-            confirmed.backendHouseholdId != current.backendHouseholdId ||
+            confirmed.backendGroupId != current.backendGroupId ||
             confirmed.backendUrl != current.backendUrl
         ) {
             return SyncOutcome.SignedOut
@@ -182,23 +182,23 @@ internal class BackendSync(
 
         val startedAt: Long
         val storedTitles: String
-        val householdId = current.backendHouseholdId
+        val groupId = current.backendGroupId
         val deviceId = current.backendDeviceId
         // The cursor and the title record only mean something for the pairing
-        // that wrote them. A re-pair leaves another household's seq on top of
-        // this one's earliest ops, and its titles are not this household's
+        // that wrote them. A re-pair leaves another group's seq on top of
+        // this one's earliest ops, and its titles are not this group's
         // history, so a mismatched owner starts at 0 with no titles.
-        val cursorOwned = current.backendSyncHouseholdId == householdId &&
+        val cursorOwned = current.backendSyncGroupId == groupId &&
             current.backendSyncDeviceId == deviceId
-        val titlesOwned = current.backendSyncedTitlesHouseholdId == householdId
+        val titlesOwned = current.backendSyncedTitlesGroupId == groupId
         if (cursorOwned && titlesOwned) {
             startedAt = current.backendSyncSeq
             storedTitles = current.backendSyncedTitles
         } else {
             startedAt = 0
             storedTitles = ""
-            settings.setBackendSyncState(0, householdId, deviceId)
-            settings.setBackendSyncedTitles("", householdId)
+            settings.setBackendSyncState(0, groupId, deviceId)
+            settings.setBackendSyncedTitles("", groupId)
         }
         val cursor = PassCursor(startedAt)
         val recordedTitles = decodeTitles(storedTitles)
@@ -236,9 +236,9 @@ internal class BackendSync(
         // never announce those turns. A quiet pass still records the owner once,
         // so the next pass knows whose seq this is.
         if (cursor.read() != startedAt || !cursorOwned) {
-            settings.setBackendSyncState(cursor.read(), householdId, deviceId)
+            settings.setBackendSyncState(cursor.read(), groupId, deviceId)
         }
-        var persistedTitles = persistTitles(recordedTitles, storedTitles, householdId)
+        var persistedTitles = persistTitles(recordedTitles, storedTitles, groupId)
         publish(target.changed)
 
         val backlog = try {
@@ -267,7 +267,7 @@ internal class BackendSync(
                     recordedTitles[pushedTitle.threadId] = pushedTitle.title
                 }
             }
-            persistedTitles = persistTitles(recordedTitles, persistedTitles, householdId)
+            persistedTitles = persistTitles(recordedTitles, persistedTitles, groupId)
         }
         return SyncOutcome.Done(
             applied = report.applied,
@@ -285,11 +285,11 @@ internal class BackendSync(
     private suspend fun persistTitles(
         titles: Map<String, String>,
         persisted: String,
-        householdId: String,
+        groupId: String,
     ): String {
         val encoded = encodeTitles(titles)
         if (encoded != persisted) {
-            settings.setBackendSyncedTitles(encoded, householdId)
+            settings.setBackendSyncedTitles(encoded, groupId)
         }
         return encoded
     }

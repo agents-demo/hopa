@@ -33,12 +33,12 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * The PC's half of sync v0: one pull-then-push pass against the household op
+ * The PC's half of sync v0: one pull-then-push pass against the group op
  * log, on the same [ChatStore] the chat already uses.
  *
  * A pass reads the stored session once and derives the token, the device, the
  * gateway URL and the content key from that one snapshot, so a re-pair can never
- * seal one household's ops under another household's key. The shared engine owns
+ * seal one group's ops under another group's key. The shared engine owns
  * the wire rules; this class only maps [ChatStore] rows to its target, builds the
  * local backlog and serialises passes.
  *
@@ -164,7 +164,7 @@ class BackendSyncHost(
     }
 
     private suspend fun runPass(): Int {
-        // One snapshot: the token and the key must describe the same household.
+        // One snapshot: the token and the key must describe the same group.
         val session = sessions() ?: return 0
         if (session.deviceId.isBlank() || session.accessToken.isBlank() || session.gatewayUrl.isBlank()) return 0
         val key = backendContentKey(session)
@@ -175,24 +175,24 @@ class BackendSyncHost(
 
         val cursorStore = SyncCursorFile(cursorFile)
         val titlesStore = SyncedTitlesFile(titlesFile)
-        val storedSeq = cursorStore.read(session.householdId, session.deviceId)
+        val storedSeq = cursorStore.read(session.groupId, session.deviceId)
         val start: Long
         val storedTitles: Map<String, String>
         if (storedSeq == null) {
-            // A re-pair: the previous household's seq sits on top of this one's
-            // earliest ops, and its titles are not this household's history.
+            // A re-pair: the previous group's seq sits on top of this one's
+            // earliest ops, and its titles are not this group's history.
             start = 0
             storedTitles = emptyMap()
             runCatching {
-                cursorStore.write(0, session.householdId, session.deviceId)
-                titlesStore.write(session.householdId, emptyMap())
+                cursorStore.write(0, session.groupId, session.deviceId)
+                titlesStore.write(session.groupId, emptyMap())
             }.onFailure { failed ->
                 log("sync state reset failed (${failed.javaClass.simpleName})")
             }
-            log("sync state reset: the stored household is not this one")
+            log("sync state reset: the stored group is not this one")
         } else {
             start = storedSeq
-            storedTitles = titlesStore.read(session.householdId)
+            storedTitles = titlesStore.read(session.groupId)
         }
         val cursor = PassCursor(start)
         val recordedTitles = storedTitles.toMutableMap()
@@ -231,13 +231,13 @@ class BackendSyncHost(
         } else {
             if (cursor.read() != start) {
                 runCatching {
-                    cursorStore.write(cursor.read(), session.householdId, session.deviceId)
+                    cursorStore.write(cursor.read(), session.groupId, session.deviceId)
                 }.onFailure { failed ->
                     log("sync cursor write failed (${failed.javaClass.simpleName})")
                 }
             }
             if (recordedTitles != storedTitles) {
-                runCatching { titlesStore.write(session.householdId, recordedTitles) }.onFailure { failed ->
+                runCatching { titlesStore.write(session.groupId, recordedTitles) }.onFailure { failed ->
                     log("sync titles write failed (${failed.javaClass.simpleName})")
                 }
             }
@@ -273,7 +273,7 @@ class BackendSyncHost(
             }
         }
         if (recorded && saveFailure == null) {
-            runCatching { titlesStore.write(session.householdId, recordedTitles) }.onFailure { failed ->
+            runCatching { titlesStore.write(session.groupId, recordedTitles) }.onFailure { failed ->
                 log("sync titles write failed (${failed.javaClass.simpleName})")
             }
         }

@@ -93,10 +93,10 @@ internal class FakeSyncSettings(
         state.value = state.value.copy(
             backendDeviceId = "",
             backendSyncSeq = 0,
-            backendSyncHouseholdId = "",
+            backendSyncGroupId = "",
             backendSyncDeviceId = "",
             backendSyncedTitles = "",
-            backendSyncedTitlesHouseholdId = "",
+            backendSyncedTitlesGroupId = "",
             backendCredentialEpoch = 0,
         )
     }

@@ -2,8 +2,8 @@ package com.hopa.backend.pairing
 
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
-import com.hopa.backend.harness.seedHousehold
+import com.hopa.backend.harness.newGroup
+import com.hopa.backend.harness.seedGroup
 import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
@@ -12,8 +12,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * `mint` for an existing household: the claimed device joins that household's
- * owner member, so a second pairing does not split the household in two.
+ * `mint` for an existing group: the claimed device joins that group's
+ * owner member, so a second pairing does not split the group in two.
  */
 class PairingMintTest {
     private val db = PostgresHarness.appDatabase()
@@ -32,35 +32,35 @@ class PairingMintTest {
     )
 
     @Test
-    fun `a mint for an existing household puts the claimed device on its owner member`() {
-        val household = newHousehold()
+    fun `a mint for an existing group puts the claimed device on its owner member`() {
+        val group = newGroup()
         val owner = UUID.randomUUID().toString()
-        seedHousehold(db, household, newDevice(), owner)
+        seedGroup(db, group, newDevice(), owner)
 
-        val minted = (pairing.mint("Home", "Second PC", "198.51.100.1", household) as PairingOutcome.Ok).value
+        val minted = (pairing.mint("Home", "Second PC", "198.51.100.1", group) as PairingOutcome.Ok).value
         val claimed = (claim(minted.session) as PairingOutcome.Ok).value
 
-        assertEquals(household, claimed.householdId)
-        assertEquals(1, db.tenant(household) { connection -> connection.count("select count(*) from members") })
+        assertEquals(group, claimed.groupId)
+        assertEquals(1, db.tenant(group) { connection -> connection.count("select count(*) from members") })
         assertEquals(
             listOf(owner, owner),
-            db.tenant(household) { connection ->
+            db.tenant(group) { connection ->
                 connection.strings("select member_id::text from devices order by created_at, id")
             },
         )
     }
 
     @Test
-    fun `a mint for a new household creates its founder owner`() {
+    fun `a mint for a new group creates its founder owner`() {
         val minted = pairing.mint("Fresh", "First phone", "198.51.100.2", null)
 
         val created = (minted as PairingOutcome.Ok).value
-        val household = created.qr.substringAfter("&h=").substringBefore("&")
-        assertEquals(1, db.tenant(household) { connection -> connection.count("select count(*) from households") })
-        assertEquals(1, db.tenant(household) { connection -> connection.count("select count(*) from members") })
+        val group = created.qr.substringAfter("&h=").substringBefore("&")
+        assertEquals(1, db.tenant(group) { connection -> connection.count("select count(*) from groups") })
+        assertEquals(1, db.tenant(group) { connection -> connection.count("select count(*) from members") })
         assertEquals(
             listOf("owner"),
-            db.tenant(household) { connection -> connection.strings("select role from members") },
+            db.tenant(group) { connection -> connection.strings("select role from members") },
         )
     }
 

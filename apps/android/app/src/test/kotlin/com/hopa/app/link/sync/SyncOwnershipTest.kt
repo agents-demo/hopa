@@ -23,7 +23,7 @@ class SyncOwnershipTest {
 
     @Test
     fun `without a content key the bridge still owns the merge`() = runBlocking {
-        // The engine cannot open a payload without the household key, so the
+        // The engine cannot open a payload without the group key, so the
         // bridge keeps the path instead of a backend that would always fail.
         val settings = FakeSyncSettings(device = "d1", access = "a1").withBridge()
 

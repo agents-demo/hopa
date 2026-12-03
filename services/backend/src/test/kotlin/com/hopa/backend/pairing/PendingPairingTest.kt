@@ -3,8 +3,8 @@ package com.hopa.backend.pairing
 import com.hopa.backend.ServerConfig
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
-import com.hopa.backend.harness.seedHousehold
+import com.hopa.backend.harness.newGroup
+import com.hopa.backend.harness.seedGroup
 import com.hopa.backend.module
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
@@ -196,7 +196,7 @@ class PendingPairingTest {
 
         val stored = db.token(hashHex(secret)) { connection ->
             connection.prepareStatement(
-                "select id::text, code_hash, public_key, household_id::text, " +
+                "select id::text, code_hash, public_key, group_id::text, " +
                     "concat_ws('|', platform, name, alg) " +
                     "from pending_pairings where code_hash = decode(?, 'hex')",
             ).use { statement ->
@@ -207,7 +207,7 @@ class PendingPairingTest {
                         id = rows.getString(1),
                         codeHash = rows.getBytes(2),
                         publicKey = rows.getBytes(3),
-                        householdId = rows.getString(4),
+                        groupId = rows.getString(4),
                         text = rows.getString(5),
                     )
                 }
@@ -216,7 +216,7 @@ class PendingPairingTest {
         assertArrayEquals(Tokens.hash(secret), stored.codeHash)
         assertArrayEquals(key, stored.publicKey)
         assertEquals(body["sessionId"]!!.jsonPrimitive.content, stored.id)
-        assertNull(stored.householdId)
+        assertNull(stored.groupId)
         assertFalse(stored.text.contains(secret))
     }
 
@@ -391,20 +391,20 @@ class PendingPairingTest {
     }
 
     @Test
-    fun `a resolve needs only the secret and leaks no household`() = testApplication {
+    fun `a resolve needs only the secret and leaks no group`() = testApplication {
         application { module(config()) }
-        val household = newHousehold()
-        seedHousehold(db, household, newDevice(), UUID.randomUUID().toString())
+        val group = newGroup()
+        seedGroup(db, group, newDevice(), UUID.randomUUID().toString())
         val minted = bodyOf(client.mint().bodyAsText())
         val secret = minted["secret"]!!.jsonPrimitive.content
         // Task 4 binds a vouched row to a tenant; the poller still holds only
         // the secret, so the token-hash branch of the policy must keep it visible.
         val bound = db.token(hashHex(secret)) { connection ->
             connection.prepareStatement(
-                "update pending_pairings set household_id = ?::uuid " +
+                "update pending_pairings set group_id = ?::uuid " +
                     "where code_hash = decode(?, 'hex')",
             ).use { statement ->
-                statement.setString(1, household)
+                statement.setString(1, group)
                 statement.setString(2, hashHex(secret))
                 statement.executeUpdate()
             }
@@ -416,14 +416,14 @@ class PendingPairingTest {
         assertEquals(HttpStatusCode.OK, response.status)
         val state = bodyOf(response.bodyAsText())
         assertEquals("pending", state["state"]!!.jsonPrimitive.content)
-        assertFalse(state.containsKey("householdId"))
+        assertFalse(state.containsKey("groupId"))
     }
 
     private data class StoredRow(
         val id: String,
         val codeHash: ByteArray,
         val publicKey: ByteArray,
-        val householdId: String?,
+        val groupId: String?,
         val text: String,
     )
 }

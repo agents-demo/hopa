@@ -103,8 +103,8 @@ revoke admin option for hopa_admin from <deploy_role>;
 The runtime login (`hopa_app` in `render.yaml`) must not be a superuser and must
 not hold `hopa_admin` membership: a SQL injection that can `SET ROLE` into the
 BYPASSRLS owner defeats RLS. The three resolvers
-(`admin_resolve_member`, `admin_resolve_household`, `admin_resolve_phone`) each
-return `account_id`, so a lookup by member, household or phone id renders the
+(`admin_resolve_member`, `admin_resolve_group`, `admin_resolve_phone`) each
+return `account_id`, so a lookup by member, group or phone id renders the
 account fields without a second tenant read.
 
 ## Free tier

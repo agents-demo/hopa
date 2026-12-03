@@ -30,10 +30,10 @@ public sealed class PhoneLinkPanelStateTests
         Assert.Equal(PhoneLinkPhase.Pairing, state.Phase);
         Assert.Equal("a1b2", state.Fingerprint);
 
-        state.Finish(new JsonObject { ["ok"] = true, ["deviceId"] = "d1", ["householdId"] = "h1" });
+        state.Finish(new JsonObject { ["ok"] = true, ["deviceId"] = "d1", ["groupId"] = "h1" });
         Assert.Equal(PhoneLinkPhase.Connected, state.Phase);
         Assert.Equal("d1", state.DeviceId);
-        Assert.Equal("h1", state.HouseholdId);
+        Assert.Equal("h1", state.GroupId);
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public sealed class PhoneLinkPanelStateTests
             ["paired"] = true,
             ["online"] = true,
             ["deviceId"] = "d1",
-            ["householdId"] = "h1",
+            ["groupId"] = "h1",
         });
 
         Assert.Equal(PhoneLinkPhase.Connected, state.Phase);

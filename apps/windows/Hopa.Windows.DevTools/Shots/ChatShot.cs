@@ -20,7 +20,7 @@ internal static class ChatShot
                 new MessageBubble
                 {
                     Role = "assistant",
-                    Text = "Done. CityNet was paid 42.00 from the household account, the payment screen " +
+                    Text = "Done. CityNet was paid 42.00 from the group account, the payment screen " +
                            "confirmed it, and the receipt went to your inbox. The bank app is still open " +
                            "on the payments screen if you want to check the reference number yourself.",
                 },

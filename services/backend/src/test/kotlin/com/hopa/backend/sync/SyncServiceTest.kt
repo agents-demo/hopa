@@ -130,7 +130,7 @@ class SyncServiceTest {
         assertEquals(listOf(1L, 2L), mine.ops.map { it.seq })
         assertEquals(2L, mine.head)
         assertTrue(theirs.ops.isEmpty())
-        assertEquals(2L, theirs.head, "the household head is shared even when the log is not")
+        assertEquals(2L, theirs.head, "the group head is shared even when the log is not")
     }
 
     private companion object {

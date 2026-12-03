@@ -108,11 +108,11 @@ public final class SendTask {
         }
 
         String deviceId = text(claimed, "deviceId");
-        String householdId = text(claimed, "householdId");
+        String groupId = text(claimed, "groupId");
         String accessToken = text(claimed, "accessToken");
         String refreshToken = text(claimed, "refreshToken");
         String expiresAt = text(claimed, "expiresAt");
-        if (deviceId.isBlank() || householdId.isBlank() || accessToken.isBlank()
+        if (deviceId.isBlank() || groupId.isBlank() || accessToken.isBlank()
             || refreshToken.isBlank() || expiresAt.isBlank()) {
             throw new IllegalArgumentException("the pairing response is missing the device identity or tokens");
         }
@@ -120,7 +120,7 @@ public final class SendTask {
         String gateway = link.gateway.isBlank() ? websocketUrl(base) : link.gateway;
         Map<String, String> tokens = new LinkedHashMap<>();
         tokens.put("deviceId", deviceId);
-        tokens.put("householdId", householdId);
+        tokens.put("groupId", groupId);
         tokens.put("accessToken", accessToken);
         tokens.put("refreshToken", refreshToken);
         tokens.put("expiresAt", expiresAt);
@@ -144,7 +144,7 @@ public final class SendTask {
         }
 
         writeTokens(tokensPath, tokens);
-        System.out.println("paired device=" + deviceId + " household=" + householdId + " expires=" + expiresAt);
+        System.out.println("paired device=" + deviceId + " group=" + groupId + " expires=" + expiresAt);
         if (!tokens.get("to").isBlank()) {
             System.out.println("target=" + tokens.get("to"));
         }
@@ -180,10 +180,10 @@ public final class SendTask {
                     System.out.println("target=" + to + " (the only other device)");
                 } else if (link.peers.isEmpty()) {
                     throw new IllegalArgumentException(
-                        "no other device in this household; start the phone or pass -To <deviceId>");
+                        "no other device in this group; start the phone or pass -To <deviceId>");
                 } else {
                     throw new IllegalArgumentException(
-                        "several devices in this household; pass -To <deviceId>");
+                        "several devices in this group; pass -To <deviceId>");
                 }
             }
 

@@ -19,7 +19,7 @@ class AlertClockTest {
     @TempDir
     lateinit var dir: Path
 
-    private val key = BoardRig.HOUSEHOLD_KEY
+    private val key = BoardRig.GROUP_KEY
     private val memberBPhone = "device-b-phone"
 
     private class Sink : AlertSink {

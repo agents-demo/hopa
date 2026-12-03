@@ -2,8 +2,9 @@
 
 Started 2026-12-01 as a skeleton: **it begins unticked.** Spec:
 [`../plan/backend/week4.md`](../plan/backend/week4.md) §8. Slice plans:
-[`../plan/backend/tasks/week4a.md`](../plan/backend/tasks/week4a.md) (lane A) and
-[`../plan/backend/tasks/week4b.md`](../plan/backend/tasks/week4b.md) (lane B).
+[`../plan/backend/tasks/week4a.md`](../plan/backend/tasks/week4a.md) (membership,
+frames, keys) and [`../plan/backend/tasks/week4b.md`](../plan/backend/tasks/week4b.md)
+(V12, permissions, console); both are Amir's in week 4.
 Design: [`../design/decisions/0034-groups-personal-space-and-group-agents.md`](../../design/decisions/0034-groups-personal-space-and-group-agents.md).
 
 This file is week 4's record. `family-board-b4.md` is the board's own B4 slice,

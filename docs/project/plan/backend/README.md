@@ -1,12 +1,14 @@
 # Backend development plan
 
-Status: **weeks 1–3 implemented, weeks 4–5 planned on ADR-0034.** Written 2026-11-15, updated 2026-12-01. Owners: Amir (lane A: live
-path), Batya (lane B: stored data and hosting).
+Status: **weeks 1–3 implemented, weeks 4–5 planned on ADR-0034.** Written
+2026-11-15, updated 2026-12-03. Owner: Amir. Batya has moved on, so week 4's two
+slices are both Amir's and the week is single-threaded.
 
-The eight-week scope, the gates and the two-engineer split live in
-[`weekly-plan.md`](weekly-plan.md). This folder is the execution side of that
-plan: one file per week, written before the week starts and ticked with evidence
-as it lands.
+The eight-week scope and the gates live in
+[`weekly-plan.md`](weekly-plan.md). Week 4 is single-engineer; the earlier
+two-lane split is historical. This folder is the execution side of that plan:
+one file per week, written before the week starts and ticked with evidence as it
+lands.
 
 | Week | File | Status |
 |---|---|---|
@@ -30,11 +32,12 @@ its own slice in [`tasks/week2-sync.md`](tasks/week2-sync.md). Design source for
 
 Week 3's slices are [`tasks/week3a.md`](tasks/week3a.md) (durable end of life)
 and [`tasks/week3b.md`](tasks/week3b.md) (files, console, docs). Week 4's slices
-are [`tasks/week4a.md`](tasks/week4a.md) (membership, group
-frames, keys) and [`tasks/week4b.md`](tasks/week4b.md) (V12, permissions,
-console, board clients); week 5's are [`tasks/week5a.md`](tasks/week5a.md) (approvers,
-signed answers, cross-member tasks) and [`tasks/week5b.md`](tasks/week5b.md)
-(V13, leaving, audit, team template). Design source for weeks 4–5:
+are [`tasks/week4a.md`](tasks/week4a.md) (membership, group frames, keys) and
+[`tasks/week4b.md`](tasks/week4b.md) (V12, permissions, console, board clients);
+both are Amir's and run in sequence. Week 5's are
+[`tasks/week5a.md`](tasks/week5a.md) (approvers, signed answers, cross-member
+tasks) and [`tasks/week5b.md`](tasks/week5b.md) (V13, leaving, audit, team
+template). Design source for weeks 4–5:
 [`docs/design/decisions/0034-groups-personal-space-and-group-agents.md`](../../../design/decisions/0034-groups-personal-space-and-group-agents.md).
 
 Count a week with:

@@ -190,7 +190,7 @@ class RemoteTaskSenderTest {
     }
 
     @Test
-    fun `no household key is a schema failure`() = runBlocking {
+    fun `no group key is a schema failure`() = runBlocking {
         val sender = RemoteTaskSender(
             deviceId = { "phone-1" },
             link = { SendRecordingLink() },

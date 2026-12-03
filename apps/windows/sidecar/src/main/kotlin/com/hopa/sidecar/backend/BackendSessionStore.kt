@@ -10,14 +10,14 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * The admitted PC's identity and household key. The file holds tokens and key
+ * The admitted PC's identity and group key. The file holds tokens and key
  * material, so it is written owner-only where the filesystem supports it, and
  * [toString] never prints a token or a key.
  */
 @Serializable
 data class BackendSession(
     val deviceId: String,
-    val householdId: String,
+    val groupId: String,
     val accessToken: String,
     val refreshToken: String,
     val expiresAt: String,
@@ -26,7 +26,7 @@ data class BackendSession(
     val privateKeyBase64: String,
 ) {
     override fun toString(): String =
-        "BackendSession(deviceId=$deviceId, householdId=$householdId, " +
+        "BackendSession(deviceId=$deviceId, groupId=$groupId, " +
             "accessToken=<redacted>, refreshToken=<redacted>, expiresAt=$expiresAt, " +
             "gatewayUrl=$gatewayUrl, contentKeyBase64=<redacted>, privateKeyBase64=<redacted>)"
 }

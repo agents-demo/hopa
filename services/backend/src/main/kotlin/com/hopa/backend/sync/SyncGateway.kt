@@ -12,7 +12,7 @@ import kotlinx.serialization.json.put
 
 /**
  * The gateway side of sync v0 (issue #32 Phase 2): after a push, the sender's
- * other online devices of the same household **and member** hear that a seq
+ * other online devices of the same group **and member** hear that a seq
  * exists, so they pull after their own cursor.
  *
  * One frame per push, never one per op: the peer pages everything above its
@@ -30,8 +30,8 @@ class SyncGateway(
     fun changed(sender: DeviceIdentity, seq: Long, traceparent: String? = null) {
         val trace = traceparent ?: TraceIds.newTraceparent()
         val traceId = TraceIds.traceId(trace) ?: TraceIds.traceId(TraceIds.newTraceparent())!!
-        traces.span(sender.householdId, traceId, "sync.fanout", sender.deviceId, null) {
-            registry.householdSessions(sender.householdId)
+        traces.span(sender.groupId, traceId, "sync.fanout", sender.deviceId, null) {
+            registry.groupSessions(sender.groupId)
                 .filter { it.identity.memberId == sender.memberId }
                 .filter { it.identity.deviceId != sender.deviceId }
                 .forEach { session ->

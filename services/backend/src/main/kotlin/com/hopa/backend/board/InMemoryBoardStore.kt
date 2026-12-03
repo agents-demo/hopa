@@ -22,7 +22,7 @@ class InMemoryBoardStore(
         val wrapperDeviceId: String?,
     )
 
-    private class Device(val householdId: String, val memberId: String, val publicKey: ByteArray?)
+    private class Device(val groupId: String, val memberId: String, val publicKey: ByteArray?)
 
     private val lock = Any()
     private val ops = mutableMapOf<String, MutableList<StoredOp>>()
@@ -34,20 +34,20 @@ class InMemoryBoardStore(
 
     /** Makes a device and its member's permissions known to the wrap rules. */
     fun registerDevice(
-        householdId: String,
+        groupId: String,
         deviceId: String,
         memberId: String,
         memberPermissions: Set<String>,
         publicKey: ByteArray? = null,
     ) {
         synchronized(lock) {
-            devices[deviceId] = Device(householdId, memberId, publicKey)
-            permissions["$householdId/$memberId"] = memberPermissions
+            devices[deviceId] = Device(groupId, memberId, publicKey)
+            permissions["$groupId/$memberId"] = memberPermissions
         }
     }
 
-    override fun append(householdId: String, op: NewBoardOp): AppendOutcome = synchronized(lock) {
-        val key = "$householdId/${op.opId}"
+    override fun append(groupId: String, op: NewBoardOp): AppendOutcome = synchronized(lock) {
+        val key = "$groupId/${op.opId}"
         byOpId[key]?.let { stored ->
             return@synchronized if (stored.op.scope == op.scope && stored.bodyHash.contentEquals(op.bodyHash)) {
                 AppendOutcome.Stored(stored.op.seq, duplicate = true)
@@ -55,12 +55,12 @@ class InMemoryBoardStore(
                 AppendOutcome.Conflict
             }
         }
-        val log = ops.getOrPut(householdId) { mutableListOf() }
+        val log = ops.getOrPut(groupId) { mutableListOf() }
         val seq = log.size + 1L
         val stored = StoredOp(
             BoardOp(
                 seq, op.scope, op.opId, op.fromDevice, op.memberId, op.keyEpoch, op.body.copyOf(), clock(),
-                actorPermissions = permissions["$householdId/${op.memberId}"].orEmpty().sorted(),
+                actorPermissions = permissions["$groupId/${op.memberId}"].orEmpty().sorted(),
             ),
             op.bodyHash,
         )
@@ -69,9 +69,9 @@ class InMemoryBoardStore(
         AppendOutcome.Stored(seq, duplicate = false)
     }
 
-    override fun opsAfter(householdId: String, scope: String, after: Long, limit: Int): List<BoardOp> =
+    override fun opsAfter(groupId: String, scope: String, after: Long, limit: Int): List<BoardOp> =
         synchronized(lock) {
-            ops[householdId].orEmpty()
+            ops[groupId].orEmpty()
                 .asSequence()
                 .map { it.op }
                 .filter { it.scope == scope && it.seq > after }
@@ -79,22 +79,22 @@ class InMemoryBoardStore(
                 .toList()
         }
 
-    override fun head(householdId: String): Map<String, Long> = synchronized(lock) {
-        ops[householdId].orEmpty()
+    override fun head(groupId: String): Map<String, Long> = synchronized(lock) {
+        ops[groupId].orEmpty()
             .groupBy({ it.op.scope }, { it.op.seq })
             .mapValues { (_, seqs) -> seqs.max() }
     }
 
-    override fun putCursor(householdId: String, deviceId: String, scope: String, seq: Long) {
-        synchronized(lock) { cursors.getOrPut("$householdId/$deviceId") { mutableMapOf() }[scope] = seq }
+    override fun putCursor(groupId: String, deviceId: String, scope: String, seq: Long) {
+        synchronized(lock) { cursors.getOrPut("$groupId/$deviceId") { mutableMapOf() }[scope] = seq }
     }
 
-    override fun cursors(householdId: String, deviceId: String): Map<String, Long> = synchronized(lock) {
-        cursors["$householdId/$deviceId"].orEmpty().toMap()
+    override fun cursors(groupId: String, deviceId: String): Map<String, Long> = synchronized(lock) {
+        cursors["$groupId/$deviceId"].orEmpty().toMap()
     }
 
     override fun putWrap(
-        householdId: String,
+        groupId: String,
         scope: String,
         keyEpoch: Int,
         deviceId: String,
@@ -102,21 +102,21 @@ class InMemoryBoardStore(
         wrapperDeviceId: String?,
     ) {
         synchronized(lock) {
-            val list = wraps.getOrPut(householdId) { mutableListOf() }
+            val list = wraps.getOrPut(groupId) { mutableListOf() }
             list.removeAll { it.scope == scope && it.keyEpoch == keyEpoch && it.deviceId == deviceId }
             list += Wrap(scope, keyEpoch, deviceId, wrappedKey.copyOf(), wrapperDeviceId)
         }
     }
 
-    override fun heldEpoch(householdId: String, deviceId: String, scope: String): Int? = synchronized(lock) {
-        val inScope = wraps[householdId].orEmpty().filter { it.scope == scope }
+    override fun heldEpoch(groupId: String, deviceId: String, scope: String): Int? = synchronized(lock) {
+        val inScope = wraps[groupId].orEmpty().filter { it.scope == scope }
         val current = inScope.maxOfOrNull { it.keyEpoch } ?: return@synchronized null
         current.takeIf { inScope.any { it.keyEpoch == current && it.deviceId == deviceId } }
     }
 
-    override fun scopeKeyWrap(householdId: String, deviceId: String, scope: String): ScopeKeyWrap? = synchronized(lock) {
-        val current = currentEpoch(householdId, scope) ?: return@synchronized null
-        val wrap = wraps[householdId].orEmpty()
+    override fun scopeKeyWrap(groupId: String, deviceId: String, scope: String): ScopeKeyWrap? = synchronized(lock) {
+        val current = currentEpoch(groupId, scope) ?: return@synchronized null
+        val wrap = wraps[groupId].orEmpty()
             .firstOrNull { it.scope == scope && it.keyEpoch == current && it.deviceId == deviceId }
             ?: return@synchronized null
         ScopeKeyWrap(
@@ -128,40 +128,40 @@ class InMemoryBoardStore(
         )
     }
 
-    override fun scopeKeyState(householdId: String, scope: String): ScopeKeyState = synchronized(lock) {
-        state(householdId, scope)
+    override fun scopeKeyState(groupId: String, scope: String): ScopeKeyState = synchronized(lock) {
+        state(groupId, scope)
     }
 
-    override fun writeWrap(householdId: String, request: WrapRequest): WrapOutcome = synchronized(lock) {
-        val state = state(householdId, request.scope)
+    override fun writeWrap(groupId: String, request: WrapRequest): WrapOutcome = synchronized(lock) {
+        val state = state(groupId, request.scope)
         val current = state.currentEpoch
         val snapshot = WrapSnapshot(
-            callerPrivate = isPrivate(householdId, request.callerDeviceId),
-            targetExists = devices[request.targetDeviceId]?.householdId == householdId,
-            targetPrivate = isPrivate(householdId, request.targetDeviceId),
+            callerPrivate = isPrivate(groupId, request.callerDeviceId),
+            targetExists = devices[request.targetDeviceId]?.groupId == groupId,
+            targetPrivate = isPrivate(groupId, request.targetDeviceId),
             state = state,
-            callerHolds = current != null && wraps[householdId].orEmpty().any {
+            callerHolds = current != null && wraps[groupId].orEmpty().any {
                 it.scope == request.scope && it.keyEpoch == current && it.deviceId == request.callerDeviceId
             },
         )
         val outcome = ScopeKeyRules.decide(request, snapshot)
         if (outcome is WrapOutcome.Stored) {
-            putWrap(householdId, request.scope, outcome.keyEpoch, request.targetDeviceId, request.wrappedKey, request.callerDeviceId)
+            putWrap(groupId, request.scope, outcome.keyEpoch, request.targetDeviceId, request.wrappedKey, request.callerDeviceId)
         }
         outcome
     }
 
-    private fun currentEpoch(householdId: String, scope: String): Int? =
-        wraps[householdId].orEmpty().filter { it.scope == scope }.maxOfOrNull { it.keyEpoch }
+    private fun currentEpoch(groupId: String, scope: String): Int? =
+        wraps[groupId].orEmpty().filter { it.scope == scope }.maxOfOrNull { it.keyEpoch }
 
-    private fun state(householdId: String, scope: String): ScopeKeyState {
-        val current = currentEpoch(householdId, scope)
-        val fromOps = ops[householdId].orEmpty().filter { it.op.scope == scope }.maxOfOrNull { it.op.keyEpoch } ?: 0
+    private fun state(groupId: String, scope: String): ScopeKeyState {
+        val current = currentEpoch(groupId, scope)
+        val fromOps = ops[groupId].orEmpty().filter { it.op.scope == scope }.maxOfOrNull { it.op.keyEpoch } ?: 0
         return ScopeKeyState(current, maxOf(current ?: 0, fromOps))
     }
 
-    private fun isPrivate(householdId: String, deviceId: String): Boolean {
-        val device = devices[deviceId]?.takeIf { it.householdId == householdId } ?: return false
-        return Permissions.BOARD_PRIVATE in permissions["$householdId/${device.memberId}"].orEmpty()
+    private fun isPrivate(groupId: String, deviceId: String): Boolean {
+        val device = devices[deviceId]?.takeIf { it.groupId == groupId } ?: return false
+        return Permissions.BOARD_PRIVATE in permissions["$groupId/${device.memberId}"].orEmpty()
     }
 }

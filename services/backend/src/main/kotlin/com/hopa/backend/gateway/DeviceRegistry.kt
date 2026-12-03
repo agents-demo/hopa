@@ -121,16 +121,16 @@ class DeviceRegistry(private val clock: () -> Long = System::currentTimeMillis) 
         sessions[deviceId]?.closed?.complete(Unit)
     }
 
-    fun householdSessions(householdId: String): List<Session> =
+    fun groupSessions(groupId: String): List<Session> =
         sessions.values
-            .filter { it.identity.householdId == householdId }
+            .filter { it.identity.groupId == groupId }
             .sortedBy { it.identity.deviceId }
 
-    fun peers(householdId: String, exceptDeviceId: String): List<Session> =
-        householdSessions(householdId).filter { it.identity.deviceId != exceptDeviceId }
+    fun peers(groupId: String, exceptDeviceId: String): List<Session> =
+        groupSessions(groupId).filter { it.identity.deviceId != exceptDeviceId }
 
-    fun deviceIds(householdId: String): List<String> =
-        householdSessions(householdId).map { it.identity.deviceId }
+    fun deviceIds(groupId: String): List<String> =
+        groupSessions(groupId).map { it.identity.deviceId }
 
     private fun tombstoned(deviceId: String): Boolean {
         val now = clock()

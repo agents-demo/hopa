@@ -2,8 +2,8 @@ package com.hopa.backend.board
 
 import com.hopa.backend.ServerConfig
 import com.hopa.backend.auth.DeviceIdentity
-import com.hopa.backend.board.BoardHouseholds.MEMBER
-import com.hopa.backend.board.BoardHouseholds.HOLDER
+import com.hopa.backend.board.BoardGroups.MEMBER
+import com.hopa.backend.board.BoardGroups.HOLDER
 import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.module
@@ -42,9 +42,9 @@ class BoardHttpTest {
     private val service = BoardService(store)
 
     /** Holder (holds the private key at epoch 1), holder, non-holder. */
-    private fun household(): List<DeviceIdentity> {
-        val group = BoardHouseholds.seed(listOf(HOLDER, HOLDER, MEMBER))
-        store.putWrap(group[0].householdId, BoardScopes.PRIVATE, 1, group[0].deviceId, ByteArray(60), null)
+    private fun group(): List<DeviceIdentity> {
+        val group = BoardGroups.seed(listOf(HOLDER, HOLDER, MEMBER))
+        store.putWrap(group[0].groupId, BoardScopes.PRIVATE, 1, group[0].deviceId, ByteArray(60), null)
         return group
     }
 
@@ -77,7 +77,7 @@ class BoardHttpTest {
 
     @Test
     fun `ops are pulled with the attested actor and the stored ciphertext`() = testApplication {
-        val group = household()
+        val group = group()
         val (ana, ben) = group
         application { module(config(group)) }
         val ct = BoardFrames.ciphertext(80)
@@ -102,9 +102,9 @@ class BoardHttpTest {
 
     @Test
     fun `every board route answers 401 without a known token`() = testApplication {
-        val group = household()
+        val group = group()
         application { module(config(group)) }
-        val stranger = DeviceIdentity(UUID.randomUUID().toString(), group[0].householdId, group[0].memberId)
+        val stranger = DeviceIdentity(UUID.randomUUID().toString(), group[0].groupId, group[0].memberId)
 
         for (device in listOf(null, stranger)) {
             assertEquals(HttpStatusCode.Unauthorized, client.getAs(device, "/v1/board/ops?scope=shared").status)
@@ -117,7 +117,7 @@ class BoardHttpTest {
 
     @Test
     fun `a device without the private key is refused on every private route`() = testApplication {
-        val group = household()
+        val group = group()
         val (ana, ben, cai) = group
         application { module(config(group)) }
         append(ana, BoardScopes.PRIVATE)
@@ -140,7 +140,7 @@ class BoardHttpTest {
 
     @Test
     fun `paging returns every op once, in order`() = testApplication {
-        val group = household()
+        val group = group()
         val (ana, ben) = group
         application { module(config(group)) }
         val appended = (1..7).map { append(if (it % 2 == 0) ben else ana, BoardScopes.SHARED) }
@@ -163,7 +163,7 @@ class BoardHttpTest {
 
     @Test
     fun `malformed queries and bodies are E_SCHEMA`() = testApplication {
-        val group = household()
+        val group = group()
         val ana = group[0]
         application { module(config(group)) }
 
@@ -181,7 +181,7 @@ class BoardHttpTest {
 
     @Test
     fun `a cursor is recorded per device and scope`() = testApplication {
-        val group = household()
+        val group = group()
         val (ana, ben) = group
         application { module(config(group)) }
 
@@ -189,7 +189,7 @@ class BoardHttpTest {
         assertEquals(HttpStatusCode.NoContent, client.putCursor(ana, """{"scope":"private","seq":3}""").status)
         assertEquals(HttpStatusCode.NoContent, client.putCursor(ana, """{"scope":"shared","seq":6}""").status)
 
-        assertEquals(mapOf("shared" to 6L, "private" to 3L), store.cursors(ana.householdId, ana.deviceId))
-        assertEquals(emptyMap<String, Long>(), store.cursors(ben.householdId, ben.deviceId))
+        assertEquals(mapOf("shared" to 6L, "private" to 3L), store.cursors(ana.groupId, ana.deviceId))
+        assertEquals(emptyMap<String, Long>(), store.cursors(ben.groupId, ben.deviceId))
     }
 }

@@ -83,7 +83,7 @@ class LocalBoard(
 @Suppress("TooManyFunctions")
 class BoardHost(
     private val link: BoardLink,
-    private val householdId: String,
+    private val groupId: String,
     private val deviceId: String,
     val keys: BoardKeys,
     private val store: BoardFileStore,
@@ -256,7 +256,7 @@ class BoardHost(
      * the ones it started with: the PC's zone at first start (a gap until the board carries them).
      */
     private fun group(existing: Group?) = Group(
-        id = householdId,
+        id = groupId,
         name = existing?.name ?: "",
         timezone = existing?.timezone ?: zone(),
         members = members.map { Member(it.id, it.displayName, permissions = it.permissions, hasAccount = it.hasAccount) },
@@ -315,7 +315,7 @@ class BoardHost(
     /** Opens one op at its own place (D13). An op no device can open is skipped, the same on every device. */
     private fun open(scope: Scope, op: RemoteOp, key: ByteArray): LogEntry? {
         val plain = try {
-            BoardCipher.open(key, BoardCipher.Place(householdId, scope.wire, op.opId, op.keyEpoch), op.ct)
+            BoardCipher.open(key, BoardCipher.Place(groupId, scope.wire, op.opId, op.keyEpoch), op.ct)
         } catch (failed: Exception) {
             log("board: ${scope.wire} seq ${op.seq} does not open (${failed.javaClass.simpleName}); skipped")
             return null
@@ -329,7 +329,7 @@ class BoardHost(
     }
 
     private fun keyFor(scope: Scope, epoch: Int): ByteArray? = when (scope) {
-        Scope.SHARED -> keys.householdKey.takeIf { epoch == 0 }
+        Scope.SHARED -> keys.groupKey.takeIf { epoch == 0 }
         Scope.PRIVATE -> keys.privateKey(epoch)
     }
 
@@ -339,10 +339,10 @@ class BoardHost(
         for (pending in board.outbox()) {
             if (pending.opId in acked) continue
             val (epoch, key) = when (pending.scope) {
-                Scope.SHARED -> 0 to keys.householdKey
+                Scope.SHARED -> 0 to keys.groupKey
                 Scope.PRIVATE -> keys.currentPrivate() ?: continue
             }
-            val place = BoardCipher.Place(householdId, pending.scope.wire, pending.opId, epoch)
+            val place = BoardCipher.Place(groupId, pending.scope.wire, pending.opId, epoch)
             val ct = BoardCipher.seal(key, place, pending.op.toString().toByteArray(Charsets.UTF_8))
             val result = try {
                 link.append(pending.scope.wire, pending.opId, epoch, ct)

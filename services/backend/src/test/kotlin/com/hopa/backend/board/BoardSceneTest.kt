@@ -2,8 +2,8 @@ package com.hopa.backend.board
 
 import com.hopa.backend.ServerConfig
 import com.hopa.backend.auth.DeviceIdentity
-import com.hopa.backend.board.BoardHouseholds.HOLDER
-import com.hopa.backend.board.BoardHouseholds.MEMBER
+import com.hopa.backend.board.BoardGroups.HOLDER
+import com.hopa.backend.board.BoardGroups.MEMBER
 import com.hopa.backend.crypto.KeyWrap
 import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.harness.PostgresHarness
@@ -116,20 +116,20 @@ class BoardSceneTest {
         }
     }
 
-    private fun session(dir: Path, device: DeviceIdentity, port: Int, householdKey: ByteArray): Path {
+    private fun session(dir: Path, device: DeviceIdentity, port: Int, groupKey: ByteArray): Path {
         val privateKey = X25519Keys.generatePrivateKey()
-        BoardHouseholds.setPublicKey(device, X25519Keys.publicKeyBytes(privateKey))
+        BoardGroups.setPublicKey(device, X25519Keys.publicKeyBytes(privateKey))
         Files.createDirectories(dir)
         Files.writeString(
             dir.resolve("backend-session.json"),
             buildJsonObject {
                 put("deviceId", device.deviceId)
-                put("householdId", device.householdId)
+                put("groupId", device.groupId)
                 put("accessToken", "tok-${device.deviceId}")
                 put("refreshToken", "unused")
                 put("expiresAt", "2099-01-01T00:00:00Z")
                 put("gatewayUrl", "ws://127.0.0.1:$port/v1/gateway")
-                put("contentKeyBase64", Base64.getEncoder().encodeToString(householdKey))
+                put("contentKeyBase64", Base64.getEncoder().encodeToString(groupKey))
                 put("privateKeyBase64", Base64.getEncoder().encodeToString(privateKey))
             }.toString(),
         )
@@ -140,9 +140,9 @@ class BoardSceneTest {
 
     @Test
     fun `scene 1 between two sidecars over the real backend`() {
-        val (assigner, assignee) = BoardHouseholds.seed(listOf(HOLDER, MEMBER))
-        BoardHouseholds.linkAccount(assigner)
-        BoardHouseholds.linkAccount(assignee)
+        val (assigner, assignee) = BoardGroups.seed(listOf(HOLDER, MEMBER))
+        BoardGroups.linkAccount(assigner)
+        BoardGroups.linkAccount(assignee)
         val config = ServerConfig(
             version = "0.1.0",
             auth = MapAuth(listOf(assigner, assignee).associateBy { "tok-${it.deviceId}" }),
@@ -154,9 +154,9 @@ class BoardSceneTest {
         val root = Files.createTempDirectory("board-scene")
         try {
             val port = runBlocking { server.engine.resolvedConnectors().first().port }
-            val householdKey = KeyWrap.generateContentKey() // ADR-0026's key, shared at admission
-            Sidecar("A", session(root.resolve("a"), assigner, port, householdKey)).use { a ->
-                Sidecar("B", session(root.resolve("b"), assignee, port, householdKey)).use { b ->
+            val groupKey = KeyWrap.generateContentKey() // ADR-0026's key, shared at admission
+            Sidecar("A", session(root.resolve("a"), assigner, port, groupKey)).use { a ->
+                Sidecar("B", session(root.resolve("b"), assignee, port, groupKey)).use { b ->
                     play(a, b, assignee)
                     val all = transcript + a.logs + b.logs
                     assertFalse(all.any { secretTitle in it }, "board content in a transcript or log line")

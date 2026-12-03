@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test
 class GatewayStatusTest {
     private val session = BackendSession(
         deviceId = "pc-1",
-        householdId = "h1",
+        groupId = "h1",
         accessToken = "a",
         refreshToken = "r",
         expiresAt = "t",
@@ -26,7 +26,7 @@ class GatewayStatusTest {
 
         assertTrue(status.paired)
         assertEquals("pc-1", status.deviceId)
-        assertEquals("h1", status.householdId)
+        assertEquals("h1", status.groupId)
         assertTrue(status.online)
         assertTrue(status.phoneOnline)
         assertEquals("phone-1", status.phoneDeviceId)
@@ -38,7 +38,7 @@ class GatewayStatusTest {
 
         assertFalse(status.paired)
         assertNull(status.deviceId)
-        assertNull(status.householdId)
+        assertNull(status.groupId)
     }
 
     @Test

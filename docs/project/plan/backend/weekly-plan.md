@@ -121,7 +121,7 @@ Three decisions block later weeks and should be made in week 1. The rest are ris
 | Android kills the socket in the background | Tasks to the phone are late or lost | FCM wake, a queue kept until the ack, and a deadline on every task |
 | One group reaches another’s device or data | A privacy breach | Membership checked before `hopa.group_id`; one space per transaction; a cross-group suite from week 4, including a person who is in two groups |
 | A client sends the wrong `groupId` | It acts in the wrong space | The membership check refuses the frame before the tenant setting is applied; the UI shows the active group (week 4 caveat: personal space only until the switcher lands) |
-| V12 renames every tenant column | A week of churn across the backend and both clients | One mechanical commit before any feature work; the full suite green before anything lands on top of it; the migration rehearsed on a restored copy. The board client changes are not mechanical and land with the rename, owned by Batya |
+| V12 renames every tenant column | A week of churn across the backend and both clients | One mechanical commit before any feature work; the full suite green before anything lands on top of it; the migration rehearsed on a restored copy. The board client changes are not mechanical and land with the rename, owned by Amir |
 | Week 4 is the heaviest week | Gate 1 and week 5 both slip | Cut line: non-QR invites and the friends template move first; family and team stay |
 | Protocol changes break clients already in the field | Older apps stop working | A version field on every message; the backend accepts the current and the previous version |
 | Sync conflicts on edited turns | Lost or duplicated messages | Turns are append-only; only titles and deletes change, with the rules the bridge store already uses |
@@ -137,16 +137,21 @@ Split the work by lane, not by week: **A** owns the live path between devices (g
 | 1 · 15–19 Nov | Protocol v0; WebSocket gateway; QR pairing; trace ids; FCM wake | Postgres schema v0 with household ids; EU hosting; CI deploy and migrations; logs and trace storage |
 | 2 · 22–26 Nov | Mon: ADR-0026 + wrap/unwrap primitives. Tue–Wed: pending-session, vouch, claim-with-wrap; admin presence + diag-send. Thu: device list, revoke, refresh; admission end-to-end with a real PC (Kotlin sidecar). Fri: sidecar gateway envelopes both ways + wrap-on-revoke | Mon: `V2__accounts.sql` (+wraps, admins); E.164 + argon2 utilities; sync v0 mini-design. Tue–Wed: accounts sign-up/sign-in; console admin sign-in + health. Thu: console lookup page; sync v0 (protected). Fri: diag sender UI; Android sign-in + local-only mode + camera QR scanner |
 | 3 · 29 Nov–3 Dec | Durable tasks; both task directions, including a `file.send` task; own-device approval card messages | File storage: encrypted upload, token-authenticated download, a 25 MB limit; console task trace view; sync fixes found in the test runs |
-| 4 · 6–10 Dec | Membership check and one space per transaction; `groupId` on group frames and routes; group key as scope `shared`; device revoke clears every group; the 1,000-attempt isolation suite | `V12__groups.sql` (rename, personal spaces, devices to their owners, RLS rename); admin V7; permission catalogue; invites; family and team templates; board client changes next to the rename (Batya); console group and device lookup |
+| 4 · 6–10 Dec | Membership check and one space per transaction; `groupId` on group frames and routes; group key as scope `shared`; device revoke clears every group; the 1,000-attempt isolation suite | `V12__groups.sql` (rename, personal spaces, devices to their owners, RLS rename); admin V7; permission catalogue; invites; family and team templates; board client changes next to the rename (Amir); console group and device lookup |
 | 5 · 13–17 Dec | `approve.for` routing; signed answers; key rotation on leave; cross-member `task.ask` | Audit trail storage; reminder pushes; console audit view; team template |
 | 6 · 20–24 Dec | Admitting a new device (key wrapping, per group) | Chat attachments on the week-3 file storage; shared group threads; journal upload |
 | 7 · 27–31 Dec | Recipe package signing and staged rollout | Metrics, alerts, backups; export and deletion; console alerts and rollout controls |
 | 8 · 3–7 Jan | Threat-model review; load test | Runbook; staging and production split; console security review |
 
+**Week 4 staffing.** Batya has moved on, so both columns of week 4 are Amir's.
+The work is sequenced rather than parallel: V12 and the rename, then membership
+and personal spaces, then frames and keys, then invites, console and board
+clients, then Gate 1. See [`week4.md`](week4.md) §6 for the day-by-day order.
+
 **Where they meet:**
 
 - **Contracts.** A owns the protocol and `backend.v1.yaml`; B proposes changes in a pull request, and A approves. The week plan’s Monday 16:00 freeze applies to both.
-- **Groups.** A owns the membership check and the frame `groupId`; B owns the V12 migration and the templates. Neither lands alone: a `groupId` the server accepts before the migration is a hole.
+- **Groups.** In week 4 both halves are Amir's: the membership check and frame `groupId`, and the V12 migration and templates. Neither lands alone: a `groupId` the server accepts before the migration is a hole.
 - **Sync and keys.** B builds sync, but A’s key model decides what B stores. Agree the key model by Thu 19 Nov, before B starts sync. After ADR-0034 the personal-space key covers sync and the group key covers shared groups.
 - **Tasks and the trace view.** A emits a trace event at each task step; B’s console reads them. Fix the event fields in week 2.
 - **Reviews.** Every pull request gets the other person’s review within one working day. That way either can cover the other’s lane for a few days.

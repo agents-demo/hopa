@@ -7,8 +7,8 @@ import kotlinx.serialization.json.JsonObject
 /**
  * One frame on the gateway WebSocket, and the same shape in a queue row.
  *
- * There is deliberately no `household` field: identity comes from the access
- * token, so a client cannot name another household even by adding the field.
+ * There is deliberately no `group` field: identity comes from the access
+ * token, so a client cannot name another group even by adding the field.
  * Unknown fields are ignored by the codec and never re-emitted.
  */
 @Serializable

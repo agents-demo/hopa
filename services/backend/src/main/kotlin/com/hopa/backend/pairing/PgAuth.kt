@@ -32,7 +32,7 @@ class PgAuth(
 
         val row = db.token(hash) { connection ->
             connection.prepareStatement(
-                "select device_id, household_id, expires_at from access_tokens " +
+                "select device_id, group_id, expires_at from access_tokens " +
                     "where token_hash = decode(?, 'hex')",
             ).use {
                 it.setString(1, hash)
@@ -42,7 +42,7 @@ class PgAuth(
                     } else {
                         TokenRow(
                             deviceId = rows.getString(1),
-                            householdId = rows.getString(2),
+                            groupId = rows.getString(2),
                             expiresAt = rows.getTimestamp(3).toInstant().toEpochMilli(),
                         )
                     }
@@ -52,9 +52,9 @@ class PgAuth(
 
         if (row.expiresAt <= now) return null
 
-        val identity = db.tenant(row.householdId) { connection ->
+        val identity = db.tenant(row.groupId) { connection ->
             connection.prepareStatement(
-                "select id, household_id, member_id from devices " +
+                "select id, group_id, member_id from devices " +
                     "where id = ?::uuid and revoked_at is null",
             ).use {
                 it.setString(1, row.deviceId)
@@ -64,7 +64,7 @@ class PgAuth(
                     } else {
                         DeviceIdentity(
                             deviceId = rows.getString(1),
-                            householdId = rows.getString(2),
+                            groupId = rows.getString(2),
                             memberId = rows.getString(3),
                         )
                     }
@@ -87,7 +87,7 @@ class PgAuth(
 
     private data class TokenRow(
         val deviceId: String,
-        val householdId: String,
+        val groupId: String,
         val expiresAt: Long,
     )
 }

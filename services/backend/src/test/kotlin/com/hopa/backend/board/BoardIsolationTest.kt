@@ -3,8 +3,8 @@ package com.hopa.backend.board
 import com.hopa.backend.ServerConfig
 import com.hopa.backend.auth.DeviceIdentity
 import com.hopa.backend.board.BoardFrames.online
-import com.hopa.backend.board.BoardHouseholds.HOLDER
-import com.hopa.backend.board.BoardHouseholds.MEMBER
+import com.hopa.backend.board.BoardGroups.HOLDER
+import com.hopa.backend.board.BoardGroups.MEMBER
 import com.hopa.backend.board.client.BoardCipher
 import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.harness.PostgresHarness
@@ -38,8 +38,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Isolation and blindness (B4.6). A thousand random attempts by household A's
- * devices to reach household B through every new route and `board.op` are all
+ * Isolation and blindness (B4.6). A thousand random attempts by group A's
+ * devices to reach group B through every new route and `board.op` are all
  * refused or stay inside A; B is unchanged afterwards. Then a dump of every
  * board table, the trace spans and the event log holds no trace of the
  * plaintext the ops were sealed from.
@@ -52,47 +52,47 @@ class BoardIsolationTest {
 
     private class Sealed(val opId: String, val scope: String, val ct: ByteArray)
 
-    /** Seals [count] ops carrying the marker into [device]'s household, under real keys. */
+    /** Seals [count] ops carrying the marker into [device]'s group, under real keys. */
     private fun appendSealed(device: DeviceIdentity, scope: String, key: ByteArray, count: Int): List<Sealed> =
         List(count) { index ->
             val opId = UUID.randomUUID().toString()
             val epoch = if (scope == BoardScopes.SHARED) 0 else 1
             val ct = BoardCipher.seal(
                 key,
-                BoardCipher.Place(device.householdId, scope, opId, epoch),
+                BoardCipher.Place(device.groupId, scope, opId, epoch),
                 "$marker:$scope:$index".toByteArray(),
             )
             check(service.append(device, opId, scope, epoch, ct) is BoardResult.Ok)
             Sealed(opId, scope, ct)
         }
 
-    private fun snapshot(household: String, devices: List<DeviceIdentity>): String = buildString {
-        append(store.head(household).toSortedMap())
+    private fun snapshot(group: String, devices: List<DeviceIdentity>): String = buildString {
+        append(store.head(group).toSortedMap())
         BoardScopes.ALL.forEach { scope ->
-            store.opsAfter(household, scope, 0, 10_000).forEach { append("|${it.seq}:${it.opId}:${it.fromDevice}:${it.body.contentHashCode()}") }
+            store.opsAfter(group, scope, 0, 10_000).forEach { append("|${it.seq}:${it.opId}:${it.fromDevice}:${it.body.contentHashCode()}") }
         }
         devices.forEach { device ->
-            append("|cursor:${store.cursors(household, device.deviceId)}")
-            append("|wrap:${store.scopeKeyWrap(household, device.deviceId, BoardScopes.PRIVATE)?.wrappedKey?.contentHashCode()}")
+            append("|cursor:${store.cursors(group, device.deviceId)}")
+            append("|wrap:${store.scopeKeyWrap(group, device.deviceId, BoardScopes.PRIVATE)?.wrappedKey?.contentHashCode()}")
         }
     }
 
     @Test
-    fun `a thousand cross-household attempts are refused or stay home, and nothing stored reads as plaintext`() = testApplication {
-        val a = BoardHouseholds.seed(listOf(HOLDER, HOLDER, MEMBER))
-        val b = BoardHouseholds.seed(listOf(HOLDER, HOLDER))
+    fun `a thousand cross-group attempts are refused or stay home, and nothing stored reads as plaintext`() = testApplication {
+        val a = BoardGroups.seed(listOf(HOLDER, HOLDER, MEMBER))
+        val b = BoardGroups.seed(listOf(HOLDER, HOLDER))
         val keyA = Random.nextBytes(32)
         val keyB = Random.nextBytes(32)
-        val householdKeyA = Random.nextBytes(32)
-        val householdKeyB = Random.nextBytes(32)
-        a.take(2).forEach { store.putWrap(it.householdId, BoardScopes.PRIVATE, 1, it.deviceId, Random.nextBytes(60), a[0].deviceId) }
-        b.forEach { store.putWrap(it.householdId, BoardScopes.PRIVATE, 1, it.deviceId, Random.nextBytes(60), b[0].deviceId) }
-        val sealedB = appendSealed(b[0], BoardScopes.SHARED, householdKeyB, 5) + appendSealed(b[1], BoardScopes.PRIVATE, keyB, 5)
-        appendSealed(a[0], BoardScopes.SHARED, householdKeyA, 3)
+        val groupKeyA = Random.nextBytes(32)
+        val groupKeyB = Random.nextBytes(32)
+        a.take(2).forEach { store.putWrap(it.groupId, BoardScopes.PRIVATE, 1, it.deviceId, Random.nextBytes(60), a[0].deviceId) }
+        b.forEach { store.putWrap(it.groupId, BoardScopes.PRIVATE, 1, it.deviceId, Random.nextBytes(60), b[0].deviceId) }
+        val sealedB = appendSealed(b[0], BoardScopes.SHARED, groupKeyB, 5) + appendSealed(b[1], BoardScopes.PRIVATE, keyB, 5)
+        appendSealed(a[0], BoardScopes.SHARED, groupKeyA, 3)
         appendSealed(a[1], BoardScopes.PRIVATE, keyA, 3)
-        store.putCursor(b[0].householdId, b[0].deviceId, BoardScopes.SHARED, 4)
-        val bBefore = snapshot(b[0].householdId, b)
-        val bSecrets = (b.flatMap { listOf(it.deviceId, it.memberId, it.householdId) } + sealedB.map { it.opId }).toSet()
+        store.putCursor(b[0].groupId, b[0].deviceId, BoardScopes.SHARED, 4)
+        val bBefore = snapshot(b[0].groupId, b)
+        val bSecrets = (b.flatMap { listOf(it.deviceId, it.memberId, it.groupId) } + sealedB.map { it.opId }).toSet()
 
         val events = CopyOnWriteArrayList<String>()
         val traces = PgTraceStore(db)
@@ -140,7 +140,7 @@ class BoardIsolationTest {
                     header("Authorization", auth)
                     contentType(ContentType.Application.Json)
                     // Extra fields naming B are ignored; the cursor lands on the caller.
-                    setBody("""{"scope":"$scope","seq":${random.nextInt(50)},"deviceId":"${target.deviceId}","householdId":"${target.householdId}"}""")
+                    setBody("""{"scope":"$scope","seq":${random.nextInt(50)},"deviceId":"${target.deviceId}","groupId":"${target.groupId}"}""")
                 }
 
                 3 -> {
@@ -174,7 +174,7 @@ class BoardIsolationTest {
                                 put("scope", BoardScopes.SHARED)
                                 put("ct", Base64.getEncoder().encodeToString(stolen.ct))
                                 put("keyEpoch", 0)
-                                put("household", target.householdId)
+                                put("group", target.groupId)
                             },
                         ),
                     )
@@ -183,7 +183,7 @@ class BoardIsolationTest {
             }
         }
 
-        assertEquals(bBefore, snapshot(b[0].householdId, b), "household B changed")
+        assertEquals(bBefore, snapshot(b[0].groupId, b), "group B changed")
         assertTrue(refusedPosts.isNotEmpty() && refusedPosts.all { it == HttpStatusCode.NotFound }, "every foreign wrap is E_TENANT")
 
         // Blindness: dump every board table, the spans and the events.

@@ -87,7 +87,7 @@ class GatewayHandshakeTest {
     }
 
     @Test
-    fun `leaving the household announces the device offline`() = testApplication {
+    fun `leaving the group announces the device offline`() = testApplication {
         application { module(config(auth())) }
         val http = createClient { install(WebSockets) }
         val a = FakeDevice("dev-a", "tok-a")

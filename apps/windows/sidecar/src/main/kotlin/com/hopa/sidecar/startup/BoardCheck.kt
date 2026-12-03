@@ -93,7 +93,7 @@ internal fun runBoardCheck(options: CliOptions): Int {
     }
     val credentials = BackendCredentials(
         deviceId = session.deviceId,
-        householdId = session.householdId,
+        groupId = session.groupId,
         accessToken = session.accessToken,
         refreshToken = session.refreshToken,
         expiresAt = session.expiresAt,
@@ -111,7 +111,7 @@ internal fun runBoardCheck(options: CliOptions): Int {
     runtime.secretsLoaded(emptyList())
     runtime.start(
         link = link,
-        householdId = session.householdId,
+        groupId = session.groupId,
         deviceId = session.deviceId,
         gatewayUrl = session.gatewayUrl,
         contentKey = contentKey,

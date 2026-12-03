@@ -79,7 +79,7 @@ fun Application.gatewayRoutes(
         // The blob sweep rides the hello catch-up, on the same best-effort
         // tolerance as the upload sweep, reusing the one BlobStore from wiring.
         sweepBlobs = config.blobStore?.let { store ->
-            { householdId: String, now: Long -> store.sweepExpired(householdId, now) }
+            { groupId: String, now: Long -> store.sweepExpired(groupId, now) }
         } ?: { _, _ -> },
     ),
     board: BoardGateway = BoardGateway(
@@ -162,7 +162,7 @@ fun Application.gatewayRoutes(
 
                     val traceparent = EnvelopeValidator.traceOf(envelope)
                     config.traces.span(
-                        identity.householdId,
+                        identity.groupId,
                         TraceIds.traceId(traceparent)
                             ?: TraceIds.traceId(TraceIds.newTraceparent())!!,
                         "accept",
@@ -176,17 +176,17 @@ fun Application.gatewayRoutes(
                             if (!registry.join(session)) return@webSocket
                             config.devices.touch(
                                 identity.deviceId,
-                                identity.householdId,
+                                identity.groupId,
                                 envelope.body["pushToken"]?.jsonPrimitive?.contentOrNull,
                                 System.currentTimeMillis(),
                             )
-                            val ids = registry.deviceIds(identity.householdId)
-                            val peers = registry.peers(identity.householdId, identity.deviceId)
+                            val ids = registry.deviceIds(identity.groupId)
+                            val peers = registry.peers(identity.groupId, identity.deviceId)
                             // The blob sweep must finish before the ack so the
                             // hello/upload ordering is deterministic: it runs
                             // once per hello, ahead of the queued count.
-                            router.sweepOnHello(identity.householdId)
-                            val queued = router.queuedFor(identity.deviceId, identity.householdId)
+                            router.sweepOnHello(identity.groupId)
+                            val queued = router.queuedFor(identity.deviceId, identity.groupId)
                             // The newcomer learns the roster from the ack; one
                             // event per join tells the others, so a replay or an
                             // interleaved handshake cannot announce it twice.
@@ -202,7 +202,7 @@ fun Application.gatewayRoutes(
                                     ),
                                 )
                             }
-                            router.deliverPending(identity.deviceId, identity.householdId)
+                            router.deliverPending(identity.deviceId, identity.groupId)
                         }
 
                         "ping" -> outgoing.send(
@@ -269,8 +269,8 @@ fun Application.gatewayRoutes(
                 // A reconnect replaces the session; the old socket closing then
                 // must not tell peers that a live device went away.
                 if (registry.sessionFor(identity.deviceId) == null) {
-                    val remaining = registry.deviceIds(identity.householdId)
-                    registry.peers(identity.householdId, identity.deviceId).forEach { peer ->
+                    val remaining = registry.deviceIds(identity.groupId)
+                    registry.peers(identity.groupId, identity.deviceId).forEach { peer ->
                         peer.outgoing.trySend(
                             GatewayCodec.encode(
                                 presence(identity.deviceId, online = false, remaining),

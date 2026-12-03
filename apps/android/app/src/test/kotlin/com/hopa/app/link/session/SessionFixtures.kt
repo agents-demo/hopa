@@ -51,7 +51,7 @@ internal object SessionFixtures {
     fun gateway(server: MockWebServer): String = server.url("/v1/gateway").toString()
 
     fun claimResponse(): String =
-        """{"deviceId":"d1","householdId":"h1","accessToken":"a1","refreshToken":"r1",
+        """{"deviceId":"d1","groupId":"h1","accessToken":"a1","refreshToken":"r1",
            "expiresAt":"2026-11-17T00:00:00Z"}""".trimIndent()
 
     class FakeLink(
@@ -105,7 +105,7 @@ internal object SessionFixtures {
         fun seed(
             url: String,
             device: String,
-            household: String,
+            group: String,
             accessToken: String,
             refreshToken: String,
             privateKey: String,
@@ -113,7 +113,7 @@ internal object SessionFixtures {
             _settings.value = _settings.value.copy(
                 backendUrl = url,
                 backendDeviceId = device,
-                backendHouseholdId = household,
+                backendGroupId = group,
             )
             access = accessToken
             refresh = refreshToken
@@ -152,7 +152,7 @@ internal object SessionFixtures {
             _settings.value = _settings.value.copy(
                 backendUrl = "",
                 backendDeviceId = "",
-                backendHouseholdId = "",
+                backendGroupId = "",
                 backendCredentialEpoch = 0,
             )
         }

@@ -38,7 +38,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * The PC half of admission: mint, render the QR, poll until the phone vouches,
- * claim, then unwrap the 32-byte household key with the vouching phone's public
+ * claim, then unwrap the 32-byte group key with the vouching phone's public
  * key. MockWebServer plays the backend; the wrap is produced by the real
  * [KeyWrap], so the test proves the byte layout end to end.
  */
@@ -49,7 +49,7 @@ class BackendAdmissionTest {
     private val qr = "hopa://pair?v=1&s=secret-1&u=wss://example.test/v1/gateway"
 
     @Test
-    fun `admit mints, polls, claims and unwraps the household key`() = runTest {
+    fun `admit mints, polls, claims and unwraps the group key`() = runTest {
         val server = server(ResolveStep.State("pending"), ResolveStep.State("vouched"))
         try {
             val dataDir = Files.createTempDirectory("hopa-admit")
@@ -60,7 +60,7 @@ class BackendAdmissionTest {
             assertArrayEquals(contentKey, result.contentKey)
             assertEquals(32, result.contentKey.size)
             assertEquals("d1", result.credentials.deviceId)
-            assertEquals("h1", result.credentials.householdId)
+            assertEquals("h1", result.credentials.groupId)
             assertEquals("a1", result.credentials.accessToken)
             // The mint's QR is authoritative over the URL the caller typed.
             assertEquals("wss://example.test/v1/gateway", result.credentials.gatewayUrl)
@@ -87,7 +87,7 @@ class BackendAdmissionTest {
 
             val stored = BackendSessionStore(dataDir.resolve("backend-session.json")).load()!!
             assertEquals("d1", stored.deviceId)
-            assertEquals("h1", stored.householdId)
+            assertEquals("h1", stored.groupId)
             assertEquals("wss://example.test/v1/gateway", stored.gatewayUrl)
             assertArrayEquals(contentKey, Base64.getDecoder().decode(stored.contentKeyBase64))
             assertArrayEquals(
@@ -332,7 +332,7 @@ class BackendAdmissionTest {
                     201,
                     buildJsonObject {
                         put("deviceId", "d1")
-                        put("householdId", "h1")
+                        put("groupId", "h1")
                         put("accessToken", "a1")
                         put("refreshToken", "r1")
                         put("expiresAt", "2026-11-17T00:15:00Z")

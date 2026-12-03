@@ -1,7 +1,7 @@
 package com.hopa.backend.members
 
 /**
- * What a member may do in their group (V7, ADR-0033 Amendment 1). A household
+ * What a member may do in their group (V7, ADR-0033 Amendment 1). A group
  * is a group, and the server knows only permissions: how a client names the
  * members who hold them is the client's business.
  */
@@ -14,6 +14,6 @@ object Permissions {
 
     val ALL: Set<String> = setOf(BOARD_PRIVATE, GROUP_MANAGE)
 
-    /** What the member who creates a household gets. */
+    /** What the member who creates a group gets. */
     val FOUNDER: Set<String> = ALL
 }

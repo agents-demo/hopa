@@ -1,5 +1,11 @@
 # Backend week 4, slice A: membership, group frames, keys
 
+> **Owner:** Amir. Both week-4 slices are Amir's; the week runs as one sequence,
+> not two parallel lanes. See [`../week4.md`](../week4.md) §6.
+
+> **Before Task 1:** run [`week4b.md`](week4b.md) Tasks 1–2 (V12 and the
+> mechanical rename) first. They are the base this slice builds on.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (or
 > superpowers:subagent-driven-development) to implement this plan task-by-task.
 > Steps use checkbox (`- [ ]`) syntax for tracking.

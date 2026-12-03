@@ -3,8 +3,8 @@ package com.hopa.backend.pairing
 import com.hopa.backend.ServerConfig
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
-import com.hopa.backend.harness.seedHousehold
+import com.hopa.backend.harness.newGroup
+import com.hopa.backend.harness.seedGroup
 import com.hopa.backend.module
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
@@ -39,8 +39,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * The admission journey: a phone that already belongs to household A mints a
- * pending session as the PC, vouches for it with the household key wrapped to
+ * The admission journey: a phone that already belongs to group A mints a
+ * pending session as the PC, vouches for it with the group key wrapped to
  * the PC's X25519 key, and the PC claims it with the same key. The wrap parks on
  * the pending row until that claim, then lands in `household_key_wraps` together
  * with the device and its tokens.
@@ -58,7 +58,7 @@ class AdmissionTest {
     private val phoneKey = ByteArray(32) { index -> (index * 5 + 3).toByte() }
 
     private data class Phone(
-        val household: String,
+        val group: String,
         val member: String,
         val device: String,
         val token: String,
@@ -73,11 +73,11 @@ class AdmissionTest {
     )
 
     private fun seedPhone(): Phone {
-        val household = newHousehold()
+        val group = newGroup()
         val member = UUID.randomUUID().toString()
         val device = newDevice()
-        seedHousehold(db, household, device, member)
-        db.tenant(household) { connection ->
+        seedGroup(db, group, device, member)
+        db.tenant(group) { connection ->
             connection.prepareStatement(
                 "update devices set public_key = ?, alg = 'x25519' where id = ?::uuid",
             ).use { statement ->
@@ -86,8 +86,8 @@ class AdmissionTest {
                 statement.executeUpdate()
             }
         }
-        val token = TokenIssuer(db, clock::get).issueAccess(device, household, member).token
-        return Phone(household, member, device, token)
+        val token = TokenIssuer(db, clock::get).issueAccess(device, group, member).token
+        return Phone(group, member, device, token)
     }
 
     private suspend fun HttpClient.mintPending(
@@ -160,7 +160,7 @@ class AdmissionTest {
         header(HttpHeaders.Authorization, "Bearer $BOOTSTRAP")
         header("X-Forwarded-For", address)
         contentType(ContentType.Application.Json)
-        setBody("""{"householdName":"Levi","memberName":"PC"}""")
+        setBody("""{"groupName":"Levi","memberName":"PC"}""")
     }
 
     private fun bodyOf(response: String): JsonObject = Json.parseToJsonElement(response).jsonObject
@@ -179,15 +179,15 @@ class AdmissionTest {
 
     private fun hashHex(secret: String): String = Tokens.hex(Tokens.hash(secret))
 
-    private fun count(household: String, sql: String): Int =
-        db.tenant(household) { connection ->
+    private fun count(group: String, sql: String): Int =
+        db.tenant(group) { connection ->
             connection.createStatement().use { statement ->
                 statement.executeQuery(sql).use { rows -> rows.next(); rows.getInt(1) }
             }
         }
 
     private data class PendingRow(
-        val householdId: String?,
+        val groupId: String?,
         val memberId: String?,
         val wrap: ByteArray?,
         val voucherDeviceId: String?,
@@ -198,7 +198,7 @@ class AdmissionTest {
     private fun pendingRow(secret: String): PendingRow =
         db.token(hashHex(secret)) { connection ->
             connection.prepareStatement(
-                "select household_id::text, member_id::text, wrapped_key, " +
+                "select group_id::text, member_id::text, wrapped_key, " +
                     "voucher_device_id::text, vouched_at, claimed_at from pending_pairings " +
                     "where code_hash = decode(?, 'hex')",
             ).use { statement ->
@@ -206,7 +206,7 @@ class AdmissionTest {
                 statement.executeQuery().use { rows ->
                     check(rows.next()) { "the pending row must be readable by its secret" }
                     PendingRow(
-                        householdId = rows.getString(1),
+                        groupId = rows.getString(1),
                         memberId = rows.getString(2),
                         wrap = rows.getBytes(3),
                         voucherDeviceId = rows.getString(4),
@@ -219,8 +219,8 @@ class AdmissionTest {
 
     private data class DeviceRow(val id: String, val publicKey: ByteArray?)
 
-    private fun pcDevices(household: String): List<DeviceRow> =
-        db.tenant(household) { connection ->
+    private fun pcDevices(group: String): List<DeviceRow> =
+        db.tenant(group) { connection ->
             connection.createStatement().use { statement ->
                 statement.executeQuery(
                     "select id::text, public_key from devices " +
@@ -235,8 +235,8 @@ class AdmissionTest {
             }
         }
 
-    private fun storedWraps(household: String): List<ByteArray> =
-        db.tenant(household) { connection ->
+    private fun storedWraps(group: String): List<ByteArray> =
+        db.tenant(group) { connection ->
             connection.createStatement().use { statement ->
                 statement.executeQuery("select wrapped_key from household_key_wraps").use { rows ->
                     buildList {
@@ -266,26 +266,26 @@ class AdmissionTest {
         assertEquals(HttpStatusCode.OK, vouched.status)
         val acknowledged = bodyOf(vouched)
         assertEquals(sessionId, acknowledged["sessionId"]!!.jsonPrimitive.content)
-        assertEquals(phone.household, acknowledged["householdId"]!!.jsonPrimitive.content)
+        assertEquals(phone.group, acknowledged["groupId"]!!.jsonPrimitive.content)
         assertEquals(phone.member, acknowledged["memberId"]!!.jsonPrimitive.content)
         assertEquals("vouched", bodyOf(client.resolve(secret))["state"]!!.jsonPrimitive.content)
 
         val parked = pendingRow(secret)
-        assertEquals(phone.household, parked.householdId)
+        assertEquals(phone.group, parked.groupId)
         assertEquals(phone.member, parked.memberId)
         assertArrayEquals(wrap, parked.wrap)
         assertEquals(phone.device, parked.voucherDeviceId)
         assertTrue(parked.vouched)
         assertFalse(parked.claimed)
         // R25: no device exists yet, so no wrap row may exist yet either.
-        assertEquals(0, storedWraps(phone.household).size)
+        assertEquals(0, storedWraps(phone.group).size)
 
         val claimed = client.claim(secret)
 
         assertEquals(HttpStatusCode.Created, claimed.status)
         val body = bodyOf(claimed)
         val deviceId = body["deviceId"]!!.jsonPrimitive.content
-        assertEquals(phone.household, body["householdId"]!!.jsonPrimitive.content)
+        assertEquals(phone.group, body["groupId"]!!.jsonPrimitive.content)
         assertArrayEquals(
             wrap,
             Base64.getUrlDecoder().decode(body["wrappedKey"]!!.jsonPrimitive.content),
@@ -296,11 +296,11 @@ class AdmissionTest {
         )
         assertTrue(body["accessToken"]!!.jsonPrimitive.content.length >= 43)
 
-        val devices = pcDevices(phone.household)
+        val devices = pcDevices(phone.group)
         assertEquals(1, devices.size)
         assertEquals(deviceId, devices.single().id)
         assertArrayEquals(pcKey, devices.single().publicKey)
-        val wraps = storedWraps(phone.household)
+        val wraps = storedWraps(phone.group)
         assertEquals(1, wraps.size)
         assertArrayEquals(wrap, wraps.single())
 
@@ -362,7 +362,7 @@ class AdmissionTest {
         assertEquals("E_SCHEMA", errorCode(again))
         assertEquals("unknown, expired or already vouched pairing session", errorMessage(again))
         assertArrayEquals(wrap, pendingRow(secret).wrap)
-        assertEquals(0, storedWraps(phone.household).size)
+        assertEquals(0, storedWraps(phone.group).size)
     }
 
     @Test
@@ -423,8 +423,8 @@ class AdmissionTest {
 
         assertEquals(HttpStatusCode.BadRequest, again.status)
         assertEquals("E_SCHEMA", errorCode(again))
-        assertEquals(1, pcDevices(phone.household).size)
-        assertEquals(1, storedWraps(phone.household).size)
+        assertEquals(1, pcDevices(phone.group).size)
+        assertEquals(1, storedWraps(phone.group).size)
     }
 
     @Test
@@ -440,8 +440,8 @@ class AdmissionTest {
         assertEquals(HttpStatusCode.BadRequest, response.status)
         assertEquals("E_SCHEMA", errorCode(response))
         assertEquals("expired", bodyOf(client.resolve(secret))["state"]!!.jsonPrimitive.content)
-        assertEquals(0, pcDevices(phone.household).size)
-        assertEquals(0, storedWraps(phone.household).size)
+        assertEquals(0, pcDevices(phone.group).size)
+        assertEquals(0, storedWraps(phone.group).size)
     }
 
     @Test
@@ -459,7 +459,7 @@ class AdmissionTest {
 
         assertEquals(HttpStatusCode.BadRequest, swapped.status)
         assertEquals("E_SCHEMA", errorCode(swapped))
-        assertEquals(0, storedWraps(phone.household).size)
+        assertEquals(0, storedWraps(phone.group).size)
         assertEquals(
             "pending",
             bodyOf(client.resolve(otherSecret))["state"]!!.jsonPrimitive.content,
@@ -479,16 +479,16 @@ class AdmissionTest {
 
         assertEquals(HttpStatusCode.BadRequest, wrongKey.status)
         assertEquals("E_SCHEMA", errorCode(wrongKey))
-        assertEquals(0, pcDevices(phone.household).size)
-        assertEquals(0, storedWraps(phone.household).size)
+        assertEquals(0, pcDevices(phone.group).size)
+        assertEquals(0, storedWraps(phone.group).size)
         assertEquals("vouched", bodyOf(client.resolve(secret))["state"]!!.jsonPrimitive.content)
 
         val rightKey = client.claim(secret, pcKey, address = "198.51.100.29")
 
         assertEquals(HttpStatusCode.Created, rightKey.status)
-        assertEquals(1, pcDevices(phone.household).size)
-        assertEquals(1, storedWraps(phone.household).size)
-        assertArrayEquals(pcKey, pcDevices(phone.household).single().publicKey)
+        assertEquals(1, pcDevices(phone.group).size)
+        assertEquals(1, storedWraps(phone.group).size)
+        assertArrayEquals(pcKey, pcDevices(phone.group).single().publicKey)
     }
 
     @Test
@@ -503,8 +503,8 @@ class AdmissionTest {
 
         assertEquals(HttpStatusCode.Created, response.status)
         // pcDevices selects platform = windows and name = Studio.
-        assertEquals(1, pcDevices(phone.household).size)
-        assertEquals(1, storedWraps(phone.household).size)
+        assertEquals(1, pcDevices(phone.group).size)
+        assertEquals(1, storedWraps(phone.group).size)
     }
 
     @Test
@@ -534,7 +534,7 @@ class AdmissionTest {
         assertTrue(outcome is PairingOutcome.Ok)
         val deviceId = (outcome as PairingOutcome.Ok).value.deviceId
 
-        val alg = db.tenant(phone.household) { connection ->
+        val alg = db.tenant(phone.group) { connection ->
             connection.prepareStatement("select alg from devices where id = ?::uuid").use {
                 it.setString(1, deviceId)
                 it.executeQuery().use { rows -> rows.next(); rows.getString(1) }
@@ -568,8 +568,8 @@ class AdmissionTest {
                     errorCode(it) == "E_SCHEMA"
             },
         )
-        assertEquals(1, pcDevices(phone.household).size)
-        assertEquals(1, storedWraps(phone.household).size)
+        assertEquals(1, pcDevices(phone.group).size)
+        assertEquals(1, storedWraps(phone.group).size)
     }
 
     @Test
@@ -580,7 +580,7 @@ class AdmissionTest {
         assertEquals(HttpStatusCode.OK, client.vouch(secret, bearer = phone.token).status)
 
         // A vouched session whose phone device lost its key cannot be unwrapped.
-        db.tenant(phone.household) { connection ->
+        db.tenant(phone.group) { connection ->
             connection.prepareStatement(
                 "update devices set public_key = null where id = ?::uuid",
             ).use { statement ->
@@ -594,8 +594,8 @@ class AdmissionTest {
         assertEquals(HttpStatusCode.BadRequest, response.status)
         assertEquals("E_SCHEMA", errorCode(response))
         assertEquals("pairing session has no voucher public key", errorMessage(response))
-        assertEquals(0, pcDevices(phone.household).size)
-        assertEquals(0, storedWraps(phone.household).size)
+        assertEquals(0, pcDevices(phone.group).size)
+        assertEquals(0, storedWraps(phone.group).size)
         assertEquals("vouched", bodyOf(client.resolve(secret))["state"]!!.jsonPrimitive.content)
     }
 
@@ -611,9 +611,9 @@ class AdmissionTest {
         val body = bodyOf(response)
         assertFalse(body.containsKey("wrappedKey"))
         assertFalse(body.containsKey("voucherPublicKey"))
-        val household = body["householdId"]!!.jsonPrimitive.content
-        assertEquals(0, storedWraps(household).size)
-        assertEquals(1, count(household, "select count(*) from devices"))
+        val group = body["groupId"]!!.jsonPrimitive.content
+        assertEquals(0, storedWraps(group).size)
+        assertEquals(1, count(group, "select count(*) from devices"))
     }
 }
 

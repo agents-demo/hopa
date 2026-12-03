@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
 /** Records one operation. Implementations must never fail the request. */
 interface TraceRecorder {
     fun <T> span(
-        householdId: String,
+        groupId: String,
         traceId: String,
         operation: String,
         deviceId: String?,
@@ -19,7 +19,7 @@ interface TraceRecorder {
     companion object {
         val None = object : TraceRecorder {
             override fun <T> span(
-                householdId: String,
+                groupId: String,
                 traceId: String,
                 operation: String,
                 deviceId: String?,
@@ -31,7 +31,7 @@ interface TraceRecorder {
 }
 
 interface TraceQuery {
-    fun spans(householdId: String, traceId: String): List<SpanView>
+    fun spans(groupId: String, traceId: String): List<SpanView>
 }
 
 @Serializable

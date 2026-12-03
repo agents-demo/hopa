@@ -5,7 +5,7 @@ Scene 1 of the family board with the Windows UI, on this PC, against a local bac
 .DESCRIPTION
 Starts the real backend with Postgres in Docker (the backend test harness's BoardSceneServe), with a
 group of two holders of board.private: "Dad" is this PC, running the real HOPA window, and "Mom" is
-a headless sidecar (--board-check) that this script drives. Nothing touches your real household,
+a headless sidecar (--board-check) that this script drives. Nothing touches your real group,
 your HOPA data or your phone: the window's sidecar uses a fresh data directory.
 
 The scene:

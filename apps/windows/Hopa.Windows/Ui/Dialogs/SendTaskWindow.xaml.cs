@@ -5,7 +5,7 @@ using Hopa.Windows.Integrations.Engine;
 namespace Hopa.Windows.Ui.Dialogs;
 
 /// <summary>
-/// One dialog for the other direction: pick a household device, type a goal,
+/// One dialog for the other direction: pick a group device, type a goal,
 /// and the sidecar seals and sends it. The sidecar's reply is a client task id
 /// or a stable code; the phone's answer arrives on the gateway, not here.
 /// </summary>

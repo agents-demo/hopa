@@ -6,7 +6,7 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * The encrypted task payload of R29: AES-256-GCM under the household content
+ * The encrypted task payload of R29: AES-256-GCM under the group content
  * key, empty AAD, a fresh 12-byte IV and a 128-bit tag. The blob is
  * `IV(12) || ciphertext || tag(16)`.
  *

@@ -2,8 +2,8 @@ package com.hopa.backend.store
 
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
-import com.hopa.backend.harness.seedHousehold
+import com.hopa.backend.harness.newGroup
+import com.hopa.backend.harness.seedGroup
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -21,10 +21,10 @@ class DatabaseTest {
     }
 
     @Test
-    fun `a connection without a household setting sees no rows`() {
+    fun `a connection without a group setting sees no rows`() {
         val db = PostgresHarness.appDatabase()
-        val household = newHousehold()
-        seedHousehold(db, household, newDevice(), UUID.randomUUID().toString())
+        val group = newGroup()
+        seedGroup(db, group, newDevice(), UUID.randomUUID().toString())
 
         val visible = db.dataSource.connection.use { connection ->
             connection.createStatement().use { statement ->
@@ -39,10 +39,10 @@ class DatabaseTest {
     }
 
     @Test
-    fun `a tenant transaction sees only its household`() {
+    fun `a tenant transaction sees only its group`() {
         val db = PostgresHarness.appDatabase()
-        val home = newHousehold()
-        seedHousehold(db, home, newDevice(), UUID.randomUUID().toString())
+        val home = newGroup()
+        seedGroup(db, home, newDevice(), UUID.randomUUID().toString())
 
         val count = db.tenant(home) { connection ->
             connection.createStatement().use { statement ->

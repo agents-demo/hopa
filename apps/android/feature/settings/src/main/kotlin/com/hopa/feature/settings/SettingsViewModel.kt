@@ -524,7 +524,7 @@ class SettingsViewModel @Inject constructor(
                 backgroundRunning = background,
                 backendUrl = pairing.backendUrl,
                 backendDeviceId = pairing.backendDeviceId,
-                backendHouseholdId = pairing.backendHouseholdId,
+                backendGroupId = pairing.backendGroupId,
                 backendPhone = pairing.backendPhone,
                 backendName = pairing.backendName,
                 approvalKeyFingerprint = pairing.approvalKeyFingerprint,

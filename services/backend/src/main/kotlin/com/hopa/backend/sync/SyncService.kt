@@ -9,7 +9,7 @@ import com.hopa.backend.protocol.GatewayError
  * A push is one batch of at most [MAX_OPS_PER_PUSH] ops from one device; the
  * whole batch is refused before any write if one op is malformed. A pull pages
  * the caller's member log after a client-owned cursor and clamps the page to
- * [MAX_PAGE]. The household and member always come from [DeviceIdentity], never
+ * [MAX_PAGE]. The group and member always come from [DeviceIdentity], never
  * from the request.
  */
 class SyncService(private val store: SyncStore) {
@@ -20,7 +20,7 @@ class SyncService(private val store: SyncStore) {
             problem(op)?.let { return schema(it) }
         }
         return try {
-            SyncResult.Ok(store.appendBatch(identity.householdId, identity.memberId, identity.deviceId, ops))
+            SyncResult.Ok(store.appendBatch(identity.groupId, identity.memberId, identity.deviceId, ops))
         } catch (_: SyncConflict) {
             SyncResult.Failed(
                 GatewayError("E_CONFLICT", "op id already stored naming another op, or the turn is already stored"),
@@ -34,18 +34,18 @@ class SyncService(private val store: SyncStore) {
             null, 0 -> MAX_PAGE
             else -> limit.coerceIn(1, MAX_PAGE)
         }
-        val fetched = store.opsAfter(identity.householdId, identity.memberId, after, pageSize + 1)
+        val fetched = store.opsAfter(identity.groupId, identity.memberId, after, pageSize + 1)
         return SyncResult.Ok(
             SyncPage(
                 ops = fetched.take(pageSize),
                 hasMore = fetched.size > pageSize,
-                head = store.head(identity.householdId),
+                head = store.head(identity.groupId),
             ),
         )
     }
 
-    /** The household's latest seq, for the push acknowledgement. */
-    fun head(identity: DeviceIdentity): Long = store.head(identity.householdId)
+    /** The group's latest seq, for the push acknowledgement. */
+    fun head(identity: DeviceIdentity): Long = store.head(identity.groupId)
 
     private fun problem(op: NewSyncOp): String? = when {
         op.kind !in KINDS -> "unknown op kind"

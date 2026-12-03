@@ -120,7 +120,7 @@ class AccountViewModel(
                 // The link opens a socket; store `/v1/gateway`, not the HTTP origin.
                 backendUrl = BackendUrls.gatewayUrl(gatewayUrl),
                 backendDeviceId = account.deviceId,
-                backendHouseholdId = account.householdId,
+                backendGroupId = account.groupId,
                 accountSkipped = false,
                 // Shown on Settings → Account; never sent anywhere.
                 backendPhone = phone,

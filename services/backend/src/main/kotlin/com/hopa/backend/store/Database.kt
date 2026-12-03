@@ -11,11 +11,11 @@ import org.flywaydb.core.Flyway
 /**
  * The pool and the only ways to touch SQL.
  *
- * [tenant] sets `hopa.household_id` for the transaction; [token] sets
+ * [tenant] sets `hopa.group_id` for the transaction; [token] sets
  * `hopa.token_hash` so a token row can only be read by a caller who already
  * holds that token; [tenantAndToken] sets both when one statement must be
  * allowed by the presented-hash branch and checked by the tenant branch (a
- * vouch binding a pending pairing to its household). All are `SET LOCAL`
+ * vouch binding a pending pairing to its group). All are `SET LOCAL`
  * (`set_config(..., true)`), so the value cannot leak to the next borrower of a
  * pooled connection. A query outside these helpers sees nothing, because the
  * policies default to deny.
@@ -33,23 +33,54 @@ class Database(internal val dataSource: HikariDataSource) : AutoCloseable {
      * Applies the optional admin-lookup migration through its own history table.
      * The core schema never depends on it: a managed Postgres that cannot create
      * the BYPASSRLS owner sets HOPA_ADMIN_LOOKUPS=false and skips this entirely.
+     *
+     * A history stopped at V5 cannot take the V6 step after core V12, because V6
+     * still reads the pre-V12 tenant. Refuse before Flyway reaches V6 so the boot
+     * path names the repair instead of failing inside a SQL body.
      */
-    fun applyAdminLookups(): Int =
-        Flyway.configure()
+    fun applyAdminLookups(): Int {
+        requireAdminHistoryPastV5()
+        return Flyway.configure()
             .dataSource(dataSource)
             .locations("classpath:db/admin")
             .table("hopa_admin_schema_history")
             // The core schema is already present; this history is new. Baseline
-            // at 0 so Flyway records the admin migration instead of refusing a
-            // non-empty schema.
+            // at 6 so a fresh install starts with V7, the first admin migration
+            // written against the renamed `groups` schema. V5/V6 describe the
+            // pre-V12 tenant schema and cannot run after V12; production
+            // histories that already applied them only run V7. V7 provisions
+            // the `hopa_admin` role when a fresh install skipped V5.
             .baselineOnMigrate(true)
-            .baselineVersion("0")
+            .baselineVersion("6")
             .load()
             .migrate()
             .migrationsExecuted
+    }
 
-    fun <T> tenant(householdId: String, block: (Connection) -> T): T =
-        transaction(mapOf("hopa.household_id" to householdId), block)
+    private fun requireAdminHistoryPastV5() {
+        dataSource.connection.use { connection ->
+            val present = connection.createStatement().use { statement ->
+                statement.executeQuery(
+                    "select to_regclass('public.hopa_admin_schema_history') is not null",
+                ).use { rows -> rows.next() && rows.getBoolean(1) }
+            }
+            if (!present) return
+            val version = connection.createStatement().use { statement ->
+                statement.executeQuery("select max(version::int) from hopa_admin_schema_history").use { rows ->
+                    rows.next()
+                    rows.getInt(1).takeUnless { rows.wasNull() }
+                }
+            }
+            check(version != 5) {
+                "admin lookups stopped at V5 and cannot take V6 after core V12: " +
+                    "V6 still reads the pre-V12 tenant. Apply db/admin through V6 on the pre-V12 " +
+                    "schema before core V12, or restore the pre-V12 dump and rerun the upgrade."
+            }
+        }
+    }
+
+    fun <T> tenant(groupId: String, block: (Connection) -> T): T =
+        transaction(mapOf("hopa.group_id" to groupId), block)
 
     fun <T> token(tokenHashHex: String, block: (Connection) -> T): T =
         transaction(mapOf("hopa.token_hash" to tokenHashHex), block)
@@ -57,7 +88,7 @@ class Database(internal val dataSource: HikariDataSource) : AutoCloseable {
     /**
      * A transaction with no GUCs, for the global tables that carry no policy
      * (`admins`, `admin_sessions`, `accounts`). Never use it for a tenant table:
-     * with no household or token setting those policies default to deny.
+     * with no group or token setting those policies default to deny.
      */
     fun <T> read(block: (Connection) -> T): T = transaction(emptyMap(), block)
 
@@ -67,12 +98,12 @@ class Database(internal val dataSource: HikariDataSource) : AutoCloseable {
      * policy branch and validated by the other.
      */
     fun <T> tenantAndToken(
-        householdId: String,
+        groupId: String,
         tokenHashHex: String,
         block: (Connection) -> T,
     ): T = transaction(
         mapOf(
-            "hopa.household_id" to householdId,
+            "hopa.group_id" to groupId,
             "hopa.token_hash" to tokenHashHex,
         ),
         block,

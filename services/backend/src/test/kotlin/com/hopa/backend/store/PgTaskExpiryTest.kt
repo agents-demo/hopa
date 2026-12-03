@@ -2,8 +2,8 @@ package com.hopa.backend.store
 
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
-import com.hopa.backend.harness.seedHousehold
+import com.hopa.backend.harness.newGroup
+import com.hopa.backend.harness.seedGroup
 import com.hopa.backend.tasks.TaskRecord
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
@@ -19,14 +19,14 @@ class PgTaskExpiryTest {
     private val store = PgTaskStore(db, clock::get)
 
     private fun task(
-        household: String,
+        group: String,
         member: String,
         device: String,
         deadlineAt: Long,
         state: String = "queued",
     ) = TaskRecord(
         id = UUID.randomUUID().toString(),
-        householdId = household,
+        groupId = group,
         memberId = member,
         from = device,
         to = device,
@@ -38,8 +38,8 @@ class PgTaskExpiryTest {
         deadlineAt = deadlineAt,
     )
 
-    private fun eventCount(taskId: String, household: String, kind: String): Int =
-        db.tenant(household) { connection ->
+    private fun eventCount(taskId: String, group: String, kind: String): Int =
+        db.tenant(group) { connection ->
             connection.prepareStatement(
                 "select count(*) from task_events where task_id = ?::uuid and kind = ?",
             ).use {
@@ -50,15 +50,15 @@ class PgTaskExpiryTest {
         }
 
     @Test
-    fun `a past-deadline row and its expired event land together and another household is untouched`() {
-        val home = newHousehold()
-        val other = newHousehold()
+    fun `a past-deadline row and its expired event land together and another group is untouched`() {
+        val home = newGroup()
+        val other = newGroup()
         val homeDevice = newDevice()
         val otherDevice = newDevice()
         val homeMember = UUID.randomUUID().toString()
         val otherMember = UUID.randomUUID().toString()
-        seedHousehold(db, home, homeDevice, homeMember)
-        seedHousehold(db, other, otherDevice, otherMember)
+        seedGroup(db, home, homeDevice, homeMember)
+        seedGroup(db, other, otherDevice, otherMember)
 
         val now = clock.get()
         val expired = task(home, homeMember, homeDevice, now - 1)
@@ -75,8 +75,8 @@ class PgTaskExpiryTest {
         assertEquals("failed", store.find(expired.id, home)!!.state)
         assertEquals(1, eventCount(expired.id, home, "expired"))
 
-        // The live row in the same household and the stale row in another
-        // household are both untouched.
+        // The live row in the same group and the stale row in another
+        // group are both untouched.
         assertEquals("queued", store.find(live.id, home)!!.state)
         assertEquals("queued", store.find(otherExpired.id, other)!!.state)
         assertEquals(0, eventCount(otherExpired.id, other, "expired"))

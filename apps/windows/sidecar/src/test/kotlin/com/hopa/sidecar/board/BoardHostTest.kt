@@ -23,7 +23,7 @@ class BoardHostTest {
     @TempDir
     lateinit var dir: Path
 
-    private val key = BoardRig.HOUSEHOLD_KEY
+    private val key = BoardRig.GROUP_KEY
 
     @Test
     fun `a first start pulls from seq 0, saves, stores the cursor and tells the window`() = runBlocking {
@@ -116,7 +116,7 @@ class BoardHostTest {
         // Sealed under another op id: the AAD does not match its place.
         val sealed = com.hopa.backend.board.client.BoardCipher.seal(
             key,
-            com.hopa.backend.board.client.BoardCipher.Place(BoardKit.HOUSEHOLD, "shared", "other-id", 0),
+            com.hopa.backend.board.client.BoardCipher.Place(BoardKit.GROUP, "shared", "other-id", 0),
             BoardKit.create("op-1", "item-1", title = "SECRET-TITLE").toString().toByteArray(),
         )
         server.appendFrom(BoardKit.PHONE, "shared", "op-1", 0, sealed)

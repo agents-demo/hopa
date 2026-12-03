@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Schema v3: a vouched pending pairing parks the household key wrap on the
+ * Schema v3: a vouched pending pairing parks the group key wrap on the
  * pending row, because `household_key_wraps.device_id` is a NOT NULL FK to a
  * device that does not exist until the PC claims. The wrap is ciphertext and
  * tenant-visible only.

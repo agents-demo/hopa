@@ -9,22 +9,22 @@ import java.util.UUID
 
 /**
  * The file blobs on Postgres (V11). Every statement runs inside [Database.tenant],
- * so the policies decide what this repository can see: a household reads and
+ * so the policies decide what this repository can see: a group reads and
  * deletes only its own rows, and a foreign or expired id is simply absent.
  */
 class PgBlobStore(private val db: Database) : BlobStore {
-    override fun put(householdId: String, memberId: String, ciphertext: ByteArray, now: Long): StoredBlob {
+    override fun put(groupId: String, memberId: String, ciphertext: ByteArray, now: Long): StoredBlob {
         val id = UUID.randomUUID().toString()
         val expiresAt = now + FILE_TTL_MS
-        db.tenant(householdId) { connection ->
+        db.tenant(groupId) { connection ->
             connection.prepareStatement(
                 """
-                insert into file_blobs(id, household_id, member_id, size_bytes, ciphertext, expires_at)
+                insert into file_blobs(id, group_id, member_id, size_bytes, ciphertext, expires_at)
                 values (?::uuid, ?::uuid, ?::uuid, ?, ?, ?)
                 """.trimIndent(),
             ).use {
                 it.setString(1, id)
-                it.setString(2, householdId)
+                it.setString(2, groupId)
                 it.setString(3, memberId)
                 it.setInt(4, ciphertext.size)
                 it.setBytes(5, ciphertext)
@@ -35,8 +35,8 @@ class PgBlobStore(private val db: Database) : BlobStore {
         return StoredBlob(id, expiresAt)
     }
 
-    override fun open(householdId: String, fileId: String): ByteArray? =
-        db.tenant(householdId) { connection ->
+    override fun open(groupId: String, fileId: String): ByteArray? =
+        db.tenant(groupId) { connection ->
             connection.prepareStatement(
                 "select ciphertext from file_blobs where id = ?::uuid and expires_at > ?",
             ).use {
@@ -46,8 +46,8 @@ class PgBlobStore(private val db: Database) : BlobStore {
             }
         }
 
-    override fun sweepExpired(householdId: String, now: Long): Int =
-        db.tenant(householdId) { connection ->
+    override fun sweepExpired(groupId: String, now: Long): Int =
+        db.tenant(groupId) { connection ->
             connection.prepareStatement("delete from file_blobs where expires_at <= ?").use {
                 it.setTimestamp(1, timestamp(now))
                 it.executeUpdate()

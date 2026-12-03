@@ -34,7 +34,7 @@ class BackendSessionTestReconnect {
             assertEquals(0, builds.get())
             assertTrue(session.state.value is BackendState.Disconnected)
             assertEquals("d1", settings.snapshot.backendDeviceId)
-            assertEquals("h1", settings.snapshot.backendHouseholdId)
+            assertEquals("h1", settings.snapshot.backendGroupId)
             assertEquals("wss://x/v1/gateway", settings.snapshot.backendUrl)
             assertEquals("a1", settings.backendAccessToken())
             assertEquals("r1", settings.backendRefreshToken())

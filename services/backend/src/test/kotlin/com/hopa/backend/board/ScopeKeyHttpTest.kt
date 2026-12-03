@@ -2,8 +2,8 @@ package com.hopa.backend.board
 
 import com.hopa.backend.ServerConfig
 import com.hopa.backend.auth.DeviceIdentity
-import com.hopa.backend.board.BoardHouseholds.MEMBER
-import com.hopa.backend.board.BoardHouseholds.HOLDER
+import com.hopa.backend.board.BoardGroups.MEMBER
+import com.hopa.backend.board.BoardGroups.HOLDER
 import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.module
@@ -78,10 +78,10 @@ class ScopeKeyHttpTest {
 
     @Test
     fun `a holder's device bootstraps the key for itself and reads it back`() = testApplication {
-        val group = BoardHouseholds.seed(listOf(HOLDER, HOLDER))
+        val group = BoardGroups.seed(listOf(HOLDER, HOLDER))
         val ana = group[0]
         val anaPublic = Random.nextBytes(32)
-        BoardHouseholds.setPublicKey(ana, anaPublic)
+        BoardGroups.setPublicKey(ana, anaPublic)
         application { module(config(group)) }
 
         val before = client.keyOf(ana)
@@ -104,12 +104,12 @@ class ScopeKeyHttpTest {
         assertEquals(ana.deviceId, read["wrapperDeviceId"]!!.jsonPrimitive.content)
         assertTrue(Base64.getUrlDecoder().decode(read["wrappedKey"]!!.jsonPrimitive.content).contentEquals(wrapped))
         assertTrue(Base64.getUrlDecoder().decode(read["wrapperPublicKey"]!!.jsonPrimitive.content).contentEquals(anaPublic))
-        assertEquals(1, store.heldEpoch(ana.householdId, ana.deviceId, BoardScopes.PRIVATE))
+        assertEquals(1, store.heldEpoch(ana.groupId, ana.deviceId, BoardScopes.PRIVATE))
     }
 
     @Test
     fun `of two concurrent bootstraps over HTTP one wins`() = testApplication {
-        val group = BoardHouseholds.seed(listOf(HOLDER, HOLDER))
+        val group = BoardGroups.seed(listOf(HOLDER, HOLDER))
         val (ana, ben) = group
         application { module(config(group)) }
 
@@ -118,7 +118,7 @@ class ScopeKeyHttpTest {
         }
 
         assertEquals(listOf(HttpStatusCode.Conflict, HttpStatusCode.Created), answers.sortedBy { it.value }.reversed())
-        val holders = listOf(ana, ben).count { store.heldEpoch(it.householdId, it.deviceId, BoardScopes.PRIVATE) != null }
+        val holders = listOf(ana, ben).count { store.heldEpoch(it.groupId, it.deviceId, BoardScopes.PRIVATE) != null }
         assertEquals(1, holders)
     }
 
@@ -127,13 +127,13 @@ class ScopeKeyHttpTest {
         val pool = Executors.newFixedThreadPool(4)
         try {
             repeat(10) { round ->
-                val holders = BoardHouseholds.seed(List(4) { HOLDER })
+                val holders = BoardGroups.seed(List(4) { HOLDER })
                 val start = CountDownLatch(1)
                 val outcomes = holders.map { device ->
                     pool.submit<WrapOutcome> {
                         start.await()
                         store.writeWrap(
-                            device.householdId,
+                            device.groupId,
                             WrapRequest(BoardScopes.PRIVATE, device.deviceId, device.deviceId, 1, wrap()),
                         )
                     }
@@ -150,7 +150,7 @@ class ScopeKeyHttpTest {
 
     @Test
     fun `a holder wraps for another holder, who then reads the wrap from the first`() = testApplication {
-        val group = BoardHouseholds.seed(listOf(HOLDER, HOLDER))
+        val group = BoardGroups.seed(listOf(HOLDER, HOLDER))
         val (ana, ben) = group
         application { module(config(group)) }
         client.wrapFor(ana, ana.deviceId, 1)
@@ -166,7 +166,7 @@ class ScopeKeyHttpTest {
 
     @Test
     fun `a holder's device without the key cannot hand it out`() = testApplication {
-        val group = BoardHouseholds.seed(listOf(HOLDER, HOLDER, HOLDER))
+        val group = BoardGroups.seed(listOf(HOLDER, HOLDER, HOLDER))
         val (ana, ben, grandma) = group
         application { module(config(group)) }
         client.wrapFor(ana, ana.deviceId, 1)
@@ -178,13 +178,13 @@ class ScopeKeyHttpTest {
         val late = client.wrapFor(ben, ben.deviceId, 1)
         assertEquals(HttpStatusCode.Conflict, late.status)
         assertEquals("E_CONFLICT", late.json().code())
-        assertNull(store.heldEpoch(grandma.householdId, grandma.deviceId, BoardScopes.PRIVATE))
-        assertNull(store.heldEpoch(ben.householdId, ben.deviceId, BoardScopes.PRIVATE))
+        assertNull(store.heldEpoch(grandma.groupId, grandma.deviceId, BoardScopes.PRIVATE))
+        assertNull(store.heldEpoch(ben.groupId, ben.deviceId, BoardScopes.PRIVATE))
     }
 
     @Test
     fun `the key never goes to a non-holder, and a non-holder cannot create one`() = testApplication {
-        val group = BoardHouseholds.seed(listOf(HOLDER, MEMBER, MEMBER))
+        val group = BoardGroups.seed(listOf(HOLDER, MEMBER, MEMBER))
         val (ana, cai, unknownRole) = group
         application { module(config(group)) }
 
@@ -195,7 +195,7 @@ class ScopeKeyHttpTest {
             val refused = client.wrapFor(ana, target.deviceId, 1)
             assertEquals(HttpStatusCode.Forbidden, refused.status)
             assertEquals("E_SCOPE", refused.json().code())
-            assertNull(store.heldEpoch(target.householdId, target.deviceId, BoardScopes.PRIVATE))
+            assertNull(store.heldEpoch(target.groupId, target.deviceId, BoardScopes.PRIVATE))
         }
         val caiRead = client.keyOf(cai)
         assertEquals(HttpStatusCode.NotFound, caiRead.status)
@@ -203,10 +203,10 @@ class ScopeKeyHttpTest {
     }
 
     @Test
-    fun `a stale epoch, another household's device and malformed requests are refused`() = testApplication {
-        val group = BoardHouseholds.seed(listOf(HOLDER, HOLDER))
+    fun `a stale epoch, another group's device and malformed requests are refused`() = testApplication {
+        val group = BoardGroups.seed(listOf(HOLDER, HOLDER))
         val (ana, ben) = group
-        val stranger = BoardHouseholds.seed(listOf(HOLDER)).single()
+        val stranger = BoardGroups.seed(listOf(HOLDER)).single()
         application { module(config(group + stranger)) }
 
         assertEquals(HttpStatusCode.Conflict, client.wrapFor(ana, ana.deviceId, 2).status, "a bootstrap starts at 1")
@@ -216,7 +216,7 @@ class ScopeKeyHttpTest {
         val foreign = client.wrapFor(ana, stranger.deviceId, 1)
         assertEquals(HttpStatusCode.NotFound, foreign.status)
         assertEquals("E_TENANT", foreign.json().code())
-        assertNull(store.heldEpoch(stranger.householdId, stranger.deviceId, BoardScopes.PRIVATE))
+        assertNull(store.heldEpoch(stranger.groupId, stranger.deviceId, BoardScopes.PRIVATE))
 
         assertEquals(HttpStatusCode.BadRequest, client.wrapFor(ana, ben.deviceId, 1, Random.nextBytes(59)).status)
         assertEquals(HttpStatusCode.BadRequest, client.wrapFor(ana, "not-a-uuid", 1).status)
@@ -229,14 +229,14 @@ class ScopeKeyHttpTest {
 
     @Test
     fun `when every wrap is gone a new bootstrap creates the next epoch and says what is lost`() = testApplication {
-        val group = BoardHouseholds.seed(listOf(HOLDER, HOLDER))
+        val group = BoardGroups.seed(listOf(HOLDER, HOLDER))
         val (ana, ben) = group
         application { module(config(group)) }
         client.wrapFor(ana, ana.deviceId, 1)
         val op = BoardService(store).append(ana, java.util.UUID.randomUUID().toString(), BoardScopes.PRIVATE, 1, BoardFrames.ciphertext())
         assertTrue(op is BoardResult.Ok)
 
-        devices.revokeDevice(ana.deviceId, ana.householdId)
+        devices.revokeDevice(ana.deviceId, ana.groupId)
 
         val missing = client.keyOf(ben).json()
         assertEquals(JsonNull, missing["currentEpoch"] ?: JsonNull)
@@ -249,6 +249,6 @@ class ScopeKeyHttpTest {
         val stored = reborn.json()
         assertTrue(stored["bootstrap"]!!.jsonPrimitive.boolean)
         assertEquals(1, stored["lostEpoch"]!!.jsonPrimitive.int)
-        assertEquals(2, store.heldEpoch(ben.householdId, ben.deviceId, BoardScopes.PRIVATE))
+        assertEquals(2, store.heldEpoch(ben.groupId, ben.deviceId, BoardScopes.PRIVATE))
     }
 }

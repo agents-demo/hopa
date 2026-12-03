@@ -4,7 +4,7 @@ import com.hopa.backend.crypto.KeyWrap
 
 /**
  * The private-scope key on one device (ADR-0033 §3, D3, D16). It is wrapped with ADR-0026's [KeyWrap] under
- * the HKDF label [INFO], so a scope-key wrap can never be unwrapped as a household key or the other
+ * the HKDF label [INFO], so a scope-key wrap can never be unwrapped as a group key or the other
  * way round. A device wraps the key only for a public key it verified itself, and accepts a wrap only
  * from one: the server never chooses whose key is trusted.
  */

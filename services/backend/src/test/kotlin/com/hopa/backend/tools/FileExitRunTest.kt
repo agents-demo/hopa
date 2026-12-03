@@ -5,8 +5,8 @@ import com.hopa.backend.crypto.PayloadCipher
 import com.hopa.backend.files.client.OkHttpFileHttp
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
-import com.hopa.backend.harness.seedHousehold
+import com.hopa.backend.harness.newGroup
+import com.hopa.backend.harness.seedGroup
 import com.hopa.backend.module
 import com.hopa.backend.pairing.PgAuth
 import com.hopa.backend.pairing.TokenIssuer
@@ -58,24 +58,24 @@ class FileExitRunTest {
 
     /** One member with a PC and a phone device, each holding a real bearer. */
     private fun seed(): Pair<Device, Device> {
-        val household = newHousehold()
+        val group = newGroup()
         val member = UUID.randomUUID().toString()
         val pc = newDevice()
         val phone = newDevice()
-        seedHousehold(db, household, pc, member)
-        db.tenant(household) { connection ->
+        seedGroup(db, group, pc, member)
+        db.tenant(group) { connection ->
             connection.prepareStatement(
-                "insert into devices(id, household_id, member_id, platform, name) " +
+                "insert into devices(id, group_id, member_id, platform, name) " +
                     "values (?::uuid, ?::uuid, ?::uuid, 'android', 'Pixel')",
             ).use {
                 it.setString(1, phone)
-                it.setString(2, household)
+                it.setString(2, group)
                 it.setString(3, member)
                 it.executeUpdate()
             }
         }
-        return Device(pc, tokens.issueAccess(pc, household, member).token) to
-            Device(phone, tokens.issueAccess(phone, household, member).token)
+        return Device(pc, tokens.issueAccess(pc, group, member).token) to
+            Device(phone, tokens.issueAccess(phone, group, member).token)
     }
 
     private fun config() = ServerConfig(

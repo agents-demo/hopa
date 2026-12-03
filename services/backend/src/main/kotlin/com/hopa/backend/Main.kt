@@ -11,7 +11,7 @@ import com.hopa.backend.admin.AccountRemoval
 import com.hopa.backend.admin.AdminAuth
 import com.hopa.backend.admin.AdminDeviceList
 import com.hopa.backend.admin.AdminSessions
-import com.hopa.backend.admin.HouseholdLookup
+import com.hopa.backend.admin.GroupLookup
 import com.hopa.backend.admin.adminRoutes
 import com.hopa.backend.admin.adminSessionRoutes
 import com.hopa.backend.admin.lookupRoutes
@@ -129,8 +129,8 @@ fun main() {
     val tokens = database?.let { db ->
         TokenIssuer(
             db,
-            onRevoke = { deviceId, householdId ->
-                pgDevices?.revokeDevice(deviceId, householdId)
+            onRevoke = { deviceId, groupId ->
+                pgDevices?.revokeDevice(deviceId, groupId)
                 auth?.revoke(deviceId)
                 registry.kick(deviceId)
             },
@@ -186,7 +186,7 @@ fun main() {
         adminAuth = database?.let(::AdminAuth),
         adminLookups = adminLookups,
         adminSessions = database?.let(::AdminSessions),
-        householdLookup = database?.let { HouseholdLookup(it, eventLog) },
+        groupLookup = database?.let { GroupLookup(it, eventLog) },
         accountRemoval = if (database != null && pgDevices != null) {
             AccountRemoval(database, pgDevices, registry::kick, eventLog)
         } else {

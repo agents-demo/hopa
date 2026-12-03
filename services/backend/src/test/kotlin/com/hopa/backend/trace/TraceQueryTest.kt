@@ -69,17 +69,17 @@ class TraceQueryTest {
         traceQuery = traces,
     )
 
-    private data class Session(val deviceId: String, val householdId: String, val access: String)
+    private data class Session(val deviceId: String, val groupId: String, val access: String)
 
-    private suspend fun HttpClient.claim(name: String, householdId: String? = null): Session {
+    private suspend fun HttpClient.claim(name: String, groupId: String? = null): Session {
         val minted = post("/v1/pair/sessions") {
             header("Authorization", "Bearer boot-secret")
             header("X-Forwarded-For", "198.51.100.13")
             contentType(ContentType.Application.Json)
             setBody(buildJsonObject {
-                put("householdName", name)
+                put("groupName", name)
                 put("memberName", name)
-                if (householdId != null) put("householdId", householdId)
+                if (groupId != null) put("groupId", groupId)
             }.toString())
         }.bodyAsText()
         val qr = Json.parseToJsonElement(minted).jsonObject["qr"]!!.jsonPrimitive.content
@@ -97,7 +97,7 @@ class TraceQueryTest {
         val body = Json.parseToJsonElement(claimed).jsonObject
         return Session(
             deviceId = body["deviceId"]!!.jsonPrimitive.content,
-            householdId = body["householdId"]!!.jsonPrimitive.content,
+            groupId = body["groupId"]!!.jsonPrimitive.content,
             access = body["accessToken"]!!.jsonPrimitive.content,
         )
     }
@@ -124,7 +124,7 @@ class TraceQueryTest {
     fun `a round-trip records accept, route, deliver and ack under one trace`() = testApplication {
         application { module(config()) }
         val phone = client.claim("Phone")
-        val pc = client.claim("PC", phone.householdId)
+        val pc = client.claim("PC", phone.groupId)
         val phoneWs = connect(phone)
         val pcWs = connect(pc)
         phoneWs.expect("presence")
@@ -174,7 +174,7 @@ class TraceQueryTest {
     }
 
     @Test
-    fun `another household cannot read the trace`() = testApplication {
+    fun `another group cannot read the trace`() = testApplication {
         application { module(config()) }
         val phone = client.claim("Phone")
         val other = client.claim("Other")
@@ -211,7 +211,7 @@ class TraceQueryTest {
     fun `a client traceparent is preserved and echoed`() = testApplication {
         application { module(config()) }
         val phone = client.claim("Phone")
-        val pc = client.claim("PC", phone.householdId)
+        val pc = client.claim("PC", phone.groupId)
         val phoneWs = connect(phone)
         connect(pc)
         phoneWs.expect("presence")
@@ -236,7 +236,7 @@ class TraceQueryTest {
     fun `a trace-less message keeps accept and route under the echoed trace`() = testApplication {
         application { module(config()) }
         val phone = client.claim("Phone")
-        val pc = client.claim("PC", phone.householdId)
+        val pc = client.claim("PC", phone.groupId)
         val phoneWs = connect(phone)
         connect(pc)
         phoneWs.expect("presence")
@@ -271,7 +271,7 @@ class TraceQueryTest {
     fun `an ack without a traceparent is relayed under the task trace`() = testApplication {
         application { module(config()) }
         val phone = client.claim("Phone")
-        val pc = client.claim("PC", phone.householdId)
+        val pc = client.claim("PC", phone.groupId)
         val phoneWs = connect(phone)
         val pcWs = connect(pc)
         phoneWs.expect("presence")
@@ -312,7 +312,7 @@ class TraceQueryTest {
     fun `an invalid traceparent is replaced with a fresh one`() = testApplication {
         application { module(config()) }
         val phone = client.claim("Phone")
-        val pc = client.claim("PC", phone.householdId)
+        val pc = client.claim("PC", phone.groupId)
         val phoneWs = connect(phone)
         connect(pc)
         phoneWs.expect("presence")

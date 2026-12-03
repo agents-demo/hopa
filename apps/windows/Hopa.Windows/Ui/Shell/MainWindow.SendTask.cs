@@ -4,7 +4,7 @@ using Hopa.Windows.Ui.Dialogs;
 
 namespace Hopa.Windows.Ui.Shell;
 
-/// <summary>Hand a goal to a household device; the sidecar seals it.</summary>
+/// <summary>Hand a goal to a group device; the sidecar seals it.</summary>
 public partial class MainWindow
 {
     private async void SendTask_Click(object sender, RoutedEventArgs e)
@@ -31,7 +31,7 @@ public partial class MainWindow
             device["revokedAt"] == null && device["current"]?.GetValue<bool>() != true);
         if (targets == 0)
         {
-            StatusText.Text = "No other device is in your household yet.";
+            StatusText.Text = "No other device is in your group yet.";
             return;
         }
 

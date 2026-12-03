@@ -42,10 +42,10 @@ import kotlinx.serialization.json.put
 
 /**
  * The sync half of the week-2 exit check (plan M7), automatable part: the two
- * devices of one household exchange a sealed turn each way over the real
+ * devices of one group exchange a sealed turn each way over the real
  * `POST/GET /v1/sync/ops` routes, and the report proves the stored bytes are
  * ciphertext, a revoked device is refused, and a second member of the same
- * household reads none of the first member's ops.
+ * group reads none of the first member's ops.
  *
  * It talks to [baseUrl] exactly as the apps do: the shared client engine's
  * [SyncCodec] seals and opens, [SyncHttp] moves base64 ciphertext, and only the
@@ -116,14 +116,14 @@ object SyncExitRun {
     /**
      * One sealed turn each way per round, [phoneToken] and [pcToken] being two
      * devices of the same member, [otherToken] a device of another member of the
-     * same household.
+     * same group.
      *
      * Each round: the phone seals `{"role":"user","text":"exit run phone round N","at":…}`
      * and pushes it; the PC's pull after its cursor must deliver exactly that op.
      * Then the PC answers the same way and the phone pulls. Both cursors advance
      * to the pulled seq. Afterwards the other member pulls (must see nothing) and
      * is revoked through `DELETE /v1/devices/{id}`; the same push with its token
-     * must answer 401 and leave the household head where it was.
+     * must answer 401 and leave the group head where it was.
      */
     fun run(
         baseUrl: String,
@@ -204,7 +204,7 @@ object SyncExitRun {
                     phoneCursor = atPhone.seq
                 }
 
-                // A second member's device shares the household head but not the log.
+                // A second member's device shares the group head but not the log.
                 val head = http.pull(phoneToken, baseUrl, 0, 1).head
                 val otherPull = http.pull(otherToken, baseUrl, 0, PAGE)
                 val otherMemberIsolated = head > 0 && otherPull.ops.isEmpty()
@@ -364,7 +364,7 @@ class KtorSyncHttp(private val client: HttpClient = HttpClient(CIO)) : SyncHttp,
         )
     }
 
-    /** The household's devices as `GET /v1/devices` renders them. */
+    /** The group's devices as `GET /v1/devices` renders them. */
     suspend fun devices(baseUrl: String, token: String): List<JsonObject> {
         val response = client.get(url(baseUrl, DEVICES_PATH)) {
             header(HttpHeaders.Authorization, "Bearer $token")

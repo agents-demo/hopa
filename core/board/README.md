@@ -1,6 +1,6 @@
 # board - the board
 
-One group is one HOPA household, and every member's device holds the same board.
+One group is one HOPA group, and every member's device holds the same board.
 The server stores the board as an append-only log of encrypted ops and gives them one
 order (`seq`). Each device decrypts the ops it can read and replays them, in that order,
 through the reducer in this module. Devices that replay the same ops reach the same

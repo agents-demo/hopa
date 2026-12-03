@@ -67,25 +67,25 @@ class SettingsDefaultsTest {
     fun `a fresh settings file knows no sync owner`() {
         val settings = DataStoreSettingsRepository.settingsFrom(emptyPreferences())
 
-        assertEquals("", settings.backendSyncHouseholdId)
+        assertEquals("", settings.backendSyncGroupId)
         assertEquals("", settings.backendSyncDeviceId)
-        assertEquals("", settings.backendSyncedTitlesHouseholdId)
+        assertEquals("", settings.backendSyncedTitlesGroupId)
     }
 
     @Test
-    fun `the household and device that own the cursor are read back`() {
+    fun `the group and device that own the cursor are read back`() {
         val prefs = mutablePreferencesOf(
             DataStoreSettingsRepository.BACKEND_SYNC_SEQ to 42L,
-            DataStoreSettingsRepository.BACKEND_SYNC_HOUSEHOLD_ID to "h1",
+            DataStoreSettingsRepository.BACKEND_SYNC_GROUP_ID to "h1",
             DataStoreSettingsRepository.BACKEND_SYNC_DEVICE_ID to "d1",
-            DataStoreSettingsRepository.BACKEND_SYNCED_TITLES_HOUSEHOLD_ID to "h1",
+            DataStoreSettingsRepository.BACKEND_SYNCED_TITLES_GROUP_ID to "h1",
         )
 
         val settings = DataStoreSettingsRepository.settingsFrom(prefs)
 
-        assertEquals("h1", settings.backendSyncHouseholdId)
+        assertEquals("h1", settings.backendSyncGroupId)
         assertEquals("d1", settings.backendSyncDeviceId)
-        assertEquals("h1", settings.backendSyncedTitlesHouseholdId)
+        assertEquals("h1", settings.backendSyncedTitlesGroupId)
     }
 
     @Test

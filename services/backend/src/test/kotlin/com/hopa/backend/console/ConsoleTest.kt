@@ -9,12 +9,12 @@ import com.hopa.backend.admin.AdminAuth
 import com.hopa.backend.admin.AccountRemoval
 import com.hopa.backend.admin.AdminDeviceList
 import com.hopa.backend.admin.AdminSessions
-import com.hopa.backend.admin.HouseholdLookup
+import com.hopa.backend.admin.GroupLookup
 import com.hopa.backend.auth.DeviceIdentity
 import com.hopa.backend.gateway.DeviceRegistry
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
+import com.hopa.backend.harness.newGroup
 import com.hopa.backend.log.EventLog
 import com.hopa.backend.module
 import com.hopa.backend.pairing.PgAuth
@@ -79,7 +79,7 @@ class ConsoleTest {
         registry = registry,
         adminAuth = AdminAuth(db),
         adminSessions = AdminSessions(db),
-        householdLookup = HouseholdLookup(db, log),
+        groupLookup = GroupLookup(db, log),
         accountRemoval = AccountRemoval(db, PgDevices(db), registry::kick, log),
         deviceList = AdminDeviceList(db),
         traces = traceStore,
@@ -91,7 +91,7 @@ class ConsoleTest {
     private data class Admin(val id: String, val token: String)
 
     private data class Fixture(
-        val householdId: String,
+        val groupId: String,
         val memberId: String,
         val accountId: String,
         val phone: String,
@@ -143,12 +143,12 @@ class ConsoleTest {
     private fun uniquePhone(): String =
         "+9725" + (1..7).joinToString("") { random.nextInt(10).toString() } + "4567"
 
-    /** A verified account linked to an owner member of a household of one. */
-    private fun seedAccountHousehold(
+    /** A verified account linked to an owner member of a group of one. */
+    private fun seedAccountGroup(
         phone: String = uniquePhone(),
         displayName: String = "Alice",
     ): Fixture {
-        val householdId = newHousehold()
+        val groupId = newGroup()
         val memberId = UUID.randomUUID().toString()
         val accountId = UUID.randomUUID().toString()
         val deviceId = newDevice()
@@ -162,44 +162,44 @@ class ConsoleTest {
                 it.executeUpdate()
             }
         }
-        db.tenant(householdId) { connection ->
-            connection.prepareStatement("insert into households(id, name) values (?::uuid, 'Home')").use {
-                it.setString(1, householdId)
+        db.tenant(groupId) { connection ->
+            connection.prepareStatement("insert into groups(id, name, kind, type) values (?::uuid, 'Home', 'shared', 'family')").use {
+                it.setString(1, groupId)
                 it.executeUpdate()
             }
             connection.prepareStatement(
-                "insert into members(id, household_id, role, display_name, account_id) " +
+                "insert into members(id, group_id, role, display_name, account_id) " +
                     "values (?::uuid, ?::uuid, 'owner', ?, ?::uuid)",
             ).use {
                 it.setString(1, memberId)
-                it.setString(2, householdId)
+                it.setString(2, groupId)
                 it.setString(3, displayName)
                 it.setString(4, accountId)
                 it.executeUpdate()
             }
             connection.prepareStatement(
-                "insert into devices(id, household_id, member_id, platform, name) " +
+                "insert into devices(id, group_id, member_id, platform, name) " +
                     "values (?::uuid, ?::uuid, ?::uuid, 'android', 'Pixel')",
             ).use {
                 it.setString(1, deviceId)
-                it.setString(2, householdId)
+                it.setString(2, groupId)
                 it.setString(3, memberId)
                 it.executeUpdate()
             }
         }
-        return Fixture(householdId, memberId, accountId, phone, deviceId)
+        return Fixture(groupId, memberId, accountId, phone, deviceId)
     }
 
-    private fun addDevice(household: String, member: String, platform: String, name: String, seen: Boolean = false): String {
+    private fun addDevice(group: String, member: String, platform: String, name: String, seen: Boolean = false): String {
         val device = newDevice()
         // [seen] stamps `last_seen_at`, so the Overview's six most recent rows
         // put this device first even when earlier tests left devices behind.
-        val columns = "id, household_id, member_id, platform, name" + if (seen) ", last_seen_at" else ""
+        val columns = "id, group_id, member_id, platform, name" + if (seen) ", last_seen_at" else ""
         val values = "?::uuid, ?::uuid, ?::uuid, ?, ?" + if (seen) ", now()" else ""
-        db.tenant(household) { connection ->
+        db.tenant(group) { connection ->
             connection.prepareStatement("insert into devices($columns) values ($values)").use {
                 it.setString(1, device)
-                it.setString(2, household)
+                it.setString(2, group)
                 it.setString(3, member)
                 it.setString(4, platform)
                 it.setString(5, name)
@@ -211,21 +211,21 @@ class ConsoleTest {
 
     /** Seeds a task and a task event whose bodies carry the sentinel strings. */
     private fun seedSentinelTask(
-        household: String,
+        group: String,
         member: String,
         device: String,
         taskSentinel: String,
         eventSentinel: String,
     ) {
         val taskId = UUID.randomUUID().toString()
-        db.tenant(household) { connection ->
+        db.tenant(group) { connection ->
             connection.prepareStatement(
-                "insert into tasks(id, household_id, member_id, from_device, to_device, message_id, " +
+                "insert into tasks(id, group_id, member_id, from_device, to_device, message_id, " +
                     "state, trace_id, body, deadline_at) " +
                     "values (?::uuid, ?::uuid, ?::uuid, null, ?::uuid, ?::uuid, 'queued', ?, ?, now() + interval '1 hour')",
             ).use {
                 it.setString(1, taskId)
-                it.setString(2, household)
+                it.setString(2, group)
                 it.setString(3, member)
                 it.setString(4, device)
                 it.setString(5, UUID.randomUUID().toString())
@@ -234,11 +234,11 @@ class ConsoleTest {
                 it.executeUpdate()
             }
             connection.prepareStatement(
-                "insert into task_events(task_id, household_id, member_id, seq, kind, body, at) " +
+                "insert into task_events(task_id, group_id, member_id, seq, kind, body, at) " +
                     "values (?::uuid, ?::uuid, ?::uuid, 0, 'create', ?, now())",
             ).use {
                 it.setString(1, taskId)
-                it.setString(2, household)
+                it.setString(2, group)
                 it.setString(3, member)
                 it.setBytes(4, """{"eventSentinel":"$eventSentinel"}""".toByteArray(Charsets.UTF_8))
                 it.executeUpdate()
@@ -248,21 +248,21 @@ class ConsoleTest {
 
     /** Seeds a task with a controllable state and deadline, returning its id. */
     private fun seedTask(
-        household: String,
+        group: String,
         member: String,
         device: String,
         state: String,
         deadline: String,
     ): String {
         val taskId = UUID.randomUUID().toString()
-        db.tenant(household) { connection ->
+        db.tenant(group) { connection ->
             connection.prepareStatement(
-                "insert into tasks(id, household_id, member_id, from_device, to_device, message_id, " +
+                "insert into tasks(id, group_id, member_id, from_device, to_device, message_id, " +
                     "state, trace_id, body, deadline_at) " +
                     "values (?::uuid, ?::uuid, ?::uuid, null, ?::uuid, ?::uuid, ?, ?, ?, $deadline)",
             ).use {
                 it.setString(1, taskId)
-                it.setString(2, household)
+                it.setString(2, group)
                 it.setString(3, member)
                 it.setString(4, device)
                 it.setString(5, UUID.randomUUID().toString())
@@ -282,7 +282,7 @@ class ConsoleTest {
      * deterministic, and distinct durations so each row is assertable.
      */
     private fun seedTracedTask(
-        household: String,
+        group: String,
         member: String,
         device: String,
         traceId: String,
@@ -293,14 +293,14 @@ class ConsoleTest {
     ): String {
         val taskId = UUID.randomUUID().toString()
         val traceparent = "00-$traceId-${"0".repeat(16)}-01"
-        db.tenant(household) { connection ->
+        db.tenant(group) { connection ->
             connection.prepareStatement(
-                "insert into tasks(id, household_id, member_id, from_device, to_device, message_id, " +
+                "insert into tasks(id, group_id, member_id, from_device, to_device, message_id, " +
                     "state, trace_id, body, deadline_at) " +
                     "values (?::uuid, ?::uuid, ?::uuid, null, ?::uuid, ?::uuid, 'queued', ?, ?, now() + interval '1 hour')",
             ).use {
                 it.setString(1, taskId)
-                it.setString(2, household)
+                it.setString(2, group)
                 it.setString(3, member)
                 it.setString(4, device)
                 it.setString(5, UUID.randomUUID().toString())
@@ -310,11 +310,11 @@ class ConsoleTest {
             }
             kinds.forEachIndexed { seq, kind ->
                 connection.prepareStatement(
-                    "insert into task_events(task_id, household_id, member_id, seq, kind, body, at) " +
+                    "insert into task_events(task_id, group_id, member_id, seq, kind, body, at) " +
                         "values (?::uuid, ?::uuid, ?::uuid, ?, ?, ?, now())",
                 ).use {
                     it.setString(1, taskId)
-                    it.setString(2, household)
+                    it.setString(2, group)
                     it.setString(3, member)
                     it.setInt(4, seq)
                     it.setString(5, kind)
@@ -324,10 +324,10 @@ class ConsoleTest {
             }
             spans.forEachIndexed { idx, (operation, startedAt, status) ->
                 connection.prepareStatement(
-                    "insert into trace_spans(household_id, trace_id, span_id, operation, device_id, task_id, started_at, duration_ms, status) " +
+                    "insert into trace_spans(group_id, trace_id, span_id, operation, device_id, task_id, started_at, duration_ms, status) " +
                         "values (?::uuid, ?, ?, ?, ?::uuid, ?::uuid, ?, ?, ?)",
                 ).use {
-                    it.setString(1, household)
+                    it.setString(1, group)
                     it.setString(2, traceId)
                     it.setString(3, "%016x".format(idx))
                     it.setString(4, operation)
@@ -367,13 +367,13 @@ class ConsoleTest {
     private suspend fun HttpClient.diagForm(
         token: String,
         device: String,
-        household: String,
+        group: String,
         type: String,
     ): HttpResponse = submitForm(
         url = "/console/device/$device/diag",
         formParameters = Parameters.build {
             append("type", type)
-            append("household", household)
+            append("group", group)
         },
     ) {
         header("Cookie", "hopa_admin=$token")
@@ -381,7 +381,7 @@ class ConsoleTest {
 
     private suspend fun HttpClient.actionForm(
         token: String,
-        household: String,
+        group: String,
         device: String,
         goal: String,
         nonce: String = UUID.randomUUID().toString(),
@@ -389,7 +389,7 @@ class ConsoleTest {
     ): HttpResponse = submitForm(
         url = "/console/action",
         formParameters = Parameters.build {
-            append("household", household)
+            append("group", group)
             append("device", device)
             append("goal", goal)
             append("nonce", nonce)
@@ -412,7 +412,7 @@ class ConsoleTest {
         for (path in listOf(
             "/console",
             "/console/lookup?query=x",
-            "/console/device/00000000-0000-0000-0000-000000000000?household=00000000-0000-0000-0000-000000000000",
+            "/console/device/00000000-0000-0000-0000-000000000000?group=00000000-0000-0000-0000-000000000000",
         )) {
             val response = noRedirect.get(path)
             assertEquals(HttpStatusCode.Found, response.status, path)
@@ -473,16 +473,16 @@ class ConsoleTest {
     }
 
     @Test
-    fun `a signed-in lookup page shows the household id and the masked phone`() = testApplication {
+    fun `a signed-in lookup page shows the group id and the masked phone`() = testApplication {
         val phone = uniquePhone()
-        val fixture = seedAccountHousehold(phone = phone)
+        val fixture = seedAccountGroup(phone = phone)
         val admin = seedAdminSession()
         application { module(config()) }
 
-        val response = client.console(admin.token, "/console/lookup?query=${fixture.householdId}")
+        val response = client.console(admin.token, "/console/lookup?query=${fixture.groupId}")
         assertEquals(HttpStatusCode.OK, response.status)
         val html = response.bodyAsText()
-        assertTrue(html.contains(fixture.householdId), html)
+        assertTrue(html.contains(fixture.groupId), html)
         assertTrue(html.contains("…4567"), html)
         assertFalse(html.contains(phone), "the full phone must not appear")
         assertTrue(html.contains("Reveal number"), "the page must offer the reveal")
@@ -491,15 +491,15 @@ class ConsoleTest {
     @Test
     fun `revealing the number shows it and writes its own access line`() = testApplication {
         val phone = uniquePhone()
-        val fixture = seedAccountHousehold(phone = phone)
+        val fixture = seedAccountGroup(phone = phone)
         val admin = seedAdminSession()
         application { module(config()) }
-        client.console(admin.token, "/console/lookup?query=${fixture.householdId}")
+        client.console(admin.token, "/console/lookup?query=${fixture.groupId}")
         val afterMasked = events.count { it.first == "admin.pii.read" }
 
         val revealed = client.console(
             admin.token,
-            "/console/lookup?query=${fixture.householdId}&reveal=1",
+            "/console/lookup?query=${fixture.groupId}&reveal=1",
         )
 
         assertEquals(HttpStatusCode.OK, revealed.status)
@@ -510,15 +510,15 @@ class ConsoleTest {
     }
 
     @Test
-    fun `a reveal link is built from the household id, not the phone`() = testApplication {
+    fun `a reveal link is built from the group id, not the phone`() = testApplication {
         val phone = uniquePhone()
-        val fixture = seedAccountHousehold(phone = phone)
+        val fixture = seedAccountGroup(phone = phone)
         val admin = seedAdminSession()
         application { module(config()) }
 
         val html = client.console(
             admin.token,
-            "/console/lookup?query=${fixture.householdId}",
+            "/console/lookup?query=${fixture.groupId}",
         ).bodyAsText()
 
         assertTrue(html.contains("reveal=1"), html)
@@ -527,19 +527,19 @@ class ConsoleTest {
 
     @Test
     fun `the lookup page lists both devices with their online state`() = testApplication {
-        val fixture = seedAccountHousehold()
-        addDevice(fixture.householdId, fixture.memberId, "windows", "Desk")
+        val fixture = seedAccountGroup()
+        addDevice(fixture.groupId, fixture.memberId, "windows", "Desk")
         val admin = seedAdminSession()
         val registry = DeviceRegistry()
         registry.join(
             DeviceRegistry.Session(
-                DeviceIdentity(fixture.deviceId, fixture.householdId, fixture.memberId),
+                DeviceIdentity(fixture.deviceId, fixture.groupId, fixture.memberId),
                 Channel(Channel.UNLIMITED),
             ),
         )
         application { module(config(registry)) }
 
-        val html = client.console(admin.token, "/console/lookup?query=${fixture.householdId}").bodyAsText()
+        val html = client.console(admin.token, "/console/lookup?query=${fixture.groupId}").bodyAsText()
         assertTrue(html.contains("Pixel"), html)
         assertTrue(html.contains("Desk"), html)
         assertTrue(html.contains("online"), html)
@@ -548,11 +548,11 @@ class ConsoleTest {
 
     @Test
     fun `a diag form post returns 202 and the page shows the audit confirmation`() = testApplication {
-        val fixture = seedAccountHousehold()
+        val fixture = seedAccountGroup()
         val admin = seedAdminSession()
         application { module(config()) }
 
-        val response = client.diagForm(admin.token, fixture.deviceId, fixture.householdId, "diag.ping")
+        val response = client.diagForm(admin.token, fixture.deviceId, fixture.groupId, "diag.ping")
         assertEquals(HttpStatusCode.Accepted, response.status)
         val html = response.bodyAsText()
         assertTrue(html.contains("Task id"), html)
@@ -562,9 +562,9 @@ class ConsoleTest {
         val audits = events.filter { it.first == "diag.send" }
         assertEquals(1, audits.size)
         val fields = audits.single().second
-        assertEquals(setOf("admin_id", "household_id", "device_id", "task_id", "trace"), fields.keys)
+        assertEquals(setOf("admin_id", "group_id", "device_id", "task_id", "trace"), fields.keys)
         assertEquals(admin.id, fields["admin_id"])
-        assertEquals(fixture.householdId, fields["household_id"])
+        assertEquals(fixture.groupId, fields["group_id"])
         assertEquals(fixture.deviceId, fields["device_id"])
 
         // The confirmation page names the identifiers, never a body.
@@ -577,35 +577,35 @@ class ConsoleTest {
 
     @Test
     fun `no page renders task payloads or events`() = testApplication {
-        val fixture = seedAccountHousehold()
+        val fixture = seedAccountGroup()
         val taskSentinel = "SENTINEL_TASK_${UUID.randomUUID()}"
         val eventSentinel = "SENTINEL_EVENT_${UUID.randomUUID()}"
-        seedSentinelTask(fixture.householdId, fixture.memberId, fixture.deviceId, taskSentinel, eventSentinel)
+        seedSentinelTask(fixture.groupId, fixture.memberId, fixture.deviceId, taskSentinel, eventSentinel)
         val admin = seedAdminSession()
         application { module(config()) }
 
         for (path in listOf(
             "/console",
-            "/console/lookup?query=${fixture.householdId}",
-            "/console/device/${fixture.deviceId}?household=${fixture.householdId}",
+            "/console/lookup?query=${fixture.groupId}",
+            "/console/device/${fixture.deviceId}?group=${fixture.groupId}",
         )) {
             val html = client.console(admin.token, path).bodyAsText()
             assertFalse(html.contains(taskSentinel), "task sentinel leaked on $path")
             assertFalse(html.contains(eventSentinel), "event sentinel leaked on $path")
         }
 
-        val diag = client.diagForm(admin.token, fixture.deviceId, fixture.householdId, "diag.ping")
+        val diag = client.diagForm(admin.token, fixture.deviceId, fixture.groupId, "diag.ping")
         assertFalse(diag.bodyAsText().contains(taskSentinel))
         assertFalse(diag.bodyAsText().contains(eventSentinel))
     }
 
     @Test
     fun `an HTML-injection display name is escaped`() = testApplication {
-        val fixture = seedAccountHousehold(displayName = "<script>alert(1)</script>")
+        val fixture = seedAccountGroup(displayName = "<script>alert(1)</script>")
         val admin = seedAdminSession()
         application { module(config()) }
 
-        val html = client.console(admin.token, "/console/lookup?query=${fixture.householdId}").bodyAsText()
+        val html = client.console(admin.token, "/console/lookup?query=${fixture.groupId}").bodyAsText()
         assertTrue(html.contains("&lt;script&gt;"), html)
         assertFalse(html.contains("<script>"), html)
     }
@@ -628,28 +628,28 @@ class ConsoleTest {
     }
 
     @Test
-    fun `the device page needs a household`() = testApplication {
-        val fixture = seedAccountHousehold()
+    fun `the device page needs a group`() = testApplication {
+        val fixture = seedAccountGroup()
         val admin = seedAdminSession()
         application { module(config()) }
 
         var response = client.console(admin.token, "/console/device/${fixture.deviceId}")
         assertEquals(HttpStatusCode.BadRequest, response.status)
 
-        response = client.console(admin.token, "/console/device/${fixture.deviceId}?household=not-a-uuid")
+        response = client.console(admin.token, "/console/device/${fixture.deviceId}?group=not-a-uuid")
         assertEquals(HttpStatusCode.BadRequest, response.status)
     }
 
     @Test
-    fun `a device page for another household is 404`() = testApplication {
-        val fixture = seedAccountHousehold()
-        val other = seedAccountHousehold()
+    fun `a device page for another group is 404`() = testApplication {
+        val fixture = seedAccountGroup()
+        val other = seedAccountGroup()
         val admin = seedAdminSession()
         application { module(config()) }
 
         val response = client.console(
             admin.token,
-            "/console/device/${other.deviceId}?household=${fixture.householdId}",
+            "/console/device/${other.deviceId}?group=${fixture.groupId}",
         )
         assertEquals(HttpStatusCode.NotFound, response.status)
     }
@@ -696,13 +696,13 @@ class ConsoleTest {
 
     @Test
     fun `the console removes an account when the tail matches`() = testApplication {
-        val fixture = seedAccountHousehold()
+        val fixture = seedAccountGroup()
         val admin = seedAdminSession()
         application { module(config()) }
 
         val response = client.removeAccount(
             admin.token,
-            fixture.householdId,
+            fixture.groupId,
             fixture.memberId,
             confirm = fixture.phone.takeLast(4),
         )
@@ -710,59 +710,59 @@ class ConsoleTest {
         assertEquals(HttpStatusCode.OK, response.status)
         val html = response.bodyAsText()
         assertTrue(html.contains("Account removed"), html)
-        assertFalse(householdExists(fixture.householdId), "the household must be gone")
+        assertFalse(groupExists(fixture.groupId), "the group must be gone")
         assertFalse(accountExists(fixture.accountId), "the account row must be gone")
         val audited = events.single { it.first == "admin.account.remove" }
         assertEquals(admin.id, audited.second["admin_id"])
-        assertEquals(fixture.householdId, audited.second["household_id"])
+        assertEquals(fixture.groupId, audited.second["group_id"])
         assertFalse(audited.second.containsKey("phone"))
     }
 
     @Test
     fun `the tail may be typed with the leading ellipsis the page shows`() = testApplication {
-        val fixture = seedAccountHousehold()
+        val fixture = seedAccountGroup()
         val admin = seedAdminSession()
         application { module(config()) }
 
         val response = client.removeAccount(
             admin.token,
-            fixture.householdId,
+            fixture.groupId,
             fixture.memberId,
             confirm = "…${fixture.phone.takeLast(4)}",
         )
 
         assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
-        assertFalse(householdExists(fixture.householdId))
+        assertFalse(groupExists(fixture.groupId))
     }
 
     @Test
     fun `a wrong tail deletes nothing`() = testApplication {
-        val fixture = seedAccountHousehold()
+        val fixture = seedAccountGroup()
         val admin = seedAdminSession()
         application { module(config()) }
 
         val response = client.removeAccount(
             admin.token,
-            fixture.householdId,
+            fixture.groupId,
             fixture.memberId,
             confirm = "0000",
         )
 
         assertEquals(HttpStatusCode.BadRequest, response.status)
-        assertTrue(householdExists(fixture.householdId))
+        assertTrue(groupExists(fixture.groupId))
         assertTrue(accountExists(fixture.accountId))
         assertTrue(events.none { it.first == "admin.account.remove" })
     }
 
     @Test
     fun `a cross-site removal is refused and deletes nothing`() = testApplication {
-        val fixture = seedAccountHousehold()
+        val fixture = seedAccountGroup()
         val admin = seedAdminSession()
         application { module(config()) }
 
         val response = client.removeAccount(
             admin.token,
-            fixture.householdId,
+            fixture.groupId,
             fixture.memberId,
             confirm = fixture.phone.takeLast(4),
         ) {
@@ -770,19 +770,19 @@ class ConsoleTest {
         }
 
         assertEquals(HttpStatusCode.Forbidden, response.status)
-        assertTrue(householdExists(fixture.householdId))
+        assertTrue(groupExists(fixture.groupId))
         assertTrue(accountExists(fixture.accountId))
     }
 
     @Test
     fun `the erased phone can register again`() = testApplication {
-        val fixture = seedAccountHousehold()
+        val fixture = seedAccountGroup()
         val admin = seedAdminSession()
         application { module(config()) }
 
         val removed = client.removeAccount(
             admin.token,
-            fixture.householdId,
+            fixture.groupId,
             fixture.memberId,
             fixture.phone.takeLast(4),
         )
@@ -809,10 +809,10 @@ class ConsoleTest {
 
     /** A fresh 32-byte key as standard base64, which the account routes accept. */
     @Test
-    fun `the devices page lists phones and PCs across households`() = testApplication {
-        val first = seedAccountHousehold(phone = uniquePhone())
-        val second = seedAccountHousehold(phone = uniquePhone())
-        addDevice(second.householdId, second.memberId, "windows", "Desk")
+    fun `the devices page lists phones and PCs across groups`() = testApplication {
+        val first = seedAccountGroup(phone = uniquePhone())
+        val second = seedAccountGroup(phone = uniquePhone())
+        addDevice(second.groupId, second.memberId, "windows", "Desk")
         val admin = seedAdminSession()
         application { module(config()) }
 
@@ -822,14 +822,14 @@ class ConsoleTest {
         val html = response.bodyAsText()
         assertTrue(html.contains("Pixel"), html)
         assertTrue(html.contains("Desk"), html)
-        assertTrue(html.contains(first.householdId), html)
-        assertTrue(html.contains(second.householdId), html)
+        assertTrue(html.contains(first.groupId), html)
+        assertTrue(html.contains(second.groupId), html)
     }
 
     @Test
     fun `the devices page masks the phone until one row is revealed`() = testApplication {
         val phone = uniquePhone()
-        val fixture = seedAccountHousehold(phone = phone)
+        val fixture = seedAccountGroup(phone = phone)
         val admin = seedAdminSession()
         application { module(config()) }
 
@@ -850,12 +850,12 @@ class ConsoleTest {
     // -- send an action -----------------------------------------------------
 
     @Test
-    fun `the household page shows a send-an-action form`() = testApplication {
-        val fixture = seedAccountHousehold()
+    fun `the group page shows a send-an-action form`() = testApplication {
+        val fixture = seedAccountGroup()
         val admin = seedAdminSession()
         application { module(config()) }
 
-        val html = client.console(admin.token, "/console/lookup?query=${fixture.householdId}").bodyAsText()
+        val html = client.console(admin.token, "/console/lookup?query=${fixture.groupId}").bodyAsText()
         assertTrue(html.contains("Send an action"), html)
         assertTrue(html.contains("action=\"/console/action\""), html)
         assertTrue(html.contains("name=\"goal\""), html)
@@ -863,37 +863,37 @@ class ConsoleTest {
     }
 
     @Test
-    fun `an action for a device in another household is refused with no row`() = testApplication {
-        val fixture = seedAccountHousehold()
-        val other = seedAccountHousehold()
+    fun `an action for a device in another group is refused with no row`() = testApplication {
+        val fixture = seedAccountGroup()
+        val other = seedAccountGroup()
         val admin = seedAdminSession()
         application { module(config()) }
 
-        val response = client.actionForm(admin.token, fixture.householdId, other.deviceId, "goal")
+        val response = client.actionForm(admin.token, fixture.groupId, other.deviceId, "goal")
         assertEquals(HttpStatusCode.Forbidden, response.status)
-        assertEquals(0, taskCount(fixture.householdId))
+        assertEquals(0, taskCount(fixture.groupId))
         assertTrue(events.none { it.first == "admin.action.send" }, "no audit line may be written")
     }
 
     @Test
     fun `an empty goal is refused with 422`() = testApplication {
-        val fixture = seedAccountHousehold()
+        val fixture = seedAccountGroup()
         val admin = seedAdminSession()
         application { module(config()) }
 
-        val response = client.actionForm(admin.token, fixture.householdId, fixture.deviceId, "   ")
+        val response = client.actionForm(admin.token, fixture.groupId, fixture.deviceId, "   ")
         assertEquals(HttpStatusCode.UnprocessableEntity, response.status)
-        assertEquals(0, taskCount(fixture.householdId))
+        assertEquals(0, taskCount(fixture.groupId))
     }
 
     @Test
     fun `the status page shows the state and never the goal text`() = testApplication {
-        val fixture = seedAccountHousehold()
+        val fixture = seedAccountGroup()
         val admin = seedAdminSession()
         application { module(config()) }
 
         val goal = "secret goal ${UUID.randomUUID()}"
-        val accepted = client.actionForm(admin.token, fixture.householdId, fixture.deviceId, goal)
+        val accepted = client.actionForm(admin.token, fixture.groupId, fixture.deviceId, goal)
         assertEquals(HttpStatusCode.Accepted, accepted.status)
         assertFalse(accepted.bodyAsText().contains(goal), "the accepted page must not render the goal")
 
@@ -901,7 +901,7 @@ class ConsoleTest {
         val taskId = audit["task_id"]!!
         val trace = audit["trace"]!!
 
-        val status = client.console(admin.token, "/console/action/$taskId?household=${fixture.householdId}")
+        val status = client.console(admin.token, "/console/action/$taskId?group=${fixture.groupId}")
         assertEquals(HttpStatusCode.OK, status.status)
         val html = status.bodyAsText()
         assertTrue(html.contains("queued"), html)
@@ -911,9 +911,9 @@ class ConsoleTest {
 
     @Test
     fun `a stale non-terminal task is labelled expired, unclaimed`() = testApplication {
-        val fixture = seedAccountHousehold()
+        val fixture = seedAccountGroup()
         val taskId = seedTask(
-            fixture.householdId,
+            fixture.groupId,
             fixture.memberId,
             fixture.deviceId,
             "queued",
@@ -924,7 +924,7 @@ class ConsoleTest {
 
         val html = client.console(
             admin.token,
-            "/console/action/$taskId?household=${fixture.householdId}",
+            "/console/action/$taskId?group=${fixture.groupId}",
         ).bodyAsText()
 
         assertTrue(html.contains("expired, unclaimed"), html)
@@ -934,10 +934,10 @@ class ConsoleTest {
 
     @Test
     fun `the status page renders the span timeline in order`() = testApplication {
-        val fixture = seedAccountHousehold()
+        val fixture = seedAccountGroup()
         val traceId = "a".repeat(32)
         val taskId = seedTracedTask(
-            household = fixture.householdId,
+            group = fixture.groupId,
             member = fixture.memberId,
             device = fixture.deviceId,
             traceId = traceId,
@@ -955,7 +955,7 @@ class ConsoleTest {
 
         val status = client.console(
             admin.token,
-            "/console/action/$taskId?household=${fixture.householdId}",
+            "/console/action/$taskId?group=${fixture.groupId}",
         )
         assertEquals(HttpStatusCode.OK, status.status)
         val html = status.bodyAsText()
@@ -963,7 +963,7 @@ class ConsoleTest {
         // Each span renders as its own mono table cell; the trace table is the
         // only place `<td class="mono">route</td>` etc. can appear, so the
         // positions are unambiguous (unlike a bare "ack", which "Back to the
-        // household" also contains).
+        // group" also contains).
         val routeAt = html.indexOf("<td class=\"mono\">route</td>")
         val deliverAt = html.indexOf("<td class=\"mono\">deliver</td>")
         val ackAt = html.indexOf("<td class=\"mono\">ack</td>")
@@ -975,11 +975,11 @@ class ConsoleTest {
 
     @Test
     fun `the status page renders the event kinds in sequence`() = testApplication {
-        val fixture = seedAccountHousehold()
+        val fixture = seedAccountGroup()
         val traceId = "b".repeat(32)
         val kinds = listOf("create", "deliver", "ack", "expired", "undeliverable", "cancel.ignored")
         val taskId = seedTracedTask(
-            household = fixture.householdId,
+            group = fixture.groupId,
             member = fixture.memberId,
             device = fixture.deviceId,
             traceId = traceId,
@@ -993,7 +993,7 @@ class ConsoleTest {
 
         val status = client.console(
             admin.token,
-            "/console/action/$taskId?household=${fixture.householdId}",
+            "/console/action/$taskId?group=${fixture.groupId}",
         )
         assertEquals(HttpStatusCode.OK, status.status)
         val html = status.bodyAsText()
@@ -1011,12 +1011,12 @@ class ConsoleTest {
 
     @Test
     fun `a task body and event body never appear on the status page`() = testApplication {
-        val fixture = seedAccountHousehold()
+        val fixture = seedAccountGroup()
         val traceId = "c".repeat(32)
         val taskSentinel = "SENTINEL_TASK_${UUID.randomUUID()}"
         val eventSentinel = "SENTINEL_EVENT_${UUID.randomUUID()}"
         val taskId = seedTracedTask(
-            household = fixture.householdId,
+            group = fixture.groupId,
             member = fixture.memberId,
             device = fixture.deviceId,
             traceId = traceId,
@@ -1030,7 +1030,7 @@ class ConsoleTest {
 
         val html = client.console(
             admin.token,
-            "/console/action/$taskId?household=${fixture.householdId}",
+            "/console/action/$taskId?group=${fixture.groupId}",
         ).bodyAsText()
 
         assertTrue(html.contains("route"), html)
@@ -1041,30 +1041,30 @@ class ConsoleTest {
 
     @Test
     fun `a cross-site action post is refused`() = testApplication {
-        val fixture = seedAccountHousehold()
+        val fixture = seedAccountGroup()
         val admin = seedAdminSession()
         application { module(config()) }
 
-        val response = client.actionForm(admin.token, fixture.householdId, fixture.deviceId, "goal") {
+        val response = client.actionForm(admin.token, fixture.groupId, fixture.deviceId, "goal") {
             header("Origin", "https://evil.example")
         }
         assertEquals(HttpStatusCode.Forbidden, response.status)
-        assertEquals(0, taskCount(fixture.householdId))
+        assertEquals(0, taskCount(fixture.groupId))
     }
 
     @Test
-    fun `a non-uuid household or device is refused with 400`() = testApplication {
-        val fixture = seedAccountHousehold()
+    fun `a non-uuid group or device is refused with 400`() = testApplication {
+        val fixture = seedAccountGroup()
         val admin = seedAdminSession()
         application { module(config()) }
 
         var response = client.actionForm(admin.token, "not-a-uuid", fixture.deviceId, "goal")
         assertEquals(HttpStatusCode.BadRequest, response.status)
 
-        response = client.actionForm(admin.token, fixture.householdId, "not-a-uuid", "goal")
+        response = client.actionForm(admin.token, fixture.groupId, "not-a-uuid", "goal")
         assertEquals(HttpStatusCode.BadRequest, response.status)
 
-        assertEquals(0, taskCount(fixture.householdId))
+        assertEquals(0, taskCount(fixture.groupId))
     }
 
     // -- sign out ------------------------------------------------------------
@@ -1166,22 +1166,22 @@ class ConsoleTest {
 
     @Test
     fun `every signed-in page carries the shell, the rail and the mark`() = testApplication {
-        val fixture = seedAccountHousehold()
+        val fixture = seedAccountGroup()
         val admin = seedAdminSession()
         application { module(config()) }
 
         for (path in listOf(
             "/console",
-            "/console/lookup?query=${fixture.householdId}",
+            "/console/lookup?query=${fixture.groupId}",
             "/console/phones",
-            "/console/device/${fixture.deviceId}?household=${fixture.householdId}",
+            "/console/device/${fixture.deviceId}?group=${fixture.groupId}",
         )) {
             val html = client.console(admin.token, path).bodyAsText()
             assertTrue(html.contains("/console/assets/app.css"), "$path: stylesheet link")
             assertTrue(html.contains("/console/assets/favicon-32.png"), "$path: favicon link")
             assertTrue(html.contains("/console/assets/mark-80.png"), "$path: rail mark")
             assertTrue(html.contains("href=\"/console\""), "$path: Overview rail link")
-            assertTrue(html.contains("href=\"/console/lookup\""), "$path: Households rail link")
+            assertTrue(html.contains("href=\"/console/lookup\""), "$path: Groups rail link")
             assertTrue(html.contains("href=\"/console/phones\""), "$path: Devices rail link")
             assertTrue(html.contains("aria-current=\"page\""), "$path: active rail item")
             assertTrue(html.contains("action=\"/console/sign-out\""), "$path: sign-out form")
@@ -1202,12 +1202,12 @@ class ConsoleTest {
 
     @Test
     fun `status renders as a dot and a word`() = testApplication {
-        val fixture = seedAccountHousehold()
-        addDevice(fixture.householdId, fixture.memberId, "windows", "Desk")
+        val fixture = seedAccountGroup()
+        addDevice(fixture.groupId, fixture.memberId, "windows", "Desk")
         val admin = seedAdminSession()
         application { module(config()) }
 
-        val html = client.console(admin.token, "/console/lookup?query=${fixture.householdId}").bodyAsText()
+        val html = client.console(admin.token, "/console/lookup?query=${fixture.groupId}").bodyAsText()
         assertTrue(html.contains("class=\"status"), html)
         assertTrue(html.contains("class=\"dot\""), html)
         assertTrue(html.contains("offline"), html)
@@ -1215,8 +1215,8 @@ class ConsoleTest {
 
     @Test
     fun `the overview shows the four real stats and the recent devices`() = testApplication {
-        val fixture = seedAccountHousehold()
-        addDevice(fixture.householdId, fixture.memberId, "windows", "Desk", seen = true)
+        val fixture = seedAccountGroup()
+        addDevice(fixture.groupId, fixture.memberId, "windows", "Desk", seen = true)
         val admin = seedAdminSession()
         application { module(config()) }
 
@@ -1234,9 +1234,9 @@ class ConsoleTest {
         return java.util.Base64.getEncoder().encodeToString(bytes)
     }
 
-    private fun householdExists(householdId: String): Boolean = db.tenant(householdId) { connection ->
+    private fun groupExists(groupId: String): Boolean = db.tenant(groupId) { connection ->
         connection.createStatement().use { statement ->
-            statement.executeQuery("select count(*) from households").use { rows ->
+            statement.executeQuery("select count(*) from groups").use { rows ->
                 rows.next()
                 rows.getInt(1) > 0
             }
@@ -1253,7 +1253,7 @@ class ConsoleTest {
         }
     }
 
-    private fun taskCount(household: String): Int = db.tenant(household) { connection ->
+    private fun taskCount(group: String): Int = db.tenant(group) { connection ->
         connection.createStatement().use { statement ->
             statement.executeQuery("select count(*) from tasks").use { rows ->
                 rows.next()
@@ -1264,14 +1264,14 @@ class ConsoleTest {
 
     private suspend fun HttpClient.removeAccount(
         token: String,
-        household: String,
+        group: String,
         member: String,
         confirm: String,
         block: HttpRequestBuilder.() -> Unit = {},
     ): HttpResponse = submitForm(
         url = "/console/account/remove",
         formParameters = Parameters.build {
-            append("household", household)
+            append("group", group)
             append("member", member)
             append("confirm", confirm)
         },

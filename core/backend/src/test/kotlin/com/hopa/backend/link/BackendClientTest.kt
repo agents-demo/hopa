@@ -181,7 +181,7 @@ class BackendClientTest {
 
     private fun credentials(server: MockWebServer): BackendCredentials = BackendCredentials(
         deviceId = "dev-1",
-        householdId = "h1",
+        groupId = "h1",
         accessToken = "a1",
         refreshToken = "r1",
         expiresAt = "2026-11-16T00:00:00Z",

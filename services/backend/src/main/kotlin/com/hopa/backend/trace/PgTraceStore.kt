@@ -16,7 +16,7 @@ class PgTraceStore(
     private val random = SecureRandom()
 
     override fun <T> span(
-        householdId: String,
+        groupId: String,
         traceId: String,
         operation: String,
         deviceId: String?,
@@ -25,15 +25,15 @@ class PgTraceStore(
     ): T {
         val started = clock()
         return try {
-            block().also { record(householdId, traceId, operation, deviceId, taskId, started, "ok") }
+            block().also { record(groupId, traceId, operation, deviceId, taskId, started, "ok") }
         } catch (problem: Throwable) {
-            record(householdId, traceId, operation, deviceId, taskId, started, "error")
+            record(groupId, traceId, operation, deviceId, taskId, started, "error")
             throw problem
         }
     }
 
-    override fun spans(householdId: String, traceId: String): List<SpanView> =
-        db.tenant(householdId) { connection ->
+    override fun spans(groupId: String, traceId: String): List<SpanView> =
+        db.tenant(groupId) { connection ->
             connection.prepareStatement(
                 "select operation, started_at, duration_ms, status, device_id, task_id " +
                     "from trace_spans where trace_id = ? order by started_at",
@@ -59,7 +59,7 @@ class PgTraceStore(
         }
 
     private fun record(
-        householdId: String,
+        groupId: String,
         traceId: String,
         operation: String,
         deviceId: String?,
@@ -70,13 +70,13 @@ class PgTraceStore(
         val spanId = ByteArray(8).also(random::nextBytes)
             .joinToString("") { "%02x".format(it) }
         try {
-            db.tenant(householdId) { connection ->
+            db.tenant(groupId) { connection ->
                 connection.prepareStatement(
-                    "insert into trace_spans(household_id, trace_id, span_id, operation, " +
+                    "insert into trace_spans(group_id, trace_id, span_id, operation, " +
                         "device_id, task_id, started_at, duration_ms, status) " +
                         "values (?::uuid, ?, ?, ?, ?::uuid, ?::uuid, ?, ?, ?)",
                 ).use {
-                    it.setString(1, householdId)
+                    it.setString(1, groupId)
                     it.setString(2, traceId)
                     it.setString(3, spanId)
                     it.setString(4, operation)

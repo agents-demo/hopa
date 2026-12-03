@@ -8,16 +8,16 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * The board op cipher (ADR-0033 D13): AES-256-GCM under the scope's key (the household key for
+ * The board op cipher (ADR-0033 D13): AES-256-GCM under the scope's key (the group key for
  * `shared`, the private-scope key for `private`), a fresh 12-byte IV, a 128-bit tag, and AAD that binds the
- * ciphertext to its place, so it cannot be replayed under another op, scope, epoch or household, nor
- * read as a task body under the same household key (whose AAD is empty).
+ * ciphertext to its place, so it cannot be replayed under another op, scope, epoch or group, nor
+ * read as a task body under the same group key (whose AAD is empty).
  *
  * The AAD byte layout, pinned here and by `spec/fixtures/board/cipher/board-cipher.v1.json`:
  *
  * ```
  * "hopa.board.v1"                       13 bytes, ASCII, no length
- * len(household) || household           u32 big-endian byte length, UTF-8
+ * len(group) || group           u32 big-endian byte length, UTF-8
  * len(scope)     || scope
  * len(opId)      || opId
  * keyEpoch                              u32 big-endian
@@ -37,7 +37,7 @@ object BoardCipher {
 
     /** Where an op lives. The server attests none of it in the ciphertext; the AAD binds it. */
     data class Place(
-        val householdId: String,
+        val groupId: String,
         val scope: String,
         val opId: String,
         val keyEpoch: Int,
@@ -47,7 +47,7 @@ object BoardCipher {
         require(place.keyEpoch >= 0) { "key epoch must not be negative" }
         val out = ByteArrayOutputStream()
         out.write(LABEL)
-        for (field in listOf(place.householdId, place.scope, place.opId)) {
+        for (field in listOf(place.groupId, place.scope, place.opId)) {
             val bytes = field.toByteArray(Charsets.UTF_8)
             out.write(u32(bytes.size))
             out.write(bytes)

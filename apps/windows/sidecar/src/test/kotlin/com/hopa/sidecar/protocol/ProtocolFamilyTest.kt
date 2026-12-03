@@ -30,7 +30,7 @@ class ProtocolFamilyTest {
                 status = GatewayStatus(
                     paired = true,
                     deviceId = "d1",
-                    householdId = "h1",
+                    groupId = "h1",
                     online = true,
                     phoneOnline = true,
                     phoneDeviceId = "phone-1",

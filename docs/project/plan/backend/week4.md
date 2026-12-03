@@ -1,6 +1,7 @@
 # Week 4 · 6–10 Dec 2026: groups, a personal space, and the membership check
 
-Status: **planned.** Written 2026-12-01. Parent:
+Status: **planned.** Owner: **Amir** for both slices; the week is
+single-threaded. Written 2026-12-01. Parent:
 [`weekly-plan.md`](weekly-plan.md), tracked in
 [#32](https://github.com/agents-demo/hopa/issues/32). Design source:
 [ADR-0034](../../../design/decisions/0034-groups-personal-space-and-group-agents.md).
@@ -75,13 +76,16 @@ From ADR-0034, plus the calls this plan makes on top of it:
 10. **Removal is a tombstone.** `members.removed_at` lands now so the membership
     check has a place to look; the leave/remove endpoint is week 5.
 11. **The cut line, if Wednesday slips:** non-QR invites and the `friends`
-    template move to week 5. Family and team stay.
+    template move to week 5; if the week still runs long, the console group
+    pages follow, with the API and console tests staying. Family and team stay.
+    The board clients, Gate 1, the privacy test and the rehearsal do not move.
 12. **The family group keeps the old household id, and the board changes with
     the rename.** The board cipher's AAD binds that id, so a client takes it from
     its group row, never from its token, whose tenant becomes the personal group
     after V12. `groupId` on `board.*` frames, the group key instead of the
     household key, and the group id in the AAD are part of this week's work next
-    to the rename, owned by Batya (lane B). This is more than a rename.
+    to the rename, owned by Amir with the rest of the second slice. This is
+    more than a rename.
 13. **The old household key becomes the family group's key at epoch 0.** Every
     existing `shared` op carries `key_epoch = 0`, and a new group is also created
     at epoch 0. V12 creates no personal key: the account's first device to sign
@@ -144,13 +148,23 @@ Backfill:
 
 ## 6. Work plan (Sun 6 – Thu 10 Dec)
 
-| Day | Lane A | Lane B |
-|---|---|---|
-| Sun | membership port, `hopa.group_id`, `DeviceIdentity.accountId` | V12 migration; one mechanical rename commit; `V12SchemaTest` |
-| Mon | rename ripple in the gateway and task paths; suite green | personal groups in sign-up and pairing; admin V7; rename ripple in the console |
-| Tue | envelope `groupId`, fan-out by group | console group pages; `spec/groups/templates.v1.json` |
-| Wed | group key scope, revoke fan-out, invites | board and client changes (Android, sidecar) next to the rename — Batya: `groupId` on `board.*` frames, group key, AAD id; `GroupIsolationTest` |
-| Thu | Gate 1, `PrivacyBoundaryTest`, evidence | staging migration rehearsal, evidence |
+Both slices are Amir's, so the week is a single sequence rather than two lanes.
+The order is forced: V12 and its rename must be green before code depends on the
+new names, and behaviour lands only after that.
+
+| Day | Work |
+|---|---|
+| Sun | V12 migration: `groups`, personal groups, device moves, policies, permissions, triggers, backfill; `db/admin/V7`; one mechanical `household_id` → `group_id` commit across the backend, sidecar, Android and `spec/`; `V12SchemaTest` |
+| Mon | Rename ripple through the gateway, tasks, sync, files and console until the suite is green; membership port (`DeviceIdentity.accountId`, `GroupMembership.memberOf`, `hopa.group_id`); personal groups in sign-up and pairing; first-device personal-key bootstrap |
+| Tue | Envelope `groupId` and group-scoped fan-out; shared scope-key routes and the `BoardService` epoch check; revoke fan-out; membership, codec, fan-out, key and revoke tests |
+| Wed | Invites, templates and limits; console group pages; board clients (`groupId` on `board.*`, group key, AAD id); invariant, invite, template, limits and console tests |
+| Thu | Gate 1 (1,000 attempts), `PrivacyBoundaryTest`, staging rehearsal, full suite, `B4-groups.md` evidence |
+
+This replaces the former two-lane table. The §3.11 cut line applies in that
+order; the board client changes cannot move — without them the family board
+lands in the personal space and finds no board. Neither can Gate 1, the privacy
+test or the rehearsal. Start the staging dump and restore on Wednesday evening
+so Thursday has a rehearsal result to record.
 
 ## 7. Risks
 
@@ -164,12 +178,14 @@ Backfill:
   renames the board tables. Merge #226 first. The board clients also need the
   family group's id from the group row, the group key and the AAD id in the same
   ship; a client that sends no `groupId` lands in the personal space, which has
-  no board. Owner: Batya (lane B).
+  no board. Owner: Amir (both slices).
 - **Admin functions live outside the main history.** Miss `db/admin/V7` and the
   console lookup dies quietly after the rename.
 - **Triggers run under forced RLS.** A trigger that reads another tenant's row
   fails; every invariant trigger must be written for the row it is given.
-- **Week 4 is the heaviest week.** The cut line in §3.11 is the only slack.
+- **Week 4 is the heaviest week, now single-engineer.** Both slices are Amir's,
+  so the former lane B no longer runs in parallel. The cut line in §3.11 is the
+  only slack.
 
 ## 8. Exit check (Thu 10 Dec)
 
@@ -191,16 +207,16 @@ Backfill:
 
 ## 9. Checklist
 
-### W4.0 Design and review - Sunday
+### W4.0 Design and review - before Sunday
 
-- [ ] ADR-0034 `accepted` after Batya's and Chaya's review
+- [ ] ADR-0034 `accepted` after review (Chaya for the board parts)
 - [ ] `spec/groups/templates.v1.json` merged, with the `board.write` default for
       family and team
 - [ ] `spec/openapi/backend.v1.yaml`, the gateway schema and the three fixtures
       describe `groupId`, including the refusal case
-- [ ] This file and both task slices reviewed by the other lane
+- [ ] This file and both task slices reviewed before execution
 
-### W4.1 V12 migration - Sunday/Monday
+### W4.1 V12 migration - Sunday
 
 - [ ] `V12__groups.sql`: `groups`, the column rename, every policy recreated with
       `hopa.group_id`
@@ -215,7 +231,7 @@ Backfill:
 - [ ] `V12SchemaTest` asserts columns, policies, indexes and the backfill
 - [ ] rehearsal on a restored copy of the test stack, recorded in the evidence file
 
-### W4.2 Mechanical rename - Monday
+### W4.2 Mechanical rename - Sunday/Monday
 
 - [ ] backend `main` and `test` compile against `group_id`; no `household` left
       except historical docs
@@ -223,7 +239,7 @@ Backfill:
 - [ ] `spec/` fixtures and `golden.ndjson` regenerated
 - [ ] no behaviour change in the commit that does it
 
-### W4.3 Membership check - Sunday/Monday
+### W4.3 Membership check - Monday
 
 - [ ] `GroupMembership.memberOf(accountId, groupId)` reads `members`, excluding
       `removed_at`
@@ -259,7 +275,7 @@ Backfill:
       rule is dropped
 - [ ] the server never holds an unwrapped group key
 
-### W4.6b Board clients - Wednesday (Batya)
+### W4.6b Board clients - Wednesday
 
 - [ ] sidecar and Android send the family group's `groupId` on every `board.*`
       frame, taken from the group row, not from the access token
@@ -267,7 +283,7 @@ Backfill:
 - [ ] the board cipher's AAD binds the group id, which equals the old household id
 - [ ] an existing board op on the renamed stack still decrypts
 
-### W4.7 Revocation fans out - Wednesday
+### W4.7 Revocation fans out - Tuesday
 
 - [ ] revoking a device deletes its personal wrap, every `scope_key_wraps` row
       and its token family, in one transaction

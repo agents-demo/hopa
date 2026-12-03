@@ -60,12 +60,12 @@ class GatewayCodecTest {
     fun `unknown fields are dropped on re-encode`() {
         val raw = """
             {"v":1,"id":"018f3a5e-6b1c-7c3a-9d2e-4f5a6b7c8d9e","type":"task.create",
-             "ts":1,"to":"dev-1","household":"hh_evil","body":{}}
+             "ts":1,"to":"dev-1","group":"hh_evil","body":{}}
         """.trimIndent()
 
         val envelope = (GatewayCodec.decode(raw) as DecodeResult.Ok).envelope
 
-        assertFalse(GatewayCodec.encode(envelope).contains("household"))
+        assertFalse(GatewayCodec.encode(envelope).contains("group"))
         assertEquals("dev-1", envelope.to)
     }
 }

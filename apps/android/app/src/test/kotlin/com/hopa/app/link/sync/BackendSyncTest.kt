@@ -32,7 +32,7 @@ class BackendSyncTest {
     }
 
     @Test
-    fun `a paired phone with no household key makes no call`() = runBlocking {
+    fun `a paired phone with no group key makes no call`() = runBlocking {
         val store = InMemoryConversationStore()
         val server = FakeSyncServer()
         val sync = BackendSync(
@@ -205,7 +205,7 @@ class BackendSyncTest {
     }
 
     @Test
-    fun `a cursor from another household starts again at zero`() = runBlocking {
+    fun `a cursor from another group starts again at zero`() = runBlocking {
         val store = InMemoryConversationStore()
         val server = FakeSyncServer()
         server.seed(
@@ -217,26 +217,26 @@ class BackendSyncTest {
             clientAt = 10,
         )
         val settings = signedIn("d1")
-        // What a pass in household A left behind.
-        settings.update { it.copy(backendHouseholdId = "hA", backendSyncSeq = 7) }
-        // The same phone is paired into household B.
-        settings.update { it.copy(backendHouseholdId = "hB", backendDeviceId = "d2") }
+        // What a pass in group A left behind.
+        settings.update { it.copy(backendGroupId = "hA", backendSyncSeq = 7) }
+        // The same phone is paired into group B.
+        settings.update { it.copy(backendGroupId = "hB", backendDeviceId = "d2") }
         val sync = BackendSync(settings = settings, store = store, http = server, scope = this)
 
         val outcome = sync.syncNow() as SyncOutcome.Done
 
-        // Household B's log starts at 1: asking after 7 would never see it.
+        // Group B's log starts at 1: asking after 7 would never see it.
         assertEquals(listOf(0L), server.pullAfters)
         assertEquals(1, outcome.applied)
         assertEquals("one", store.allWithDeleted().single { it.id == "c-1" }.messages.single().text)
         // The cursor now belongs to B.
-        assertEquals("hB", settings.current.backendSyncHouseholdId)
+        assertEquals("hB", settings.current.backendSyncGroupId)
         assertEquals("d2", settings.current.backendSyncDeviceId)
         assertEquals(1L, settings.current.backendSyncSeq)
     }
 
     @Test
-    fun `a title record from another household does not suppress the push`() = runBlocking {
+    fun `a title record from another group does not suppress the push`() = runBlocking {
         val store = InMemoryConversationStore()
         store.adopt(
             Conversation(
@@ -248,25 +248,25 @@ class BackendSyncTest {
         )
         val server = FakeSyncServer()
         val settings = signedIn("d1")
-        // Household A's record already holds this title; household B has never
+        // Group A's record already holds this title; group B has never
         // seen it, so B must push it.
         settings.update {
             it.copy(
-                backendHouseholdId = "hA",
-                backendSyncHouseholdId = "hA",
+                backendGroupId = "hA",
+                backendSyncGroupId = "hA",
                 backendSyncDeviceId = "d1",
                 backendSyncedTitles = """{"c-1":"Trip"}""",
-                backendSyncedTitlesHouseholdId = "hA",
+                backendSyncedTitlesGroupId = "hA",
             )
         }
-        settings.update { it.copy(backendHouseholdId = "hB", backendDeviceId = "d2") }
+        settings.update { it.copy(backendGroupId = "hB", backendDeviceId = "d2") }
         val sync = BackendSync(settings = settings, store = store, http = server, scope = this)
 
         sync.syncNow()
 
         assertEquals(1, server.pushBatches.single().count { it.kind == SyncKind.THREAD_UPSERT })
         assertEquals("Trip", server.titleOf("c-1"))
-        assertEquals("hB", settings.current.backendSyncedTitlesHouseholdId)
+        assertEquals("hB", settings.current.backendSyncedTitlesGroupId)
     }
 
     @Test
@@ -276,13 +276,13 @@ class BackendSyncTest {
         store.append(chat.id, ChatMessage("m-1", "user", "hello", 10))
         val server = FakeSyncServer()
         val settings = signedIn("d1")
-        settings.update { it.copy(backendHouseholdId = "hA") }
-        // A claim for household B lands after the pass read A's token: B's key
+        settings.update { it.copy(backendGroupId = "hA") }
+        // A claim for group B lands after the pass read A's token: B's key
         // and B's identity must not be combined with A's token.
         settings.afterTokenRead = {
             settings.setBackendAccessToken("a2")
             settings.setBackendContentKey(OTHER_CONTENT_KEY_BASE64)
-            settings.update { it.copy(backendHouseholdId = "hB", backendDeviceId = "d2") }
+            settings.update { it.copy(backendGroupId = "hB", backendDeviceId = "d2") }
         }
         val sync = BackendSync(settings = settings, store = store, http = server, scope = this)
 

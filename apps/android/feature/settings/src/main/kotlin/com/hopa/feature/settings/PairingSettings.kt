@@ -20,7 +20,7 @@ internal class PairingSettings(
     suspend fun snapshot(settings: AppSettings): PairingSnapshot = PairingSnapshot(
         backendUrl = settings.backendUrl,
         backendDeviceId = settings.backendDeviceId,
-        backendHouseholdId = settings.backendHouseholdId,
+        backendGroupId = settings.backendGroupId,
         backendPhone = settings.backendPhone,
         backendName = deps.backendName(),
         approvalKeyFingerprint = if (settings.backendDeviceId.isBlank()) "" else deps.approvalKeyFingerprint(),

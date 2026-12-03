@@ -197,7 +197,7 @@
       }
     },
     {
-      "name": "board.changed to another device of the household",
+      "name": "board.changed to another device of the group",
       "ok": true,
       "schema": true,
       "direction": "server",

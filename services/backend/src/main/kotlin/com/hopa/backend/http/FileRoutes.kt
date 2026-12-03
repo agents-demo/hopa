@@ -22,8 +22,8 @@ data class FileUploadResponse(val id: String, val expiresAt: Long)
 
 /**
  * The two file routes (#32): store ciphertext and hand it back, scoped to the
- * bearer's household. Bodies are opaque — no route reads a name, a hash or a
- * plaintext byte, and the household and member always come from the token.
+ * bearer's group. Bodies are opaque — no route reads a name, a hash or a
+ * plaintext byte, and the group and member always come from the token.
  */
 fun Application.fileRoutes(config: ServerConfig) {
     val store = config.blobStore ?: return
@@ -55,9 +55,9 @@ fun Application.fileRoutes(config: ServerConfig) {
 
             val now = System.currentTimeMillis()
             // The sweep is best-effort: a stale row must never fail an upload.
-            runCatching { store.sweepExpired(identity.householdId, now) }
+            runCatching { store.sweepExpired(identity.groupId, now) }
 
-            val stored = store.put(identity.householdId, identity.memberId, bytes, now)
+            val stored = store.put(identity.groupId, identity.memberId, bytes, now)
             call.respond(FileUploadResponse(stored.id, stored.expiresAt))
         }
 
@@ -71,9 +71,9 @@ fun Application.fileRoutes(config: ServerConfig) {
                 return@get
             }
 
-            val bytes = store.open(identity.householdId, fileId)
+            val bytes = store.open(identity.groupId, fileId)
             if (bytes == null) {
-                // The same answer as another household's or an expired file:
+                // The same answer as another group's or an expired file:
                 // existence is not something a caller may probe.
                 call.respondError(HttpStatusCode.NotFound, "E_TENANT", "unknown file")
                 return@get

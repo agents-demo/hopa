@@ -12,7 +12,7 @@ fun interface PushPort {
     fun wake(deviceId: String, taskId: String, traceId: String, pushToken: String): PushOutcome
 
     /**
-     * A board wake (ADR-0033): the household log has an op up to [seq]
+     * A board wake (ADR-0033): the group log has an op up to [seq]
      * in [scope] that this offline device may read. Only the scope and the seq
      * travel; the device pulls the ops itself. Board wakes have their own
      * budget and never spend the task wakes'.

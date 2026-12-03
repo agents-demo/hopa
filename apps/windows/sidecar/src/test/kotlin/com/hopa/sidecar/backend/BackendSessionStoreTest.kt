@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test
 class BackendSessionStoreTest {
     private fun session() = BackendSession(
         deviceId = "d1",
-        householdId = "h1",
+        groupId = "h1",
         accessToken = "access-token-value",
         refreshToken = "refresh-token-value",
         expiresAt = "2026-11-17T00:15:00Z",
