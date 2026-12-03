@@ -21,6 +21,7 @@ import com.hopa.contracts.ports.Clock
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.turn.TurnContext
 import com.hopa.contracts.turn.TurnResult
+import com.hopa.contracts.wire.ActionKind
 import com.hopa.contracts.wire.Observation
 import com.hopa.contracts.wire.ObservationNode
 import com.hopa.contracts.wire.RunRecord
@@ -244,6 +245,18 @@ class AgentLoop(
             if (isCancelled()) {
                 return finish("Stopped.")
             }
+            // A pinned run has no web surface: the off-screen browser would
+            // load a page nobody can see. The prompt already says so, but a
+            // model that ignores it must not borrow the hidden display.
+            if (!webAvailable && action.kindOrNull() in WEB_ACTIONS) {
+                notes += ModelMessage(
+                    "user",
+                    "There is no web surface in this run. Do not call web.navigate, " +
+                        "web.read, web.click or web.type; act on the app in front or " +
+                        "answer without the web.",
+                )
+                return@repeat
+            }
             val before = observation ?: emptyObservation()
             val result = executor.execute(
                 runId = runId,
@@ -362,6 +375,13 @@ class AgentLoop(
     private companion object {
         /** Enough for the card; the full JSON stays in the answer if needed. */
         const val MAX_FUNCTION_PAYLOAD = 800
+
+        val WEB_ACTIONS = setOf(
+            ActionKind.WEB_NAVIGATE,
+            ActionKind.WEB_READ,
+            ActionKind.WEB_CLICK,
+            ActionKind.WEB_TYPE,
+        )
     }
 
     private fun emptyObservation(): Observation = Observation(
