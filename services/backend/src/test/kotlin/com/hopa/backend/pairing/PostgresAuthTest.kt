@@ -91,6 +91,45 @@ class PostgresAuthTest {
     }
 
     @Test
+    fun `an access token resolves the member's account, and a member without one stays null`() {
+        val group = newGroup()
+        val device = newDevice()
+        val member = UUID.randomUUID().toString()
+        val accountId = UUID.randomUUID().toString()
+        val token = Tokens.mint()
+        seedToken(group, device, member, token, System.currentTimeMillis() + 60_000)
+        db.read { connection ->
+            connection.prepareStatement(
+                "insert into accounts(id, phone, password_hash) values (?::uuid, ?, 'hash')",
+            ).use {
+                it.setString(1, accountId)
+                it.setString(2, "+9725" + accountId.filter(Char::isDigit).padEnd(8, '0').take(8))
+                it.executeUpdate()
+            }
+        }
+        db.tenant(group) { connection ->
+            connection.prepareStatement("update members set account_id = ?::uuid where id = ?::uuid").use {
+                it.setString(1, accountId)
+                it.setString(2, member)
+                it.executeUpdate()
+            }
+        }
+
+        val identity = PgAuth(db).deviceFor(token)!!
+
+        assertEquals(accountId, identity.accountId)
+        assertEquals(accountId, PgDevices(db).lookup(device, group)!!.accountId)
+
+        val pairlessGroup = newGroup()
+        val pairlessDevice = newDevice()
+        val pairlessToken = Tokens.mint()
+        seedToken(pairlessGroup, pairlessDevice, UUID.randomUUID().toString(), pairlessToken, System.currentTimeMillis() + 60_000)
+
+        assertNull(PgAuth(db).deviceFor(pairlessToken)!!.accountId)
+        assertNull(PgDevices(db).lookup(pairlessDevice, pairlessGroup)!!.accountId)
+    }
+
+    @Test
     fun `the directory refuses a device from another group`() {
         val home = newGroup()
         val other = newGroup()

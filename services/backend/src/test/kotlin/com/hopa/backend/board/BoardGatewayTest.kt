@@ -49,10 +49,15 @@ class BoardGatewayTest {
     private val devices = PgDevices(db)
 
     /** Holder, holder, non-holder; both holders hold the private key at epoch 1. */
-    private fun group(): List<DeviceIdentity> {
-        val group = BoardGroups.seed(listOf(HOLDER, HOLDER, MEMBER))
+    private fun group(groupId: String = UUID.randomUUID().toString()): List<DeviceIdentity> {
+        val group = BoardGroups.seed(listOf(HOLDER, HOLDER, MEMBER), groupId)
         group.take(2).forEach { store.putWrap(it.groupId, BoardScopes.PRIVATE, 1, it.deviceId, ByteArray(60), null) }
         return group
+    }
+
+    private companion object {
+        /** The group the board fixture names on its groupId vectors. */
+        const val FIXTURE_GROUP = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
     }
 
     private fun config(group: List<DeviceIdentity>, push: PushPort = PushPort.None, traces: PgTraceStore? = null) =
@@ -152,7 +157,7 @@ class BoardGatewayTest {
 
     @Test
     fun `the board fixtures replay through the gateway`() = testApplication {
-        val (ana, ben) = group()
+        val (ana, ben) = group(FIXTURE_GROUP)
         application { module(config(listOf(ana, ben))) }
         val http = createClient { install(WebSockets) }
         val anaSocket = online(http, ana.deviceId)
@@ -185,7 +190,9 @@ class BoardGatewayTest {
             }
         }
         assertTrue(replayed >= 8, "expected the device-sent board cases to be replayed")
-        assertEquals(mapOf("shared" to 1L, "private" to 2L), store.head(ana.groupId))
+        // The seq is group-wide; the private head stays at the private op's
+        // seq (2) while the named-group shared op takes the next one (3).
+        assertEquals(mapOf("shared" to 3L, "private" to 2L), store.head(ana.groupId))
     }
 
     @Test

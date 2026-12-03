@@ -11,11 +11,13 @@ import org.flywaydb.core.Flyway
 /**
  * The pool and the only ways to touch SQL.
  *
- * [tenant] sets `hopa.group_id` for the transaction; [token] sets
- * `hopa.token_hash` so a token row can only be read by a caller who already
- * holds that token; [tenantAndToken] sets both when one statement must be
- * allowed by the presented-hash branch and checked by the tenant branch (a
- * vouch binding a pending pairing to its group). All are `SET LOCAL`
+ * [tenant] sets `hopa.group_id` for the transaction; [account] sets
+ * `hopa.account_id` so a caller can read only its own member rows before a
+ * group is chosen; [token] sets `hopa.token_hash` so a token row can only be
+ * read by a caller who already holds that token; [tenantAndToken] sets both
+ * when one statement must be allowed by the presented-hash branch and checked
+ * by the tenant branch (a vouch binding a pending pairing to its group). All
+ * are `SET LOCAL`
  * (`set_config(..., true)`), so the value cannot leak to the next borrower of a
  * pooled connection. A query outside these helpers sees nothing, because the
  * policies default to deny.
@@ -81,6 +83,15 @@ class Database(internal val dataSource: HikariDataSource) : AutoCloseable {
 
     fun <T> tenant(groupId: String, block: (Connection) -> T): T =
         transaction(mapOf("hopa.group_id" to groupId), block)
+
+    /**
+     * The membership lookup, before a group is chosen: the `members` policy
+     * `members_account` lets this transaction read only rows whose `account_id`
+     * matches. Never use it for a tenant table: with no group setting those
+     * policies default to deny.
+     */
+    fun <T> account(accountId: String, block: (Connection) -> T): T =
+        transaction(mapOf("hopa.account_id" to accountId), block)
 
     fun <T> token(tokenHashHex: String, block: (Connection) -> T): T =
         transaction(mapOf("hopa.token_hash" to tokenHashHex), block)

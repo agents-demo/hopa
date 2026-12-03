@@ -21,10 +21,14 @@ object BoardGroups {
     /** A member with no permission. */
     val MEMBER: Set<String> = emptySet()
 
-    /** A new group with one device per entry of [members], each of its own member with those permissions. */
-    fun seed(members: List<Set<String>>): List<DeviceIdentity> {
+    /**
+     * A new group with one device per entry of [members], each of its own member
+     * with those permissions. [groupId] is fixed only by a fixture replay that
+     * must name the same group in its vectors.
+     */
+    fun seed(members: List<Set<String>>, groupId: String = newGroup()): List<DeviceIdentity> {
         val db = PostgresHarness.appDatabase()
-        val group = newGroup()
+        val group = groupId
         return members.mapIndexed { index, permissions ->
             val device = newDevice()
             val member = UUID.randomUUID().toString()

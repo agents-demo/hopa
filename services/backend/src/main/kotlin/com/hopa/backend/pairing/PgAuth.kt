@@ -54,8 +54,10 @@ class PgAuth(
 
         val identity = db.tenant(row.groupId) { connection ->
             connection.prepareStatement(
-                "select id, group_id, member_id from devices " +
-                    "where id = ?::uuid and revoked_at is null",
+                "select d.id, d.group_id, d.member_id, m.account_id " +
+                    "from devices d " +
+                    "left join members m on m.id = d.member_id and m.group_id = d.group_id " +
+                    "where d.id = ?::uuid and d.revoked_at is null",
             ).use {
                 it.setString(1, row.deviceId)
                 it.executeQuery().use { rows ->
@@ -66,6 +68,7 @@ class PgAuth(
                             deviceId = rows.getString(1),
                             groupId = rows.getString(2),
                             memberId = rows.getString(3),
+                            accountId = rows.getString(4),
                         )
                     }
                 }

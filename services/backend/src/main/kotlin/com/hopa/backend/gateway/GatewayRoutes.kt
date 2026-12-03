@@ -6,6 +6,8 @@ import com.hopa.backend.board.BoardAck
 import com.hopa.backend.board.BoardGateway
 import com.hopa.backend.board.BoardResult
 import com.hopa.backend.board.BoardService
+import com.hopa.backend.members.GroupAccess
+import com.hopa.backend.members.GroupResolution
 import com.hopa.backend.protocol.DecodeResult
 import com.hopa.backend.protocol.Envelope
 import com.hopa.backend.protocol.EnvelopeValidator
@@ -90,6 +92,7 @@ fun Application.gatewayRoutes(
         traces = config.traces,
         log = config.log,
     ),
+    groupAccess: GroupAccess = GroupAccess(config.membership),
 ) {
     install(WebSockets) {
         pingPeriod = 25.seconds
@@ -160,9 +163,28 @@ fun Application.gatewayRoutes(
                         continue
                     }
 
+                    // Membership is checked before any handler work: a frame
+                    // naming a group the caller cannot read is refused with the
+                    // same E_TENANT for an unknown and a foreign group. The
+                    // socket keeps the token's group for presence; the task and
+                    // board paths act as the resolved group.
+                    val groupId = when (val resolution = groupAccess.resolve(identity, envelope.groupId)) {
+                        is GroupResolution.Refused -> {
+                            outgoing.send(
+                                GatewayCodec.encode(
+                                    errorFrame(resolution.error.code, resolution.error.message),
+                                ),
+                            )
+                            continue
+                        }
+
+                        is GroupResolution.Allowed -> resolution.grant.groupId
+                    }
+                    val scoped = if (groupId == identity.groupId) identity else identity.copy(groupId = groupId)
+
                     val traceparent = EnvelopeValidator.traceOf(envelope)
                     config.traces.span(
-                        identity.groupId,
+                        scoped.groupId,
                         TraceIds.traceId(traceparent)
                             ?: TraceIds.traceId(TraceIds.newTraceparent())!!,
                         "accept",
@@ -218,7 +240,7 @@ fun Application.gatewayRoutes(
                                 )
                                 continue
                             }
-                            when (val result = board.append(identity, envelope, traceparent)) {
+                            when (val result = board.append(scoped, envelope, traceparent)) {
                                 is BoardResult.Ok -> outgoing.send(
                                     GatewayCodec.encode(boardAckFrame(identity.deviceId, result.value, traceparent)),
                                 )
@@ -242,7 +264,7 @@ fun Application.gatewayRoutes(
                                 )
                                 continue
                             }
-                            when (val result = router.route(identity, envelope, traceparent)) {
+                            when (val result = router.route(scoped, envelope, traceparent)) {
                                 is RouteResult.Accepted -> outgoing.send(
                                     GatewayCodec.encode(
                                         acceptedFrame(identity.deviceId, result.task, result.duplicate),
