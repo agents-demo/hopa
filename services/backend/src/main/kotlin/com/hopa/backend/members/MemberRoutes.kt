@@ -18,7 +18,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 
 @Serializable
-internal class MembersResponse(val members: List<GroupMember>)
+internal class MembersResponse(val selfMemberId: String, val members: List<GroupMember>)
 
 @Serializable
 internal class PermissionsRequest(val grants: List<MemberGrant>)
@@ -48,7 +48,10 @@ fun Application.memberRoutes(
             }
             when (val resolution = access.resolve(identity, groupId)) {
                 is GroupResolution.Refused -> call.respondResolution(resolution)
-                is GroupResolution.Allowed -> call.respond(MembersResponse(service.list(resolution.grant)))
+                is GroupResolution.Allowed -> {
+                    val roster = service.roster(resolution.grant)
+                    call.respond(MembersResponse(roster.selfMemberId, roster.members))
+                }
             }
         }
 

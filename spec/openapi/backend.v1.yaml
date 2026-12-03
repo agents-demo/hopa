@@ -1481,7 +1481,11 @@ paths:
 
         `shared`: the target may be any live device of a live member of the
         `?group=` group, and the caller must hold the current shared epoch to wrap
-        for another device. With no wrap, a device bootstraps epoch 0 for itself.
+        for another device. With no wrap, a device bootstraps epoch 0 for itself,
+        but only when its group member holds `group.manage` (the template grants
+        it to a group's creator). A shared bootstrap at a lost epoch reports the
+        old epoch in `lostEpoch`, including epoch 0: a new epoch-0 key cannot open
+        the old epoch-0 ops.
       security:
         - bearerAuth: []
       requestBody:
@@ -1593,6 +1597,11 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: The account already belongs to 20 shared groups (`E_CONFLICT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /v1/groups/{id}:
     get:
       summary: One group's metadata and the caller's permissions
@@ -1632,8 +1641,10 @@ paths:
         against the caller's membership before any tenant read, so an unknown
         group and a foreign group both answer 404 `E_TENANT`. `pendingKey` is
         derived: no live device of the member holds a wrap at the group's
-        current `shared` epoch. `online` appears only when the caller holds
-        `presence.see`.
+        current `shared` epoch. `selfMemberId` is the caller's own member row in
+        this group (the shared member id, not the personal one). Each member
+        lists its live devices with their public keys; a device name appears only
+        when the caller holds `presence.see`, and so does `online`.
       security:
         - bearerAuth: []
       parameters:
@@ -1648,8 +1659,9 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [members]
+                required: [selfMemberId, members]
                 properties:
+                  selfMemberId: { type: string, format: uuid }
                   members:
                     type: array
                     items: { $ref: "#/components/schemas/GroupMember" }
@@ -1705,7 +1717,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/GroupMember" }
         "400":
-          description: An unknown or repeated grant, a missing or foreign subject, a member id that is not a UUID, or a malformed body (`E_SCHEMA`)
+          description: An unknown or repeated grant, a missing subject, a member id that is not a UUID, or a malformed body (`E_SCHEMA`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -1974,7 +1986,7 @@ components:
           description: The caller's permissions in this group. A string list, not a fixed enum, so the catalogue can grow.
     GroupMember:
       type: object
-      required: [id, displayName, hasAccount, kind, grants, pendingKey]
+      required: [id, displayName, hasAccount, kind, grants, pendingKey, devices]
       properties:
         id: { type: string, format: uuid }
         displayName: { type: string }
@@ -1985,11 +1997,29 @@ components:
           items: { $ref: "#/components/schemas/MemberGrant" }
         pendingKey:
           type: boolean
-          description: No live device of the member holds a wrap at the group's current shared epoch.
+          description: No live device of the member holds a wrap at the group's current shared epoch. False for a personal group, which has no shared key.
         online:
           type: boolean
           nullable: true
           description: Present only when the caller holds presence.see; true when any live device of the member is present.
+        devices:
+          type: array
+          description: The member's live devices in this group's roster. A device that lives in the account's personal space is listed under its shared member id with its real device id.
+          items: { $ref: "#/components/schemas/MemberDevice" }
+    MemberDevice:
+      type: object
+      required: [id, memberId]
+      properties:
+        id: { type: string, format: uuid }
+        memberId: { type: string, format: uuid, description: The shared member id this device serves in this group. }
+        publicKey:
+          type: string
+          nullable: true
+          description: Base64url raw X25519 public key, not secret (ADR-0033 D16); null when the device never claimed one.
+        name:
+          type: string
+          nullable: true
+          description: Present only when the caller holds presence.see.
     InviteView:
       type: object
       required: [id, kind, createdBy, expiresAt]

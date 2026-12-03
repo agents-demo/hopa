@@ -43,6 +43,8 @@ internal class FakeBoardServer(private val group: String = BoardKit.GROUP) {
     val members = mutableListOf<FakeMember>()
     val devices = mutableListOf<Device>()
     val wraps = mutableMapOf<Pair<String, Int>, Wrap>()
+    val sharedWraps = mutableMapOf<Pair<String, Int>, Wrap>()
+    var sharedEpoch: Int? = 0
     val cursors = mutableMapOf<Pair<String, String>, Long>()
     var currentEpoch: Int? = null
 
@@ -185,6 +187,7 @@ internal class FakeBoardServer(private val group: String = BoardKit.GROUP) {
             "/v1/groups/$group/members" -> HttpAnswer(
                 200,
                 buildJsonObject {
+                    put("selfMemberId", devices.firstOrNull { it.id == device }?.member.orEmpty())
                     put(
                         "members",
                         buildJsonArray {
@@ -202,7 +205,28 @@ internal class FakeBoardServer(private val group: String = BoardKit.GROUP) {
                                             },
                                         )
                                         put("hasAccount", member.hasAccount)
-                                        put("pendingKey", false)
+                                        val memberDevices = devices.filter { it.member == member.id && !it.revoked }
+                                        put(
+                                            "pendingKey",
+                                            sharedEpoch != null && memberDevices.none {
+                                                sharedWraps[it.id to sharedEpoch] != null
+                                            },
+                                        )
+                                        put(
+                                            "devices",
+                                            buildJsonArray {
+                                                memberDevices.forEach { d ->
+                                                    add(
+                                                        buildJsonObject {
+                                                            put("id", d.id)
+                                                            put("memberId", member.id)
+                                                            d.publicKey?.let { put("publicKey", b64url(it)) }
+                                                            put("name", "device")
+                                                        },
+                                                    )
+                                                }
+                                            },
+                                        )
                                     },
                                 )
                             }
@@ -222,6 +246,7 @@ internal class FakeBoardServer(private val group: String = BoardKit.GROUP) {
                                 put("name", "device")
                                 put("current", d.id == device)
                                 if (d.revoked) put("revokedAt", "2026-11-29T00:00:00Z")
+                                d.publicKey?.let { put("publicKey", b64url(it)) }
                             },
                         )
                     }
@@ -245,12 +270,39 @@ internal class FakeBoardServer(private val group: String = BoardKit.GROUP) {
                     }.toString(),
                 )
             }
+            "/v1/scope-keys/shared" -> {
+                val epoch = sharedEpoch
+                val wrap = epoch?.let { sharedWraps[device to it] }
+                if (epoch == null) return HttpAnswer(404, "{\"code\":\"E_SCOPE\",\"bootstrapEpoch\":0}")
+                if (wrap == null) return HttpAnswer(404, "{\"code\":\"E_SCOPE\",\"currentEpoch\":$epoch}")
+                val wrapperKey = devices.firstOrNull { it.id == wrap.wrapper }?.publicKey
+                HttpAnswer(
+                    200,
+                    buildJsonObject {
+                        put("keyEpoch", epoch)
+                        put("wrappedKey", b64url(wrap.wrapped))
+                        put("wrapperDeviceId", wrap.wrapper)
+                        wrapperKey?.let { put("wrapperPublicKey", b64url(it)) }
+                    }.toString(),
+                )
+            }
             else -> HttpAnswer(404, "{\"code\":\"E_NOT_FOUND\"}")
         }
     }
 
     private fun handlePost(device: String, path: String, json: String): HttpAnswer {
         val route = path.substringBefore('?')
+        if (route == "/v1/scope-keys/shared") {
+            val body = Json.parseToJsonElement(json).jsonObject
+            val target = body.getValue("deviceId").jsonPrimitive.content
+            val epoch = body.getValue("keyEpoch").jsonPrimitive.int
+            val wrapped = Base64.getUrlDecoder().decode(body.getValue("wrappedKey").jsonPrimitive.content)
+            if (epoch != (sharedEpoch ?: 0)) return HttpAnswer(409, "{\"code\":\"E_CONFLICT\"}")
+            // Only a device that holds the current shared epoch may wrap for another.
+            if (sharedWraps[device to epoch] == null) return HttpAnswer(403, "{\"code\":\"E_SCOPE\"}")
+            sharedWraps[target to epoch] = Wrap(wrapped, device)
+            return HttpAnswer(201, "{}")
+        }
         if (route != "/v1/scope-keys/private") return HttpAnswer(404, "")
         if (!holds(device)) return HttpAnswer(403, "{\"code\":\"E_SCOPE\"}")
         val body = Json.parseToJsonElement(json).jsonObject

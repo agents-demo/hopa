@@ -100,6 +100,7 @@ class BoardHost(
     private val local = LocalBoard()
     private var members: List<GroupMember> = emptyList()
     private var devices: List<GroupDevice> = emptyList()
+    private var selfMemberId: String? = null
     private var rosterAt: Long? = null
     private val acked = mutableSetOf<String>()
     private var loadedOnce = false
@@ -147,6 +148,7 @@ class BoardHost(
             engine = board.rebuilt()
         }
         privateScope()
+        keys.wrapSharedForTargets(link, devices)
         val current = engine!!
         for (scope in current.scopes) pullScope(current, scope)
         if (flush(current)) {
@@ -227,17 +229,28 @@ class BoardHost(
         val last = rosterAt
         if (engine != null && last != null && clock() - last < rosterEveryMs) return
         val listed = try {
-            link.members() to link.devices()
+            link.members()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failed: Exception) {
             log("board: roster unavailable (${failed.javaClass.simpleName})")
             return
         }
-        members = listed.first
-        devices = listed.second
+        members = listed.members
+        selfMemberId = listed.selfMemberId
+        devices = members.flatMap { member ->
+            member.devices.map { device ->
+                GroupDevice(
+                    id = device.id,
+                    memberId = member.id,
+                    revoked = false,
+                    current = device.id == deviceId,
+                    publicKey = device.publicKey,
+                )
+            }
+        }
         rosterAt = clock()
-        val me = devices.firstOrNull { it.current }?.memberId
+        val me = selfMemberId?.takeIf { it.isNotBlank() }
         val current = engine
         if (current == null) {
             if (me == null) {

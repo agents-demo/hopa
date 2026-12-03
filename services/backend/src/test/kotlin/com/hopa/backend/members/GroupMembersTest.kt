@@ -10,6 +10,7 @@ import com.hopa.backend.gateway.DeviceRegistry
 import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.groups.PgGroupStore
 import com.hopa.backend.harness.PostgresHarness
+import com.hopa.backend.harness.seedAccount
 import com.hopa.backend.module
 import com.hopa.backend.store.PgBoardStore
 import com.hopa.backend.store.PgDevices
@@ -104,11 +105,19 @@ class GroupMembersTest {
         val response = client.membersOf(dan)
 
         assertEquals(HttpStatusCode.OK, response.status)
-        val members = response.json()["members"]!!.jsonArray.map { it.jsonObject }
+        val body = response.json()
+        assertEquals(dan.memberId, body["selfMemberId"]!!.jsonPrimitive.content)
+        val members = body["members"]!!.jsonArray.map { it.jsonObject }
         assertEquals(3, members.size)
         assertFalse(members.any { it["hasAccount"]!!.jsonPrimitive.boolean }, "seeded members have no account")
         assertTrue(members.all { it["kind"]!!.jsonPrimitive.content == "person" })
         assertTrue(members.all { !it["pendingKey"]!!.jsonPrimitive.boolean }, "the seed writes epoch-0 wraps")
+        assertEquals(
+            listOf(ana.deviceId),
+            members.single { it["id"]!!.jsonPrimitive.content == ana.memberId }["devices"]!!.jsonArray
+                .map { it.jsonObject["id"]!!.jsonPrimitive.content },
+            "the roster carries each member's live device (R48)",
+        )
         assertEquals(
             setOf(
                 "group.manage", "member.invite", "board.write", "board.private", "task.ask", "presence.see",
@@ -161,6 +170,16 @@ class GroupMembersTest {
 
         BoardGroups.seedSharedWrap(db, ana.groupId, ben.deviceId)
         assertFalse(client.member(ana, ben.memberId)["pendingKey"]!!.jsonPrimitive.boolean)
+    }
+
+    @Test
+    fun `pending key is not applicable to a personal group`() {
+        val account = seedAccount(db, "Me")
+
+        val member = PgMemberStore(db).list(account.groupId).single()
+
+        assertFalse(member.pendingKey, "a personal space has no shared group key")
+        assertEquals(listOf(account.deviceId), member.devices.map { it.id })
     }
 
     @Test
@@ -261,6 +280,27 @@ class GroupMembersTest {
         }
         assertEquals(HttpStatusCode.Unauthorized, client.get("/v1/groups/${ana.groupId}/members").status)
         assertEquals(emptyList<Pair<String, String?>>(), client.member(ana, dan.memberId).grants())
+    }
+
+    @Test
+    fun `a tombstoned manager does not count toward keeping a live one`() = testApplication {
+        val (ana, ben) = BoardGroups.seed(listOf(MANAGER, MANAGER))
+        application { module(config(listOf(ana, ben))) }
+        db.tenant(ana.groupId) { connection ->
+            connection.prepareStatement("update members set removed_at = now() where id = ?::uuid").use {
+                it.setString(1, ben.memberId)
+                it.executeUpdate()
+            }
+        }
+
+        val stripped = client.setPermissions(ana, ana.memberId, """{"grants":[{"permission":"board.write"}]}""")
+
+        assertEquals(HttpStatusCode.Conflict, stripped.status)
+        assertEquals("E_CONFLICT", stripped.code())
+        assertEquals(
+            MANAGER,
+            client.member(ana, ana.memberId).grants().map { it.first }.toSet(),
+        )
     }
 
     @Test

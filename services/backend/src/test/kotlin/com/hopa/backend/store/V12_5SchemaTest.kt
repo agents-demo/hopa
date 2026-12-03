@@ -1,13 +1,22 @@
 package com.hopa.backend.store
 
+import com.hopa.backend.auth.DeviceIdentity
+import com.hopa.backend.groups.InviteOutcome
+import com.hopa.backend.groups.InviteService
+import com.hopa.backend.groups.PgGroupStore
+import com.hopa.backend.groups.PgInviteStore
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
 import com.hopa.backend.harness.newGroup
 import com.hopa.backend.harness.seedGroup
 import com.hopa.backend.harness.seedMember
+import com.hopa.backend.members.GroupAccess
+import com.hopa.backend.members.Permissions
+import com.hopa.backend.members.PgGroupMembership
 import java.sql.Connection
 import java.sql.SQLException
 import java.util.UUID
+import org.flywaydb.core.Flyway
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -77,6 +86,48 @@ class V12_5SchemaTest {
         )
     }
 
+    @Test
+    fun `an upgraded family founder gets the creator set and can create an invite`() {
+        val name = PostgresHarness.scratchDatabase()
+        val group = newGroup()
+        val founder = UUID.randomUUID().toString()
+        PostgresHarness.scratchConnect(name, "hopa_owner").use { owner ->
+            migrate(owner, "12.4")
+            owner.tenant(group) { connection ->
+                connection.createStatement().use { statement ->
+                    statement.execute(
+                        "insert into groups(id, name, kind, type) values ('$group', 'Home', 'shared', 'family')",
+                    )
+                    statement.execute(
+                        "insert into members(id, group_id, role, display_name) " +
+                            "values ('$founder', '$group', 'owner', 'Ana')",
+                    )
+                    statement.execute(
+                        "insert into member_permissions(group_id, member_id, permission) " +
+                            "values ('$group', '$founder', 'group.manage')",
+                    )
+                }
+            }
+            migrate(owner, null)
+
+            val grants = owner.tenant(group) { connection ->
+                connection.strings("select permission from member_permissions where member_id = '$founder'")
+            }.toSet()
+            assertEquals(Permissions.TEMPLATE_CREATOR, grants, "the upgraded founder gets the creator set")
+
+            val service = InviteService(
+                PgInviteStore(owner),
+                PgGroupStore(owner),
+                PgMemberStore(owner),
+                GroupAccess(PgGroupMembership(owner)),
+            )
+            val identity = DeviceIdentity(newDevice(), group, founder)
+            val created = service.create(identity, group, "child")
+
+            assertTrue(created is InviteOutcome.Created, "an upgraded family can create an invite: $created")
+        }
+    }
+
     private fun assertRejected(group: String, member: String, permission: String, subject: String?) {
         assertThrows<SQLException> { db.tenant(group) { connection -> insert(connection, group, member, permission, subject) } }
     }
@@ -100,4 +151,13 @@ class V12_5SchemaTest {
                 buildList { while (rows.next()) add(rows.getString(1)) }
             }
         }
+
+    private fun migrate(database: Database, target: String?) {
+        Flyway.configure()
+            .dataSource(database.dataSource)
+            .locations("classpath:db/migration")
+            .apply { if (target != null) target(target) }
+            .load()
+            .migrate()
+    }
 }

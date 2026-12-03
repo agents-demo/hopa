@@ -36,6 +36,13 @@ class GatewayRateLimitTraceTest {
         messageLimit = RateLimiter(0, 60_000),
     )
 
+    private fun limitedConfig(limit: Int) = ServerConfig(
+        version = "0.1.0",
+        auth = MapAuth(identities.associate { "tok-${it.deviceId}" to it }),
+        devices = MapDirectory(identities.associateBy { it.deviceId }),
+        messageLimit = RateLimiter(limit, 60_000),
+    )
+
     @Test
     fun `a rate-limited task carries the sender's traceparent`() = testApplication {
         application { module(config()) }
@@ -70,5 +77,72 @@ class GatewayRateLimitTraceTest {
         val refusal = device.expect("error")
         assertEquals("E_RATE", refusal.bodyString("code"))
         assertEquals(trace, refusal.trace)
+    }
+
+    private suspend fun FakeDevice.roundTrip(envelope: Envelope): Envelope {
+        send(envelope)
+        return expect("error")
+    }
+
+    @Test
+    fun `a burst of forged-group frames is throttled before membership opens a transaction`() = testApplication {
+        application { module(limitedConfig(limit = 2)) }
+        val http = createClient { install(WebSockets) }
+        val device = FakeDevice("dev-a", "tok-dev-a")
+        device.connect(http)
+        device.send(
+            Envelope(
+                v = 1,
+                id = UUID.randomUUID().toString(),
+                type = "device.hello",
+                ts = 0,
+                from = "dev-a",
+                body = buildJsonObject { put("platform", "android") },
+            ),
+        )
+        device.expect("device.hello.ack")
+
+        // Each frame names a UUID group the caller cannot read; the frame limit
+        // is spent before `groupAccess.resolve` runs (Important 8).
+        val foreign = UUID.randomUUID().toString()
+        val first = device.roundTrip(
+            Envelope(
+                v = 1,
+                id = UUID.randomUUID().toString(),
+                type = "task.create",
+                ts = 0,
+                from = "dev-a",
+                to = "dev-b",
+                groupId = foreign,
+                body = buildJsonObject { put("goal", "x") },
+            ),
+        )
+        assertEquals("E_TENANT", first.bodyString("code"))
+        val second = device.roundTrip(
+            Envelope(
+                v = 1,
+                id = UUID.randomUUID().toString(),
+                type = "task.create",
+                ts = 0,
+                from = "dev-a",
+                to = "dev-b",
+                groupId = foreign,
+                body = buildJsonObject { put("goal", "x") },
+            ),
+        )
+        assertEquals("E_TENANT", second.bodyString("code"))
+        val third = device.roundTrip(
+            Envelope(
+                v = 1,
+                id = UUID.randomUUID().toString(),
+                type = "task.create",
+                ts = 0,
+                from = "dev-a",
+                to = "dev-b",
+                groupId = foreign,
+                body = buildJsonObject { put("goal", "x") },
+            ),
+        )
+        assertEquals("E_RATE", third.bodyString("code"))
     }
 }

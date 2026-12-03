@@ -124,7 +124,7 @@ class V7SchemaTest {
             }
             assertEquals(
                 listOf(
-                    "Founder:approve.for,approve.for,board.private,board.write,group.manage",
+                    "Founder:approve.for,approve.for,board.private,board.write,group.manage,member.invite,presence.see,task.ask",
                     "Later:board.write",
                     "Parent:approve.for,approve.for,board.private,board.write",
                     "Plain:board.write",

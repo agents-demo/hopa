@@ -6,6 +6,7 @@ import com.hopa.backend.accounts.AccountService
 import com.hopa.backend.accounts.SignUpRequest
 import com.hopa.backend.auth.DeviceIdentity
 import com.hopa.backend.board.BoardGroups.HOLDER
+import com.hopa.backend.board.BoardGroups.MANAGER
 import com.hopa.backend.board.BoardGroups.MEMBER
 import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.harness.PostgresHarness
@@ -93,7 +94,7 @@ class GroupKeyTest {
 
     @Test
     fun `a member bootstraps shared at epoch 0 and another reads the wrap`() = testApplication {
-        val devicesInGroup = BoardGroups.seed(listOf(HOLDER, MEMBER))
+        val devicesInGroup = BoardGroups.seed(listOf(MANAGER, MEMBER))
         val (ana, ben) = devicesInGroup
         devicesInGroup.forEach(BoardGroups::linkAccount)
         val group = ana.groupId
@@ -133,6 +134,42 @@ class GroupKeyTest {
         assertTrue(service.opsAfter(reader, BoardScopes.SHARED, 0) is BoardResult.Ok, "reading still needs only membership")
 
         assertTrue(service.append(writer, opId, BoardScopes.SHARED, 0, BoardFrames.ciphertext()) is BoardResult.Ok)
+    }
+
+    @Test
+    fun `only a manager bootstraps the shared key`() {
+        val member = BoardGroups.seed(listOf(MEMBER)).single()
+        clearSharedWraps(member.groupId)
+
+        val outcome = store.writeWrap(
+            member.groupId,
+            WrapRequest(BoardScopes.SHARED, member.deviceId, member.deviceId, 0, wrap()),
+        )
+
+        assertEquals("E_SCOPE", (outcome as WrapOutcome.Refused).error.code)
+        assertNull(store.scopeKeyState(member.groupId, BoardScopes.SHARED).currentEpoch)
+    }
+
+    @Test
+    fun `a lost shared epoch 0 is reported when wraps are gone but ops remain`() {
+        val manager = BoardGroups.seed(listOf(MANAGER)).single()
+        val group = manager.groupId
+        store.append(
+            group,
+            NewBoardOp(UUID.randomUUID().toString(), BoardScopes.SHARED, manager.deviceId, manager.memberId, 0, BoardFrames.ciphertext()),
+        )
+        clearSharedWraps(group)
+
+        val state = store.scopeKeyState(group, BoardScopes.SHARED)
+        assertNull(state.currentEpoch)
+        assertEquals(0, state.lostEpoch, "the old epoch-0 ops become unreadable")
+
+        val outcome = store.writeWrap(
+            group,
+            WrapRequest(BoardScopes.SHARED, manager.deviceId, manager.deviceId, 0, wrap()),
+        )
+        assertTrue(outcome is WrapOutcome.Stored && outcome.bootstrap, outcome.toString())
+        assertEquals(0, (outcome as WrapOutcome.Stored).lostEpoch)
     }
 
     @Test
@@ -304,6 +341,14 @@ class GroupKeyTest {
                 it.setString(3, account)
                 it.executeUpdate()
             }
+            connection.prepareStatement(
+                "insert into member_permissions(group_id, member_id, permission) " +
+                    "values (?::uuid, ?::uuid, 'group.manage')",
+            ).use {
+                it.setString(1, sharedGroup)
+                it.setString(2, sharedMember)
+                it.executeUpdate()
+            }
         }
         db.tenant(personalGroup) { connection ->
             connection.prepareStatement(
@@ -398,6 +443,14 @@ class GroupKeyTest {
                 it.setString(1, sharedMember)
                 it.setString(2, sharedGroup)
                 it.setString(3, account)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into member_permissions(group_id, member_id, permission) " +
+                    "values (?::uuid, ?::uuid, 'group.manage')",
+            ).use {
+                it.setString(1, sharedGroup)
+                it.setString(2, sharedMember)
                 it.executeUpdate()
             }
         }

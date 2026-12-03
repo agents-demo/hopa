@@ -6,9 +6,11 @@ import com.hopa.backend.store.DeviceInventory
 import java.sql.SQLException
 
 /**
- * The console's account eraser. One account owns one group today, so a
- * removal cuts every device off, deletes the group (every tenant table
- * cascades from it) and then deletes the account row itself.
+ * The console's account eraser. Deleting the named group cuts every device off,
+ * deletes the group (every tenant table cascades from it) and then deletes the
+ * account row itself. An account that also belongs to a shared group has no
+ * leave path in week 4, so the erase is refused with a clear `E_CONFLICT`
+ * naming week 5 (R49) rather than half-erasing it.
  *
  * Deleting the row rather than tombstoning it is deliberate: `phoneExists`
  * counts tombstones, so a tombstoned number could never sign up again. The
@@ -90,8 +92,14 @@ class AccountRemoval(
             }
         } catch (problem: SQLException) {
             // The account still backs another group's member row (the FK has
-            // no cascade). Nothing was deleted: the group delete rolled back.
-            return Outcome.Refused("E_CONFLICT", "the account is still used by another group")
+            // no cascade). Erasing an account that also belongs to a shared
+            // group is a multi-group leave, which week 5's leave endpoint owns
+            // (R49); nothing was deleted because the transaction rolled back.
+            return Outcome.Refused(
+                "E_CONFLICT",
+                "the account still belongs to another group. Leaving a shared group lands in week 5; " +
+                    "remove that membership there before erasing the account",
+            )
         }
         if (!removed) {
             return Outcome.Refused("E_NOT_FOUND", "the group or account was already gone")

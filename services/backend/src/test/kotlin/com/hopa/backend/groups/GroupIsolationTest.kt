@@ -128,11 +128,14 @@ class GroupIsolationTest {
         )
     }
 
-    /** A shared group whose owner is [accountId], with a live device and token. */
-    private fun shared(accountId: String, displayName: String): Space {
+    /**
+     * A shared group whose owner is [owner]'s account, with no device of its own
+     * (R51): the owner's device lives in the personal space, and the shared
+     * membership authorizes it. [owner]'s token and device are reused.
+     */
+    private fun shared(owner: Space, displayName: String): Space {
         val groupId = newGroup()
         val memberId = UUID.randomUUID().toString()
-        val deviceId = newDevice()
         db.tenant(groupId) { connection ->
             connection.prepareStatement(
                 "insert into groups(id, name, kind, type, owner_account_id) " +
@@ -140,7 +143,7 @@ class GroupIsolationTest {
             ).use {
                 it.setString(1, groupId)
                 it.setString(2, displayName)
-                it.setString(3, accountId)
+                it.setString(3, requireNotNull(owner.accountId))
                 it.executeUpdate()
             }
             connection.prepareStatement(
@@ -150,7 +153,7 @@ class GroupIsolationTest {
                 it.setString(1, memberId)
                 it.setString(2, groupId)
                 it.setString(3, displayName)
-                it.setString(4, accountId)
+                it.setString(4, requireNotNull(owner.accountId))
                 it.executeUpdate()
             }
             connection.prepareStatement(
@@ -164,17 +167,8 @@ class GroupIsolationTest {
                 }
                 statement.executeBatch()
             }
-            connection.prepareStatement(
-                "insert into devices(id, group_id, member_id, platform, name) " +
-                    "values (?::uuid, ?::uuid, ?::uuid, 'android', 'Pixel')",
-            ).use {
-                it.setString(1, deviceId)
-                it.setString(2, groupId)
-                it.setString(3, memberId)
-                it.executeUpdate()
-            }
         }
-        return Space(groupId, memberId, deviceId, accountId, mint(groupId, deviceId), displayName)
+        return Space(groupId, memberId, owner.deviceId, owner.accountId, owner.token, displayName)
     }
 
     /** Board, task, sync, file, trace and key rows a foreign group would hold. */
@@ -202,7 +196,7 @@ class GroupIsolationTest {
             }
             connection.prepareStatement(
                 "insert into board_cursors(group_id, device_id, scope, last_seq) " +
-                    "values (?::uuid, ?::uuid, 'shared', 1)",
+                    "values (?::uuid, ?::uuid, 'shared', 1) on conflict do nothing",
             ).use {
                 it.setString(1, space.groupId)
                 it.setString(2, space.deviceId)
@@ -218,7 +212,8 @@ class GroupIsolationTest {
                 it.executeUpdate()
             }
             connection.prepareStatement(
-                "insert into personal_key_wraps(group_id, device_id, wrapped_key) values (?::uuid, ?::uuid, ?)",
+                "insert into personal_key_wraps(group_id, device_id, wrapped_key) " +
+                    "values (?::uuid, ?::uuid, ?) on conflict do nothing",
             ).use {
                 it.setString(1, space.groupId)
                 it.setString(2, space.deviceId)
@@ -398,9 +393,9 @@ class GroupIsolationTest {
     @Test
     fun `a thousand cross-group attempts are refused and reach no row`() = testApplication {
         val alice = personal("Alice")
-        val aliceShared = shared(requireNotNull(alice.accountId), "Alice team")
+        val aliceShared = shared(alice, "Alice team")
         val bob = personal("Bob")
-        val bobShared = shared(requireNotNull(bob.accountId), "Bob team")
+        val bobShared = shared(bob, "Bob team")
         val bobPersonalRows = seedRows(bob)
         val bobSharedRows = seedRows(bobShared)
         val targets = listOf(bobSharedRows, bobPersonalRows)

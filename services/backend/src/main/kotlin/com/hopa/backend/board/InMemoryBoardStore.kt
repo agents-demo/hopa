@@ -151,6 +151,7 @@ class InMemoryBoardStore(
             callerHolds = current != null && wraps[groupId].orEmpty().any {
                 it.scope == request.scope && it.keyEpoch == current && it.deviceId == request.callerDeviceId
             },
+            callerManager = caller?.manager == true,
         )
         val outcome = ScopeKeyRules.decide(request, snapshot)
         if (outcome is WrapOutcome.Stored) {
@@ -164,17 +165,19 @@ class InMemoryBoardStore(
 
     private fun state(groupId: String, scope: String): ScopeKeyState {
         val current = currentEpoch(groupId, scope)
-        val fromOps = ops[groupId].orEmpty().filter { it.op.scope == scope }.maxOfOrNull { it.op.keyEpoch } ?: 0
-        return ScopeKeyState(scope, current, maxOf(current ?: 0, fromOps))
+        val fromOps = ops[groupId].orEmpty().filter { it.op.scope == scope }.maxOfOrNull { it.op.keyEpoch }
+        return ScopeKeyState(scope, current, maxOf(current ?: 0, fromOps ?: 0), fromOps)
     }
 
-    private class Access(val member: Boolean, val private: Boolean)
+    private class Access(val member: Boolean, val private: Boolean, val manager: Boolean)
 
     private fun accessOf(groupId: String, deviceId: String): Access? {
         val device = devices[deviceId]?.takeIf { it.groupId == groupId } ?: return null
+        val permissions = permissions["$groupId/${device.memberId}"].orEmpty()
         return Access(
             member = true,
-            private = Permissions.BOARD_PRIVATE in permissions["$groupId/${device.memberId}"].orEmpty(),
+            private = Permissions.BOARD_PRIVATE in permissions,
+            manager = Permissions.GROUP_MANAGE in permissions,
         )
     }
 }

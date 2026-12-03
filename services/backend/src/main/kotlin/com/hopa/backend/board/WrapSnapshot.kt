@@ -16,4 +16,6 @@ class WrapSnapshot(
     val targetMember: Boolean,
     val state: ScopeKeyState,
     val callerHolds: Boolean,
+    /** The caller's group-member row holds `group.manage` (R6 shared bootstrap). */
+    val callerManager: Boolean = false,
 )

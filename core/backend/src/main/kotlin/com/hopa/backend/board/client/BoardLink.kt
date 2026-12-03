@@ -215,15 +215,15 @@ class BoardLink(
     }
 
     /**
-     * The resolved group's members and their grants
-     * (`GET /v1/groups/{id}/members`, D17). The shared group is named in the
-     * path; after V12.3 it is not the token's personal group.
+     * The resolved group's members, their grants and devices, plus this device's
+     * own shared member id (`GET /v1/groups/{id}/members`, D17, R48). The shared
+     * group is named in the path; after V12.3 it is not the token's personal
+     * group.
      */
-    suspend fun members(): List<GroupMember> {
+    suspend fun members(): GroupRoster {
         val group = requireNotNull(groupId) { "the member roster needs the resolved group" }
-        return ok(
-            http.get("/v1/groups/$group/members"),
-        ).getValue("members").jsonArray.map { element ->
+        val body = ok(http.get("/v1/groups/$group/members"))
+        val members = body.getValue("members").jsonArray.map { element ->
             val member = element.jsonObject
             GroupMember(
                 id = member.getValue("id").jsonPrimitive.content,
@@ -237,8 +237,21 @@ class BoardLink(
                 },
                 hasAccount = member.getValue("hasAccount").jsonPrimitive.boolean,
                 pendingKey = member["pendingKey"]?.jsonPrimitive?.boolean ?: false,
+                devices = member["devices"]?.jsonArray?.map { device ->
+                    val fields = device.jsonObject
+                    MemberDevice(
+                        id = fields.getValue("id").jsonPrimitive.content,
+                        memberId = fields.getValue("memberId").jsonPrimitive.content,
+                        publicKey = fields["publicKey"]?.jsonPrimitive?.contentOrNull,
+                        name = fields["name"]?.jsonPrimitive?.contentOrNull,
+                    )
+                }.orEmpty(),
             )
         }
+        return GroupRoster(
+            selfMemberId = body.getValue("selfMemberId").jsonPrimitive.content,
+            members = members,
+        )
     }
 
     /** The group's devices and whose each is (`GET /v1/devices`). */

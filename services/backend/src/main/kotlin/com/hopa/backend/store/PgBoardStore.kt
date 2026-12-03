@@ -288,6 +288,7 @@ class PgBoardStore(
             targetMember = target?.member == true,
             state = state,
             callerHolds = callerHolds,
+            callerManager = caller?.manager == true,
         )
         val outcome = ScopeKeyRules.decide(request, snapshot)
         if (outcome is WrapOutcome.Stored) {
@@ -318,8 +319,8 @@ class PgBoardStore(
             it.executeQuery().use { rows ->
                 rows.next()
                 val current = rows.getInt(1).takeUnless { rows.wasNull() }
-                val fromOps = rows.getInt(2).takeUnless { rows.wasNull() } ?: 0
-                ScopeKeyState(scope, current, maxOf(current ?: 0, fromOps))
+                val fromOps = rows.getInt(2).takeUnless { rows.wasNull() }
+                ScopeKeyState(scope, current, maxOf(current ?: 0, fromOps ?: 0), fromOps)
             }
         }
 
@@ -328,9 +329,11 @@ class PgBoardStore(
      * `private`, [member] is true when the device is live in the group and
      * [private] says whether its member holds `board.private`; for `shared`, a
      * device is a member when its member's account has a live member row in the
-     * group, independent of where the device lives (R32).
+     * group, or (an account-less founder) when it lives in the group itself
+     * (R32, R50). [manager] says the caller's group-member row holds
+     * `group.manage`.
      */
-    private class DeviceAccess(val member: Boolean, val private: Boolean)
+    private class DeviceAccess(val member: Boolean, val private: Boolean, val manager: Boolean = false)
 
     private fun accessOf(connection: Connection, groupId: String, scope: String, deviceId: String): DeviceAccess? =
         if (scope == BoardScopes.SHARED) {
@@ -399,31 +402,69 @@ class PgBoardStore(
         }
 
     /**
-     * A live device whose member's account is a live member of [groupId]. The
-     * device may live in a different (personal) group; `boardSharedLookup` makes
-     * exactly the named devices and their member rows visible for this query.
+     * A live device whose member's account is a live member of [groupId], or -
+     * an account-less founder (R50) - whose own member is a live member of the
+     * group it lives in. The device may live in a different (personal) group;
+     * `boardSharedLookup` makes exactly the named devices and their member rows
+     * visible for this query. The second column says the matching group member
+     * holds `group.manage`, which a shared bootstrap requires (R6).
      */
     private fun sharedAccessOf(connection: Connection, groupId: String, deviceId: String): DeviceAccess? =
         connection.prepareStatement(
             """
-            select exists (
-                select 1
+            with device as (
+                select d.id, d.member_id, d.group_id, d.revoked_at, dm.account_id
                 from devices d
-                join members dm on dm.id = d.member_id
-                join members gm on gm.account_id = dm.account_id
+                join members dm on dm.id = d.member_id and dm.removed_at is null
                 where d.id = ?::uuid
-                  and d.revoked_at is null
-                  and dm.removed_at is null
-                  and dm.account_id is not null
+            ),
+            account_member as (
+                select gm.id
+                from device
+                join members gm on gm.account_id = device.account_id
+                where device.account_id is not null
+                  and device.revoked_at is null
                   and gm.group_id = ?::uuid
                   and gm.removed_at is null
+            ),
+            own_member as (
+                select dm.id
+                from device
+                join members dm on dm.id = device.member_id
+                where device.group_id = ?::uuid
+                  and device.revoked_at is null
+                  and dm.removed_at is null
+            ),
+            holder as (
+                select 1
+                from account_member am
+                join member_permissions p
+                  on p.member_id = am.id
+                 and p.group_id = ?::uuid
+                 and p.permission = 'group.manage'
+                union all
+                select 1
+                from own_member om
+                join member_permissions p
+                  on p.member_id = om.id
+                 and p.group_id = ?::uuid
+                 and p.permission = 'group.manage'
             )
+            select (exists (select 1 from account_member) or exists (select 1 from own_member)),
+                   exists (select 1 from holder)
             """.trimIndent(),
         ).use {
             it.setString(1, deviceId)
             it.setString(2, groupId)
+            it.setString(3, groupId)
+            it.setString(4, groupId)
+            it.setString(5, groupId)
             it.executeQuery().use { rows ->
-                if (!rows.next() || !rows.getBoolean(1)) null else DeviceAccess(member = true, private = false)
+                if (!rows.next() || !rows.getBoolean(1)) {
+                    null
+                } else {
+                    DeviceAccess(member = true, private = false, manager = rows.getBoolean(2))
+                }
             }
         }
 

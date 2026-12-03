@@ -8,7 +8,9 @@ import com.hopa.backend.board.client.ScopeKeyAnswer
 import com.hopa.backend.board.client.ScopeKeys
 import com.hopa.backend.board.client.Unwrapped
 import com.hopa.backend.board.client.VerifiedDevice
+import com.hopa.backend.crypto.KeyWrap
 import com.hopa.backend.pairing.X25519Keys
+import java.util.Base64
 import kotlinx.coroutines.CancellationException
 
 /** Where a private-scope key goes to be kept (WD3: the host's Credential Manager). Never logged. */
@@ -62,6 +64,7 @@ class BoardKeys(
     private var waitingWrap = false
     private var unavailable = false
     private val wrapped = mutableSetOf<Pair<String, Int>>()
+    private val wrappedShared = mutableSetOf<String>()
 
     /** Set once the host said which private keys it keeps (possibly none). */
     @Volatile
@@ -236,8 +239,44 @@ class BoardKeys(
         return count
     }
 
+    /**
+     * Wraps the shared group key for every live device of the group whose public
+     * key this PC knows, once per device (R48). The shared scope needs no
+     * fingerprint comparison: every member's device may hand the group key out
+     * (R23). The server keeps the current epoch; epoch 0 is the family group key.
+     */
+    suspend fun wrapSharedForTargets(link: BoardLink, devices: List<GroupDevice>): Int {
+        var count = 0
+        for (target in devices) {
+            if (target.id == ownDeviceId || target.revoked || target.publicKey == null) continue
+            if (target.id in wrappedShared) continue
+            val publicKey = try {
+                Base64.getUrlDecoder().decode(target.publicKey)
+            } catch (_: IllegalArgumentException) {
+                continue
+            }
+            if (publicKey.size != KEY_BYTES) continue
+            val wrap = KeyWrap.wrapForDevice(groupKey, publicKey, ownPrivateKey)
+            val answer = try {
+                link.putScopeKey(SHARED, target.id, wrap, SHARED_EPOCH, group = link.groupId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failed: Exception) {
+                log("board keys: shared wrap for a device failed (${failed.javaClass.simpleName})")
+                continue
+            }
+            if (answer.status in OK_STATUSES || answer.status == CONFLICT) {
+                synchronized(this) { wrappedShared += target.id }
+                count += 1
+            }
+        }
+        return count
+    }
+
     companion object {
         const val PRIVATE = "private"
+        const val SHARED = "shared"
+        private const val SHARED_EPOCH = 0
         private const val KEY_BYTES = 32
         private const val CONFLICT = 409
         private val OK_STATUSES = setOf(200, 201, 204)

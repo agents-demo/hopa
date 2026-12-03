@@ -99,17 +99,29 @@ where g.kind = 'shared'
   and m.removed_at is null
 on conflict do nothing;
 
--- Founders already hold `group.manage` from V7. Keep it explicit for a group
--- whose founder row predates the V7 founder backfill, without granting the new
--- subject-bearing permission.
+-- Founders of an existing shared group get the template's creator set (minus
+-- `approve.for`, which needs a subject and is backfilled above). V12.5's first
+-- cut granted only `group.manage`, so a migrated family founder could not create
+-- an invite. The member defaults stay `board.write` only: the rest of the
+-- template applies to new invites at acceptance, preserving today's append-only
+-- member role rather than silently widening presence or task.ask.
 insert into member_permissions (group_id, member_id, permission)
-select founder.group_id, founder.id, 'group.manage'
+select founder.group_id, founder.id, p.permission
 from (
     select distinct on (group_id) group_id, id
     from members
     where role = 'owner' and removed_at is null
     order by group_id, created_at, id
 ) founder
+cross join (
+    values
+        ('group.manage'),
+        ('member.invite'),
+        ('board.write'),
+        ('board.private'),
+        ('task.ask'),
+        ('presence.see')
+) as p (permission)
 on conflict do nothing;
 
 alter table groups force row level security;

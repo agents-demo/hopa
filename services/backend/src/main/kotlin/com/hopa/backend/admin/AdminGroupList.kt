@@ -34,7 +34,9 @@ class AdminGroupList(private val db: Database) {
                         kind = rows.getString(3),
                         type = rows.getString(4),
                         memberCount = rows.getInt(5),
-                        ownerAccountId = rows.getString(6),
+                        // Only a personal group has an owner account (ADR-0034 §2);
+                        // a shared group may carry a legacy value, which is not rendered.
+                        ownerAccountId = if (rows.getString(3) == "personal") rows.getString(6) else null,
                     )
                 }
                 groups

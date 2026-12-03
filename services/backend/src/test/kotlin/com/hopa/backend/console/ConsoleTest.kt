@@ -155,7 +155,7 @@ class ConsoleTest {
     private fun uniquePhone(): String =
         "+9725" + (1..7).joinToString("") { random.nextInt(10).toString() } + "4567"
 
-    /** A verified account linked to an owner member of a group of one. */
+    /** A verified account in its personal space: owner member, one device. */
     private fun seedAccountGroup(
         phone: String = uniquePhone(),
         displayName: String = "Alice",
@@ -174,62 +174,6 @@ class ConsoleTest {
                 it.executeUpdate()
             }
         }
-        db.tenant(groupId) { connection ->
-            connection.prepareStatement("insert into groups(id, name, kind, type) values (?::uuid, 'Home', 'shared', 'family')").use {
-                it.setString(1, groupId)
-                it.executeUpdate()
-            }
-            connection.prepareStatement(
-                "insert into members(id, group_id, role, display_name, account_id) " +
-                    "values (?::uuid, ?::uuid, 'owner', ?, ?::uuid)",
-            ).use {
-                it.setString(1, memberId)
-                it.setString(2, groupId)
-                it.setString(3, displayName)
-                it.setString(4, accountId)
-                it.executeUpdate()
-            }
-            connection.prepareStatement(
-                "insert into devices(id, group_id, member_id, platform, name) " +
-                    "values (?::uuid, ?::uuid, ?::uuid, 'android', 'Pixel')",
-            ).use {
-                it.setString(1, deviceId)
-                it.setString(2, groupId)
-                it.setString(3, memberId)
-                it.executeUpdate()
-            }
-        }
-        return Fixture(groupId, memberId, accountId, phone, deviceId)
-    }
-
-    private fun addDevice(group: String, member: String, platform: String, name: String, seen: Boolean = false): String {
-        val device = newDevice()
-        // [seen] stamps `last_seen_at`, so the Overview's six most recent rows
-        // put this device first even when earlier tests left devices behind.
-        val columns = "id, group_id, member_id, platform, name" + if (seen) ", last_seen_at" else ""
-        val values = "?::uuid, ?::uuid, ?::uuid, ?, ?" + if (seen) ", now()" else ""
-        db.tenant(group) { connection ->
-            connection.prepareStatement("insert into devices($columns) values ($values)").use {
-                it.setString(1, device)
-                it.setString(2, group)
-                it.setString(3, member)
-                it.setString(4, platform)
-                it.setString(5, name)
-                it.executeUpdate()
-            }
-        }
-        return device
-    }
-
-    private data class PersonalSpace(val groupId: String, val memberId: String)
-
-    /**
-     * The account's personal space (ADR-0034 §2). A member's devices live here,
-     * not in the shared group the console page is for.
-     */
-    private fun seedPersonalSpace(accountId: String, displayName: String): PersonalSpace {
-        val groupId = newGroup()
-        val memberId = UUID.randomUUID().toString()
         db.tenant(groupId) { connection ->
             connection.prepareStatement(
                 "insert into groups(id, name, kind, type, owner_account_id) " +
@@ -250,8 +194,64 @@ class ConsoleTest {
                 it.setString(4, accountId)
                 it.executeUpdate()
             }
+            connection.prepareStatement(
+                "insert into devices(id, group_id, member_id, platform, name) " +
+                    "values (?::uuid, ?::uuid, ?::uuid, 'android', 'Pixel')",
+            ).use {
+                it.setString(1, deviceId)
+                it.setString(2, groupId)
+                it.setString(3, memberId)
+                it.executeUpdate()
+            }
         }
-        return PersonalSpace(groupId, memberId)
+        return Fixture(groupId, memberId, accountId, phone, deviceId)
+    }
+
+    /** A shared group with one account-owned member and no device of its own. */
+    private fun seedSharedMembership(accountId: String, displayName: String): Pair<String, String> {
+        val groupId = newGroup()
+        val memberId = UUID.randomUUID().toString()
+        db.tenant(groupId) { connection ->
+            connection.prepareStatement(
+                "insert into groups(id, name, kind, type, owner_account_id) " +
+                    "values (?::uuid, ?, 'shared', 'family', ?::uuid)",
+            ).use {
+                it.setString(1, groupId)
+                it.setString(2, displayName)
+                it.setString(3, accountId)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into members(id, group_id, role, display_name, account_id, kind) " +
+                    "values (?::uuid, ?::uuid, 'owner', ?, ?::uuid, 'person')",
+            ).use {
+                it.setString(1, memberId)
+                it.setString(2, groupId)
+                it.setString(3, displayName)
+                it.setString(4, accountId)
+                it.executeUpdate()
+            }
+        }
+        return groupId to memberId
+    }
+
+    private fun addDevice(group: String, member: String, platform: String, name: String, seen: Boolean = false): String {
+        val device = newDevice()
+        // [seen] stamps `last_seen_at`, so the Overview's six most recent rows
+        // put this device first even when earlier tests left devices behind.
+        val columns = "id, group_id, member_id, platform, name" + if (seen) ", last_seen_at" else ""
+        val values = "?::uuid, ?::uuid, ?::uuid, ?, ?" + if (seen) ", now()" else ""
+        db.tenant(group) { connection ->
+            connection.prepareStatement("insert into devices($columns) values ($values)").use {
+                it.setString(1, device)
+                it.setString(2, group)
+                it.setString(3, member)
+                it.setString(4, platform)
+                it.setString(5, name)
+                it.executeUpdate()
+            }
+        }
+        return device
     }
 
     private fun grant(group: String, member: String, permission: String, subject: String? = null) {
@@ -935,38 +935,37 @@ class ConsoleTest {
     @Test
     fun `the group page renders members, grants, pendingKey and invites by state`() = testApplication {
         val memberName = "Alice-${UUID.randomUUID()}"
-        val personalName = "Personal-${UUID.randomUUID()}"
         val fixture = seedAccountGroup(displayName = memberName)
-        val personal = seedPersonalSpace(fixture.accountId, personalName)
-        addDevice(personal.groupId, personal.memberId, "windows", "Studio")
-        grant(fixture.groupId, fixture.memberId, "group.manage")
+        val (sharedGroup, sharedMember) = seedSharedMembership(fixture.accountId, memberName)
+        addDevice(fixture.groupId, fixture.memberId, "windows", "Studio")
+        grant(sharedGroup, sharedMember, "group.manage")
         val admin = seedAdminSession()
         val invites = PgInviteStore(db)
         val pendingSecret = "SENTINEL_INVITE_${UUID.randomUUID()}"
         val acceptedSecret = "SENTINEL_INVITE_${UUID.randomUUID()}"
         val expiredSecret = "SENTINEL_INVITE_${UUID.randomUUID()}"
         val pending = invites.insert(
-            fixture.groupId,
-            fixture.memberId,
+            sharedGroup,
+            sharedMember,
             "parent",
             Tokens.hash(pendingSecret),
             System.currentTimeMillis() + 3_600_000,
         )!!
         val accepted = invites.insert(
-            fixture.groupId,
-            fixture.memberId,
+            sharedGroup,
+            sharedMember,
             "child",
             Tokens.hash(acceptedSecret),
             System.currentTimeMillis() + 3_600_000,
         )!!
         invites.insert(
-            fixture.groupId,
-            fixture.memberId,
+            sharedGroup,
+            sharedMember,
             "member",
             Tokens.hash(expiredSecret),
             System.currentTimeMillis() - 1_000,
         )
-        db.tenant(fixture.groupId) { connection ->
+        db.tenant(sharedGroup) { connection ->
             connection.prepareStatement(
                 "update group_invites set accepted_at = now(), accepted_by_account_id = ?::uuid " +
                     "where id = ?::uuid",
@@ -978,7 +977,7 @@ class ConsoleTest {
         }
         application { module(config()) }
 
-        val response = client.console(admin.token, "/console/group/${fixture.groupId}")
+        val response = client.console(admin.token, "/console/group/$sharedGroup")
 
         assertEquals(HttpStatusCode.OK, response.status)
         val html = response.bodyAsText()
@@ -989,8 +988,7 @@ class ConsoleTest {
         assertTrue(html.contains("pending"), html)
         // Devices come from the member's personal group, not this shared group.
         assertTrue(html.contains("Studio"), html)
-        assertTrue(html.contains(personalName), html)
-        assertTrue(html.contains("?group=${personal.groupId}"), html)
+        assertTrue(html.contains("?group=${fixture.groupId}"), html)
         // Both invites render by state; neither secret nor its hash appears.
         assertTrue(html.contains("parent"), html)
         assertTrue(html.contains("child"), html)

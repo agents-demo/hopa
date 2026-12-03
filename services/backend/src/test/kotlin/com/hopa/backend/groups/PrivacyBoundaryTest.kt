@@ -140,10 +140,14 @@ class PrivacyBoundaryTest {
         )
     }
 
-    private fun shared(accountId: String, displayName: String): Space {
+    /**
+     * A shared group whose owner is [owner]'s account, with no device of its own
+     * (R51): the owner's device lives in the personal space and the shared
+     * membership authorizes it. [owner]'s token and device are reused.
+     */
+    private fun shared(owner: Space, displayName: String): Space {
         val groupId = newGroup()
         val memberId = UUID.randomUUID().toString()
-        val deviceId = newDevice()
         db.tenant(groupId) { connection ->
             connection.prepareStatement(
                 "insert into groups(id, name, kind, type, owner_account_id) " +
@@ -151,7 +155,7 @@ class PrivacyBoundaryTest {
             ).use {
                 it.setString(1, groupId)
                 it.setString(2, displayName)
-                it.setString(3, accountId)
+                it.setString(3, requireNotNull(owner.accountId))
                 it.executeUpdate()
             }
             connection.prepareStatement(
@@ -161,7 +165,7 @@ class PrivacyBoundaryTest {
                 it.setString(1, memberId)
                 it.setString(2, groupId)
                 it.setString(3, displayName)
-                it.setString(4, accountId)
+                it.setString(4, requireNotNull(owner.accountId))
                 it.executeUpdate()
             }
             connection.prepareStatement(
@@ -175,20 +179,11 @@ class PrivacyBoundaryTest {
                 }
                 statement.executeBatch()
             }
-            connection.prepareStatement(
-                "insert into devices(id, group_id, member_id, platform, name) " +
-                    "values (?::uuid, ?::uuid, ?::uuid, 'android', 'Pixel')",
-            ).use {
-                it.setString(1, deviceId)
-                it.setString(2, groupId)
-                it.setString(3, memberId)
-                it.executeUpdate()
-            }
         }
-        return Space(groupId, memberId, deviceId, accountId, mint(groupId, deviceId), displayName)
+        return Space(groupId, memberId, owner.deviceId, owner.accountId, owner.token, displayName)
     }
 
-    /** Adds a member (with a device) and the permissions a test names. */
+    /** Adds an account-owned member (its device is personal) and the permissions a test names. */
     private fun addMember(
         group: String,
         accountId: String,
@@ -196,7 +191,6 @@ class PrivacyBoundaryTest {
         permissions: Set<String>,
     ): Pair<String, String> {
         val memberId = UUID.randomUUID().toString()
-        val deviceId = newDevice()
         db.tenant(group) { connection ->
             connection.prepareStatement(
                 "insert into members(id, group_id, role, display_name, account_id) " +
@@ -219,17 +213,8 @@ class PrivacyBoundaryTest {
                 }
                 statement.executeBatch()
             }
-            connection.prepareStatement(
-                "insert into devices(id, group_id, member_id, platform, name) " +
-                    "values (?::uuid, ?::uuid, ?::uuid, 'android', 'Pixel')",
-            ).use {
-                it.setString(1, deviceId)
-                it.setString(2, group)
-                it.setString(3, memberId)
-                it.executeUpdate()
-            }
         }
-        return memberId to deviceId
+        return memberId to ""
     }
 
     private fun grantApprover(group: String, holder: String, subject: String) {
@@ -252,6 +237,25 @@ class PrivacyBoundaryTest {
         val opId = UUID.randomUUID().toString()
         val traceId = UUID.randomUUID().toString().replace("-", "")
         val fileId = UUID.randomUUID().toString()
+        val syncOp = "op-${UUID.randomUUID()}"
+        // Each payload is sealed from the same marker: the dump must carry only
+        // ciphertext, for a task, a file and a sync op as well as the board op
+        // (Important 10).
+        val taskBody = BoardCipher.seal(
+            KeyWrap.generateContentKey(),
+            BoardCipher.Place(space.groupId, "task", taskId, 0),
+            "$marker:task".toByteArray(),
+        )
+        val syncBody = BoardCipher.seal(
+            KeyWrap.generateContentKey(),
+            BoardCipher.Place(space.groupId, "sync", syncOp, 0),
+            "$marker:sync".toByteArray(),
+        )
+        val fileBody = BoardCipher.seal(
+            KeyWrap.generateContentKey(),
+            BoardCipher.Place(space.groupId, "file", fileId, 0),
+            "$marker:file".toByteArray(),
+        )
         db.tenant(space.groupId) { connection ->
             connection.prepareStatement("insert into board_heads(group_id, last_seq) values (?::uuid, 1)").use {
                 it.setString(1, space.groupId)
@@ -297,7 +301,7 @@ class PrivacyBoundaryTest {
                 it.setString(4, space.deviceId)
                 it.setString(5, space.deviceId)
                 it.setString(6, traceId)
-                it.setBytes(7, randomBytes(32))
+                it.setBytes(7, taskBody)
                 it.executeUpdate()
             }
             connection.prepareStatement("insert into sync_heads(group_id, last_seq) values (?::uuid, 1)").use {
@@ -310,11 +314,11 @@ class PrivacyBoundaryTest {
                     "?::uuid, ?, ?, 16, 1)",
             ).use {
                 it.setString(1, space.groupId)
-                it.setString(2, "op-${UUID.randomUUID()}")
+                it.setString(2, syncOp)
                 it.setString(3, "t-${UUID.randomUUID()}")
                 it.setString(4, space.deviceId)
                 it.setString(5, space.memberId)
-                it.setBytes(6, randomBytes(16))
+                it.setBytes(6, syncBody)
                 it.setBytes(7, randomBytes(32))
                 it.executeUpdate()
             }
@@ -325,7 +329,7 @@ class PrivacyBoundaryTest {
                 it.setString(1, fileId)
                 it.setString(2, space.groupId)
                 it.setString(3, space.memberId)
-                it.setBytes(4, randomBytes(16))
+                it.setBytes(4, fileBody)
                 it.executeUpdate()
             }
             connection.prepareStatement(
@@ -413,10 +417,10 @@ class PrivacyBoundaryTest {
         val bob = personal("Bob")
         val carol = personal("Carol")
 
-        val groupA = shared(requireNotNull(alice.accountId), "A")
+        val groupA = shared(alice, "A")
         val bobInA = addMember(groupA.groupId, requireNotNull(bob.accountId), "Bob", Permissions.FOUNDER)
         grantApprover(groupA.groupId, groupA.memberId, bobInA.first)
-        val groupB = shared(requireNotNull(carol.accountId), "B")
+        val groupB = shared(carol, "B")
 
         val bobPersonalRows = seedRows(bob)
         val groupBRows = seedRows(groupB)
@@ -559,10 +563,15 @@ class PrivacyBoundaryTest {
         assertTrue(refused >= attempts.size * 2)
         socket.close()
 
-        // Everything is stored now; the dump must show ciphertext only.
+        // Everything is stored now; the dump must show ciphertext only. The
+        // marker went through a board op, a task body, a file blob and a sync op.
         val dump = PostgresHarness.dumpDataOnly()
         assertTrue(dump.contains(groupBRows.opId), "the dump covers the sealed board rows")
         assertTrue(dump.contains(bobPersonalRows.opId), "the dump covers the personal board rows")
+        assertTrue(dump.contains(groupBRows.taskId), "the dump covers the sealed task body")
+        assertTrue(dump.contains(groupBRows.fileId), "the dump covers the sealed file blob")
+        assertTrue(dump.contains(bobPersonalRows.taskId), "the dump covers the personal task body")
+        assertTrue(dump.contains(bobPersonalRows.fileId), "the dump covers the personal file blob")
         val markerBytes = marker.toByteArray()
         val needles = listOf(
             marker,

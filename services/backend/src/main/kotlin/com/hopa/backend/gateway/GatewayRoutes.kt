@@ -163,6 +163,18 @@ fun Application.gatewayRoutes(
                         continue
                     }
 
+                    // The per-device frame limit runs before membership is
+                    // resolved: a forged-group frame must not open a
+                    // `db.account` transaction (Important 8). `device.hello`
+                    // is exempt so a reconnecting device can still handshake.
+                    val traceparent = EnvelopeValidator.traceOf(envelope)
+                    if (envelope.type != "device.hello" && !config.messageLimit.allow(identity.deviceId)) {
+                        outgoing.send(
+                            GatewayCodec.encode(errorFrame("E_RATE", "too many messages", trace = traceparent)),
+                        )
+                        continue
+                    }
+
                     // Membership is checked before any handler work: a frame
                     // naming a group the caller cannot read is refused with the
                     // same E_TENANT for an unknown and a foreign group. The
@@ -191,7 +203,6 @@ fun Application.gatewayRoutes(
                         }
                     }
 
-                    val traceparent = EnvelopeValidator.traceOf(envelope)
                     config.traces.span(
                         scoped.groupId,
                         TraceIds.traceId(traceparent)
@@ -243,12 +254,6 @@ fun Application.gatewayRoutes(
                         // One frame in, one answer back, in the order sent: the
                         // ack (or error) of the n-th op is the n-th answer.
                         "board.op" -> {
-                            if (!config.messageLimit.allow(identity.deviceId)) {
-                                outgoing.send(
-                                    GatewayCodec.encode(errorFrame("E_RATE", "too many messages", trace = traceparent)),
-                                )
-                                continue
-                            }
                             when (val result = board.append(scoped, envelope, traceparent)) {
                                 is BoardResult.Ok -> outgoing.send(
                                     GatewayCodec.encode(
@@ -265,16 +270,6 @@ fun Application.gatewayRoutes(
                         }
 
                         else -> {
-                            if (envelope.type.startsWith("task.") &&
-                                !config.messageLimit.allow(identity.deviceId)
-                            ) {
-                                outgoing.send(
-                                    GatewayCodec.encode(
-                                        errorFrame("E_RATE", "too many messages", trace = traceparent),
-                                    ),
-                                )
-                                continue
-                            }
                             when (val result = router.route(scoped, envelope, traceparent)) {
                                 is RouteResult.Accepted -> outgoing.send(
                                     GatewayCodec.encode(

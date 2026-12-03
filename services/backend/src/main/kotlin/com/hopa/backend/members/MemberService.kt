@@ -4,6 +4,9 @@ import com.hopa.backend.gateway.DeviceRegistry
 import com.hopa.backend.protocol.GatewayError
 import java.util.UUID
 
+/** The group's members and the caller's own shared member id (R48). */
+data class GroupRoster(val selfMemberId: String, val members: List<GroupMember>)
+
 /**
  * Members and permissions on top of [MemberStore]. The caller's group and
  * member come from [GroupGrant], which the route resolved from the access token
@@ -17,14 +20,28 @@ class MemberService(
     private val store: MemberStore,
     private val registry: DeviceRegistry,
 ) {
-    /** The group's members. Presence is present only when the caller holds [Permissions.PRESENCE_SEE]. */
-    fun list(caller: GroupGrant): List<GroupMember> {
+    /**
+     * The group's members, with each live member's devices and the caller's own
+     * shared member id (R48). Presence and device names are present only when
+     * the caller holds [Permissions.PRESENCE_SEE].
+     */
+    fun roster(caller: GroupGrant): GroupRoster {
         val members = store.list(caller.groupId)
         val seesPresence = members
             .firstOrNull { it.id == caller.memberId }
             ?.permissions
             ?.contains(Permissions.PRESENCE_SEE) == true
-        return if (seesPresence) members else members.map { it.copy(online = null) }
+        val visible = if (seesPresence) {
+            members
+        } else {
+            members.map { member ->
+                member.copy(
+                    online = null,
+                    devices = member.devices.map { it.copy(name = null) },
+                )
+            }
+        }
+        return GroupRoster(caller.memberId, visible)
     }
 
     fun change(caller: GroupGrant, memberId: String, grants: List<MemberGrant>): PermissionOutcome {

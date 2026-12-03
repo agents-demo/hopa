@@ -130,6 +130,7 @@ class V12_3SchemaTest {
         val n2 = UUID.randomUUID().toString()
         val f2 = UUID.randomUUID().toString()
         val x2 = UUID.randomUUID().toString()
+        val keep = UUID.randomUUID().toString()
         val pairing = UUID.randomUUID().toString()
         val pendingGrouped = UUID.randomUUID().toString()
         val pendingFree = UUID.randomUUID().toString()
@@ -214,7 +215,9 @@ class V12_3SchemaTest {
                             "('$f2', '$work', '$bWork', '$bDevice', '$bDevice', '${UUID.randomUUID()}', " +
                             "'failed', 'trace', decode('00', 'hex'), now()), " +
                             "('$x2', '$work', '$bWork', '$bDevice', '$bDevice', '${UUID.randomUUID()}', " +
-                            "'cancelled', 'trace', decode('00', 'hex'), now())",
+                            "'cancelled', 'trace', decode('00', 'hex'), now()), " +
+                            "('$keep', '$work', '$cWork', '$cDevice', '$cDevice', '${UUID.randomUUID()}', " +
+                            "'queued', 'trace', decode('00', 'hex'), now())",
                     )
                     statement.execute(
                         "insert into pairing_sessions(id, household_id, member_id, code_hash, expires_at) values " +
@@ -362,10 +365,12 @@ class V12_3SchemaTest {
                     ),
                 )
 
-                // Every non-terminal shared task is cancelled; terminal history stays.
+                // Every non-terminal shared task whose target device moves is
+                // cancelled; terminal history and an account-less device's task
+                // stay as they are.
                 val tasks = connection.prepareStatement(
                     "select id::text, state from tasks where id in " +
-                        "('$q1','$d1','$q2','$p2','$a2','$n2','$f2','$x2')",
+                        "('$q1','$d1','$q2','$p2','$a2','$n2','$f2','$x2','$keep')",
                 ).use { statement ->
                     statement.executeQuery().use { rows ->
                         buildMap {
@@ -381,11 +386,16 @@ class V12_3SchemaTest {
                 assertEquals("cancelled", tasks.getValue(n2))
                 assertEquals("failed", tasks.getValue(f2))
                 assertEquals("cancelled", tasks.getValue(x2))
+                assertEquals("queued", tasks.getValue(keep), "a task to an account-less device stays deliverable")
                 val inFlight = connection.count(
-                    "select count(*) from tasks t join groups g on g.id = t.group_id " +
-                        "where g.kind = 'shared' and t.state not in ('done','failed','cancelled')",
+                    "select count(*) from tasks t " +
+                        "join groups g on g.id = t.group_id " +
+                        "join devices d on d.id = t.to_device " +
+                        "join members dm on dm.id = d.member_id " +
+                        "where g.kind = 'shared' and dm.account_id is not null " +
+                        "and t.state not in ('done','failed','cancelled')",
                 )
-                assertEquals(0, inFlight)
+                assertEquals(0, inFlight, "no task whose device moved is left in flight")
 
                 // The old key table is gone, its replacement empty, and V12.2's
                 // shared copy of the family key survives in the old groups.
@@ -519,6 +529,30 @@ class V12_3SchemaTest {
                     it.execute(
                         "insert into devices(id, group_id, member_id, platform, name) " +
                             "values ('${UUID.randomUUID()}', '$sharedOne', '$memberTwo', 'android', 'Misplaced')",
+                    )
+                }
+            }
+            // An account-less founder may still live in its shared group.
+            connection.createStatement().use {
+                it.execute(
+                    "insert into devices(id, group_id, member_id, platform, name) " +
+                        "values ('${UUID.randomUUID()}', '$sharedOne', '$memberOne', 'android', 'Founder')",
+                )
+            }
+            // An account-owned member's device must live in the personal space,
+            // even when it sits in the member's own shared group (R51).
+            val owned = UUID.randomUUID().toString()
+            connection.createStatement().use {
+                it.execute(
+                    "insert into members(id, group_id, role, display_name, account_id) " +
+                        "values ('$owned', '$sharedOne', 'member', 'C', '$account')",
+                )
+            }
+            assertThrows<SQLException> {
+                connection.createStatement().use {
+                    it.execute(
+                        "insert into devices(id, group_id, member_id, platform, name) " +
+                            "values ('${UUID.randomUUID()}', '$sharedOne', '$owned', 'android', 'Wrong space')",
                     )
                 }
             }

@@ -67,7 +67,7 @@ fails the health check instead of serving half a schema.
 
 | Migration | Adds |
 |---|---|
-| `V1__init.sql` | groups, members, devices, pairing_sessions, refresh/access tokens, tasks, task_events, idempotency_keys, trace_spans; RLS `FORCE` on all tenant tables |
+| `V1__init.sql` | `households` (renamed to `groups` by `V12`), members, devices, pairing_sessions, refresh/access tokens, tasks, task_events, idempotency_keys, trace_spans; RLS `FORCE` on all tenant tables |
 | `V2__accounts.sql` | accounts, household_key_wraps, admins, admin_sessions, pending_pairings; `members.account_id` |
 | `V3__pending_wrap.sql` | `pending_pairings.wrapped_key` |
 | `V4__voucher_key.sql` | `pending_pairings.voucher_device_id` |
@@ -87,8 +87,10 @@ fails the health check instead of serving half a schema.
 The `hopa_admin`-owned `SECURITY DEFINER` lookup functions live in a separate
 optional location. V5/V6 are the pre-V12 history; `db/admin/V7__admin_groups.sql`
 recreates them against `groups`/`group_id`, `db/admin/V8__admin_group_list.sql`
-adds the console's group list, and a fresh admin history baselines at V6 so only
-V7 and V8 run. They are applied only when `HOPA_ADMIN_LOOKUPS=true` (see below).
+adds the console's group list, `db/admin/V9__admin_phone_personal.sql` makes a
+phone resolve to the account's personal space, and a fresh admin history
+baselines at V6 so only V7–V9 run. They are applied only when
+`HOPA_ADMIN_LOOKUPS=true` (see below).
 
 ### Admin lookups (optional)
 

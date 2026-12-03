@@ -12,11 +12,17 @@
 #   tools/scripts/rehearse-v12.sh
 #
 # Optional:
-#   HOPA_REHEARSAL_ADMIN=1          apply db/admin V7-V8 after core V12 and
+#   HOPA_REHEARSAL_ADMIN=1          apply db/admin V7-V9 after core V12 and
 #                                   call admin_resolve_phone on the copy.
 #   HOPA_REHEARSAL_OUT=DIR          evidence directory (default tools/rehearsal/v12)
 #   HOPA_MIGRATIONS_DIR=DIR         override the core migration directory
 #   HOPA_ADMIN_MIGRATIONS_DIR=DIR   override the admin migration directory
+#
+# Limitation: this script rehearses the schema and data, not the application
+# suite. The backend suite runs against a freshly migrated harness database
+# (`hvigor`/Gradle Testcontainers), not this restored copy; pointing it at the
+# copy would need Testcontainers overrides for the JDBC URL and is left to the
+# operator. The row/state comparisons below are the rehearsal's gate.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -46,7 +52,8 @@ one() {
 # user, password or query parameters.
 safe_target() {
   local rest=${1#*://}
-  rest=${rest#*@}
+  # A password may itself contain '@'; the host follows the last one.
+  rest=${rest##*@}
   printf '%s\n' "${rest%%\?*}"
 }
 
@@ -120,7 +127,7 @@ for migration in "${v12[@]}"; do
 done
 
 if [ "$ADMIN" = "1" ]; then
-  for migration in V7__admin_groups.sql V8__admin_group_list.sql; do
+  for migration in V7__admin_groups.sql V8__admin_group_list.sql V9__admin_phone_personal.sql; do
     echo "== db/admin/$migration" | tee -a "$OUT/migrate.log"
     psql "$TARGET_URL" -v ON_ERROR_STOP=1 -1 -f "$ADMIN_MIGRATIONS/$migration" 2>&1 | tee -a "$OUT/migrate.log"
   done
@@ -198,8 +205,8 @@ post_board_private=$(one "select count(*) from member_permissions p join groups 
 post_group_manage=$(one "select count(*) from member_permissions p join groups g on g.id = p.group_id where g.kind = 'shared' and p.permission = 'group.manage'")
 post_board_write=$(one "select count(*) from member_permissions p join groups g on g.id = p.group_id where g.kind = 'shared' and p.permission = 'board.write'")
 post_approvals=$(one "select count(*) from member_permissions p join groups g on g.id = p.group_id where g.kind = 'shared' and p.permission = 'approve.for'")
-[ "$post_board_private" = "$pre_board_private" ] ||
-  fail "shared board.private grants $post_board_private do not match the pre-V12 $pre_board_private"
+[ "$post_board_private" -ge "$pre_board_private" ] ||
+  fail "shared board.private grants $post_board_private are fewer than the pre-V12 $pre_board_private"
 [ "$post_group_manage" -ge "$pre_group_manage" ] ||
   fail "shared group.manage grants $post_group_manage are fewer than the pre-V12 $pre_group_manage"
 [ "$post_board_write" = "$pre_members" ] ||
@@ -238,8 +245,8 @@ SQL
 # Admin lookups, when the operator asked for them.
 admin_phone="not checked"
 if [ "$ADMIN" = "1" ]; then
-  functions=$(one "select count(*) from pg_proc where proname in ('admin_resolve_phone', 'admin_resolve_group', 'admin_list_devices', 'admin_list_all_devices')")
-  [ "$functions" = "4" ] || fail "only $functions of the four admin lookup functions exist after db/admin V7-V8"
+  functions=$(one "select count(*) from pg_proc where proname in ('admin_resolve_member', 'admin_resolve_phone', 'admin_resolve_group', 'admin_list_devices', 'admin_list_all_devices', 'admin_list_groups')")
+  [ "$functions" = "6" ] || fail "only $functions of the six admin lookup functions exist after db/admin V7-V9"
   phone=$pre_phone
   if [ -n "$phone" ]; then
     found=$(one "select count(*) from admin_resolve_phone('$phone')")
