@@ -140,10 +140,10 @@ class EntryPanelView(
         input = this
     }
 
-    /** The 36dp ink circle with the cream arrow; reads as the card's primary action. */
+    /** The 36dp ink circle with the cream send plane; reads as the card's primary action. */
     private fun sendButton(mode: InputMode): ImageButton = ImageButton(context).apply {
         setBackgroundResource(R.drawable.hopa_menu_circle_bg)
-        setImageResource(R.drawable.ic_ask)
+        setImageResource(R.drawable.ic_send)
         scaleType = ImageView.ScaleType.CENTER
         // The glyph is 24dp; 6dp padding centres it inside the 36dp circle.
         setPadding(context.dp(6), context.dp(6), context.dp(6), context.dp(6))

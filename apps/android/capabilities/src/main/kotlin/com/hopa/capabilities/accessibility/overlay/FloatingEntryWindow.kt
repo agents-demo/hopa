@@ -229,10 +229,14 @@ class FloatingEntryWindow(
             // remove + add would flicker the mascot when the fan opens, and the
             // panel reuses one view across states, so this is how its width,
             // flags, soft-input mode and position actually change per state. A
-            // failed update means the view is not really attached, so clear the
-            // stale reference instead of claiming the window is live.
+            // failed update may leave the view still attached, so drop it before
+            // clearing the reference: otherwise the next addView fails with
+            // "already added" and the window becomes an untracked zombie.
             val updated = runCatching { windowManager.updateViewLayout(view, params) }.isSuccess
-            if (!updated) currentView = null
+            if (!updated) {
+                runCatching { windowManager.removeView(view) }
+                currentView = null
+            }
             return updated
         }
         removeView()
