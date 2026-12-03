@@ -422,8 +422,17 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     /** Hand-written graphs for a few known apps; a miss goes to the model. */
     val graphs: GraphStepSource = HandGraphSource(GraphCatalog.load())
 
-    /** Decision anchors (Google Maps, Gmail): the graph slot, the model below 20% (ADR-0027). */
-    val anchors: List<AnchorApp> by lazy { AnchorCatalog.load() }
+    /**
+     * Decision anchors (Maps, Gmail, Calendar, Agoda): the graph slot, the
+     * model below 20% (ADR-0027). Parsed once on the IO pool, kicked off at
+     * construction, so the first turn never pays the parse on its own thread
+     * (the chat path would otherwise parse all four graphs on the main thread).
+     */
+    private val anchorsDeferred = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO,
+    ).async { AnchorCatalog.load() }
+    val anchors: List<AnchorApp>
+        get() = kotlinx.coroutines.runBlocking { anchorsDeferred.await() }
 
     override val decisionLayers: List<LayerMetadata>
         get() = decisionRegistry.all().map { it.metadata }
