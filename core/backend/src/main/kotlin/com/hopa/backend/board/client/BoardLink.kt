@@ -96,9 +96,9 @@ class BoardLink(
         }
     }
 
-    /** One page of [scope] after [after]. */
+    /** One page of [scope] after [after]. The group is this link's board group when one is set. */
     suspend fun pull(scope: String, after: Long, limit: Int = MAX_PAGE): BoardPage {
-        val answer = http.get("/v1/board/ops?scope=$scope&after=$after&limit=$limit")
+        val answer = http.get(withGroup("/v1/board/ops?scope=$scope&after=$after&limit=$limit"))
         val body = ok(answer)
         return BoardPage(
             scope = body.getValue("scope").jsonPrimitive.content,
@@ -131,14 +131,15 @@ class BoardLink(
         return out
     }
 
-    /** The latest seq of each scope this device may read. */
+    /** The latest seq of each scope this device may read in this link's board group. */
     suspend fun head(): Map<String, Long> =
-        ok(http.get("/v1/board/head")).getValue("heads").jsonObject.mapValues { it.value.jsonPrimitive.long }
+        ok(http.get(withGroup("/v1/board/head")))
+            .getValue("heads").jsonObject.mapValues { it.value.jsonPrimitive.long }
 
     /** Records what this device has applied in [scope]. */
     suspend fun putCursor(scope: String, seq: Long) {
         val answer = http.put(
-            "/v1/board/cursor",
+            withGroup("/v1/board/cursor"),
             buildJsonObject {
                 put("scope", scope)
                 put("seq", seq)
@@ -203,6 +204,17 @@ class BoardLink(
 
     private fun path(base: String, group: String?): String = if (group == null) base else "$base?group=$group"
 
+    /**
+     * After V12.3 the token's group is the personal space, so the HTTP board
+     * reads must name the resolved shared group, exactly as `board.op` frames
+     * do. Without a resolved group the path stays unchanged.
+     */
+    private fun withGroup(base: String): String {
+        val group = groupId ?: return base
+        val separator = if (base.contains('?')) '&' else '?'
+        return "$base${separator}group=$group"
+    }
+
     /** The group's members and their permissions (`GET /v1/members`, D17). */
     suspend fun members(): List<GroupMember> = ok(
         http.get("/v1/members"),
@@ -227,6 +239,7 @@ class BoardLink(
                 memberId = device.getValue("memberId").jsonPrimitive.content,
                 revoked = device["revokedAt"]?.jsonPrimitive?.contentOrNull != null,
                 current = device.getValue("current").jsonPrimitive.boolean,
+                publicKey = device["publicKey"]?.jsonPrimitive?.contentOrNull,
             )
         }
     }

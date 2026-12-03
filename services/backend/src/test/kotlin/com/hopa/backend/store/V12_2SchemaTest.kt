@@ -16,8 +16,8 @@ import org.junit.jupiter.api.assertThrows
  * Schema v12.2: the old household key becomes the board's `shared` scope key.
  *
  * Every `household_key_wraps` row is copied at epoch 0 with no known wrapper
- * (the old table never stored one), the old table stays for revoke, and a new
- * `shared` wrap is accepted while `friends` is still refused.
+ * (the old table never stored one), the old table stays for the next migration,
+ * and a new `shared` wrap is accepted while `friends` is still refused.
  */
 class V12_2SchemaTest {
     @Test
@@ -53,7 +53,7 @@ class V12_2SchemaTest {
                 }
             }
 
-            migrate(owner, null)
+            migrate(owner, "12.2")
         }
 
         PostgresHarness.scratchConnect(name, "postgres").use { admin ->

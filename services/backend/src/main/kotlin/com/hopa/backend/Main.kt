@@ -42,6 +42,9 @@ import com.hopa.backend.pairing.deviceRoutes
 import com.hopa.backend.pairing.pairingRoutes
 import com.hopa.backend.pairing.pendingPairingRoutes
 import com.hopa.backend.pairing.tokenRoutes
+import com.hopa.backend.personal.PersonalKeyStore
+import com.hopa.backend.personal.PgPersonalKeyStore
+import com.hopa.backend.personal.personalKeyRoutes
 import com.hopa.backend.push.FcmSender
 import com.hopa.backend.push.GuardedPush
 import com.hopa.backend.push.PushPort
@@ -100,6 +103,7 @@ fun Application.module(config: ServerConfig) {
     scopeKeyRoutes(config)
     memberRoutes(config)
     groupRoutes(config)
+    personalKeyRoutes(config)
     gatewayRoutes(config)
 }
 
@@ -221,6 +225,7 @@ fun main() {
         members = database?.let { PgMemberStore(it) } ?: MemberStore.Empty,
         membership = database?.let { PgGroupMembership(it) } ?: GroupMembership.Empty,
         groups = database?.let { PgGroupStore(it) } ?: GroupStore.Empty,
+        personalKeys = database?.let { PgPersonalKeyStore(it) } ?: PersonalKeyStore.Empty,
         push = push,
         traces = traceStore ?: TraceRecorder.None,
         traceQuery = traceStore,

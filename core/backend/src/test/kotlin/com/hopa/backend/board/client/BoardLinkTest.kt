@@ -140,6 +140,31 @@ class BoardLinkTest {
     }
 
     @Test
+    fun `board reads name the resolved shared group`() = runBlocking {
+        val http = FakeHttp(
+            mutableMapOf(
+                "GET /v1/board/ops?scope=shared&after=0&" to page(false),
+                "GET /v1/board/head?group=g-1" to HttpAnswer(200, """{"heads":{"shared":3}}"""),
+                "PUT /v1/board/cursor?group=g-1" to HttpAnswer(204, ""),
+            ),
+        )
+        val link = BoardLink(http, send = {}, groupId = "g-1")
+
+        link.pullAll("shared", 0)
+        assertEquals(mapOf("shared" to 3L), link.head())
+        link.putCursor("shared", 3)
+
+        assertTrue(
+            http.calls.any {
+                it.startsWith("GET /v1/board/ops?scope=shared&after=0&limit=500&group=g-1")
+            },
+            http.calls.joinToString(),
+        )
+        assertTrue(http.calls.contains("GET /v1/board/head?group=g-1"), http.calls.joinToString())
+        assertTrue(http.calls.any { it.startsWith("PUT /v1/board/cursor?group=g-1") }, http.calls.joinToString())
+    }
+
+    @Test
     fun `groups list the shared group and a shared scope key names it`() = runBlocking {
         val wrapped = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(60) { 2 })
         val http = FakeHttp(
@@ -226,7 +251,8 @@ class BoardLinkTest {
                 ),
                 "GET /v1/devices" to HttpAnswer(
                     200,
-                    """[{"id":"d1","memberId":"m1","platform":"android","name":"P","current":true},""" +
+                    """[{"id":"d1","memberId":"m1","platform":"android","name":"P","current":true,""" +
+                        """"publicKey":"abc123"},""" +
                         """{"id":"d2","memberId":"m2","platform":"windows","name":"Q",""" +
                         """"revokedAt":"2026-11-29T10:00:00Z","current":false}]""",
                 ),
@@ -237,7 +263,7 @@ class BoardLinkTest {
         assertEquals(listOf(true, false), members.map { it.holdsPrivate })
         assertEquals(
             listOf(
-                GroupDevice("d1", "m1", revoked = false, current = true),
+                GroupDevice("d1", "m1", revoked = false, current = true, publicKey = "abc123"),
                 GroupDevice("d2", "m2", revoked = true, current = false),
             ),
             link.devices(),

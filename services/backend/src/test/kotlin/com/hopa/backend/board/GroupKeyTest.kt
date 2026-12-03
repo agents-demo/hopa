@@ -197,7 +197,7 @@ class GroupKeyTest {
     }
 
     @Test
-    fun `a device created after the migration gets a shared wrap and can use the board`() {
+    fun `a new account gets a personal group and no shared board key`() {
         val clock = System.currentTimeMillis()
         val accounts = AccountService(db, TokenIssuer(db, { clock }), clock = { clock })
         val phone = "+1555" + UUID.randomUUID().toString().filter(Char::isDigit).padStart(7, '0').take(7)
@@ -225,15 +225,36 @@ class GroupKeyTest {
             }
         }
 
-        assertEquals(0, store.heldEpoch(groupId, deviceId, BoardScopes.SHARED))
-        assertEquals(0, store.scopeKeyState(groupId, BoardScopes.SHARED).currentEpoch)
-        val identity = DeviceIdentity(deviceId, groupId, memberId)
-        val opId = UUID.randomUUID().toString()
-        assertTrue(service.append(identity, opId, BoardScopes.SHARED, 0, BoardFrames.ciphertext()) is BoardResult.Ok)
         assertEquals(
-            listOf(opId),
-            (service.opsAfter(identity, BoardScopes.SHARED, 0) as BoardResult.Ok).value.ops.map { it.opId },
+            "personal",
+            db.tenant(groupId) { connection ->
+                connection.createStatement().use { statement ->
+                    statement.executeQuery("select kind from groups").use { rows ->
+                        rows.next()
+                        rows.getString(1)
+                    }
+                }
+            },
         )
+        assertEquals(
+            1,
+            db.tenant(groupId) { connection ->
+                connection.prepareStatement(
+                    "select count(*) from personal_key_wraps where device_id = ?::uuid",
+                ).use {
+                    it.setString(1, deviceId)
+                    it.executeQuery().use { rows -> rows.next(); rows.getInt(1) }
+                }
+            },
+        )
+        // No shared group was created, so no shared-scope key exists and the
+        // account's board is empty until it creates or joins one (R35).
+        assertNull(store.heldEpoch(groupId, deviceId, BoardScopes.SHARED))
+        assertNull(store.scopeKeyState(groupId, BoardScopes.SHARED).currentEpoch)
+        val identity = DeviceIdentity(deviceId, groupId, memberId, created.value.accountId)
+        assertEquals(mapOf("shared" to 0L), service.head(identity))
+        val append = service.append(identity, UUID.randomUUID().toString(), BoardScopes.SHARED, 0, BoardFrames.ciphertext())
+        assertEquals("E_SCOPE", (append as BoardResult.Failed).error.code)
     }
 
     @Test
@@ -340,6 +361,70 @@ class GroupKeyTest {
 
         val refused = store.writeWrap(sharedGroup, WrapRequest(BoardScopes.SHARED, device, otherDevice, 0, wrap()))
         assertEquals("E_TENANT", (refused as WrapOutcome.Refused).error.code)
+    }
+
+    @Test
+    fun `a shared wrap names the wrapper's key even when the wrapper lives in a personal group`() {
+        val sharedGroup = UUID.randomUUID().toString()
+        val account = newAccount()
+        val sharedMember = UUID.randomUUID().toString()
+        val personalGroup = UUID.randomUUID().toString()
+        val personalMember = UUID.randomUUID().toString()
+        val device = UUID.randomUUID().toString()
+        val publicKey = Random.nextBytes(32)
+        db.tenant(sharedGroup) { connection ->
+            connection.prepareStatement(
+                "insert into groups(id, name, kind, type) values (?::uuid, 'Family', 'shared', 'family')",
+            ).use {
+                it.setString(1, sharedGroup)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into members(id, group_id, role, display_name, account_id) " +
+                    "values (?::uuid, ?::uuid, 'owner', 'Me', ?::uuid)",
+            ).use {
+                it.setString(1, sharedMember)
+                it.setString(2, sharedGroup)
+                it.setString(3, account)
+                it.executeUpdate()
+            }
+        }
+        db.tenant(personalGroup) { connection ->
+            connection.prepareStatement(
+                "insert into groups(id, name, kind, owner_account_id) " +
+                    "values (?::uuid, 'Me', 'personal', ?::uuid)",
+            ).use {
+                it.setString(1, personalGroup)
+                it.setString(2, account)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into members(id, group_id, role, display_name, account_id) " +
+                    "values (?::uuid, ?::uuid, 'owner', 'Me', ?::uuid)",
+            ).use {
+                it.setString(1, personalMember)
+                it.setString(2, personalGroup)
+                it.setString(3, account)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into devices(id, group_id, member_id, platform, name, public_key, alg) " +
+                    "values (?::uuid, ?::uuid, ?::uuid, 'windows', 'PC', ?, 'x25519')",
+            ).use {
+                it.setString(1, device)
+                it.setString(2, personalGroup)
+                it.setString(3, personalMember)
+                it.setBytes(4, publicKey)
+                it.executeUpdate()
+            }
+        }
+
+        val wrapped = wrap()
+        store.putWrap(sharedGroup, BoardScopes.SHARED, 0, device, wrapped, device)
+
+        val read = store.scopeKeyWrap(sharedGroup, device, BoardScopes.SHARED)
+        assertEquals(device, read!!.wrapperDeviceId)
+        assertTrue(read.wrapperPublicKey!!.contentEquals(publicKey), "the personal-group wrapper key must resolve")
     }
 
     private fun newAccount(): String {

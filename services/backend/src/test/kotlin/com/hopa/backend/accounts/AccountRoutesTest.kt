@@ -17,6 +17,7 @@ import io.ktor.server.testing.testApplication
 import java.sql.Connection
 import java.time.Instant
 import java.util.Base64
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.serialization.json.Json
@@ -130,6 +131,7 @@ class AccountRoutesTest {
                 connection.count("select count(*) from groups"),
                 connection.count("select count(*) from members"),
                 connection.count("select count(*) from devices"),
+                connection.count("select count(*) from personal_key_wraps"),
                 connection.count("select count(*) from scope_key_wraps"),
             )
         }
@@ -223,7 +225,15 @@ class AccountRoutesTest {
                 assertEquals(1, connection.count("select count(*) from groups"))
                 assertEquals(1, connection.count("select count(*) from members"))
                 assertEquals(1, connection.count("select count(*) from devices"))
-                assertEquals(1, connection.count("select count(*) from scope_key_wraps"))
+                assertEquals(0, connection.count("select count(*) from scope_key_wraps"))
+                assertEquals(1, connection.count("select count(*) from personal_key_wraps"))
+                // The account's only group is its personal space.
+                assertEquals(
+                    "personal:null",
+                    connection.prepareStatement(
+                        "select kind || ':' || coalesce(type, 'null') from groups",
+                    ).use { statement -> statement.executeQuery().use { rows -> rows.next(); rows.getString(1) } },
+                )
                 // The founder gets every permission (V7): manages the group and holds the private scope.
                 assertEquals(
                     "board.private,group.manage",
@@ -241,9 +251,16 @@ class AccountRoutesTest {
                         accountId,
                     ),
                 )
+                assertEquals(
+                    1,
+                    connection.countWhere(
+                        "select count(*) from groups where owner_account_id = ?::uuid and kind = 'personal'",
+                        accountId,
+                    ),
+                )
                 assertEquals(1, connection.countWhere("select count(*) from devices where id = ?::uuid", deviceId))
                 val wrap = connection.prepareStatement(
-                    "select wrapped_key from scope_key_wraps where device_id = ?::uuid",
+                    "select wrapped_key from personal_key_wraps where device_id = ?::uuid",
                 ).use { statement ->
                     statement.setString(1, deviceId)
                     statement.executeQuery().use { rows -> rows.next(); rows.getBytes(1) }
@@ -419,8 +436,86 @@ class AccountRoutesTest {
             assertEquals(2, connection.count("select count(*) from devices"))
             assertEquals(2, connection.count("select count(*) from access_tokens"))
             assertEquals(2, connection.count("select count(*) from refresh_tokens"))
-            assertEquals(1, connection.count("select count(*) from scope_key_wraps"))
+            assertEquals(1, connection.count("select count(*) from personal_key_wraps"))
+            assertEquals(0, connection.count("select count(*) from scope_key_wraps"))
+            assertEquals(
+                "personal",
+                connection.prepareStatement("select kind from groups").use { statement ->
+                    statement.executeQuery().use { rows -> rows.next(); rows.getString(1) }
+                },
+            )
         }
+    }
+
+    @Test
+    fun `a sign-in resolves the personal group even when an older member row is a shared group`() =
+        testApplication {
+            application { module(config()) }
+            val phone = uniquePhone()
+            val password = "correct horse battery staple"
+
+            val signedUp = bodyOf(client.signUp(phone, password = password))
+            val accountId = signedUp["accountId"]!!.jsonPrimitive.content
+            val personalGroup = signedUp["groupId"]!!.jsonPrimitive.content
+
+            // A shared membership created earlier than the personal row is what
+            // `admin_resolve_phone` would have returned; sign-in must skip it.
+            val sharedGroup = UUID.randomUUID().toString()
+            db.tenant(sharedGroup) { connection ->
+                connection.prepareStatement(
+                    "insert into groups(id, name, kind, type) values (?::uuid, 'Team', 'shared', 'team')",
+                ).use {
+                    it.setString(1, sharedGroup)
+                    it.executeUpdate()
+                }
+                connection.prepareStatement(
+                    "insert into members(id, group_id, role, display_name, account_id, created_at) " +
+                        "values (?::uuid, ?::uuid, 'member', 'Pixel', ?::uuid, now() - interval '1 day')",
+                ).use {
+                    it.setString(1, UUID.randomUUID().toString())
+                    it.setString(2, sharedGroup)
+                    it.setString(3, accountId)
+                    it.executeUpdate()
+                }
+            }
+
+            val response = client.signIn(phone, password = password, address = "198.51.100.47")
+
+            assertEquals(HttpStatusCode.Created, response.status)
+            val body = bodyOf(response)
+            assertEquals(personalGroup, body["groupId"]!!.jsonPrimitive.content)
+            assertNotEquals(sharedGroup, body["groupId"]!!.jsonPrimitive.content)
+            db.tenant(personalGroup) { connection ->
+                assertEquals(2, connection.count("select count(*) from devices"))
+                assertEquals(
+                    "personal",
+                    connection.prepareStatement("select kind from groups").use { statement ->
+                        statement.executeQuery().use { rows -> rows.next(); rows.getString(1) }
+                    },
+                )
+            }
+        }
+
+    @Test
+    fun `a sign-in refuses an account with no personal space`() = testApplication {
+        application { module(config()) }
+        val phone = uniquePhone()
+        val password = "correct horse battery staple"
+
+        val signedUp = bodyOf(client.signUp(phone, password = password))
+        val personalGroup = signedUp["groupId"]!!.jsonPrimitive.content
+
+        PostgresHarness.adminDatabase().dataSource.connection.use { connection ->
+            connection.prepareStatement("delete from groups where id = ?::uuid").use {
+                it.setString(1, personalGroup)
+                assertEquals(1, it.executeUpdate())
+            }
+        }
+
+        val response = client.signIn(phone, password = password, address = "198.51.100.48")
+
+        assertEquals(HttpStatusCode.BadRequest, response.status)
+        assertEquals("E_TENANT", errorCode(response))
     }
 
     private companion object {

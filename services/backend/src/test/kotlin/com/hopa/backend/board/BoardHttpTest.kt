@@ -6,6 +6,7 @@ import com.hopa.backend.board.BoardGroups.MEMBER
 import com.hopa.backend.board.BoardGroups.HOLDER
 import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.harness.PostgresHarness
+import com.hopa.backend.members.PgGroupMembership
 import com.hopa.backend.module
 import com.hopa.backend.store.PgBoardStore
 import com.hopa.backend.store.PgDevices
@@ -53,6 +54,7 @@ class BoardHttpTest {
         auth = MapAuth(group.associateBy { "tok-${it.deviceId}" }),
         devices = PgDevices(db),
         boardStore = store,
+        membership = PgGroupMembership(db),
     )
 
     private fun append(device: DeviceIdentity, scope: String, ct: ByteArray = BoardFrames.ciphertext()): String {
@@ -98,6 +100,99 @@ class BoardHttpTest {
         assertEquals(0, op["keyEpoch"]!!.jsonPrimitive.int)
         assertEquals(Base64.getEncoder().encodeToString(ct), op["ct"]!!.jsonPrimitive.content)
         assertTrue(op["at"]!!.jsonPrimitive.content.endsWith("Z"))
+    }
+
+    @Test
+    fun `a device in its personal space reads the named shared board`() = testApplication {
+        val account = UUID.randomUUID().toString()
+        val personalGroup = UUID.randomUUID().toString()
+        val personalMember = UUID.randomUUID().toString()
+        val personalDevice = UUID.randomUUID().toString()
+        val sharedGroup = UUID.randomUUID().toString()
+        val sharedMember = UUID.randomUUID().toString()
+
+        db.read { connection ->
+            connection.prepareStatement(
+                "insert into accounts(id, phone, password_hash) values (?::uuid, ?, 'hash')",
+            ).use {
+                it.setString(1, account)
+                it.setString(2, "+1555" + account.filter(Char::isDigit).padEnd(10, '0').take(10))
+                it.executeUpdate()
+            }
+        }
+        db.tenant(personalGroup) { connection ->
+            connection.prepareStatement(
+                "insert into groups(id, name, kind, owner_account_id) values (?::uuid, 'Me', 'personal', ?::uuid)",
+            ).use {
+                it.setString(1, personalGroup)
+                it.setString(2, account)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into members(id, group_id, role, display_name, account_id) " +
+                    "values (?::uuid, ?::uuid, 'owner', 'Me', ?::uuid)",
+            ).use {
+                it.setString(1, personalMember)
+                it.setString(2, personalGroup)
+                it.setString(3, account)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into devices(id, group_id, member_id, platform, name) " +
+                    "values (?::uuid, ?::uuid, ?::uuid, 'android', 'Phone')",
+            ).use {
+                it.setString(1, personalDevice)
+                it.setString(2, personalGroup)
+                it.setString(3, personalMember)
+                it.executeUpdate()
+            }
+        }
+        db.tenant(sharedGroup) { connection ->
+            connection.prepareStatement(
+                "insert into groups(id, name, kind, type) values (?::uuid, 'Home', 'shared', 'family')",
+            ).use {
+                it.setString(1, sharedGroup)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into members(id, group_id, role, display_name, account_id) " +
+                    "values (?::uuid, ?::uuid, 'owner', 'Me', ?::uuid)",
+            ).use {
+                it.setString(1, sharedMember)
+                it.setString(2, sharedGroup)
+                it.setString(3, account)
+                it.executeUpdate()
+            }
+        }
+        store.append(
+            sharedGroup,
+            NewBoardOp(
+                UUID.randomUUID().toString(),
+                BoardScopes.SHARED,
+                personalDevice,
+                sharedMember,
+                0,
+                BoardFrames.ciphertext(),
+            ),
+        )
+        val identity = DeviceIdentity(personalDevice, personalGroup, personalMember, account)
+        application { module(config(listOf(identity))) }
+
+        val named = client.getAs(identity, "/v1/board/ops?scope=shared&after=0&group=$sharedGroup")
+        assertEquals(HttpStatusCode.OK, named.status)
+        assertEquals(1, named.json()["ops"]!!.jsonArray.size)
+
+        // Without a group the token's personal space is read, not the board.
+        val default = client.getAs(identity, "/v1/board/ops?scope=shared&after=0")
+        assertEquals(HttpStatusCode.OK, default.status)
+        assertEquals(0, default.json()["ops"]!!.jsonArray.size)
+
+        val head = client.getAs(identity, "/v1/board/head?group=$sharedGroup").json()["heads"]!!.jsonObject
+        assertEquals(1L, head["shared"]!!.jsonPrimitive.long)
+
+        val foreign = client.getAs(identity, "/v1/board/ops?scope=shared&group=${UUID.randomUUID()}")
+        assertEquals(HttpStatusCode.NotFound, foreign.status)
+        assertEquals("E_TENANT", foreign.json()["code"]!!.jsonPrimitive.content)
     }
 
     @Test

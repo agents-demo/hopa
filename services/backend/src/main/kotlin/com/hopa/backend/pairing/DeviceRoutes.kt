@@ -28,6 +28,8 @@ data class DeviceView(
     val lastSeenAt: String? = null,
     val revokedAt: String? = null,
     val current: Boolean,
+    /** Base64url without padding for a live device; null when the device has no key. */
+    val publicKey: String? = null,
 )
 
 private val UUID_PATTERN =
@@ -57,6 +59,7 @@ fun Application.deviceRoutes(config: ServerConfig) {
                     lastSeenAt = row.lastSeenAt,
                     revokedAt = row.revokedAt,
                     current = row.id == identity.deviceId,
+                    publicKey = row.publicKey,
                 )
             }
             call.respond(HttpStatusCode.OK, devices)

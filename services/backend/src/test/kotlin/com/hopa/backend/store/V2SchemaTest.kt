@@ -39,7 +39,7 @@ class V2SchemaTest {
                     select table_name
                     from information_schema.tables
                     where table_schema = 'public'
-                      and table_name in ('accounts', 'household_key_wraps', 'admins',
+                      and table_name in ('accounts', 'personal_key_wraps', 'admins',
                                          'admin_sessions', 'pending_pairings')
                     order by table_name
                     """.trimIndent(),
@@ -56,8 +56,8 @@ class V2SchemaTest {
                 "accounts",
                 "admin_sessions",
                 "admins",
-                "household_key_wraps",
                 "pending_pairings",
+                "personal_key_wraps",
             ),
             tables,
         )
@@ -131,7 +131,7 @@ class V2SchemaTest {
 
         db.tenant(home) { connection ->
             connection.prepareStatement(
-                "insert into household_key_wraps(group_id, device_id, wrapped_key) " +
+                "insert into personal_key_wraps(group_id, device_id, wrapped_key) " +
                     "values (?::uuid, ?::uuid, ?)",
             ).use {
                 it.setString(1, home)
@@ -142,10 +142,10 @@ class V2SchemaTest {
         }
 
         val withoutTenant = db.dataSource.connection.use {
-            it.count("select count(*) from household_key_wraps")
+            it.count("select count(*) from personal_key_wraps")
         }
-        val ownTenant = db.tenant(home) { it.count("select count(*) from household_key_wraps") }
-        val otherTenant = db.tenant(other) { it.count("select count(*) from household_key_wraps") }
+        val ownTenant = db.tenant(home) { it.count("select count(*) from personal_key_wraps") }
+        val otherTenant = db.tenant(other) { it.count("select count(*) from personal_key_wraps") }
 
         assertEquals(0, withoutTenant)
         assertEquals(1, ownTenant)

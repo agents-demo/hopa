@@ -63,6 +63,7 @@ class DeviceListClient(
                 lastSeenAt = entry["lastSeenAt"]?.jsonPrimitive?.contentOrNull,
                 revokedAt = entry["revokedAt"]?.jsonPrimitive?.contentOrNull,
                 current = entry["current"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() ?: false,
+                publicKey = entry["publicKey"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
             )
         }
     }.getOrNull()

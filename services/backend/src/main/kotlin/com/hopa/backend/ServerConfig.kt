@@ -21,6 +21,7 @@ import com.hopa.backend.members.MemberStore
 import com.hopa.backend.pairing.PairingApi
 import com.hopa.backend.pairing.PendingPairingService
 import com.hopa.backend.pairing.TokenIssuer
+import com.hopa.backend.personal.PersonalKeyStore
 import com.hopa.backend.push.PushPort
 import com.hopa.backend.store.DbProbe
 import com.hopa.backend.sync.InMemorySyncStore
@@ -79,6 +80,8 @@ data class ServerConfig(
     val membership: GroupMembership = GroupMembership.Empty,
     /** The group catalogue and the caller's permissions (week 4); Postgres in production. */
     val groups: GroupStore = GroupStore.Empty,
+    /** Personal-space key wraps (V12.3); Postgres in production. */
+    val personalKeys: PersonalKeyStore = PersonalKeyStore.Empty,
     val messageLimit: RateLimiter = RateLimiter(20, 1_000),
     val log: EventLog = EventLog.None,
     val push: PushPort = PushPort.None,

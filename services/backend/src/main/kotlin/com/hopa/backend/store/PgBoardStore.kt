@@ -185,8 +185,8 @@ class PgBoardStore(
             }
         }
 
-    override fun scopeKeyWrap(groupId: String, deviceId: String, scope: String): ScopeKeyWrap? =
-        db.tenant(groupId) { connection ->
+    override fun scopeKeyWrap(groupId: String, deviceId: String, scope: String): ScopeKeyWrap? {
+        val row = db.tenant(groupId) { connection ->
             connection.prepareStatement(
                 """
                 select w.key_epoch, w.wrapped_key, w.wrapper_device_id, d.public_key
@@ -208,11 +208,39 @@ class PgBoardStore(
                     if (!rows.next()) {
                         null
                     } else {
-                        ScopeKeyWrap(scope, rows.getInt(1), rows.getBytes(2), rows.getString(3), rows.getBytes(4))
+                        ScopeKeyRow(
+                            epoch = rows.getInt(1),
+                            wrappedKey = rows.getBytes(2),
+                            wrapperDeviceId = rows.getString(3),
+                            wrapperPublicKey = rows.getBytes(4),
+                        )
                     }
                 }
             }
+        } ?: return null
+
+        // After V12.3 a shared wrap's wrapper can be the caller's or a member's
+        // device in a personal group. The tenant join above cannot see it; the
+        // narrow internal lookup policy names exactly that device (R32).
+        val wrapperPublicKey = row.wrapperPublicKey ?: row.wrapperDeviceId?.let { wrapper ->
+            db.boardSharedLookup(groupId, listOf(wrapper)) { connection ->
+                connection.prepareStatement(
+                    "select public_key from devices where id = ?::uuid",
+                ).use {
+                    it.setString(1, wrapper)
+                    it.executeQuery().use { rows -> if (rows.next()) rows.getBytes(1) else null }
+                }
+            }
         }
+        return ScopeKeyWrap(scope, row.epoch, row.wrappedKey, row.wrapperDeviceId, wrapperPublicKey)
+    }
+
+    private class ScopeKeyRow(
+        val epoch: Int,
+        val wrappedKey: ByteArray,
+        val wrapperDeviceId: String?,
+        val wrapperPublicKey: ByteArray?,
+    )
 
     override fun scopeKeyState(groupId: String, scope: String): ScopeKeyState =
         db.tenant(groupId) { connection -> state(connection, groupId, scope) }

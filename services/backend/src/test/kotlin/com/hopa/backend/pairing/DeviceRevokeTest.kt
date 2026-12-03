@@ -25,6 +25,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
+import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.TimeoutCancellationException
@@ -79,6 +80,8 @@ class DeviceRevokeTest {
         val pc: String,
         val pcAccess: String,
         val pcRefresh: String,
+        val phoneKey: ByteArray,
+        val pcKey: ByteArray,
     )
 
     private val wrap = ByteArray(60) { index -> (index * 5 + 3).toByte() }
@@ -89,19 +92,29 @@ class DeviceRevokeTest {
         val member = UUID.randomUUID().toString()
         val phone = newDevice()
         val pc = newDevice()
+        val phoneKey = ByteArray(32) { (it + 1).toByte() }
+        val pcKey = ByteArray(32) { (it + 101).toByte() }
         seedGroup(db, group, phone, member)
         db.tenant(group) { connection ->
             connection.prepareStatement(
-                "insert into devices(id, group_id, member_id, platform, name) " +
-                    "values (?::uuid, ?::uuid, ?::uuid, 'windows', 'Studio')",
+                "update devices set public_key = ?, alg = 'x25519' where id = ?::uuid",
+            ).use {
+                it.setBytes(1, phoneKey)
+                it.setString(2, phone)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into devices(id, group_id, member_id, platform, name, public_key, alg) " +
+                    "values (?::uuid, ?::uuid, ?::uuid, 'windows', 'Studio', ?, 'x25519')",
             ).use {
                 it.setString(1, pc)
                 it.setString(2, group)
                 it.setString(3, member)
+                it.setBytes(4, pcKey)
                 it.executeUpdate()
             }
             connection.prepareStatement(
-                "insert into household_key_wraps(group_id, device_id, wrapped_key) " +
+                "insert into personal_key_wraps(group_id, device_id, wrapped_key) " +
                     "values (?::uuid, ?::uuid, ?)",
             ).use {
                 it.setString(1, group)
@@ -118,6 +131,8 @@ class DeviceRevokeTest {
             pc = pc,
             pcAccess = tokens.issueAccess(pc, group, member).token,
             pcRefresh = tokens.issueRefresh(pc, group).token,
+            phoneKey = phoneKey,
+            pcKey = pcKey,
         )
     }
 
@@ -181,7 +196,7 @@ class DeviceRevokeTest {
         }
 
     private fun wrapCount(group: String, device: String): Int =
-        count(group, "select count(*) from household_key_wraps where device_id = ?::uuid", device)
+        count(group, "select count(*) from personal_key_wraps where device_id = ?::uuid", device)
 
     private fun accessCount(group: String, device: String): Int =
         count(group, "select count(*) from access_tokens where device_id = ?::uuid", device)
@@ -237,6 +252,15 @@ class DeviceRevokeTest {
         listed.forEach { assertNull(it.revokedAt()) }
         // Whose device it is: a holder wraps the private key per member (D16).
         listed.forEach { assertEquals(paired.member, it["memberId"]!!.jsonPrimitive.content) }
+        // R29: a live device's public key (base64url, no padding) is visible.
+        assertEquals(
+            Base64.getUrlEncoder().withoutPadding().encodeToString(paired.phoneKey),
+            listed.single { it.id() == paired.phone }["publicKey"]!!.jsonPrimitive.content,
+        )
+        assertEquals(
+            Base64.getUrlEncoder().withoutPadding().encodeToString(paired.pcKey),
+            listed.single { it.id() == paired.pc }["publicKey"]!!.jsonPrimitive.content,
+        )
 
         // The order is deterministic across calls.
         assertEquals(listed.map { it.id() }, devicesOf(client.devices(paired.phoneAccess)).map { it.id() })
@@ -281,6 +305,8 @@ class DeviceRevokeTest {
             val pc = listed.single { it.id() == paired.pc }
             assertFalse(pc.current())
             assertTrue(pc.revokedAt() != null, "the revoked device must stay listed with revokedAt")
+            // A revoked device no longer publishes its key.
+            assertNull(pc["publicKey"])
 
             // A repeat DELETE is idempotent and must not move the timestamp.
             val revokedFirst = revokedAt(paired.group, paired.pc)
