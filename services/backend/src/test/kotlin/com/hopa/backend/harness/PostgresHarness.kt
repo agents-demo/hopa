@@ -228,6 +228,76 @@ fun seedMember(db: Database, group: String, member: String, device: String, perm
     }
 }
 
+/**
+ * One account with its personal space, personal member and first device, as
+ * sign-up creates them. The device is what makes `pendingKey` meaningful for a
+ * shared-group membership the account accepts later.
+ */
+data class SeededAccount(
+    val accountId: String,
+    val groupId: String,
+    val memberId: String,
+    val deviceId: String,
+)
+
+fun seedAccount(db: Database, displayName: String = "Member"): SeededAccount {
+    val accountId = UUID.randomUUID().toString()
+    val groupId = newGroup()
+    val memberId = UUID.randomUUID().toString()
+    val deviceId = newDevice()
+    db.read { connection ->
+        connection.prepareStatement(
+            "insert into accounts(id, phone, password_hash, verified_at) values (?::uuid, ?, 'hash', now())",
+        ).use {
+            it.setString(1, accountId)
+            it.setString(2, "+972" + accountId.replace("-", "").take(9))
+            it.executeUpdate()
+        }
+    }
+    db.tenant(groupId) { connection ->
+        connection.prepareStatement(
+            "insert into groups(id, name, kind, type, owner_account_id) " +
+                "values (?::uuid, ?, 'personal', null, ?::uuid)",
+        ).use {
+            it.setString(1, groupId)
+            it.setString(2, displayName)
+            it.setString(3, accountId)
+            it.executeUpdate()
+        }
+        connection.prepareStatement(
+            "insert into members(id, group_id, role, display_name, account_id, kind) " +
+                "values (?::uuid, ?::uuid, 'owner', ?, ?::uuid, 'person')",
+        ).use {
+            it.setString(1, memberId)
+            it.setString(2, groupId)
+            it.setString(3, displayName)
+            it.setString(4, accountId)
+            it.executeUpdate()
+        }
+        connection.prepareStatement(
+            "insert into member_permissions(group_id, member_id, permission) values (?::uuid, ?::uuid, ?)",
+        ).use { statement ->
+            for (permission in listOf("board.private", "group.manage")) {
+                statement.setString(1, groupId)
+                statement.setString(2, memberId)
+                statement.setString(3, permission)
+                statement.addBatch()
+            }
+            statement.executeBatch()
+        }
+        connection.prepareStatement(
+            "insert into devices(id, group_id, member_id, platform, name) " +
+                "values (?::uuid, ?::uuid, ?::uuid, 'android', 'Pixel')",
+        ).use {
+            it.setString(1, deviceId)
+            it.setString(2, groupId)
+            it.setString(3, memberId)
+            it.executeUpdate()
+        }
+    }
+    return SeededAccount(accountId, groupId, memberId, deviceId)
+}
+
 /** Grants [permissions] to [member], as the founder grant or a manager's change would. */
 fun grantPermissions(db: Database, group: String, member: String, permissions: Set<String>) {
     db.tenant(group) { connection -> grantPermissions(connection, group, member, permissions) }
