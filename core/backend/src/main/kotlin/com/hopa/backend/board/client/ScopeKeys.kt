@@ -47,6 +47,30 @@ class ScopeKeys(
         return Unwrapped.Key(KeyWrap.unwrapByDevice(wrapped, wrapperPublicKey, ownPrivateKey, INFO))
     }
 
+    /**
+     * Opens a `shared` group-key wrap without a verified wrapper: the V12.2
+     * migration copies old household wraps without recording who wrapped them,
+     * and every member's device may hand the group key out. Each candidate key
+     * and label is tried; AES-GCM authenticates, so a wrong one fails cleanly.
+     *
+     * The old household and pairing wraps use [KeyWrap]'s content-key label;
+     * a `shared` wrap written through the scope-key route uses [INFO]. Trying
+     * both keeps a family board readable across the migration.
+     */
+    fun tryUnwrapShared(wrapped: ByteArray, candidates: Collection<ByteArray>): ByteArray? {
+        for (candidate in candidates) {
+            runCatching { KeyWrap.unwrapByDevice(wrapped, candidate, ownPrivateKey) }
+                .getOrNull()
+                ?.let { return it }
+        }
+        for (candidate in candidates) {
+            runCatching { KeyWrap.unwrapByDevice(wrapped, candidate, ownPrivateKey, INFO) }
+                .getOrNull()
+                ?.let { return it }
+        }
+        return null
+    }
+
     companion object {
         val INFO: ByteArray = "hopa.scope.key.wrap.v1".toByteArray(Charsets.UTF_8)
     }

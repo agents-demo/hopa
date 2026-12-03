@@ -60,7 +60,7 @@ class BoardRevocationTest {
     )
 
     private fun wrapRows(device: DeviceIdentity): Int = db.tenant(device.groupId) { connection ->
-        connection.prepareStatement("select count(*) from scope_key_wraps where device_id = ?::uuid").use {
+        connection.prepareStatement("select count(*) from scope_key_wraps where device_id = ?::uuid and scope = 'private'").use {
             it.setString(1, device.deviceId)
             it.executeQuery().use { rows ->
                 rows.next()

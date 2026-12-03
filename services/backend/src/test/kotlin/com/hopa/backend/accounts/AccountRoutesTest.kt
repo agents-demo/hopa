@@ -130,7 +130,7 @@ class AccountRoutesTest {
                 connection.count("select count(*) from groups"),
                 connection.count("select count(*) from members"),
                 connection.count("select count(*) from devices"),
-                connection.count("select count(*) from household_key_wraps"),
+                connection.count("select count(*) from scope_key_wraps"),
             )
         }
 
@@ -223,7 +223,7 @@ class AccountRoutesTest {
                 assertEquals(1, connection.count("select count(*) from groups"))
                 assertEquals(1, connection.count("select count(*) from members"))
                 assertEquals(1, connection.count("select count(*) from devices"))
-                assertEquals(1, connection.count("select count(*) from household_key_wraps"))
+                assertEquals(1, connection.count("select count(*) from scope_key_wraps"))
                 // The founder gets every permission (V7): manages the group and holds the private scope.
                 assertEquals(
                     "board.private,group.manage",
@@ -243,7 +243,7 @@ class AccountRoutesTest {
                 )
                 assertEquals(1, connection.countWhere("select count(*) from devices where id = ?::uuid", deviceId))
                 val wrap = connection.prepareStatement(
-                    "select wrapped_key from household_key_wraps where device_id = ?::uuid",
+                    "select wrapped_key from scope_key_wraps where device_id = ?::uuid",
                 ).use { statement ->
                     statement.setString(1, deviceId)
                     statement.executeQuery().use { rows -> rows.next(); rows.getBytes(1) }
@@ -419,7 +419,7 @@ class AccountRoutesTest {
             assertEquals(2, connection.count("select count(*) from devices"))
             assertEquals(2, connection.count("select count(*) from access_tokens"))
             assertEquals(2, connection.count("select count(*) from refresh_tokens"))
-            assertEquals(1, connection.count("select count(*) from household_key_wraps"))
+            assertEquals(1, connection.count("select count(*) from scope_key_wraps"))
         }
     }
 

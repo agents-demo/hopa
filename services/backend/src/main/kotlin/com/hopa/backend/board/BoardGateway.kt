@@ -69,7 +69,9 @@ class BoardGateway(
         online
             .filter { service.mayRead(it.identity, ack.scope) }
             .forEach { session ->
-                session.outgoing.trySend(GatewayCodec.encode(changedFrame(session.identity.deviceId, ack, traceparent)))
+                session.outgoing.trySend(
+                    GatewayCodec.encode(changedFrame(session.identity.deviceId, group, ack, traceparent)),
+                )
             }
 
         val reached = online.mapTo(HashSet()) { it.identity.deviceId } + sender.deviceId
@@ -98,13 +100,14 @@ class BoardGateway(
         }
     }
 
-    private fun changedFrame(to: String, ack: BoardAck, traceparent: String): Envelope = Envelope(
+    private fun changedFrame(to: String, groupId: String, ack: BoardAck, traceparent: String): Envelope = Envelope(
         v = 1,
         id = UUID.randomUUID().toString(),
         type = "board.changed",
         ts = now(),
         trace = traceparent,
         to = to,
+        groupId = groupId,
         body = buildJsonObject {
             put("scope", ack.scope)
             put("seq", ack.seq)

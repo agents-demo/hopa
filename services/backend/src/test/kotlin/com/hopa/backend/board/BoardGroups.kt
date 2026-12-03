@@ -25,6 +25,10 @@ object BoardGroups {
      * A new group with one device per entry of [members], each of its own member
      * with those permissions. [groupId] is fixed only by a fixture replay that
      * must name the same group in its vectors.
+     *
+     * Each device also gets the `shared` epoch-0 wrap V12.2 backfills, as a
+     * family group created before this release would: the board then opens
+     * without the test having to seed a key by hand.
      */
     fun seed(members: List<Set<String>>, groupId: String = newGroup()): List<DeviceIdentity> {
         val db = PostgresHarness.appDatabase()
@@ -38,7 +42,23 @@ object BoardGroups {
             } else {
                 seedMember(db, group, member, device, permissions)
             }
+            seedSharedWrap(db, group, device)
             DeviceIdentity(device, group, member)
+        }
+    }
+
+    /** The `shared` epoch-0 wrap every backfilled device has; the wrapper is unknown, as V12.2 copies it. */
+    fun seedSharedWrap(db: com.hopa.backend.store.Database, group: String, device: String) {
+        db.tenant(group) { connection ->
+            connection.prepareStatement(
+                "insert into scope_key_wraps(group_id, scope, key_epoch, device_id, wrapped_key) " +
+                    "values (?::uuid, 'shared', 0, ?::uuid, ?) on conflict do nothing",
+            ).use {
+                it.setString(1, group)
+                it.setString(2, device)
+                it.setBytes(3, ByteArray(60) { 7 })
+                it.executeUpdate()
+            }
         }
     }
 

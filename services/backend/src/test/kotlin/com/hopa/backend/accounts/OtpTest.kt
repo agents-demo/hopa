@@ -194,7 +194,7 @@ class OtpTest {
             assertEquals(1, connection.count("select count(*) from groups"))
             assertEquals(1, connection.count("select count(*) from members"))
             assertEquals(1, connection.count("select count(*) from devices"))
-            assertEquals(0, connection.count("select count(*) from household_key_wraps"))
+            assertEquals(0, connection.count("select count(*) from scope_key_wraps"))
         }
         assertNotNull(verifiedAt(phone), "an OTP provisioning must stamp verified_at")
     }

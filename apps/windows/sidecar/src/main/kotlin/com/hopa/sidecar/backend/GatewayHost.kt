@@ -1,5 +1,7 @@
 package com.hopa.sidecar.backend
 
+import com.hopa.backend.board.client.BoardLink
+import com.hopa.backend.board.client.OkHttpBoardHttp
 import com.hopa.backend.files.client.FileHttp
 import com.hopa.backend.files.client.OkHttpFileHttp
 import com.hopa.backend.link.BackendClient
@@ -217,7 +219,7 @@ internal class GatewayHost(
                 onState = syncTrigger::onState,
             )
         }
-        startBoard(link, session, contentKey, { credentials.accessToken }, live)
+        live.launch { startBoard(link, session, { credentials.accessToken }, live) }
         live.launch { gateway.runForever(live) }
     }
 
@@ -295,12 +297,14 @@ internal class GatewayHost(
 
     /**
      * The family board rides this link (WD2): its frames come through `onBoard`, its HTTP calls use
-     * the same rotating token. A board that cannot start leaves tasks and diagnostics untouched.
+     * the same rotating token. It selects a `kind='shared'` group from `GET /v1/groups` and opens
+     * this device's `shared` wrap; the token's tenant and the session content key are never used as
+     * the board's group or key (ADR-0034 §3.12). A failed resolution leaves tasks and diagnostics
+     * untouched and starts no board.
      */
-    private fun startBoard(
+    private suspend fun startBoard(
         link: BackendLink,
         session: BackendSession,
-        contentKey: ByteArray,
         token: () -> String,
         live: CoroutineScope,
     ) {
@@ -311,14 +315,21 @@ internal class GatewayHost(
             return
         }
         runCatching {
+            val boardLink = BoardLink(
+                OkHttpBoardHttp(BackendUrls.httpBase(session.gatewayUrl), token),
+                send = link::send,
+            )
+            val shared = runtime.resolveShared(
+                link = boardLink,
+                devicePrivateKey = devicePrivateKey,
+            ) ?: return@runCatching
             runtime.start(
                 link = link,
-                groupId = session.groupId,
+                boardLink = boardLink,
+                groupId = shared.groupId,
                 deviceId = session.deviceId,
-                gatewayUrl = session.gatewayUrl,
-                contentKey = contentKey,
+                contentKey = shared.key,
                 devicePrivateKey = devicePrivateKey,
-                token = { token() },
                 scope = live,
             )
         }.onFailure { failed -> io.log("board: could not start (${failed.javaClass.simpleName})") }

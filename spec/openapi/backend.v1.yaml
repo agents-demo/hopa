@@ -400,9 +400,9 @@ paths:
         pending device's X25519 key (base64 or base64url, exactly 60 bytes:
         12-byte IV, 32-byte ciphertext, 16-byte tag). The server stores the
         ciphertext and never unwraps it. The wrap parks on the pending row until
-        the device claims; the claim moves it to `household_key_wraps` in the same
-        transaction that creates the device. Vouching is rate limited to ten per
-        minute per device. Unknown, expired, claimed and already-vouched secrets
+        the device claims; the claim moves it to `scope_key_wraps` scope `shared`
+        at epoch 0 in the same transaction that creates the device. Vouching is
+        rate limited to ten per minute per device. Unknown, expired, claimed and already-vouched secrets
         answer the same `E_SCHEMA` message.
       security:
         - bearerAuth: []
@@ -1286,17 +1286,33 @@ paths:
       - name: scope
         in: path
         required: true
-        description: Only `private` has a scope key; `shared` reads with the group key (400 otherwise).
-        schema: { type: string, enum: [private] }
+        description: |
+          `private` is the board's private scope and uses the token's group.
+          `shared` is the family group key (ADR-0034 §3.13) and names its group
+          with the `group` query parameter.
+        schema: { type: string, enum: [private, shared] }
+      - name: group
+        in: query
+        required: false
+        description: |
+          The group whose `shared` key is read or written. Required for `shared`
+          and checked against the caller's live membership; refused for
+          `private`, which always uses the token's group.
+        schema: { type: string, format: uuid }
     get:
       summary: This device's wrap of the scope key at the current epoch
       description: |
         The 60-byte KeyWrap blob for this device and the wrapping device's raw X25519
         public key, which the recipient needs to unwrap (ADR-0033 §3). 404 when this
         device holds no current wrap; the body then says where the key stands: with no
-        key in the group, `bootstrapEpoch` is the epoch a holder's device creates
-        next and `lostEpoch`, when set, is the earlier epoch whose ops no device can
-        read any more (the client must say so).
+        key in the group, `bootstrapEpoch` is the epoch a device creates next
+        (`shared` starts at 0, `private` one above the last used) and `lostEpoch`,
+        when set, is the earlier epoch whose ops no device can read any more (the
+        client must say so).
+
+        A `shared` request must name a group with `?group=`; a group the caller is
+        not a member of is the same 404 `E_TENANT` as an unknown one, checked
+        before any tenant row is read.
       security:
         - bearerAuth: []
       responses:
@@ -1308,19 +1324,21 @@ paths:
                 type: object
                 required: [scope, keyEpoch, wrappedKey]
                 properties:
-                  scope: { type: string, enum: [private] }
-                  keyEpoch: { type: integer, minimum: 1 }
+                  scope: { type: string, enum: [private, shared] }
+                  keyEpoch: { type: integer, minimum: 0 }
                   wrappedKey: { type: string, description: base64url, 60 bytes }
                   wrapperDeviceId: { type: string, format: uuid, nullable: true }
                   wrapperPublicKey: { type: string, nullable: true, description: base64url raw X25519 public key }
         "400":
-          description: A scope without a scope key (`E_SCHEMA`)
+          description: A malformed scope, a `shared` request without `group`, a `group` on `private`, or a non-uuid group (`E_SCHEMA`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404":
-          description: This device holds no current wrap (`E_SCOPE`)
+          description: |
+            This device holds no current wrap (`E_SCOPE`), or `shared` names a
+            group the caller is not a member of (`E_TENANT`).
           content:
             application/json:
               schema:
@@ -1332,16 +1350,22 @@ paths:
                       bootstrapEpoch: { type: integer, nullable: true }
                       lostEpoch: { type: integer, nullable: true }
     post:
-      summary: Store a wrap of the scope key for a device of a `board.private` holder, or bootstrap it
+      summary: Store a wrap of a scope key for a device in the group, or bootstrap it
       description: |
         The caller wraps the key for `deviceId` itself, only for a public key it
         verified (it admitted that device, or the person compared a fingerprint on
-        both screens; ADR-0033 D16). The target must be a live device of a member
-        holding `board.private`, and so must the caller. With no wrap in the
-        group, such a device bootstraps the key for itself at
-        `bootstrapEpoch` (a Postgres advisory lock lets one of two concurrent
-        bootstraps win; the other gets 409). Otherwise only a device holding the
-        current epoch may wrap, at that epoch.
+        both screens; ADR-0033 D16).
+
+        `private`: the target must be a live device of a member holding
+        `board.private`, and so must the caller. With no wrap in the group, such a
+        device bootstraps the key for itself at `bootstrapEpoch` (a Postgres
+        advisory lock lets one of two concurrent bootstraps win; the other gets
+        409). Otherwise only a device holding the current epoch may wrap, at that
+        epoch.
+
+        `shared`: the target may be any live device of a live member of the
+        `?group=` group, and the caller must hold the current shared epoch to wrap
+        for another device. With no wrap, a device bootstraps epoch 0 for itself.
       security:
         - bearerAuth: []
       requestBody:
@@ -1354,7 +1378,10 @@ paths:
               properties:
                 deviceId: { type: string, format: uuid }
                 wrappedKey: { type: string, description: "base64 or base64url, 60 bytes" }
-                keyEpoch: { type: integer, minimum: 1 }
+                keyEpoch:
+                  type: integer
+                  minimum: 0
+                  description: 0 or more; a `private` key starts at 1, a `shared` key at 0.
       responses:
         "201":
           description: Stored
@@ -1364,20 +1391,20 @@ paths:
                 type: object
                 required: [scope, deviceId, keyEpoch, bootstrap]
                 properties:
-                  scope: { type: string, enum: [private] }
+                  scope: { type: string, enum: [private, shared] }
                   deviceId: { type: string, format: uuid }
-                  keyEpoch: { type: integer, minimum: 1 }
+                  keyEpoch: { type: integer, minimum: 0 }
                   bootstrap: { type: boolean, description: This request created the scope's key. }
                   lostEpoch: { type: integer, nullable: true, description: "On a bootstrap: the earlier epoch whose ops stay unreadable." }
         "400":
-          description: A malformed body, a wrap that is not 60 bytes, or a scope without a key (`E_SCHEMA`)
+          description: A malformed body, a wrap that is not 60 bytes, or a malformed scope/group (`E_SCHEMA`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/ScopeRefused" }
         "404":
-          description: The target is not a live device of this group (`E_TENANT`)
+          description: The target is not a live device of a member of this group, or the caller is not a member of the named `shared` group (`E_TENANT`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }

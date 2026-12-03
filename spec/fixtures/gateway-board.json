@@ -93,7 +93,7 @@
       "name": "a shared op under a key epoch other than 0 is refused",
       "ok": false,
       "schema": true,
-      "error": "E_SCHEMA",
+      "error": "E_SCOPE",
       "message": {
         "v": 1,
         "id": "5f0c2b1e-7a4d-4c3e-9b8a-1d2e3f4a5b71",

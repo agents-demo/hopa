@@ -1,7 +1,10 @@
 package com.hopa.sidecar.startup
 
+import com.hopa.backend.board.client.BoardLink
+import com.hopa.backend.board.client.OkHttpBoardHttp
 import com.hopa.backend.link.BackendClient
 import com.hopa.backend.pairing.BackendCredentials
+import com.hopa.backend.pairing.BackendUrls
 import com.hopa.board.model.Ownership
 import com.hopa.board.time.BoardClock
 import com.hopa.sidecar.backend.BackendSessionStore
@@ -109,14 +112,28 @@ internal fun runBoardCheck(options: CliOptions): Int {
     val runtime = BoardRuntime(dataDir, out, frames, clock = { now.get() })
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     runtime.secretsLoaded(emptyList())
+    val boardLink = BoardLink(
+        OkHttpBoardHttp(BackendUrls.httpBase(session.gatewayUrl), { credentials.accessToken }),
+        send = link::send,
+    )
+    val privateKey = Base64.getDecoder().decode(session.privateKeyBase64)
+    val shared = runBlocking {
+        runtime.resolveShared(
+            link = boardLink,
+            devicePrivateKey = privateKey,
+        )
+    }
+    if (shared == null) {
+        System.err.println("board-check: no shared board group or key; nothing to check")
+        return 2
+    }
     runtime.start(
         link = link,
-        groupId = session.groupId,
+        boardLink = boardLink,
+        groupId = shared.groupId,
         deviceId = session.deviceId,
-        gatewayUrl = session.gatewayUrl,
-        contentKey = contentKey,
-        devicePrivateKey = Base64.getDecoder().decode(session.privateKeyBase64),
-        token = { credentials.accessToken },
+        contentKey = shared.key,
+        devicePrivateKey = privateKey,
         scope = scope,
         alertLoop = false,
     )

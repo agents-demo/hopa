@@ -108,9 +108,11 @@ class V6SchemaTest {
                 insertOp(connection, group, 1, "friends", device, member)
             }
         }
+        // V12.2 adds `shared` (the family group key); a third name is still refused.
+        db.tenant(group) { connection -> insertWrap(connection, group, "shared", device) }
         assertThrows<SQLException> {
             db.tenant(group) { connection ->
-                insertWrap(connection, group, "shared", device)
+                insertWrap(connection, group, "friends", device)
             }
         }
     }

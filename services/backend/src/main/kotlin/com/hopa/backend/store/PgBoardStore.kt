@@ -2,6 +2,7 @@ package com.hopa.backend.store
 
 import com.hopa.backend.board.AppendOutcome
 import com.hopa.backend.board.BoardOp
+import com.hopa.backend.board.BoardScopes
 import com.hopa.backend.board.BoardStore
 import com.hopa.backend.board.NewBoardOp
 import com.hopa.backend.board.ScopeKeyRules
@@ -216,20 +217,37 @@ class PgBoardStore(
     override fun scopeKeyState(groupId: String, scope: String): ScopeKeyState =
         db.tenant(groupId) { connection -> state(connection, groupId, scope) }
 
-    override fun writeWrap(groupId: String, request: WrapRequest): WrapOutcome = db.tenant(groupId) { connection ->
+    override fun writeWrap(groupId: String, request: WrapRequest): WrapOutcome {
         // One writer per group and scope until commit: the bootstrap check
         // and the insert that follows cannot interleave with another one, nor
         // with a permission change dropping the target's wraps.
+        val write: (Connection) -> WrapOutcome = { connection -> writeWrapIn(connection, groupId, request) }
+        return if (request.scope == BoardScopes.SHARED) {
+            // A shared wrap authorizes devices that may live in their personal
+            // group (R32); the internal lookup policy needs both device ids.
+            db.boardSharedLookup(
+                groupId,
+                listOf(request.callerDeviceId, request.targetDeviceId),
+                write,
+            )
+        } else {
+            db.tenant(groupId, write)
+        }
+    }
+
+    private fun writeWrapIn(connection: Connection, groupId: String, request: WrapRequest): WrapOutcome {
         AdvisoryLocks.scopeKeyWraps(connection, groupId, request.scope)
         val state = state(connection, groupId, request.scope)
-        val caller = privateOf(connection, groupId, request.callerDeviceId)
-        val target = privateOf(connection, groupId, request.targetDeviceId)
+        val caller = accessOf(connection, groupId, request.scope, request.callerDeviceId)
+        val target = accessOf(connection, groupId, request.scope, request.targetDeviceId)
         val current = state.currentEpoch
         val callerHolds = current != null && holds(connection, groupId, request.callerDeviceId, request.scope, current)
         val snapshot = WrapSnapshot(
-            callerPrivate = caller == true,
+            callerPrivate = caller?.private == true,
+            callerMember = caller?.member == true,
             targetExists = target != null,
-            targetPrivate = target == true,
+            targetPrivate = target?.private == true,
+            targetMember = target?.member == true,
             state = state,
             callerHolds = callerHolds,
         )
@@ -245,7 +263,7 @@ class PgBoardStore(
                 request.callerDeviceId,
             )
         }
-        outcome
+        return outcome
     }
 
     private fun state(connection: Connection, groupId: String, scope: String): ScopeKeyState =
@@ -263,19 +281,33 @@ class PgBoardStore(
                 rows.next()
                 val current = rows.getInt(1).takeUnless { rows.wasNull() }
                 val fromOps = rows.getInt(2).takeUnless { rows.wasNull() } ?: 0
-                ScopeKeyState(current, maxOf(current ?: 0, fromOps))
+                ScopeKeyState(scope, current, maxOf(current ?: 0, fromOps))
             }
         }
 
     /**
-     * Whether a live device's member holds `board.private`; null when the
-     * device is not live in the group.
+     * A live device and what its member may do in this scope's group: for
+     * `private`, [member] is true when the device is live in the group and
+     * [private] says whether its member holds `board.private`; for `shared`, a
+     * device is a member when its member's account has a live member row in the
+     * group, independent of where the device lives (R32).
      */
-    private fun privateOf(connection: Connection, groupId: String, deviceId: String): Boolean? =
+    private class DeviceAccess(val member: Boolean, val private: Boolean)
+
+    private fun accessOf(connection: Connection, groupId: String, scope: String, deviceId: String): DeviceAccess? =
+        if (scope == BoardScopes.SHARED) {
+            sharedAccessOf(connection, groupId, deviceId)
+        } else {
+            privateAccessOf(connection, groupId, deviceId)
+        }
+
+    /** `private` keeps the V6 rule: a live device of this group, permission on its member. */
+    private fun privateAccessOf(connection: Connection, groupId: String, deviceId: String): DeviceAccess? =
         connection.prepareStatement(
             """
             select exists (
-                select 1 from member_permissions p where p.member_id = d.member_id and p.permission = 'board.private'
+                select 1 from member_permissions p
+                where p.member_id = d.member_id and p.permission = 'board.private'
             )
             from devices d
             where d.id = ?::uuid and d.group_id = ?::uuid and d.revoked_at is null
@@ -283,7 +315,38 @@ class PgBoardStore(
         ).use {
             it.setString(1, deviceId)
             it.setString(2, groupId)
-            it.executeQuery().use { rows -> if (rows.next()) rows.getBoolean(1) else null }
+            it.executeQuery().use { rows ->
+                if (!rows.next()) null else DeviceAccess(member = true, private = rows.getBoolean(1))
+            }
+        }
+
+    /**
+     * A live device whose member's account is a live member of [groupId]. The
+     * device may live in a different (personal) group; `boardSharedLookup` makes
+     * exactly the named devices and their member rows visible for this query.
+     */
+    private fun sharedAccessOf(connection: Connection, groupId: String, deviceId: String): DeviceAccess? =
+        connection.prepareStatement(
+            """
+            select exists (
+                select 1
+                from devices d
+                join members dm on dm.id = d.member_id
+                join members gm on gm.account_id = dm.account_id
+                where d.id = ?::uuid
+                  and d.revoked_at is null
+                  and dm.removed_at is null
+                  and dm.account_id is not null
+                  and gm.group_id = ?::uuid
+                  and gm.removed_at is null
+            )
+            """.trimIndent(),
+        ).use {
+            it.setString(1, deviceId)
+            it.setString(2, groupId)
+            it.executeQuery().use { rows ->
+                if (!rows.next() || !rows.getBoolean(1)) null else DeviceAccess(member = true, private = false)
+            }
         }
 
     private fun holds(connection: Connection, groupId: String, deviceId: String, scope: String, epoch: Int): Boolean =
@@ -312,7 +375,7 @@ class PgBoardStore(
             insert into scope_key_wraps(group_id, scope, key_epoch, device_id, wrapped_key,
                                         wrapper_device_id, wrapped_at)
             values (?::uuid, ?, ?, ?::uuid, ?, ?::uuid, ?)
-            on conflict (device_id, scope, key_epoch) do update
+            on conflict (device_id, group_id, scope, key_epoch) do update
               set wrapped_key = excluded.wrapped_key,
                   wrapper_device_id = excluded.wrapper_device_id,
                   wrapped_at = excluded.wrapped_at

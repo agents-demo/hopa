@@ -251,7 +251,9 @@ fun Application.gatewayRoutes(
                             }
                             when (val result = board.append(scoped, envelope, traceparent)) {
                                 is BoardResult.Ok -> outgoing.send(
-                                    GatewayCodec.encode(boardAckFrame(identity.deviceId, result.value, traceparent)),
+                                    GatewayCodec.encode(
+                                        boardAckFrame(identity.deviceId, scoped.groupId, result.value, traceparent),
+                                    ),
                                 )
 
                                 is BoardResult.Failed -> outgoing.send(
@@ -322,6 +324,7 @@ private fun serverFrame(
     to: String?,
     body: JsonObject = JsonObject(emptyMap()),
     trace: String? = null,
+    groupId: String? = null,
 ): Envelope = Envelope(
     v = 1,
     id = UUID.randomUUID().toString(),
@@ -329,6 +332,7 @@ private fun serverFrame(
     ts = System.currentTimeMillis(),
     trace = trace,
     to = to,
+    groupId = groupId,
     body = body,
 )
 
@@ -356,11 +360,12 @@ private fun acceptedFrame(deviceId: String, task: TaskRecord, duplicate: Boolean
         },
     )
 
-private fun boardAckFrame(deviceId: String, ack: BoardAck, traceparent: String): Envelope =
+private fun boardAckFrame(deviceId: String, groupId: String, ack: BoardAck, traceparent: String): Envelope =
     serverFrame(
         type = "board.op.ack",
         to = deviceId,
         trace = traceparent,
+        groupId = groupId,
         body = buildJsonObject {
             put("scope", ack.scope)
             put("seq", ack.seq)
