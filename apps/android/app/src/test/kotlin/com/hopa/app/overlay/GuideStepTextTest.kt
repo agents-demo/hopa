@@ -92,8 +92,18 @@ class GuideStepTextTest {
     }
 
     @Test
-    fun `open link says open the link`() {
-        assertEquals("Open the link", GuideStepText.of(Action(kind = "system.openLink", url = "https://example.com"), null))
+    fun `open link names the url`() {
+        assertEquals("Open https://example.com", GuideStepText.of(Action(kind = "system.openLink", url = "https://example.com"), null))
+    }
+
+    @Test
+    fun `open link falls back to the text field`() {
+        assertEquals("Open https://example.com", GuideStepText.of(Action(kind = "system.openLink", text = "https://example.com"), null))
+    }
+
+    @Test
+    fun `open link without an address stays generic`() {
+        assertEquals("Open the link", GuideStepText.of(Action(kind = "system.openLink"), null))
     }
 
     @Test

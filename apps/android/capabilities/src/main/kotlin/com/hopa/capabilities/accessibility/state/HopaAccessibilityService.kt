@@ -98,6 +98,9 @@ class HopaAccessibilityService : AccessibilityService() {
         var instance: HopaAccessibilityService? = null
             private set
 
+        /** The visible app, or empty when HOPA is all that is in front. */
+        fun foregroundPackage(): String = instance?.foregroundApp().orEmpty()
+
         /**
          * The newest useful source per package. A virtual display is missing from
          * AccessibilityService.windows on some builds, but its events arrive; two

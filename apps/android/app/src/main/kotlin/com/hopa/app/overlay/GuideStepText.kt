@@ -23,7 +23,7 @@ object GuideStepText {
             ActionKind.UI_BACK -> "Tap Back"
             ActionKind.UI_HOME -> "Go to your home screen"
             ActionKind.UI_LAUNCH -> "Open ${action.app.orEmpty()}"
-            ActionKind.SYSTEM_OPEN_LINK -> "Open the link"
+            ActionKind.SYSTEM_OPEN_LINK -> linkText(action)
             else -> "Follow the highlighted step"
         }
     }
@@ -31,6 +31,16 @@ object GuideStepText {
     private fun tapText(node: ObservationNode?): String {
         val label = label(node)
         return if (label == null) "Tap the highlighted spot" else "Tap \u201C$label\u201D"
+    }
+
+    /**
+     * The model may carry the address in `url` or in `text`; the executor
+     * accepts either. Without one, the old generic line is the honest answer.
+     */
+    private fun linkText(action: Action): String {
+        val link = action.url?.trim()?.takeIf { it.isNotEmpty() }
+            ?: action.text?.trim()?.takeIf { it.isNotEmpty() }
+        return if (link == null) "Open the link" else "Open $link"
     }
 
     /** Node text first, then description, else nothing. */

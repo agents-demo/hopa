@@ -47,9 +47,7 @@ class GuideDeps(
             finishGate = { container.runGate.finish() },
             isCancelled = { container.runGate.isCancelled() },
             device = { container.device },
-            targetPackage = {
-                HopaAccessibilityService.instance?.activeRoot()?.packageName?.toString().orEmpty()
-            },
+            targetPackage = { HopaAccessibilityService.foregroundPackage() },
             appLabel = { packageName ->
                 container.packages.installed()
                     .firstOrNull { it.packageName == packageName }
