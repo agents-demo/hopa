@@ -14,10 +14,12 @@ import org.flywaydb.core.Flyway
  * [tenant] sets `hopa.group_id` for the transaction; [account] sets
  * `hopa.account_id` so a caller can read only its own member rows before a
  * group is chosen; [token] sets `hopa.token_hash` so a token row can only be
- * read by a caller who already holds that token; [tenantAndToken] sets both
- * when one statement must be allowed by the presented-hash branch and checked
- * by the tenant branch (a vouch binding a pending pairing to its group). All
- * are `SET LOCAL`
+ * read by a caller who already holds that token; [invite] sets
+ * `hopa.invite_hash` so an invite can be found before its group is known;
+ * [tenantAndToken] sets both when one statement must be allowed by the
+ * presented-hash branch and checked by the tenant branch (a vouch binding a
+ * pending pairing to its group); [revokeDevice] adds the one device whose
+ * wraps a revoke may delete in every group. All are `SET LOCAL`
  * (`set_config(..., true)`), so the value cannot leak to the next borrower of a
  * pooled connection. A query outside these helpers sees nothing, because the
  * policies default to deny.
@@ -102,6 +104,23 @@ class Database(internal val dataSource: HikariDataSource) : AutoCloseable {
         )
 
     /**
+     * The one revoke transaction: a tenant transaction that may also delete the
+     * named device's `scope_key_wraps` in every group. V12.4's
+     * `scope_key_wraps_revoke_*` policies read `hopa.revoke_device`; this is the
+     * only helper that sets it and the caller must be that device's revoke.
+     * Both settings are `SET LOCAL`, so neither survives the commit. Never use
+     * it for anything else.
+     */
+    fun <T> revokeDevice(deviceId: String, groupId: String, block: (Connection) -> T): T =
+        transaction(
+            mapOf(
+                "hopa.group_id" to groupId,
+                "hopa.revoke_device" to deviceId,
+            ),
+            block,
+        )
+
+    /**
      * The membership lookup, before a group is chosen: the `members` policy
      * `members_account` lets this transaction read only rows whose `account_id`
      * matches. Never use it for a tenant table: with no group setting those
@@ -112,6 +131,15 @@ class Database(internal val dataSource: HikariDataSource) : AutoCloseable {
 
     fun <T> token(tokenHashHex: String, block: (Connection) -> T): T =
         transaction(mapOf("hopa.token_hash" to tokenHashHex), block)
+
+    /**
+     * The invite lookup, before a group is chosen: `group_invites_presented`
+     * lets this transaction read only the row whose `secret_hash` matches. The
+     * setting is `SET LOCAL`, so it cannot leak to the next borrower. Acceptance
+     * then re-reads the row in its group tenant before consuming it.
+     */
+    fun <T> invite(secretHashHex: String, block: (Connection) -> T): T =
+        transaction(mapOf("hopa.invite_hash" to secretHashHex), block)
 
     /**
      * A transaction with no GUCs, for the global tables that carry no policy

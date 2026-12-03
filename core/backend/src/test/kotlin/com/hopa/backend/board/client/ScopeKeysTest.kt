@@ -90,7 +90,7 @@ class ScopeKeysTest {
         val members = listOf(
             GroupMember("mom", "Mom", listOf("board.private", "group.manage"), hasAccount = true),
             GroupMember("dad", "Dad", listOf("board.private"), hasAccount = true),
-            GroupMember("maya", "Maya", emptyList(), hasAccount = true),
+            GroupMember("maya", "Maya", emptyList<String>(), hasAccount = true),
         )
         val devices = listOf(
             GroupDevice("mom-phone", "mom", revoked = false, current = true),

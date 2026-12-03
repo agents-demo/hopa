@@ -4,7 +4,7 @@ import com.hopa.backend.protocol.GatewayError
 
 /** The members of a group and their permissions. Every call is scoped to one group. */
 interface MemberStore {
-    /** Every member of the group, by display name then id. */
+    /** Every member of the group, by display name then id, with grants and pending key. */
     fun list(groupId: String): List<GroupMember>
 
     /**

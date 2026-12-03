@@ -214,17 +214,31 @@ class BoardLink(
         return "$base${separator}group=$group"
     }
 
-    /** The group's members and their permissions (`GET /v1/members`, D17). */
-    suspend fun members(): List<GroupMember> = ok(
-        http.get("/v1/members"),
-    ).getValue("members").jsonArray.map { element ->
-        val member = element.jsonObject
-        GroupMember(
-            id = member.getValue("id").jsonPrimitive.content,
-            displayName = member.getValue("displayName").jsonPrimitive.content,
-            permissions = member.getValue("permissions").jsonArray.map { it.jsonPrimitive.content },
-            hasAccount = member.getValue("hasAccount").jsonPrimitive.boolean,
-        )
+    /**
+     * The resolved group's members and their grants
+     * (`GET /v1/groups/{id}/members`, D17). The shared group is named in the
+     * path; after V12.3 it is not the token's personal group.
+     */
+    suspend fun members(): List<GroupMember> {
+        val group = requireNotNull(groupId) { "the member roster needs the resolved group" }
+        return ok(
+            http.get("/v1/groups/$group/members"),
+        ).getValue("members").jsonArray.map { element ->
+            val member = element.jsonObject
+            GroupMember(
+                id = member.getValue("id").jsonPrimitive.content,
+                displayName = member.getValue("displayName").jsonPrimitive.content,
+                grants = member.getValue("grants").jsonArray.map { grant ->
+                    val fields = grant.jsonObject
+                    MemberGrant(
+                        permission = fields.getValue("permission").jsonPrimitive.content,
+                        subjectMemberId = fields["subjectMemberId"]?.jsonPrimitive?.contentOrNull,
+                    )
+                },
+                hasAccount = member.getValue("hasAccount").jsonPrimitive.boolean,
+                pendingKey = member["pendingKey"]?.jsonPrimitive?.boolean ?: false,
+            )
+        }
     }
 
     /** The group's devices and whose each is (`GET /v1/devices`). */

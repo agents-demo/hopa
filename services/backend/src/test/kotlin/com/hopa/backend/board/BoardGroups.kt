@@ -12,14 +12,17 @@ import java.util.UUID
 
 /** Seeds board groups in Postgres through the harness. */
 object BoardGroups {
-    /** Holds `board.private`: may read and write the private scope. */
-    val HOLDER: Set<String> = setOf(Permissions.BOARD_PRIVATE)
+    /** Holds `board.private` and writes the shared board, as a parent does. */
+    val HOLDER: Set<String> = setOf(Permissions.BOARD_PRIVATE, Permissions.BOARD_WRITE)
 
-    /** Holds `board.private` and manages the group, as a group founder does. */
-    val MANAGER: Set<String> = Permissions.FOUNDER
+    /** Holds the shared-group template's creator set. */
+    val MANAGER: Set<String> = Permissions.TEMPLATE_CREATOR
 
-    /** A member with no permission. */
-    val MEMBER: Set<String> = emptySet()
+    /** Every template member: may append to the shared board, nothing else. */
+    val MEMBER: Set<String> = Permissions.TEMPLATE_MEMBER
+
+    /** A member with no permission at all (a reader, or a stripped member). */
+    val READER: Set<String> = emptySet()
 
     /**
      * A new group with one device per entry of [members], each of its own member
@@ -64,9 +67,9 @@ object BoardGroups {
 
     /**
      * Gives the device's member a verified account, as sign-up does: the board plans reminders only
-     * for members with an account (`hasAccount` in `GET /v1/members`).
+     * for members with an account (`hasAccount` in `GET /v1/groups/{id}/members`).
      */
-    fun linkAccount(device: DeviceIdentity) {
+    fun linkAccount(device: DeviceIdentity): String {
         val db = PostgresHarness.appDatabase()
         val accountId = UUID.randomUUID().toString()
         db.read { connection ->
@@ -85,6 +88,7 @@ object BoardGroups {
                 it.executeUpdate()
             }
         }
+        return accountId
     }
 
     /** Sets the display name of the device's member (the harness seeds every member as "Test"). */

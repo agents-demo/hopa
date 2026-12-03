@@ -6,6 +6,7 @@ import com.hopa.backend.board.BoardGroups.HOLDER
 import com.hopa.backend.board.BoardScopes
 import com.hopa.backend.board.WrapRequest
 import com.hopa.backend.harness.PostgresHarness
+import com.hopa.backend.members.MemberGrant
 import com.hopa.backend.members.PermissionChange
 import com.hopa.backend.members.PermissionOutcome
 import com.hopa.backend.members.Permissions
@@ -39,7 +40,7 @@ class PgMemberStoreTest {
     fun `two managers stepping down at once leave exactly one manager`() {
         repeat(10) {
             val (ana, ben) = BoardGroups.seed(listOf(MANAGER, MANAGER))
-            val keep = setOf(Permissions.BOARD_PRIVATE)
+            val keep = setOf(MemberGrant(Permissions.BOARD_PRIVATE))
 
             val (a, b) = together(
                 { members.change(ana.groupId, PermissionChange(ana.memberId, ana.memberId, keep)) },

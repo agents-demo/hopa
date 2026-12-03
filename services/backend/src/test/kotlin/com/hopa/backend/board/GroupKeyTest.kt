@@ -124,6 +124,18 @@ class GroupKeyTest {
     }
 
     @Test
+    fun `a shared append needs board write while a shared read needs only membership`() {
+        val (writer, reader) = BoardGroups.seed(listOf(BoardGroups.MEMBER, BoardGroups.READER))
+        val opId = UUID.randomUUID().toString()
+
+        val refused = service.append(reader, opId, BoardScopes.SHARED, 0, BoardFrames.ciphertext())
+        assertEquals("E_SCOPE", (refused as BoardResult.Failed).error.code)
+        assertTrue(service.opsAfter(reader, BoardScopes.SHARED, 0) is BoardResult.Ok, "reading still needs only membership")
+
+        assertTrue(service.append(writer, opId, BoardScopes.SHARED, 0, BoardFrames.ciphertext()) is BoardResult.Ok)
+    }
+
+    @Test
     fun `a stale shared epoch is refused and the current one is required to append`() {
         val (ana, ben) = BoardGroups.seed(listOf(HOLDER, HOLDER))
         BoardGroups.linkAccount(ana)

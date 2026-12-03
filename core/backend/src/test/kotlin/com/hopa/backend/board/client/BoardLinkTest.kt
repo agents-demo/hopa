@@ -244,10 +244,12 @@ class BoardLinkTest {
     fun `members and devices say who holds board private and whose each device is`() = runBlocking {
         val http = FakeHttp(
             mutableMapOf(
-                "GET /v1/members" to HttpAnswer(
+                "GET /v1/groups/g-1/members" to HttpAnswer(
                     200,
-                    """{"members":[{"id":"m1","displayName":"A","permissions":["board.private","group.manage"],""" +
-                        """"hasAccount":true},{"id":"m2","displayName":"B","permissions":[],"hasAccount":true}]}""",
+                    """{"members":[{"id":"m1","displayName":"A","grants":[{"permission":"board.private"},""" +
+                        """{"permission":"group.manage"},{"permission":"approve.for","subjectMemberId":"m2"}],""" +
+                        """"hasAccount":true,"pendingKey":false},{"id":"m2","displayName":"B","grants":[],""" +
+                        """"hasAccount":true,"pendingKey":true}]}""",
                 ),
                 "GET /v1/devices" to HttpAnswer(
                     200,
@@ -258,9 +260,12 @@ class BoardLinkTest {
                 ),
             ),
         )
-        val link = BoardLink(http, send = {})
+        val link = BoardLink(http, send = {}, groupId = "g-1")
         val members = link.members()
         assertEquals(listOf(true, false), members.map { it.holdsPrivate })
+        assertEquals(listOf(false, true), members.map { it.pendingKey })
+        assertEquals("m2", members.first().grants.last().subjectMemberId)
+        assertTrue(http.calls.contains("GET /v1/groups/g-1/members"))
         assertEquals(
             listOf(
                 GroupDevice("d1", "m1", revoked = false, current = true, publicKey = "abc123"),

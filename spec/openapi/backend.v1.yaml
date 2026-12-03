@@ -1553,6 +1553,46 @@ paths:
                     type: array
                     items: { $ref: "#/components/schemas/GroupView" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      summary: Create a shared group from a template
+      description: |
+        Creates a `shared` group of the named type, its creator member and the
+        template's creator permissions, and writes the creator device's
+        `shared` scope-key wrap at epoch 0, all in one transaction. The client
+        generates the group key; the server stores the 60-byte wrap it cannot
+        open. Only `family` and `team` have templates in this release.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, type, wrappedKey]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 80 }
+                type: { type: string, enum: [family, team] }
+                wrappedKey:
+                  type: string
+                  description: Base64 or base64url of the 60-byte group-key wrap (IV || key || tag).
+      responses:
+        "201":
+          description: Created; the group as `GET /v1/groups/{id}` would read it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GroupView" }
+        "400":
+          description: A blank name, an unknown type, a malformed wrap, or a malformed body (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: The caller has no account to own the group (`E_TENANT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /v1/groups/{id}:
     get:
       summary: One group's metadata and the caller's permissions
@@ -1584,15 +1624,23 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
-  /v1/members:
+  /v1/groups/{id}/members:
     get:
-      summary: The members of this device's group and their permissions
-      description: >-
-        Any device of the group reads the list (V7). The server stores permissions
-        only; how a client names their holders is its own business. The group always
-        comes from the bearer token.
+      summary: The named group's members, grants and pending-key state
+      description: |
+        Any live member of the named group reads the list. The group is checked
+        against the caller's membership before any tenant read, so an unknown
+        group and a foreign group both answer 404 `E_TENANT`. `pendingKey` is
+        derived: no live device of the member holds a wrap at the group's
+        current `shared` epoch. `online` appears only when the caller holds
+        `presence.see`.
       security:
         - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
       responses:
         "200":
           description: Every member, by display name then id
@@ -1605,16 +1653,131 @@ paths:
                   members:
                     type: array
                     items: { $ref: "#/components/schemas/GroupMember" }
+        "400":
+          description: A group id that is not a UUID (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
-  /v1/members/{id}/permissions:
+        "404":
+          description: No such group, or the caller is not a member (`E_TENANT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/groups/{id}/members/{memberId}/permissions:
     put:
-      summary: Set a member's permissions (only a member holding `group.manage`)
-      description: >-
-        Replaces the member's permissions with exactly the listed ones. Taking
-        `board.private` away drops the `private` key wraps of all the member's devices
-        in the same transaction and closes their sockets. Granting it hands out no key:
-        a device that holds the key wraps it for the member's devices. A group keeps at
-        least one member with `group.manage`.
+      summary: Set a member's grants (only a member holding `group.manage`)
+      description: |
+        Replaces the member's grants with exactly the listed ones. `approve.for`
+        names its subject and may appear once per subject; every other
+        permission has no subject. Taking `board.private` away drops the
+        `private` key wraps of all the member's devices in the same transaction
+        and closes their sockets. Granting it hands out no key: a device that
+        holds the key wraps it for the member's devices. A group keeps at least
+        one member with `group.manage`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: memberId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [grants]
+              properties:
+                grants:
+                  type: array
+                  uniqueItems: true
+                  items: { $ref: "#/components/schemas/MemberGrant" }
+      responses:
+        "200":
+          description: Stored; the member as the list now shows them
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GroupMember" }
+        "400":
+          description: An unknown or repeated grant, a missing or foreign subject, a member id that is not a UUID, or a malformed body (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: The caller does not hold `group.manage` (`E_SCOPE`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: No such group or member in this group, or an `approve.for` subject outside it (`E_TENANT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: The change would leave the group without a manager (`E_CONFLICT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+  /v1/groups/{id}/invites:
+    get:
+      summary: The named group's invites, state only
+      description: |
+        Any member holding `member.invite` reads the group's invites. The answer
+        carries the kind, who created it, its expiry and who accepted it; the
+        secret and its hash are never returned. The group is membership-checked
+        before any tenant read, so an unknown and a foreign group both answer
+        404 `E_TENANT`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: The group's invites
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [invites]
+                properties:
+                  invites:
+                    type: array
+                    items: { $ref: "#/components/schemas/InviteView" }
+        "400":
+          description: A group id that is not a UUID (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: The caller does not hold `member.invite` (`E_SCOPE`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: No such group, or the caller is not a member (`E_TENANT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    post:
+      summary: Create a single-use invite (only a member holding `member.invite`)
+      description: |
+        Creates a 24-hour invite of one of the group template's kinds. The
+        secret is generated by the server and returned **once**; only its
+        SHA-256 is stored. Acceptance applies the kind's grants from the
+        template and reports the newcomer as `pendingKey` until a device holding
+        the group key wraps it for them.
       security:
         - bearerAuth: []
       parameters:
@@ -1628,36 +1791,79 @@ paths:
           application/json:
             schema:
               type: object
-              required: [permissions]
+              required: [kind]
               properties:
-                permissions:
-                  type: array
-                  uniqueItems: true
-                  items: { $ref: "#/components/schemas/Permission" }
+                kind:
+                  type: string
+                  description: A kind from the group type's template (family parent/child/member, team lead/member).
       responses:
-        "200":
-          description: Stored; the member as the list now shows them
+        "201":
+          description: Created; the secret is shown once
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GroupMember" }
+              schema: { $ref: "#/components/schemas/CreatedInvite" }
         "400":
-          description: An unknown or repeated permission, a member id that is not a UUID, or a malformed body (`E_SCHEMA`)
+          description: A group id that is not a UUID, an unknown kind, or a malformed body (`E_SCHEMA`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
-          description: The caller does not hold `group.manage` (`E_SCOPE`)
+          description: The caller does not hold `member.invite`, or the group is personal (`E_SCOPE`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "404":
-          description: No such member in this group (`E_TENANT`)
+          description: No such group, or the caller is not a member (`E_TENANT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+  /v1/invites/{secret}/accept:
+    post:
+      summary: Accept an invite as the signed-in account
+      description: |
+        Looks the invite up by the presented secret's hash before any group is
+        known, then creates the member inside the invite's group with the invite
+        kind's template grants, links the accepting account and marks the invite
+        used. An unknown secret answers 404 `E_TENANT`; a used, expired or
+        already-full invite answers 409 `E_CONFLICT`. `displayName` defaults to
+        the account's personal-space name, never its phone. The answer includes
+        the new member's derived `pendingKey`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: secret
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                displayName: { type: string, minLength: 1, maxLength: 80 }
+      responses:
+        "200":
+          description: Accepted; the group, the new member and their key state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcceptedInvite" }
+        "400":
+          description: A blank display name or a malformed body (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: The caller has no account, or the secret is unknown (`E_TENANT`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "409":
-          description: The change would leave the group without a manager (`E_CONFLICT`)
+          description: The invite is expired or used, the account is already a member, or a group limit was reached (`E_CONFLICT`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -1737,8 +1943,18 @@ components:
       description: "thread.upsert seals a thread's metadata (deletedAt > 0 is a tombstone); turn.append adds one turn to a thread."
     Permission:
       type: string
-      enum: [board.private, group.manage]
-      description: "board.private: read and write the private scope and hold its key. group.manage: change the members' permissions."
+      enum: [group.manage, member.invite, board.write, board.private, task.ask, approve.for, presence.see]
+      description: "group.manage: change permissions and admit an agent. member.invite: create invites. board.write: append shared board ops (reading needs only membership). board.private: read and write the private scope and hold its key. task.ask: send a task to another member. approve.for: answer approvals for the named subject (always carries a subject). presence.see: see which members are online."
+    MemberGrant:
+      type: object
+      required: [permission]
+      properties:
+        permission: { $ref: "#/components/schemas/Permission" }
+        subjectMemberId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The member whose approvals this grant answers; set only for approve.for.
     GroupView:
       type: object
       required: [id, kind, name, memberCount, permissions]
@@ -1758,14 +1974,63 @@ components:
           description: The caller's permissions in this group. A string list, not a fixed enum, so the catalogue can grow.
     GroupMember:
       type: object
-      required: [id, displayName, permissions, hasAccount]
+      required: [id, displayName, hasAccount, kind, grants, pendingKey]
       properties:
         id: { type: string, format: uuid }
         displayName: { type: string }
-        permissions:
-          type: array
-          items: { $ref: "#/components/schemas/Permission" }
         hasAccount: { type: boolean, description: An account stands behind the member (a small child may have none). }
+        kind: { type: string, enum: [person, agent] }
+        grants:
+          type: array
+          items: { $ref: "#/components/schemas/MemberGrant" }
+        pendingKey:
+          type: boolean
+          description: No live device of the member holds a wrap at the group's current shared epoch.
+        online:
+          type: boolean
+          nullable: true
+          description: Present only when the caller holds presence.see; true when any live device of the member is present.
+    InviteView:
+      type: object
+      required: [id, kind, createdBy, expiresAt]
+      description: Invite state. The secret and its hash are never part of this shape.
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string }
+        createdBy:
+          type: string
+          format: uuid
+          description: The member who created the invite.
+        expiresAt: { type: string, format: date-time }
+        acceptedAt:
+          type: string
+          format: date-time
+          nullable: true
+        acceptedBy:
+          type: string
+          format: uuid
+          nullable: true
+          description: The account that accepted the invite.
+    CreatedInvite:
+      type: object
+      required: [id, secret, kind, createdBy, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        secret:
+          type: string
+          description: Shown once, never stored or listed again.
+        kind: { type: string }
+        createdBy: { type: string, format: uuid }
+        expiresAt: { type: string, format: date-time }
+    AcceptedInvite:
+      type: object
+      required: [group, member, pendingKey]
+      properties:
+        group: { $ref: "#/components/schemas/GroupView" }
+        member: { $ref: "#/components/schemas/GroupMember" }
+        pendingKey:
+          type: boolean
+          description: No device of the newcomer holds a wrap at the group's current shared epoch yet.
     Error:
       type: object
       required: [code, message, retryable, traceId]

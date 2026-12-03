@@ -73,8 +73,8 @@ class LocalBoard(
  *    runs them one at a time, so a burst of changes is one pull;
  *  - propose: mint `opId` and `at` (D10), `engine.propose`, save (the outbox survives a restart),
  *    then seal and append one at a time; the ack is followed by a pull that brings the op back;
- *  - roster: `GET /v1/members` and `GET /v1/devices` (this device's member), on start, on reconnect
- *    and every [rosterEveryMs];
+ *  - roster: `GET /v1/groups/{id}/members` and `GET /v1/devices` (this device's member), on start,
+ *    on reconnect and every [rosterEveryMs];
  *  - private scope: when this member holds `board.private` and the host has loaded its keys, ask for
  *    the wrap ([BoardKeys]), then `holdPrivate()` and pull `private` from seq 0.
  *

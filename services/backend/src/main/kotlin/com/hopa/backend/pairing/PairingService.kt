@@ -1,5 +1,6 @@
 package com.hopa.backend.pairing
 
+import com.hopa.backend.groups.GroupTemplates
 import com.hopa.backend.http.RateLimiter
 import com.hopa.backend.members.FounderPermissions
 import com.hopa.backend.store.Database
@@ -95,7 +96,14 @@ class PairingService(
                     founder
                 }
             }
-            if (groupId == null) FounderPermissions.grant(connection, group, member)
+            if (groupId == null) {
+                FounderPermissions.grant(
+                    connection,
+                    group,
+                    member,
+                    GroupTemplates.of("family")!!.creator,
+                )
+            }
             connection.prepareStatement(
                 "insert into pairing_sessions(id, group_id, member_id, code_hash, expires_at) " +
                     "values (?::uuid, ?::uuid, ?::uuid, ?, ?)",
