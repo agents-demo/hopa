@@ -4,10 +4,6 @@ import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.ports.InstalledApp
 import com.hopa.contracts.wire.Observation
 
-/** Thrown when an action names or faces an app that is not the pinned target. */
-class LeftTargetException(val expected: String, val actual: String) :
-    Exception("pinned to $expected, but got $actual")
-
 /**
  * A [DevicePort] that only lets a run touch one app. Every mutating call first
  * checks that the pinned target is in the foreground; a blank foreground is a
