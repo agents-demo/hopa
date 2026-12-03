@@ -3,12 +3,14 @@ package com.hopa.backend.store
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.preRenameTenant
 import java.sql.Connection
+import java.sql.SQLException
 import java.util.UUID
 import org.flywaydb.core.Flyway
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 /**
  * Schema v12: the tenant becomes a group.
@@ -294,6 +296,85 @@ class V12SchemaTest {
             )
         }
         assertEquals(listOf("personal:null", "shared:family"), kinds)
+    }
+
+    @Test
+    fun `groups checks refuse bad kind and type combinations and a second personal group`() {
+        val account = UUID.randomUUID().toString()
+        PostgresHarness.adminDatabase().dataSource.connection.use { connection ->
+            connection.prepareStatement(
+                "insert into accounts(id, phone, password_hash) values (?::uuid, ?, 'hash')",
+            ).use {
+                it.setString(1, account)
+                it.setString(2, "+9725" + account.filter(Char::isDigit).padEnd(8, '0').take(8))
+                it.executeUpdate()
+            }
+        }
+
+        assertThrows<SQLException> { insertGroup(UUID.randomUUID().toString(), "personal", "family", account) }
+        assertThrows<SQLException> { insertGroup(UUID.randomUUID().toString(), "shared", null, null) }
+        assertThrows<SQLException> { insertGroup(UUID.randomUUID().toString(), "other", null, null) }
+
+        val personal = UUID.randomUUID().toString()
+        insertGroup(personal, "personal", null, account)
+        assertThrows<SQLException> { insertGroup(UUID.randomUUID().toString(), "personal", null, account) }
+    }
+
+    @Test
+    fun `a founder without an account keeps the owner null even when a later owner has one`() {
+        val name = PostgresHarness.scratchDatabase()
+        val group = UUID.randomUUID().toString()
+        val founder = UUID.randomUUID().toString()
+        val laterOwner = UUID.randomUUID().toString()
+        val account = UUID.randomUUID().toString()
+
+        PostgresHarness.scratchConnect(name, "hopa_owner").use { owner ->
+            migrate(owner, "11")
+            preRenameTenant(owner, group) { connection ->
+                connection.createStatement().use { statement ->
+                    statement.execute(
+                        "insert into accounts(id, phone, password_hash) values ('$account', '+972500009876', 'hash')",
+                    )
+                    statement.execute("insert into households(id, name) values ('$group', 'Pair')")
+                    statement.execute(
+                        "insert into members(id, household_id, role, display_name, account_id, created_at) values " +
+                            "('$founder', '$group', 'owner', 'Founder', null, now() - interval '2 days'), " +
+                            "('$laterOwner', '$group', 'owner', 'Later', '$account', now() - interval '1 day')",
+                    )
+                }
+            }
+
+            migrate(owner, null)
+        }
+
+        PostgresHarness.scratchConnect(name, "postgres").use { admin ->
+            val owner = admin.dataSource.connection.use { connection ->
+                connection.createStatement().use { statement ->
+                    statement.executeQuery(
+                        "select coalesce(owner_account_id::text, 'null') from groups where id = '$group'",
+                    ).use { rows ->
+                        rows.next()
+                        rows.getString(1)
+                    }
+                }
+            }
+            assertEquals("null", owner)
+        }
+    }
+
+    private fun insertGroup(id: String, kind: String, type: String?, owner: String?) {
+        PostgresHarness.adminDatabase().dataSource.connection.use { connection ->
+            connection.prepareStatement(
+                "insert into groups(id, name, kind, type, owner_account_id) " +
+                    "values (?::uuid, 'Test', ?, ?, ?::uuid)",
+            ).use {
+                it.setString(1, id)
+                it.setString(2, kind)
+                it.setString(3, type)
+                it.setString(4, owner)
+                it.executeUpdate()
+            }
+        }
     }
 
     private fun migrate(database: Database, target: String?) {

@@ -26,14 +26,15 @@ alter table members no force row level security;
 
 update groups set kind = 'shared', type = 'family';
 
--- The founder is the earliest owner member; a pairing-created founder without
--- an account leaves the shared group's owner null.
+-- The founder is the earliest owner member, whether or not it has an account;
+-- a pairing-created founder without an account leaves the shared group's owner
+-- null even when a later owner has one.
 update groups g
 set owner_account_id = founder.account_id
 from (
     select distinct on (household_id) household_id as group_id, account_id
     from members
-    where role = 'owner' and account_id is not null
+    where role = 'owner'
     order by household_id, created_at, id
 ) founder
 where founder.group_id = g.id;

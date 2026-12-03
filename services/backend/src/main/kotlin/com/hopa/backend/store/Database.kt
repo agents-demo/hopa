@@ -33,9 +33,14 @@ class Database(internal val dataSource: HikariDataSource) : AutoCloseable {
      * Applies the optional admin-lookup migration through its own history table.
      * The core schema never depends on it: a managed Postgres that cannot create
      * the BYPASSRLS owner sets HOPA_ADMIN_LOOKUPS=false and skips this entirely.
+     *
+     * A history stopped at V5 cannot take the V6 step after core V12, because V6
+     * still reads the pre-V12 tenant. Refuse before Flyway reaches V6 so the boot
+     * path names the repair instead of failing inside a SQL body.
      */
-    fun applyAdminLookups(): Int =
-        Flyway.configure()
+    fun applyAdminLookups(): Int {
+        requireAdminHistoryPastV5()
+        return Flyway.configure()
             .dataSource(dataSource)
             .locations("classpath:db/admin")
             .table("hopa_admin_schema_history")
@@ -50,6 +55,29 @@ class Database(internal val dataSource: HikariDataSource) : AutoCloseable {
             .load()
             .migrate()
             .migrationsExecuted
+    }
+
+    private fun requireAdminHistoryPastV5() {
+        dataSource.connection.use { connection ->
+            val present = connection.createStatement().use { statement ->
+                statement.executeQuery(
+                    "select to_regclass('public.hopa_admin_schema_history') is not null",
+                ).use { rows -> rows.next() && rows.getBoolean(1) }
+            }
+            if (!present) return
+            val version = connection.createStatement().use { statement ->
+                statement.executeQuery("select max(version::int) from hopa_admin_schema_history").use { rows ->
+                    rows.next()
+                    rows.getInt(1).takeUnless { rows.wasNull() }
+                }
+            }
+            check(version != 5) {
+                "admin lookups stopped at V5 and cannot take V6 after core V12: " +
+                    "V6 still reads the pre-V12 tenant. Apply db/admin through V6 on the pre-V12 " +
+                    "schema before core V12, or restore the pre-V12 dump and rerun the upgrade."
+            }
+        }
+    }
 
     fun <T> tenant(groupId: String, block: (Connection) -> T): T =
         transaction(mapOf("hopa.group_id" to groupId), block)

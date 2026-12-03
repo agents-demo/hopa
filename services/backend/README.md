@@ -77,13 +77,15 @@ fails the health check instead of serving half a schema.
 | `V8__board_scope_names.sql` | board scopes renamed `family` → `shared`, `parents` → `private` (rows and checks) |
 | `V9__board_actor_permissions.sql` | `board_ops.actor_permissions`: the author's permissions when the op was appended (ADR-0033 Amendment 3) |
 
-The four `hopa_admin`-owned `SECURITY DEFINER` lookup functions live in a separate
-optional location, `db/admin/V5__admin_lookups.sql`, applied only when
-`HOPA_ADMIN_LOOKUPS=true` (see below).
+The `hopa_admin`-owned `SECURITY DEFINER` lookup functions live in a separate
+optional location. V5/V6 are the pre-V12 history; `db/admin/V7__admin_groups.sql`
+recreates them against `groups`/`group_id`, and a fresh admin history baselines
+at V6 so only V7 runs. They are applied only when `HOPA_ADMIN_LOOKUPS=true`
+(see below).
 
 ### Admin lookups (optional)
 
-Admin lookups read tenant rows through four `SECURITY DEFINER` functions owned by
+Admin lookups read tenant rows through five `SECURITY DEFINER` functions owned by
 `hopa_admin`, a non-login role with `BYPASSRLS`. `FORCE ROW LEVEL SECURITY` binds
 the table owner too, so these functions cannot be owned by the normal runtime
 role. They are applied only when `HOPA_ADMIN_LOOKUPS=true`, through
@@ -92,6 +94,12 @@ needs a **superuser** (the Render database owner). On a managed Postgres without
 a superuser, set `HOPA_ADMIN_LOOKUPS=false` and the admin routes answer 503
 `E_UNSUPPORTED`. The exact SQL and the post-migration checks are in
 [`services/docs/guides/backend-deploy.md`](../docs/guides/backend-deploy.md).
+
+**Upgrade note.** Core V12 renames the tenant. An admin history stopped at V5
+cannot take the V6 step afterwards, because V6 still reads the pre-V12 tenant.
+Apply `db/admin` through V6 on the pre-V12 schema before core V12, or restore the
+pre-V12 dump and rerun the upgrade. `applyAdminLookups()` refuses a V5-only
+history at boot with that repair message rather than failing inside V6.
 
 ## Environment variables
 
