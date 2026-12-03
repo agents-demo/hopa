@@ -9,7 +9,8 @@ frames, keys) and [`../plan/backend/tasks/week4b.md`](../plan/backend/tasks/week
 [`../design/decisions/0034-groups-personal-space-and-group-agents.md`](../../design/decisions/0034-groups-personal-space-and-group-agents.md).
 
 This file is week 4's record. `family-board-b4.md` is the board's own B4 slice,
-not this one.
+not this one. The executable test plan, including the console UI, is
+[`../plan/backend/week4-test.md`](../plan/backend/week4-test.md).
 
 A box is ticked only when the command below it ran and its output is quoted here.
 No evidence, no tick. The Render-dump rehearsal rows stay unticked: this sandbox

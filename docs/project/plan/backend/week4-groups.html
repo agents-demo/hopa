@@ -847,28 +847,28 @@
 
   <main id="main">
     <header class="hero">
-      <h1>Week 4 is on <code>main</code>.<br>One integration PR is left.</h1>
+      <h1>Week 4 is on <code>main</code>.<br>Two operator steps remain.</h1>
       <p class="lede">
         The household tenant became groups; every account got a personal space; a shared
         group got its own key; permissions, templates, invites, limits, revoke and the
-        console caught up. The per-task PRs are merged through PR 8. The one remaining PR
-        closes the cross-task gaps a whole-branch review found only when the pieces were
-        put together.
+        console caught up. PRs 1–9 are merged. The remaining work is the Render test-stack
+        rehearsal and the Android board append — both need an environment this branch did
+        not have.
       </p>
       <div class="status-rail" aria-label="Week 4 status">
-        <span class="status" data-state="ok"><span class="dot" aria-hidden="true"></span>PRs 1–8 merged to main</span>
+        <span class="status" data-state="ok"><span class="dot" aria-hidden="true"></span>PRs 1–9 merged to main</span>
         <span class="status" data-state="ok"><span class="dot" aria-hidden="true"></span>546 backend tests</span>
         <span class="status" data-state="ok"><span class="dot" aria-hidden="true"></span>Gate 1: 1000/1000 refused</span>
         <span class="status" data-state="ok"><span class="dot" aria-hidden="true"></span>Privacy: 52/52 + dump</span>
-        <span class="status" data-state="later"><span class="dot" aria-hidden="true"></span>PR 9 open</span>
+        <span class="status" data-state="ok"><span class="dot" aria-hidden="true"></span>PR #278 merged</span>
         <span class="status" data-state="later"><span class="dot" aria-hidden="true"></span>Render dump pending</span>
       </div>
       <p class="hero-meta">
-        Branch <code>week4/pr9-integration</code> · code head <code>3aae6ea6</code> ·
+        <code>main</code> head <code>5309e43c</code> · merge of
         <a href="https://github.com/agents-demo/hopa/pull/278">PR #278</a> ·
         updated 3 Dec 2026<br>
-        <code>main</code> head <code>21d2075c</code> (merge of PR #277) ·
-        tests recorded from the integration branch · no deployment claimed
+        All week-4 code is on <code>main</code> · tests recorded from the integration
+        branch · no deployment claimed
       </p>
     </header>
 
@@ -931,7 +931,7 @@
         The work moved as a stack: each PR was based on the one before it. That kept every
         diff to its own task, but GitHub merges a stacked PR into its base branch, not
         into <code>main</code>. PR 8 was retargeted to <code>main</code> and carried PRs
-        5–8 with it; PR 9 is the only one still open.
+        5–8 with it; PR 9 landed last and closed the cross-task gaps.
       </p>
 
       <div class="table-wrap" role="region" tabindex="0" aria-labelledby="prs-caption">
@@ -950,17 +950,18 @@
             <tr><td><a href="https://github.com/agents-demo/hopa/pull/274">#274</a></td><td>6b · invites and limits</td><td>PR 6a branch; reached <code>main</code> via #277</td><td>Merged</td></tr>
             <tr><td><a href="https://github.com/agents-demo/hopa/pull/275">#275</a></td><td>7 · console group pages</td><td>PR 6b branch; reached <code>main</code> via #277</td><td>Merged</td></tr>
             <tr><td><a href="https://github.com/agents-demo/hopa/pull/277">#277</a></td><td>8 · Gate 1, privacy, rehearsal, evidence</td><td><code>main</code> (carried 5–8)</td><td>Merged</td></tr>
-            <tr><td><a href="https://github.com/agents-demo/hopa/pull/278">#278</a></td><td>9 · integration fixes before Gate 1</td><td><code>main</code></td><td>Open</td></tr>
+            <tr><td><a href="https://github.com/agents-demo/hopa/pull/278">#278</a></td><td>9 · integration fixes before Gate 1</td><td><code>main</code></td><td>Merged</td></tr>
           </tbody>
         </table>
       </div>
 
-      <div class="callout warn">
-        <p class="callout-label">Merge order matters</p>
+      <div class="callout">
+        <p class="callout-label">Why PR 9 existed</p>
         <p>
-          PR 9 must land last. PRs 4–8 were green individually; the integration gaps only
-          appeared when the personal-space switch, the sidecar roster and the permission
-          backfill were combined. Do not deploy <code>main</code> between PR 8 and PR 9.
+          PRs 4–8 were green individually, but the integration gaps only appeared when the
+          personal-space switch, the sidecar roster and the permission backfill were
+          combined. PR 9 landed last and fixed them; <code>main</code> is now the combined
+          state, not the intermediate one.
         </p>
       </div>
     </section>
@@ -1295,7 +1296,6 @@
           <tbody>
             <tr><td>Render dump rehearsal</td><td>No Render dump or database access here.</td><td><code>rehearse-v12.sh</code> with <code>HOPA_REHEARSAL_DUMP</code> and <code>HOPA_REHEARSAL_ADMIN=1</code>; paste the redacted summary into the six <code>B4-groups.md</code> rows.</td></tr>
             <tr><td>Android board append</td><td>No Android SDK or device here.</td><td>Run the HAP on a device against the renamed stack and append one shared op.</td></tr>
-            <tr><td>PR 9</td><td>Integration fixes are open as #278.</td><td>Merge #278 after its checks; then deploy.</td></tr>
           </tbody>
         </table>
       </div>

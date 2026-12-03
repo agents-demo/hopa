@@ -10,7 +10,8 @@ both slices; the week is single-threaded. Written 2026-12-01. Parent:
 Supersedes the "Households" week in `weekly-plan.md`. Evidence:
 [`B4-groups.md`](../../evidence/B4-groups.md), which records the commands and
 outputs. Operator summary: [`week4-groups.html`](week4-groups.html) — what
-shipped, how it was verified, and the rulings made.
+shipped, how it was verified, and the rulings made. Test plan:
+[`week4-test.md`](week4-test.md) — automated, manual and console checks.
 
 This week replaces the household with groups. Every account gets one **personal
 space** that owns its devices, its conversations and its own tasks; a person may
