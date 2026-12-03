@@ -92,11 +92,29 @@ class BoardEndToEndTest {
         private fun io.ktor.client.request.HttpRequestBuilder.auth() = header("Authorization", "Bearer tok-${device.deviceId}")
     }
 
-    private fun toServer(frame: BackendEnvelope) =
-        Envelope(frame.v, frame.id, frame.type, frame.ts, frame.trace, frame.from, frame.to, frame.task, frame.body)
+    private fun toServer(frame: BackendEnvelope) = Envelope(
+        v = frame.v,
+        id = frame.id,
+        type = frame.type,
+        ts = frame.ts,
+        trace = frame.trace,
+        from = frame.from,
+        to = frame.to,
+        task = frame.task,
+        body = frame.body,
+    )
 
-    private fun toClient(frame: Envelope) =
-        BackendEnvelope(frame.v, frame.id, frame.type, frame.ts, frame.trace, frame.from, frame.to, frame.task, frame.body)
+    private fun toClient(frame: Envelope) = BackendEnvelope(
+        v = frame.v,
+        id = frame.id,
+        type = frame.type,
+        ts = frame.ts,
+        trace = frame.trace,
+        from = frame.from,
+        to = frame.to,
+        task = frame.task,
+        body = frame.body,
+    )
 
     /** Appends through [link] on [socket] and feeds the gateway's answer back to the link. */
     private suspend fun append(link: BoardLink, socket: FakeDevice, scope: String, opId: String, epoch: Int, ct: ByteArray) =

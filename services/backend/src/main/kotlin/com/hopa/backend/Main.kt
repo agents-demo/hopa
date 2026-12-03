@@ -22,12 +22,17 @@ import com.hopa.backend.board.scopeKeyRoutes
 import com.hopa.backend.console.consoleRoutes
 import com.hopa.backend.gateway.DeviceRegistry
 import com.hopa.backend.gateway.gatewayRoutes
+import com.hopa.backend.groups.GroupStore
+import com.hopa.backend.groups.PgGroupStore
+import com.hopa.backend.groups.groupRoutes
 import com.hopa.backend.http.fileRoutes
 import com.hopa.backend.http.healthRoutes
 import com.hopa.backend.http.knowledgeRoutes
 import com.hopa.backend.http.modelRoutes
 import com.hopa.backend.log.JsonEventLog
+import com.hopa.backend.members.GroupMembership
 import com.hopa.backend.members.MemberStore
+import com.hopa.backend.members.PgGroupMembership
 import com.hopa.backend.members.memberRoutes
 import com.hopa.backend.pairing.PairingService
 import com.hopa.backend.pairing.PendingPairingService
@@ -94,6 +99,7 @@ fun Application.module(config: ServerConfig) {
     syncRoutes(config)
     scopeKeyRoutes(config)
     memberRoutes(config)
+    groupRoutes(config)
     gatewayRoutes(config)
 }
 
@@ -213,6 +219,8 @@ fun main() {
         syncStore = database?.let { PgSyncStore(it) } ?: InMemorySyncStore(),
         blobStore = database?.let(::PgBlobStore),
         members = database?.let { PgMemberStore(it) } ?: MemberStore.Empty,
+        membership = database?.let { PgGroupMembership(it) } ?: GroupMembership.Empty,
+        groups = database?.let { PgGroupStore(it) } ?: GroupStore.Empty,
         push = push,
         traces = traceStore ?: TraceRecorder.None,
         traceQuery = traceStore,

@@ -180,7 +180,7 @@ class EnvelopeValidatorTest {
             assertNull(actual, name)
             checked++
         }
-        assertEquals(1, checked)
+        assertTrue(checked >= 3, "expected the sync groupId vectors too")
     }
 
     @Test

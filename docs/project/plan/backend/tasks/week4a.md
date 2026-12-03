@@ -86,6 +86,8 @@ BouncyCastle (`KeyWrap` already exists), the week-1 gateway and week-2 auth.
 
 - [ ] Add `groupId: String?` to `Envelope`; absence means personal.
 - [ ] Resolve and check it in the gateway before routing; refuse with `E_TENANT`.
+- [ ] Task and board fan-out take the frame's group; sync stays on the token
+      group until week 6's shared-group sync work.
 - [ ] Update `spec/schemas/gateway.v1.schema.json`, its description, and
       `spec/fixtures/gateway-{v0,board,sync}.json` with a positive and a negative
       vector.
@@ -94,11 +96,12 @@ BouncyCastle (`KeyWrap` already exists), the week-1 gateway and week-2 auth.
 
 ## Task 4: Fan-out by group
 
-- [ ] Task, board and sync fan-out take the frame's group.
+- [ ] Task and board fan-out take the frame's group; sync stays on the token
+      group until week 6's shared-group sync work.
 - [ ] `TaskRouter` records the task under the group it was created in.
 - [ ] `DeviceRegistry` gains sessions by group, still excluding the sender.
-- [ ] **Prove:** cross-group fan-out test: a device in A never receives a frame
-      created in B.
+- [ ] **Prove:** cross-group fan-out test: a device in A never receives a task or
+      board frame created in B (sync is deferred to week 6).
 
 ## Task 5: Group key wraps
 

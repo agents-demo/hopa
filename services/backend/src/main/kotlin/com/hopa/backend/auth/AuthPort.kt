@@ -14,8 +14,17 @@ interface AuthPort {
     }
 }
 
+/**
+ * A device and the member it belongs to.
+ *
+ * [groupId] is the token's default group. A frame or route may name another
+ * group, but the caller must be a member of it; [accountId] is the link used
+ * for that check. A pairing-created member may have no account, so it is null:
+ * such a device may still use its own group.
+ */
 data class DeviceIdentity(
     val deviceId: String,
     val groupId: String,
     val memberId: String,
+    val accountId: String? = null,
 )

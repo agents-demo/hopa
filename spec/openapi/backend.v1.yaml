@@ -10,9 +10,11 @@ info:
     carries task messages, stores their state, wakes a sleeping device and
     records where every message went.
 
-    Identity is never on the wire. `group_id` is derived from the access
-    token; a body that names another group is ignored, and a `to` device
-    outside the caller's group is refused with `E_TENANT`.
+    HTTP identity is never on the wire: the group comes from the access token,
+    and a `to` device outside the caller's group is refused with `E_TENANT`.
+    A gateway frame may name an optional `groupId`; absent means the token's
+    default group. A named group the caller cannot read is refused with the
+    same `E_TENANT` as an unknown one, before any handler runs.
 
     The gateway frames are defined by
     `contracts/schemas/gateway.v1.schema.json` and replayed from
@@ -1384,6 +1386,61 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /v1/groups:
+    get:
+      summary: The caller account's groups
+      description: |
+        Every group the caller's account is a live member of, by name then id,
+        with the caller's own permissions in each. A device whose member row has
+        no account (a pairing founder) lists only the group its token names.
+        The list is built from the caller's member rows, so it never reveals a
+        group the caller cannot read.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The caller's groups
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [groups]
+                properties:
+                  groups:
+                    type: array
+                    items: { $ref: "#/components/schemas/GroupView" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /v1/groups/{id}:
+    get:
+      summary: One group's metadata and the caller's permissions
+      description: |
+        The group id is checked against the caller's live membership before any
+        tenant read. An unknown group and a group the caller is not a member of
+        both answer 404 `E_TENANT`, so the route is not an existence oracle.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: The group
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GroupView" }
+        "400":
+          description: A group id that is not a UUID (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: No such group, or the caller is not a member (`E_TENANT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
   /v1/members:
     get:
       summary: The members of this device's group and their permissions
@@ -1539,6 +1596,23 @@ components:
       type: string
       enum: [board.private, group.manage]
       description: "board.private: read and write the private scope and hold its key. group.manage: change the members' permissions."
+    GroupView:
+      type: object
+      required: [id, kind, name, memberCount, permissions]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [personal, shared] }
+        type:
+          type: string
+          nullable: true
+          enum: [family, team, friends, custom]
+          description: A shared group's type; null for a personal group.
+        name: { type: string }
+        memberCount: { type: integer, minimum: 0 }
+        permissions:
+          type: array
+          items: { type: string }
+          description: The caller's permissions in this group. A string list, not a fixed enum, so the catalogue can grow.
     GroupMember:
       type: object
       required: [id, displayName, permissions, hasAccount]

@@ -17,6 +17,40 @@
           "seq": 7
         }
       }
+    },
+    {
+      "name": "sync.changed names the group it belongs to",
+      "ok": true,
+      "schema": true,
+      "direction": "server",
+      "message": {
+        "v": 1,
+        "id": "7b2e4d3a-9c6f-4a5b-8d1e-3f4a5b6c7d8f",
+        "type": "sync.changed",
+        "ts": 1763300000040,
+        "to": "dev-01h-phone",
+        "groupId": "33333333-3333-4333-8333-333333333333",
+        "body": {
+          "seq": 8
+        }
+      }
+    },
+    {
+      "name": "a sync frame naming a foreign group is refused",
+      "ok": false,
+      "schema": true,
+      "error": "E_TENANT",
+      "message": {
+        "v": 1,
+        "id": "7b2e4d3a-9c6f-4a5b-8d1e-3f4a5b6c7d90",
+        "type": "sync.changed",
+        "ts": 1763300000050,
+        "to": "dev-01h-phone",
+        "groupId": "44444444-4444-4444-8444-444444444444",
+        "body": {
+          "seq": 9
+        }
+      }
     }
   ]
 }
