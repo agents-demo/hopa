@@ -198,13 +198,13 @@ class PairingHttpTest {
         ).jsonObject
 
         assertEquals(group, second["groupId"]!!.jsonPrimitive.content)
-        // Only the member who created the group gets permissions (V7); one who joins gets none.
+        // Only the founder gets the family template's six creator grants; one who joins gets none.
         val granted = db.tenant(group) { connection ->
             connection.prepareStatement(
                 "select count(distinct member_id), count(*) from member_permissions",
             ).use { statement -> statement.executeQuery().use { rows -> rows.next(); rows.getInt(1) to rows.getInt(2) } }
         }
-        assertEquals(1 to 2, granted)
+        assertEquals(1 to 6, granted)
         assertNotEquals(
             first["deviceId"]!!.jsonPrimitive.content,
             second["deviceId"]!!.jsonPrimitive.content,

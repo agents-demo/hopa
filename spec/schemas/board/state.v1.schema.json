@@ -35,7 +35,7 @@
     "permissions": {
       "type": "array",
       "uniqueItems": true,
-      "items": { "enum": ["board.private", "group.manage"] },
+      "items": { "enum": ["group.manage", "member.invite", "board.write", "board.private", "task.ask", "approve.for", "presence.see"] },
       "description": "What the member may do in the group, as `GET /v1/groups/{id}/members` returns it (D17). Only a holder of `board.private` may own or create a private item; the screens choose what to call a holder."
     },
     "memberIds": {
