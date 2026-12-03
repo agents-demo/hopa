@@ -54,8 +54,8 @@ class TokenRotationTest {
         tokens = TokenIssuer(
             db,
             clock = clock::get,
-            onRevoke = { deviceId, householdId ->
-                devices.revokeDevice(deviceId, householdId)
+            onRevoke = { deviceId, groupId ->
+                devices.revokeDevice(deviceId, groupId)
                 auth.revoke(deviceId)
                 registry.kick(deviceId)
             },
@@ -76,18 +76,18 @@ class TokenRotationTest {
 
     private data class Session(
         val deviceId: String,
-        val householdId: String,
+        val groupId: String,
         val access: String,
         val refresh: String,
     )
 
-    private fun seedWrap(household: String, device: String) {
-        db.tenant(household) { connection ->
+    private fun seedWrap(group: String, device: String) {
+        db.tenant(group) { connection ->
             connection.prepareStatement(
-                "insert into household_key_wraps(household_id, device_id, wrapped_key) " +
+                "insert into household_key_wraps(group_id, device_id, wrapped_key) " +
                     "values (?::uuid, ?::uuid, ?)",
             ).use {
-                it.setString(1, household)
+                it.setString(1, group)
                 it.setString(2, device)
                 it.setBytes(3, ByteArray(60) { index -> index.toByte() })
                 it.executeUpdate()
@@ -95,8 +95,8 @@ class TokenRotationTest {
         }
     }
 
-    private fun liveRefreshCount(household: String, device: String): Int =
-        db.tenant(household) { connection ->
+    private fun liveRefreshCount(group: String, device: String): Int =
+        db.tenant(group) { connection ->
             connection.prepareStatement(
                 "select count(*) from refresh_tokens " +
                     "where device_id = ?::uuid and revoked_at is null",
@@ -106,8 +106,8 @@ class TokenRotationTest {
             }
         }
 
-    private fun wrapCount(household: String, device: String): Int =
-        db.tenant(household) { connection ->
+    private fun wrapCount(group: String, device: String): Int =
+        db.tenant(group) { connection ->
             connection.prepareStatement(
                 "select count(*) from household_key_wraps where device_id = ?::uuid",
             ).use {
@@ -116,8 +116,8 @@ class TokenRotationTest {
             }
         }
 
-    private fun revoked(household: String, device: String): Boolean =
-        db.tenant(household) { connection ->
+    private fun revoked(group: String, device: String): Boolean =
+        db.tenant(group) { connection ->
             connection.prepareStatement("select revoked_at from devices where id = ?::uuid").use {
                 it.setString(1, device)
                 it.executeQuery().use { rows -> rows.next() && rows.getTimestamp(1) != null }
@@ -142,7 +142,7 @@ class TokenRotationTest {
             header("Authorization", "Bearer boot-secret")
             header("X-Forwarded-For", "198.51.100.7")
             contentType(ContentType.Application.Json)
-            setBody("""{"householdName":"Levi","memberName":"Amir"}""")
+            setBody("""{"groupName":"Levi","memberName":"Amir"}""")
         }.bodyAsText().let { Json.parseToJsonElement(it).jsonObject["qr"]!!.jsonPrimitive.content }
 
     private suspend fun HttpClient.claim(session: String): Session {
@@ -160,7 +160,7 @@ class TokenRotationTest {
         val body = Json.parseToJsonElement(response.bodyAsText()).jsonObject
         return Session(
             deviceId = body["deviceId"]!!.jsonPrimitive.content,
-            householdId = body["householdId"]!!.jsonPrimitive.content,
+            groupId = body["groupId"]!!.jsonPrimitive.content,
             access = body["accessToken"]!!.jsonPrimitive.content,
             refresh = body["refreshToken"]!!.jsonPrimitive.content,
         )
@@ -198,7 +198,7 @@ class TokenRotationTest {
         testApplication {
             application { module(config()) }
             val first = claimOnce(client)
-            seedWrap(first.householdId, first.deviceId)
+            seedWrap(first.groupId, first.deviceId)
             val rotated = Json.parseToJsonElement(client.refresh(first.refresh).bodyAsText()).jsonObject
             val newRefresh = rotated["refreshToken"]!!.jsonPrimitive.content
             val newAccess = rotated["accessToken"]!!.jsonPrimitive.content
@@ -216,9 +216,9 @@ class TokenRotationTest {
             assertEquals(HttpStatusCode.Unauthorized, reuse.status)
             assertEquals(HttpStatusCode.Unauthorized, client.refresh(newRefresh).status)
             socket.awaitClosed(5_000)
-            assertTrue(revoked(first.householdId, first.deviceId))
-            assertEquals(0, wrapCount(first.householdId, first.deviceId))
-            assertEquals(0, liveRefreshCount(first.householdId, first.deviceId))
+            assertTrue(revoked(first.groupId, first.deviceId))
+            assertEquals(0, wrapCount(first.groupId, first.deviceId))
+            assertEquals(0, liveRefreshCount(first.groupId, first.deviceId))
 
             val again = FakeDevice(first.deviceId, newAccess)
             again.connect(http)
@@ -229,26 +229,26 @@ class TokenRotationTest {
     fun `a device revoked before rotation cannot mint a live token`() = testApplication {
         application { module(config()) }
         val first = claimOnce(client)
-        seedWrap(first.householdId, first.deviceId)
-        assertTrue(devices.revokeDevice(first.deviceId, first.householdId))
+        seedWrap(first.groupId, first.deviceId)
+        assertTrue(devices.revokeDevice(first.deviceId, first.groupId))
         // Simulate the narrow window: a refresh row that is still live while
         // the device is already revoked. The rotation must read revoked_at and
         // refuse; otherwise a revoked device could mint a fresh family.
-        val lateRefresh = tokens.issueRefresh(first.deviceId, first.householdId).token
+        val lateRefresh = tokens.issueRefresh(first.deviceId, first.groupId).token
 
         val outcome = tokens.rotate(lateRefresh)
 
         assertTrue(outcome is RotateOutcome.Refused)
-        assertEquals(0, liveRefreshCount(first.householdId, first.deviceId))
-        assertEquals(0, wrapCount(first.householdId, first.deviceId))
-        assertTrue(revoked(first.householdId, first.deviceId))
+        assertEquals(0, liveRefreshCount(first.groupId, first.deviceId))
+        assertEquals(0, wrapCount(first.groupId, first.deviceId))
+        assertTrue(revoked(first.groupId, first.deviceId))
     }
 
     @Test
     fun `rotate and revoke racing leave no live refresh token`() = testApplication {
         application { module(config()) }
         val first = claimOnce(client)
-        seedWrap(first.householdId, first.deviceId)
+        seedWrap(first.groupId, first.deviceId)
         val barrier = CyclicBarrier(2)
         val pool = Executors.newFixedThreadPool(2)
         try {
@@ -258,7 +258,7 @@ class TokenRotationTest {
             }
             val revoking = pool.submit<Boolean> {
                 barrier.await(5, TimeUnit.SECONDS)
-                devices.revokeDevice(first.deviceId, first.householdId)
+                devices.revokeDevice(first.deviceId, first.groupId)
             }
             rotating.get(10, TimeUnit.SECONDS)
             revoking.get(10, TimeUnit.SECONDS)
@@ -267,9 +267,9 @@ class TokenRotationTest {
         }
 
         // Whichever side won, a revoked device may never keep a live family.
-        assertEquals(0, liveRefreshCount(first.householdId, first.deviceId))
-        assertEquals(0, wrapCount(first.householdId, first.deviceId))
-        assertTrue(revoked(first.householdId, first.deviceId))
+        assertEquals(0, liveRefreshCount(first.groupId, first.deviceId))
+        assertEquals(0, wrapCount(first.groupId, first.deviceId))
+        assertTrue(revoked(first.groupId, first.deviceId))
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.hopa.backend.store
 
 import com.hopa.backend.harness.PostgresHarness
+import com.hopa.backend.harness.preRenameTenant
 import java.sql.Connection
 import java.util.UUID
 import org.flywaydb.core.Flyway
@@ -16,37 +17,37 @@ class V9SchemaTest {
     @Test
     fun `the upgrade fills each stored op with its author's permissions and keeps row level security forced`() {
         val name = PostgresHarness.scratchDatabase()
-        val household = UUID.randomUUID().toString()
+        val group = UUID.randomUUID().toString()
         val holder = UUID.randomUUID().toString()
         val member = UUID.randomUUID().toString()
         val holderDevice = UUID.randomUUID().toString()
         val memberDevice = UUID.randomUUID().toString()
         PostgresHarness.scratchConnect(name, "hopa_owner").use { owner ->
             migrate(owner, "8")
-            owner.tenant(household) { connection ->
+            preRenameTenant(owner, group) { connection ->
                 connection.createStatement().use { statement ->
-                    statement.execute("insert into households(id, name) values ('$household', 'home')")
+                    statement.execute("insert into households(id, name) values ('$group', 'home')")
                     statement.execute(
                         "insert into members(id, household_id, role, display_name) values " +
-                            "('$holder', '$household', 'owner', 'A'), ('$member', '$household', 'member', 'B')",
+                            "('$holder', '$group', 'owner', 'A'), ('$member', '$group', 'member', 'B')",
                     )
                     statement.execute(
                         "insert into member_permissions(household_id, member_id, permission) values " +
-                            "('$household', '$holder', 'group.manage'), ('$household', '$holder', 'board.private')",
+                            "('$group', '$holder', 'group.manage'), ('$group', '$holder', 'board.private')",
                     )
                     statement.execute(
                         "insert into devices(id, household_id, member_id, platform, name) values " +
-                            "('$holderDevice', '$household', '$holder', 'android', 'P'), " +
-                            "('$memberDevice', '$household', '$member', 'android', 'Q')",
+                            "('$holderDevice', '$group', '$holder', 'android', 'P'), " +
+                            "('$memberDevice', '$group', '$member', 'android', 'Q')",
                     )
-                    statement.execute("insert into board_heads(household_id, last_seq) values ('$household', 2)")
+                    statement.execute("insert into board_heads(household_id, last_seq) values ('$group', 2)")
                     statement.execute(
                         """
                         insert into board_ops(household_id, seq, scope, op_id, from_device, member_id, key_epoch,
                                               body, body_hash, size) values
-                          ('$household', 1, 'shared', '${UUID.randomUUID()}', '$holderDevice', '$holder', 0,
+                          ('$group', 1, 'shared', '${UUID.randomUUID()}', '$holderDevice', '$holder', 0,
                            decode('00', 'hex'), decode(repeat('00', 32), 'hex'), 1),
-                          ('$household', 2, 'shared', '${UUID.randomUUID()}', '$memberDevice', '$member', 0,
+                          ('$group', 2, 'shared', '${UUID.randomUUID()}', '$memberDevice', '$member', 0,
                            decode('00', 'hex'), decode(repeat('00', 32), 'hex'), 1)
                         """.trimIndent(),
                     )
@@ -55,7 +56,7 @@ class V9SchemaTest {
 
             migrate(owner, null)
 
-            owner.tenant(household) { connection ->
+            owner.tenant(group) { connection ->
                 assertEquals(
                     listOf("{board.private,group.manage}", "{}"),
                     connection.strings("select actor_permissions::text from board_ops order by seq"),

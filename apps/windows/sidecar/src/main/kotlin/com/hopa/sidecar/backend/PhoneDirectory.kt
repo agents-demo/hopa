@@ -14,9 +14,9 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * Resolves which household device is the phone.
+ * Resolves which group device is the phone.
  *
- * `GET /v1/devices` lists the household's devices; the online devices are the
+ * `GET /v1/devices` lists the group's devices; the online devices are the
  * gateway's `peers`. The phone is the online device whose `platform` is
  * `android`, first by `name` and tie-broken by `id`. This lookup is sidecar-only:
  * the core has no client for it and no backend route is added.

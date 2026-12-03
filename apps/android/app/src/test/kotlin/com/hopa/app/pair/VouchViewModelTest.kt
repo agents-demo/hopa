@@ -74,7 +74,7 @@ class VouchViewModelTest {
         val key = contentKey()
         val server = server(
             MockResponse().setResponseCode(200).setBody(resolveResponse(keys)),
-            MockResponse().setResponseCode(200).setBody("""{"sessionId":"sid","householdId":"h1","memberId":"m1"}"""),
+            MockResponse().setResponseCode(200).setBody("""{"sessionId":"sid","groupId":"h1","memberId":"m1"}"""),
         )
         try {
             val viewModel = VouchViewModel(

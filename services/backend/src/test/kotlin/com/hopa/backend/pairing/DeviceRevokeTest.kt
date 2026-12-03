@@ -6,8 +6,8 @@ import com.hopa.backend.harness.FakeDevice
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.bodyString
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
-import com.hopa.backend.harness.seedHousehold
+import com.hopa.backend.harness.newGroup
+import com.hopa.backend.harness.seedGroup
 import com.hopa.backend.module
 import com.hopa.backend.protocol.Envelope
 import com.hopa.backend.store.PgDevices
@@ -72,7 +72,7 @@ class DeviceRevokeTest {
     )
 
     private data class Paired(
-        val household: String,
+        val group: String,
         val member: String,
         val phone: String,
         val phoneAccess: String,
@@ -83,52 +83,52 @@ class DeviceRevokeTest {
 
     private val wrap = ByteArray(60) { index -> (index * 5 + 3).toByte() }
 
-    /** A household with a phone and a PC, a wrap for the PC and tokens for both. */
+    /** A group with a phone and a PC, a wrap for the PC and tokens for both. */
     private fun seed(): Paired {
-        val household = newHousehold()
+        val group = newGroup()
         val member = UUID.randomUUID().toString()
         val phone = newDevice()
         val pc = newDevice()
-        seedHousehold(db, household, phone, member)
-        db.tenant(household) { connection ->
+        seedGroup(db, group, phone, member)
+        db.tenant(group) { connection ->
             connection.prepareStatement(
-                "insert into devices(id, household_id, member_id, platform, name) " +
+                "insert into devices(id, group_id, member_id, platform, name) " +
                     "values (?::uuid, ?::uuid, ?::uuid, 'windows', 'Studio')",
             ).use {
                 it.setString(1, pc)
-                it.setString(2, household)
+                it.setString(2, group)
                 it.setString(3, member)
                 it.executeUpdate()
             }
             connection.prepareStatement(
-                "insert into household_key_wraps(household_id, device_id, wrapped_key) " +
+                "insert into household_key_wraps(group_id, device_id, wrapped_key) " +
                     "values (?::uuid, ?::uuid, ?)",
             ).use {
-                it.setString(1, household)
+                it.setString(1, group)
                 it.setString(2, pc)
                 it.setBytes(3, wrap)
                 it.executeUpdate()
             }
         }
         return Paired(
-            household = household,
+            group = group,
             member = member,
             phone = phone,
-            phoneAccess = tokens.issueAccess(phone, household, member).token,
+            phoneAccess = tokens.issueAccess(phone, group, member).token,
             pc = pc,
-            pcAccess = tokens.issueAccess(pc, household, member).token,
-            pcRefresh = tokens.issueRefresh(pc, household).token,
+            pcAccess = tokens.issueAccess(pc, group, member).token,
+            pcRefresh = tokens.issueRefresh(pc, group).token,
         )
     }
 
-    private data class OtherDevice(val household: String, val device: String, val access: String)
+    private data class OtherDevice(val group: String, val device: String, val access: String)
 
     private fun seedOther(): OtherDevice {
-        val household = newHousehold()
+        val group = newGroup()
         val member = UUID.randomUUID().toString()
         val device = newDevice()
-        seedHousehold(db, household, device, member)
-        return OtherDevice(household, device, tokens.issueAccess(device, household, member).token)
+        seedGroup(db, group, device, member)
+        return OtherDevice(group, device, tokens.issueAccess(device, group, member).token)
     }
 
     private fun hello(deviceId: String) = Envelope(
@@ -172,29 +172,29 @@ class DeviceRevokeTest {
     private fun JsonObject.revokedAt(): String? =
         this["revokedAt"]?.jsonPrimitive?.content
 
-    private fun count(household: String, sql: String, bind: String): Int =
-        db.tenant(household) { connection ->
+    private fun count(group: String, sql: String, bind: String): Int =
+        db.tenant(group) { connection ->
             connection.prepareStatement(sql).use { statement ->
                 statement.setString(1, bind)
                 statement.executeQuery().use { rows -> rows.next(); rows.getInt(1) }
             }
         }
 
-    private fun wrapCount(household: String, device: String): Int =
-        count(household, "select count(*) from household_key_wraps where device_id = ?::uuid", device)
+    private fun wrapCount(group: String, device: String): Int =
+        count(group, "select count(*) from household_key_wraps where device_id = ?::uuid", device)
 
-    private fun accessCount(household: String, device: String): Int =
-        count(household, "select count(*) from access_tokens where device_id = ?::uuid", device)
+    private fun accessCount(group: String, device: String): Int =
+        count(group, "select count(*) from access_tokens where device_id = ?::uuid", device)
 
-    private fun liveRefreshCount(household: String, device: String): Int =
+    private fun liveRefreshCount(group: String, device: String): Int =
         count(
-            household,
+            group,
             "select count(*) from refresh_tokens where device_id = ?::uuid and revoked_at is null",
             device,
         )
 
-    private fun revokedAt(household: String, device: String): String? =
-        db.tenant(household) { connection ->
+    private fun revokedAt(group: String, device: String): String? =
+        db.tenant(group) { connection ->
             connection.prepareStatement("select revoked_at from devices where id = ?::uuid").use {
                 it.setString(1, device)
                 it.executeQuery().use { rows ->
@@ -220,7 +220,7 @@ class DeviceRevokeTest {
     }
 
     @Test
-    fun `the device list is household scoped and marks the caller`() = testApplication {
+    fun `the device list is group scoped and marks the caller`() = testApplication {
         application { module(config()) }
         val paired = seed()
         val stranger = seedOther()
@@ -271,9 +271,9 @@ class DeviceRevokeTest {
             assertEquals(HttpStatusCode.Unauthorized, refresh.status)
             assertEquals("E_AUTH", errorCode(refresh))
 
-            assertEquals(0, wrapCount(paired.household, paired.pc))
-            assertEquals(0, accessCount(paired.household, paired.pc))
-            assertEquals(0, liveRefreshCount(paired.household, paired.pc))
+            assertEquals(0, wrapCount(paired.group, paired.pc))
+            assertEquals(0, accessCount(paired.group, paired.pc))
+            assertEquals(0, liveRefreshCount(paired.group, paired.pc))
 
             // The row remains, now marked revoked, so the phone can still show it.
             val listed = devicesOf(client.devices(paired.phoneAccess))
@@ -283,16 +283,16 @@ class DeviceRevokeTest {
             assertTrue(pc.revokedAt() != null, "the revoked device must stay listed with revokedAt")
 
             // A repeat DELETE is idempotent and must not move the timestamp.
-            val revokedFirst = revokedAt(paired.household, paired.pc)
+            val revokedFirst = revokedAt(paired.group, paired.pc)
             val againDeleted = client.revoke(paired.phoneAccess, paired.pc)
             assertEquals(HttpStatusCode.NoContent, againDeleted.status)
-            assertEquals(revokedFirst, revokedAt(paired.household, paired.pc))
-            assertEquals(0, wrapCount(paired.household, paired.pc))
-            assertEquals(0, accessCount(paired.household, paired.pc))
+            assertEquals(revokedFirst, revokedAt(paired.group, paired.pc))
+            assertEquals(0, wrapCount(paired.group, paired.pc))
+            assertEquals(0, accessCount(paired.group, paired.pc))
         }
 
     @Test
-    fun `revoking another household's device is E_TENANT and changes nothing`() = testApplication {
+    fun `revoking another group's device is E_TENANT and changes nothing`() = testApplication {
         application { module(config()) }
         val paired = seed()
         val stranger = seedOther()
@@ -301,10 +301,10 @@ class DeviceRevokeTest {
 
         assertEquals(HttpStatusCode.NotFound, response.status)
         assertEquals("E_TENANT", errorCode(response))
-        assertNull(revokedAt(stranger.household, stranger.device))
-        assertEquals(1, accessCount(stranger.household, stranger.device))
-        assertEquals(1, wrapCount(paired.household, paired.pc))
-        assertEquals(1, accessCount(paired.household, paired.pc))
+        assertNull(revokedAt(stranger.group, stranger.device))
+        assertEquals(1, accessCount(stranger.group, stranger.device))
+        assertEquals(1, wrapCount(paired.group, paired.pc))
+        assertEquals(1, accessCount(paired.group, paired.pc))
     }
 
     @Test
@@ -344,6 +344,6 @@ class DeviceRevokeTest {
         assertEquals("E_SCHEMA", errorCode(malformed))
         assertEquals(HttpStatusCode.Unauthorized, anonymous.status)
         assertEquals("E_AUTH", errorCode(anonymous))
-        assertNull(revokedAt(paired.household, paired.pc))
+        assertNull(revokedAt(paired.group, paired.pc))
     }
 }

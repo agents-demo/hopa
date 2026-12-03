@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * The PC sends a file as a sealed task: read the bytes, seal them under the
- * household content key, upload the ciphertext through [FileHttp], then compose
+ * group content key, upload the ciphertext through [FileHttp], then compose
  * a `task.create` whose sealed body carries `{fileId, name, size, sha256}` next
  * to the goal. The fake records exactly what left the machine, so the test can
  * prove the upload is ciphertext and the wire form leaks no file name.
@@ -153,7 +153,7 @@ class FileSendTest {
 
     private fun session(): BackendSession = BackendSession(
         deviceId = "pc-1",
-        householdId = "h1",
+        groupId = "h1",
         accessToken = "tok-1",
         refreshToken = "ref-1",
         expiresAt = "2026-12-01T00:15:00Z",

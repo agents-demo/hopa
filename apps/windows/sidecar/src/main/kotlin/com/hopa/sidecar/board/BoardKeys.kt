@@ -37,7 +37,7 @@ data class KeyStatus(
 )
 
 /**
- * The board keys on this PC: the household key for `shared` (epoch 0, from admission) and the
+ * The board keys on this PC: the group key for `shared` (epoch 0, from admission) and the
  * private-scope key per epoch (ADR-0033 §3).
  *
  * The private key arrives in memory only: from the host at start ([load], `secret.loaded`) or as a
@@ -46,7 +46,7 @@ data class KeyStatus(
  * Nothing here logs a key, a wrap or a fingerprint.
  */
 class BoardKeys(
-    val householdKey: ByteArray,
+    val groupKey: ByteArray,
     private val ownDeviceId: String,
     private val ownPrivateKey: ByteArray,
     private val trust: BoardTrust,
@@ -110,7 +110,7 @@ class BoardKeys(
 
     /**
      * Asks the server for this device's wrap of the current private key and opens it when the
-     * wrapper is verified; bootstraps the first epoch when the household has none. Returns true when
+     * wrapper is verified; bootstraps the first epoch when the group has none. Returns true when
      * this PC newly holds a key. Call only for a member holding `board.private`, after [load].
      */
     suspend fun acquire(link: BoardLink): Boolean {
@@ -168,7 +168,7 @@ class BoardKeys(
             log("board keys: no wrap for this PC yet at epoch ${answer.currentEpoch}; a holder's device must wrap it")
             return false
         }
-        // No key in the household: this PC creates the first one, wrapped for itself.
+        // No key in the group: this PC creates the first one, wrapped for itself.
         val scopeKeys = ScopeKeys(ownPrivateKey, verified())
         val key = scopeKeys.newKey()
         val wrap = scopeKeys.wrapFor(ownDeviceId, key) ?: return false

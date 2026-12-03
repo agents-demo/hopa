@@ -32,7 +32,7 @@ import com.hopa.app.link.remote.TaskSendState
 import com.hopa.backend.link.TaskDraft
 
 /**
- * The phone's one composer for the other direction: pick a household device,
+ * The phone's one composer for the other direction: pick a group device,
  * type a goal, and the goal travels sealed. One dialog, no navigation entry.
  *
  * [SendTaskTrigger] is the small chip the shell shows while this phone is
@@ -79,7 +79,7 @@ fun SendTaskSheet(onDismiss: () -> Unit) {
                         Text(error.orEmpty(), fontSize = 12.sp)
                         TextButton(onClick = viewModel::retry) { Text("Try again") }
                     }
-                    devices.isEmpty() -> Text("No computer is in your household yet.", fontSize = 12.sp)
+                    devices.isEmpty() -> Text("No computer is in your group yet.", fontSize = 12.sp)
                     else -> devices.forEach { device ->
                         Row(
                             modifier = Modifier

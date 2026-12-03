@@ -1,10 +1,10 @@
 # HOPA backend
 
 The Kotlin/Ktor service that gives HOPA real users. It is the gateway and HTTP
-API: a phone signs up with an E.164 number + password and becomes a household of
+API: a phone signs up with an E.164 number + password and becomes a group of
 one, a Windows PC joins by a QR the phone scans and vouches for, the two devices
 exchange end-to-end-encrypted tasks over a WebSocket gateway, and the team has a
-server-rendered admin console that looks up households and fires diagnostic
+server-rendered admin console that looks up groups and fires diagnostic
 tasks.
 
 ## What it is
@@ -14,20 +14,20 @@ tasks.
 | Gateway | `wss://…/v1/gateway` — devices exchange `task.create`/`task.ack` frames with encrypted bodies |
 | HTTP API | `/v1/*` — pairing, accounts, OTP, devices, admin session/lookup, traces (see `spec/openapi/backend.v1.yaml`) |
 | Pairing / admission | phone sign-up, `POST /v1/pair/pending` + resolve-by-secret + vouch + claim, one-time QR |
-| Accounts | `accounts` table (phone unique, argon2id), sign-up → household-of-one in one transaction, uniform `E_AUTH` |
-| Admin console | server-rendered pages under `/console` (sign-in, health, household & device lookup, diag sender), never conversation contents |
+| Accounts | `accounts` table (phone unique, argon2id), sign-up → group-of-one in one transaction, uniform `E_AUTH` |
+| Admin console | server-rendered pages under `/console` (sign-in, health, group & device lookup, diag sender), never conversation contents |
 | Diag tasks | `diag.ping` / `diag.state` / `diag.reset` — the only plaintext bodies, admin-only, audit-logged |
-| Family board | `board.op` / `board.op.ack` / `board.changed` on the gateway, `/v1/board/*` and `/v1/scope-keys/{scope}`: an encrypted op log per household with a `shared` and a `private` scope ([ADR-0033](../../docs/design/decisions/0033-family-board-encrypted-op-log.md), [how it is served](../../docs/design/architecture/family-board.md)) |
+| Family board | `board.op` / `board.op.ack` / `board.changed` on the gateway, `/v1/board/*` and `/v1/scope-keys/{scope}`: an encrypted op log per group with a `shared` and a `private` scope ([ADR-0033](../../docs/design/decisions/0033-family-board-encrypted-op-log.md), [how it is served](../../docs/design/architecture/family-board.md)) |
 | Health | `GET /v1/health` → `{ok, version, db, queueDepth?}`; `GET /v1/version` → `{version, protocol}` |
 
 ## What it explicitly does not store
 
-- **Content keys.** The server never sees the household content key. It stores
+- **Content keys.** The server never sees the group content key. It stores
   only `household_key_wraps` rows — the key wrapped to each device's X25519
   public key (X25519 ECDH → HKDF-SHA256 → AES-256-GCM). The server is
   content-blind by construction.
 - **Family board content.** Board ops are stored as ciphertext only
-  (`board_ops.body`), sealed on the devices with the household key or the
+  (`board_ops.body`), sealed on the devices with the group key or the
   private-scope key; that key is stored only as `scope_key_wraps` rows wrapped
   to each device of a `board.private` holder. The server sees the routing metadata (scope, seq, key
   epoch, author, time, size), never an op.
@@ -67,7 +67,7 @@ fails the health check instead of serving half a schema.
 
 | Migration | Adds |
 |---|---|
-| `V1__init.sql` | households, members, devices, pairing_sessions, refresh/access tokens, tasks, task_events, idempotency_keys, trace_spans; RLS `FORCE` on all tenant tables |
+| `V1__init.sql` | groups, members, devices, pairing_sessions, refresh/access tokens, tasks, task_events, idempotency_keys, trace_spans; RLS `FORCE` on all tenant tables |
 | `V2__accounts.sql` | accounts, household_key_wraps, admins, admin_sessions, pending_pairings; `members.account_id` |
 | `V3__pending_wrap.sql` | `pending_pairings.wrapped_key` |
 | `V4__voucher_key.sql` | `pending_pairings.voucher_device_id` |
@@ -119,7 +119,7 @@ Package `com.hopa.backend`:
 | Module | Owns |
 |---|---|
 | `accounts` | sign-up / sign-in, E.164 + argon2, the admin seed, `SmsPort` / `LogSmsPort`, OTP state machine and routes |
-| `admin` | admin sessions, household lookup (definer-function reads + `admin.pii.read` access log), diag sender |
+| `admin` | admin sessions, group lookup (definer-function reads + `admin.pii.read` access log), diag sender |
 | `console` | server-rendered `/console` pages (kotlinx.html) |
 | `pairing` | pending sessions, vouch, claim, token issuance and rotation, device list/revoke |
 | `gateway` | the WebSocket gateway and the live `DeviceRegistry` |
@@ -155,8 +155,8 @@ into).
 - **Board smoke run.** `apps\android\gradlew.bat -p services/backend boardSmoke
   --args="--url https://<host> --token <device access token> --ops 100"` appends
   N random `shared` ops over the gateway, pulls them back and prints p50/p95. The
-  ops stay in that household's board and no device can decrypt them: use a test
-  household.
+  ops stay in that group's board and no device can decrypt them: use a test
+  group.
 - **Board wakes are process-local too.** The coalescing window and the board
   wake budget live in `GuardedPush`; a restart forgets them, which at worst sends
   one extra wake.

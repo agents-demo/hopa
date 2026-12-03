@@ -133,7 +133,7 @@ internal class BackendHandler(
                         Protocol.backendPairResult(
                             ok = true,
                             deviceId = saved.deviceId,
-                            householdId = saved.householdId,
+                            groupId = saved.groupId,
                         ),
                     )
                 } catch (cancelled: CancellationException) {

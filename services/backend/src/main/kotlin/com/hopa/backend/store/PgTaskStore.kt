@@ -19,29 +19,29 @@ import kotlinx.serialization.json.put
 
 /**
  * The durable task table and its idempotency window. Every statement runs in a
- * household transaction, so the policies decide what this repository can see.
+ * group transaction, so the policies decide what this repository can see.
  */
 class PgTaskStore(
     private val db: Database,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : TaskStore {
-    override fun remember(householdId: String, messageId: String, task: TaskRecord): Boolean {
+    override fun remember(groupId: String, messageId: String, task: TaskRecord): Boolean {
         val now = clock()
-        return db.tenant(householdId) { connection ->
+        return db.tenant(groupId) { connection ->
             val response = buildJsonObject {
                 put("taskId", task.id)
                 put("state", task.state)
             }.toString()
             val claimed = connection.prepareStatement(
                 """
-                insert into idempotency_keys(household_id, message_id, response, expires_at)
+                insert into idempotency_keys(group_id, message_id, response, expires_at)
                 values (?::uuid, ?::uuid, ?::jsonb, ?)
-                on conflict (household_id, message_id) do update
+                on conflict (group_id, message_id) do update
                   set response = excluded.response, expires_at = excluded.expires_at
                   where idempotency_keys.expires_at <= ?
                 """.trimIndent(),
             ).use {
-                it.setString(1, householdId)
+                it.setString(1, groupId)
                 it.setString(2, messageId)
                 it.setString(3, response)
                 it.setTimestamp(4, timestamp(now + IDEMPOTENCY_MS))
@@ -52,7 +52,7 @@ class PgTaskStore(
 
             connection.prepareStatement(
                 """
-                insert into tasks(id, household_id, member_id, from_device, to_device,
+                insert into tasks(id, group_id, member_id, from_device, to_device,
                                   message_id, state, trace_id, body, deadline_at,
                                   type, created_at, updated_at)
                 values (?::uuid, ?::uuid, ?::uuid, ?::uuid, ?::uuid, ?::uuid,
@@ -60,7 +60,7 @@ class PgTaskStore(
                 """.trimIndent(),
             ).use {
                 it.setString(1, task.id)
-                it.setString(2, task.householdId)
+                it.setString(2, task.groupId)
                 it.setString(3, task.memberId)
                 // A server-authored task has no originating device; V2 made the
                 // column nullable for exactly this row.
@@ -84,24 +84,24 @@ class PgTaskStore(
         }
     }
 
-    override fun recall(householdId: String, messageId: String): TaskRecord? {
-        val taskId = db.tenant(householdId) { connection ->
+    override fun recall(groupId: String, messageId: String): TaskRecord? {
+        val taskId = db.tenant(groupId) { connection ->
             connection.prepareStatement(
                 "select response->>'taskId' as task_id from idempotency_keys " +
-                    "where household_id = ?::uuid and message_id = ?::uuid and expires_at > ?",
+                    "where group_id = ?::uuid and message_id = ?::uuid and expires_at > ?",
             ).use {
-                it.setString(1, householdId)
+                it.setString(1, groupId)
                 it.setString(2, messageId)
                 it.setTimestamp(3, timestamp(clock()))
                 it.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
             }
         } ?: return null
 
-        return find(taskId, householdId)
+        return find(taskId, groupId)
     }
 
-    override fun find(taskId: String, householdId: String): TaskRecord? =
-        db.tenant(householdId) { connection ->
+    override fun find(taskId: String, groupId: String): TaskRecord? =
+        db.tenant(groupId) { connection ->
             connection.prepareStatement("$SELECT where id = ?::uuid").use {
                 it.setString(1, taskId)
                 it.executeQuery().use { rows -> if (rows.next()) map(rows) else null }
@@ -109,7 +109,7 @@ class PgTaskStore(
         }
 
     override fun update(task: TaskRecord) {
-        db.tenant(task.householdId) { connection ->
+        db.tenant(task.groupId) { connection ->
             connection.prepareStatement(
                 "update tasks set state = ?, updated_at = ? where id = ?::uuid",
             ).use {
@@ -121,8 +121,8 @@ class PgTaskStore(
         }
     }
 
-    override fun pendingFor(deviceId: String, householdId: String, now: Long): List<TaskRecord> =
-        db.tenant(householdId) { connection ->
+    override fun pendingFor(deviceId: String, groupId: String, now: Long): List<TaskRecord> =
+        db.tenant(groupId) { connection ->
             connection.prepareStatement(
                 "$SELECT where to_device = ?::uuid and state in ('queued','delivered','needs_approval') " +
                     "and deadline_at > ? order by created_at",
@@ -133,8 +133,8 @@ class PgTaskStore(
             }
         }
 
-    override fun markDelivered(taskId: String, householdId: String) {
-        db.tenant(householdId) { connection ->
+    override fun markDelivered(taskId: String, groupId: String) {
+        db.tenant(groupId) { connection ->
             connection.prepareStatement(
                 "update tasks set state = 'delivered', updated_at = ? where id = ?::uuid",
             ).use {
@@ -145,20 +145,20 @@ class PgTaskStore(
         }
     }
 
-    override fun event(taskId: String, householdId: String, kind: String, body: JsonObject, at: Long) {
-        db.tenant(householdId) { connection ->
+    override fun event(taskId: String, groupId: String, kind: String, body: JsonObject, at: Long) {
+        db.tenant(groupId) { connection ->
             // Serialise per task: two events racing for the same task would both
             // read max(seq) and one would lose on the unique (task_id, seq).
             connection.prepareStatement("select 1 from tasks where id = ?::uuid for update").use {
                 it.setString(1, taskId)
                 it.executeQuery().use { rows -> rows.next() }
             }
-            insertEvent(connection, taskId, householdId, kind, body, at)
+            insertEvent(connection, taskId, groupId, kind, body, at)
         }
     }
 
-    override fun expireDue(householdId: String, now: Long): List<TaskRecord> =
-        db.tenant(householdId) { connection ->
+    override fun expireDue(groupId: String, now: Long): List<TaskRecord> =
+        db.tenant(groupId) { connection ->
             // The row update and its `expired` event land on one connection in
             // one transaction: a reconnect can never see the `failed` row without
             // its event, or the event without the row.
@@ -166,15 +166,15 @@ class PgTaskStore(
                 """
                 update tasks
                 set state = 'failed', updated_at = ?
-                where household_id = ?::uuid
+                where group_id = ?::uuid
                   and state in ('queued','delivered','acked','progress','needs_approval')
                   and deadline_at <= ?
-                returning id, household_id, member_id, from_device, to_device, message_id,
+                returning id, group_id, member_id, from_device, to_device, message_id,
                           state, trace_id, body, deadline_at, type, created_at
                 """.trimIndent(),
             ).use {
                 it.setTimestamp(1, timestamp(now))
-                it.setString(2, householdId)
+                it.setString(2, groupId)
                 it.setTimestamp(3, timestamp(now))
                 it.executeQuery().use { rows -> buildList { while (rows.next()) add(map(rows)) } }
             }
@@ -182,7 +182,7 @@ class PgTaskStore(
                 insertEvent(
                     connection,
                     task.id,
-                    householdId,
+                    groupId,
                     "expired",
                     E_DEADLINE_BODY,
                     now,
@@ -191,8 +191,8 @@ class PgTaskStore(
             closed
         }
 
-    override fun failUndeliverable(taskId: String, householdId: String, now: Long): TaskRecord? =
-        db.tenant(householdId) { connection ->
+    override fun failUndeliverable(taskId: String, groupId: String, now: Long): TaskRecord? =
+        db.tenant(groupId) { connection ->
             // The row update and its `undeliverable` event land on one connection
             // in one transaction, exactly as [expireDue]: a reconnect can never
             // see the `failed` row without its event, or the event without the row.
@@ -201,25 +201,25 @@ class PgTaskStore(
                 update tasks
                 set state = 'failed', updated_at = ?
                 where id = ?::uuid
-                  and household_id = ?::uuid
+                  and group_id = ?::uuid
                   and state in ('queued','delivered','acked','progress','needs_approval')
-                returning id, household_id, member_id, from_device, to_device, message_id,
+                returning id, group_id, member_id, from_device, to_device, message_id,
                           state, trace_id, body, deadline_at, type, created_at
                 """.trimIndent(),
             ).use {
                 it.setTimestamp(1, timestamp(now))
                 it.setString(2, taskId)
-                it.setString(3, householdId)
+                it.setString(3, groupId)
                 it.executeQuery().use { rows -> if (rows.next()) map(rows) else null }
             }
             if (failed != null) {
-                insertEvent(connection, taskId, householdId, "undeliverable", E_UNDELIVERABLE_BODY, now)
+                insertEvent(connection, taskId, groupId, "undeliverable", E_UNDELIVERABLE_BODY, now)
             }
             failed
         }
 
-    override fun deliveryCount(taskId: String, householdId: String): Int =
-        db.tenant(householdId) { connection ->
+    override fun deliveryCount(taskId: String, groupId: String): Int =
+        db.tenant(groupId) { connection ->
             connection.prepareStatement(
                 "select count(*) from task_events where task_id = ?::uuid and kind = 'deliver'",
             ).use {
@@ -228,8 +228,8 @@ class PgTaskStore(
             }
         }
 
-    override fun eventKinds(taskId: String, householdId: String): List<String> =
-        db.tenant(householdId) { connection ->
+    override fun eventKinds(taskId: String, groupId: String): List<String> =
+        db.tenant(groupId) { connection ->
             connection.prepareStatement(
                 "select kind from task_events where task_id = ?::uuid order by seq",
             ).use {
@@ -243,21 +243,21 @@ class PgTaskStore(
     private fun insertEvent(
         connection: Connection,
         taskId: String,
-        householdId: String,
+        groupId: String,
         kind: String,
         body: JsonObject,
         at: Long,
     ) {
         connection.prepareStatement(
             """
-            insert into task_events(task_id, household_id, seq, kind, body, at)
+            insert into task_events(task_id, group_id, seq, kind, body, at)
             values (?::uuid, ?::uuid,
                     (select coalesce(max(seq), 0) + 1 from task_events where task_id = ?::uuid),
                     ?, ?, ?)
             """.trimIndent(),
         ).use {
             it.setString(1, taskId)
-            it.setString(2, householdId)
+            it.setString(2, groupId)
             it.setString(3, taskId)
             it.setString(4, kind)
             it.setBytes(5, body.toString().toByteArray(StandardCharsets.UTF_8))
@@ -268,7 +268,7 @@ class PgTaskStore(
 
     private fun map(rows: ResultSet): TaskRecord = TaskRecord(
         id = rows.getString("id"),
-        householdId = rows.getString("household_id"),
+        groupId = rows.getString("group_id"),
         memberId = rows.getString("member_id"),
         // A server-authored row has SQL NULL here; the in-memory model spells
         // that as "server" rather than a nullable field.
@@ -291,7 +291,7 @@ class PgTaskStore(
         const val IDEMPOTENCY_MS = 24L * 60 * 60 * 1000
         const val SERVER_FROM = "server"
         const val SELECT =
-            "select id, household_id, member_id, from_device, to_device, message_id, " +
+            "select id, group_id, member_id, from_device, to_device, message_id, " +
                 "state, trace_id, body, deadline_at, type, created_at from tasks"
     }
 }

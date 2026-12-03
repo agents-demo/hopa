@@ -8,12 +8,12 @@ package com.hopa.backend.pairing
 data class SignedInAccount(
     val accountId: String,
     val deviceId: String,
-    val householdId: String,
+    val groupId: String,
     val accessToken: String,
     val refreshToken: String,
     val expiresAt: String,
 ) {
     override fun toString(): String = "SignedInAccount(accountId=$accountId, deviceId=$deviceId, " +
-        "householdId=$householdId, accessToken=<redacted>, refreshToken=<redacted>, " +
+        "groupId=$groupId, accessToken=<redacted>, refreshToken=<redacted>, " +
         "expiresAt=$expiresAt)"
 }

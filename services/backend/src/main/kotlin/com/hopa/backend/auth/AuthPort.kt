@@ -1,9 +1,9 @@
 package com.hopa.backend.auth
 
 /**
- * Resolves a bearer token to a device and the household it belongs to.
+ * Resolves a bearer token to a device and the group it belongs to.
  *
- * The gateway never reads a household from the wire. Production resolves from
+ * The gateway never reads a group from the wire. Production resolves from
  * Postgres in week 2; tests supply their own implementation.
  */
 interface AuthPort {
@@ -16,6 +16,6 @@ interface AuthPort {
 
 data class DeviceIdentity(
     val deviceId: String,
-    val householdId: String,
+    val groupId: String,
     val memberId: String,
 )

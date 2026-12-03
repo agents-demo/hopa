@@ -9,7 +9,7 @@ import io.ktor.server.request.header
 
 /**
  * The device behind the bearer token, or null after answering 401 `E_AUTH`.
- * The household, member and device always come from here, never from the request.
+ * The group, member and device always come from here, never from the request.
  */
 suspend fun ApplicationCall.bearerDevice(config: ServerConfig): DeviceIdentity? {
     val token = request.header(HttpHeaders.Authorization)

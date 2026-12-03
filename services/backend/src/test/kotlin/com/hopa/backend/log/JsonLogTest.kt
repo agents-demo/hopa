@@ -17,7 +17,7 @@ class JsonLogTest {
             "tenant_refused",
             mapOf(
                 "trace_id" to "a".repeat(32),
-                "household_id" to "hh-1",
+                "group_id" to "hh-1",
                 "device_id" to "dev-a",
                 "to" to "dev-b",
                 "token" to "SECRET-TOKEN",
@@ -29,7 +29,7 @@ class JsonLogTest {
         val json = Json.parseToJsonElement(line).jsonObject
         assertEquals("tenant_refused", json["event"]!!.jsonPrimitive.content)
         assertEquals("a".repeat(32), json["trace_id"]!!.jsonPrimitive.content)
-        assertEquals("hh-1", json["household_id"]!!.jsonPrimitive.content)
+        assertEquals("hh-1", json["group_id"]!!.jsonPrimitive.content)
         assertFalse(line.contains("SECRET-TOKEN"))
         assertFalse(line.contains("find the lease"))
     }

@@ -111,7 +111,7 @@
         "type": "task.create",
         "ts": 1763212900000,
         "to": "dev-01h-pc",
-        "household": "hh-someone-else",
+        "group": "hh-someone-else",
         "body": {
           "goal": "open the settings app"
         }
@@ -187,7 +187,7 @@
       }
     },
     {
-      "name": "a target in another household is refused",
+      "name": "a target in another group is refused",
       "ok": false,
       "schema": true,
       "error": "E_TENANT",
@@ -196,7 +196,7 @@
         "id": "018f3a5e-6b1c-7c3a-9d2e-4f5a6b7c8da5",
         "type": "task.create",
         "ts": 1763212920000,
-        "to": "dev-other-household",
+        "to": "dev-other-group",
         "body": {
           "goal": "read the other family's calendar"
         }

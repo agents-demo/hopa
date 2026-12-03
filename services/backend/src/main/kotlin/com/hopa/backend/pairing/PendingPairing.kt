@@ -22,7 +22,7 @@ import java.util.Base64
 import java.util.UUID
 import kotlinx.serialization.Serializable
 
-/** A new phone or PC asking to be admitted, before any household exists. */
+/** A new phone or PC asking to be admitted, before any group exists. */
 @Serializable
 data class PendingRequest(
     val platform: String,
@@ -56,7 +56,7 @@ data class PendingPairingState(
 data class PendingResolveRequest(val sessionSecret: String)
 
 /**
- * A phone shows its approval by wrapping the household content key to the
+ * A phone shows its approval by wrapping the group content key to the
  * pending device's X25519 key. [wrappedKey] is base64url text at the wire
  * boundary; the server stores the bytes and never unwraps them.
  */
@@ -66,14 +66,14 @@ data class VouchRequest(val sessionSecret: String, val wrappedKey: String)
 @Serializable
 data class Vouched(
     val sessionId: String,
-    val householdId: String,
+    val groupId: String,
     val memberId: String,
 )
 
 /**
  * Pending pairing sessions are minted by the device that wants in and polled by
  * it until an operator vouches and claims. The row is keyed only by the hash of
- * the secret in the QR, so the poller never needs a session id, a household or
+ * the secret in the QR, so the poller never needs a session id, a group or
  * an account: it presents the secret, the token GUC makes exactly that row
  * visible, and nothing else is stored in the clear.
  *
@@ -151,7 +151,7 @@ class PendingPairingService(
         }
 
         // The pending QR names only the secret and the gateway: it carries no
-        // household, because none exists until an operator vouches.
+        // group, because none exists until an operator vouches.
         val qr = "hopa://pair?v=1&s=$secret&u=$publicScheme://$publicHost/v1/gateway"
         return PairingOutcome.Ok(
             PendingMinted(
@@ -215,11 +215,11 @@ class PendingPairingService(
     }
 
     /**
-     * Bind a pending session to the caller's household and park the wrap on it.
+     * Bind a pending session to the caller's group and park the wrap on it.
      *
      * One transaction with both GUCs: the presented hash makes the row visible
-     * (the pending row has no household yet), and the tenant branch validates
-     * the household the update writes. The CAS refuses an expired, already
+     * (the pending row has no group yet), and the tenant branch validates
+     * the group the update writes. The CAS refuses an expired, already
      * claimed or already vouched session with the same message, so a caller
      * holding an arbitrary secret cannot tell those apart. No
      * `household_key_wraps` row is written here: there is no device to key it
@@ -236,14 +236,14 @@ class PendingPairingService(
         }
 
         val hash = Tokens.hex(Tokens.hash(request.sessionSecret))
-        val sessionId = db.tenantAndToken(identity.householdId, hash) { connection ->
+        val sessionId = db.tenantAndToken(identity.groupId, hash) { connection ->
             connection.prepareStatement(
-                "update pending_pairings set household_id = ?::uuid, member_id = ?::uuid, " +
+                "update pending_pairings set group_id = ?::uuid, member_id = ?::uuid, " +
                     "vouched_at = now(), wrapped_key = ?, voucher_device_id = ?::uuid " +
                     "where code_hash = decode(?, 'hex') and vouched_at is null " +
                     "and claimed_at is null and expires_at > now() returning id::text",
             ).use { statement ->
-                statement.setString(1, identity.householdId)
+                statement.setString(1, identity.groupId)
                 statement.setString(2, identity.memberId)
                 statement.setBytes(3, wrapped)
                 statement.setString(4, identity.deviceId)
@@ -257,7 +257,7 @@ class PendingPairingService(
         return PairingOutcome.Ok(
             Vouched(
                 sessionId = sessionId,
-                householdId = identity.householdId,
+                groupId = identity.groupId,
                 memberId = identity.memberId,
             ),
         )
@@ -316,7 +316,7 @@ internal fun claimPendingSession(
 ): PairingOutcome<Claimed>? {
     val parked = db.token(codeHashHex) { connection ->
         connection.prepareStatement(
-            "select id::text, household_id::text, member_id::text, public_key, " +
+            "select id::text, group_id::text, member_id::text, public_key, " +
                 "expires_at, vouched_at, claimed_at, wrapped_key, voucher_device_id::text, " +
                 "platform, name, alg from pending_pairings where code_hash = decode(?, 'hex')",
         ).use { statement ->
@@ -327,7 +327,7 @@ internal fun claimPendingSession(
                 } else {
                     ParkedRow(
                         id = rows.getString(1),
-                        householdId = rows.getString(2),
+                        groupId = rows.getString(2),
                         memberId = rows.getString(3),
                         publicKey = rows.getBytes(4),
                         expiresAt = rows.getTimestamp(5).toInstant().toEpochMilli(),
@@ -358,14 +358,14 @@ internal fun claimPendingSession(
     }
     val wrap = parked.wrap
         ?: return PairingOutcome.Refused("E_SCHEMA", "pairing session has no wrapped key")
-    val householdId = parked.householdId
+    val groupId = parked.groupId
         ?: return PairingOutcome.Refused("E_SCHEMA", "pairing session has not been vouched")
     val memberId = parked.memberId
         ?: return PairingOutcome.Refused("E_SCHEMA", "pairing session has not been vouched")
 
     val device = UUID.randomUUID().toString()
     val issued = try {
-        db.tenantAndToken(householdId, codeHashHex) { connection ->
+        db.tenantAndToken(groupId, codeHashHex) { connection ->
             // R28: the PC needs the voucher's public key to derive the same
             // static-static KEK. Read it in this tenant transaction; a missing
             // device or key makes the session unusable.
@@ -392,11 +392,11 @@ internal fun claimPendingSession(
             if (won != 1) throw PendingTaken()
 
             connection.prepareStatement(
-                "insert into devices(id, household_id, member_id, platform, name, " +
+                "insert into devices(id, group_id, member_id, platform, name, " +
                     "public_key, alg, push_token) values (?::uuid, ?::uuid, ?::uuid, ?, ?, ?, ?, ?)",
             ).use {
                 it.setString(1, device)
-                it.setString(2, householdId)
+                it.setString(2, groupId)
                 it.setString(3, memberId)
                 // The minted row is authoritative: a claim cannot rename the
                 // device, change its platform or swap its algorithm after the
@@ -412,18 +412,18 @@ internal fun claimPendingSession(
             // The parked ciphertext moves to the device it was wrapped for, in
             // the same transaction that created that device.
             connection.prepareStatement(
-                "insert into household_key_wraps(household_id, device_id, wrapped_key) " +
+                "insert into household_key_wraps(group_id, device_id, wrapped_key) " +
                     "values (?::uuid, ?::uuid, ?)",
             ).use {
-                it.setString(1, householdId)
+                it.setString(1, groupId)
                 it.setString(2, device)
                 it.setBytes(3, wrap)
                 it.executeUpdate()
             }
 
             ClaimedTokens(
-                access = tokens.issueAccessOn(connection, device, householdId),
-                refresh = tokens.issueRefreshOn(connection, device, householdId),
+                access = tokens.issueAccessOn(connection, device, groupId),
+                refresh = tokens.issueRefreshOn(connection, device, groupId),
                 voucherPublicKey = voucherPublicKey,
             )
         }
@@ -436,7 +436,7 @@ internal fun claimPendingSession(
     return PairingOutcome.Ok(
         Claimed(
             deviceId = device,
-            householdId = householdId,
+            groupId = groupId,
             accessToken = issued.access.token,
             refreshToken = issued.refresh.token,
             expiresAt = issued.access.expiresAt,
@@ -449,7 +449,7 @@ internal fun claimPendingSession(
 
 private data class ParkedRow(
     val id: String,
-    val householdId: String?,
+    val groupId: String?,
     val memberId: String?,
     val publicKey: ByteArray,
     val expiresAt: Long,

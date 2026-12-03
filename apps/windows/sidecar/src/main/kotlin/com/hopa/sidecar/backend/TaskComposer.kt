@@ -1,11 +1,11 @@
 package com.hopa.sidecar.backend
 
-import com.hopa.backend.devices.HouseholdDevice
+import com.hopa.backend.devices.GroupDevice
 import com.hopa.backend.link.FileFields
 import com.hopa.backend.link.TaskDraft
 
 /**
- * The window's one way to send a task to another household device. The
+ * The window's one way to send a task to another group device. The
  * sidecar owns the content key and the link, so the goal (and, for a file
  * handoff, the file) reaches the wire sealed and the window never sees either.
  */
@@ -17,10 +17,10 @@ internal fun interface TaskSender {
     suspend fun send(toDeviceId: String, goal: String, filePath: String?): String
 }
 
-/** The household's devices for the composer's picker. */
+/** The group's devices for the composer's picker. */
 internal fun interface DeviceLister {
     /** Throws [com.hopa.backend.devices.DeviceListException] with a stable code. */
-    suspend fun list(): List<HouseholdDevice>
+    suspend fun list(): List<GroupDevice>
 }
 
 /** A send that cannot start or left the machine; [code] is what the window shows. */

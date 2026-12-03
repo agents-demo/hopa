@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 /**
  * Schema v4: a pending pairing remembers which device vouched for it, so the
  * claim can return that device's public key and the PC can derive the same
- * static-static KEK the phone used to wrap the household key.
+ * static-static KEK the phone used to wrap the group key.
  */
 class V4SchemaTest {
     @Test

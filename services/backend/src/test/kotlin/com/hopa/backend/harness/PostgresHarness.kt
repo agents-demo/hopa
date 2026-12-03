@@ -1,6 +1,7 @@
 package com.hopa.backend.harness
 
 import com.hopa.backend.store.Database
+import java.sql.Connection
 import java.util.UUID
 import org.testcontainers.containers.PostgreSQLContainer
 
@@ -16,7 +17,7 @@ import org.testcontainers.containers.PostgreSQLContainer
  * migration grants and then revokes its own temporary membership in it.
  */
 object PostgresHarness {
-    private const val NO_HOUSEHOLD = "00000000-0000-0000-0000-000000000000"
+    private const val NO_GROUP = "00000000-0000-0000-0000-000000000000"
 
     private val container by lazy {
         PostgreSQLContainer<Nothing>("postgres:16-alpine").apply {
@@ -89,7 +90,7 @@ object PostgresHarness {
         if (prepared) return
         synchronized(this) {
             if (prepared) return
-            admin.tenant(NO_HOUSEHOLD) { connection ->
+            admin.tenant(NO_GROUP) { connection ->
                 connection.createStatement().use { statement ->
                     statement.execute(
                         """
@@ -127,7 +128,7 @@ object PostgresHarness {
                 owner.applyAdminLookups()
             }
 
-            admin.tenant(NO_HOUSEHOLD) { connection ->
+            admin.tenant(NO_GROUP) { connection ->
                 connection.createStatement().use { statement ->
                     statement.execute("ALTER ROLE hopa_owner NOSUPERUSER")
                     statement.execute(
@@ -143,31 +144,56 @@ object PostgresHarness {
     }
 }
 
-fun newHousehold(): String = UUID.randomUUID().toString()
+fun newGroup(): String = UUID.randomUUID().toString()
 
 fun newDevice(): String = UUID.randomUUID().toString()
 
-/** A household with one owner member and one device, inserted under its own tenant. */
-fun seedHousehold(db: Database, household: String, device: String, member: String) {
-    db.tenant(household) { connection ->
-        connection.prepareStatement("insert into households(id, name) values (?::uuid, 'test')").use {
-            it.setString(1, household)
+/**
+ * Runs [block] after setting the pre-V12 tenant GUC. A test that migrates a
+ * scratch database through V7-V9 seeds rows before V12 renames the setting and
+ * the tenant column; the current [Database.tenant] sets the new name only.
+ */
+fun <T> preRenameTenant(db: Database, space: String, block: (Connection) -> T): T =
+    db.dataSource.connection.use { connection ->
+        val previousAutoCommit = connection.autoCommit
+        connection.autoCommit = false
+        try {
+            connection.prepareStatement("select set_config('hopa.household_id', ?, true)").use {
+                it.setString(1, space)
+                it.execute()
+            }
+            val result = block(connection)
+            connection.commit()
+            result
+        } catch (problem: Throwable) {
+            connection.rollback()
+            throw problem
+        } finally {
+            connection.autoCommit = previousAutoCommit
+        }
+    }
+
+/** A group with one owner member and one device, inserted under its own tenant. */
+fun seedGroup(db: Database, group: String, device: String, member: String) {
+    db.tenant(group) { connection ->
+        connection.prepareStatement("insert into groups(id, name, kind, type) values (?::uuid, 'test', 'shared', 'family')").use {
+            it.setString(1, group)
             it.executeUpdate()
         }
         connection.prepareStatement(
-            "insert into members(id, household_id, role, display_name) " +
+            "insert into members(id, group_id, role, display_name) " +
                 "values (?::uuid, ?::uuid, 'owner', 'Test')",
         ).use {
             it.setString(1, member)
-            it.setString(2, household)
+            it.setString(2, group)
             it.executeUpdate()
         }
         connection.prepareStatement(
-            "insert into devices(id, household_id, member_id, platform, name) " +
+            "insert into devices(id, group_id, member_id, platform, name) " +
                 "values (?::uuid, ?::uuid, ?::uuid, 'android', 'Pixel')",
         ).use {
             it.setString(1, device)
-            it.setString(2, household)
+            it.setString(2, group)
             it.setString(3, member)
             it.executeUpdate()
         }
@@ -175,27 +201,27 @@ fun seedHousehold(db: Database, household: String, device: String, member: Strin
 }
 
 /**
- * Adds a member with one device to an existing household. Multi-member
- * households and permissions are seeded here, never through a production
+ * Adds a member with one device to an existing group. Multi-member
+ * groups and permissions are seeded here, never through a production
  * route (O2: no members or roles write API in this work).
  */
-fun seedMember(db: Database, household: String, member: String, device: String, permissions: Set<String> = emptySet()) {
-    db.tenant(household) { connection ->
+fun seedMember(db: Database, group: String, member: String, device: String, permissions: Set<String> = emptySet()) {
+    db.tenant(group) { connection ->
         connection.prepareStatement(
-            "insert into members(id, household_id, role, display_name) " +
+            "insert into members(id, group_id, role, display_name) " +
                 "values (?::uuid, ?::uuid, 'member', 'Test')",
         ).use {
             it.setString(1, member)
-            it.setString(2, household)
+            it.setString(2, group)
             it.executeUpdate()
         }
-        grantPermissions(connection, household, member, permissions)
+        grantPermissions(connection, group, member, permissions)
         connection.prepareStatement(
-            "insert into devices(id, household_id, member_id, platform, name) " +
+            "insert into devices(id, group_id, member_id, platform, name) " +
                 "values (?::uuid, ?::uuid, ?::uuid, 'android', 'Pixel')",
         ).use {
             it.setString(1, device)
-            it.setString(2, household)
+            it.setString(2, group)
             it.setString(3, member)
             it.executeUpdate()
         }
@@ -203,16 +229,16 @@ fun seedMember(db: Database, household: String, member: String, device: String, 
 }
 
 /** Grants [permissions] to [member], as the founder grant or a manager's change would. */
-fun grantPermissions(db: Database, household: String, member: String, permissions: Set<String>) {
-    db.tenant(household) { connection -> grantPermissions(connection, household, member, permissions) }
+fun grantPermissions(db: Database, group: String, member: String, permissions: Set<String>) {
+    db.tenant(group) { connection -> grantPermissions(connection, group, member, permissions) }
 }
 
-private fun grantPermissions(connection: java.sql.Connection, household: String, member: String, permissions: Set<String>) {
+private fun grantPermissions(connection: java.sql.Connection, group: String, member: String, permissions: Set<String>) {
     connection.prepareStatement(
-        "insert into member_permissions(household_id, member_id, permission) values (?::uuid, ?::uuid, ?)",
+        "insert into member_permissions(group_id, member_id, permission) values (?::uuid, ?::uuid, ?)",
     ).use {
         for (permission in permissions.sorted()) {
-            it.setString(1, household)
+            it.setString(1, group)
             it.setString(2, member)
             it.setString(3, permission)
             it.executeUpdate()

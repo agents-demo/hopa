@@ -14,9 +14,9 @@ import kotlinx.serialization.json.JsonObject
 
 /**
  * The admin diagnostic sender shared by the JSON route and the console form.
- * The device lookup is also the tenancy check: it only sees the named household
+ * The device lookup is also the tenancy check: it only sees the named group
  * and hides a revoked device, so both answer the same refusal and no row is
- * written. Comparing the returned household is a second, independent guard
+ * written. Comparing the returned group is a second, independent guard
  * against a directory implementation drifting from that contract.
  */
 class DiagSender(
@@ -40,16 +40,16 @@ class DiagSender(
     fun send(
         adminId: String,
         deviceId: String,
-        household: String,
+        group: String,
         type: String,
         body: JsonObject,
     ): Result {
-        val target = devices.lookup(deviceId, household)
-        if (target == null || target.householdId != household) {
+        val target = devices.lookup(deviceId, group)
+        if (target == null || target.groupId != group) {
             return Result.Refused(
                 HttpStatusCode.Forbidden,
                 "E_TENANT",
-                "no such live device in this household",
+                "no such live device in this group",
             )
         }
 

@@ -95,13 +95,13 @@ class AccountClient(
         val account = SignedInAccount(
             accountId = payload["accountId"]?.jsonPrimitive?.contentOrNull.orEmpty(),
             deviceId = payload["deviceId"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-            householdId = payload["householdId"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+            groupId = payload["groupId"]?.jsonPrimitive?.contentOrNull.orEmpty(),
             accessToken = payload["accessToken"]?.jsonPrimitive?.contentOrNull.orEmpty(),
             refreshToken = payload["refreshToken"]?.jsonPrimitive?.contentOrNull.orEmpty(),
             expiresAt = payload["expiresAt"]?.jsonPrimitive?.contentOrNull.orEmpty(),
         )
         if (account.accountId.isBlank() || account.deviceId.isBlank() ||
-            account.householdId.isBlank() || account.accessToken.isBlank() ||
+            account.groupId.isBlank() || account.accessToken.isBlank() ||
             account.refreshToken.isBlank() || account.expiresAt.isBlank()
         ) {
             throw IllegalStateException("account response is incomplete")

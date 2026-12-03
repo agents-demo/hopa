@@ -4,9 +4,9 @@ import com.hopa.backend.ServerConfig
 import com.hopa.backend.auth.DeviceIdentity
 import com.hopa.backend.board.BoardFrames.online
 import com.hopa.backend.board.BoardFrames.op
-import com.hopa.backend.board.BoardHouseholds.MEMBER
-import com.hopa.backend.board.BoardHouseholds.MANAGER
-import com.hopa.backend.board.BoardHouseholds.HOLDER
+import com.hopa.backend.board.BoardGroups.MEMBER
+import com.hopa.backend.board.BoardGroups.MANAGER
+import com.hopa.backend.board.BoardGroups.HOLDER
 import com.hopa.backend.gateway.DeviceRegistry
 import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.harness.PostgresHarness
@@ -45,9 +45,9 @@ class BoardRevocationTest {
     private val members = PgMemberStore(db)
 
     /** Ana (who manages the group) and Ben, both holding the private key at epoch 1, and Dan without board.private. */
-    private fun household(): List<DeviceIdentity> {
-        val group = BoardHouseholds.seed(listOf(MANAGER, HOLDER, MEMBER))
-        group.take(2).forEach { store.putWrap(it.householdId, BoardScopes.PRIVATE, 1, it.deviceId, ByteArray(60), it.deviceId) }
+    private fun group(): List<DeviceIdentity> {
+        val group = BoardGroups.seed(listOf(MANAGER, HOLDER, MEMBER))
+        group.take(2).forEach { store.putWrap(it.groupId, BoardScopes.PRIVATE, 1, it.deviceId, ByteArray(60), it.deviceId) }
         return group
     }
 
@@ -59,7 +59,7 @@ class BoardRevocationTest {
         members = members,
     )
 
-    private fun wrapRows(device: DeviceIdentity): Int = db.tenant(device.householdId) { connection ->
+    private fun wrapRows(device: DeviceIdentity): Int = db.tenant(device.groupId) { connection ->
         connection.prepareStatement("select count(*) from scope_key_wraps where device_id = ?::uuid").use {
             it.setString(1, device.deviceId)
             it.executeQuery().use { rows ->
@@ -71,7 +71,7 @@ class BoardRevocationTest {
 
     @Test
     fun `a revoked device loses its scope wraps with its device row and its socket`() = testApplication {
-        val group = household()
+        val group = group()
         val (ana, ben) = group
         application { module(config(group)) }
         val http = createClient { install(WebSockets) }
@@ -83,8 +83,8 @@ class BoardRevocationTest {
         assertEquals(HttpStatusCode.NoContent, revoked.status)
         benSocket.awaitClosed(5_000)
         assertEquals(0, wrapRows(ben))
-        assertNull(store.heldEpoch(ben.householdId, ben.deviceId, BoardScopes.PRIVATE))
-        assertEquals(1, store.heldEpoch(ana.householdId, ana.deviceId, BoardScopes.PRIVATE), "ana keeps the key")
+        assertNull(store.heldEpoch(ben.groupId, ben.deviceId, BoardScopes.PRIVATE))
+        assertEquals(1, store.heldEpoch(ana.groupId, ana.deviceId, BoardScopes.PRIVATE), "ana keeps the key")
 
         anaSocket.send(op(BoardScopes.PRIVATE))
         anaSocket.expect("board.op.ack")
@@ -95,7 +95,7 @@ class BoardRevocationTest {
 
     @Test
     fun `a member who loses board private loses the key on every device, and hears no private op`() = testApplication {
-        val group = household()
+        val group = group()
         val (ana, ben) = group
         application { module(config(group)) }
         val http = createClient { install(WebSockets) }
@@ -123,13 +123,13 @@ class BoardRevocationTest {
 
         val pulled = client.get("/v1/board/ops?scope=private") { header("Authorization", "Bearer tok-${ben.deviceId}") }
         assertEquals(HttpStatusCode.Forbidden, pulled.status)
-        val outcome = store.writeWrap(ben.householdId, WrapRequest(BoardScopes.PRIVATE, ana.deviceId, ben.deviceId, 1, ByteArray(60)))
+        val outcome = store.writeWrap(ben.groupId, WrapRequest(BoardScopes.PRIVATE, ana.deviceId, ben.deviceId, 1, ByteArray(60)))
         assertEquals("E_SCOPE", (outcome as WrapOutcome.Refused).error.code, "no new wrap without board.private")
     }
 
     @Test
     fun `a change that keeps or grants board private closes nothing`() {
-        val group = household()
+        val group = group()
         val (ana, _, dan) = group
         val service = MemberService(members, DeviceRegistry())
 

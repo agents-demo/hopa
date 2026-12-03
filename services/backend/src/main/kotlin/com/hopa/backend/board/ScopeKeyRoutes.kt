@@ -31,7 +31,7 @@ internal class ScopeKeyView(
 
 /**
  * The 404 answer: the standard error fields, plus where the key stands. With
- * no key in the household, [bootstrapEpoch] is the epoch a device of a
+ * no key in the group, [bootstrapEpoch] is the epoch a device of a
  * `board.private` holder creates next, and [lostEpoch] (when set) is the earlier epoch whose ops no
  * device can read any more: the client must say so.
  */
@@ -70,7 +70,7 @@ fun Application.scopeKeyRoutes(config: ServerConfig, store: BoardStore = config.
         get("/v1/scope-keys/{scope}") {
             val identity = call.bearerDevice(config) ?: return@get
             val scope = call.wrappedScope() ?: return@get
-            val wrap = store.scopeKeyWrap(identity.householdId, identity.deviceId, scope)
+            val wrap = store.scopeKeyWrap(identity.groupId, identity.deviceId, scope)
             if (wrap != null) {
                 call.respond(
                     ScopeKeyView(
@@ -83,7 +83,7 @@ fun Application.scopeKeyRoutes(config: ServerConfig, store: BoardStore = config.
                 )
                 return@get
             }
-            val state = store.scopeKeyState(identity.householdId, scope)
+            val state = store.scopeKeyState(identity.groupId, scope)
             call.respond(
                 HttpStatusCode.NotFound,
                 ScopeKeyMissing(
@@ -130,7 +130,7 @@ fun Application.scopeKeyRoutes(config: ServerConfig, store: BoardStore = config.
 
                 else -> {
                     val request = WrapRequest(scope, identity.deviceId, deviceId, body.keyEpoch, wrapped)
-                    when (val outcome = store.writeWrap(identity.householdId, request)) {
+                    when (val outcome = store.writeWrap(identity.groupId, request)) {
                         is WrapOutcome.Stored -> call.respond(
                             HttpStatusCode.Created,
                             ScopeKeyStored(scope, deviceId, outcome.keyEpoch, outcome.bootstrap, outcome.lostEpoch),
@@ -151,7 +151,7 @@ fun Application.scopeKeyRoutes(config: ServerConfig, store: BoardStore = config.
 /** The KeyWrap device blob: IV(12) || key(32) || tag(16). */
 private const val WRAP_BYTES = 60
 
-/** Only `private` has a scope key; `shared` reads with the household key. */
+/** Only `private` has a scope key; `shared` reads with the group key. */
 private suspend fun ApplicationCall.wrappedScope(): String? {
     val scope = parameters["scope"]
     if (scope != BoardScopes.PRIVATE) {

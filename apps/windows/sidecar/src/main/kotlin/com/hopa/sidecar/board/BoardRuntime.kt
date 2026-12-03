@@ -79,7 +79,7 @@ class BoardRuntime(
     @Synchronized
     fun start(
         link: BackendLink,
-        householdId: String,
+        groupId: String,
         deviceId: String,
         gatewayUrl: String,
         contentKey: ByteArray,
@@ -91,7 +91,7 @@ class BoardRuntime(
         val boardLink = BoardLink(OkHttpBoardHttp(BackendUrls.httpBase(gatewayUrl), token), send = link::send)
         link.onBoard = boardLink::receive
         val keys = BoardKeys(
-            householdKey = contentKey,
+            groupKey = contentKey,
             ownDeviceId = deviceId,
             ownPrivateKey = devicePrivateKey,
             trust = BoardTrust(dataDir.resolve(BoardTrust.FILE)),
@@ -105,7 +105,7 @@ class BoardRuntime(
         lateinit var clockRef: AlertClock
         val board = BoardHost(
             link = boardLink,
-            householdId = householdId,
+            groupId = groupId,
             deviceId = deviceId,
             keys = keys,
             store = BoardFileStore(dataDir.resolve(BOARD_FILE), log = out::log, clock = clock),

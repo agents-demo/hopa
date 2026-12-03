@@ -27,10 +27,10 @@ data class AdminDeviceView(
     val online: Boolean,
 )
 
-/** The diagnostic request names its household explicitly (R26). */
+/** The diagnostic request names its group explicitly (R26). */
 @Serializable
 data class DiagRequest(
-    val household: String,
+    val group: String,
     val type: String,
     val body: JsonObject? = null,
 )
@@ -39,9 +39,9 @@ data class DiagRequest(
 data class DiagAccepted(val taskId: String, val trace: String, val state: String)
 
 /**
- * The operations console: the household's device inventory and the diagnostic
+ * The operations console: the group's device inventory and the diagnostic
  * sender. It can list devices and send one of three plaintext diagnostics; it
- * never reads a household's tasks or turns.
+ * never reads a group's tasks or turns.
  */
 fun Application.adminRoutes(config: ServerConfig) {
     val inventory = config.devices as? DeviceInventory
@@ -51,13 +51,13 @@ fun Application.adminRoutes(config: ServerConfig) {
         get("/v1/admin/devices") {
             val admin = call.adminIdentity(config) ?: return@get
             if (!call.adminLookupsAvailable(config)) return@get
-            val raw = call.request.queryParameters["household"]
-            val household = raw?.takeIf { UUID_PATTERN.matches(it) }?.let { UUID.fromString(it).toString() }
-            if (household == null) {
+            val raw = call.request.queryParameters["group"]
+            val group = raw?.takeIf { UUID_PATTERN.matches(it) }?.let { UUID.fromString(it).toString() }
+            if (group == null) {
                 call.respondError(
                     HttpStatusCode.BadRequest,
                     "E_SCHEMA",
-                    "household must be a uuid",
+                    "group must be a uuid",
                 )
                 return@get
             }
@@ -71,7 +71,7 @@ fun Application.adminRoutes(config: ServerConfig) {
             }
             // The admin read goes through admin_list_devices (owner hopa_admin,
             // BYPASSRLS); the tenant GUC is no longer this path's mechanism.
-            val devices = inventory.adminList(household).map { row ->
+            val devices = inventory.adminList(group).map { row ->
                 AdminDeviceView(
                     id = row.id,
                     platform = row.platform,
@@ -83,7 +83,7 @@ fun Application.adminRoutes(config: ServerConfig) {
             }
             config.log.event(
                 "admin.devices.read",
-                mapOf("admin_id" to admin.adminId, "household_id" to household),
+                mapOf("admin_id" to admin.adminId, "group_id" to group),
             )
             call.respond(HttpStatusCode.OK, devices)
         }
@@ -112,17 +112,17 @@ fun Application.adminRoutes(config: ServerConfig) {
                 call.respondError(HttpStatusCode.BadRequest, "E_SCHEMA", "invalid JSON body")
                 return@post
             }
-            val household = request.household
+            val group = request.group
                 .takeIf { UUID_PATTERN.matches(it) }
                 ?.let { UUID.fromString(it).toString() }
-            if (household == null) {
-                call.respondError(HttpStatusCode.BadRequest, "E_SCHEMA", "household must be a uuid")
+            if (group == null) {
+                call.respondError(HttpStatusCode.BadRequest, "E_SCHEMA", "group must be a uuid")
                 return@post
             }
 
             when (
                 val result =
-                    diag.send(admin.adminId, deviceId, household, request.type, request.body ?: JsonObject(emptyMap()))
+                    diag.send(admin.adminId, deviceId, group, request.type, request.body ?: JsonObject(emptyMap()))
             ) {
                 is DiagSender.Result.Accepted -> call.respond(
                     HttpStatusCode.Accepted,

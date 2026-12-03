@@ -17,7 +17,7 @@ class BoardProposeTest {
     @TempDir
     lateinit var dir: Path
 
-    private val key = BoardRig.HOUSEHOLD_KEY
+    private val key = BoardRig.GROUP_KEY
 
     @Test
     fun `a proposal is sealed at its place, appended, and confirmed when the log brings it back`() = runBlocking {
@@ -38,7 +38,7 @@ class BoardProposeTest {
         assertEquals("pc-1", stored.opId)
         assertEquals(0, stored.keyEpoch)
         // D13: the ciphertext opens only at its own place, and the sidecar minted opId and at (D10).
-        val plain = BoardCipher.open(key, BoardCipher.Place(BoardKit.HOUSEHOLD, "shared", "pc-1", 0), stored.ct)
+        val plain = BoardCipher.open(key, BoardCipher.Place(BoardKit.GROUP, "shared", "pc-1", 0), stored.ct)
         val op = Json.parseToJsonElement(plain.toString(Charsets.UTF_8)).jsonObject
         assertEquals("pc-1", op.getValue("opId").jsonPrimitive.content)
         assertEquals("2026-11-29T08:00:00.000Z", op.getValue("at").jsonPrimitive.content)
@@ -74,7 +74,7 @@ class BoardProposeTest {
         }
         assertEquals(ProposeResult.Queued("pc-1"), rig.host.propose(Scope.SHARED, add))
         rig.host.sync()
-        val plain = BoardCipher.open(key, BoardCipher.Place(BoardKit.HOUSEHOLD, "shared", "pc-1", 0), rig.server.ops.single().ct)
+        val plain = BoardCipher.open(key, BoardCipher.Place(BoardKit.GROUP, "shared", "pc-1", 0), rig.server.ops.single().ct)
         val op = Json.parseToJsonElement(plain.toString(Charsets.UTF_8)).jsonObject
         assertEquals("pc-2", op.getValue("id").jsonPrimitive.content)
     }

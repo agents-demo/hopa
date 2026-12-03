@@ -114,7 +114,7 @@ fun SettingsScreen(
             SettingsGroup {
                 AccountField("Phone", state.backendPhone, clipboard)
                 SettingsDivider()
-                AccountField("Household", state.backendHouseholdId, clipboard)
+                AccountField("Group", state.backendGroupId, clipboard)
                 SettingsDivider()
                 AccountField("Device", state.backendDeviceId, clipboard)
             }

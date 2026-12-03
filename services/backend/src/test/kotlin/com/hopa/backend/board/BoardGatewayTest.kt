@@ -4,8 +4,8 @@ import com.hopa.backend.ServerConfig
 import com.hopa.backend.auth.DeviceIdentity
 import com.hopa.backend.board.BoardFrames.online
 import com.hopa.backend.board.BoardFrames.op
-import com.hopa.backend.board.BoardHouseholds.MEMBER
-import com.hopa.backend.board.BoardHouseholds.HOLDER
+import com.hopa.backend.board.BoardGroups.MEMBER
+import com.hopa.backend.board.BoardGroups.HOLDER
 import com.hopa.backend.harness.FakeDevice
 import com.hopa.backend.harness.FakeFcm
 import com.hopa.backend.harness.MapAuth
@@ -49,9 +49,9 @@ class BoardGatewayTest {
     private val devices = PgDevices(db)
 
     /** Holder, holder, non-holder; both holders hold the private key at epoch 1. */
-    private fun household(): List<DeviceIdentity> {
-        val group = BoardHouseholds.seed(listOf(HOLDER, HOLDER, MEMBER))
-        group.take(2).forEach { store.putWrap(it.householdId, BoardScopes.PRIVATE, 1, it.deviceId, ByteArray(60), null) }
+    private fun group(): List<DeviceIdentity> {
+        val group = BoardGroups.seed(listOf(HOLDER, HOLDER, MEMBER))
+        group.take(2).forEach { store.putWrap(it.groupId, BoardScopes.PRIVATE, 1, it.deviceId, ByteArray(60), null) }
         return group
     }
 
@@ -67,12 +67,12 @@ class BoardGatewayTest {
         )
 
     private fun pushToken(device: DeviceIdentity, token: String) {
-        devices.touch(device.deviceId, device.householdId, token, System.currentTimeMillis())
+        devices.touch(device.deviceId, device.groupId, token, System.currentTimeMillis())
     }
 
     @Test
     fun `the sender gets an ack with a seq and the other device gets board changed`() = testApplication {
-        val (ana, ben) = household()
+        val (ana, ben) = group()
         application { module(config(listOf(ana, ben))) }
         val http = createClient { install(WebSockets) }
         val anaSocket = online(http, ana.deviceId)
@@ -94,7 +94,7 @@ class BoardGatewayTest {
 
     @Test
     fun `a private op reaches the other holder, never a non-holder or the sender`() = testApplication {
-        val group = household()
+        val group = group()
         val (ana, ben, cai) = group
         application { module(config(group)) }
         val http = createClient { install(WebSockets) }
@@ -116,7 +116,7 @@ class BoardGatewayTest {
 
     @Test
     fun `a device without board private cannot append to private`() = testApplication {
-        val group = household()
+        val group = group()
         val cai = group[2]
         application { module(config(group)) }
         val http = createClient { install(WebSockets) }
@@ -127,12 +127,12 @@ class BoardGatewayTest {
 
         assertEquals("E_SCOPE", caiSocket.expect("error").bodyString("code"))
         anaSocket.expectNothing("board.changed")
-        assertEquals(emptyMap<String, Long>(), store.head(cai.householdId))
+        assertEquals(emptyMap<String, Long>(), store.head(cai.groupId))
     }
 
     @Test
     fun `a duplicate is acked with the stored seq and tells nobody`() = testApplication {
-        val (ana, ben) = household()
+        val (ana, ben) = group()
         application { module(config(listOf(ana, ben))) }
         val http = createClient { install(WebSockets) }
         val anaSocket = online(http, ana.deviceId)
@@ -152,7 +152,7 @@ class BoardGatewayTest {
 
     @Test
     fun `the board fixtures replay through the gateway`() = testApplication {
-        val (ana, ben) = household()
+        val (ana, ben) = group()
         application { module(config(listOf(ana, ben))) }
         val http = createClient { install(WebSockets) }
         val anaSocket = online(http, ana.deviceId)
@@ -185,12 +185,12 @@ class BoardGatewayTest {
             }
         }
         assertTrue(replayed >= 8, "expected the device-sent board cases to be replayed")
-        assertEquals(mapOf("shared" to 1L, "private" to 2L), store.head(ana.householdId))
+        assertEquals(mapOf("shared" to 1L, "private" to 2L), store.head(ana.groupId))
     }
 
     @Test
     fun `server-authored board frames are refused from a device`() = testApplication {
-        val (ana, ben) = household()
+        val (ana, ben) = group()
         application { module(config(listOf(ana, ben))) }
         val http = createClient { install(WebSockets) }
         val anaSocket = online(http, ana.deviceId)
@@ -215,7 +215,7 @@ class BoardGatewayTest {
     @Test
     fun `an offline device that may read the scope gets a board wake, a non-holder does not`() = testApplication {
         FakeFcm().use { fcm ->
-            val group = household()
+            val group = group()
             val (ana, ben, cai) = group
             pushToken(ben, "fcm-ben")
             pushToken(cai, "fcm-non-holder")
@@ -246,7 +246,7 @@ class BoardGatewayTest {
     fun `a burst of board ops wakes once with the latest seq and leaves the task wakes alone`() = testApplication {
         FakeFcm().use { fcm ->
             val clock = AtomicLong(1_763_300_000_000)
-            val (ana, ben) = household()
+            val (ana, ben) = group()
             pushToken(ben, "fcm-ben")
             val push = fcm.push(clock = clock::get)
             application { module(config(listOf(ana, ben), push = push)) }
@@ -283,7 +283,7 @@ class BoardGatewayTest {
 
     @Test
     fun `one op shows its append and fan-out spans in its trace`() = testApplication {
-        val (ana, ben) = household()
+        val (ana, ben) = group()
         val traces = PgTraceStore(db)
         application { module(config(listOf(ana, ben), traces = traces)) }
         val http = createClient { install(WebSockets) }

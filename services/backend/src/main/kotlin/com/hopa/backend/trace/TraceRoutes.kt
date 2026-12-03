@@ -36,9 +36,9 @@ fun Application.traceRoutes(config: ServerConfig) {
                 return@get
             }
 
-            val spans = query.spans(identity.householdId, traceId)
+            val spans = query.spans(identity.groupId, traceId)
             if (spans.isEmpty()) {
-                // The same answer as another household's trace: existence is not
+                // The same answer as another group's trace: existence is not
                 // something a caller may probe.
                 call.respondError(HttpStatusCode.NotFound, "E_TENANT", "unknown trace")
                 return@get

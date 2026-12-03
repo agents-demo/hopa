@@ -16,7 +16,7 @@ import java.util.Base64
 import kotlinx.coroutines.delay
 
 /**
- * What an admitted PC keeps: the backend credentials and the 32-byte household
+ * What an admitted PC keeps: the backend credentials and the 32-byte group
  * content key. The PKCS#8 private half is persisted in [BackendSession] rather
  * than exposed here (Task 8 loads it back from the store).
  */
@@ -48,7 +48,7 @@ data class QrPayload(
 /**
  * The PC side of admission. Generates its X25519 key, mints a pending session,
  * shows the QR to a phone, polls until the phone vouches, then claims and
- * unwraps the household key with the vouching phone's public key.
+ * unwraps the group key with the vouching phone's public key.
  *
  * `out` is the host's seam for showing the QR: the default writes to stderr
  * because stdout is the sidecar's JSON protocol channel. Host UIs inject their
@@ -107,16 +107,16 @@ class BackendAdmission(
             val contentKey = try {
                 KeyWrap.unwrapByDevice(wrapped, voucherPublicKey, privateKey)
             } catch (failure: Exception) {
-                throw IllegalStateException("could not unwrap the household key", failure)
+                throw IllegalStateException("could not unwrap the group key", failure)
             }
             if (contentKey.size != CONTENT_KEY_BYTES) {
-                throw IllegalStateException("household key is not $CONTENT_KEY_BYTES bytes")
+                throw IllegalStateException("group key is not $CONTENT_KEY_BYTES bytes")
             }
 
             store.save(
                 BackendSession(
                     deviceId = claimed.credentials.deviceId,
-                    householdId = claimed.credentials.householdId,
+                    groupId = claimed.credentials.groupId,
                     accessToken = claimed.credentials.accessToken,
                     refreshToken = claimed.credentials.refreshToken,
                     expiresAt = claimed.credentials.expiresAt,
@@ -125,12 +125,12 @@ class BackendAdmission(
                     privateKeyBase64 = Base64.getEncoder().encodeToString(privateKey),
                 ),
             )
-            // The vouching phone's key unwrapped the household key: it is a key this PC verified
+            // The vouching phone's key unwrapped the group key: it is a key this PC verified
             // itself, so the board accepts the private-scope key wrapped by it (D16).
             runCatching {
                 BoardTrust(dataDir.resolve(BoardTrust.FILE)).add(TrustedKey.of(null, voucherPublicKey, TrustedKey.ADMISSION))
             }
-            out("admitted as ${claimed.credentials.deviceId} to household ${claimed.credentials.householdId}")
+            out("admitted as ${claimed.credentials.deviceId} to group ${claimed.credentials.groupId}")
             return AdmissionResult(
                 claimed.credentials.copy(gatewayUrl = admission.gatewayUrl),
                 contentKey,

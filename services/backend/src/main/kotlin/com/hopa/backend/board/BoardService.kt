@@ -10,10 +10,10 @@ import java.util.UUID
  * The scope rule lives here, not in RLS: a device reads or writes `private`
  * only while it holds a `scope_key_wraps` row for `private` at the current
  * epoch; otherwise the call is `E_SCOPE`. `shared` is open to every device of
- * the household. The caller's household, device and member always come from
+ * the group. The caller's group, device and member always come from
  * [DeviceIdentity], never from the request.
  *
- * Key epochs: the household key has no epochs in v1, so a `shared` op carries
+ * Key epochs: the group key has no epochs in v1, so a `shared` op carries
  * epoch 0; a `private` op carries the current private-scope epoch, the one the
  * device holds.
  */
@@ -35,13 +35,13 @@ class BoardService(
         if (ciphertext.size > maxCiphertextBytes) return schema("ciphertext is larger than $maxCiphertextBytes bytes")
         val expectedEpoch = when (scope) {
             BoardScopes.SHARED -> SHARED_EPOCH
-            else -> store.heldEpoch(caller.householdId, caller.deviceId, scope) ?: return refused(scope)
+            else -> store.heldEpoch(caller.groupId, caller.deviceId, scope) ?: return refused(scope)
         }
         if (keyEpoch != expectedEpoch) {
             return if (scope == BoardScopes.SHARED) schema("shared ops use key epoch $SHARED_EPOCH") else refused(scope)
         }
         val op = NewBoardOp(opId, scope, caller.deviceId, caller.memberId, keyEpoch, ciphertext)
-        return when (val outcome = store.append(caller.householdId, op)) {
+        return when (val outcome = store.append(caller.groupId, op)) {
             is AppendOutcome.Stored -> BoardResult.Ok(BoardAck(scope, outcome.seq, outcome.duplicate))
             AppendOutcome.Conflict -> BoardResult.Failed(
                 GatewayError("E_CONFLICT", "op id already stored with another body or scope"),
@@ -55,13 +55,13 @@ class BoardService(
         if (limit != null && limit < 1) return schema("limit must be positive")
         if (!mayRead(caller, scope)) return refused(scope)
         val pageSize = minOf(limit ?: maxPage, maxPage)
-        val fetched = store.opsAfter(caller.householdId, scope, after, pageSize + 1)
+        val fetched = store.opsAfter(caller.groupId, scope, after, pageSize + 1)
         return BoardResult.Ok(BoardPage(fetched.take(pageSize), hasMore = fetched.size > pageSize))
     }
 
     /** The latest seq of every scope this device may read; 0 for a scope with no op yet. */
     fun head(caller: DeviceIdentity): Map<String, Long> {
-        val latest = store.head(caller.householdId)
+        val latest = store.head(caller.groupId)
         return BoardScopes.ALL
             .filter { mayRead(caller, it) }
             .associateWith { latest[it] ?: 0L }
@@ -72,14 +72,14 @@ class BoardService(
         unknownScope(scope)?.let { return it }
         if (seq < 0) return schema("seq must not be negative")
         if (!mayRead(caller, scope)) return refused(scope)
-        store.putCursor(caller.householdId, caller.deviceId, scope, seq)
+        store.putCursor(caller.groupId, caller.deviceId, scope, seq)
         return BoardResult.Ok(Unit)
     }
 
     /** True when [caller] may read and write [scope] now. */
     fun mayRead(caller: DeviceIdentity, scope: String): Boolean = when (scope) {
         BoardScopes.SHARED -> true
-        BoardScopes.PRIVATE -> store.heldEpoch(caller.householdId, caller.deviceId, scope) != null
+        BoardScopes.PRIVATE -> store.heldEpoch(caller.groupId, caller.deviceId, scope) != null
         else -> false
     }
 

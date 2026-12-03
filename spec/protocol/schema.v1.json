@@ -369,7 +369,7 @@
         "type": { "const": "backend.pair.result" },
         "ok": { "type": "boolean" },
         "deviceId": { "type": "string" },
-        "householdId": { "type": "string" },
+        "groupId": { "type": "string" },
         "error": { "type": "string" }
       }
     },
@@ -390,7 +390,7 @@
         "id": { "type": "string" },
         "paired": { "type": "boolean" },
         "deviceId": { "type": "string" },
-        "householdId": { "type": "string" },
+        "groupId": { "type": "string" },
         "online": { "type": "boolean" },
         "phoneOnline": { "type": "boolean" },
         "phoneDeviceId": { "type": "string" }

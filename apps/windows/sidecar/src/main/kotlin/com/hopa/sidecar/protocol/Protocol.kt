@@ -2,7 +2,7 @@ package com.hopa.sidecar.protocol
 
 import com.hopa.contracts.approval.ApprovalRequest
 import com.hopa.contracts.wire.RunRecord
-import com.hopa.backend.devices.HouseholdDevice
+import com.hopa.backend.devices.GroupDevice
 import com.hopa.contracts.chat.Attachment
 import com.hopa.contracts.chat.Conversation
 import kotlinx.serialization.json.Json
@@ -316,11 +316,11 @@ object Protocol {
     }
 
     /**
-     * The household's devices for a composer's picker. Identifiers and names
+     * The group's devices for a composer's picker. Identifiers and names
      * only; a revoked device stays in the list so the caller can show it as
      * such, and `current` marks the device the window is running on.
      */
-    fun devicesList(id: String, devices: List<HouseholdDevice>): JsonObject = buildJsonObject {
+    fun devicesList(id: String, devices: List<GroupDevice>): JsonObject = buildJsonObject {
         put("type", "devices.list")
         put("id", id)
         put("ok", true)
@@ -480,13 +480,13 @@ object Protocol {
     fun backendPairResult(
         ok: Boolean,
         deviceId: String? = null,
-        householdId: String? = null,
+        groupId: String? = null,
         error: String? = null,
     ): JsonObject = buildJsonObject {
         put("type", "backend.pair.result")
         put("ok", ok)
         if (deviceId != null) put("deviceId", deviceId)
-        if (householdId != null) put("householdId", householdId)
+        if (groupId != null) put("groupId", groupId)
         if (error != null) put("error", error)
     }
 
@@ -507,7 +507,7 @@ object Protocol {
         if (id != null) put("id", id)
         put("paired", status.paired)
         status.deviceId?.let { put("deviceId", it) }
-        status.householdId?.let { put("householdId", it) }
+        status.groupId?.let { put("groupId", it) }
         put("online", status.online)
         put("phoneOnline", status.phoneOnline)
         status.phoneDeviceId?.let { put("phoneDeviceId", it) }

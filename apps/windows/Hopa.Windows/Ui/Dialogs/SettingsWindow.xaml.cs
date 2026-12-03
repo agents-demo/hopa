@@ -919,7 +919,7 @@ public partial class SettingsWindow : Window
         FingerprintText.Text = phoneLink.Fingerprint;
         FailureReasonText.Text = phoneLink.FailureReason;
         ConnectedDeviceText.Text = phoneLink.DeviceId.Length > 0 ? $"Device: {phoneLink.DeviceId}" : "";
-        ConnectedHouseholdText.Text = phoneLink.HouseholdId.Length > 0 ? $"Household: {phoneLink.HouseholdId}" : "";
+        ConnectedGroupText.Text = phoneLink.GroupId.Length > 0 ? $"Group: {phoneLink.GroupId}" : "";
     }
 
     private void Detach()

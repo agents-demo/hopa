@@ -149,7 +149,7 @@ internal class TaskHandler(
         return true
     }
 
-    /** The household's devices, or the stable code that kept them away. */
+    /** The group's devices, or the stable code that kept them away. */
     private fun handleDevices(message: JsonObject): Boolean {
         val id = message.text("id")
         scope.launch {

@@ -1,6 +1,7 @@
 package com.hopa.backend.store
 
 import com.hopa.backend.harness.PostgresHarness
+import com.hopa.backend.harness.preRenameTenant
 import java.sql.Connection
 import java.sql.SQLException
 import java.util.UUID
@@ -18,52 +19,52 @@ class V8SchemaTest {
     @Test
     fun `the upgrade renames every board row's scope and keeps row level security forced`() {
         val name = PostgresHarness.scratchDatabase()
-        val household = UUID.randomUUID().toString()
+        val group = UUID.randomUUID().toString()
         val member = UUID.randomUUID().toString()
         val device = UUID.randomUUID().toString()
         PostgresHarness.scratchConnect(name, "hopa_owner").use { owner ->
             migrate(owner, "7")
-            owner.tenant(household) { connection ->
+            preRenameTenant(owner, group) { connection ->
                 connection.createStatement().use { statement ->
-                    statement.execute("insert into households(id, name) values ('$household', 'home')")
+                    statement.execute("insert into households(id, name) values ('$group', 'home')")
                     statement.execute(
-                        "insert into members(id, household_id, role, display_name) values ('$member', '$household', 'owner', 'A')",
+                        "insert into members(id, household_id, role, display_name) values ('$member', '$group', 'owner', 'A')",
                     )
                     statement.execute(
                         "insert into devices(id, household_id, member_id, platform, name) " +
-                            "values ('$device', '$household', '$member', 'android', 'P')",
+                            "values ('$device', '$group', '$member', 'android', 'P')",
                     )
-                    statement.execute("insert into board_heads(household_id, last_seq) values ('$household', 2)")
+                    statement.execute("insert into board_heads(household_id, last_seq) values ('$group', 2)")
                     statement.execute(
                         """
                         insert into board_ops(household_id, seq, scope, op_id, from_device, member_id, key_epoch,
                                               body, body_hash, size) values
-                          ('$household', 1, 'family', '${UUID.randomUUID()}', '$device', '$member', 0,
+                          ('$group', 1, 'family', '${UUID.randomUUID()}', '$device', '$member', 0,
                            decode('00', 'hex'), decode(repeat('00', 32), 'hex'), 1),
-                          ('$household', 2, 'parents', '${UUID.randomUUID()}', '$device', '$member', 1,
+                          ('$group', 2, 'parents', '${UUID.randomUUID()}', '$device', '$member', 1,
                            decode('00', 'hex'), decode(repeat('00', 32), 'hex'), 1)
                         """.trimIndent(),
                     )
                     statement.execute(
                         "insert into board_cursors(household_id, device_id, scope, last_seq) values " +
-                            "('$household', '$device', 'family', 1), ('$household', '$device', 'parents', 2)",
+                            "('$group', '$device', 'family', 1), ('$group', '$device', 'parents', 2)",
                     )
                     statement.execute(
                         "insert into scope_key_wraps(household_id, scope, key_epoch, device_id, wrapped_key) " +
-                            "values ('$household', 'parents', 1, '$device', decode(repeat('00', 60), 'hex'))",
+                            "values ('$group', 'parents', 1, '$device', decode(repeat('00', 60), 'hex'))",
                     )
                 }
             }
 
             migrate(owner, null)
 
-            owner.tenant(household) { connection ->
+            owner.tenant(group) { connection ->
                 assertEquals(listOf("shared", "private"), connection.strings("select scope from board_ops order by seq"))
                 assertEquals(listOf("private", "shared"), connection.strings("select scope from board_cursors order by scope"))
                 assertEquals(listOf("private"), connection.strings("select scope from scope_key_wraps"))
             }
             assertThrows<SQLException> {
-                owner.tenant(household) { connection ->
+                owner.tenant(group) { connection ->
                     connection.createStatement().use { it.execute("update board_cursors set scope = 'family'") }
                 }
             }

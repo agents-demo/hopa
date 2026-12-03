@@ -27,7 +27,7 @@ class BoardCipherTest {
     private fun hex(text: String): ByteArray = text.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 
     private fun place(case: JsonObject, override: JsonObject? = null) = BoardCipher.Place(
-        householdId = override?.get("householdId")?.jsonPrimitive?.content ?: case.text("householdId"),
+        groupId = override?.get("groupId")?.jsonPrimitive?.content ?: case.text("groupId"),
         scope = override?.get("scope")?.jsonPrimitive?.content ?: case.text("scope"),
         opId = override?.get("opId")?.jsonPrimitive?.content ?: case.text("opId"),
         keyEpoch = (override?.get("keyEpoch") ?: case.getValue("keyEpoch")).jsonPrimitive.int,
@@ -63,7 +63,7 @@ class BoardCipherTest {
     }
 
     @Test
-    fun `a board op is not a task body under the same household key`() {
+    fun `a board op is not a task body under the same group key`() {
         val case = cases.first()
         val key = hex(case.text("keyHex"))
         assertThrows(AEADBadTagException::class.java) { PayloadCipher.open(key, hex(case.text("sealedHex"))) }

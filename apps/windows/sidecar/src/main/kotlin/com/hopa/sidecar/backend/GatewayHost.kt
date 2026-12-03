@@ -6,7 +6,7 @@ import com.hopa.backend.link.BackendClient
 import com.hopa.backend.link.BackendLink
 import com.hopa.backend.link.BackendState
 import com.hopa.backend.devices.DeviceListClient
-import com.hopa.backend.devices.HouseholdDevice
+import com.hopa.backend.devices.GroupDevice
 import com.hopa.backend.pairing.BackendCredentials
 import com.hopa.backend.pairing.BackendPairing
 import com.hopa.backend.pairing.BackendUrls
@@ -41,7 +41,7 @@ internal fun interface GatewayStarter {
     suspend fun status(): GatewayStatus = GatewayStatus(
         paired = false,
         deviceId = null,
-        householdId = null,
+        groupId = null,
         online = false,
         phoneOnline = false,
         phoneDeviceId = null,
@@ -123,7 +123,7 @@ internal class GatewayHost(
     @Volatile
     private var activePhoneId: String? = null
 
-    /** The household key this link was started with; a sealed send needs it. */
+    /** The group key this link was started with; a sealed send needs it. */
     @Volatile
     private var activeContentKey: ByteArray? = null
 
@@ -137,7 +137,7 @@ internal class GatewayHost(
         activeContentKey = contentKey
         var credentials = BackendCredentials(
             deviceId = session.deviceId,
-            householdId = session.householdId,
+            groupId = session.groupId,
             accessToken = session.accessToken,
             refreshToken = session.refreshToken,
             expiresAt = session.expiresAt,
@@ -150,13 +150,13 @@ internal class GatewayHost(
             pushToken = { null },
             refresh = {
                 // A refresh rotates the token pair but not the identity, so the
-                // stored device and household are copied back in. An unreachable
+                // stored device and group are copied back in. An unreachable
                 // backend is left as a throw for the client's own backoff; only
                 // a successful rotation is persisted.
                 val refreshed = pairing.refresh(credentials.refreshToken)
                 credentials = refreshed.copy(
                     deviceId = session.deviceId,
-                    householdId = session.householdId,
+                    groupId = session.groupId,
                     gatewayUrl = session.gatewayUrl,
                 )
                 activeCredentials = credentials
@@ -279,7 +279,7 @@ internal class GatewayHost(
     override suspend fun send(toDeviceId: String, goal: String, filePath: String?): String {
         val gateway = activeGateway ?: throw TaskSendException("E_AUTH", "this PC is not paired")
         val session = activeSession ?: throw TaskSendException("E_AUTH", "this PC is not paired")
-        val contentKey = activeContentKey ?: throw TaskSendException("E_AUTH", "this PC has no household key")
+        val contentKey = activeContentKey ?: throw TaskSendException("E_AUTH", "this PC has no group key")
         val file = filePath?.let { path ->
             val credentials = activeCredentials ?: throw TaskSendException("E_AUTH", "this PC is not paired")
             TaskFileSender(fileHttp(credentials)).prepare(contentKey, path)
@@ -287,8 +287,8 @@ internal class GatewayHost(
         return composeAndSend(gateway, session, contentKey, toDeviceId, goal, file)
     }
 
-    /** The household's devices, with the stored bearer; a refusal keeps its code. */
-    override suspend fun list(): List<HouseholdDevice> {
+    /** The group's devices, with the stored bearer; a refusal keeps its code. */
+    override suspend fun list(): List<GroupDevice> {
         val credentials = activeCredentials ?: throw TaskSendException("E_AUTH", "this PC is not paired")
         return directory.list(credentials.gatewayUrl, credentials.accessToken)
     }
@@ -313,7 +313,7 @@ internal class GatewayHost(
         runCatching {
             runtime.start(
                 link = link,
-                householdId = session.householdId,
+                groupId = session.groupId,
                 deviceId = session.deviceId,
                 gatewayUrl = session.gatewayUrl,
                 contentKey = contentKey,

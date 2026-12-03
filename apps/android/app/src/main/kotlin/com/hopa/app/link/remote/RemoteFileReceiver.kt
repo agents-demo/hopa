@@ -11,7 +11,7 @@ import kotlinx.coroutines.CancellationException
 
 /**
  * The receiving half of a file handoff: download the ciphertext, open it under
- * the household content key, verify the sender's sha256, and only then write
+ * the group content key, verify the sender's sha256, and only then write
  * the plaintext to app storage under a name we generate (never the sender's
  * name verbatim as a path).
  *

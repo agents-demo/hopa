@@ -9,7 +9,7 @@ import kotlinx.serialization.json.put
 
 /** A two-member group and op builders shared by the board tests. No real content. */
 internal object BoardKit {
-    const val HOUSEHOLD = "hh-1"
+    const val GROUP = "hh-1"
     const val HOLDER = "member-a"
     const val OTHER = "member-b"
     const val PC = "device-pc"
@@ -17,7 +17,7 @@ internal object BoardKit {
     const val ZONE = "Asia/Jerusalem"
 
     val group = Group(
-        id = HOUSEHOLD,
+        id = GROUP,
         name = "",
         timezone = ZONE,
         members = listOf(

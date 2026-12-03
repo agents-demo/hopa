@@ -1,9 +1,9 @@
 {
-  "description": "Board op cipher vectors (ADR-0033 D13). AES-256-GCM, 128-bit tag; sealed = IV(12) || ciphertext || tag(16). AAD = ASCII \"hopa.board.v1\" || u32be(len) || householdId || u32be(len) || scope || u32be(len) || opId || u32be(keyEpoch), each string as UTF-8. Computed with Python's cryptography package, independently of the Kotlin client. A real client never reuses an IV: these use fixed ones only to be reproducible.",
+  "description": "Board op cipher vectors (ADR-0033 D13). AES-256-GCM, 128-bit tag; sealed = IV(12) || ciphertext || tag(16). AAD = ASCII \"hopa.board.v1\" || u32be(len) || groupId || u32be(len) || scope || u32be(len) || opId || u32be(keyEpoch), each string as UTF-8. Computed with Python's cryptography package, independently of the Kotlin client. A real client never reuses an IV: these use fixed ones only to be reproducible.",
   "cases": [
     {
       "name": "shared-op",
-      "householdId": "0b1c2d3e-0000-4000-8000-00000000aa01",
+      "groupId": "0b1c2d3e-0000-4000-8000-00000000aa01",
       "scope": "shared",
       "opId": "op-buy-milk",
       "keyEpoch": 0,
@@ -15,7 +15,7 @@
     },
     {
       "name": "private-op-epoch-1",
-      "householdId": "0b1c2d3e-0000-4000-8000-00000000aa01",
+      "groupId": "0b1c2d3e-0000-4000-8000-00000000aa01",
       "scope": "private",
       "opId": "5f0c5a7e-3c1b-4c55-9a43-2f1d8e0b7c11",
       "keyEpoch": 1,
@@ -26,8 +26,8 @@
       "sealedHex": "a0a1a2a3a4a5a6a7a8a9aaab9d3a0a0f7ffa2e9d090ce9b72540e2bd02c93864f7956e4ef37e6fe25d915734b44624cace1536106cff35aa244ee0cc72367f2956e3374c276f6f66c140e787d78db44d1c878594d6d8dd2abffcfa97fc3a8695f495a848d4460ca081aa63a4bfb471892f8ce6effbb6246afeaa844c066a43c9b753ef1e03edaaddc430d077e765d10cb860ac3543308ae77768abf4caacd44bf3b183eddabe9d92c6a14009bb65660b0834f904d948e8a8b83ad612a996"
     },
     {
-      "name": "unicode-household",
-      "householdId": "בית-לוי",
+      "name": "unicode-group",
+      "groupId": "בית-לוי",
       "scope": "shared",
       "opId": "op-1",
       "keyEpoch": 0,
@@ -39,7 +39,7 @@
     },
     {
       "name": "empty-plaintext",
-      "householdId": "h",
+      "groupId": "h",
       "scope": "private",
       "opId": "op-2",
       "keyEpoch": 7,
@@ -67,9 +67,9 @@
       "keyEpoch": 2
     },
     {
-      "name": "another-household",
+      "name": "another-group",
       "from": "shared-op",
-      "householdId": "0b1c2d3e-0000-4000-8000-00000000aa02"
+      "groupId": "0b1c2d3e-0000-4000-8000-00000000aa02"
     }
   ]
 }

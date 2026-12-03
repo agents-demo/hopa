@@ -2,10 +2,10 @@ package com.hopa.backend.members
 
 import com.hopa.backend.ServerConfig
 import com.hopa.backend.auth.DeviceIdentity
-import com.hopa.backend.board.BoardHouseholds
-import com.hopa.backend.board.BoardHouseholds.MEMBER
-import com.hopa.backend.board.BoardHouseholds.MANAGER
-import com.hopa.backend.board.BoardHouseholds.HOLDER
+import com.hopa.backend.board.BoardGroups
+import com.hopa.backend.board.BoardGroups.MEMBER
+import com.hopa.backend.board.BoardGroups.MANAGER
+import com.hopa.backend.board.BoardGroups.HOLDER
 import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.module
@@ -68,8 +68,8 @@ class MemberHttpTest {
 
     @Test
     fun `any device lists its own group's members with their permissions`() = testApplication {
-        val (ana, ben, dan) = BoardHouseholds.seed(listOf(MANAGER, HOLDER, MEMBER))
-        val other = BoardHouseholds.seed(listOf(MANAGER))
+        val (ana, ben, dan) = BoardGroups.seed(listOf(MANAGER, HOLDER, MEMBER))
+        val other = BoardGroups.seed(listOf(MANAGER))
         application { module(config(listOf(ana, ben, dan), other)) }
 
         val response = client.membersOf(dan)
@@ -91,7 +91,7 @@ class MemberHttpTest {
 
     @Test
     fun `a manager sets a member's permissions and gets the member back`() = testApplication {
-        val group = BoardHouseholds.seed(listOf(MANAGER, HOLDER, MEMBER))
+        val group = BoardGroups.seed(listOf(MANAGER, HOLDER, MEMBER))
         val (ana, _, dan) = group
         application { module(config(group)) }
 
@@ -106,7 +106,7 @@ class MemberHttpTest {
 
     @Test
     fun `only a member who manages the group changes permissions`() = testApplication {
-        val group = BoardHouseholds.seed(listOf(MANAGER, HOLDER, MEMBER))
+        val group = BoardGroups.seed(listOf(MANAGER, HOLDER, MEMBER))
         val (_, ben, dan) = group
         application { module(config(group)) }
 
@@ -121,8 +121,8 @@ class MemberHttpTest {
 
     @Test
     fun `a member of another group is not found and stays unchanged`() = testApplication {
-        val group = BoardHouseholds.seed(listOf(MANAGER, MEMBER))
-        val other = BoardHouseholds.seed(listOf(MANAGER, MEMBER))
+        val group = BoardGroups.seed(listOf(MANAGER, MEMBER))
+        val other = BoardGroups.seed(listOf(MANAGER, MEMBER))
         application { module(config(group, other)) }
 
         val response = client.setPermissions(group[0], other[1].memberId, """{"permissions":["group.manage"]}""")
@@ -134,7 +134,7 @@ class MemberHttpTest {
 
     @Test
     fun `malformed requests are E_SCHEMA and a missing token is E_AUTH`() = testApplication {
-        val group = BoardHouseholds.seed(listOf(MANAGER, MEMBER))
+        val group = BoardGroups.seed(listOf(MANAGER, MEMBER))
         val (ana, dan) = group
         application { module(config(group)) }
 
@@ -155,7 +155,7 @@ class MemberHttpTest {
 
     @Test
     fun `the last manager cannot step down, one of two can`() = testApplication {
-        val group = BoardHouseholds.seed(listOf(MANAGER, HOLDER))
+        val group = BoardGroups.seed(listOf(MANAGER, HOLDER))
         val (ana, ben) = group
         application { module(config(group)) }
 

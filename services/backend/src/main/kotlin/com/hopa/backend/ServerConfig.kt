@@ -7,7 +7,7 @@ import com.hopa.backend.admin.AccountRemoval
 import com.hopa.backend.admin.AdminAuth
 import com.hopa.backend.admin.AdminDeviceList
 import com.hopa.backend.admin.AdminSessions
-import com.hopa.backend.admin.HouseholdLookup
+import com.hopa.backend.admin.GroupLookup
 import com.hopa.backend.auth.AuthPort
 import com.hopa.backend.board.BoardStore
 import com.hopa.backend.board.InMemoryBoardStore
@@ -43,11 +43,11 @@ data class ServerConfig(
     val adminLookups: Boolean = true,
     /** The admin sign-in issuer; absent without a database. */
     val adminSessions: AdminSessions? = null,
-    /** The admin household lookup; absent without a database. */
-    val householdLookup: HouseholdLookup? = null,
+    /** The admin group lookup; absent without a database. */
+    val groupLookup: GroupLookup? = null,
     /** The admin account eraser; absent without a database. */
     val accountRemoval: AccountRemoval? = null,
-    /** Every device across households, for the console inventory; absent without a database. */
+    /** Every device across groups, for the console inventory; absent without a database. */
     val deviceList: AdminDeviceList? = null,
     val devices: DeviceDirectory = DeviceDirectory.Empty,
     /** The one in-memory presence registry shared by the gateway and device routes. */

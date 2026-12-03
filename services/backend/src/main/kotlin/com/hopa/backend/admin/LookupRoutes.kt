@@ -11,17 +11,17 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
 
 /**
- * `GET /v1/admin/households?query=` (admin Bearer). Resolves a phone, member id
- * or household id to `[{householdId, memberId, displayName, phone, verified,
+ * `GET /v1/admin/groups?query=` (admin Bearer). Resolves a phone, member id
+ * or group id to `[{groupId, memberId, displayName, phone, verified,
  * accountStatus}]`; a missing, blank or malformed query is `E_SCHEMA`, and a
- * well-formed query with no match is `[]`. A household device token is refused
+ * well-formed query with no match is `[]`. A group device token is refused
  * with 401 `E_AUTH` (the admin resolver only knows `admin_sessions`).
  */
 fun Application.lookupRoutes(config: ServerConfig) {
-    val lookup = config.householdLookup ?: return
+    val lookup = config.groupLookup ?: return
 
     routing {
-        get("/v1/admin/households") {
+        get("/v1/admin/groups") {
             val admin = call.adminIdentity(config) ?: return@get
             if (!call.adminLookupsAvailable(config)) return@get
             val query = call.request.queryParameters["query"]

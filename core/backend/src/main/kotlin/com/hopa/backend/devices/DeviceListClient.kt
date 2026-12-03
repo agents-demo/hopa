@@ -16,7 +16,7 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
- * `GET /v1/devices` with the caller's bearer. Both apps need the household's
+ * `GET /v1/devices` with the caller's bearer. Both apps need the group's
  * devices to offer a task target, so the call lives here, not in either app.
  *
  * A non-2xx answer, an unreachable server or a body that is not a JSON array is
@@ -27,7 +27,7 @@ class DeviceListClient(
     private val http: OkHttpClient = defaultHttp(),
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    suspend fun list(gatewayUrl: String, accessToken: String): List<HouseholdDevice> {
+    suspend fun list(gatewayUrl: String, accessToken: String): List<GroupDevice> {
         return withContext(dispatcher) {
             val request = Request.Builder()
                 .url("${BackendUrls.httpBase(gatewayUrl)}/v1/devices")
@@ -50,12 +50,12 @@ class DeviceListClient(
     }
 
     /** Null for a body that is not an array; ids that are not strings are skipped. */
-    private fun parse(text: String): List<HouseholdDevice>? = runCatching {
+    private fun parse(text: String): List<GroupDevice>? = runCatching {
         Json.parseToJsonElement(text).jsonArray.mapNotNull { element ->
             val entry = element as? JsonObject ?: return@mapNotNull null
             val id = entry["id"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
                 ?: return@mapNotNull null
-            HouseholdDevice(
+            GroupDevice(
                 id = id,
                 memberId = entry["memberId"]?.jsonPrimitive?.contentOrNull.orEmpty(),
                 platform = entry["platform"]?.jsonPrimitive?.contentOrNull.orEmpty(),

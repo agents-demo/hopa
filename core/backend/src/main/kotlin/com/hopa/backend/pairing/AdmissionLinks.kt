@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets
 
 /**
  * Parses and renders the pending-admission QR ([AdmissionLink]): the phone
- * scans it, the PC mints it. There is no household in the text, so an `h`
+ * scans it, the PC mints it. There is no group in the text, so an `h`
  * parameter is refused rather than ignored.
  */
 object AdmissionLinks {

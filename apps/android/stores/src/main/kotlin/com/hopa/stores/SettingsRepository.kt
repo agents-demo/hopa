@@ -35,7 +35,7 @@ interface SettingsRepository {
     suspend fun setBackendPrivateKey(value: String)
 
     /**
-     * The household content key this phone generated at sign-up. It lives in
+     * The group content key this phone generated at sign-up. It lives in
      * the secret store next to the other backend secrets, never in [AppSettings]
      * or the backend credentials.
      */
@@ -44,28 +44,28 @@ interface SettingsRepository {
     suspend fun setBackendContentKey(value: String)
 
     /**
-     * The last sync seq the op log was applied up to, with the household and
+     * The last sync seq the op log was applied up to, with the group and
      * device that wrote it. The owner belongs beside the seq: a cursor from
      * another pairing would sit above this one's earliest ops.
      */
-    suspend fun setBackendSyncState(seq: Long, householdId: String, deviceId: String) = update {
+    suspend fun setBackendSyncState(seq: Long, groupId: String, deviceId: String) = update {
         it.copy(
             backendSyncSeq = seq,
-            backendSyncHouseholdId = householdId,
+            backendSyncGroupId = groupId,
             backendSyncDeviceId = deviceId,
         )
     }
 
     /**
      * The titles the server is known to hold, as JSON `{"threadId":"title"}`,
-     * with the household that record describes. A title missing here, or
+     * with the group that record describes. A title missing here, or
      * different from the local one, is the only reason a `thread.upsert` is
      * pushed; it survives a restart.
      */
-    suspend fun setBackendSyncedTitles(value: String, householdId: String) = update {
+    suspend fun setBackendSyncedTitles(value: String, groupId: String) = update {
         it.copy(
             backendSyncedTitles = value,
-            backendSyncedTitlesHouseholdId = householdId,
+            backendSyncedTitlesGroupId = groupId,
         )
     }
 

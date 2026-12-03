@@ -9,13 +9,13 @@ import com.hopa.backend.protocol.GatewayError
  *
  * - The key goes only to a device whose member holds `board.private`, and only
  *   such a device hands it out.
- * - With no wrap in the household, such a device bootstraps the key for itself
+ * - With no wrap in the group, such a device bootstraps the key for itself
  *   at the next epoch (one above any epoch used before).
  * - Otherwise only a device holding the current epoch may wrap, at that epoch.
  */
 object ScopeKeyRules {
     fun decide(request: WrapRequest, snapshot: WrapSnapshot): WrapOutcome {
-        if (!snapshot.targetExists) return refused("E_TENANT", "no such device in this household")
+        if (!snapshot.targetExists) return refused("E_TENANT", "no such device in this group")
         if (!snapshot.callerPrivate) return refused("E_SCOPE", "only a device of a member with board.private may hand out the private-scope key")
         if (!snapshot.targetPrivate) return refused("E_SCOPE", "the private-scope key goes only to a device of a member with board.private")
         val state = snapshot.state

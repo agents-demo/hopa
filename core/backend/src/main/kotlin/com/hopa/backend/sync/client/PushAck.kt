@@ -7,7 +7,7 @@ data class PushAck(
     val duplicate: Boolean,
 )
 
-/** The answer to a push: the household head after it and one ack per op. */
+/** The answer to a push: the group head after it and one ack per op. */
 data class PushAnswer(
     val head: Long,
     val accepted: List<PushAck>,

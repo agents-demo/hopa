@@ -12,12 +12,12 @@ import org.junit.jupiter.api.Test
 
 /**
  * `GET /v1/devices` with the caller's bearer, against a loopback server. Both
- * apps list the household from here, so the parse must fail closed: a device
+ * apps list the group from here, so the parse must fail closed: a device
  * without an id is dropped, and a refused call is a stable code, never a crash.
  */
 class DeviceListClientTest {
     @Test
-    fun `the household's devices are parsed with their state`() {
+    fun `the group's devices are parsed with their state`() {
         withServer(okJson(DEVICES)) { server ->
             val devices = runBlocking {
                 DeviceListClient(http = OkHttpClient()).list(server.gatewayUrl(), "token")

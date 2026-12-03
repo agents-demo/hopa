@@ -52,7 +52,7 @@ internal class BackendIdentity(
         }
         return BackendCredentials(
             deviceId = current.backendDeviceId,
-            householdId = current.backendHouseholdId,
+            groupId = current.backendGroupId,
             accessToken = access,
             refreshToken = refresh,
             expiresAt = "",
@@ -79,7 +79,7 @@ internal class BackendIdentity(
                 val refreshed = pairingFactory(current.backendUrl).refresh(saved)
                 val merged = refreshed.copy(
                     deviceId = refreshed.deviceId.ifBlank { current.backendDeviceId },
-                    householdId = refreshed.householdId.ifBlank { current.backendHouseholdId },
+                    groupId = refreshed.groupId.ifBlank { current.backendGroupId },
                     // Keep the socket URL: the stored URL may still be an HTTP origin.
                     gatewayUrl = BackendUrls.gatewayUrl(current.backendUrl),
                 )
@@ -103,23 +103,23 @@ internal class BackendIdentity(
         settings.setBackendPrivateKey(privateKey)
         settings.update { current ->
             val rePaired = current.backendDeviceId != credentials.deviceId ||
-                current.backendHouseholdId != credentials.householdId
+                current.backendGroupId != credentials.groupId
             val next = current.copy(
                 backendUrl = credentials.gatewayUrl,
                 backendDeviceId = credentials.deviceId,
-                backendHouseholdId = credentials.householdId,
+                backendGroupId = credentials.groupId,
             )
             if (!rePaired) {
                 next
             } else {
-                // Another household's cursor would sit above this one's earliest
-                // ops, and its title record is not this household's history.
+                // Another group's cursor would sit above this one's earliest
+                // ops, and its title record is not this group's history.
                 next.copy(
                     backendSyncSeq = 0,
-                    backendSyncHouseholdId = "",
+                    backendSyncGroupId = "",
                     backendSyncDeviceId = "",
                     backendSyncedTitles = "",
-                    backendSyncedTitlesHouseholdId = "",
+                    backendSyncedTitlesGroupId = "",
                 )
             }
         }
@@ -130,7 +130,7 @@ internal class BackendIdentity(
         // process kill in that same gap, which leaves the tear on disk with an
         // unchanged epoch. Both are a few store writes wide and need a
         // coincident trigger; the cost if hit is a pass sealed under the old
-        // household key, which peers cannot open and which wedges that log.
+        // group key, which peers cannot open and which wedges that log.
         settings.bumpBackendCredentialEpoch()
     }
 }

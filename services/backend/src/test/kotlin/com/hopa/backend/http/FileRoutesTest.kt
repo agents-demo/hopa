@@ -8,8 +8,8 @@ import com.hopa.backend.harness.FakeDevice
 import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
-import com.hopa.backend.harness.seedHousehold
+import com.hopa.backend.harness.newGroup
+import com.hopa.backend.harness.seedGroup
 import com.hopa.backend.module
 import com.hopa.backend.protocol.Envelope
 import com.hopa.backend.store.PgBlobStore
@@ -45,16 +45,16 @@ class FileRoutesTest {
     private val db = PostgresHarness.appDatabase()
     private val store = PgBlobStore(db)
 
-    /** One household and one stranger household, each with an owner member and device. */
-    private fun households(): Pair<DeviceIdentity, DeviceIdentity> {
-        val home = newHousehold()
-        val other = newHousehold()
+    /** One group and one stranger group, each with an owner member and device. */
+    private fun groups(): Pair<DeviceIdentity, DeviceIdentity> {
+        val home = newGroup()
+        val other = newGroup()
         val homeMember = UUID.randomUUID().toString()
         val otherMember = UUID.randomUUID().toString()
         val homeDevice = newDevice()
         val otherDevice = newDevice()
-        seedHousehold(db, home, homeDevice, homeMember)
-        seedHousehold(db, other, otherDevice, otherMember)
+        seedGroup(db, home, homeDevice, homeMember)
+        seedGroup(db, other, otherDevice, otherMember)
         return DeviceIdentity(homeDevice, home, homeMember) to DeviceIdentity(otherDevice, other, otherMember)
     }
 
@@ -89,7 +89,7 @@ class FileRoutesTest {
 
     @Test
     fun `a file uploads and downloads the same bytes`() = testApplication {
-        val (home, _) = households()
+        val (home, _) = groups()
         application { module(config(listOf(home))) }
         val payload = ByteArray(4096) { (it % 251).toByte() }
 
@@ -108,7 +108,7 @@ class FileRoutesTest {
 
     @Test
     fun `every file route answers 401 without a token`() = testApplication {
-        val (home, _) = households()
+        val (home, _) = groups()
         application { module(config(listOf(home))) }
 
         val upload = client.upload(null, byteArrayOf(1))
@@ -120,8 +120,8 @@ class FileRoutesTest {
     }
 
     @Test
-    fun `another household's file is 404`() = testApplication {
-        val (home, other) = households()
+    fun `another group's file is 404`() = testApplication {
+        val (home, other) = groups()
         application { module(config(listOf(home, other))) }
         val id = uploadId(client, home, byteArrayOf(9, 8, 7))
 
@@ -133,10 +133,10 @@ class FileRoutesTest {
 
     @Test
     fun `an expired file is 404`() = testApplication {
-        val (home, _) = households()
+        val (home, _) = groups()
         application { module(config(listOf(home))) }
         val expired = store.put(
-            home.householdId,
+            home.groupId,
             home.memberId,
             byteArrayOf(1),
             System.currentTimeMillis() - 2 * FILE_TTL_MS,
@@ -150,7 +150,7 @@ class FileRoutesTest {
 
     @Test
     fun `a body over 25 MiB is 413`() = testApplication {
-        val (home, _) = households()
+        val (home, _) = groups()
         application { module(config(listOf(home))) }
 
         val response = client.upload("tok-${home.deviceId}", ByteArray(FILE_MAX_BYTES + 1))
@@ -161,7 +161,7 @@ class FileRoutesTest {
 
     @Test
     fun `a non-octet-stream body is 415`() = testApplication {
-        val (home, _) = households()
+        val (home, _) = groups()
         application { module(config(listOf(home))) }
 
         val response = client.upload("tok-${home.deviceId}", byteArrayOf(1), ContentType.Application.Json)
@@ -171,11 +171,11 @@ class FileRoutesTest {
     }
 
     @Test
-    fun `a hello sweeps the household's expired blobs and the upload path still works`() = testApplication {
-        val (home, _) = households()
+    fun `a hello sweeps the group's expired blobs and the upload path still works`() = testApplication {
+        val (home, _) = groups()
         application { module(config(listOf(home))) }
         store.put(
-            home.householdId,
+            home.groupId,
             home.memberId,
             byteArrayOf(1),
             System.currentTimeMillis() - 2 * FILE_TTL_MS,
@@ -197,7 +197,7 @@ class FileRoutesTest {
         phone.expect("device.hello.ack")
 
         // The expired row is already gone: the hello swept it, so nothing is left.
-        assertEquals(0, store.sweepExpired(home.householdId, System.currentTimeMillis()))
+        assertEquals(0, store.sweepExpired(home.groupId, System.currentTimeMillis()))
 
         // The upload path is unaffected.
         val id = uploadId(client, home, byteArrayOf(4, 5, 6))

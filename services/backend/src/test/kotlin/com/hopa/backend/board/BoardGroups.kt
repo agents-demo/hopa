@@ -4,37 +4,37 @@ import com.hopa.backend.auth.DeviceIdentity
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.grantPermissions
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
-import com.hopa.backend.harness.seedHousehold
+import com.hopa.backend.harness.newGroup
+import com.hopa.backend.harness.seedGroup
 import com.hopa.backend.harness.seedMember
 import com.hopa.backend.members.Permissions
 import java.util.UUID
 
-/** Seeds board households in Postgres through the harness. */
-object BoardHouseholds {
+/** Seeds board groups in Postgres through the harness. */
+object BoardGroups {
     /** Holds `board.private`: may read and write the private scope. */
     val HOLDER: Set<String> = setOf(Permissions.BOARD_PRIVATE)
 
-    /** Holds `board.private` and manages the group, as a household founder does. */
+    /** Holds `board.private` and manages the group, as a group founder does. */
     val MANAGER: Set<String> = Permissions.FOUNDER
 
     /** A member with no permission. */
     val MEMBER: Set<String> = emptySet()
 
-    /** A new household with one device per entry of [members], each of its own member with those permissions. */
+    /** A new group with one device per entry of [members], each of its own member with those permissions. */
     fun seed(members: List<Set<String>>): List<DeviceIdentity> {
         val db = PostgresHarness.appDatabase()
-        val household = newHousehold()
+        val group = newGroup()
         return members.mapIndexed { index, permissions ->
             val device = newDevice()
             val member = UUID.randomUUID().toString()
             if (index == 0) {
-                seedHousehold(db, household, device, member)
-                grantPermissions(db, household, member, permissions)
+                seedGroup(db, group, device, member)
+                grantPermissions(db, group, member, permissions)
             } else {
-                seedMember(db, household, member, device, permissions)
+                seedMember(db, group, member, device, permissions)
             }
-            DeviceIdentity(device, household, member)
+            DeviceIdentity(device, group, member)
         }
     }
 
@@ -54,7 +54,7 @@ object BoardHouseholds {
                 it.executeUpdate()
             }
         }
-        db.tenant(device.householdId) { connection ->
+        db.tenant(device.groupId) { connection ->
             connection.prepareStatement("update members set account_id = ?::uuid where id = ?::uuid").use {
                 it.setString(1, accountId)
                 it.setString(2, device.memberId)
@@ -65,7 +65,7 @@ object BoardHouseholds {
 
     /** Sets the display name of the device's member (the harness seeds every member as "Test"). */
     fun rename(device: DeviceIdentity, name: String) {
-        PostgresHarness.appDatabase().tenant(device.householdId) { connection ->
+        PostgresHarness.appDatabase().tenant(device.groupId) { connection ->
             connection.prepareStatement("update members set display_name = ? where id = ?::uuid").use {
                 it.setString(1, name)
                 it.setString(2, device.memberId)
@@ -76,7 +76,7 @@ object BoardHouseholds {
 
     /** Stores a device's raw X25519 public key, as a claim does. */
     fun setPublicKey(device: DeviceIdentity, publicKey: ByteArray) {
-        PostgresHarness.appDatabase().tenant(device.householdId) { connection ->
+        PostgresHarness.appDatabase().tenant(device.groupId) { connection ->
             connection.prepareStatement("update devices set public_key = ?, alg = 'x25519' where id = ?::uuid").use {
                 it.setBytes(1, publicKey)
                 it.setString(2, device.deviceId)

@@ -1,9 +1,9 @@
 package com.hopa.backend.board
 
 /**
- * Where a scope's key stands in a household. [currentEpoch] is the highest
+ * Where a scope's key stands in a group. [currentEpoch] is the highest
  * epoch with any wrap, or null when no wrap exists. [lastEpoch] is the highest
- * epoch the household has ever used, from the wraps and from the ops, so a
+ * epoch the group has ever used, from the wraps and from the ops, so a
  * key whose wraps are all gone is still remembered by the ops written under it.
  */
 data class ScopeKeyState(val currentEpoch: Int?, val lastEpoch: Int) {

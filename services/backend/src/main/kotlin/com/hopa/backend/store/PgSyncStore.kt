@@ -13,11 +13,11 @@ import java.sql.Timestamp
 import java.time.Instant
 
 /**
- * The sync op log in Postgres (V10). Every statement runs in a household
+ * The sync op log in Postgres (V10). Every statement runs in a group
  * transaction, so the policies decide what this repository can see.
  *
  * An append first locks `sync_heads`, inserting the row at 0 when it is missing.
- * The lock serializes appends of one household, so the op-id check that follows
+ * The lock serializes appends of one group, so the op-id check that follows
  * sees every op committed before it and seqs are handed out one at a time. A
  * duplicated op id writes nothing and burns no seq; another kind, thread or turn
  * under the same op id, or a turn already in its thread, is a [SyncConflict].
@@ -32,11 +32,11 @@ class PgSyncStore(
     private val db: Database,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : SyncStore {
-    override fun append(householdId: String, memberId: String, deviceId: String, op: NewSyncOp): SyncAck =
-        appendBatch(householdId, memberId, deviceId, listOf(op)).single()
+    override fun append(groupId: String, memberId: String, deviceId: String, op: NewSyncOp): SyncAck =
+        appendBatch(groupId, memberId, deviceId, listOf(op)).single()
 
     override fun appendBatch(
-        householdId: String,
+        groupId: String,
         memberId: String,
         deviceId: String,
         ops: List<NewSyncOp>,
@@ -44,8 +44,8 @@ class PgSyncStore(
         checkBatch(ops)
         if (ops.isEmpty()) return emptyList()
         return try {
-            db.tenant(householdId) { connection ->
-                appendAll(connection, householdId, memberId, deviceId, ops)
+            db.tenant(groupId) { connection ->
+                appendAll(connection, groupId, memberId, deviceId, ops)
             }
         } catch (problem: SQLException) {
             if (problem.sqlState == UNIQUE_VIOLATION) {
@@ -55,18 +55,18 @@ class PgSyncStore(
         }
     }
 
-    override fun opsAfter(householdId: String, memberId: String, after: Long, limit: Int): List<SyncOp> =
-        db.tenant(householdId) { connection ->
+    override fun opsAfter(groupId: String, memberId: String, after: Long, limit: Int): List<SyncOp> =
+        db.tenant(groupId) { connection ->
             connection.prepareStatement(
                 """
                 select seq, op_id, kind, thread_id, turn_id, from_device, member_id, body, client_at, created_at
                 from sync_ops
-                where household_id = ?::uuid and member_id = ?::uuid and seq > ?
+                where group_id = ?::uuid and member_id = ?::uuid and seq > ?
                 order by seq
                 limit ?
                 """.trimIndent(),
             ).use {
-                it.setString(1, householdId)
+                it.setString(1, groupId)
                 it.setString(2, memberId)
                 it.setLong(3, after)
                 it.setInt(4, limit)
@@ -93,26 +93,26 @@ class PgSyncStore(
             }
         }
 
-    override fun head(householdId: String): Long = db.tenant(householdId) { connection ->
+    override fun head(groupId: String): Long = db.tenant(groupId) { connection ->
         connection.prepareStatement(
-            "select last_seq from sync_heads where household_id = ?::uuid",
+            "select last_seq from sync_heads where group_id = ?::uuid",
         ).use {
-            it.setString(1, householdId)
+            it.setString(1, groupId)
             it.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else 0L }
         }
     }
 
     private fun appendAll(
         connection: Connection,
-        householdId: String,
+        groupId: String,
         memberId: String,
         deviceId: String,
         ops: List<NewSyncOp>,
     ): List<SyncAck> {
-        var head = lockedHead(connection, householdId)
+        var head = lockedHead(connection, groupId)
         val createdAt = timestamp(clock())
         val acks = ops.map { op ->
-            val existing = findByOpId(connection, householdId, op.opId)
+            val existing = findByOpId(connection, groupId, op.opId)
             if (existing != null) {
                 if (existing.namesAnotherOp(op)) {
                     throw SyncConflict("the op id is already stored with another kind, thread or turn")
@@ -120,16 +120,16 @@ class PgSyncStore(
                 SyncAck(op.opId, existing.seq, duplicate = true)
             } else {
                 head += 1
-                insert(connection, householdId, head, memberId, deviceId, op, createdAt)
+                insert(connection, groupId, head, memberId, deviceId, op, createdAt)
                 SyncAck(op.opId, head, duplicate = false)
             }
         }
         if (acks.any { !it.duplicate }) {
             connection.prepareStatement(
-                "update sync_heads set last_seq = ? where household_id = ?::uuid",
+                "update sync_heads set last_seq = ? where group_id = ?::uuid",
             ).use {
                 it.setLong(1, head)
-                it.setString(2, householdId)
+                it.setString(2, groupId)
                 it.executeUpdate()
             }
         }
@@ -137,26 +137,26 @@ class PgSyncStore(
     }
 
     /**
-     * The household's last seq, with its row locked until commit. A missing row
+     * The group's last seq, with its row locked until commit. A missing row
      * is inserted at 0; `do nothing` on a concurrent first append makes the
      * second one wait for the winner, so both then see the same row.
      */
-    private fun lockedHead(connection: Connection, householdId: String): Long {
-        headForUpdate(connection, householdId)?.let { return it }
+    private fun lockedHead(connection: Connection, groupId: String): Long {
+        headForUpdate(connection, groupId)?.let { return it }
         connection.prepareStatement(
-            "insert into sync_heads(household_id, last_seq) values (?::uuid, 0) on conflict (household_id) do nothing",
+            "insert into sync_heads(group_id, last_seq) values (?::uuid, 0) on conflict (group_id) do nothing",
         ).use {
-            it.setString(1, householdId)
+            it.setString(1, groupId)
             it.executeUpdate()
         }
-        return headForUpdate(connection, householdId) ?: 0L
+        return headForUpdate(connection, groupId) ?: 0L
     }
 
-    private fun headForUpdate(connection: Connection, householdId: String): Long? =
+    private fun headForUpdate(connection: Connection, groupId: String): Long? =
         connection.prepareStatement(
-            "select last_seq from sync_heads where household_id = ?::uuid for update",
+            "select last_seq from sync_heads where group_id = ?::uuid for update",
         ).use {
-            it.setString(1, householdId)
+            it.setString(1, groupId)
             it.executeQuery().use { rows -> if (rows.next()) rows.getLong(1) else null }
         }
 
@@ -171,11 +171,11 @@ class PgSyncStore(
             kind != op.kind || threadId != op.threadId || turnId != op.turnId
     }
 
-    private fun findByOpId(connection: Connection, householdId: String, opId: String): Existing? =
+    private fun findByOpId(connection: Connection, groupId: String, opId: String): Existing? =
         connection.prepareStatement(
-            "select seq, kind, thread_id, turn_id from sync_ops where household_id = ?::uuid and op_id = ?",
+            "select seq, kind, thread_id, turn_id from sync_ops where group_id = ?::uuid and op_id = ?",
         ).use {
-            it.setString(1, householdId)
+            it.setString(1, groupId)
             it.setString(2, opId)
             it.executeQuery().use { rows ->
                 if (rows.next()) Existing(rows.getLong(1), rows.getString(2), rows.getString(3), rows.getString(4)) else null
@@ -184,7 +184,7 @@ class PgSyncStore(
 
     private fun insert(
         connection: Connection,
-        householdId: String,
+        groupId: String,
         seq: Long,
         memberId: String,
         deviceId: String,
@@ -193,12 +193,12 @@ class PgSyncStore(
     ) {
         connection.prepareStatement(
             """
-            insert into sync_ops(household_id, seq, op_id, kind, thread_id, turn_id, from_device, member_id,
+            insert into sync_ops(group_id, seq, op_id, kind, thread_id, turn_id, from_device, member_id,
                                  body, body_hash, size, client_at, created_at)
             values (?::uuid, ?, ?, ?, ?, ?, ?::uuid, ?::uuid, ?, ?, ?, ?, ?)
             """.trimIndent(),
         ).use {
-            it.setString(1, householdId)
+            it.setString(1, groupId)
             it.setLong(2, seq)
             it.setString(3, op.opId)
             it.setString(4, op.kind)

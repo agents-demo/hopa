@@ -173,9 +173,9 @@ fun Application.consoleRoutes(config: ServerConfig) {
 
         get("/console/lookup") {
             val admin = call.consoleAdminOrRedirect(config) ?: return@get
-            val lookup = config.householdLookup
+            val lookup = config.groupLookup
             if (lookup == null) {
-                call.respondHtml(HttpStatusCode.ServiceUnavailable, ConsoleViews.error(503, "household lookup is not configured", shell(config, admin)))
+                call.respondHtml(HttpStatusCode.ServiceUnavailable, ConsoleViews.error(503, "group lookup is not configured", shell(config, admin)))
                 return@get
             }
             val query = call.request.queryParameters["query"]?.trim().orEmpty()
@@ -183,7 +183,7 @@ fun Application.consoleRoutes(config: ServerConfig) {
             if (query.isEmpty()) {
                 call.respondHtml(
                     HttpStatusCode.OK,
-                    ConsoleViews.lookupForm("Enter a phone number, member id or household id.", shell(config, admin)),
+                    ConsoleViews.lookupForm("Enter a phone number, member id or group id.", shell(config, admin)),
                 )
                 return@get
             }
@@ -196,14 +196,14 @@ fun Application.consoleRoutes(config: ServerConfig) {
             }
             val rows = lookup.lookup(admin.adminId, query).map { row ->
                 ConsoleLookupRow(
-                    householdId = row.householdId,
+                    groupId = row.groupId,
                     memberId = row.memberId,
                     displayName = row.displayName,
                     maskedPhone = row.phone?.let { "…" + it.takeLast(4) },
                     verified = row.verified,
                     accountStatus = row.accountStatus,
-                    queueDepth = config.db.queueDepth(row.householdId),
-                    devices = config.devicesFor(row.householdId),
+                    queueDepth = config.db.queueDepth(row.groupId),
+                    devices = config.devicesFor(row.groupId),
                     // The full number only on an explicit request, and only into
                     // the response: it still never reaches the access log.
                     fullPhone = if (reveal) row.phone else null,
@@ -245,7 +245,7 @@ fun Application.consoleRoutes(config: ServerConfig) {
                     rows.map { row ->
                         ConsolePhoneRow(
                             deviceId = row.deviceId,
-                            householdId = row.householdId,
+                            groupId = row.groupId,
                             platform = row.platform,
                             name = row.name,
                             online = config.registry.online(row.deviceId),
@@ -269,9 +269,9 @@ fun Application.consoleRoutes(config: ServerConfig) {
                 call.respondHtml(HttpStatusCode.BadRequest, ConsoleViews.error(400, "device id must be a uuid", shell(config, admin)))
                 return@get
             }
-            val household = call.householdOrNull()
-            if (household == null) {
-                call.respondHtml(HttpStatusCode.BadRequest, ConsoleViews.error(400, "household is required and must be a uuid", shell(config, admin)))
+            val group = call.groupOrNull()
+            if (group == null) {
+                call.respondHtml(HttpStatusCode.BadRequest, ConsoleViews.error(400, "group is required and must be a uuid", shell(config, admin)))
                 return@get
             }
             val inventory = config.devices as? DeviceInventory
@@ -279,9 +279,9 @@ fun Application.consoleRoutes(config: ServerConfig) {
                 call.respondHtml(HttpStatusCode.ServiceUnavailable, ConsoleViews.error(503, "device inventory is not configured", shell(config, admin)))
                 return@get
             }
-            val row = inventory.adminList(household).firstOrNull { it.id == deviceId }
+            val row = inventory.adminList(group).firstOrNull { it.id == deviceId }
             if (row == null) {
-                call.respondHtml(HttpStatusCode.NotFound, ConsoleViews.error(404, "no such device in this household", shell(config, admin)))
+                call.respondHtml(HttpStatusCode.NotFound, ConsoleViews.error(404, "no such device in this group", shell(config, admin)))
                 return@get
             }
             call.respondHtml(
@@ -295,7 +295,7 @@ fun Application.consoleRoutes(config: ServerConfig) {
                         revokedAt = row.revokedAt,
                         online = config.registry.online(row.id),
                     ),
-                    household = household,
+                    group = group,
                     shell = shell(config, admin),
                 ),
             )
@@ -320,15 +320,15 @@ fun Application.consoleRoutes(config: ServerConfig) {
                 )
                 return@post
             }
-            val household = params["household"]
+            val group = params["group"]
                 ?.takeIf { UUID_PATTERN.matches(it) }
                 ?.let { UUID.fromString(it).toString() }
-            if (household == null) {
-                call.respondHtml(HttpStatusCode.BadRequest, ConsoleViews.error(400, "household is required and must be a uuid", shell(config, admin)))
+            if (group == null) {
+                call.respondHtml(HttpStatusCode.BadRequest, ConsoleViews.error(400, "group is required and must be a uuid", shell(config, admin)))
                 return@post
             }
             val type = params["type"].orEmpty()
-            when (val result = diag.send(admin.adminId, deviceId, household, type, JsonObject(emptyMap()))) {
+            when (val result = diag.send(admin.adminId, deviceId, group, type, JsonObject(emptyMap()))) {
                 is DiagSender.Result.Accepted -> call.respondHtml(
                     HttpStatusCode.Accepted,
                     ConsoleViews.diagAccepted(result.taskId, result.trace, result.state, deviceId, shell(config, admin)),
@@ -359,16 +359,16 @@ fun Application.consoleRoutes(config: ServerConfig) {
                 )
                 return@post
             }
-            val household = params["household"]
+            val group = params["group"]
                 ?.takeIf { UUID_PATTERN.matches(it) }
                 ?.let { UUID.fromString(it).toString() }
             val device = params["device"]
                 ?.takeIf { UUID_PATTERN.matches(it) }
                 ?.let { UUID.fromString(it).toString() }
-            if (household == null || device == null) {
+            if (group == null || device == null) {
                 call.respondHtml(
                     HttpStatusCode.BadRequest,
-                    ConsoleViews.error(400, "household and device must be uuids", shell(config, admin)),
+                    ConsoleViews.error(400, "group and device must be uuids", shell(config, admin)),
                 )
                 return@post
             }
@@ -380,7 +380,7 @@ fun Application.consoleRoutes(config: ServerConfig) {
                 ?.takeIf { UUID_PATTERN.matches(it) }
                 ?.let { UUID.fromString(it).toString() }
                 ?: UUID.randomUUID().toString()
-            when (val result = actions.send(admin.adminId, device, household, goal, nonce)) {
+            when (val result = actions.send(admin.adminId, device, group, goal, nonce)) {
                 is AdminActionSender.Result.Accepted -> call.respondHtml(
                     HttpStatusCode.Accepted,
                     ConsoleViews.actionAccepted(
@@ -388,7 +388,7 @@ fun Application.consoleRoutes(config: ServerConfig) {
                         state = result.state,
                         trace = result.trace,
                         target = device,
-                        household = household,
+                        group = group,
                         shell = shell(config, admin),
                     ),
                 )
@@ -409,14 +409,14 @@ fun Application.consoleRoutes(config: ServerConfig) {
                 call.respondHtml(HttpStatusCode.BadRequest, ConsoleViews.error(400, "task id must be a uuid", shell(config, admin)))
                 return@get
             }
-            val household = call.householdOrNull()
-            if (household == null) {
-                call.respondHtml(HttpStatusCode.BadRequest, ConsoleViews.error(400, "household is required and must be a uuid", shell(config, admin)))
+            val group = call.groupOrNull()
+            if (group == null) {
+                call.respondHtml(HttpStatusCode.BadRequest, ConsoleViews.error(400, "group is required and must be a uuid", shell(config, admin)))
                 return@get
             }
-            val task = config.tasks.find(taskId, household)
+            val task = config.tasks.find(taskId, group)
             if (task == null) {
-                call.respondHtml(HttpStatusCode.NotFound, ConsoleViews.error(404, "no such action in this household", shell(config, admin)))
+                call.respondHtml(HttpStatusCode.NotFound, ConsoleViews.error(404, "no such action in this group", shell(config, admin)))
                 return@get
             }
             // A non-terminal task past its deadline is labelled "expired,
@@ -429,10 +429,10 @@ fun Application.consoleRoutes(config: ServerConfig) {
             // is stripped here. Only operation, timing and status reach the page,
             // and only the event kinds — never a body or a sealed blob.
             val spans = config.traceQuery
-                ?.let { query -> TraceIds.traceId(task.trace)?.let { query.spans(household, it) } }
+                ?.let { query -> TraceIds.traceId(task.trace)?.let { query.spans(group, it) } }
                 .orEmpty()
                 .map { ConsoleSpan(operation = it.operation, startedAt = it.startedAt, durationMs = it.durationMs, status = it.status) }
-            val events = config.tasks.eventKinds(task.id, household)
+            val events = config.tasks.eventKinds(task.id, group)
             call.respondHtml(
                 HttpStatusCode.OK,
                 ConsoleViews.actionStatus(
@@ -440,7 +440,7 @@ fun Application.consoleRoutes(config: ServerConfig) {
                     state = task.state,
                     trace = task.trace,
                     target = task.to,
-                    household = household,
+                    group = group,
                     createdAt = Instant.ofEpochMilli(task.ts).toString(),
                     terminal = task.state in TERMINAL_ACTION_STATES,
                     expired = expired,
@@ -454,13 +454,13 @@ fun Application.consoleRoutes(config: ServerConfig) {
         post("/console/account/remove") {
             val admin = call.consoleAdminOrRedirect(config) ?: return@post
             // The same login-CSRF guard as the sign-in form: a cross-site post
-            // must never delete a household.
+            // must never delete a group.
             if (call.crossSite()) {
                 call.respond(HttpStatusCode.Forbidden)
                 return@post
             }
             val removal = config.accountRemoval
-            val lookup = config.householdLookup
+            val lookup = config.groupLookup
             if (removal == null || lookup == null) {
                 call.respondHtml(
                     HttpStatusCode.ServiceUnavailable,
@@ -478,20 +478,20 @@ fun Application.consoleRoutes(config: ServerConfig) {
                 )
                 return@post
             }
-            val household = params["household"]
+            val group = params["group"]
                 ?.takeIf { UUID_PATTERN.matches(it) }
                 ?.let { UUID.fromString(it).toString() }
             val member = params["member"]
                 ?.takeIf { UUID_PATTERN.matches(it) }
                 ?.let { UUID.fromString(it).toString() }
-            if (household == null || member == null) {
+            if (group == null || member == null) {
                 call.respondHtml(
                     HttpStatusCode.BadRequest,
-                    ConsoleViews.error(400, "household and member are required uuids", shell(config, admin)),
+                    ConsoleViews.error(400, "group and member are required uuids", shell(config, admin)),
                 )
                 return@post
             }
-            val row = lookup.lookup(admin.adminId, household)
+            val row = lookup.lookup(admin.adminId, group)
                 ?.firstOrNull { it.memberId == member }
             if (row == null || row.accountStatus == "none") {
                 call.respondHtml(
@@ -511,10 +511,10 @@ fun Application.consoleRoutes(config: ServerConfig) {
                 )
                 return@post
             }
-            when (val outcome = removal.remove(admin.adminId, row.householdId, row.memberId)) {
+            when (val outcome = removal.remove(admin.adminId, row.groupId, row.memberId)) {
                 is AccountRemoval.Outcome.Removed -> call.respondHtml(
                     HttpStatusCode.OK,
-                    ConsoleViews.removed(outcome.householdId, outcome.devices, shell(config, admin)),
+                    ConsoleViews.removed(outcome.groupId, outcome.devices, shell(config, admin)),
                 )
 
                 is AccountRemoval.Outcome.Refused -> call.respondHtml(
@@ -565,7 +565,7 @@ private fun overviewStats(config: ServerConfig): ConsoleOverview {
                 id = row.deviceId,
                 name = row.name,
                 platform = row.platform,
-                householdId = row.householdId,
+                groupId = row.groupId,
                 lastSeenAt = row.lastSeenAt,
                 online = config.registry.online(row.deviceId),
                 revoked = row.revoked,
@@ -574,7 +574,7 @@ private fun overviewStats(config: ServerConfig): ConsoleOverview {
     return ConsoleOverview(
         devices = rows.size,
         online = rows.count { config.registry.online(it.deviceId) },
-        households = rows.map { it.householdId }.toSet().size,
+        groups = rows.map { it.groupId }.toSet().size,
         revoked = rows.count { it.revoked },
         recent = recent,
     )
@@ -589,9 +589,9 @@ private suspend fun ApplicationCall.consoleAdminOrRedirect(config: ServerConfig)
     return identity
 }
 
-/** The `household` query parameter as a canonical uuid, or null. */
-private fun ApplicationCall.householdOrNull(): String? =
-    request.queryParameters["household"]
+/** The `group` query parameter as a canonical uuid, or null. */
+private fun ApplicationCall.groupOrNull(): String? =
+    request.queryParameters["group"]
         ?.takeIf { UUID_PATTERN.matches(it) }
         ?.let { UUID.fromString(it).toString() }
 
@@ -627,10 +627,10 @@ private fun ApplicationCall.secureCookie(): Boolean {
     return request.local.scheme.equals("https", ignoreCase = true)
 }
 
-/** The device inventory of one household with live presence attached. */
-private fun ServerConfig.devicesFor(householdId: String): List<ConsoleDevice> {
+/** The device inventory of one group with live presence attached. */
+private fun ServerConfig.devicesFor(groupId: String): List<ConsoleDevice> {
     val inventory = devices as? DeviceInventory ?: return emptyList()
-    return inventory.adminList(householdId).map { row ->
+    return inventory.adminList(groupId).map { row ->
         ConsoleDevice(
             id = row.id,
             platform = row.platform,

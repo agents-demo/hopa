@@ -29,17 +29,17 @@ import org.junit.jupiter.api.Test
 
 /**
  * `sync.changed` after a push (M2): the sender's other devices of the same
- * household **and member** hear that a seq exists, once per push, and nobody
+ * group **and member** hear that a seq exists, once per push, and nobody
  * else does. The push goes through the real HTTP route; the peers are real
  * gateway sockets.
  */
 class SyncGatewayTest {
-    private val householdId = UUID.randomUUID().toString()
+    private val groupId = UUID.randomUUID().toString()
     private val memberId = UUID.randomUUID().toString()
     private val siblingId = UUID.randomUUID().toString()
 
     private fun device(member: String = memberId) =
-        DeviceIdentity(UUID.randomUUID().toString(), householdId, member)
+        DeviceIdentity(UUID.randomUUID().toString(), groupId, member)
 
     private fun config(group: List<DeviceIdentity>, traces: TraceRecorder = TraceRecorder.None) = ServerConfig(
         version = "0.1.0",
@@ -83,7 +83,7 @@ class SyncGatewayTest {
     }
 
     @Test
-    fun `a device of another member in the same household gets no frame`() = testApplication {
+    fun `a device of another member in the same group gets no frame`() = testApplication {
         val ana = device()
         val ben = device()
         val cai = device(siblingId)
@@ -178,7 +178,7 @@ private class RecordingTraces : TraceRecorder {
     val operations = mutableListOf<String>()
 
     override fun <T> span(
-        householdId: String,
+        groupId: String,
         traceId: String,
         operation: String,
         deviceId: String?,

@@ -22,23 +22,23 @@ import kotlinx.serialization.json.put
 
 /** Every paired device, online or not. Production resolves from Postgres. */
 interface DeviceDirectory {
-    fun lookup(deviceId: String, householdId: String): DeviceIdentity?
+    fun lookup(deviceId: String, groupId: String): DeviceIdentity?
 
     /** The FCM registration, or null when the device has none. */
-    fun pushToken(deviceId: String, householdId: String): String? = null
+    fun pushToken(deviceId: String, groupId: String): String? = null
 
     /** Records presence and, when present, the latest push token. */
-    fun touch(deviceId: String, householdId: String, pushToken: String?, at: Long) {}
+    fun touch(deviceId: String, groupId: String, pushToken: String?, at: Long) {}
 
     /** An unregistered FCM token is cleared until the next hello replaces it. */
-    fun clearPushToken(deviceId: String, householdId: String) {}
+    fun clearPushToken(deviceId: String, groupId: String) {}
 
-    /** Every device of the household that is not revoked, online or not. */
-    fun householdDevices(householdId: String): List<DeviceIdentity> = emptyList()
+    /** Every device of the group that is not revoked, online or not. */
+    fun groupDevices(groupId: String): List<DeviceIdentity> = emptyList()
 
     companion object {
         val Empty = object : DeviceDirectory {
-            override fun lookup(deviceId: String, householdId: String): DeviceIdentity? = null
+            override fun lookup(deviceId: String, groupId: String): DeviceIdentity? = null
         }
     }
 }
@@ -51,7 +51,7 @@ sealed interface RouteResult {
 
 /**
  * Routes one message. Idempotency is checked first, tenancy second: a replayed
- * message never re-routes, and a target outside the household is refused before
+ * message never re-routes, and a target outside the group is refused before
  * any row is written.
  */
 class TaskRouter(
@@ -63,7 +63,7 @@ class TaskRouter(
     private val traces: TraceRecorder = TraceRecorder.None,
     private val newTaskId: () -> String = { UUID.randomUUID().toString() },
     private val now: () -> Long = System::currentTimeMillis,
-    private val sweepBlobs: (householdId: String, now: Long) -> Unit = { _, _ -> },
+    private val sweepBlobs: (groupId: String, now: Long) -> Unit = { _, _ -> },
 ) {
     private val deadlineMs = 10 * 60 * 1000L
     private val maxDeadlineMs = 24L * 60 * 60 * 1000
@@ -98,7 +98,7 @@ class TaskRouter(
     ): RouteResult {
         val trace = traceparent ?: EnvelopeValidator.traceOf(envelope)
         return traces.span(
-            identity.householdId,
+            identity.groupId,
             traceId(trace),
             "route",
             identity.deviceId,
@@ -109,41 +109,41 @@ class TaskRouter(
     }
 
     /** Deliveries owed to a device that just came online, or never acked one. */
-    fun deliverPending(deviceId: String, householdId: String): List<TaskRecord> {
-        expireDue(householdId)
-        val due = store.pendingFor(deviceId, householdId, now())
+    fun deliverPending(deviceId: String, groupId: String): List<TaskRecord> {
+        expireDue(groupId)
+        val due = store.pendingFor(deviceId, groupId, now())
         due.forEach { task -> deliver(task) }
         return due
     }
 
     /**
-     * Best-effort sweep of the household's expired blobs, on the same tolerance
+     * Best-effort sweep of the group's expired blobs, on the same tolerance
      * as the upload sweep: a stale blob must never block a hello. Runs exactly
      * once per hello, ahead of the ack, so the sweep is deterministic relative
      * to the frames the client sees.
      */
-    fun sweepOnHello(householdId: String) {
-        runCatching { sweepBlobs(householdId, now()) }
+    fun sweepOnHello(groupId: String) {
+        runCatching { sweepBlobs(groupId, now()) }
     }
 
     /**
-     * Closes every task of the household whose deadline has passed and tells an
+     * Closes every task of the group whose deadline has passed and tells an
      * online sender why. Claimed on the tenant's next hello, not by a timer: RLS
      * has no cross-tenant read, so a sweeper would be a second tenancy path.
      */
-    fun expireDue(householdId: String) {
-        store.expireDue(householdId, now()).forEach { task ->
+    fun expireDue(groupId: String) {
+        store.expireDue(groupId, now()).forEach { task ->
             relayTaskError(task, E_DEADLINE_BODY)
         }
     }
 
     /** How much work a device would find if it came online right now. */
-    fun queuedFor(deviceId: String, householdId: String): Int =
-        store.pendingFor(deviceId, householdId, now()).size
+    fun queuedFor(deviceId: String, groupId: String): Int =
+        store.pendingFor(deviceId, groupId, now()).size
 
     /**
      * A task the server authors itself: an admin diagnostic. The target's
-     * household and member come from the looked-up device, [type] is confined
+     * group and member come from the looked-up device, [type] is confined
      * to the plaintext diagnostic types, and the row, event, delivery or wake
      * follow the shared [createServerAuthored] path. Only identifiers reach
      * the audit log.
@@ -187,7 +187,7 @@ class TaskRouter(
                 null,
             )
         }
-        store.recall(target.householdId, messageId)?.let { existing ->
+        store.recall(target.groupId, messageId)?.let { existing ->
             return RouteResult.Accepted(existing, duplicate = true)
         }
         return createServerAuthored(
@@ -227,7 +227,7 @@ class TaskRouter(
         val trace = TraceIds.newTraceparent()
         val task = TaskRecord(
             id = newTaskId(),
-            householdId = target.householdId,
+            groupId = target.groupId,
             memberId = target.memberId,
             from = SERVER,
             to = target.deviceId,
@@ -239,18 +239,18 @@ class TaskRouter(
             deadlineAt = now() + deadlineMs,
             type = type,
         )
-        if (!store.remember(task.householdId, task.messageId, task)) {
+        if (!store.remember(task.groupId, task.messageId, task)) {
             // A concurrent create with the same nonce won the idempotency
             // window after our recall above came up empty: hand back the row it
             // wrote instead of refusing a task the console already accepted.
-            val existing = store.recall(task.householdId, task.messageId)
+            val existing = store.recall(task.groupId, task.messageId)
                 ?: return RouteResult.Refused(
                     GatewayError("E_QUEUE", "server task could not be queued"),
                     trace,
                 )
             return RouteResult.Accepted(existing, duplicate = true)
         }
-        store.event(task.id, task.householdId, "create", body, now())
+        store.event(task.id, task.groupId, "create", body, now())
 
         // The audit is written as soon as the row is durable and before the
         // delivery or wake: a push failure after this point must not leave a
@@ -259,7 +259,7 @@ class TaskRouter(
             auditName,
             mapOf(
                 "admin_id" to adminId,
-                "household_id" to task.householdId,
+                "group_id" to task.groupId,
                 "device_id" to task.to,
                 "task_id" to task.id,
                 "trace" to trace,
@@ -280,7 +280,7 @@ class TaskRouter(
                     wakeFailedName,
                     mapOf(
                         "admin_id" to adminId,
-                        "household_id" to task.householdId,
+                        "group_id" to task.groupId,
                         "device_id" to task.to,
                         "task_id" to task.id,
                     ),
@@ -296,7 +296,7 @@ class TaskRouter(
         envelope: Envelope,
         traceparent: String,
     ): RouteResult {
-        store.recall(identity.householdId, envelope.id)?.let { replayed ->
+        store.recall(identity.groupId, envelope.id)?.let { replayed ->
             return RouteResult.Accepted(replayed, duplicate = true)
         }
 
@@ -324,25 +324,25 @@ class TaskRouter(
         val to = envelope.to
             ?: return RouteResult.Refused(GatewayError("E_SCHEMA", "a task needs a target"), envelope.trace)
 
-        val target = devices.lookup(to, identity.householdId)
+        val target = devices.lookup(to, identity.groupId)
         if (target == null) {
             log.event(
                 "tenant_refused",
                 mapOf(
-                    "household_id" to identity.householdId,
+                    "group_id" to identity.groupId,
                     "device_id" to identity.deviceId,
                     "to" to to,
                 ),
             )
             return RouteResult.Refused(
-                GatewayError("E_TENANT", "no such device in this household"),
+                GatewayError("E_TENANT", "no such device in this group"),
                 envelope.trace,
             )
         }
 
         val task = TaskRecord(
             id = newTaskId(),
-            householdId = identity.householdId,
+            groupId = identity.groupId,
             memberId = identity.memberId,
             from = identity.deviceId,
             to = to,
@@ -353,15 +353,15 @@ class TaskRouter(
             state = state.ifEmpty { if (registry.online(to)) "delivered" else "queued" },
             deadlineAt = deadlineFrom(envelope.body),
         )
-        if (!store.remember(identity.householdId, envelope.id, task)) {
-            val existing = store.recall(identity.householdId, envelope.id)
+        if (!store.remember(identity.groupId, envelope.id, task)) {
+            val existing = store.recall(identity.groupId, envelope.id)
                 ?: return RouteResult.Refused(
                     GatewayError("E_QUEUE", "duplicate message could not be read back"),
                     envelope.trace,
                 )
             return RouteResult.Accepted(existing, duplicate = true)
         }
-        store.event(task.id, identity.householdId, event, envelope.body, now())
+        store.event(task.id, identity.groupId, event, envelope.body, now())
 
         val routed = if (registry.online(to)) {
             deliver(task)
@@ -374,9 +374,9 @@ class TaskRouter(
 
     /** An offline target gets one data-only wake when it has a registration. */
     private fun wake(task: TaskRecord) {
-        val pushToken = devices.pushToken(task.to, task.householdId) ?: return
+        val pushToken = devices.pushToken(task.to, task.groupId) ?: return
         val outcome = traces.span(
-            task.householdId,
+            task.groupId,
             traceId(task.trace),
             "wake",
             spanDevice(task),
@@ -385,14 +385,14 @@ class TaskRouter(
             push.wake(task.to, task.id, traceId(task.trace), pushToken)
         }
         if (outcome == PushOutcome.InvalidToken) {
-            devices.clearPushToken(task.to, task.householdId)
+            devices.clearPushToken(task.to, task.groupId)
         }
     }
 
     private fun relay(identity: DeviceIdentity, envelope: Envelope): RouteResult {
         val taskId = envelope.task
             ?: return RouteResult.Refused(GatewayError("E_SCHEMA", "missing task id"), envelope.trace)
-        val task = store.find(taskId, identity.householdId)
+        val task = store.find(taskId, identity.groupId)
             ?: return RouteResult.Refused(GatewayError("E_SCHEMA", "unknown task"), envelope.trace)
         if (identity.deviceId != task.from && identity.deviceId != task.to) {
             return RouteResult.Refused(GatewayError("E_TENANT", "not your task"), envelope.trace)
@@ -400,7 +400,7 @@ class TaskRouter(
 
         if (envelope.type == "task.ack") {
             traces.span(
-                identity.householdId,
+                identity.groupId,
                 traceId(task.trace),
                 "ack",
                 identity.deviceId,
@@ -414,7 +414,7 @@ class TaskRouter(
         // `cancel.ignored` so the console can tell a real cancel from a late one.
         if (task.state in TERMINAL_STATES && envelope.type in POST_TERMINAL_TYPES) {
             val kind = if (envelope.type == "task.cancel") "cancel.ignored" else envelope.type
-            store.event(task.id, identity.householdId, kind, envelope.body, now())
+            store.event(task.id, identity.groupId, kind, envelope.body, now())
             return RouteResult.Accepted(task, duplicate = false)
         }
 
@@ -434,7 +434,7 @@ class TaskRouter(
         if (next != task) {
             store.update(next)
         }
-        store.event(task.id, identity.householdId, envelope.type, envelope.body, now())
+        store.event(task.id, identity.groupId, envelope.type, envelope.body, now())
 
         val other = if (identity.deviceId == task.from) task.to else task.from
         // A server-authored task has no sending socket to relay the result to;
@@ -463,7 +463,7 @@ class TaskRouter(
 
     private fun deliver(task: TaskRecord): TaskRecord =
         traces.span(
-            task.householdId,
+            task.groupId,
             traceId(task.trace),
             "deliver",
             spanDevice(task),
@@ -474,7 +474,7 @@ class TaskRouter(
             // durable record, and the sender learns why on the same best-effort
             // terms as expiry. An offline target never reaches here, so an absent
             // socket does not consume an attempt.
-            if (store.deliveryCount(task.id, task.householdId) >= RETRY_CAP) {
+            if (store.deliveryCount(task.id, task.groupId) >= RETRY_CAP) {
                 return@span failUndeliverable(task)
             }
             // The hello catch-up runs after the hello ack, so it can see a task
@@ -509,17 +509,17 @@ class TaskRouter(
                 return@span task
             }
             if (task.state == "needs_approval") {
-                store.event(task.id, task.householdId, "deliver", JsonObject(emptyMap()), now())
+                store.event(task.id, task.groupId, "deliver", JsonObject(emptyMap()), now())
                 return@span task
             }
-            store.markDelivered(task.id, task.householdId)
-            store.event(task.id, task.householdId, "deliver", JsonObject(emptyMap()), now())
+            store.markDelivered(task.id, task.groupId)
+            store.event(task.id, task.groupId, "deliver", JsonObject(emptyMap()), now())
             task.copy(state = "delivered")
         }
 
     /** Close a task that reached the retry cap without an ack. */
     private fun failUndeliverable(task: TaskRecord): TaskRecord {
-        val failed = store.failUndeliverable(task.id, task.householdId, now()) ?: return task
+        val failed = store.failUndeliverable(task.id, task.groupId, now()) ?: return task
         relayTaskError(failed, E_UNDELIVERABLE_BODY)
         return failed
     }

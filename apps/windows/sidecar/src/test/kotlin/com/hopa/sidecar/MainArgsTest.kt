@@ -36,7 +36,7 @@ class MainArgsTest {
 
     private fun session(contentKeyBase64: String) = BackendSession(
         deviceId = "d1",
-        householdId = "h1",
+        groupId = "h1",
         accessToken = "a1",
         refreshToken = "r1",
         expiresAt = "2026-11-22T00:00:00Z",

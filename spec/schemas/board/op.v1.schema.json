@@ -31,7 +31,7 @@
     },
     "opId": {
       "$ref": "#/$defs/id",
-      "description": "Minted by the proposing device (a lowercase UUID fits). Unique per household. It is also the id of the Activity this op writes, so an undo names it."
+      "description": "Minted by the proposing device (a lowercase UUID fits). Unique per group. It is also the id of the Activity this op writes, so an undo names it."
     },
     "at": {
       "$ref": "#/$defs/instant",
@@ -402,7 +402,7 @@
         "seq": {
           "type": "integer",
           "minimum": 1,
-          "description": "The server's total order for the household."
+          "description": "The server's total order for the group."
         },
         "scope": {
           "enum": ["shared", "private"],

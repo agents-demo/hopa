@@ -23,24 +23,24 @@ sealed interface RotateOutcome {
 class TokenIssuer(
     private val db: Database,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val onRevoke: (deviceId: String, householdId: String) -> Unit = { _, _ -> },
+    private val onRevoke: (deviceId: String, groupId: String) -> Unit = { _, _ -> },
 ) {
-    fun issueAccess(deviceId: String, householdId: String, memberId: String = ""): Issued =
-        db.tenant(householdId) { connection ->
-            issueAccessOn(connection, deviceId, householdId)
+    fun issueAccess(deviceId: String, groupId: String, memberId: String = ""): Issued =
+        db.tenant(groupId) { connection ->
+            issueAccessOn(connection, deviceId, groupId)
         }
 
-    /** For a caller that already holds a household transaction, so the insert commits with it. */
-    internal fun issueAccessOn(connection: Connection, deviceId: String, householdId: String): Issued {
+    /** For a caller that already holds a group transaction, so the insert commits with it. */
+    internal fun issueAccessOn(connection: Connection, deviceId: String, groupId: String): Issued {
         val token = Tokens.mint()
         val expiresAt = clock() + ACCESS_MS
         connection.prepareStatement(
-            "insert into access_tokens(id, device_id, household_id, token_hash, expires_at) " +
+            "insert into access_tokens(id, device_id, group_id, token_hash, expires_at) " +
                 "values (?::uuid, ?::uuid, ?::uuid, ?, ?)",
         ).use {
             it.setString(1, UUID.randomUUID().toString())
             it.setString(2, deviceId)
-            it.setString(3, householdId)
+            it.setString(3, groupId)
             it.setBytes(4, Tokens.hash(token))
             it.setTimestamp(5, Timestamp.from(Instant.ofEpochMilli(expiresAt)))
             it.executeUpdate()
@@ -50,29 +50,29 @@ class TokenIssuer(
 
     fun issueRefresh(
         deviceId: String,
-        householdId: String,
+        groupId: String,
         rotatedFrom: String? = null,
     ): Issued =
-        db.tenant(householdId) { connection ->
-            issueRefreshOn(connection, deviceId, householdId, rotatedFrom)
+        db.tenant(groupId) { connection ->
+            issueRefreshOn(connection, deviceId, groupId, rotatedFrom)
         }
 
-    /** For a caller that already holds a household transaction, so the insert commits with it. */
+    /** For a caller that already holds a group transaction, so the insert commits with it. */
     internal fun issueRefreshOn(
         connection: Connection,
         deviceId: String,
-        householdId: String,
+        groupId: String,
         rotatedFrom: String? = null,
     ): Issued {
         val token = Tokens.mint()
         val expiresAt = clock() + REFRESH_MS
         connection.prepareStatement(
-            "insert into refresh_tokens(id, device_id, household_id, token_hash, expires_at, rotated_from) " +
+            "insert into refresh_tokens(id, device_id, group_id, token_hash, expires_at, rotated_from) " +
                 "values (?::uuid, ?::uuid, ?::uuid, ?, ?, ?::uuid)",
         ).use {
             it.setString(1, UUID.randomUUID().toString())
             it.setString(2, deviceId)
-            it.setString(3, householdId)
+            it.setString(3, groupId)
             it.setBytes(4, Tokens.hash(token))
             it.setTimestamp(5, Timestamp.from(Instant.ofEpochMilli(expiresAt)))
             it.setString(6, rotatedFrom)
@@ -90,7 +90,7 @@ class TokenIssuer(
         val hash = Tokens.hex(Tokens.hash(refreshToken))
         val row = db.token(hash) { connection ->
             connection.prepareStatement(
-                "select id, device_id, household_id, expires_at, revoked_at from refresh_tokens " +
+                "select id, device_id, group_id, expires_at, revoked_at from refresh_tokens " +
                     "where token_hash = decode(?, 'hex')",
             ).use {
                 it.setString(1, hash)
@@ -101,7 +101,7 @@ class TokenIssuer(
                         RefreshRow(
                             id = rows.getString(1),
                             deviceId = rows.getString(2),
-                            householdId = rows.getString(3),
+                            groupId = rows.getString(3),
                             expiresAt = rows.getTimestamp(4).toInstant().toEpochMilli(),
                             revoked = rows.getTimestamp(5) != null,
                         )
@@ -113,7 +113,7 @@ class TokenIssuer(
         if (row.expiresAt <= clock()) return RotateOutcome.Refused
 
         if (row.revoked) {
-            val rotated = db.tenant(row.householdId) { connection ->
+            val rotated = db.tenant(row.groupId) { connection ->
                 connection.prepareStatement(
                     "select 1 from refresh_tokens where rotated_from = ?::uuid limit 1",
                 ).use {
@@ -122,8 +122,8 @@ class TokenIssuer(
                 }
             }
             if (rotated) {
-                revokeFamily(row.deviceId, row.householdId)
-                onRevoke(row.deviceId, row.householdId)
+                revokeFamily(row.deviceId, row.groupId)
+                onRevoke(row.deviceId, row.groupId)
             }
             return RotateOutcome.Refused
         }
@@ -134,12 +134,12 @@ class TokenIssuer(
         // first (and the revoked_at check refuses to issue anything). Issuing
         // outside this transaction would let a revoke slip into the gap and
         // leave a live refresh token behind.
-        val attempt = db.tenant(row.householdId) { connection ->
+        val attempt = db.tenant(row.groupId) { connection ->
             val (present, revokedAt) = connection.prepareStatement(
-                "select revoked_at from devices where id = ?::uuid and household_id = ?::uuid for update",
+                "select revoked_at from devices where id = ?::uuid and group_id = ?::uuid for update",
             ).use {
                 it.setString(1, row.deviceId)
-                it.setString(2, row.householdId)
+                it.setString(2, row.groupId)
                 it.executeQuery().use { rows ->
                     if (!rows.next()) false to null else true to rows.getTimestamp(1)
                 }
@@ -159,11 +159,11 @@ class TokenIssuer(
                         RotateAttempt.Revoked
                     } else {
                         RotateAttempt.Done(
-                            access = issueAccessOn(connection, row.deviceId, row.householdId),
+                            access = issueAccessOn(connection, row.deviceId, row.groupId),
                             refresh = issueRefreshOn(
                                 connection,
                                 row.deviceId,
-                                row.householdId,
+                                row.groupId,
                                 rotatedFrom = row.id,
                             ),
                         )
@@ -174,19 +174,19 @@ class TokenIssuer(
         return when (attempt) {
             is RotateAttempt.Done -> RotateOutcome.Rotated(attempt.access, attempt.refresh)
             RotateAttempt.Revoked -> {
-                revokeFamily(row.deviceId, row.householdId)
-                onRevoke(row.deviceId, row.householdId)
+                revokeFamily(row.deviceId, row.groupId)
+                onRevoke(row.deviceId, row.groupId)
                 RotateOutcome.Refused
             }
             RotateAttempt.NoDevice -> {
-                revokeFamily(row.deviceId, row.householdId)
+                revokeFamily(row.deviceId, row.groupId)
                 RotateOutcome.Refused
             }
         }
     }
 
-    private fun revokeFamily(deviceId: String, householdId: String) {
-        db.tenant(householdId) { connection ->
+    private fun revokeFamily(deviceId: String, groupId: String) {
+        db.tenant(groupId) { connection ->
             connection.prepareStatement(
                 "delete from access_tokens where device_id = ?::uuid",
             ).use {
@@ -206,7 +206,7 @@ class TokenIssuer(
     private data class RefreshRow(
         val id: String,
         val deviceId: String,
-        val householdId: String,
+        val groupId: String,
         val expiresAt: Long,
         val revoked: Boolean,
     )

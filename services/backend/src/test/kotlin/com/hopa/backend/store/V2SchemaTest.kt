@@ -2,8 +2,8 @@ package com.hopa.backend.store
 
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
-import com.hopa.backend.harness.seedHousehold
+import com.hopa.backend.harness.newGroup
+import com.hopa.backend.harness.seedGroup
 import java.sql.Connection
 import java.sql.SQLException
 import java.util.UUID
@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.fail
 
 /**
- * Schema v2: accounts, household key wraps, admins, admin sessions and pending
+ * Schema v2: accounts, group key wraps, admins, admin sessions and pending
  * pairings. The global tables are read without a tenant; the tenant tables keep
  * V1's FORCE RLS posture, and the admin lookups are the only SECURITY DEFINER
  * surface.
@@ -122,16 +122,16 @@ class V2SchemaTest {
     }
 
     @Test
-    fun `household key wraps are invisible without a tenant`() {
-        val home = newHousehold()
-        val other = newHousehold()
+    fun `group key wraps are invisible without a tenant`() {
+        val home = newGroup()
+        val other = newGroup()
         val device = newDevice()
-        seedHousehold(db, home, device, UUID.randomUUID().toString())
-        seedHousehold(db, other, newDevice(), UUID.randomUUID().toString())
+        seedGroup(db, home, device, UUID.randomUUID().toString())
+        seedGroup(db, other, newDevice(), UUID.randomUUID().toString())
 
         db.tenant(home) { connection ->
             connection.prepareStatement(
-                "insert into household_key_wraps(household_id, device_id, wrapped_key) " +
+                "insert into household_key_wraps(group_id, device_id, wrapped_key) " +
                     "values (?::uuid, ?::uuid, ?)",
             ).use {
                 it.setString(1, home)
@@ -154,10 +154,10 @@ class V2SchemaTest {
 
     @Test
     fun `pending pairings are minted by token hash and bound by the vouching tenant`() {
-        val home = newHousehold()
+        val home = newGroup()
         val member = UUID.randomUUID().toString()
         val device = newDevice()
-        seedHousehold(db, home, device, member)
+        seedGroup(db, home, device, member)
         val codeHash = ByteArray(32) { 11 }
         val codeHashHex = hex(codeHash)
         val pending = UUID.randomUUID().toString()
@@ -188,11 +188,11 @@ class V2SchemaTest {
         assertEquals(1, byToken)
         assertEquals(0, byOtherToken)
 
-        // A mint row has no household yet, so a tenant-only transaction must not
+        // A mint row has no group yet, so a tenant-only transaction must not
         // see or update it: the two policy branches are not interchangeable.
         val tenantOnlyUpdate = db.tenant(home) { connection ->
             connection.prepareStatement(
-                "update pending_pairings set household_id = ?::uuid where id = ?::uuid",
+                "update pending_pairings set group_id = ?::uuid where id = ?::uuid",
             ).use {
                 it.setString(1, home)
                 it.setString(2, pending)
@@ -205,7 +205,7 @@ class V2SchemaTest {
             connection.prepareStatement(
                 """
                 update pending_pairings
-                set household_id = ?::uuid, member_id = ?::uuid, vouched_at = now()
+                set group_id = ?::uuid, member_id = ?::uuid, vouched_at = now()
                 where id = ?::uuid
                 """.trimIndent(),
             ).use {
@@ -218,22 +218,22 @@ class V2SchemaTest {
         assertEquals(1, vouched)
 
         val boundToTenant = db.tenant(home) { it.count("select count(*) from pending_pairings") }
-        val boundToOther = db.tenant(newHousehold()) { it.count("select count(*) from pending_pairings") }
+        val boundToOther = db.tenant(newGroup()) { it.count("select count(*) from pending_pairings") }
         assertEquals(1, boundToTenant)
         assertEquals(0, boundToOther)
     }
 
     @Test
     fun `tasks type defaults to task create and from device is nullable`() {
-        val home = newHousehold()
+        val home = newGroup()
         val member = UUID.randomUUID().toString()
         val device = newDevice()
-        seedHousehold(db, home, device, member)
+        seedGroup(db, home, device, member)
 
         val (type, fromDevice) = db.tenant(home) { connection ->
             connection.prepareStatement(
                 """
-                insert into tasks(id, household_id, member_id, to_device, message_id,
+                insert into tasks(id, group_id, member_id, to_device, message_id,
                                   state, trace_id, body, deadline_at)
                 values (?::uuid, ?::uuid, ?::uuid, ?::uuid, ?::uuid,
                         'queued', ?, ?, now() + interval '10 minutes')
@@ -289,9 +289,9 @@ class V2SchemaTest {
             }
         }
 
-        val home = newHousehold()
+        val home = newGroup()
         val member = UUID.randomUUID().toString()
-        seedHousehold(db, home, newDevice(), member)
+        seedGroup(db, home, newDevice(), member)
         val linked = db.tenant(home) { connection ->
             connection.prepareStatement(
                 "update members set account_id = ?::uuid where id = ?::uuid",
@@ -359,11 +359,11 @@ class V2SchemaTest {
     fun `admin lookups exist with exact result columns and app execute`() {
         val member = function("admin_resolve_member") ?: fail("admin_resolve_member is missing")
         val phone = function("admin_resolve_phone") ?: fail("admin_resolve_phone is missing")
-        val household = function("admin_resolve_household")
-            ?: fail("admin_resolve_household is missing")
+        val group = function("admin_resolve_group")
+            ?: fail("admin_resolve_group is missing")
         val devices = function("admin_list_devices") ?: fail("admin_list_devices is missing")
 
-        for (fn in listOf(member, phone, household, devices)) {
+        for (fn in listOf(member, phone, group, devices)) {
             assertEquals("hopa_admin", fn.owner, "${fn.name} is not owned by hopa_admin")
             assertTrue(fn.definer, "${fn.name} is not SECURITY DEFINER")
             assertTrue(
@@ -376,14 +376,14 @@ class V2SchemaTest {
 
         assertEquals(listOf("member:uuid"), inputs(member))
         assertEquals(
-            listOf("household_id:uuid", "member_id:uuid", "display_name:text", "account_id:uuid"),
+            listOf("group_id:uuid", "member_id:uuid", "display_name:text", "account_id:uuid"),
             outputs(member),
         )
 
         assertEquals(listOf("phone:text"), inputs(phone))
         assertEquals(
             listOf(
-                "household_id:uuid",
+                "group_id:uuid",
                 "member_id:uuid",
                 "display_name:text",
                 "account_id:uuid",
@@ -391,13 +391,13 @@ class V2SchemaTest {
             outputs(phone),
         )
 
-        assertEquals(listOf("household:uuid"), inputs(household))
+        assertEquals(listOf("target:uuid"), inputs(group))
         assertEquals(
-            listOf("household_id:uuid", "member_id:uuid", "display_name:text", "account_id:uuid"),
-            outputs(household),
+            listOf("group_id:uuid", "member_id:uuid", "display_name:text", "account_id:uuid"),
+            outputs(group),
         )
 
-        assertEquals(listOf("household:uuid"), inputs(devices))
+        assertEquals(listOf("target:uuid"), inputs(devices))
         assertEquals(
             listOf(
                 "device_id:uuid",
@@ -412,10 +412,10 @@ class V2SchemaTest {
 
     @Test
     fun `admin lookups resolve tenant rows without a tenant`() {
-        val home = newHousehold()
+        val home = newGroup()
         val member = UUID.randomUUID().toString()
         val device = newDevice()
-        seedHousehold(db, home, device, member)
+        seedGroup(db, home, device, member)
 
         val account = UUID.randomUUID().toString()
         val phone = "+9725" + UUID.randomUUID().toString().replace("-", "").take(8)
@@ -444,17 +444,17 @@ class V2SchemaTest {
             }
         }
 
-        // Every call is hopa_app with no household/token GUC set.
+        // Every call is hopa_app with no group/token GUC set.
         val resolvedMember = db.dataSource.connection.use { connection ->
             connection.prepareStatement(
-                "select household_id, member_id, display_name " +
+                "select group_id, member_id, display_name " +
                     "from admin_resolve_member(?::uuid)",
             ).use {
                 it.setString(1, member)
                 it.executeQuery().use { rows ->
                     assertTrue(rows.next())
                     val row = Triple(
-                        rows.getString("household_id"),
+                        rows.getString("group_id"),
                         rows.getString("member_id"),
                         rows.getString("display_name"),
                     )
@@ -465,16 +465,16 @@ class V2SchemaTest {
         }
         assertEquals(Triple(home, member, "Test"), resolvedMember)
 
-        val resolvedHousehold = db.dataSource.connection.use { connection ->
+        val resolvedGroup = db.dataSource.connection.use { connection ->
             connection.prepareStatement(
-                "select household_id, member_id, display_name " +
-                    "from admin_resolve_household(?::uuid)",
+                "select group_id, member_id, display_name " +
+                    "from admin_resolve_group(?::uuid)",
             ).use {
                 it.setString(1, home)
                 it.executeQuery().use { rows ->
                     assertTrue(rows.next())
                     val row = Triple(
-                        rows.getString("household_id"),
+                        rows.getString("group_id"),
                         rows.getString("member_id"),
                         rows.getString("display_name"),
                     )
@@ -483,7 +483,7 @@ class V2SchemaTest {
                 }
             }
         }
-        assertEquals(Triple(home, member, "Test"), resolvedHousehold)
+        assertEquals(Triple(home, member, "Test"), resolvedGroup)
 
         val resolvedDevice = db.dataSource.connection.use { connection ->
             connection.prepareStatement(
@@ -509,14 +509,14 @@ class V2SchemaTest {
 
         val resolvedPhone = db.dataSource.connection.use { connection ->
             connection.prepareStatement(
-                "select household_id, member_id, display_name, account_id " +
+                "select group_id, member_id, display_name, account_id " +
                     "from admin_resolve_phone(?)",
             ).use {
                 it.setString(1, phone)
                 it.executeQuery().use { rows ->
                     assertTrue(rows.next())
                     val row = listOf(
-                        rows.getString("household_id"),
+                        rows.getString("group_id"),
                         rows.getString("member_id"),
                         rows.getString("display_name"),
                         rows.getString("account_id"),
@@ -575,14 +575,14 @@ class V2SchemaTest {
     @Test
     fun `admin lookups return no row for unknown values`() {
         val unknown = "00000000-0000-0000-0000-000000000000"
-        val (byMember, byHousehold, byPhone) = db.dataSource.connection.use { connection ->
+        val (byMember, byGroup, byPhone) = db.dataSource.connection.use { connection ->
             Triple(
                 connection.preparedCount(
                     "select count(*) from admin_resolve_member(?::uuid)",
                     unknown,
                 ),
                 connection.preparedCount(
-                    "select count(*) from admin_resolve_household(?::uuid)",
+                    "select count(*) from admin_resolve_group(?::uuid)",
                     unknown,
                 ),
                 connection.preparedCount(
@@ -593,7 +593,7 @@ class V2SchemaTest {
         }
 
         assertEquals(0, byMember)
-        assertEquals(0, byHousehold)
+        assertEquals(0, byGroup)
         assertEquals(0, byPhone)
     }
 

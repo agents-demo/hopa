@@ -1,6 +1,6 @@
 package com.hopa.sidecar.protocol.handler
 
-import com.hopa.backend.devices.HouseholdDevice
+import com.hopa.backend.devices.GroupDevice
 import com.hopa.backend.link.TaskDraft
 import com.hopa.sidecar.backend.DeviceLister
 import com.hopa.sidecar.backend.TaskSendException
@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * `task.send` and `devices.list`: the window names a peer and a goal, the
- * sidecar seals the goal with the household key and sends it. The goal travels
+ * sidecar seals the goal with the group key and sends it. The goal travels
  * only inside the sealed body and never in a reply or a log line.
  */
 class TaskHandlerTest {
@@ -139,12 +139,12 @@ class TaskHandlerTest {
     }
 
     @Test
-    fun `devices list replies with the household's devices`() = runBlocking {
+    fun `devices list replies with the group's devices`() = runBlocking {
         Harness(
             devices = DeviceLister {
                 listOf(
-                    HouseholdDevice("phone-1", "m-1", "android", "Pixel", null, null, current = false),
-                    HouseholdDevice("pc-1", "m-1", "windows", "Studio", null, null, current = true),
+                    GroupDevice("phone-1", "m-1", "android", "Pixel", null, null, current = false),
+                    GroupDevice("pc-1", "m-1", "windows", "Studio", null, null, current = true),
                 )
             },
         ).use { harness ->

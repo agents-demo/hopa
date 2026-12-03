@@ -61,12 +61,12 @@ class DataStoreSettingsRepository(
             prefs[ACCEPTED_MODEL_LICENCES] = next.acceptedModelLicences
             prefs[BACKEND_URL] = next.backendUrl
             prefs[BACKEND_DEVICE_ID] = next.backendDeviceId
-            prefs[BACKEND_HOUSEHOLD_ID] = next.backendHouseholdId
+            prefs[BACKEND_GROUP_ID] = next.backendGroupId
             prefs[BACKEND_SYNC_SEQ] = next.backendSyncSeq
-            prefs[BACKEND_SYNC_HOUSEHOLD_ID] = next.backendSyncHouseholdId
+            prefs[BACKEND_SYNC_GROUP_ID] = next.backendSyncGroupId
             prefs[BACKEND_SYNC_DEVICE_ID] = next.backendSyncDeviceId
             prefs[BACKEND_SYNCED_TITLES] = next.backendSyncedTitles
-            prefs[BACKEND_SYNCED_TITLES_HOUSEHOLD_ID] = next.backendSyncedTitlesHouseholdId
+            prefs[BACKEND_SYNCED_TITLES_GROUP_ID] = next.backendSyncedTitlesGroupId
             prefs[BACKEND_CREDENTIAL_EPOCH] = next.backendCredentialEpoch
             prefs[ACCOUNT_SKIPPED] = next.accountSkipped
             prefs[BACKEND_PHONE] = next.backendPhone
@@ -128,12 +128,12 @@ class DataStoreSettingsRepository(
             it.copy(
                 backendUrl = DEFAULT_BACKEND_URL,
                 backendDeviceId = "",
-                backendHouseholdId = "",
+                backendGroupId = "",
                 backendSyncSeq = 0,
-                backendSyncHouseholdId = "",
+                backendSyncGroupId = "",
                 backendSyncDeviceId = "",
                 backendSyncedTitles = "",
-                backendSyncedTitlesHouseholdId = "",
+                backendSyncedTitlesGroupId = "",
                 backendCredentialEpoch = 0,
                 backendPhone = "",
             )
@@ -175,12 +175,12 @@ class DataStoreSettingsRepository(
             acceptedModelLicences = prefs[ACCEPTED_MODEL_LICENCES] ?: emptySet(),
             backendUrl = prefs[BACKEND_URL] ?: DEFAULT_BACKEND_URL,
             backendDeviceId = prefs[BACKEND_DEVICE_ID] ?: "",
-            backendHouseholdId = prefs[BACKEND_HOUSEHOLD_ID] ?: "",
+            backendGroupId = prefs[BACKEND_GROUP_ID] ?: "",
             backendSyncSeq = prefs[BACKEND_SYNC_SEQ] ?: 0,
-            backendSyncHouseholdId = prefs[BACKEND_SYNC_HOUSEHOLD_ID] ?: "",
+            backendSyncGroupId = prefs[BACKEND_SYNC_GROUP_ID] ?: "",
             backendSyncDeviceId = prefs[BACKEND_SYNC_DEVICE_ID] ?: "",
             backendSyncedTitles = prefs[BACKEND_SYNCED_TITLES] ?: "",
-            backendSyncedTitlesHouseholdId = prefs[BACKEND_SYNCED_TITLES_HOUSEHOLD_ID] ?: "",
+            backendSyncedTitlesGroupId = prefs[BACKEND_SYNCED_TITLES_GROUP_ID] ?: "",
             backendCredentialEpoch = prefs[BACKEND_CREDENTIAL_EPOCH] ?: 0,
             accountSkipped = prefs[ACCOUNT_SKIPPED] ?: false,
             backendPhone = prefs[BACKEND_PHONE] ?: "",
@@ -216,13 +216,13 @@ class DataStoreSettingsRepository(
         val ACCEPTED_MODEL_LICENCES = stringSetPreferencesKey("accepted_model_licences")
         val BACKEND_URL = stringPreferencesKey("backend_url")
         val BACKEND_DEVICE_ID = stringPreferencesKey("backend_device_id")
-        val BACKEND_HOUSEHOLD_ID = stringPreferencesKey("backend_household_id")
+        val BACKEND_GROUP_ID = stringPreferencesKey("backend_group_id")
         val BACKEND_SYNC_SEQ = longPreferencesKey("backend_sync_seq")
-        val BACKEND_SYNC_HOUSEHOLD_ID = stringPreferencesKey("backend_sync_household_id")
+        val BACKEND_SYNC_GROUP_ID = stringPreferencesKey("backend_sync_group_id")
         val BACKEND_SYNC_DEVICE_ID = stringPreferencesKey("backend_sync_device_id")
         val BACKEND_SYNCED_TITLES = stringPreferencesKey("backend_synced_titles")
-        val BACKEND_SYNCED_TITLES_HOUSEHOLD_ID =
-            stringPreferencesKey("backend_synced_titles_household_id")
+        val BACKEND_SYNCED_TITLES_GROUP_ID =
+            stringPreferencesKey("backend_synced_titles_group_id")
         val BACKEND_CREDENTIAL_EPOCH = longPreferencesKey("backend_credential_epoch")
         val ACCOUNT_SKIPPED = booleanPreferencesKey("account_skipped")
         val BACKEND_PHONE = stringPreferencesKey("backend_phone")

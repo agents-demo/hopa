@@ -18,7 +18,7 @@ import io.ktor.server.routing.routing
 import java.util.UUID
 import kotlinx.serialization.Serializable
 
-/** One device of the caller's household; [memberId] says whose it is (a holder wraps keys per member, D16). */
+/** One device of the caller's group; [memberId] says whose it is (a holder wraps keys per member, D16). */
 @Serializable
 data class DeviceView(
     val id: String,
@@ -33,7 +33,7 @@ data class DeviceView(
 private val UUID_PATTERN =
     Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
-/** The household's paired devices, and immediate revocation of one of them. */
+/** The group's paired devices, and immediate revocation of one of them. */
 fun Application.deviceRoutes(config: ServerConfig) {
     val inventory = config.devices as? DeviceInventory
 
@@ -48,7 +48,7 @@ fun Application.deviceRoutes(config: ServerConfig) {
                 )
                 return@get
             }
-            val devices = inventory.list(identity.householdId).map { row ->
+            val devices = inventory.list(identity.groupId).map { row ->
                 DeviceView(
                     id = row.id,
                     memberId = requireNotNull(row.memberId) { "device ${row.id} has no member" },
@@ -82,11 +82,11 @@ fun Application.deviceRoutes(config: ServerConfig) {
                 )
                 return@delete
             }
-            if (!inventory.revokeDevice(deviceId, identity.householdId)) {
+            if (!inventory.revokeDevice(deviceId, identity.groupId)) {
                 call.respondError(
                     HttpStatusCode.NotFound,
                     "E_TENANT",
-                    "no such device in this household",
+                    "no such device in this group",
                 )
                 return@delete
             }

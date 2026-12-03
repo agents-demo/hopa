@@ -11,14 +11,14 @@
     A session is claimed once and expires after five minutes. The link contains
     the gateway URL the new device connects to.
 
-.PARAMETER HouseholdName
-    Name used when the session creates a new household. Ignored with -HouseholdId.
+.PARAMETER GroupName
+    Name used when the session creates a new group. Ignored with -GroupId.
 
 .PARAMETER MemberName
     Display name of the member the new device belongs to.
 
-.PARAMETER HouseholdId
-    Join this existing household instead of creating one (the second device).
+.PARAMETER GroupId
+    Join this existing group instead of creating one (the second device).
 
 .PARAMETER LinkOnly
     Print only the link. send-task.ps1 -Pair uses this to mint its own session.
@@ -28,13 +28,13 @@
     .\tools\scripts\pair-device.ps1
 
 .EXAMPLE
-    .\tools\scripts\pair-device.ps1 -HouseholdId <uuid> -MemberName "Desk"
+    .\tools\scripts\pair-device.ps1 -GroupId <uuid> -MemberName "Desk"
 #>
 [CmdletBinding()]
 param(
-    [string]$HouseholdName = "HOPA",
+    [string]$GroupName = "HOPA",
     [string]$MemberName = "Owner",
-    [string]$HouseholdId,
+    [string]$GroupId,
     [switch]$LinkOnly
 )
 
@@ -81,11 +81,11 @@ if ($env:HOPA_BACKEND_URL) {
 }
 
 $body = [ordered]@{
-    householdName = $HouseholdName
+    groupName = $GroupName
     memberName    = $MemberName
 }
-if ($HouseholdId) {
-    $body.householdId = $HouseholdId
+if ($GroupId) {
+    $body.groupId = $GroupId
 }
 
 $request = @{

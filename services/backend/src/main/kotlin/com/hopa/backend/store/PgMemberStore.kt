@@ -12,16 +12,16 @@ import java.sql.Connection
 
 /**
  * Members and their permissions in Postgres (V7). Every statement runs in a
- * household transaction, so the policies decide what this store can see: a
- * member of another household reads as absent.
+ * group transaction, so the policies decide what this store can see: a
+ * member of another group reads as absent.
  *
- * A change takes the household's member lock, then the `private` wrap lock
+ * A change takes the group's member lock, then the `private` wrap lock
  * that [PgBoardStore.writeWrap] takes. So two managers cannot both step down,
  * and a wrap for a member losing [Permissions.BOARD_PRIVATE] is either written
  * before the drop (and dropped with it) or refused after it.
  */
 class PgMemberStore(private val db: Database) : MemberStore {
-    override fun list(householdId: String): List<GroupMember> = db.tenant(householdId) { connection ->
+    override fun list(groupId: String): List<GroupMember> = db.tenant(groupId) { connection ->
         connection.prepareStatement(
             """
             select m.id, m.display_name, m.account_id is not null,
@@ -41,9 +41,9 @@ class PgMemberStore(private val db: Database) : MemberStore {
         }
     }
 
-    override fun change(householdId: String, change: PermissionChange): PermissionOutcome = db.tenant(householdId) { connection ->
-        AdvisoryLocks.members(connection, householdId)
-        AdvisoryLocks.scopeKeyWraps(connection, householdId, BoardScopes.PRIVATE)
+    override fun change(groupId: String, change: PermissionChange): PermissionOutcome = db.tenant(groupId) { connection ->
+        AdvisoryLocks.members(connection, groupId)
+        AdvisoryLocks.scopeKeyWraps(connection, groupId, BoardScopes.PRIVATE)
         val target = permissionsOf(connection, change.memberId)
         val snapshot = PermissionSnapshot(
             caller = permissionsOf(connection, change.callerMemberId).orEmpty(),
@@ -51,16 +51,16 @@ class PgMemberStore(private val db: Database) : MemberStore {
             managers = managers(connection),
         )
         PermissionRules.decide(change, snapshot)?.let { return@tenant PermissionOutcome.Refused(it) }
-        replace(connection, householdId, change.memberId, change.permissions)
+        replace(connection, groupId, change.memberId, change.permissions)
         val lostPrivate = if (Permissions.BOARD_PRIVATE in target!! && Permissions.BOARD_PRIVATE !in change.permissions) {
-            dropPrivateWraps(connection, householdId, change.memberId)
+            dropPrivateWraps(connection, groupId, change.memberId)
         } else {
             emptyList()
         }
         PermissionOutcome.Changed(member(connection, change.memberId), lostPrivate)
     }
 
-    /** The member's permissions; null when the member is not in this household. */
+    /** The member's permissions; null when the member is not in this group. */
     private fun permissionsOf(connection: Connection, memberId: String): Set<String>? =
         connection.prepareStatement(
             """
@@ -91,16 +91,16 @@ class PgMemberStore(private val db: Database) : MemberStore {
             }
         }
 
-    private fun replace(connection: Connection, householdId: String, memberId: String, permissions: Set<String>) {
+    private fun replace(connection: Connection, groupId: String, memberId: String, permissions: Set<String>) {
         connection.prepareStatement("delete from member_permissions where member_id = ?::uuid").use {
             it.setString(1, memberId)
             it.executeUpdate()
         }
         connection.prepareStatement(
-            "insert into member_permissions(household_id, member_id, permission) values (?::uuid, ?::uuid, ?)",
+            "insert into member_permissions(group_id, member_id, permission) values (?::uuid, ?::uuid, ?)",
         ).use { statement ->
             for (permission in permissions.sorted()) {
-                statement.setString(1, householdId)
+                statement.setString(1, groupId)
                 statement.setString(2, memberId)
                 statement.setString(3, permission)
                 statement.addBatch()
@@ -110,15 +110,15 @@ class PgMemberStore(private val db: Database) : MemberStore {
     }
 
     /** Drops the `private` wraps of all the member's devices; returns those devices. */
-    private fun dropPrivateWraps(connection: Connection, householdId: String, memberId: String): List<String> {
+    private fun dropPrivateWraps(connection: Connection, groupId: String, memberId: String): List<String> {
         connection.prepareStatement(
             """
             delete from scope_key_wraps
-            where household_id = ?::uuid and scope = ?
+            where group_id = ?::uuid and scope = ?
               and device_id in (select id from devices where member_id = ?::uuid)
             """.trimIndent(),
         ).use {
-            it.setString(1, householdId)
+            it.setString(1, groupId)
             it.setString(2, BoardScopes.PRIVATE)
             it.setString(3, memberId)
             it.executeUpdate()

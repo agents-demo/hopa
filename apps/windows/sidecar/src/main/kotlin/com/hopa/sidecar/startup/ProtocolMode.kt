@@ -150,7 +150,7 @@ internal fun runProtocol(options: CliOptions) {
             )
             return false
         }
-        io.log("backend admission: found device ${session.deviceId} in household ${session.householdId}")
+        io.log("backend admission: found device ${session.deviceId} in group ${session.groupId}")
         gateways.start(session, contentKey)
         return true
     }

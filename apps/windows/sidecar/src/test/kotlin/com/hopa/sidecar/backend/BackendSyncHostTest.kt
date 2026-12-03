@@ -222,14 +222,14 @@ class BackendSyncHostTest {
     @Test
     fun `a pass reads one session snapshot so the key matches the token`() = runBlocking {
         Harness().use { harness ->
-            val first = session(household = "h1", device = DEVICE, key = KEY)
-            val second = session(household = "h2", device = "d-2", key = OTHER_KEY)
+            val first = session(group = "h1", device = DEVICE, key = KEY)
+            val second = session(group = "h2", device = "d-2", key = OTHER_KEY)
             var loads = 0
             val conversation = harness.chats.create()
             harness.chats.append(conversation.id, "user", "hello")
 
             // A re-pair lands between two reads of the session file: the pass
-            // must not seal household A's ops under household B's key.
+            // must not seal group A's ops under group B's key.
             val host = harness.host(
                 sessionSource = {
                     loads += 1
@@ -264,13 +264,13 @@ class BackendSyncHostTest {
     }
 
     @Test
-    fun `a re-pair to another household starts from zero and forgets the titles`() = runBlocking {
+    fun `a re-pair to another group starts from zero and forgets the titles`() = runBlocking {
         Harness().use { harness ->
-            // State left by the previous household in this PC's data dir.
+            // State left by the previous group in this PC's data dir.
             Files.writeString(harness.dataDir.resolve(CURSOR_FILE), """{"seq":5}""")
             Files.writeString(harness.dataDir.resolve(TITLES_FILE), """{"c-1":"Trip"}""")
             harness.chats.mergeRemote("c-1", "Trip", 0, 1, ChatMessage("m-1", "user", "hi", 1))
-            val second = session(household = "h-new", device = "d-new")
+            val second = session(group = "h-new", device = "d-new")
 
             harness.host(sessionSource = { second }).syncNow()
 
@@ -382,7 +382,7 @@ class BackendSyncHostTest {
         override fun close() = scope.cancel()
     }
 
-    /** Plays the household op log; it seals and opens only for its own checks. */
+    /** Plays the group op log; it seals and opens only for its own checks. */
     private class FakeSyncServer(
         private val device: String = DEVICE,
         private val key: ByteArray = KEY,
@@ -494,7 +494,7 @@ class BackendSyncHostTest {
 
         private fun open(op: SealedOp): JsonObject = SyncCodec(key).open(remote(op))
 
-        /** True when [op] was sealed under [key], i.e. the pass used this household. */
+        /** True when [op] was sealed under [key], i.e. the pass used this group. */
         fun opensWith(key: ByteArray, op: SealedOp): Boolean = runCatching {
             SyncCodec(key).open(remote(op))
         }.isSuccess
@@ -529,7 +529,7 @@ class BackendSyncHostTest {
                 ?: 0L
         }
 
-        fun ownerOf(file: Path): String? = cursorField(file, "householdId")
+        fun ownerOf(file: Path): String? = cursorField(file, "groupId")
 
         fun deviceOf(file: Path): String? = cursorField(file, "deviceId")
 
@@ -541,14 +541,14 @@ class BackendSyncHostTest {
         }
 
         fun session(
-            household: String = "h1",
+            group: String = "h1",
             device: String = DEVICE,
             key: ByteArray = KEY,
         ): BackendSession = BackendSession(
             deviceId = device,
-            householdId = household,
-            accessToken = "token-$household",
-            refreshToken = "refresh-$household",
+            groupId = group,
+            accessToken = "token-$group",
+            refreshToken = "refresh-$group",
             expiresAt = "2026-11-30T00:15:00Z",
             gatewayUrl = "wss://hopa.test/v1/gateway",
             contentKeyBase64 = Base64.getEncoder().encodeToString(key),

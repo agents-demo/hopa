@@ -52,15 +52,15 @@ class ScopeKeysTest {
     }
 
     @Test
-    fun `a scope-key wrap is not a household-key wrap`() {
+    fun `a scope-key wrap is not a group-key wrap`() {
         val key = KeyWrap.generateContentKey()
         val scopeWrap = requireNotNull(ScopeKeys(mom.privateKey, listOf(dad.verified)).wrapFor("dad-laptop", key))
         assertThrows(
             AEADBadTagException::class.java,
         ) { KeyWrap.unwrapByDevice(scopeWrap, mom.publicKey, dad.privateKey) }
-        val householdWrap = KeyWrap.wrapForDevice(key, dad.publicKey, mom.privateKey)
+        val groupWrap = KeyWrap.wrapForDevice(key, dad.publicKey, mom.privateKey)
         assertThrows(AEADBadTagException::class.java) {
-            ScopeKeys(dad.privateKey, listOf(mom.verified)).unwrap(householdWrap, mom.publicKey)
+            ScopeKeys(dad.privateKey, listOf(mom.verified)).unwrap(groupWrap, mom.publicKey)
         }
     }
 

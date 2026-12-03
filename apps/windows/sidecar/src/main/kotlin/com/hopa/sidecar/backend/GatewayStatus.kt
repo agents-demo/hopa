@@ -13,7 +13,7 @@ import com.hopa.backend.link.BackendState
 data class GatewayStatus(
     val paired: Boolean,
     val deviceId: String?,
-    val householdId: String?,
+    val groupId: String?,
     val online: Boolean,
     val phoneOnline: Boolean,
     val phoneDeviceId: String?,
@@ -31,7 +31,7 @@ internal fun gatewayStatus(
 ): GatewayStatus = GatewayStatus(
     paired = session != null,
     deviceId = session?.deviceId,
-    householdId = session?.householdId,
+    groupId = session?.groupId,
     online = state is BackendState.Live,
     phoneOnline = phoneDeviceId != null,
     phoneDeviceId = phoneDeviceId,

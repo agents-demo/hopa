@@ -31,7 +31,7 @@ public sealed class EngineHostClientBackendTests
         var received = new TaskCompletionSource<JsonObject>(TaskCreationOptions.RunContinuationsAsynchronously);
         client.BackendPairFinished += message => received.TrySetResult(message);
 
-        reader.Push("{\"type\":\"backend.pair.result\",\"ok\":true,\"deviceId\":\"d\",\"householdId\":\"h\"}");
+        reader.Push("{\"type\":\"backend.pair.result\",\"ok\":true,\"deviceId\":\"d\",\"groupId\":\"h\"}");
 
         var result = await received.Task.WaitAsync(TimeSpan.FromSeconds(1));
         Assert.True(result["ok"]!.GetValue<bool>());
@@ -76,7 +76,7 @@ public sealed class EngineHostClientBackendTests
         {
             var id = JsonNode.Parse(line)!["id"]!.GetValue<string>();
             reader.Push(
-                $"{{\"type\":\"backend.status\",\"id\":\"{id}\",\"paired\":true,\"online\":true,\"deviceId\":\"d\",\"householdId\":\"h\"}}");
+                $"{{\"type\":\"backend.status\",\"id\":\"{id}\",\"paired\":true,\"online\":true,\"deviceId\":\"d\",\"groupId\":\"h\"}}");
         };
 
         var status = await client.BackendStatusAsync();

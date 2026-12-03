@@ -2,7 +2,7 @@ package com.hopa.sidecar.backend
 
 import java.util.Base64
 
-/** The household content key is 32 bytes; anything else is a broken session. */
+/** The group content key is 32 bytes; anything else is a broken session. */
 internal const val CONTENT_KEY_BYTES = 32
 
 /** Decodes the stored content key; null means the file cannot be used. */

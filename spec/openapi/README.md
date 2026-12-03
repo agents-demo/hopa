@@ -42,8 +42,8 @@ in a URL, a log or a rendered page.
 | `/console/sign-in` | GET | none | the sign-in form |
 | `/console/sign-in` | POST | none | sign in; 303 to `/console` on success, uniform 401 re-render otherwise |
 | `/console` | GET | cookie | version + database status |
-| `/console/lookup?query=` | GET | cookie | household lookup (member id, household id or E.164 phone) with masked phone and device presence |
-| `/console/device/{id}?household=` | GET | cookie | one device's state and the diagnostic form |
+| `/console/lookup?query=` | GET | cookie | group lookup (member id, group id or E.164 phone) with masked phone and device presence |
+| `/console/device/{id}?group=` | GET | cookie | one device's state and the diagnostic form |
 | `/console/device/{id}/diag` | POST | cookie | send a diagnostic; 202 with a task-id/trace/state confirmation |
 
 Any unauthenticated `/console*` request except the sign-in form redirects (302) to

@@ -17,7 +17,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 
 /**
- * One direction of a composer: seal a goal with the household key, send the
+ * One direction of a composer: seal a goal with the group key, send the
  * `task.create`, and wait for the server to accept or refuse it.
  *
  * A `task.create` is not a success when it leaves the socket. The server answers

@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.first
 
 /**
  * The one rule that decides who merges chats. A paired gateway with a
- * household key wins: its op log carries every member's writes, while the
+ * group key wins: its op log carries every member's writes, while the
  * bridge is one PC's view. Without those credentials the bridge keeps the
  * path it had, and with neither nothing runs.
  */

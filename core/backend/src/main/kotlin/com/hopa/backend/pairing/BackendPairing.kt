@@ -54,7 +54,7 @@ class BackendPairing(
     )
 
     /**
-     * Mint a pending session for this PC. It carries no household: an
+     * Mint a pending session for this PC. It carries no group: an
      * authenticated phone chooses one when it vouches for this secret.
      */
     suspend fun mintPending(name: String, publicKey: String): PendingSession {
@@ -104,7 +104,7 @@ class BackendPairing(
 
     /**
      * A signed-in phone vouches for a pending PC session by parking the wrap of
-     * the household content key on it. The secret names the session in the QR;
+     * the group content key on it. The secret names the session in the QR;
      * the access token is the phone's own bearer. Neither, nor the wrap, is put
      * in a message here.
      */
@@ -143,7 +143,7 @@ class BackendPairing(
     private fun credentials(payload: JsonObject, identityRequired: Boolean): BackendCredentials {
         val credentials = BackendCredentials(
             deviceId = payload["deviceId"]?.jsonPrimitive?.contentOrNull.orEmpty(),
-            householdId = payload["householdId"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+            groupId = payload["groupId"]?.jsonPrimitive?.contentOrNull.orEmpty(),
             accessToken = payload["accessToken"]?.jsonPrimitive?.contentOrNull.orEmpty(),
             refreshToken = payload["refreshToken"]?.jsonPrimitive?.contentOrNull.orEmpty(),
             expiresAt = payload["expiresAt"]?.jsonPrimitive?.contentOrNull.orEmpty(),
@@ -155,7 +155,7 @@ class BackendPairing(
         ) {
             throw IllegalStateException("pairing response is incomplete: missing tokens")
         }
-        if (identityRequired && (credentials.deviceId.isBlank() || credentials.householdId.isBlank())) {
+        if (identityRequired && (credentials.deviceId.isBlank() || credentials.groupId.isBlank())) {
             throw IllegalStateException("pairing response is incomplete: missing device identity")
         }
         return credentials

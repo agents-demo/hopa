@@ -64,7 +64,7 @@ class RemoteTaskRunner(
         val live = link() ?: return
         live.ack(task)
         val id = task.task.orEmpty().trim()
-        // A sealed task travels as ciphertext: open it under the household
+        // A sealed task travels as ciphertext: open it under the group
         // content key. The plaintext `goal` stays for a server-authored
         // `admin.action`. A sealed body that does not open is a schema error,
         // never a fall back to a plaintext goal beside it.

@@ -7,7 +7,7 @@ import com.hopa.backend.sync.client.SyncKind
 import java.util.Base64
 import kotlinx.serialization.json.JsonObject
 
-/** The op log one household shares; a view per device stamps who pushed. */
+/** The op log one group shares; a view per device stamps who pushed. */
 internal class SharedSyncLog(key: ByteArray = TEST_CONTENT_KEY) {
     private val codec = SyncCodec(key)
     val stored = mutableListOf<RemoteSyncOp>()

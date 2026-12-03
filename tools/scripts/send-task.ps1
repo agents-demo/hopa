@@ -24,27 +24,27 @@
 
 .PARAMETER To
     The phone's device id. Defaults to the id -Pair discovered, then to the only
-    other device online in the household.
+    other device online in the group.
 
 .PARAMETER Pair
     Claim a pairing session as a windows device and stop. Requires
-    HOPA_BOOTSTRAP_TOKEN for the minted link. Creates a new household unless
-    -HouseholdId names the phone's household.
+    HOPA_BOOTSTRAP_TOKEN for the minted link. Creates a new group unless
+    -GroupId names the phone's group.
 
 .PARAMETER Link
     Use this fresh hopa://pair link instead of minting one. Only with -Pair.
 
-.PARAMETER HouseholdId
-    Join this existing household when -Pair mints its own session. Use the
-    phone's household id (the h= value in the link pair-device.ps1 printed) so
+.PARAMETER GroupId
+    Join this existing group when -Pair mints its own session. Use the
+    phone's group id (the h= value in the link pair-device.ps1 printed) so
     both devices can exchange tasks. Ignored with -Link.
 
 .PARAMETER Name
-    Device name shown in the household. Defaults to the computer name.
+    Device name shown in the group. Defaults to the computer name.
 
 .PARAMETER Force
-    Pair again even when a token file already exists. Without -HouseholdId or
-    -Link, the new session joins the household already stored, so the phone
+    Pair again even when a token file already exists. Without -GroupId or
+    -Link, the new session joins the group already stored, so the phone
     stays reachable.
 
 .PARAMETER TimeoutSec
@@ -54,7 +54,7 @@
     .\tools\scripts\send-task.ps1 -Pair
 
 .EXAMPLE
-    .\tools\scripts\send-task.ps1 -Pair -HouseholdId <phone household>
+    .\tools\scripts\send-task.ps1 -Pair -GroupId <phone group>
 
 .EXAMPLE
     .\tools\scripts\send-task.ps1 -Goal "open settings" -To <phone device id>
@@ -65,7 +65,7 @@ param(
     [string]$To,
     [switch]$Pair,
     [string]$Link,
-    [string]$HouseholdId,
+    [string]$GroupId,
     [string]$Name,
     [switch]$Force,
     [int]$TimeoutSec = 200
@@ -216,18 +216,18 @@ if (-not $Name -or -not $Name.Trim()) {
 
 if ($Pair) {
     $existing = Read-Tokens $tokensPath
-    $existingHousehold = ""
-    if ($existing -and $existing.householdId) {
-        $existingHousehold = [string]$existing.householdId
+    $existingGroup = ""
+    if ($existing -and $existing.groupId) {
+        $existingGroup = [string]$existing.groupId
     }
-    # A pasted link or an explicit household is a request to pair now, even
+    # A pasted link or an explicit group is a request to pair now, even
     # though a device is already stored. Silently keeping the old identity
     # would make the fresh link look consumed when it was never used.
-    $explicitPairing = ($Link -and $Link.Trim()) -or ($HouseholdId -and $HouseholdId.Trim())
+    $explicitPairing = ($Link -and $Link.Trim()) -or ($GroupId -and $GroupId.Trim())
 
     if ($existing -and $existing.accessToken -and -not $Force) {
         if (-not $explicitPairing) {
-            $keeps = if ($existingHousehold) { " (keeps household $existingHousehold)" } else { "" }
+            $keeps = if ($existingGroup) { " (keeps group $existingGroup)" } else { "" }
             Write-Output "already paired windows device $($existing.deviceId); run send-task.ps1 -Pair -Force to pair again$keeps"
             exit 0
         }
@@ -240,15 +240,15 @@ if ($Pair) {
         if (-not (Test-Path -LiteralPath $mint)) {
             Stop-WithMessage "pair-device.ps1 is missing next to this script"
         }
-        # Re-pairing must not move the PC to a fresh household: the phone is
-        # still in the old one. -HouseholdId or -Link overrides this default.
-        $joinHousehold = $HouseholdId
-        if (-not $joinHousehold -and $existingHousehold) {
-            $joinHousehold = $existingHousehold
+        # Re-pairing must not move the PC to a fresh group: the phone is
+        # still in the old one. -GroupId or -Link overrides this default.
+        $joinGroup = $GroupId
+        if (-not $joinGroup -and $existingGroup) {
+            $joinGroup = $existingGroup
         }
         $mintArgs = @("-LinkOnly")
-        if ($joinHousehold) {
-            $mintArgs += @("-HouseholdId", $joinHousehold.Trim())
+        if ($joinGroup) {
+            $mintArgs += @("-GroupId", $joinGroup.Trim())
         }
         $minted = & $mint @mintArgs
         if ($LASTEXITCODE -ne 0) {

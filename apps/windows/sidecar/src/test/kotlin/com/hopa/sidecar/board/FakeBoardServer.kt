@@ -17,11 +17,11 @@ import kotlinx.serialization.json.put
 
 /**
  * The board routes and the gateway's `board.op` answer, in memory, as the backend behaves for them:
- * one seq per household, a duplicate op id answered as a duplicate, ciphertext never read, the
+ * one seq per group, a duplicate op id answered as a duplicate, ciphertext never read, the
  * member and device attested from the caller. Enough for the sidecar's tests; the real server has
  * its own suite.
  */
-internal class FakeBoardServer(private val household: String = BoardKit.HOUSEHOLD) {
+internal class FakeBoardServer(private val group: String = BoardKit.GROUP) {
     class Stored(
         val seq: Long,
         val scope: String,
@@ -74,7 +74,7 @@ internal class FakeBoardServer(private val household: String = BoardKit.HOUSEHOL
     /** Seals [op] with [key] at its place and appends it as [device]. */
     fun appendOp(device: String, scope: String, op: JsonObject, key: ByteArray, keyEpoch: Int = 0): Long {
         val opId = op.getValue("opId").jsonPrimitive.content
-        val ct = BoardCipher.seal(key, BoardCipher.Place(household, scope, opId, keyEpoch), op.toString().toByteArray())
+        val ct = BoardCipher.seal(key, BoardCipher.Place(group, scope, opId, keyEpoch), op.toString().toByteArray())
         return appendFrom(device, scope, opId, keyEpoch, ct)
     }
 

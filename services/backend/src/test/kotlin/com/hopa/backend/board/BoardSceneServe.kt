@@ -2,7 +2,7 @@ package com.hopa.backend.board
 
 import com.hopa.backend.ServerConfig
 import com.hopa.backend.auth.DeviceIdentity
-import com.hopa.backend.board.BoardHouseholds.HOLDER
+import com.hopa.backend.board.BoardGroups.HOLDER
 import com.hopa.backend.board.client.KeyFingerprint
 import com.hopa.backend.crypto.KeyWrap
 import com.hopa.backend.harness.MapAuth
@@ -30,30 +30,30 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
  * ("Mom" with a headless device, "Dad" with this PC), and writes into `HOPA_SCENE_DIR`:
  *
  *  - `pc/backend-session.json` and `mom/backend-session.json`: each device's session, as admission
- *    would store it (test tokens, a fresh household key, fresh X25519 keys);
+ *    would store it (test tokens, a fresh group key, fresh X25519 keys);
  *  - `mom/board-trust.json`: Mom's device trusts the PC's key, as if she had compared codes, so it
  *    wraps the parents' key for the PC; the PC still has to compare Mom's code on its key page;
  *  - `scene.json`: the port, member ids and Mom's code; written last, so it means "ready".
  *
  * It serves until `stop` appears in the directory, or for three hours. Runs only when
- * `HOPA_SCENE_DIR` is set; nothing here touches a real household.
+ * `HOPA_SCENE_DIR` is set; nothing here touches a real group.
  */
 @EnabledIfEnvironmentVariable(named = "HOPA_SCENE_DIR", matches = ".+")
 class BoardSceneServe {
     private val db = PostgresHarness.appDatabase()
 
-    private fun session(dir: Path, device: DeviceIdentity, port: Int, householdKey: ByteArray, privateKey: ByteArray) {
+    private fun session(dir: Path, device: DeviceIdentity, port: Int, groupKey: ByteArray, privateKey: ByteArray) {
         Files.createDirectories(dir)
         Files.writeString(
             dir.resolve("backend-session.json"),
             buildJsonObject {
                 put("deviceId", device.deviceId)
-                put("householdId", device.householdId)
+                put("groupId", device.groupId)
                 put("accessToken", "tok-${device.deviceId}")
                 put("refreshToken", "unused")
                 put("expiresAt", "2099-01-01T00:00:00Z")
                 put("gatewayUrl", "ws://127.0.0.1:$port/v1/gateway")
-                put("contentKeyBase64", Base64.getEncoder().encodeToString(householdKey))
+                put("contentKeyBase64", Base64.getEncoder().encodeToString(groupKey))
                 put("privateKeyBase64", Base64.getEncoder().encodeToString(privateKey))
             }.toString(),
         )
@@ -63,15 +63,15 @@ class BoardSceneServe {
     fun `serve a local board for the owner's scene run`() {
         val root = Path.of(System.getenv("HOPA_SCENE_DIR"))
         Files.createDirectories(root)
-        val (mom, dad) = BoardHouseholds.seed(listOf(HOLDER, HOLDER))
-        BoardHouseholds.linkAccount(mom)
-        BoardHouseholds.linkAccount(dad)
-        BoardHouseholds.rename(mom, "Mom")
-        BoardHouseholds.rename(dad, "Dad")
+        val (mom, dad) = BoardGroups.seed(listOf(HOLDER, HOLDER))
+        BoardGroups.linkAccount(mom)
+        BoardGroups.linkAccount(dad)
+        BoardGroups.rename(mom, "Mom")
+        BoardGroups.rename(dad, "Dad")
         val momKey = X25519Keys.generatePrivateKey()
         val pcKey = X25519Keys.generatePrivateKey()
-        BoardHouseholds.setPublicKey(mom, X25519Keys.publicKeyBytes(momKey))
-        BoardHouseholds.setPublicKey(dad, X25519Keys.publicKeyBytes(pcKey))
+        BoardGroups.setPublicKey(mom, X25519Keys.publicKeyBytes(momKey))
+        BoardGroups.setPublicKey(dad, X25519Keys.publicKeyBytes(pcKey))
 
         val config = ServerConfig(
             version = "0.1.0",
@@ -83,9 +83,9 @@ class BoardSceneServe {
         val port = System.getenv("HOPA_SCENE_PORT")?.toIntOrNull() ?: DEFAULT_PORT
         val server = embeddedServer(Netty, port = port, host = "127.0.0.1") { module(config) }.start(wait = false)
         try {
-            val householdKey = KeyWrap.generateContentKey()
-            session(root.resolve("pc"), dad, port, householdKey, pcKey)
-            session(root.resolve("mom"), mom, port, householdKey, momKey)
+            val groupKey = KeyWrap.generateContentKey()
+            session(root.resolve("pc"), dad, port, groupKey, pcKey)
+            session(root.resolve("mom"), mom, port, groupKey, momKey)
             Files.writeString(
                 root.resolve("mom").resolve("board-trust.json"),
                 buildJsonArray {
