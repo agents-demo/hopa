@@ -1,6 +1,6 @@
 # Anchor Decision Engine — Report
 
-Generated 2026-12-01 11:16 UTC by `anchor_report.py`. App: `calandar`. Data: `graph.json` (21 states, 37 transitions), `rules.json` (30 rules), `cases.json` (46 cases). Threshold: 20%.
+Generated 2026-12-01 11:16 UTC by `anchor_report.py`. App: `calendar`. Data: `graph.json` (21 states, 37 transitions), `rules.json` (30 rules), `cases.json` (46 cases). Threshold: 20%.
 
 ## How a decision is made
 

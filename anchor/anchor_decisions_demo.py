@@ -10,7 +10,7 @@ graph are NOT hardcoded: each app keeps its data in apps/<app>/ (rules.json,
 cases.json, graph.json, app.json), picked with --app (default: maps).
 Apps today: maps (Google Maps navigation and search,
 "navigate from ${src} to ${dst} by ..." / "search for ${query}"), gmail
-(compose/send and search), calandar (calendar navigation and add-event),
+(compose/send and search), calendar (calendar navigation and add-event),
 agoda (hotel search, list with sort, reservations). Graph values are
 templated (${src}, ${dst}, ${to}, ...) and transitions carry selectors
 ("find") instead of hard-coded tap points, so the button is located at
