@@ -228,8 +228,7 @@ class AccessibilityDevice(
         throw UnsupportedOperationException("Android does not allow an app to force-stop another app")
     }
 
-    override suspend fun foreground(): String =
-        HopaAccessibilityService.instance?.activeRoot()?.packageName?.toString().orEmpty()
+    override suspend fun foreground(): String = HopaAccessibilityService.foregroundPackage()
 
     /**
      * AppFunctions are executed through the hidden-screen helper. The visible

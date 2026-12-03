@@ -10,15 +10,21 @@ class SystemPromptBuilder {
         routerHint: String = "",
         surfaceAvailable: Boolean = true,
         webAvailable: Boolean = true,
+        visibleWeb: Boolean = false,
         phoneAccess: Boolean? = null,
         vision: Boolean = false,
     ): String {
-        val webRule = if (webAvailable) {
-            "web.navigate, web.read, web.click and web.type exist; open a site with " +
-                "{\"kind\":\"web.navigate\",\"url\":\"https://...\"} and read its page."
-        } else {
-            "There is no web capability: web.navigate, web.read, web.click and web.type " +
-                "do not exist, so a site must be reached through its app."
+        val webRule = when {
+            webAvailable ->
+                "web.navigate, web.read, web.click and web.type exist; open a site with " +
+                    "{\"kind\":\"web.navigate\",\"url\":\"https://...\"} and read its page."
+            visibleWeb ->
+                "The hidden browser is unavailable: web.navigate, web.read, web.click and " +
+                    "web.type do not exist in this run, so use the app in front. If it is a " +
+                    "browser, open the page in its address bar and read the screen."
+            else ->
+                "There is no web capability: web.navigate, web.read, web.click and web.type " +
+                    "do not exist, so a site must be reached through its app."
         }
         val parts = mutableListOf(
             "You are HOPA, a personal assistant on an Android phone.",

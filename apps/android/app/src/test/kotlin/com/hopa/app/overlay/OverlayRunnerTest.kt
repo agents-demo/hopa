@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -37,18 +38,15 @@ import org.junit.jupiter.api.Test
 class OverlayRunnerTest {
 
     @Test
-    fun `a blank target says it cannot see the screen`() = runTest {
+    fun `a blank foreground runs like chat instead of refusing`() = runTest {
         val fixture = Fixture(this, target = "")
 
         fixture.runner.ask("search for Prague hotels")
         advanceUntilIdle()
 
-        assertEquals(
-            EntryState.Result("I can't see the screen right now. Check HOPA's screen access."),
-            fixture.controller.state.value,
-        )
-        assertEquals(0, fixture.turnRuns)
-        assertEquals(0, fixture.servicesStarted)
+        assertEquals(1, fixture.turnRuns)
+        assertEquals(1, fixture.servicesStarted)
+        assertTrue(fixture.capturedMemory!!.contains("you may open the app"))
     }
 
     @Test
@@ -78,6 +76,45 @@ class OverlayRunnerTest {
         val surface = fixture.capturedDevice!!
         surface.observe()
         assertEquals("accessibility", surface.sourceName)
+    }
+
+    @Test
+    fun `a run over an app pins the device and forbids switching apps`() = runTest {
+        val fixture = Fixture(this, target = "com.android.chrome", label = "Chrome")
+
+        fixture.runner.ask("open ynet")
+        advanceUntilIdle()
+
+        assertTrue(fixture.capturedMemory!!.contains("do not switch apps"))
+        assertEquals(false, fixture.capturedWebAvailable)
+        assertEquals(true, fixture.capturedVisibleWeb)
+        val surface = fixture.capturedDevice!!
+        surface.observe()
+        val thrown = runCatching { surface.launch("com.other") }.exceptionOrNull()
+        assertTrue(thrown is LeftTargetException)
+        assertEquals(1, fixture.cancelCalls)
+    }
+
+    @Test
+    fun `a run over the launcher behaves like chat`() = runTest {
+        val fixture = Fixture(
+            this,
+            target = "com.android.launcher3",
+            label = "Launcher",
+        )
+
+        fixture.runner.ask("open chrome")
+        advanceUntilIdle()
+
+        assertFalse(fixture.capturedMemory!!.contains("do not switch apps"))
+        assertTrue(fixture.capturedMemory!!.contains("you may open the app"))
+        assertEquals(true, fixture.capturedWebAvailable)
+        assertEquals(false, fixture.capturedVisibleWeb)
+        val surface = fixture.capturedDevice!!
+        surface.observe()
+        surface.launch("com.other")
+        assertEquals(0, fixture.cancelCalls)
+        assertEquals(1, fixture.turnRuns)
     }
 
     @Test
@@ -282,6 +319,8 @@ class OverlayRunnerTest {
         val gate: RunGate = RunGate(),
         private val target: String = "com.shop",
         private val label: String = "Shop",
+        private val ownPackage: String = "com.hopa.android",
+        private val homePackage: String = "com.android.launcher3",
         alreadyClaimed: Boolean = false,
         private val appSettings: AppSettings = AppSettings(),
         private val onDeviceModelName: suspend () -> String = { "on-device" },
@@ -302,6 +341,9 @@ class OverlayRunnerTest {
         var capturedBudget: Long? = null
         var capturedPhoneAccess: Boolean? = null
         var capturedDevice: ScreenSourceDevice? = null
+        var capturedMemory: String? = null
+        var capturedWebAvailable: Boolean? = null
+        var capturedVisibleWeb: Boolean? = null
 
         val controller = EntryController(FakePersistence(), RecordingActions())
 
@@ -321,10 +363,13 @@ class OverlayRunnerTest {
             startRunService = { _, _ -> servicesStarted += 1 },
             stopRunService = { servicesStopped += 1 },
             setApprovalTimeout = { _ -> },
-            request = { goal, device, settings, runId, traceId, extraMemory, phoneAccess, budgetMillis, onProgress ->
+            request = { goal, device, settings, runId, traceId, extraMemory, phoneAccess, webAvailable, visibleWeb, budgetMillis, onProgress ->
                 capturedBudget = budgetMillis
                 capturedPhoneAccess = phoneAccess
+                capturedWebAvailable = webAvailable
+                capturedVisibleWeb = visibleWeb
                 capturedDevice = device
+                capturedMemory = extraMemory
                 TurnRequest(goal = goal, device = device, runId = runId, traceId = traceId)
             },
             runTurn = { request, isCancelled ->
@@ -341,6 +386,8 @@ class OverlayRunnerTest {
             device = { FakeDevice(foreground) },
             targetPackage = { target },
             appLabel = { label },
+            homePackage = { homePackage },
+            ownPackage = ownPackage,
         )
 
         val runner = OverlayRunner(scope, deps).also { it.controller = controller }

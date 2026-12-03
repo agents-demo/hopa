@@ -20,9 +20,9 @@ import kotlinx.coroutines.launch
 
 /**
  * The headless in-place ask behind the floating button: one coroutine that pins
- * the run to the app the person is looking at and reports every visible change
- * through [EntryController]. No UI here; the window draws what the controller
- * exposes.
+ * the run to the app the person is looking at, when there is one, and reports
+ * every visible change through [EntryController]. No UI here; the window draws
+ * what the controller exposes.
  */
 class OverlayRunner(
     private val scope: CoroutineScope,
@@ -45,17 +45,14 @@ class OverlayRunner(
 
     private suspend fun runAsk(goal: String) {
         val target = deps.targetPackage().trim()
-        if (target.isBlank()) {
-            controller.onResult(CANT_SEE_TEXT)
-            return
-        }
+        val pinned = EntryTarget.isPinned(target, deps.ownPackage, deps.homePackage())
         if (!deps.claimGate(goal, RunSource.OVERLAY)) {
             controller.onResult(BUSY_TEXT)
             return
         }
         var collector: Job? = null
         try {
-            val targetLabel = deps.appLabel(target)
+            val targetLabel = if (pinned) deps.appLabel(target) else ""
             val conversation = deps.createConversation()
             val settings = deps.settings()
             deps.useGate(settings.trustedApps.toList())
@@ -75,14 +72,18 @@ class OverlayRunner(
                 sources = listOf(
                     ScreenSource(
                         name = "accessibility",
-                        device = PinnedOnscreenDevice(
-                            deps.device(),
-                            target,
-                            onLeftTarget = {
-                                leftTarget.set(true)
-                                deps.cancelGate()
-                            },
-                        ),
+                        device = if (pinned) {
+                            PinnedOnscreenDevice(
+                                deps.device(),
+                                target,
+                                onLeftTarget = {
+                                    leftTarget.set(true)
+                                    deps.cancelGate()
+                                },
+                            )
+                        } else {
+                            deps.device()
+                        },
                         budgetMs = 8_000,
                     ),
                 ),
@@ -94,9 +95,16 @@ class OverlayRunner(
                 settings,
                 "run-overlay-" + UUID.randomUUID().toString().take(8),
                 UUID.randomUUID().toString(),
-                "The person is watching this phone. Act on the visible screen of " +
-                    "$targetLabel; do not open a hidden display and do not switch apps.",
+                if (pinned) {
+                    "The person is watching this phone. Act on the visible screen of " +
+                        "$targetLabel; do not open a hidden display and do not switch apps."
+                } else {
+                    "The person is watching this phone. Act on what you see; " +
+                        "you may open the app the task needs."
+                },
                 true,
+                !pinned,
+                pinned,
                 BUDGET_MILLIS,
                 { text -> controller.onProgress(text) },
             )
@@ -229,7 +237,6 @@ class OverlayRunner(
         const val WATCHDOG_MILLIS = 175_000L
         const val OVERLAY_APPROVAL_TIMEOUT_MILLIS = 150_000L
         const val DEFAULT_APPROVAL_TIMEOUT_MILLIS = 120_000L
-        const val CANT_SEE_TEXT = "I can't see the screen right now. Check HOPA's screen access."
         const val BUSY_TEXT = "HOPA is busy right now. Finish the other task first."
         const val FAILED_TEXT = "Something went wrong. Try again."
         val PAYMENT_KINDS = setOf(
