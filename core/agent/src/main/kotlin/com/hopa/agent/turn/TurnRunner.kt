@@ -198,6 +198,7 @@ class TurnRunner(
             recorder = recorder,
             clock = clock,
             webAvailable = request.webAvailable,
+            visibleWeb = request.visibleWeb,
             knowledge = tables,
             decisions = decisions,
         )

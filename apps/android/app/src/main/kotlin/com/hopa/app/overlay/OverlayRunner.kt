@@ -104,6 +104,7 @@ class OverlayRunner(
                 },
                 true,
                 !pinned,
+                pinned,
                 BUDGET_MILLIS,
                 { text -> controller.onProgress(text) },
             )

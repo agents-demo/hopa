@@ -41,6 +41,8 @@ data class TurnRequest(
     val routePreferences: List<RoutePreference> = emptyList(),
     /** Whether this client has a browser surface for `web.*` actions. */
     val webAvailable: Boolean = false,
+    /** The app in front can be a browser, but there is no hidden browser. */
+    val visibleWeb: Boolean = false,
 
     // ── What the turn must reach ────────────────────────────────────────────
     /** The screen showing these when the turn ends is what "done" means. */

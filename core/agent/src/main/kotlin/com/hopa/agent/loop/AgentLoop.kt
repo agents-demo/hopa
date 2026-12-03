@@ -49,6 +49,8 @@ class AgentLoop(
     private val screenRenderer: ScreenRenderer = ScreenRenderer(),
     private val config: LoopConfig = LoopConfig(),
     private val webAvailable: Boolean = false,
+    /** The app in front can be a browser, but there is no hidden browser. */
+    private val visibleWeb: Boolean = false,
     /** The tables this turn routes and names apps with. */
     private val knowledge: CatalogSnapshot,
     /**
@@ -131,6 +133,7 @@ class AgentLoop(
                     step = step,
                     notes = notes.toList(),
                     webAvailable = webAvailable,
+                    visibleWeb = visibleWeb,
                     screenshot = frames.firstOrNull(),
                     launchedApps = launched.toSet(),
                 ),
@@ -355,6 +358,7 @@ class AgentLoop(
                 step = config.maxSteps,
                 notes = notes.toList(),
                 webAvailable = webAvailable,
+                visibleWeb = visibleWeb,
                 atStepLimit = true,
             ),
         )

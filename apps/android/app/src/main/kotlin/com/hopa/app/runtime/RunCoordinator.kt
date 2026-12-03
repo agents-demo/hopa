@@ -109,6 +109,7 @@ class RunCoordinator(
         appFunctions: String? = null,
         phoneAccess: Boolean? = null,
         webAvailable: Boolean = true,
+        visibleWeb: Boolean = false,
         onProgress: ((String) -> Unit)? = null,
         appPlan: com.hopa.agent.plan.AppPlan? = null,
         budgetMillis: Long? = null,
@@ -159,7 +160,9 @@ class RunCoordinator(
             surfaceError = device.lastError,
             // The off-screen browser is available unless the caller is pinned to
             // the app in front, where the page would open where nobody can see it.
+            // The app in front may itself be a browser, so it keeps the web route.
             webAvailable = webAvailable,
+            visibleWeb = visibleWeb,
         )
     }
     /**

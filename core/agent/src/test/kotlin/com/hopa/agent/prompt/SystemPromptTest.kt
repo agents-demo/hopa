@@ -24,6 +24,15 @@ class SystemPromptTest {
     }
 
     @Test
+    fun a_visible_browser_keeps_the_web_tools_out_but_points_at_the_screen() {
+        val prompt = SystemPromptBuilder().build(webAvailable = false, visibleWeb = true)
+
+        assertTrue(prompt.contains("hidden browser"))
+        assertTrue(prompt.contains("address bar"))
+        assertTrue(!prompt.contains("There is no web capability"))
+    }
+
+    @Test
     fun a_missing_surface_forbids_screen_actions() {
         val prompt = SystemPromptBuilder().build(surfaceAvailable = false)
         assertTrue(prompt.contains("No screen is available"))
