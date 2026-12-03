@@ -118,7 +118,7 @@ class OverlayDeps(
                 onDeviceModelName = { container.onDeviceModelName() },
                 device = { container.device },
                 targetPackage = {
-                    HopaAccessibilityService.instance?.activeRoot()?.packageName?.toString().orEmpty()
+                    HopaAccessibilityService.instance?.foregroundApp().orEmpty()
                 },
                 appLabel = { packageName ->
                     container.packages.installed()

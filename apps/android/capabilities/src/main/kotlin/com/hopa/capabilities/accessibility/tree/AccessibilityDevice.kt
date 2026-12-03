@@ -198,7 +198,7 @@ class AccessibilityDevice(
     }
 
     override suspend fun foreground(): String =
-        HopaAccessibilityService.instance?.activeRoot()?.packageName?.toString().orEmpty()
+        HopaAccessibilityService.instance?.foregroundApp().orEmpty()
 
     /**
      * AppFunctions are executed through the hidden-screen helper. The visible
