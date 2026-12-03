@@ -22,6 +22,13 @@
     <string name="overlay_mic_listening_label">Stop listening</string>
     <string name="overlay_mic_disabled">Allow the microphone in HOPA\'s chat once.</string>
 
+    <!-- Input card copy: mode label, field hints and the send circle. -->
+    <string name="overlay_input_ask">Ask</string>
+    <string name="overlay_input_guide">Guide me</string>
+    <string name="overlay_ask_hint">What should I do here?</string>
+    <string name="overlay_guide_hint">What should I guide you through?</string>
+    <string name="overlay_send">Send</string>
+
     <!-- Menu fan circles: separate entries so card copy can change on its own. -->
     <string name="overlay_menu_ask">Ask</string>
     <string name="overlay_menu_guide">Guide me</string>
