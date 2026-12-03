@@ -4,6 +4,7 @@ import com.hopa.agent.action.ActionExecutor
 import com.hopa.agent.decision.DecisionPolicy
 import com.hopa.agent.decision.DecisionRuntime
 import com.hopa.agent.decision.StepPolicy
+import com.hopa.agent.decision.anchor.AnchorApprovalStore
 import com.hopa.agent.decision.anchor.AnchorDecisionPolicy
 import com.hopa.agent.decision.command.CommandDecisionPolicy
 import com.hopa.agent.decision.fallback.FallbackDecisionPolicy
@@ -75,6 +76,9 @@ class TurnRunner(
     /** The tree ranker rung, between commands and the model; null disables it. */
     private val tree: DecisionPolicy? = null,
 ) {
+    /** Pending anchor questions and their answers, across turns (ADR-0027). */
+    private val anchorApprovals = AnchorApprovalStore()
+
     suspend fun run(
         request: TurnRequest,
         beforeStep: suspend () -> StepGate = { StepGate.Proceed },
@@ -127,17 +131,21 @@ class TurnRunner(
         // The anchors share the graph slot: the hand-written graph first, then
         // the anchor apps. They take the steps they are sure of; NoPath hands a
         // step to the next rung, so an unsure anchor never answers for the model.
-        val anchor = if (request.useGraphs && coveredByAnchors(request.goal)) {
-            AnchorDecisionPolicy(
-                request.goal,
-                anchors,
-                // The calendar's selectors are relative to the DEVICE date, not
-                // the host's: the clock reads the phone.
-                now = LocalDate.ofInstant(Instant.ofEpochMilli(clock.nowMillis()), ZoneId.systemDefault()),
-            )
-        } else {
-            null
-        }
+        // A "Yes"/"No" answer to a pending anchor question resumes the reviewed
+        // step through the store even though it matches no mission pattern.
+        val anchor =
+            if (request.useGraphs && (coveredByAnchors(request.goal) || anchorApprovals.peek(request.goal) != null)) {
+                AnchorDecisionPolicy(
+                    request.goal,
+                    anchors,
+                    // The calendar's selectors are relative to the DEVICE date, not
+                    // the host's: the clock reads the phone.
+                    now = LocalDate.ofInstant(Instant.ofEpochMilli(clock.nowMillis()), ZoneId.systemDefault()),
+                    approvals = anchorApprovals,
+                )
+            } else {
+                null
+            }
         val command = commands
             ?.takeIf { request.instantCommands }
             ?.let { CommandDecisionPolicy(it) }

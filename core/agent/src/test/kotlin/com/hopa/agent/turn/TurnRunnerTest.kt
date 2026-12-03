@@ -35,12 +35,15 @@ import com.hopa.decision.LayerDecision
 import com.hopa.decision.LayerMetadata
 import com.hopa.decision.LayerStatus
 import com.hopa.decision.Verb
+import com.hopa.decision.anchor.AnchorApp
+import com.hopa.decision.anchor.AnchorCatalog
 import com.hopa.decision.classifier.IntentClassifier
 import com.hopa.runlog.record.RunRecordFactory
 import com.hopa.runlog.store.InMemoryRunRecorder
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -157,6 +160,7 @@ class TurnRunnerTest {
         plan: List<String>? = null,
         store: RecipeStore? = null,
         commands: Boolean = false,
+        anchors: List<AnchorApp> = emptyList(),
         decisions: com.hopa.agent.decision.DecisionRuntime? = null,
         graphs: com.hopa.decision.graph.GraphStepSource? = null,
         failingModel: Boolean = false,
@@ -197,6 +201,7 @@ class TurnRunnerTest {
             commands = if (commands) IntentClassifier() else null,
             decisions = decisions,
             graphs = graphs,
+            anchors = anchors,
         )
 
         fun request(
@@ -272,6 +277,23 @@ class TurnRunnerTest {
         assertEquals(ErrorCodes.MODEL, outcome.error?.code)
         assertEquals(0, harness.policy.calls)
         assertEquals(0, harness.device.observed)
+    }
+
+    @Test
+    fun a_goal_the_anchors_cover_skips_the_plan_gate() = runBlocking {
+        // The anchors write the steps already; asking the model for a plan of a
+        // covered goal would be slower and less predictable (the same rule the
+        // hand-written graphs follow). This is the documented fast path.
+        val harness = Harness(
+            screens = listOf(labelled("Settings")),
+            plan = listOf("Open Gmail", "Tap Compose"),
+            anchors = AnchorCatalog.load(listOf("gmail")),
+        )
+
+        val outcome = harness.runner.run(harness.request("Check my gmail", planFirst = true))
+
+        assertNotEquals(TurnSource.PLAN, outcome.source)
+        assertTrue(outcome.pendingPlan.isEmpty())
     }
 
     @Test

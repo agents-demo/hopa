@@ -30,11 +30,15 @@ import java.time.LocalDate
  * - The prompt is read once ([MissionParser]); an unknown, invalid or ambiguous
  *   prompt is NoPath for the whole turn.
  * - Each step identifies the screen, lets the rules pick the next state, and
- *   turns that transition into `ui.tap` / `ui.type` / `ui.back` / `ui.launch`.
- *   Several transitions to one state are alternatives, tried in order.
- * - An `approval` transition (a delete) is never tapped: it is a question to the
- *   person. An `outward` one (Gmail Send) is tapped like any other step;
- *   sending needs no yes (Shira's rule).
+ *   turns that transition into `ui.tap` / `ui.type` / `ui.back` / `ui.launch`
+ *   / `ui.swipe`. Several transitions to one state are alternatives, tried in
+ *   order.
+ * - An `approval` transition (a delete) and an `outward` one (Gmail Send) are
+ *   never tapped silently: the policy asks the person ([Decision.Ask]) and the
+ *   person's answer resumes the exact reviewed step through [AnchorApprovalStore]
+ *   - once, and only while the reviewed screen is still on screen. A Send is
+ *   proven afterwards: the matching rows in Sent must have changed between a
+ *   snapshot before composing and one after sending.
  * - A list at the end (inbox, folder, search results) is read whole, scrolling
  *   until no new row shows.
  * - Unknown screen, abstaining rules, a control that is not on screen, or a key
@@ -48,6 +52,7 @@ class AnchorDecisionPolicy(
     private val apps: List<AnchorApp>,
     private val threshold: Double = AnchorEngine.DEFAULT_THRESHOLD,
     private val now: LocalDate = LocalDate.now(),
+    private val approvals: AnchorApprovalStore? = null,
 ) : DecisionPolicy {
     /** The graph slot's name: the receipt turns it into TurnSource.GRAPH ("Anchors"). */
     override val name: String = "anchors"
@@ -60,18 +65,30 @@ class AnchorDecisionPolicy(
     private var current: String? = null
     private var launched = false
 
+    /** The task the rules see: masked and canonicalized (same as engine_task in Python). */
+    private var task: String = ""
+
+    /** The derived travel mode for apps with mode cues (maps); null elsewhere. */
+    private var mode: String? = null
+
     /** The home prelude (home_via): the mission starts only from the home state. */
     private var homeReached = false
     private var afterHomeRow = false
+
+    /** The approval this turn resumes, when the goal answers a pending question. */
+    private var pending: AnchorApproval? = null
 
     /**
      * One re-observation after an act whose expected state did not show yet:
      * the executor's after-observation can catch a screen mid-transition (a
      * closing drawer, a save that is still animating), and re-tapping a control
      * while it moves is how runs lose their place. An `ui.observe` costs one
-     * step and hands back the settled screen.
+     * step and hands back the settled screen. A transition's `wait_ms` extends
+     * the budget for lazily-rendered screens (Agoda webviews).
      */
     private var settle = false
+    private var settleRounds = 0
+    private var settleBudget = 0
 
     /** The list read so far at the end, across scrolls. */
     private val listed = ArrayList<Map<String, String>>()
@@ -97,7 +114,7 @@ class AnchorDecisionPolicy(
                 val nodes = ScreenMatcher.flatten(last.tree)
                 val actual = ScreenMatcher.identify(chosen.graph, nodes, variables)
                 val state = actual?.let { chosen.graph.states[it] }
-                if (state != null && state.final) {
+                if (state != null && state.final && finishAccepted(chosen, state)) {
                     return finished(chosen, state, nodes)
                 }
             }
@@ -110,21 +127,63 @@ class AnchorDecisionPolicy(
             return act(Action(kind = "ui.launch", app = chosen.packageName, timeoutMs = 8_000))
         }
         val nodes = ScreenMatcher.flatten(observation.tree)
+        // resolve_actual: the tracked state wins while its landmarks hold (some
+        // live screens are indistinguishable), UNLESS a strictly
+        // HIGHER-priority state's landmarks also hold - then the more specific
+        // state wins. Same semantics as resolve_actual in the Python prototype.
         val tracked = current?.let { chosen.graph.states[it] }
-        val actual = if (tracked != null && tracked.conditions.isNotEmpty() &&
+        val actual: String? = if (tracked != null && tracked.conditions.isNotEmpty() &&
             ScreenMatcher.holds(tracked.conditions, nodes, variables)
         ) {
-            tracked.id
+            val found = ScreenMatcher.identify(chosen.graph, nodes, variables)
+            if (found != null && found != tracked.id &&
+                (chosen.graph.states[found]?.priority ?: 0) > tracked.priority
+            ) {
+                found
+            } else {
+                tracked.id
+            }
         } else {
             ScreenMatcher.identify(chosen.graph, nodes, variables)
         }
         // The screen did not reach the state the last act expected: look again
-        // once instead of re-tapping a control that is still moving.
+        // instead of re-tapping a control that is still moving, up to the
+        // transition's settling budget.
         if (settle) {
-            settle = false
             if (actual != current) {
-                return act(Action(kind = "ui.observe"))
+                if (settleRounds < settleBudget) {
+                    settleRounds++
+                    return act(Action(kind = "ui.observe"))
+                }
             }
+            settle = false
+        }
+        // The person answered a pending question: the reviewed screen must
+        // still be on screen, and the approved step runs exactly once.
+        val approval = pending
+        if (approval != null) {
+            pending = null
+            approvals?.take(goal)
+            if (!goal.trim().equals("yes", ignoreCase = true)) {
+                return pass("the person said no")
+            }
+            if (actual != approval.state) {
+                return pass("the screen changed since the question (now ${actual ?: "unknown"}); nothing was done")
+            }
+            val tr = approval.transition
+            val action = transition(tr, nodes) ?: return pass("the approved control is not on screen; nothing was done")
+            if (tr.outward) {
+                proofBefore = approval.sentBefore
+                sentPhase = AFTER
+                sentStep = SEARCH
+                sentBacks = 0
+            }
+            return act(action, tr.then)
+        }
+        // The Sent snapshot for a send mission: read the matching rows before
+        // composing, and again after the send, to prove it.
+        if (sentPhase != NONE) {
+            sentSnapshot(chosen, actual, nodes)?.let { return it }
         }
         if (actual == null) {
             // The home row keeps the last-viewed month, so the grid after it can
@@ -136,7 +195,7 @@ class AnchorDecisionPolicy(
                 if (today != null) {
                     afterHomeRow = false
                     current = null
-                    settle = true
+                    settleOnce()
                     return act(today)
                 }
             }
@@ -147,7 +206,7 @@ class AnchorDecisionPolicy(
                 val drawer = tapAction(via.drawerButton, nodes)
                 if (drawer != null) {
                     current = null
-                    settle = true
+                    settleOnce()
                     return act(drawer)
                 }
             }
@@ -158,9 +217,12 @@ class AnchorDecisionPolicy(
             calls += actual
         }
         // The goal state may already be on screen (the event exists): finish
-        // before the home prelude would drag the app away from it.
+        // before the home prelude would drag the app away from it. Only a
+        // graph-final state may finish this way; a plain finish state (Gmail's
+        // inbox) still needs the engine's FINISH prediction, or a send would
+        // end before it starts.
         val state = chosen.graph.states.getValue(actual)
-        if (state.final) return finished(chosen, state, nodes)
+        if (state.final && finishAccepted(chosen, state)) return finished(chosen, state, nodes)
         // The calendar may open on whatever view the person left it on: drive it
         // to its home state first, the same way the Python replay's home_via does.
         if (!homeReached && chosen.homeVia != null && actual != chosen.homeState) {
@@ -168,17 +230,17 @@ class AnchorDecisionPolicy(
         }
         homeReached = true
         val options = state.transitions.map { it.to }.toSet() + AnchorEngine.FINISH
-        val prediction = AnchorEngine.predict(chosen.rules, goal, calls, options, threshold, kind = kind)
+        val prediction = AnchorEngine.predict(chosen.rules, task, calls, options, threshold, kind = kind)
         if (prediction.askModel) return pass("rules abstain at $actual")
         val next = prediction.chosen!!
         if (next == AnchorEngine.FINISH) {
-            return if (actual in chosen.finishStates) finished(chosen, state, nodes) else pass("finish at $actual")
+            return if (finishAccepted(chosen, state)) finished(chosen, state, nodes) else pass("finish at $actual")
         }
         // Several transitions may lead to the chosen state (tap the suggestion,
         // else press Enter): the first one HOPA can do on this screen wins.
         lastReason = ""
         for (tr in state.transitions.filter { it.to == next }) {
-            if (tr.approval) return approval(state, tr)
+            if (tr.approval || tr.outward) return ask(chosen, state, tr)
             transition(tr, nodes)?.let { return act(it, tr.then) }
             if (lastReason.isNotEmpty()) break
         }
@@ -186,6 +248,25 @@ class AnchorDecisionPolicy(
     }
 
     private fun choose() {
+        // The person's answer to a pending question resumes the reviewed step;
+        // "Yes"/"No" matches no mission pattern, so the store is checked first.
+        val resumed = approvals?.peek(goal)
+        if (resumed != null) {
+            val target = apps.firstOrNull { it.name == resumed.appName }
+            if (target == null) {
+                lastReason = "the approved app is not available"
+                return
+            }
+            app = target
+            kind = resumed.kind
+            task = maskTask(target, resumed.mission)
+            variables.putAll(resumed.variables)
+            current = resumed.state
+            calls += resumed.state
+            homeReached = true
+            pending = resumed
+            return
+        }
         for (candidate in apps) {
             val parsed = MissionParser.parse(candidate, goal)
             when (parsed.status) {
@@ -204,6 +285,30 @@ class AnchorDecisionPolicy(
                             AnchorDates.dateInput(raw)?.let { variables["date_input"] = it }
                         }
                     }
+                    val dateSpec = candidate.dates
+                    if (dateSpec != null) {
+                        // The mission carries the dates itself (Agoda): derive the
+                        // templating tokens and refuse impossible ranges. A problem
+                        // hands the whole turn to the model.
+                        val problems = AnchorDates.missionDates(dateSpec, variables, now)
+                        if (problems.isNotEmpty()) {
+                            app = null
+                            lastReason = "unusable dates: ${problems.joinToString("; ")}"
+                            return
+                        }
+                    }
+                    mode = deriveMode(candidate, goal, variables)
+                    task = parsed.spec?.engineTask?.let { ScreenMatcher.fill(it, variables) }
+                        ?: maskTask(candidate, goal)
+                    // A send mission snapshots the matching rows in Sent before
+                    // composing, so the send can be proven afterwards.
+                    if (kind == SEND_KIND && candidate.verifySend != null) {
+                        val verify = candidate.verifySend!!
+                        variables["query"] = ScreenMatcher.fill(verify.query, variables)
+                        sentPhase = BEFORE
+                        sentStep = SEARCH
+                        sentBacks = 0
+                    }
                     // An app without a home_via path starts its mission wherever it opens.
                     homeReached = candidate.homeVia == null
                     return
@@ -218,6 +323,88 @@ class AnchorDecisionPolicy(
     }
 
     /**
+     * The travel mode the rules' mode terminals check against, app-driven
+     * (maps): "car"/"walk"/"transit"/"bicycle"/"default"/"unsupported", or null
+     * for apps without mode cues. The explicit 'by <method>' clause wins over
+     * cue words, whose address values are masked first; an 'on <day/time>'
+     * clause is a time constraint, not a method. Same semantics as
+     * `derive_mode` in `anchor/anchor_replay.py`.
+     */
+    private fun deriveMode(chosen: AnchorApp, mission: String, vars: MutableMap<String, String>): String? {
+        val cues = chosen.modeCues
+        if (cues.isEmpty()) return null
+        fun scan(tokens: Set<String>): String? {
+            for ((modeName, words) in cues) if (words.any { it in tokens }) return modeName
+            return null
+        }
+        val byWord = vars["bymode"]
+        if (!byWord.isNullOrBlank()) return scan(AnchorEngine.words(byWord).toSet()) ?: "unsupported"
+        val onWord = vars["onword"]
+        if (!onWord.isNullOrBlank()) {
+            if (AnchorEngine.words(onWord).all { it in chosen.timeWords }) {
+                vars["time"] = onWord // a time constraint, not a method
+                return "default"
+            }
+            return scan(AnchorEngine.words(onWord).toSet()) ?: "unsupported"
+        }
+        return scan(AnchorEngine.words(maskTask(chosen, mission)).toSet()) ?: "default"
+    }
+
+    /**
+     * The task string the rules see when a mission declares no `engine_task`:
+     * the values of the named variables are replaced by their placeholders
+     * (longest first) so street or place names cannot leak into intent or mode
+     * matching, and an 'on <day/time>' clause is rewritten as 'at <time>' so
+     * the rules' by_/on_ method check does not treat it as a travel method.
+     * Same semantics as `mask_variables` / `engine_task` in the Python
+     * prototype.
+     */
+    private fun maskTask(chosen: AnchorApp, mission: String): String {
+        var text = mission
+        chosen.maskVars
+            .mapNotNull { name -> variables[name]?.takeIf { it.isNotBlank() && "{" !in it }?.let { name to it } }
+            .sortedByDescending { it.second.length }
+            .forEach { (name, value) -> text = text.replace(value, "\${$name}") }
+        val onWord = variables["onword"]
+        if (onWord != null && chosen.timeWords.isNotEmpty() &&
+            AnchorEngine.words(onWord).all { it in chosen.timeWords }
+        ) {
+            text = Regex("\\bon\\s+" + Regex.escape(onWord) + "\\b", RegexOption.IGNORE_CASE)
+                .replaceFirst(text, "at $onWord")
+        }
+        return text
+    }
+
+    /**
+     * A finish is only accepted when the mission's data actually made it onto
+     * the screen, the same as `finish_accepted` in the Python prototype:
+     * apps with kind terminals only finish on their own kind's screens (or on
+     * a graph-final state for kinds the app never declared); a
+     * `requires_typed` state must appear in the call history; a
+     * `require_final_kinds` mission must end on a graph-final state; a
+     * navigation mission must end on a terminal of its own derived mode.
+     */
+    private fun finishAccepted(chosen: AnchorApp, state: AnchorState): Boolean {
+        val kindTerminals = chosen.kindTerminals
+        if (kindTerminals.isNotEmpty()) {
+            // A kind with declared terminals only finishes on them; a kind the
+            // app never declared (the calendar's add_event, whose save carries
+            // `then`) may still finish on a graph-final state - a8, "event
+            // saved" - but a declared empty list (Agoda's book_hotel) never
+            // does: the anchors must not claim a booking they did not make.
+            return state.id in kindTerminals[kind].orEmpty() || (state.final && kind !in kindTerminals)
+        }
+        val required = chosen.requiresTyped[kind]
+        if (required != null && required !in calls) return false
+        if (kind in chosen.requireFinalKinds && !state.final) return false
+        val modeTerminals = chosen.modeTerminals
+        if (modeTerminals.isNotEmpty() && kind in chosen.modeTerminalKinds) {
+            return state.id in modeTerminals[mode ?: "default"].orEmpty()
+        }
+        return state.id in chosen.finishStates || state.final
+    }
+
+    /**
      * One step of the home prelude (home_via): back out of search/settings/event
      * screens, use the drawer's home row from the drawer, and open the drawer
      * from every other known content view. Same semantics as `go_home_via` in
@@ -228,7 +415,7 @@ class AnchorDecisionPolicy(
         val via = chosen.homeVia ?: return pass("no home path")
         if (actual != null && actual in via.backStates) {
             current = null
-            settle = true
+            settleOnce()
             return act(Action(kind = "ui.back"))
         }
         if (actual == via.drawerState) {
@@ -236,7 +423,7 @@ class AnchorDecisionPolicy(
             val row = tapAction(via.homeRow, nodes)
             if (row != null) {
                 afterHomeRow = true
-                settle = true
+                settleOnce()
                 return act(row)
             }
             return pass("the home row is not on screen")
@@ -244,14 +431,111 @@ class AnchorDecisionPolicy(
         current = null
         val drawer = tapAction(via.drawerButton, nodes)
             ?: return pass(lastReason.ifBlank { "the drawer button is not on screen" })
-        settle = true
+        settleOnce()
         return act(drawer)
+    }
+
+    /**
+     * One step of the Sent snapshot drive, or null when the phase finished on
+     * this screen and the normal flow may continue. Before composing: inbox ->
+     * search -> query -> results, read the matching rows, back to the inbox.
+     * After the send: the same drive, then the rows are compared with the
+     * pre-send fingerprint and the turn answers. Same semantics as
+     * `search_snapshot` / `send_proven` in `anchor/anchor_replay.py`.
+     */
+    private fun sentSnapshot(chosen: AnchorApp, actual: String?, nodes: List<FlatNode>): DecisionOutcome? {
+        val verify = chosen.verifySend ?: return pass("no send proof declared")
+        return when (sentStep) {
+            SEARCH -> {
+                if (actual == null) return pass("unknown screen")
+                if (actual != verify.path.first()) {
+                    return pass("the Sent snapshot starts from ${verify.path.first()}, not $actual")
+                }
+                sentStep = TYPE
+                moveTo(chosen, actual, verify.path[1], nodes)
+            }
+            TYPE -> {
+                if (actual != verify.path[1]) {
+                    return pass("the Sent snapshot lost its place (on ${actual ?: "unknown"})")
+                }
+                sentStep = SUBMIT
+                moveTo(chosen, actual!!, verify.path[2], nodes)
+            }
+            SUBMIT -> {
+                if (actual != verify.path[2]) {
+                    return pass("the Sent snapshot lost its place (on ${actual ?: "unknown"})")
+                }
+                sentStep = READ
+                moveTo(chosen, actual!!, verify.results, nodes)
+            }
+            READ -> {
+                if (actual == verify.results || actual == verify.empty) {
+                    snapshotRows = ScreenMatcher.sentRows(
+                        nodes,
+                        verify.rowTextId,
+                        ScreenMatcher.fill(verify.rowText, variables),
+                    )
+                    sentStep = BACK
+                    sentBacks = 0
+                    return act(Action(kind = "ui.back"))
+                }
+                // results can take a moment to load: look again
+                return act(Action(kind = "ui.observe"))
+            }
+            else -> {
+                if (actual == verify.path.first()) {
+                    val rows = snapshotRows
+                    snapshotRows = emptyList()
+                    val after = sentPhase == AFTER
+                    sentPhase = NONE
+                    if (after) {
+                        val before = proofBefore
+                        val proven = before != null && rows.isNotEmpty() && rows != before
+                        return DecisionOutcome(
+                            Decision.Say(
+                                if (proven) {
+                                    "Sent, and the mail is in Sent."
+                                } else {
+                                    "I tapped Send, but Sent does not show the mail yet; " +
+                                        "check the Outbox before trying again (nothing will be re-sent)."
+                                },
+                            ),
+                            policy = name,
+                        )
+                    }
+                    sentBefore = rows
+                    // the snapshot is done: the mission flow continues on this screen
+                    return null
+                }
+                if (sentBacks >= SNAPSHOT_BACKS) {
+                    return pass("could not return to the inbox after the Sent snapshot")
+                }
+                sentBacks++
+                current = null
+                return act(Action(kind = "ui.back"))
+            }
+        }
+    }
+
+    /** The first transition from -> to, executed like any graph step. */
+    private fun moveTo(chosen: AnchorApp, from: String, to: String, nodes: List<FlatNode>): DecisionOutcome {
+        val state = chosen.graph.states.getValue(from)
+        val tr = state.transitions.firstOrNull { it.to == to }
+            ?: return pass("no $from -> $to transition for the Sent snapshot")
+        transition(tr, nodes)?.let {
+            expect(tr)
+            return act(it)
+        }
+        return pass(lastReason.ifBlank { "cannot take the $from -> $to step on this screen" })
     }
 
     /** The tap for a selector, without the graph bookkeeping [transition] does. */
     private fun tapAction(selector: Selector, nodes: List<FlatNode>): Action? {
         lastReason = ""
         val hit = ScreenMatcher.resolve(selector, nodes, variables).first ?: return null
+        if (selector.point != null) {
+            return Action(kind = "ui.tap", x = selector.point!!.first, y = selector.point!!.second)
+        }
         val target = ScreenMatcher.tapTarget(hit, nodes, selector.tapAncestor)
         if (target.node.ref.isBlank()) return null
         return Action(kind = "ui.tap", ref = target.node.ref)
@@ -261,7 +545,11 @@ class AnchorDecisionPolicy(
         return when (tr.op) {
             "click" -> {
                 val find = tr.find ?: return null
-                val hit = if (find.by == "recipient") {
+                if (find.point != null) {
+                    // a fixed tap point for a control the tree cannot see
+                    expect(tr)
+                    Action(kind = "ui.tap", x = find.point!!.first, y = find.point!!.second)
+                } else if (find.by == "recipient") {
                     val wanted = ScreenMatcher.fill(find.value, variables)
                     val (row, address, error) = ScreenMatcher.resolveRecipient(nodes, wanted)
                     if (row == null) {
@@ -269,14 +557,17 @@ class AnchorDecisionPolicy(
                         return null
                     }
                     variables["to_address"] = address!!
-                    row
+                    val target = ScreenMatcher.tapTarget(row, nodes, find.tapAncestor || find.by == "recipient")
+                    if (target.node.ref.isBlank()) return null
+                    expect(tr)
+                    Action(kind = "ui.tap", ref = target.node.ref)
                 } else {
-                    ScreenMatcher.resolve(find, nodes, variables).first ?: return null
+                    val hit = ScreenMatcher.resolve(find, nodes, variables).first ?: return null
+                    val target = ScreenMatcher.tapTarget(hit, nodes, find.tapAncestor)
+                    if (target.node.ref.isBlank()) return null
+                    expect(tr)
+                    Action(kind = "ui.tap", ref = target.node.ref)
                 }
-                val target = ScreenMatcher.tapTarget(hit, nodes, find.tapAncestor || find.by == "recipient")
-                if (target.node.ref.isBlank()) return null
-                expect(tr)
-                Action(kind = "ui.tap", ref = target.node.ref)
             }
             "set_text" -> {
                 val focused = nodes.firstOrNull { it.node.focused && it.node.type.endsWith("EditText") }
@@ -293,6 +584,23 @@ class AnchorDecisionPolicy(
             } else {
                 null // HOPA has no Enter action yet: the next rung submits this step
             }
+            "swipe", "drag" -> {
+                val move = tr.move ?: return null
+                val (x, y, toX, toY) = when {
+                    move.fromX != null && move.fromY != null && move.toX != null && move.toY != null ->
+                        listOf(move.fromX, move.fromY, move.toX, move.toY)
+                    else -> {
+                        // a delta from the resolved node's center, or the screen center
+                        val hit = tr.find?.let { ScreenMatcher.resolve(it, nodes, variables).first }
+                        val bounds = hit?.node?.bounds
+                        val cx = bounds?.let { (it[0] + it[2]) / 2 } ?: SCREEN_CENTER_X
+                        val cy = bounds?.let { (it[1] + it[3]) / 2 } ?: SCREEN_CENTER_Y
+                        listOf(cx, cy, cx + move.deltaX, cy + move.deltaY)
+                    }
+                }
+                expect(tr)
+                Action(kind = "ui.swipe", x = x, y = y, toX = toX, toY = toY)
+            }
             else -> null
         }
     }
@@ -302,17 +610,41 @@ class AnchorDecisionPolicy(
         current = tr.to
         calls += tr.to
         // The executor's after-observation can catch the screen mid-transition;
-        // give it one re-observation before acting again.
+        // give it re-observations within the transition's settling budget.
         settle = true
+        settleBudget = if (tr.waitMs > 0) minOf(MAX_SETTLE_ROUNDS, 1 + tr.waitMs / SETTLE_ROUND_MS) else 1
+        settleRounds = 0
     }
 
-    private fun approval(state: AnchorState, tr: AnchorTransition): DecisionOutcome = DecisionOutcome(
-        Decision.Ask(
-            "Ready to ${ScreenMatcher.fill(tr.target, variables)} (${state.label}). Nothing was done yet. Go ahead?",
-            listOf("Yes", "No"),
-        ),
-        policy = name,
-    )
+    /** One re-observation for a step that sets no expected state (the home prelude). */
+    private fun settleOnce() {
+        settle = true
+        settleBudget = 1
+        settleRounds = 0
+    }
+
+    /** A destructive or outward step is a question, never a silent tap. */
+    private fun ask(chosen: AnchorApp, state: AnchorState, tr: AnchorTransition): DecisionOutcome {
+        val what = when {
+            tr.outward -> "The draft is ready. Send the email to ${variables["to_address"].orEmpty()}?"
+            else -> "Ready to ${ScreenMatcher.fill(tr.target, variables)} (${state.label})?"
+        }
+        approvals?.offer(
+            AnchorApproval(
+                appName = chosen.name,
+                mission = goal,
+                kind = kind,
+                variables = variables.toMap(),
+                state = state.id,
+                transition = tr,
+                sentBefore = if (tr.outward) sentBefore else null,
+            ),
+        )
+        return DecisionOutcome(
+            Decision.Ask("$what Nothing was done yet. Go ahead?", approvals?.options.orEmpty()),
+            policy = name,
+        )
+    }
 
     private fun finished(chosen: AnchorApp, state: AnchorState, nodes: List<FlatNode>): DecisionOutcome {
         val outcome = chosen.outcomes[state.id]
@@ -365,5 +697,38 @@ class AnchorDecisionPolicy(
     private companion object {
         /** A turn has 14 steps (LoopConfig); the scrolls must leave room for the path to the list. */
         const val MAX_LIST_SCROLLS = 5
+
+        /** The Gmail mission kind whose Send is gated and proven (app.json kind "send"). */
+        const val SEND_KIND = "send"
+
+        const val NONE = ""
+        const val BEFORE = "before"
+        const val AFTER = "after"
+        const val SEARCH = "search"
+        const val TYPE = "type"
+        const val SUBMIT = "submit"
+        const val READ = "read"
+        const val BACK = "back"
+
+        /** How many backs may return from the Sent search before giving up. */
+        const val SNAPSHOT_BACKS = 4
+
+        /** A lazily-rendered screen gets at most this many re-observations. */
+        const val MAX_SETTLE_ROUNDS = 4
+
+        /** One settle round covers this many milliseconds of a wait budget. */
+        const val SETTLE_ROUND_MS = 3000
+
+        /** The fallback swipe anchor when a move has no resolved node. */
+        const val SCREEN_CENTER_X = 540
+        const val SCREEN_CENTER_Y = 1200
     }
+
+    // The Sent fingerprint lifecycle, kept separate from the mission variables.
+    private var sentPhase: String = NONE
+    private var sentStep: String = SEARCH
+    private var sentBacks = 0
+    private var snapshotRows: List<String> = emptyList()
+    private var sentBefore: List<String>? = null
+    private var proofBefore: List<String>? = null
 }

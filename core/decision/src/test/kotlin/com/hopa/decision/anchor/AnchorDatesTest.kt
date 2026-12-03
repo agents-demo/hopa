@@ -2,6 +2,7 @@ package com.hopa.decision.anchor
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
 
@@ -59,5 +60,72 @@ class AnchorDatesTest {
         assertNull(AnchorDates.dateInput("0/1/2027"))
         assertNull(AnchorDates.dateInput("tomorrow"))
         assertNull(AnchorDates.dateInput(""))
+    }
+
+    @Test
+    fun `a mission date parses in every format the Agoda missions accept`() {
+        assertEquals(LocalDate.of(2026, 12, 10), AnchorDates.parseMissionDate("12/10/2026"))
+        assertEquals(LocalDate.of(2026, 12, 10), AnchorDates.parseMissionDate("12-10-2026"))
+        assertEquals(LocalDate.of(2026, 2, 7), AnchorDates.parseMissionDate("2/7/26"))
+        // The first number is not a month: D/M/Y.
+        assertEquals(LocalDate.of(2026, 12, 13), AnchorDates.parseMissionDate("13/12/2026"))
+        assertEquals(LocalDate.of(2026, 12, 10), AnchorDates.parseMissionDate("December 10, 2026"))
+        assertEquals(LocalDate.of(2026, 12, 10), AnchorDates.parseMissionDate("Dec 10 2026"))
+        assertEquals(LocalDate.of(2026, 12, 10), AnchorDates.parseMissionDate("10 December 2026"))
+        assertEquals(LocalDate.of(2026, 12, 10), AnchorDates.parseMissionDate("10th Dec, 2026"))
+        assertEquals(LocalDate.of(2026, 12, 10), AnchorDates.parseMissionDate("2026-12-10"))
+        assertNull(AnchorDates.parseMissionDate("December 40, 2026"))
+        assertNull(AnchorDates.parseMissionDate("not a date"))
+    }
+
+    @Test
+    fun `the Agoda date tokens derive from the parsed range`() {
+        val variables = LinkedHashMap<String, String>()
+        variables["start"] = "12/10/2026"
+        variables["end"] = "12/12/2026"
+        val problems = AnchorDates.missionDates(
+            DatesSpec(fields = listOf("start", "end")),
+            variables,
+            LocalDate.of(2026, 12, 3),
+        )
+        assertEquals(emptyList<String>(), problems)
+        assertEquals("10", variables["startday"])
+        assertEquals("December", variables["startmonth"])
+        assertEquals("December 2026", variables["startmonthyear"])
+        assertEquals("Thu, Dec 10", variables["startshort"])
+        assertEquals("12", variables["endday"])
+        assertEquals("2", variables["nights"])
+        assertEquals("2 nights", variables["nightslabel"])
+    }
+
+    @Test
+    fun `an impossible Agoda range reports problems, and fills nothing`() {
+        val variables = LinkedHashMap<String, String>()
+        variables["start"] = "12/12/2026"
+        variables["end"] = "12/10/2026"
+        val problems = AnchorDates.missionDates(
+            DatesSpec(fields = listOf("start", "end")),
+            variables,
+            LocalDate.of(2026, 12, 3),
+        )
+        assertEquals(
+            "check-out (12/10/2026) must be after check-in (12/12/2026)",
+            problems.single(),
+        )
+        assertNull(variables["nights"])
+    }
+
+    @Test
+    fun `a check-in in the past is refused`() {
+        val variables = LinkedHashMap<String, String>()
+        variables["start"] = "12/1/2026"
+        variables["end"] = "12/3/2026"
+        val problems = AnchorDates.missionDates(
+            DatesSpec(fields = listOf("start", "end")),
+            variables,
+            LocalDate.of(2026, 12, 3),
+        )
+        assertEquals(1, problems.size)
+        assertTrue(problems.single().contains("in the past"), problems.single())
     }
 }

@@ -40,6 +40,58 @@ data class AnchorApp(
      * same way `strip_app_suffix` works in the Python prototype.
      */
     val stripSuffix: List<String> = emptyList(),
+    /**
+     * Mission kinds -> their terminal states: a kind only finishes on its own
+     * screens (the calendar's "next week" mission never finishes on the day
+     * view; Agoda's `list_hotels` finishes only on s5). Same semantics as
+     * `kind_terminals` in `anchor/anchor_replay.py`.
+     */
+    val kindTerminals: Map<String, Set<String>> = emptyMap(),
+    /**
+     * Mission kind -> a state that must appear in the call history before a
+     * finish is accepted (maps `navigate`: s8, the destination was actually
+     * typed). A route restored from the app's memory never qualifies.
+     */
+    val requiresTyped: Map<String, String> = emptyMap(),
+    /** Mission kinds that must end on a graph-final state (maps `search`). */
+    val requireFinalKinds: Set<String> = emptySet(),
+    /** Derived travel mode -> the route terminals that accept a finish (maps). */
+    val modeTerminals: Map<String, Set<String>> = emptyMap(),
+    /** The mission kinds the mode terminals gate applies to. */
+    val modeTerminalKinds: Set<String> = setOf("navigate"),
+    /** Cue word -> travel mode (maps); absent when the app has no modes. */
+    val modeCues: Map<String, List<String>> = emptyMap(),
+    /** Words that make an 'on <word>' clause a time constraint, not a method (maps). */
+    val timeWords: Set<String> = emptySet(),
+    /** Variable names whose values are masked in the engine task (maps: src, dst). */
+    val maskVars: List<String> = emptyList(),
+    /**
+     * Date templating for missions that carry dates (Agoda): the graph's
+     * `${startday}`, `${startmonthyear}` etc. are filled from the parsed
+     * mission dates, same as `mission_dates` in the Python prototype.
+     */
+    val dates: DatesSpec? = null,
+    /** How an outward Send is proven afterwards (Gmail): search Sent, compare rows. */
+    val verifySend: SendVerify? = null,
+)
+
+/** The fields an app derives date tokens from (`dates.fields` in app.json). */
+data class DatesSpec(val fields: List<String>)
+
+/**
+ * The Sent-search proof of sending (app.json `verify_send`): before the draft
+ * is written and again after Send, the matching rows in Sent are fingerprinted;
+ * a Send is proven only when the rows changed. Same defaults as
+ * `search_snapshot` in `anchor/anchor_replay.py`.
+ */
+data class SendVerify(
+    val query: String,
+    val rowTextId: String,
+    val rowText: String,
+    val timeoutS: Int = 30,
+    val path: List<String> = listOf("s1", "s10", "s11"),
+    val results: String = "s12",
+    val empty: String = "s14",
 )
 
 /**
@@ -76,6 +128,10 @@ data class MissionSpec(
     val fields: Map<String, String>,
     /** For a "choice" field: what the prompt may say -> the name the app shows. */
     val choices: Map<String, Map<String, String>> = emptyMap(),
+    /** Copy one captured field into others after matching (a search query fills src and dst). */
+    val fill: Map<String, String> = emptyMap(),
+    /** The task template the rules see verbatim; when absent the policy masks the mission. */
+    val engineTask: String? = null,
 )
 
 data class AnchorRule(
@@ -126,7 +182,7 @@ data class AnchorTransition(
     val key: String?,
     /** A destructive action (delete): never executed without a person's yes. */
     val approval: Boolean,
-    /** An outward action (Send): runs without asking; the result is checked afterwards. */
+    /** An outward action (Send): runs only after a person's yes, and is proven afterwards. */
     val outward: Boolean = false,
     /**
      * When set, this action finishes the goal: the loop executes it and ends the
@@ -134,6 +190,21 @@ data class AnchorTransition(
      * uses it, because the screen the app lands on afterwards is not reliable.
      */
     val then: String? = null,
+    /** A drag/swipe: pinned or delta endpoints (the calendar's slow drags, maps swipes). */
+    val move: Move? = null,
+    /** Extra settling budget for lazily-rendered screens (Agoda webviews), in ms. */
+    val waitMs: Int = 0,
+)
+
+/** The endpoints of a drag/swipe transition, same shape as `move` in the graphs. */
+data class Move(
+    val fromX: Int?,
+    val fromY: Int?,
+    val toX: Int?,
+    val toY: Int?,
+    val deltaX: Int,
+    val deltaY: Int,
+    val durationMs: Int,
 )
 
 data class Selector(
@@ -143,6 +214,16 @@ data class Selector(
     val childIndex: Int? = null,
     val withinIds: List<String> = emptyList(),
     val tapAncestor: Boolean = false,
+    /** Only nodes of exactly this widget class (the graph's "class" filter). */
+    val widgetClass: String? = null,
+    /** The node must sit under an ancestor with this (filled) text. */
+    val ancestorText: String? = null,
+    /** Only nodes whose top edge is at or below this y. */
+    val minY: Int? = null,
+    /** Only nodes whose top edge is above this y. */
+    val maxY: Int? = null,
+    /** A fixed tap point for controls the tree cannot see at all (Agoda's WebView field). */
+    val point: Pair<Int, Int>? = null,
 )
 
 data class AnchorPrediction(
@@ -158,4 +239,6 @@ data class ParsedMission(
     val kind: String? = null,
     val variables: Map<String, String> = emptyMap(),
     val reason: String = "",
+    /** The matched pattern, so the policy can read its engine_task template. */
+    val spec: MissionSpec? = null,
 )

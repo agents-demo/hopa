@@ -56,6 +56,31 @@ object AnchorLoader {
             },
             stripPrefix = app.array("strip_app_prefix").map { it.text() },
             stripSuffix = app.array("strip_app_suffix").map { it.text() },
+            kindTerminals = app.obj("kind_terminals").mapValues { (_, v) ->
+                v.jsonArray.map { it.text() }.toSet()
+            },
+            requiresTyped = app.obj("requires_typed").mapValues { it.value.text() },
+            requireFinalKinds = app.array("require_final_kinds").map { it.text() }.toSet(),
+            modeTerminals = app.obj("mode_terminals").mapValues { (_, v) ->
+                v.jsonArray.map { it.text() }.toSet()
+            },
+            modeTerminalKinds = app.array("mode_terminal_kinds").map { it.text() }.toSet()
+                .ifEmpty { setOf("navigate") },
+            modeCues = app.obj("mode_cues").mapValues { (_, v) -> v.jsonArray.map { it.text() } },
+            timeWords = app.array("time_words").map { it.text() }.toSet(),
+            maskVars = app.array("mask_vars").map { it.text() },
+            dates = (app["dates"] as? JsonObject)?.let { DatesSpec(fields = it.array("fields").map { f -> f.text() }) },
+            verifySend = (app["verify_send"] as? JsonObject)?.let { verify ->
+                SendVerify(
+                    query = verify.string("query"),
+                    rowTextId = verify.string("row_text_id"),
+                    rowText = verify.string("row_text"),
+                    timeoutS = (verify["timeout_s"] as? JsonPrimitive)?.intOrNull ?: 30,
+                    path = verify.array("path").map { it.text() }.ifEmpty { listOf("s1", "s10", "s11") },
+                    results = verify.string("results", "s12"),
+                    empty = verify.string("empty", "s14"),
+                )
+            },
         )
     }
 
@@ -78,6 +103,8 @@ object AnchorLoader {
             choices = obj.obj("choices").mapValues { (_, v) ->
                 (v as? JsonObject).orEmpty().mapKeys { it.key.lowercase() }.mapValues { it.value.text() }
             },
+            fill = obj.obj("fill").mapValues { it.value.text() },
+            engineTask = obj["engine_task"]?.text()?.takeIf { it.isNotBlank() },
         )
     }
 
@@ -104,13 +131,23 @@ object AnchorLoader {
     }
 
     private fun selector(obj: JsonObject?): Selector? = obj?.let {
+        val valueElement = it["value"]
+        val value = (valueElement as? JsonPrimitive)?.contentOrNull.orEmpty()
+        val point = (valueElement as? JsonArray)?.takeIf { a -> a.size == 2 }?.let { a ->
+            Pair((a[0] as? JsonPrimitive)?.intOrNull ?: 0, (a[1] as? JsonPrimitive)?.intOrNull ?: 0)
+        }
         Selector(
             by = it.string("by"),
-            value = it.string("value"),
+            value = value,
             match = it.string("match", "exact"),
             childIndex = (it["child_index"] as? JsonPrimitive)?.intOrNull,
             withinIds = it.array("within_ids").map { id -> id.text() },
             tapAncestor = it.string("tap", "") == "clickable_ancestor",
+            widgetClass = it["class"]?.text(),
+            ancestorText = it["ancestor_text"]?.text(),
+            minY = (it["min_y"] as? JsonPrimitive)?.intOrNull,
+            maxY = (it["max_y"] as? JsonPrimitive)?.intOrNull,
+            point = point,
         )
     }
 
@@ -126,6 +163,29 @@ object AnchorLoader {
             approval = obj.bool("approval"),
             outward = obj.bool("outward"),
             then = obj["then"]?.text(),
+            move = (obj["move"] as? JsonObject)?.let { move(it) },
+            waitMs = (obj["wait_ms"] as? JsonPrimitive)?.intOrNull ?: 0,
+        )
+    }
+
+    private fun move(obj: JsonObject): Move {
+        fun pair(key: String): Pair<Int?, Int?> {
+            val list = (obj[key] as? JsonArray).orEmpty()
+            val x = list.getOrNull(0)?.let { (it as? JsonPrimitive)?.intOrNull }
+            val y = list.getOrNull(1)?.let { (it as? JsonPrimitive)?.intOrNull }
+            return x to y
+        }
+        val from = pair("from")
+        val to = pair("to")
+        val delta = pair("delta")
+        return Move(
+            fromX = from.first,
+            fromY = from.second,
+            toX = to.first,
+            toY = to.second,
+            deltaX = delta.first ?: 0,
+            deltaY = delta.second ?: 0,
+            durationMs = (obj["duration_ms"] as? JsonPrimitive)?.intOrNull ?: 0,
         )
     }
 

@@ -65,6 +65,12 @@ object MissionParser {
             for (group in spec.groups) {
                 match.groups[group]?.value?.let { variables[group] = it.trim() }
             }
+            // "fill": copy one captured field into others (a search query fills
+            // BOTH ${src} and ${dst}, so the shared templated landmarks and
+            // selectors apply unchanged) - same as parse_mission in Python.
+            for ((target, source) in spec.fill) {
+                variables[source]?.let { variables[target] = it }
+            }
             val problems = spec.fields.mapNotNull { (field, kind) ->
                 checkField(field, variables[field].orEmpty(), kind)
             }.toMutableList()
@@ -81,9 +87,9 @@ object MissionParser {
                 }
             }
             if (problems.isNotEmpty()) {
-                return ParsedMission("NEEDS_USER", spec.kind, variables, problems.joinToString("; "))
+                return ParsedMission("NEEDS_USER", spec.kind, variables, problems.joinToString("; "), spec)
             }
-            return ParsedMission("OK", spec.kind, variables)
+            return ParsedMission("OK", spec.kind, variables, spec = spec)
         }
         return ParsedMission("NEEDS_MODEL", reason = "the prompt matches none of the ${app.name} patterns")
     }

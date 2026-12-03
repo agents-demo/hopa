@@ -86,4 +86,102 @@ object AnchorDates {
         val date = runCatching { LocalDate.of(fullYear, month, day) }.getOrNull() ?: return null
         return "%02d/%02d/%04d".format(date.monthValue, date.dayOfMonth, date.year)
     }
+
+    private val slash = Regex("""^(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})$""")
+    private val monthFirst = Regex("""^([A-Za-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$""")
+    private val dayFirst = Regex("""^(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\.?,?\s+(\d{4})$""")
+    private val iso = Regex("""^(\d{4})-(\d{2})-(\d{2})$""")
+
+    /**
+     * A mission date into a [LocalDate], or null. Formats: M/D/Y or M-D-Y
+     * (D/M/Y when the first number is not a month), "Month D, Y" / "Month D Y",
+     * "D Month Y", ISO Y-M-D. Month names match the fixed English list by
+     * prefix (3+ letters), the same locale-independent convention as
+     * `parse_date` in `anchor/anchor_replay.py`.
+     */
+    fun parseMissionDate(value: String): LocalDate? {
+        fun monthIndex(name: String): Int? {
+            val lowered = name.lowercase()
+            if (lowered.length < 3) return null
+            return MONTHS.indexOfFirst { it.lowercase().startsWith(lowered) }.takeIf { it >= 0 }?.plus(1)
+        }
+        val raw = (value).trim()
+        slash.matchEntire(raw)?.let { m ->
+            var month = m.groupValues[1].toIntOrNull() ?: return null
+            var day = m.groupValues[2].toIntOrNull() ?: return null
+            var year = m.groupValues[3].toIntOrNull() ?: return null
+            if (year < 100) year += 2000
+            if (month !in 1..12 || day !in 1..31) {
+                val swap = month
+                month = day
+                day = swap
+            }
+            return runCatching { LocalDate.of(year, month, day) }.getOrNull()
+        }
+        monthFirst.matchEntire(raw)?.let { m ->
+            val month = monthIndex(m.groupValues[1]) ?: return null
+            val day = m.groupValues[2].toIntOrNull() ?: return null
+            val year = m.groupValues[3].toIntOrNull() ?: return null
+            return runCatching { LocalDate.of(year, month, day) }.getOrNull()
+        }
+        dayFirst.matchEntire(raw)?.let { m ->
+            val month = monthIndex(m.groupValues[2]) ?: return null
+            val day = m.groupValues[1].toIntOrNull() ?: return null
+            val year = m.groupValues[3].toIntOrNull() ?: return null
+            return runCatching { LocalDate.of(year, month, day) }.getOrNull()
+        }
+        iso.matchEntire(raw)?.let { m ->
+            return runCatching {
+                LocalDate.of(
+                    m.groupValues[1].toInt(),
+                    m.groupValues[2].toInt(),
+                    m.groupValues[3].toInt(),
+                )
+            }.getOrNull()
+        }
+        return null
+    }
+
+    /**
+     * Fill the date templating tokens for apps declaring app.json `dates`
+     * (Agoda): for each field named in the spec the mission value is parsed
+     * and the driver adds `<field>day`, `<field>month`, `<field>monthyear`
+     * and `<field>short`, plus `nights` / `nightslabel` for the range.
+     * Returns the problems; any problem means the dates are unusable and the
+     * turn must be handed to the model. Same semantics as `mission_dates` in
+     * `anchor/anchor_replay.py`.
+     */
+    fun missionDates(spec: DatesSpec, variables: MutableMap<String, String>, today: LocalDate): List<String> {
+        val problems = ArrayList<String>()
+        val parsed = HashMap<String, LocalDate>()
+        for (name in spec.fields) {
+            val raw = variables[name] ?: continue
+            val date = parseMissionDate(raw)
+            if (date == null) {
+                problems += "$name '$raw' is not a recognizable date"
+                continue
+            }
+            parsed[name] = date
+            variables["${name}day"] = date.dayOfMonth.toString()
+            variables["${name}month"] = MONTHS[date.monthValue - 1]
+            variables["${name}monthyear"] = "${MONTHS[date.monthValue - 1]} ${date.year}"
+            variables["${name}short"] = "${WEEKDAYS[date.dayOfWeek.value - 1].take(3)}, " +
+                "${MONTHS[date.monthValue - 1].take(3)} ${date.dayOfMonth}"
+        }
+        val start = parsed["start"]
+        val end = parsed["end"]
+        if (start != null && end != null) {
+            val nights = java.time.temporal.ChronoUnit.DAYS.between(start, end)
+            if (nights < 1) {
+                problems += "check-out (${variables["end"]}) must be after check-in (${variables["start"]})"
+            } else {
+                variables["nights"] = nights.toString()
+                variables["nightslabel"] = "$nights night${if (nights == 1L) "" else "s"}"
+            }
+            if (start.isBefore(today)) {
+                problems += "the check-in date ${variables["start"]} is in the past (device date $today)"
+            }
+        }
+        return problems
+    }
 }

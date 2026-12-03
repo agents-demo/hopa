@@ -85,6 +85,7 @@ import com.hopa.runlog.record.RunRecordFactory
 import com.hopa.stores.AppSettings
 import com.hopa.stores.ConversationStore
 import com.hopa.stores.SettingsRepository
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.Flow

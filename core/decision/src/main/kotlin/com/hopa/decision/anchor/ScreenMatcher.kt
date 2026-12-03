@@ -72,12 +72,24 @@ object ScreenMatcher {
             .firstOrNull { holds(it.conditions, nodes, variables) }
             ?.id
 
-    /** The node a selector means, or an error. Never a guess between two nodes. */
+    /**
+     * The node a selector means, or an error. Never a guess between two nodes.
+     * Selector kinds: resource-id / text / desc / class / point, the same as
+     * `resolve` in `anchor/anchor_replay.py` - "class" matches the Android
+     * widget class, "point" is a fixed tap point for controls the tree cannot
+     * see at all (Agoda's WebView field). Nodes with an empty bounds area are
+     * never targeted.
+     */
     fun resolve(find: Selector, nodes: List<FlatNode>, variables: Map<String, String>): Pair<FlatNode?, String?> {
+        find.point?.let { (x, y) ->
+            val node = ObservationNode(bounds = listOf(x - 10, y - 10, x + 10, y + 10))
+            return FlatNode(node, -1, -1) to null
+        }
         val value = fill(find.value, variables)
         fun field(n: ObservationNode) = when (find.by) {
             "resource-id" -> n.id
             "desc" -> n.description
+            "class" -> n.type
             else -> n.text
         }
         var hits = nodes.filter { f ->
@@ -85,9 +97,28 @@ object ScreenMatcher {
             when (find.match) {
                 "exact" -> v == value
                 "prefix" -> v.startsWith(value)
+                "endswith" -> v.endsWith(value)
                 "icontains" -> value.isNotEmpty() && v.lowercase().contains(value.lowercase())
                 else -> value.isNotEmpty() && v.contains(value)
             }
+        }
+        find.widgetClass?.let { wanted -> hits = hits.filter { f -> f.node.type == wanted } }
+        find.ancestorText?.let { wanted ->
+            val text = fill(wanted, variables)
+            hits = hits.filter { f ->
+                var up = f.parent
+                while (up != -1 && nodes[up].node.text != text) up = nodes[up].parent
+                up != -1
+            }
+        }
+        fun top(f: FlatNode): Int? = f.node.bounds?.getOrNull(1)
+        find.minY?.let { limit -> hits = hits.filter { f -> (top(f) ?: return@filter false) >= limit } }
+        find.maxY?.let { limit -> hits = hits.filter { f -> (top(f) ?: return@filter false) < limit } }
+        hits = hits.filter { f ->
+            // Off-screen webview cells collapse to a zero-area sliver and are
+            // never targeted; a node without bounds is unknown, not zero.
+            val b = f.node.bounds ?: return@filter true
+            (b.getOrNull(2) ?: 0) > (b.getOrNull(0) ?: 0) && (b.getOrNull(3) ?: 0) > (b.getOrNull(1) ?: 0)
         }
         if (find.withinIds.isNotEmpty()) {
             hits = hits.filter { f -> find.withinIds.any { f.node.id.endsWith(it) } }
@@ -135,6 +166,24 @@ object ScreenMatcher {
             index = nodes[index].parent
         }
         return hit
+    }
+
+    /**
+     * Fingerprint of the Sent rows whose subject is exactly [rowText], as the
+     * whole text of their clickable row. Gmail groups same-subject mails into
+     * one conversation, so a new send may update a row instead of adding one:
+     * the rows' whole text is compared, not their number. Same semantics as
+     * `sent_rows` in `anchor/anchor_replay.py`.
+     */
+    fun sentRows(nodes: List<FlatNode>, rowTextId: String, rowText: String): List<String> {
+        val rows = ArrayList<String>()
+        for (flat in nodes) {
+            if (!flat.node.id.endsWith(rowTextId) || flat.node.text != rowText) continue
+            var index = flat.parent
+            while (index != -1 && !nodes[index].node.clickable) index = nodes[index].parent
+            if (index != -1) rows += nodes[index].node.text.ifBlank { nodes[index].node.description }
+        }
+        return rows.sorted()
     }
 
     /**
