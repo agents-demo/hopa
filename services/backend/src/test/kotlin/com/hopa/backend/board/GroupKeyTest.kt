@@ -427,6 +427,138 @@ class GroupKeyTest {
         assertTrue(read.wrapperPublicKey!!.contentEquals(publicKey), "the personal-group wrapper key must resolve")
     }
 
+    @Test
+    fun `a personal device with board private in a shared group bootstraps the private key there`() {
+        val fixture = seedPersonalAndShared(permission = "board.private")
+        val wrapped = wrap()
+
+        val outcome = store.writeWrap(
+            fixture.sharedGroup,
+            WrapRequest(BoardScopes.PRIVATE, fixture.device, fixture.device, 1, wrapped),
+        )
+        assertTrue(outcome is WrapOutcome.Stored && outcome.bootstrap, "a board.private member bootstraps: $outcome")
+        assertEquals(1, store.heldEpoch(fixture.sharedGroup, fixture.device, BoardScopes.PRIVATE))
+
+        val read = store.scopeKeyWrap(fixture.sharedGroup, fixture.device, BoardScopes.PRIVATE)
+        assertEquals(fixture.device, read!!.wrapperDeviceId)
+        assertTrue(read.wrapperPublicKey!!.contentEquals(fixture.publicKey), "the personal-group wrapper key resolves")
+
+        val identity = DeviceIdentity(fixture.device, fixture.sharedGroup, fixture.sharedMember, fixture.account)
+        val opId = UUID.randomUUID().toString()
+        assertTrue(
+            service.append(identity, opId, BoardScopes.PRIVATE, 1, BoardFrames.ciphertext()) is BoardResult.Ok,
+            "the personal device may append private ops in the named shared group",
+        )
+        assertEquals(
+            listOf(opId),
+            (service.opsAfter(identity, BoardScopes.PRIVATE, 0) as BoardResult.Ok).value.ops.map { it.opId },
+        )
+    }
+
+    @Test
+    fun `a personal device without board private is refused for the shared group's private key`() {
+        val fixture = seedPersonalAndShared(permission = null)
+
+        val outcome = store.writeWrap(
+            fixture.sharedGroup,
+            WrapRequest(BoardScopes.PRIVATE, fixture.device, fixture.device, 1, wrap()),
+        )
+
+        assertEquals("E_SCOPE", (outcome as WrapOutcome.Refused).error.code)
+        assertNull(store.heldEpoch(fixture.sharedGroup, fixture.device, BoardScopes.PRIVATE))
+        assertNull(store.scopeKeyWrap(fixture.sharedGroup, fixture.device, BoardScopes.PRIVATE))
+    }
+
+    @Test
+    fun `an account-less founder still bootstraps the private key in its own shared group`() {
+        val founder = BoardGroups.seed(listOf(HOLDER)).single()
+
+        val outcome = store.writeWrap(
+            founder.groupId,
+            WrapRequest(BoardScopes.PRIVATE, founder.deviceId, founder.deviceId, 1, wrap()),
+        )
+
+        assertTrue(outcome is WrapOutcome.Stored, "an account-less founder still holds the private scope: $outcome")
+        assertEquals(1, store.heldEpoch(founder.groupId, founder.deviceId, BoardScopes.PRIVATE))
+    }
+
+    private data class PersonalShared(
+        val sharedGroup: String,
+        val sharedMember: String,
+        val account: String,
+        val device: String,
+        val publicKey: ByteArray,
+    )
+
+    /** A personal device whose account is also a member of a shared group, with or without `board.private` there. */
+    private fun seedPersonalAndShared(permission: String?): PersonalShared {
+        val account = newAccount()
+        val sharedGroup = UUID.randomUUID().toString()
+        val sharedMember = UUID.randomUUID().toString()
+        db.tenant(sharedGroup) { connection ->
+            connection.prepareStatement(
+                "insert into groups(id, name, kind, type) values (?::uuid, 'Family', 'shared', 'family')",
+            ).use {
+                it.setString(1, sharedGroup)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into members(id, group_id, role, display_name, account_id) " +
+                    "values (?::uuid, ?::uuid, 'owner', 'Me', ?::uuid)",
+            ).use {
+                it.setString(1, sharedMember)
+                it.setString(2, sharedGroup)
+                it.setString(3, account)
+                it.executeUpdate()
+            }
+            if (permission != null) {
+                connection.prepareStatement(
+                    "insert into member_permissions(group_id, member_id, permission) " +
+                        "values (?::uuid, ?::uuid, ?)",
+                ).use {
+                    it.setString(1, sharedGroup)
+                    it.setString(2, sharedMember)
+                    it.setString(3, permission)
+                    it.executeUpdate()
+                }
+            }
+        }
+        val personalGroup = UUID.randomUUID().toString()
+        val personalMember = UUID.randomUUID().toString()
+        val device = UUID.randomUUID().toString()
+        val publicKey = Random.nextBytes(32)
+        db.tenant(personalGroup) { connection ->
+            connection.prepareStatement(
+                "insert into groups(id, name, kind, owner_account_id) " +
+                    "values (?::uuid, 'Me', 'personal', ?::uuid)",
+            ).use {
+                it.setString(1, personalGroup)
+                it.setString(2, account)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into members(id, group_id, role, display_name, account_id) " +
+                    "values (?::uuid, ?::uuid, 'owner', 'Me', ?::uuid)",
+            ).use {
+                it.setString(1, personalMember)
+                it.setString(2, personalGroup)
+                it.setString(3, account)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into devices(id, group_id, member_id, platform, name, public_key, alg) " +
+                    "values (?::uuid, ?::uuid, ?::uuid, 'windows', 'PC', ?, 'x25519')",
+            ).use {
+                it.setString(1, device)
+                it.setString(2, personalGroup)
+                it.setString(3, personalMember)
+                it.setBytes(4, publicKey)
+                it.executeUpdate()
+            }
+        }
+        return PersonalShared(sharedGroup, sharedMember, account, device, publicKey)
+    }
+
     private fun newAccount(): String {
         val id = UUID.randomUUID().toString()
         db.read { connection ->

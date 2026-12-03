@@ -1399,17 +1399,18 @@ paths:
         in: path
         required: true
         description: |
-          `private` is the board's private scope and uses the token's group.
-          `shared` is the family group key (ADR-0034 §3.13) and names its group
-          with the `group` query parameter.
+          `private` is the board's private scope. It may name its group with the
+          `group` query parameter; without it the token's group is used (the
+          personal space after V12.3). `shared` is the family group key
+          (ADR-0034 §3.13) and always names its group.
         schema: { type: string, enum: [private, shared] }
       - name: group
         in: query
         required: false
         description: |
-          The group whose `shared` key is read or written. Required for `shared`
-          and checked against the caller's live membership; refused for
-          `private`, which always uses the token's group.
+          The group whose key is read or written. Required for `shared`; optional
+          for `private` (absent means the token's group). A named group is checked
+          against the caller's live membership before any tenant read.
         schema: { type: string, format: uuid }
     get:
       summary: This device's wrap of the scope key at the current epoch
@@ -1422,9 +1423,10 @@ paths:
         when set, is the earlier epoch whose ops no device can read any more (the
         client must say so).
 
-        A `shared` request must name a group with `?group=`; a group the caller is
-        not a member of is the same 404 `E_TENANT` as an unknown one, checked
-        before any tenant row is read.
+        A request may name a group with `?group=`; a group the caller is not a
+        member of is the same 404 `E_TENANT` as an unknown one, checked before
+        any tenant row is read. `shared` requires the parameter; `private` falls
+        back to the token's group when it is absent.
       security:
         - bearerAuth: []
       responses:
@@ -1442,15 +1444,15 @@ paths:
                   wrapperDeviceId: { type: string, format: uuid, nullable: true }
                   wrapperPublicKey: { type: string, nullable: true, description: base64url raw X25519 public key }
         "400":
-          description: A malformed scope, a `shared` request without `group`, a `group` on `private`, or a non-uuid group (`E_SCHEMA`)
+          description: A malformed scope, a `shared` request without `group`, or a non-uuid group (`E_SCHEMA`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404":
           description: |
-            This device holds no current wrap (`E_SCOPE`), or `shared` names a
-            group the caller is not a member of (`E_TENANT`).
+            This device holds no current wrap (`E_SCOPE`), or a named group the
+            caller is not a member of (`E_TENANT`).
           content:
             application/json:
               schema:
@@ -1468,12 +1470,14 @@ paths:
         verified (it admitted that device, or the person compared a fingerprint on
         both screens; ADR-0033 D16).
 
-        `private`: the target must be a live device of a member holding
-        `board.private`, and so must the caller. With no wrap in the group, such a
-        device bootstraps the key for itself at `bootstrapEpoch` (a Postgres
-        advisory lock lets one of two concurrent bootstraps win; the other gets
-        409). Otherwise only a device holding the current epoch may wrap, at that
-        epoch.
+        `private`: the target must be a live device and either sit in the named
+        group with a member holding `board.private` (an account-less founder
+        keeps working) or belong to an account with a live member row there
+        whose member holds `board.private`. The caller must satisfy the same
+        rule. With no wrap in the group, such a device bootstraps the key for
+        itself at `bootstrapEpoch` (a Postgres advisory lock lets one of two
+        concurrent bootstraps win; the other gets 409). Otherwise only a device
+        holding the current epoch may wrap, at that epoch.
 
         `shared`: the target may be any live device of a live member of the
         `?group=` group, and the caller must hold the current shared epoch to wrap

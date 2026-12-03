@@ -31,7 +31,9 @@ alter table pending_pairings no force row level security;
 alter table tasks no force row level security;
 alter table household_key_wraps no force row level security;
 
--- 1. Drain in-flight work in the shared groups. The count is reported in the
+-- 1. Drain in-flight work in the shared groups. Every state outside the
+-- terminal set is undeliverable once its device moves; `needs_approval` is
+-- still deliverable, so it must be drained too. The count is reported in the
 -- migration log; the test asserts the resulting states.
 do $$
 declare
@@ -42,7 +44,7 @@ begin
     from groups g
     where t.group_id = g.id
       and g.kind = 'shared'
-      and t.state in ('queued', 'delivered', 'progress');
+      and t.state not in ('done', 'failed', 'cancelled');
     get diagnostics drained = row_count;
     raise notice 'v12.3 personal spaces: cancelled % in-flight task(s) in shared groups', drained;
 end

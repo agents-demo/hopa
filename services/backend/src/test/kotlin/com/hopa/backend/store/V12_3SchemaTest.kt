@@ -127,6 +127,9 @@ class V12_3SchemaTest {
         val q2 = UUID.randomUUID().toString()
         val p2 = UUID.randomUUID().toString()
         val a2 = UUID.randomUUID().toString()
+        val n2 = UUID.randomUUID().toString()
+        val f2 = UUID.randomUUID().toString()
+        val x2 = UUID.randomUUID().toString()
         val pairing = UUID.randomUUID().toString()
         val pendingGrouped = UUID.randomUUID().toString()
         val pendingFree = UUID.randomUUID().toString()
@@ -205,7 +208,13 @@ class V12_3SchemaTest {
                             "('$p2', '$work', '$bWork', '$bDevice', '$bDevice', '${UUID.randomUUID()}', " +
                             "'progress', 'trace', decode('00', 'hex'), now()), " +
                             "('$a2', '$work', '$bWork', '$bDevice', '$bDevice', '${UUID.randomUUID()}', " +
-                            "'acked', 'trace', decode('00', 'hex'), now())",
+                            "'acked', 'trace', decode('00', 'hex'), now()), " +
+                            "('$n2', '$work', '$bWork', '$bDevice', '$bDevice', '${UUID.randomUUID()}', " +
+                            "'needs_approval', 'trace', decode('00', 'hex'), now()), " +
+                            "('$f2', '$work', '$bWork', '$bDevice', '$bDevice', '${UUID.randomUUID()}', " +
+                            "'failed', 'trace', decode('00', 'hex'), now()), " +
+                            "('$x2', '$work', '$bWork', '$bDevice', '$bDevice', '${UUID.randomUUID()}', " +
+                            "'cancelled', 'trace', decode('00', 'hex'), now())",
                     )
                     statement.execute(
                         "insert into pairing_sessions(id, household_id, member_id, code_hash, expires_at) values " +
@@ -353,9 +362,10 @@ class V12_3SchemaTest {
                     ),
                 )
 
-                // Only in-flight shared work is cancelled; terminal history stays.
+                // Every non-terminal shared task is cancelled; terminal history stays.
                 val tasks = connection.prepareStatement(
-                    "select id::text, state from tasks where id in ('$q1','$d1','$q2','$p2','$a2')",
+                    "select id::text, state from tasks where id in " +
+                        "('$q1','$d1','$q2','$p2','$a2','$n2','$f2','$x2')",
                 ).use { statement ->
                     statement.executeQuery().use { rows ->
                         buildMap {
@@ -367,10 +377,13 @@ class V12_3SchemaTest {
                 assertEquals("done", tasks.getValue(d1))
                 assertEquals("cancelled", tasks.getValue(q2))
                 assertEquals("cancelled", tasks.getValue(p2))
-                assertEquals("acked", tasks.getValue(a2))
+                assertEquals("cancelled", tasks.getValue(a2))
+                assertEquals("cancelled", tasks.getValue(n2))
+                assertEquals("failed", tasks.getValue(f2))
+                assertEquals("cancelled", tasks.getValue(x2))
                 val inFlight = connection.count(
                     "select count(*) from tasks t join groups g on g.id = t.group_id " +
-                        "where g.kind = 'shared' and t.state in ('queued','delivered','progress')",
+                        "where g.kind = 'shared' and t.state not in ('done','failed','cancelled')",
                 )
                 assertEquals(0, inFlight)
 

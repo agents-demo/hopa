@@ -249,18 +249,17 @@ class PgBoardStore(
         // One writer per group and scope until commit: the bootstrap check
         // and the insert that follows cannot interleave with another one, nor
         // with a permission change dropping the target's wraps.
+        //
+        // Both scopes may target a device that lives in the caller's personal
+        // group while the wrap belongs to a shared group (R32/R37). The internal
+        // lookup policy names the caller and target devices so the access query
+        // can see them; the named group's own rows stay tenant-scoped.
         val write: (Connection) -> WrapOutcome = { connection -> writeWrapIn(connection, groupId, request) }
-        return if (request.scope == BoardScopes.SHARED) {
-            // A shared wrap authorizes devices that may live in their personal
-            // group (R32); the internal lookup policy needs both device ids.
-            db.boardSharedLookup(
-                groupId,
-                listOf(request.callerDeviceId, request.targetDeviceId),
-                write,
-            )
-        } else {
-            db.tenant(groupId, write)
-        }
+        return db.boardSharedLookup(
+            groupId,
+            listOf(request.callerDeviceId, request.targetDeviceId),
+            write,
+        )
     }
 
     private fun writeWrapIn(connection: Connection, groupId: String, request: WrapRequest): WrapOutcome {
@@ -329,22 +328,62 @@ class PgBoardStore(
             privateAccessOf(connection, groupId, deviceId)
         }
 
-    /** `private` keeps the V6 rule: a live device of this group, permission on its member. */
+    /**
+     * `private` follows `board.private`. A device may be a member of the named
+     * group because it lives there (an account-less founder, or a legacy shared
+     * device) or because its member's account has a live member row there (a
+     * personal-space device, R37). The permission is checked on the group member
+     * row in either case, never on the device's personal member row.
+     */
     private fun privateAccessOf(connection: Connection, groupId: String, deviceId: String): DeviceAccess? =
         connection.prepareStatement(
             """
-            select exists (
-                select 1 from member_permissions p
-                where p.member_id = d.member_id and p.permission = 'board.private'
+            with device as (
+                select d.id, d.member_id, d.group_id, d.revoked_at, dm.account_id
+                from devices d
+                join members dm on dm.id = d.member_id and dm.removed_at is null
+                where d.id = ?::uuid
+            ),
+            in_group as (
+                select 1 from device
+                where device.group_id = ?::uuid and device.revoked_at is null
+            ),
+            account_member as (
+                select gm.id
+                from device
+                join members gm on gm.account_id = device.account_id
+                where device.revoked_at is null
+                  and device.account_id is not null
+                  and gm.group_id = ?::uuid
+                  and gm.removed_at is null
+            ),
+            holder as (
+                select 1
+                from device
+                join member_permissions p
+                  on p.member_id = device.member_id
+                 and p.group_id = device.group_id
+                 and p.permission = 'board.private'
+                where device.group_id = ?::uuid and device.revoked_at is null
+                union all
+                select 1
+                from account_member am
+                join member_permissions p on p.member_id = am.id and p.permission = 'board.private'
             )
-            from devices d
-            where d.id = ?::uuid and d.group_id = ?::uuid and d.revoked_at is null
+            select (exists (select 1 from in_group) or exists (select 1 from account_member)),
+                   exists (select 1 from holder)
             """.trimIndent(),
         ).use {
             it.setString(1, deviceId)
             it.setString(2, groupId)
+            it.setString(3, groupId)
+            it.setString(4, groupId)
             it.executeQuery().use { rows ->
-                if (!rows.next()) null else DeviceAccess(member = true, private = rows.getBoolean(1))
+                if (!rows.next() || !rows.getBoolean(1)) {
+                    null
+                } else {
+                    DeviceAccess(member = true, private = rows.getBoolean(2))
+                }
             }
         }
 

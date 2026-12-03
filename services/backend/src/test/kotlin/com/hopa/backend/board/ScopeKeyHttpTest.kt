@@ -6,6 +6,7 @@ import com.hopa.backend.board.BoardGroups.MEMBER
 import com.hopa.backend.board.BoardGroups.HOLDER
 import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.harness.PostgresHarness
+import com.hopa.backend.members.PgGroupMembership
 import com.hopa.backend.module
 import com.hopa.backend.store.PgBoardStore
 import com.hopa.backend.store.PgDevices
@@ -21,6 +22,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
 import java.util.Base64
+import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -51,6 +53,7 @@ class ScopeKeyHttpTest {
         auth = MapAuth(group.associateBy { "tok-${it.deviceId}" }),
         devices = devices,
         boardStore = store,
+        membership = PgGroupMembership(db),
     )
 
     private fun wrap(): ByteArray = Random.nextBytes(60)
@@ -61,7 +64,8 @@ class ScopeKeyHttpTest {
         epoch: Int,
         wrapped: ByteArray = wrap(),
         scope: String = "private",
-    ): HttpResponse = post("/v1/scope-keys/$scope") {
+        group: String? = null,
+    ): HttpResponse = post(path(scope, group)) {
         header("Authorization", "Bearer tok-${caller.deviceId}")
         contentType(ContentType.Application.Json)
         setBody(
@@ -69,8 +73,15 @@ class ScopeKeyHttpTest {
         )
     }
 
-    private suspend fun HttpClient.keyOf(device: DeviceIdentity, scope: String = "private"): HttpResponse =
-        get("/v1/scope-keys/$scope") { header("Authorization", "Bearer tok-${device.deviceId}") }
+    private suspend fun HttpClient.keyOf(
+        device: DeviceIdentity,
+        scope: String = "private",
+        group: String? = null,
+    ): HttpResponse =
+        get(path(scope, group)) { header("Authorization", "Bearer tok-${device.deviceId}") }
+
+    private fun path(scope: String, group: String?): String =
+        if (group == null) "/v1/scope-keys/$scope" else "/v1/scope-keys/$scope?group=$group"
 
     private suspend fun HttpResponse.json(): JsonObject = Json.parseToJsonElement(bodyAsText()).jsonObject
 
@@ -250,5 +261,146 @@ class ScopeKeyHttpTest {
         assertTrue(stored["bootstrap"]!!.jsonPrimitive.boolean)
         assertEquals(1, stored["lostEpoch"]!!.jsonPrimitive.int)
         assertEquals(2, store.heldEpoch(ben.groupId, ben.deviceId, BoardScopes.PRIVATE))
+    }
+
+    @Test
+    fun `a personal device with board private in a shared group bootstraps the private key there`() =
+        testApplication {
+            val me = personalWithShared(permission = "board.private")
+            application { module(config(listOf(me.identity))) }
+
+            val written = wrap()
+            val created = client.wrapFor(
+                me.identity,
+                me.identity.deviceId,
+                1,
+                written,
+                group = me.sharedGroup,
+            )
+
+            assertEquals(HttpStatusCode.Created, created.status)
+            assertTrue(created.json()["bootstrap"]!!.jsonPrimitive.boolean)
+            assertEquals(1, store.heldEpoch(me.sharedGroup, me.identity.deviceId, BoardScopes.PRIVATE))
+
+            val read = client.keyOf(me.identity, group = me.sharedGroup).json()
+            assertEquals(1, read["keyEpoch"]!!.jsonPrimitive.int)
+            assertEquals(me.identity.deviceId, read["wrapperDeviceId"]!!.jsonPrimitive.content)
+            assertTrue(
+                Base64.getUrlDecoder().decode(read["wrapperPublicKey"]!!.jsonPrimitive.content)
+                    .contentEquals(me.publicKey),
+            )
+
+            // Without the group the token's personal space is asked, which has
+            // no private wrap: the named shared group is what was used.
+            assertEquals(HttpStatusCode.NotFound, client.keyOf(me.identity).status)
+        }
+
+    @Test
+    fun `a personal device without board private is refused in the shared group`() = testApplication {
+        val me = personalWithShared(permission = null)
+        application { module(config(listOf(me.identity))) }
+
+        val refused = client.wrapFor(
+            me.identity,
+            me.identity.deviceId,
+            1,
+            group = me.sharedGroup,
+        )
+
+        assertEquals(HttpStatusCode.Forbidden, refused.status)
+        assertEquals("E_SCOPE", refused.json().code())
+        assertNull(store.heldEpoch(me.sharedGroup, me.identity.deviceId, BoardScopes.PRIVATE))
+    }
+
+    private data class Personal(
+        val identity: DeviceIdentity,
+        val publicKey: ByteArray,
+        val sharedGroup: String,
+    )
+
+    /**
+     * A device in a personal group whose account is also a member of a shared
+     * group. [permission] is granted on the shared member row; null leaves it
+     * without `board.private`.
+     */
+    private fun personalWithShared(permission: String?): Personal {
+        val account = UUID.randomUUID().toString()
+        db.read { connection ->
+            connection.prepareStatement(
+                "insert into accounts(id, phone, password_hash) values (?::uuid, ?, 'hash')",
+            ).use {
+                it.setString(1, account)
+                it.setString(2, "+1555" + account.filter(Char::isDigit).padEnd(10, '0').take(10))
+                it.executeUpdate()
+            }
+        }
+        val sharedGroup = UUID.randomUUID().toString()
+        val sharedMember = UUID.randomUUID().toString()
+        db.tenant(sharedGroup) { connection ->
+            connection.prepareStatement(
+                "insert into groups(id, name, kind, type) values (?::uuid, 'Home', 'shared', 'family')",
+            ).use {
+                it.setString(1, sharedGroup)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into members(id, group_id, role, display_name, account_id) " +
+                    "values (?::uuid, ?::uuid, 'owner', 'Me', ?::uuid)",
+            ).use {
+                it.setString(1, sharedMember)
+                it.setString(2, sharedGroup)
+                it.setString(3, account)
+                it.executeUpdate()
+            }
+            if (permission != null) {
+                connection.prepareStatement(
+                    "insert into member_permissions(group_id, member_id, permission) " +
+                        "values (?::uuid, ?::uuid, ?)",
+                ).use {
+                    it.setString(1, sharedGroup)
+                    it.setString(2, sharedMember)
+                    it.setString(3, permission)
+                    it.executeUpdate()
+                }
+            }
+        }
+        val personalGroup = UUID.randomUUID().toString()
+        val personalMember = UUID.randomUUID().toString()
+        val device = UUID.randomUUID().toString()
+        val publicKey = Random.nextBytes(32)
+        db.tenant(personalGroup) { connection ->
+            connection.prepareStatement(
+                "insert into groups(id, name, kind, owner_account_id) " +
+                    "values (?::uuid, 'Me', 'personal', ?::uuid)",
+            ).use {
+                it.setString(1, personalGroup)
+                it.setString(2, account)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into members(id, group_id, role, display_name, account_id) " +
+                    "values (?::uuid, ?::uuid, 'owner', 'Me', ?::uuid)",
+            ).use {
+                it.setString(1, personalMember)
+                it.setString(2, personalGroup)
+                it.setString(3, account)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into devices(id, group_id, member_id, platform, name, public_key, alg) " +
+                    "values (?::uuid, ?::uuid, ?::uuid, 'android', 'Phone', ?, 'x25519')",
+            ).use {
+                it.setString(1, device)
+                it.setString(2, personalGroup)
+                it.setString(3, personalMember)
+                it.setBytes(4, publicKey)
+                it.executeUpdate()
+            }
+        }
+        return Personal(
+            DeviceIdentity(device, personalGroup, personalMember, account),
+            publicKey,
+            sharedGroup,
+        )
     }
 }

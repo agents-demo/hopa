@@ -116,7 +116,7 @@ class BoardKeys(
     suspend fun acquire(link: BoardLink): Boolean {
         check(loaded) { "private keys not loaded yet" }
         val answer = try {
-            link.scopeKey(PRIVATE)
+            link.scopeKey(PRIVATE, link.groupId)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failed: Exception) {
@@ -173,7 +173,7 @@ class BoardKeys(
         val key = scopeKeys.newKey()
         val wrap = scopeKeys.wrapFor(ownDeviceId, key) ?: return false
         val put = try {
-            link.putScopeKey(PRIVATE, ownDeviceId, wrap, epoch)
+            link.putScopeKey(PRIVATE, ownDeviceId, wrap, epoch, group = link.groupId)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failed: Exception) {
@@ -221,7 +221,7 @@ class BoardKeys(
             if (target.deviceId == ownDeviceId || (target.deviceId to epoch) in wrapped) continue
             val wrap = scopeKeys.wrapFor(target.deviceId, key) ?: continue
             val answer = try {
-                link.putScopeKey(PRIVATE, target.deviceId, wrap, epoch)
+                link.putScopeKey(PRIVATE, target.deviceId, wrap, epoch, group = link.groupId)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failed: Exception) {
