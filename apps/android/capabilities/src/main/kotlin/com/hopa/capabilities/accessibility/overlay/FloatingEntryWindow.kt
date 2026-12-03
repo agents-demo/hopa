@@ -209,9 +209,17 @@ class FloatingEntryWindow(
     }
 
     private fun show(view: View, params: WindowManager.LayoutParams): Boolean {
-        // The mascot is already attached while the fan is open, so re-showing it
-        // must not tear the window down and back up; that would flicker.
-        if (currentView === view) return true
+        if (currentView === view) {
+            // Same view already on screen: apply the fresh params in place. A
+            // remove + add would flicker the mascot when the fan opens, and the
+            // panel reuses one view across states, so this is how its width,
+            // flags, soft-input mode and position actually change per state. A
+            // failed update means the view is not really attached, so clear the
+            // stale reference instead of claiming the window is live.
+            val updated = runCatching { windowManager.updateViewLayout(view, params) }.isSuccess
+            if (!updated) currentView = null
+            return updated
+        }
         removeView()
         val added = runCatching { windowManager.addView(view, params) }.isSuccess
         currentView = if (added) view else null
