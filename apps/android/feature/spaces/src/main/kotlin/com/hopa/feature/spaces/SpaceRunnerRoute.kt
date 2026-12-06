@@ -89,6 +89,12 @@ private fun SpaceRunnerScreen(space: Space, onBack: () -> Unit, onShare: () -> U
                         tint = HopaColor.TextPrimary,
                     )
                 }
+                Text(
+                    "Spaces",
+                    fontSize = 16.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                    color = HopaColor.TextPrimary,
+                )
                 Spacer(modifier = Modifier.weight(1f))
                 IconButton(onClick = { showInfo = true }) {
                     Icon(
