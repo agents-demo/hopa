@@ -9,6 +9,10 @@
   a warm two-layer contact shadow instead, skipped at avatar size.
 - `mascotFramed` is stored as `mascot_framed`, like every other key in the
   settings file.
+- Settings > Act says why the floating button is missing: with screen access off
+  the switch is disabled and reads "On. Turn on screen access to see it.", and
+  tapping the row opens the Screen access page. The saved choice is kept, so
+  turning access back on brings the mascot back without toggling again.
 
 ## Unreleased - build
 

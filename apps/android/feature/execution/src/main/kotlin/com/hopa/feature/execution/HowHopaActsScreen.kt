@@ -325,10 +325,21 @@ fun HowHopaActsScreen(
                         onCheckedChange = onOcr,
                     )
                 }
+                val floatingRow = FloatingRowState.of(mode.phoneAccess, floatingHidden)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 2.dp),
+                        .padding(top = 2.dp)
+                        .then(
+                            if (floatingRow.enabled) {
+                                Modifier
+                            } else {
+                                Modifier.clickable(
+                                    role = Role.Button,
+                                    onClick = onOpenScreenAccess,
+                                )
+                            },
+                        ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(
@@ -342,11 +353,7 @@ fun HowHopaActsScreen(
                             color = HopaColor.TextPrimary,
                         )
                         Text(
-                            if (floatingHidden) {
-                                "Hidden. Turn it on to show HOPA over other apps."
-                            } else {
-                                "Show HOPA's button over other apps."
-                            },
+                            floatingRow.subtitle,
                             fontSize = 11.sp,
                             color = HopaColor.TextHint,
                         )
@@ -354,6 +361,7 @@ fun HowHopaActsScreen(
                     Switch(
                         checked = !floatingHidden,
                         onCheckedChange = { shown -> onFloatingHiddenChange(!shown) },
+                        enabled = floatingRow.enabled,
                     )
                 }
                 if (state.settings.stepSource != "model" && state.graphPaths.isNotEmpty()) {
