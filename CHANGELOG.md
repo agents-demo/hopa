@@ -13,6 +13,14 @@
   the switch is disabled and reads "On. Turn on screen access to see it.", and
   tapping the row opens the Screen access page. The saved choice is kept, so
   turning access back on brings the mascot back without toggling again.
+- The floating mascot is not drawn while HOPA's own screen is in front: it only
+  repeated the app's entry and covered content. Window changes re-check the
+  front, so it returns as soon as another app takes over. A running card stays,
+  because it carries the progress the user started.
+- The guide highlight now lands on the row it names. Its window can start below
+  the status bar, so a full-screen overlay canvas is offset from the screen; the
+  view subtracts its own screen position before drawing, and the window is laid
+  out without limits so low targets are not clipped.
 
 ## Unreleased - build
 

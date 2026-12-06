@@ -18,9 +18,17 @@ object FloatingEntryBridge {
     @Volatile
     private var detachHandler: (() -> Unit)? = null
 
-    fun install(attach: (AccessibilityService?) -> Unit, detach: () -> Unit) {
+    @Volatile
+    private var ownAppHandler: ((Boolean) -> Unit)? = null
+
+    fun install(
+        attach: (AccessibilityService?) -> Unit,
+        detach: () -> Unit,
+        ownAppInFront: (Boolean) -> Unit = {},
+    ) {
         attachHandler = attach
         detachHandler = detach
+        ownAppHandler = ownAppInFront
     }
 
     fun serviceConnected(service: AccessibilityService?) {
@@ -29,5 +37,10 @@ object FloatingEntryBridge {
 
     fun serviceDisconnected() {
         detachHandler?.invoke()
+    }
+
+    /** HOPA's own activity gained or lost the front; no installer means no-op. */
+    fun ownAppChanged(inFront: Boolean) {
+        ownAppHandler?.invoke(inFront)
     }
 }

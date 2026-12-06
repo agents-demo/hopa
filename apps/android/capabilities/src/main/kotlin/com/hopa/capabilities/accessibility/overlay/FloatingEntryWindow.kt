@@ -68,6 +68,13 @@ class FloatingEntryWindow(
     private var dragging = false
 
     /**
+     * HOPA's own activity is in front, so the icon (and its fan) would duplicate
+     * the app's entry. Cards stay: they belong to a run the user started and
+     * carry its progress even when the run's own app is HOPA.
+     */
+    private var ownAppInFront = false
+
+    /**
      * Start collecting the controller's state and render it now. Returns whether
      * the current state is actually on screen: true when the window holds the
      * requested view, or when the state is [EntryState.Hidden] and there is
@@ -95,6 +102,22 @@ class FloatingEntryWindow(
         removeHighlight()
     }
 
+    /**
+     * HOPA's own activity came to the front ([inFront]) or lost it. Only the
+     * icon and its fan are affected, so re-render just those and leave any
+     * running card alone.
+     */
+    fun setOwnAppInFront(inFront: Boolean) {
+        if (ownAppInFront == inFront) return
+        ownAppInFront = inFront
+        // Not attached yet: [attach] renders with the flag already set.
+        if (scope == null) return
+        when (val state = controller.state.value) {
+            EntryState.Icon, EntryState.Menu -> render(state)
+            else -> Unit
+        }
+    }
+
     private fun render(state: EntryState): Boolean {
         // Anything other than the input panel means the mic is off-screen, so
         // stop any in-flight listen before it can outlive the button.
@@ -113,26 +136,38 @@ class FloatingEntryWindow(
                 // Only the user's own tap collapses the fan with the animation;
                 // every other exit already closed it without one.
                 menu.hide(animated = true)
-                showIcon()
+                if (ownAppInFront) {
+                    removeView()
+                    true
+                } else {
+                    showIcon()
+                }
             }
             EntryState.Menu -> {
                 removeHighlight()
-                val iconShown = showIcon()
-                if (iconShown) {
-                    // The system can offset the icon window below the status
-                    // bar, so the fan must anchor to where the mascot actually
-                    // is on screen, not to the saved layout params.
-                    val location = IntArray(2)
-                    val icon = iconView
-                    if (icon != null) {
-                        icon.getLocationOnScreen(location)
-                    } else {
-                        location[0] = iconParams.x
-                        location[1] = iconParams.y
+                if (ownAppInFront) {
+                    // HOPA's own screen: no icon, so no fan either.
+                    menu.hide(animated = false)
+                    removeView()
+                    true
+                } else {
+                    val iconShown = showIcon()
+                    if (iconShown) {
+                        // The system can offset the icon window below the status
+                        // bar, so the fan must anchor to where the mascot actually
+                        // is on screen, not to the saved layout params.
+                        val location = IntArray(2)
+                        val icon = iconView
+                        if (icon != null) {
+                            icon.getLocationOnScreen(location)
+                        } else {
+                            location[0] = iconParams.x
+                            location[1] = iconParams.y
+                        }
+                        menu.show(location[0], location[1], dp(ICON_SIZE_DP), screen)
                     }
-                    menu.show(location[0], location[1], dp(ICON_SIZE_DP), screen)
+                    iconShown
                 }
-                iconShown
             }
             is EntryState.GuideStep -> {
                 menu.hide(animated = false)
@@ -452,9 +487,13 @@ class FloatingEntryWindow(
         const val PANEL_FLAGS = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
         const val CARD_FLAGS = ICON_FLAGS
         // The highlight must never intercept a tap meant for the app underneath.
+        // NO_LIMITS lets the window cover the whole display instead of starting
+        // below the status bar, so absolute screen bounds are not clipped at the
+        // bottom; the view also corrects for any inset it still gets.
         const val HIGHLIGHT_FLAGS =
             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
     }
 }

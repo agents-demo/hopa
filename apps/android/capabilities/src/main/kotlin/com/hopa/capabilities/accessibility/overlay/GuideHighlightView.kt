@@ -46,9 +46,19 @@ class GuideHighlightView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         val target = rect ?: return
+        // The bounds come from the accessibility tree and are absolute screen
+        // pixels, but this window can start below the status bar (a full-screen
+        // accessibility overlay is still inset by system bars on some builds).
+        // Shift by where the view really is so the frame sits on the target on
+        // every device; at (0, 0) this is a no-op.
+        val location = IntArray(2)
+        getLocationOnScreen(location)
+        canvas.save()
+        canvas.translate(-location[0].toFloat(), -location[1].toFloat())
         val radius = dp(3).toFloat()
         canvas.drawRoundRect(target, radius, radius, fill)
         canvas.drawRoundRect(target, radius, radius, stroke)
+        canvas.restore()
     }
 
     private fun dp(value: Int): Int =

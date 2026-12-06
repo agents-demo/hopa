@@ -51,6 +51,7 @@ class FloatingEntryInstaller(
         FloatingEntryBridge.install(
             attach = { service -> attach(service) },
             detach = { detach() },
+            ownAppInFront = { inFront -> window?.setOwnAppInFront(inFront) },
         )
         // A process started by the service already has an instance by the time
         // the app's own code runs; attach now instead of waiting for a re-bind.
@@ -85,6 +86,9 @@ class FloatingEntryInstaller(
         // and can honestly report whether the view was actually added.
         controller.onServiceConnected(true)
         val window = FloatingEntryWindow(service, controller, persistence)
+        // A reconnect can happen while HOPA's own screen is up (the service
+        // restarts with the app), so seed the front check before the first render.
+        window.setOwnAppInFront((service as? HopaAccessibilityService)?.ownAppInFront() == true)
         if (window.attach()) {
             this.window = window
         } else {
