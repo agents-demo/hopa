@@ -1,7 +1,8 @@
 # HOPA Drive — Android Auto plan
 
-Status: **slices 1–9 prototyped end-to-end on the demo gateway.** Started
-2026-12-06. The real POI source, phone gateway and car-host evidence remain open.
+Status: **slices 1–9 prototyped; live calendar, location and OSM POIs
+implemented and rendered in the DHU.** Started 2026-12-06. The phone-side
+gateway, shared/multiplayer features and Play car-app review remain open.
 
 HOPA Drive is the Android Auto surface for HOPA. It is deliberately **not** a
 port of the phone agent: Android Auto is template-based, voice-first and
@@ -54,11 +55,17 @@ for the first implementation pass, not a promise.
 Current prototype: all nine slices are represented in `feature:car`:
 
 - `HopaCarAppService` / `HopaCarSession` / `HomeScreen`
+- `HomeScreen` is a concierge card, not a four-row launcher: mascot, HOPA
+  sentence, one parking recommendation, "Take me there" and "Other options".
+  Tapping the HOPA row itself hands an open-ended "Ask HOPA" request to the phone.
+- `OptionsScreen` holds parking, charging, Ask HOPA, late-message and navigation
 - `ParkingScreen` and `PlaceDetailsScreen` (parking and charging, phone handoff)
 - `HandoffScreen` and `CarHandoffCenter` (notification handoff to the phone)
 - `CarGateway` + `DemoCarGateway`, `CarPolicy`, trip context and tests
 
-This is a **demo-data end-to-end prototype**, not a production POI integration.
+Every demo trip and place carries `demo = true`, and the car templates print
+"Demo data — not a live price or spot count" instead of passing the values off as
+live. This is a **demo-data end-to-end prototype**, not a production POI integration.
 The real provider, the phone-side gateway and the Android Auto/DHU rendering
 evidence are still open.
 
@@ -104,28 +111,30 @@ interface.
 
 ## 6. Verification
 
-- `:feature:car:testDebugUnitTest` for the policy, demo gateway and formatting.
+- `:feature:car:testDebugUnitTest` for policy, Overpass parsing and formatting.
 - `:app:assembleDebug` with the Car App Library dependency.
-- Android Auto Desktop Head Unit (DHU) or a car emulator for template
-  rendering; still open.
+- Android Auto Desktop Head Unit (DHU) for template rendering.
 - `tools/checks/check-android-structure.py` must pass.
 - No `AccessibilityService`/overlay imports in `feature:car`.
 
-### Prototype build evidence
+### Build and DHU evidence
 
 - `:feature:car:testDebugUnitTest` — pass.
 - `:feature:car:ktlintCheck` — pass.
 - `:app:assembleDebug` — pass.
-- `check-android-structure.py` — pass after splitting the demo gateway.
-
-The APK builds; phone install was not repeated because the test phone was
-disconnected. Android Auto itself needs the DHU/head unit to render the car
-template.
+- `check-android-structure.py` — pass.
+- Phone install `0.1.0-261206-1755`; DHU rendered the live HOPA template:
+  real calendar event, mascot, orange accent, `Ask HOPA`, `Take me there`.
+- Overpass was reachable from the phone but returned no parking within 800 m of
+  the current location, so the car correctly showed “No parking or charging found
+  nearby” instead of inventing a place.
+- Permissions were granted with `pm grant` for the DHU run; the in-app path is
+  `CarContext.requestPermissions`.
 
 ## 7. Real data (not the demo gateway)
 
-The car prototype currently uses `DemoCarGateway`. Replacing it is a separate
-slice, because the four sources have different constraints:
+The car prototype started on `DemoCarGateway`; the live gateway is now
+implemented. The four sources still have different constraints:
 
 | Data | Real source | Permission / cost |
 |---|---|---|
@@ -137,8 +146,8 @@ slice, because the four sources have different constraints:
 
 Rules for the live gateway:
 
-- Request `READ_CALENDAR` and location through `ParkedOnlyOnClickListener`; do
-  not ask while driving.
+- Request `READ_CALENDAR` and location through `CarContext.requestPermissions`
+  from a user action; do not ask while driving.
 - Fetch POIs off the main thread; show a loading template, then `invalidate()`.
 - If the provider is absent, show **“Live parking data unavailable”** and hand
   off to the phone. Never invent price, spots or availability.
@@ -149,9 +158,31 @@ Rules for the live gateway:
 The first live step is calendar + location + a provider interface. The demo
 gateway stays only for tests and debug builds.
 
+### Live gateway (implemented)
+
+`LiveCarGateway` replaces the demo source in `HopaCarSession`:
+
+- **Trip** — `CalendarContract.Instances` next non-all-day event, with the real
+  start time, title and `EVENT_LOCATION`.
+- **Destination** — Android `Geocoder` for the event location, falling back to
+  `LocationManager` when the event has no address or the geocoder misses.
+- **POIs** — Overpass/OpenStreetMap for `amenity=parking` and
+  `amenity=charging_station` within 800 m, sorted by real distance.
+- **States** — `CarSnapshot.Loading`, `NeedsPermissions`, `Failure` and `Ready`.
+  The car never renders a fake value while a state is missing.
+- **Permissions** — `READ_CALENDAR`, `ACCESS_COARSE_LOCATION` and
+  `ACCESS_FINE_LOCATION`, requested through `CarContext.requestPermissions`;
+  the manifest is in `feature/car/src/main/AndroidManifest.xml`.
+- **Honesty rules** — OSM has no live occupancy and no reliable price feed, so
+  the card says `Price at entrance` / `Availability unknown`; `fee=no` becomes
+  `Free`. Demo prices never ship.
+
+`DemoCarGateway` remains only for tests and local previews.
+
 ## 8. Open decisions
 
-- POI data source: Google Places, OSM/Overpass, or a licensed feed.
+- POI data source: **OSM/Overpass chosen for the first live slice**; a licensed
+  feed (Parkopedia) is only needed for live price and availability.
 - Whether HOPA qualifies for POI only or also navigation later.
 - Phone↔car transport: bound service vs. local `ContentProvider` vs. app
   intents.

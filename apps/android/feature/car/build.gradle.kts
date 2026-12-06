@@ -26,5 +26,6 @@ dependencies {
     implementation(libs.androidx.car.app)
 
     testImplementation(libs.junit)
+    testImplementation("org.json:json:20231013")
     testRuntimeOnly(libs.junit.platform.launcher)
 }

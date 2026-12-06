@@ -49,3 +49,11 @@ Third-party components
    their respective package manifests (pyproject.toml, oh-package.json5) and are
    distributed under their own licenses. Keep an SBOM current for the project's
    configuration-management deliverables.
+
+8. OpenStreetMap data
+   Data: © OpenStreetMap contributors.
+   License: Open Database License (ODbL) 1.0,
+   https://www.openstreetmap.org/copyright
+   HOPA Drive fetches parking and charging points at runtime from the public
+   Overpass API; no OSM data is bundled. The car UI shows the attribution and
+   never presents OSM tags as live price or live occupancy.
