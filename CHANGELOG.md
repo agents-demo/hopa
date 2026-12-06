@@ -57,6 +57,11 @@
   step still lands in the receipt with `approved=false`, the turn answers
   "I did not run that." with no further step, and a turn that ends on a refusal
   is kept out of the recipe store so a replay cannot re-ask it.
+- A denied grant renewal is a refusal too. When a step needed an app whose grant
+  was revoked or expired, a no came back as `E_DEVICE`, so the loop treated it as
+  a device failure, carried on and could ask again. It is now recorded
+  `E_REFUSED`, which ends the turn and keeps the refused step out of the recipe
+  store.
 
 - `packages/engine` is five modules: `routing`, `observation`, `records`,
   `prompt` and `execution`, with packages named after them. The split makes the

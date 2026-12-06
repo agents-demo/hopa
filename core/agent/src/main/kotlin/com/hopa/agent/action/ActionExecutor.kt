@@ -169,6 +169,29 @@ class ActionExecutor(
                 ).let { recorder.append(it) }
                 return ExecutionResult(record, before, "I did not run that.")
             }
+            // A grant renewal the person declined is the same decision as any
+            // other no: the step did not run, and the turn ends on E_REFUSED
+            // instead of reporting a device failure and asking again.
+            if (error is GrantRenewalRefused) {
+                val record = factory.draft(
+                    runId = runId,
+                    step = step,
+                    traceId = traceId,
+                    action = attempt.action,
+                    classification = label(classification),
+                    tier = attempt.tier,
+                    approved = false,
+                    approver = null,
+                    observation = before,
+                    beforeHash = beforeHash,
+                    afterHash = beforeHash,
+                    verified = false,
+                    executed = false,
+                    targetKey = targetKey,
+                    error = ErrorCodes.REFUSED,
+                ).let { recorder.append(it) }
+                return ExecutionResult(record, before, "I did not run that.")
+            }
             val next = attempts.getOrNull(index + 1)
             if (error is UnsupportedOperationException && next != null) {
                 // An unavailable tier is not a device failure. Leave it visibly
@@ -280,7 +303,7 @@ class ActionExecutor(
                         ),
                     )
                     if (!renewed) {
-                        throw IllegalStateException("$app: the grant was not renewed")
+                        throw GrantRenewalRefused(app)
                     }
                     com.hopa.catalog.registry.Grants.store?.grant(app, listOf("act"))
                 }
@@ -486,3 +509,11 @@ class ActionExecutor(
         RiskLevel.PAYMENT -> "payment"
     }
 }
+
+/**
+ * The person declined to renew an app's grant when the step needed it.
+ *
+ * Kept separate from a device failure on purpose: a no is a decision, and the
+ * executor records it as `E_REFUSED` so the turn ends instead of asking again.
+ */
+private class GrantRenewalRefused(app: String) : Exception("$app: the grant was not renewed")
