@@ -426,14 +426,20 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     /**
      * Decision anchors (Maps, Gmail, Calendar, Agoda): the graph slot, the
      * model below 20% (ADR-0027). Parsed once on the IO pool, kicked off at
-     * construction, so the first turn never pays the parse on its own thread
-     * (the chat path would otherwise parse all four graphs on the main thread).
+     * construction, so no thread ever parses the graphs inline. The turn path
+     * awaits the result ([anchorsReady]) inside its own IO context; the UI
+     * snapshot below never blocks - it is empty only for the instants before
+     * the warm-up lands.
      */
-    private val anchorsDeferred = kotlinx.coroutines.CoroutineScope(
-        kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO,
-    ).async { AnchorCatalog.load() }
+    private val anchorsDeferred = appScope.async {
+        AnchorCatalog.load().also { anchorsLoaded = it }
+    }
+    @Volatile
+    private var anchorsLoaded: List<AnchorApp>? = null
     val anchors: List<AnchorApp>
-        get() = kotlinx.coroutines.runBlocking { anchorsDeferred.await() }
+        get() = anchorsLoaded.orEmpty()
+    suspend fun anchorsReady(): List<AnchorApp> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { anchorsDeferred.await() }
 
     override val decisionLayers: List<LayerMetadata>
         get() = decisionRegistry.all().map { it.metadata }

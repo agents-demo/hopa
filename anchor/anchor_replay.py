@@ -148,7 +148,9 @@ def device_date():
         parts = res.stdout.strip().split("\n")[-1].strip()
         year, month, day = (int(p) for p in parts.split("-"))
         return datetime(year, month, day)
-    except (ValueError, subprocess.SubprocessError):
+    except (OSError, ValueError, subprocess.SubprocessError):
+        # OSError covers FileNotFoundError: a host without adb on PATH still
+        # falls back to the host date (the host tests run there).
         return datetime.now()
 
 _DECLINE_BUTTONS = ("No thanks", "No, thanks", "Not now", "Maybe later", "Skip", "No")
@@ -219,7 +221,7 @@ def _month_index(name):
     return None
 
 
-def mission_dates(app, variables):
+def mission_dates(app, variables, today=None):
     """Fill the date templating tokens for apps declaring app.json "dates".
 
     For each field named in "dates".fields (start, end) the mission value is
@@ -228,8 +230,14 @@ def mission_dates(app, variables):
     form/picker date chip format). For the range it adds "nights" and
     "nightslabel". Returns a list of problems; each problem means the dates
     are unusable and the run must be handed to the model.
+
+    `today` is the device date the check-in may not precede; pass it to make
+    the result deterministic (the host tests do). When it is None the driver
+    asks the device, falling back to the host date.
     """
     spec = app.get("dates") or {}
+    if today is None:
+        today = device_date().date()
     problems = []
     parsed = {}
     for name in spec.get("fields", ("start", "end")):
@@ -257,9 +265,9 @@ def mission_dates(app, variables):
             variables["nights"] = str(nights)
             variables["nightslabel"] = "{} night{}".format(
                 nights, "" if nights == 1 else "s")
-        if parsed["start"] < device_date().date():
+        if parsed["start"] < today:
             problems.append("the check-in date {} is in the past (device date {})".format(
-                variables.get("start"), device_date().date().isoformat()))
+                variables.get("start"), today.isoformat()))
     return problems
 
 

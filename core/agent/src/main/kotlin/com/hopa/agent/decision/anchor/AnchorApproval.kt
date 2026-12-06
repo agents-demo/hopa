@@ -5,9 +5,11 @@ import com.hopa.decision.anchor.AnchorTransition
 /**
  * The transition a person has to green-light before the anchors may execute it
  * (a destructive step, an outward Send), together with everything the resume
- * turn needs to run exactly that step again. The store (AnchorApprovalStore)
- * holds one at a time; the semantics mirror the approval checkpoint in
- * `anchor/anchor_replay.py`.
+ * turn needs to run exactly that step again. [yes] and [no] are the exact
+ * option texts the question offered: the answer the person sends IS one of
+ * these strings, so they carry the approval id - a bare "Yes" typed in another
+ * conversation matches nothing. The semantics mirror the approval checkpoint
+ * in `anchor/anchor_replay.py`.
  */
 data class AnchorApproval(
     val appName: String,
@@ -21,4 +23,7 @@ data class AnchorApproval(
     val transition: AnchorTransition,
     /** The pre-send Sent fingerprint, when the transition is an outward Send. */
     val sentBefore: List<String>?,
+    /** The exact option texts the person answers with. */
+    val yes: String,
+    val no: String,
 )

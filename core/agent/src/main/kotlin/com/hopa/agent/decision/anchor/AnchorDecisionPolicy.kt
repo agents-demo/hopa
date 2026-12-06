@@ -159,21 +159,26 @@ class AnchorDecisionPolicy(
             settle = false
         }
         // The person answered a pending question: the reviewed screen must
-        // still be on screen, and the approved step runs exactly once.
+        // still be on screen, and the approved step runs exactly once. take()
+        // is atomic, so of two concurrent answers only one runs the step; the
+        // other treats null as "already answered".
         val approval = pending
         if (approval != null) {
             pending = null
-            approvals?.take(goal)
-            if (!goal.trim().equals("yes", ignoreCase = true)) {
+            val taken = approvals?.take(goal)
+            if (taken == null) {
+                return pass("the question was already answered elsewhere")
+            }
+            if (goal.trim() == taken.no) {
                 return pass("the person said no")
             }
-            if (actual != approval.state) {
+            if (actual != taken.state) {
                 return pass("the screen changed since the question (now ${actual ?: "unknown"}); nothing was done")
             }
-            val tr = approval.transition
+            val tr = taken.transition
             val action = transition(tr, nodes) ?: return pass("the approved control is not on screen; nothing was done")
             if (tr.outward) {
-                proofBefore = approval.sentBefore
+                proofBefore = taken.sentBefore
                 sentPhase = AFTER
                 sentStep = SEARCH
                 sentBacks = 0
@@ -377,14 +382,18 @@ class AnchorDecisionPolicy(
 
     /**
      * A finish is only accepted when the mission's data actually made it onto
-     * the screen, the same as `finish_accepted` in the Python prototype:
-     * apps with kind terminals only finish on their own kind's screens (or on
-     * a graph-final state for kinds the app never declared); a
-     * `requires_typed` state must appear in the call history; a
-     * `require_final_kinds` mission must end on a graph-final state; a
-     * navigation mission must end on a terminal of its own derived mode.
+     * the screen, the same as `finish_accepted` in the Python prototype, in
+     * the same order: a `requires_typed` state must appear in the call history
+     * first (Agoda's sorted list must have visited the sort sheet), then a
+     * `require_final_kinds` mission must end on a graph-final state, then apps
+     * with kind terminals only finish on their own kind's screens (or on a
+     * graph-final state for kinds the app never declared), then a navigation
+     * mission must end on a terminal of its own derived mode.
      */
     private fun finishAccepted(chosen: AnchorApp, state: AnchorState): Boolean {
+        val required = chosen.requiresTyped[kind]
+        if (required != null && required !in calls) return false
+        if (kind in chosen.requireFinalKinds && !state.final) return false
         val kindTerminals = chosen.kindTerminals
         if (kindTerminals.isNotEmpty()) {
             // A kind with declared terminals only finishes on them; a kind the
@@ -394,9 +403,6 @@ class AnchorDecisionPolicy(
             // does: the anchors must not claim a booking they did not make.
             return state.id in kindTerminals[kind].orEmpty() || (state.final && kind !in kindTerminals)
         }
-        val required = chosen.requiresTyped[kind]
-        if (required != null && required !in calls) return false
-        if (kind in chosen.requireFinalKinds && !state.final) return false
         val modeTerminals = chosen.modeTerminals
         if (modeTerminals.isNotEmpty() && kind in chosen.modeTerminalKinds) {
             return state.id in modeTerminals[mode ?: "default"].orEmpty()
@@ -522,10 +528,9 @@ class AnchorDecisionPolicy(
         val state = chosen.graph.states.getValue(from)
         val tr = state.transitions.firstOrNull { it.to == to }
             ?: return pass("no $from -> $to transition for the Sent snapshot")
-        transition(tr, nodes)?.let {
-            expect(tr)
-            return act(it)
-        }
+        // transition() already records the expected state via expect(): the
+        // snapshot keeps one bookkeeping path.
+        transition(tr, nodes)?.let { return act(it) }
         return pass(lastReason.ifBlank { "cannot take the $from -> $to step on this screen" })
     }
 
@@ -610,7 +615,11 @@ class AnchorDecisionPolicy(
         current = tr.to
         calls += tr.to
         // The executor's after-observation can catch the screen mid-transition;
-        // give it re-observations within the transition's settling budget.
+        // give it re-observations within the transition's settling budget. A
+        // re-observation costs one turn step, so the budget is capped at
+        // MAX_SETTLE_ROUNDS even when wait_ms asks for more: a screen that
+        // needs longer than that hands the step to the model instead of
+        // spending the turn's step budget on observing.
         settle = true
         settleBudget = if (tr.waitMs > 0) minOf(MAX_SETTLE_ROUNDS, 1 + tr.waitMs / SETTLE_ROUND_MS) else 1
         settleRounds = 0
@@ -629,6 +638,11 @@ class AnchorDecisionPolicy(
             tr.outward -> "The draft is ready. Send the email to ${variables["to_address"].orEmpty()}?"
             else -> "Ready to ${ScreenMatcher.fill(tr.target, variables)} (${state.label})?"
         }
+        // The option strings are the approval identity: the resume turn's goal
+        // must be exactly one of them, so a bare "Yes" typed elsewhere cannot
+        // claim the step.
+        val yes = if (tr.outward) "Yes, send it" else "Yes, go ahead"
+        val no = if (tr.outward) "No, don't send" else "No, cancel"
         approvals?.offer(
             AnchorApproval(
                 appName = chosen.name,
@@ -638,10 +652,12 @@ class AnchorDecisionPolicy(
                 state = state.id,
                 transition = tr,
                 sentBefore = if (tr.outward) sentBefore else null,
+                yes = yes,
+                no = no,
             ),
         )
         return DecisionOutcome(
-            Decision.Ask("$what Nothing was done yet. Go ahead?", approvals?.options.orEmpty()),
+            Decision.Ask("$what Nothing was done yet. Go ahead?", listOf(yes, no)),
             policy = name,
         )
     }

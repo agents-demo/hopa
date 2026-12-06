@@ -27,27 +27,32 @@ import kotlinx.coroutines.withContext
 class RunCoordinator(
     private val container: AppContainer,
 ) {
-    private val runner by lazy {
-        TurnRunner(
-            steps = ModelStepPolicy(container.model),
-            fallbackSteps = ModelStepPolicy(container.cloudModel),
-            executorFor = container::executorFor,
-            recorder = container.recorder,
-            clock = container.clock,
-            recipes = container.recipes,
-            plans = ModelPlanSource(container.model) { planEnvironment() },
-            knowledge = { container.knowledge },
-            decisions = container.decisions,
-            commands = container.commands,
-            graphs = container.graphs,
-            anchors = container.anchors,
-            tree = com.hopa.agent.decision.tree.TreeRankerDecisionPolicy(
-                scorer = { container.treeScorer() },
-                enabled = { container.settings.settings.first().treeRanker },
-                onOutcome = { line -> android.util.Log.i("HopaTree", line) },
-            ),
-        )
-    }
+    /**
+     * The one turn runner for the app, built on first use. The anchor graphs
+     * are awaited here inside the run's context (they parse on the IO pool),
+     * so the first turn never parses them on its own thread.
+     */
+    private var runner: TurnRunner? = null
+
+    private suspend fun runner(): TurnRunner = runner ?: TurnRunner(
+        steps = ModelStepPolicy(container.model),
+        fallbackSteps = ModelStepPolicy(container.cloudModel),
+        executorFor = container::executorFor,
+        recorder = container.recorder,
+        clock = container.clock,
+        recipes = container.recipes,
+        plans = ModelPlanSource(container.model) { planEnvironment() },
+        knowledge = { container.knowledge },
+        decisions = container.decisions,
+        commands = container.commands,
+        graphs = container.graphs,
+        anchors = container.anchorsReady(),
+        tree = com.hopa.agent.decision.tree.TreeRankerDecisionPolicy(
+            scorer = { container.treeScorer() },
+            enabled = { container.settings.settings.first().treeRanker },
+            onOutcome = { line -> android.util.Log.i("HopaTree", line) },
+        ),
+    ).also { runner = it }
 
     /**
      * What the planner has to know to write steps a phone can follow. The turn
@@ -177,7 +182,7 @@ class RunCoordinator(
         request: TurnRequest,
         isCancelled: () -> Boolean = { false },
     ): TurnOutcome {
-        val outcome = runner.run(request, isCancelled = isCancelled)
+        val outcome = runner().run(request, isCancelled = isCancelled)
         runCatching {
             val app = outcome.records
                 .lastOrNull { !it.action.app.isNullOrBlank() }

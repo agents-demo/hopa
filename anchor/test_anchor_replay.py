@@ -11,6 +11,7 @@ import glob
 import json
 import os
 import unittest
+from datetime import date
 
 import anchor_replay as ar
 from anchor_decisions_demo import load_graph
@@ -713,7 +714,7 @@ class AgodaParseTests(unittest.TestCase):
 
     def test_date_tokens(self):
         variables = {"start": "12/10/2026", "end": "12/12/2026"}
-        problems = ar.mission_dates(AGODA_APP, variables)
+        problems = ar.mission_dates(AGODA_APP, variables, today=date(2026, 12, 3))
         self.assertEqual(problems, [])
         self.assertEqual(variables["startday"], "10")
         self.assertEqual(variables["startmonth"], "December")
@@ -731,24 +732,33 @@ class AgodaParseTests(unittest.TestCase):
                              ("2026-12-10", "Thu, Dec 10")):
             with self.subTest(start=start):
                 variables = {"start": start, "end": "12/12/2026"}
-                self.assertEqual(ar.mission_dates(AGODA_APP, variables), [])
+                self.assertEqual(
+                    ar.mission_dates(AGODA_APP, variables, today=date(2026, 12, 3)), [])
                 self.assertEqual(variables["startshort"], short)
 
     def test_day_month_first_date(self):
         # 13/1/2027 is January 13 (the first number cannot be a month)
         variables = {"start": "1/5/2027", "end": "1/8/2027"}
-        self.assertEqual(ar.mission_dates(AGODA_APP, variables), [])
+        self.assertEqual(
+            ar.mission_dates(AGODA_APP, variables, today=date(2026, 12, 3)), [])
         self.assertEqual(variables["startshort"], "Tue, Jan 5")
         self.assertEqual(variables["startmonthyear"], "January 2027")
 
     def test_range_must_be_positive(self):
         variables = {"start": "12/12/2026", "end": "12/10/2026"}
-        problems = ar.mission_dates(AGODA_APP, variables)
+        problems = ar.mission_dates(AGODA_APP, variables, today=date(2026, 12, 3))
         self.assertTrue(problems)
         self.assertIn("after check-in", problems[0])
 
+    def test_check_in_in_the_past_is_refused(self):
+        variables = {"start": "12/1/2026", "end": "12/3/2026"}
+        problems = ar.mission_dates(AGODA_APP, variables, today=date(2026, 12, 3))
+        self.assertTrue(problems)
+        self.assertIn("in the past", problems[0])
+
     def test_dates_absent_when_mission_has_none(self):
-        self.assertEqual(ar.mission_dates(AGODA_APP, {"x": "Maggie"}), [])
+        self.assertEqual(
+            ar.mission_dates(AGODA_APP, {"x": "Maggie"}, today=date(2026, 12, 3)), [])
 
     def test_sorted_finish_requires_the_sort_sheet(self):
         # a sorted-list mission may only finish once the sort sheet ran
@@ -783,7 +793,7 @@ class AgodaStateTests(unittest.TestCase):
 
     def _dates(self, start="12/10/2026", end="12/12/2026"):
         variables = {"start": start, "end": end}
-        ar.mission_dates(AGODA_APP, variables)
+        ar.mission_dates(AGODA_APP, variables, today=date(2026, 12, 3))
         return variables
 
     def test_form_behind_destination_picker_is_the_picker(self):

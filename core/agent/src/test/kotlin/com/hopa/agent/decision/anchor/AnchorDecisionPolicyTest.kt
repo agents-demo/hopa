@@ -21,6 +21,7 @@ import com.hopa.decision.anchor.Selector
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -143,15 +144,57 @@ class AnchorDecisionPolicyTest {
                 draft("a@b.com", "Lunch", "see you at 1"),
             ) as Decision.Ask
         assertTrue(ask.answer.contains("Nothing was done"), ask.answer)
-        assertEquals(listOf("Yes", "No"), ask.options)
+        assertEquals(listOf("Yes, send it", "No, don't send"), ask.options)
         // The person answers Yes: a fresh turn on the same draft screen sends it.
-        val resumed = AnchorDecisionPolicy("Yes", listOf(app), approvals = store)
-        val act = resumed.on("Yes", draft("a@b.com", "Lunch", "see you at 1")) as Decision.Act
+        val resumed = AnchorDecisionPolicy("Yes, send it", listOf(app), approvals = store)
+        val act = resumed.on("Yes, send it", draft("a@b.com", "Lunch", "see you at 1")) as Decision.Act
         assertEquals("ui.tap", act.action.kind)
         assertEquals("e3", act.action.ref)
-        // The approved step is consumed: a second Yes cannot resend the draft.
-        val again = AnchorDecisionPolicy("Yes", listOf(app), approvals = store)
-        assertEquals(Decision.NoPath, again.on("Yes", draft("a@b.com", "Lunch", "see you at 1")))
+        // The approved step is consumed: a second answer cannot resend the draft.
+        val again = AnchorDecisionPolicy("Yes, send it", listOf(app), approvals = store)
+        assertEquals(Decision.NoPath, again.on("Yes, send it", draft("a@b.com", "Lunch", "see you at 1")))
+    }
+
+    @Test
+    fun `a bare Yes typed elsewhere does not resume the approval`() {
+        // The option strings are the approval identity: the person must answer
+        // with the exact text the question offered, so a "Yes" sent in another
+        // conversation (or as a fresh message) matches nothing.
+        val store = AnchorApprovalStore()
+        AnchorDecisionPolicy(send, listOf(noProof), approvals = store)
+            .on(send, draft("a@b.com", "Lunch", "see you at 1"))
+        val resumed = AnchorDecisionPolicy("Yes", listOf(app), approvals = store)
+        assertEquals(Decision.NoPath, resumed.on("Yes", draft("a@b.com", "Lunch", "see you at 1")))
+        // the approval is still pending: the exact answer still works
+        val exact = AnchorDecisionPolicy("Yes, send it", listOf(app), approvals = store)
+        val act = exact.on(
+            "Yes, send it",
+            draft("a@b.com", "Lunch", "see you at 1"),
+        ) as Decision.Act
+        assertEquals("ui.tap", act.action.kind)
+    }
+
+    @Test
+    fun `the store hands the approval out exactly once`() {
+        // take() is atomic: two concurrent resume turns can both peek, but only
+        // one receives the approval; the other treats null as "already answered".
+        val store = AnchorApprovalStore()
+        store.offer(
+            AnchorApproval(
+                appName = "gmail",
+                mission = send,
+                kind = "send",
+                variables = emptyMap(),
+                state = "s8",
+                transition = app.graph.states.getValue("s8").transitions.single(),
+                sentBefore = null,
+                yes = "Yes, send it",
+                no = "No, don't send",
+            ),
+        )
+        assertNotNull(store.take("Yes, send it"))
+        assertNull(store.take("Yes, send it"))
+        assertNull(store.peek("Yes, send it"))
     }
 
     @Test
@@ -160,8 +203,8 @@ class AnchorDecisionPolicyTest {
         AnchorDecisionPolicy(send, listOf(noProof), approvals = store)
             .on(send, draft("a@b.com", "Lunch", "see you at 1"))
         // The person says yes, but the screen moved: nothing runs.
-        val resumed = AnchorDecisionPolicy("Yes", listOf(app), approvals = store)
-        assertEquals(Decision.NoPath, resumed.on("Yes", inbox()))
+        val resumed = AnchorDecisionPolicy("Yes, send it", listOf(app), approvals = store)
+        assertEquals(Decision.NoPath, resumed.on("Yes, send it", inbox()))
     }
 
     @Test
@@ -169,11 +212,11 @@ class AnchorDecisionPolicyTest {
         val store = AnchorApprovalStore()
         AnchorDecisionPolicy(send, listOf(noProof), approvals = store)
             .on(send, draft("a@b.com", "Lunch", "see you at 1"))
-        val resumed = AnchorDecisionPolicy("No", listOf(app), approvals = store)
-        assertEquals(Decision.NoPath, resumed.on("No", draft("a@b.com", "Lunch", "see you at 1")))
+        val resumed = AnchorDecisionPolicy("No, don't send", listOf(app), approvals = store)
+        assertEquals(Decision.NoPath, resumed.on("No, don't send", draft("a@b.com", "Lunch", "see you at 1")))
         // the No is consumed: the next Yes has nothing to resume
-        val yes = AnchorDecisionPolicy("Yes", listOf(app), approvals = store)
-        assertEquals(Decision.NoPath, yes.on("Yes", draft("a@b.com", "Lunch", "see you at 1")))
+        val yes = AnchorDecisionPolicy("Yes, send it", listOf(app), approvals = store)
+        assertEquals(Decision.NoPath, yes.on("Yes, send it", draft("a@b.com", "Lunch", "see you at 1")))
     }
 
     @Test
@@ -430,6 +473,26 @@ class AnchorDecisionPolicyTest {
         assertEquals("ui.tap", (untyped.on("go", midScreen) as Decision.Act).action.kind)
         assertEquals(Decision.NoPath, untyped.on("go", endScreen))
         assertTrue(untyped.lastReason.startsWith("finish at"), untyped.lastReason)
+    }
+
+    @Test
+    fun `requires_typed gates a kind terminal too`() {
+        // Agoda's list_hotels_sorted: s5 is the kind terminal, but the sort
+        // sheet (s6) must appear in the calls first - a finish at the terminal
+        // without it is refused, like the Python finish_accepted.
+        val app = syntheticApp().copy(
+            kindTerminals = mapOf("go" to setOf("end")),
+            requiresTyped = mapOf("go" to "sort"),
+        )
+        val startScreen = screen("com.synthetic", node("z", text = "Z"), node("g", text = "go", clickable = true))
+        val midScreen = screen("com.synthetic", node("m", text = "X"), node("n", text = "next", clickable = true))
+        val endScreen = screen("com.synthetic", node("e", text = "E"))
+        val p = AnchorDecisionPolicy("go", listOf(app))
+        assertEquals("ui.tap", (p.on("go", startScreen) as Decision.Act).action.kind)
+        assertEquals("ui.tap", (p.on("go", midScreen) as Decision.Act).action.kind)
+        // end is the kind terminal, but "sort" never ran: no finish.
+        assertEquals(Decision.NoPath, p.on("go", endScreen))
+        assertTrue(p.lastReason.startsWith("finish at"), p.lastReason)
     }
 
     @Test
