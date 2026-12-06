@@ -22,6 +22,9 @@ class OverlayEntryActions(
 
     override fun resolveApproval(allow: Boolean) = runner.resolveApproval(allow)
 
+    override fun openChat(conversationId: String, onOpened: (Boolean) -> Unit) =
+        runner.openChat(conversationId, onOpened)
+
     override fun stop() {
         session.stop()
         runner.stop()

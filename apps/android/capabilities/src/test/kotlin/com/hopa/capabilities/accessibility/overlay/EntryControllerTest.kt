@@ -169,6 +169,57 @@ class EntryControllerTest {
         assertEquals(EntryState.Hidden, controller.state.value)
     }
 
+    @Test
+    fun `a finished result opens the conversation it belongs to`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onResult("I turned on dark theme. Want me to schedule it?", "conv-1")
+
+        controller.onOpenChat()
+
+        assertEquals(listOf("openChat:conv-1"), actions.calls)
+        assertEquals(EntryState.Icon, controller.state.value)
+    }
+
+    @Test
+    fun `a result with no conversation only closes`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onResult(EntryController.STOPPED_TEXT)
+
+        controller.onOpenChat()
+
+        assertTrue(actions.calls.isEmpty())
+        assertEquals(EntryState.Result(EntryController.STOPPED_TEXT), controller.state.value)
+    }
+
+    @Test
+    fun `a refused chat jump leaves the card up`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        actions.openResult = false
+        controller.onResult("Done.", "conv-1")
+
+        controller.onOpenChat()
+
+        assertEquals(EntryState.Result("Done.", "conv-1"), controller.state.value)
+    }
+
+    @Test
+    fun `a late chat jump does not close a newer card`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        actions.openResult = false
+        actions.deferOpen = true
+        controller.onResult("Done.", "conv-1")
+        controller.onOpenChat()
+
+        controller.onResult("Stopped.")
+        actions.finishOpen(true)
+
+        assertEquals(EntryState.Result("Stopped."), controller.state.value)
+    }
+
     private class FakePersistence(
         private var savedHidden: Boolean = false,
     ) : EntryPersistence {
@@ -189,6 +240,20 @@ class EntryControllerTest {
 
     private class FakeActions : EntryActions {
         val calls = mutableListOf<String>()
+        var openResult = true
+        var deferOpen = false
+        private var pendingOpen: ((Boolean) -> Unit)? = null
+
+        override fun openChat(conversationId: String, onOpened: (Boolean) -> Unit) {
+            calls += "openChat:$conversationId"
+            if (deferOpen) pendingOpen = onOpened else onOpened(openResult)
+        }
+
+        fun finishOpen(opened: Boolean) {
+            val callback = pendingOpen ?: return
+            pendingOpen = null
+            callback(opened)
+        }
 
         override fun ask(goal: String) {
             calls += "ask:$goal"

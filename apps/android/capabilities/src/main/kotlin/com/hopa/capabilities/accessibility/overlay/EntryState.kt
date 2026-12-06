@@ -18,5 +18,11 @@ sealed interface EntryState {
     data class Running(val text: String) : EntryState
     data class GuideStep(val index: Int, val total: Int, val text: String, val bounds: List<Int>?) : EntryState
     data class Approval(val title: String, val detail: String, val isPayment: Boolean) : EntryState
-    data class Result(val text: String) : EntryState
+
+    /**
+     * What the run answered. [conversationId] is the thread the run wrote its
+     * goal and answer into, so the card can offer a way back into it; results
+     * with no conversation (a stop, a leave, a busy gate) leave it null.
+     */
+    data class Result(val text: String, val conversationId: String? = null) : EntryState
 }

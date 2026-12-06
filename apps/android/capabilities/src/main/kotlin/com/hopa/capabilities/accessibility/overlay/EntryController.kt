@@ -122,8 +122,23 @@ class EntryController(
         }
     }
 
-    fun onResult(text: String) {
-        _state.value = EntryState.Result(text)
+    fun onResult(text: String, conversationId: String? = null) {
+        _state.value = EntryState.Result(text, conversationId)
+    }
+
+    /**
+     * The result card's "Open chat": only a result that carries a conversation
+     * can open one, and the card closes only once the app has accepted the jump
+     * for that same result, so a newer card survives a late answer.
+     */
+    fun onOpenChat() {
+        val current = _state.value as? EntryState.Result ?: return
+        val id = current.conversationId ?: return
+        actions.openChat(id) { opened ->
+            if (opened && _state.value == current) {
+                _state.value = EntryState.Icon
+            }
+        }
     }
 
     fun onResultDismissed() {

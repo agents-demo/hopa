@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import com.hopa.agent.turn.TurnOutcome
 import com.hopa.agent.turn.TurnRequest
+import com.hopa.app.MainActivity
 import com.hopa.app.di.AppContainer
 import com.hopa.app.service.RunService
 import com.hopa.approval.ApprovalQuestion
@@ -60,6 +61,8 @@ class OverlayDeps(
         tokens: Int,
         conversationId: String,
     ) -> Unit,
+    /** Select [conversationId] and bring HOPA's chat forward; false if it would not start. */
+    val openChat: suspend (conversationId: String) -> Boolean,
     val speak: suspend (text: String) -> Boolean,
     val onDeviceModelName: suspend () -> String,
     val device: () -> DevicePort,
@@ -113,6 +116,20 @@ class OverlayDeps(
                         tokens = tokens,
                         conversationId = conversationId,
                     )
+                },
+                openChat = { id ->
+                    // ChatViewModel.load prefers the saved id, so persist before
+                    // the activity starts: a cold start then opens this thread.
+                    container.settings.update { it.copy(selectedConversation = id) }
+                    container.selectedConversation.value = id
+                    // "Open chat" means the chat, not whatever screen HOPA was
+                    // left on, so the task restarts at its start destination.
+                    val intent = Intent(container.context, MainActivity::class.java)
+                        .addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_CLEAR_TASK,
+                        )
+                    runCatching { container.context.startActivity(intent) }.isSuccess
                 },
                 speak = { text -> container.speak(text) },
                 onDeviceModelName = { container.onDeviceModelName() },
