@@ -56,7 +56,7 @@ class EntryPanelView(
             is EntryState.Running -> renderRunning(state.text)
             is EntryState.GuideStep -> renderGuide(state)
             is EntryState.Approval -> renderApproval(state)
-            is EntryState.Result -> renderResult(state.text)
+            is EntryState.Result -> renderResult(state)
             EntryState.Hidden, EntryState.Icon, EntryState.Menu -> Unit
         }
     }
@@ -294,12 +294,25 @@ class EntryPanelView(
         allow.alpha = if (enabled) 1f else DISABLED_ALPHA
     }
 
-    private fun renderResult(text: String) {
+    /**
+     * What the run answered, and one way forward: the close X as before, and,
+     * when the answer belongs to a conversation, a button that opens that chat
+     * so a question in the answer can be answered.
+     */
+    private fun renderResult(state: EntryState.Result) {
         addView(
             closeAffordance { controller.onResultDismissed() },
             LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.END },
         )
-        addView(body(text))
+        addView(body(state.text))
+        if (state.conversationId != null) {
+            addView(
+                button(context.getString(R.string.overlay_open_chat), primary = true) {
+                    controller.onOpenChat()
+                },
+                matchWrap().apply { topMargin = context.dp(12) },
+            )
+        }
     }
 
     /** Speech appends to what is already typed, separated by a space, and never auto-submits. */

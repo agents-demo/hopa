@@ -21,6 +21,10 @@
   the status bar, so a full-screen overlay canvas is offset from the screen; the
   view subtracts its own screen position before drawing, and the window is laid
   out without limits so low targets are not clipped.
+- The floating result card now offers **Open chat** next to the close X. It opens
+  the conversation the run belongs to, so a question in the answer ("want me to…?")
+  can be answered there; the run's goal and answer are already in that thread.
+  Results with no conversation (a stop, a leave, a busy gate) still show only the X.
 
 ## Unreleased - build
 
