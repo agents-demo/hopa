@@ -15,6 +15,13 @@ class HopaAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // The floating icon belongs over other apps; over HOPA's own screen it
+        // only covers content the app already shows. Window changes are the
+        // moment that answer changes, and they can arrive without a source, so
+        // this runs before the source check below.
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            FloatingEntryBridge.ownAppChanged(ownAppInFront())
+        }
         // The loop reads the tree on demand, but a virtual display can be missing
         // from AccessibilityService.windows while its events still arrive; keep
         // the newest source so that case can be read.
@@ -75,7 +82,19 @@ class HopaAccessibilityService : AccessibilityService() {
      */
     fun foregroundApp(): String {
         val own = packageName
-        val facts = windows.mapNotNull { window ->
+        return ForegroundPick.choose(windowFacts(own)).ifEmpty {
+            activeRoot()?.packageName?.toString().orEmpty()
+        }
+    }
+
+    /**
+     * True when HOPA's own activity is the app in front, so the floating icon
+     * would only duplicate the app's own entry and cover its content.
+     */
+    fun ownAppInFront(): Boolean = ForegroundPick.ownAppActive(windowFacts(packageName))
+
+    private fun windowFacts(own: String): List<ForegroundPick.Window> =
+        windows.mapNotNull { window ->
             val pkg = runCatching { window.root?.packageName?.toString() }.getOrNull()
             if (pkg.isNullOrBlank()) {
                 null
@@ -88,10 +107,6 @@ class HopaAccessibilityService : AccessibilityService() {
                 )
             }
         }
-        return ForegroundPick.choose(facts).ifEmpty {
-            activeRoot()?.packageName?.toString().orEmpty()
-        }
-    }
 
     companion object {
         @Volatile

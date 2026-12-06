@@ -48,4 +48,19 @@ class FloatingEntryBridgeTest {
 
         assertEquals(true, detached)
     }
+
+    @Test
+    @Order(4)
+    fun `own app changes reach the installed handler`() {
+        var inFront: Boolean? = null
+        FloatingEntryBridge.install(
+            attach = {},
+            detach = {},
+            ownAppInFront = { inFront = it },
+        )
+
+        FloatingEntryBridge.ownAppChanged(true)
+
+        assertEquals(true, inFront)
+    }
 }
