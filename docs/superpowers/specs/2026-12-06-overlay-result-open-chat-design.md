@@ -43,6 +43,8 @@ goal. The card should let them continue the conversation it belongs to.
   `FLAG_ACTIVITY_NEW_TASK`. A refusal is caught and leaves the card in place.
 - Over HOPA's own app the window removes the icon and fan only, so the card
   must close itself rather than rely on the front-app check.
+- The launch must not clear the task: a chat turn runs in the screen's scope,
+  so a restart cancels an answer in progress.
 
 ## Approaches
 
@@ -63,19 +65,25 @@ land on Settings or the launchpad, and the person still has to find the chat.
 1. `EntryState.Result` gains `conversationId: String? = null`. Guide, stopped
    and busy results keep the default and are unchanged.
 2. `EntryController.onResult(text, conversationId = null)` stores it.
-   `onOpenChat()` acts only from `Result` with a non-null id: it calls
-   `actions.openChat(id)`, then sets `EntryState.Icon` so the card is torn down.
-3. `EntryActions` gains `openChat(conversationId: String)`.
-   `OverlayEntryActions` forwards it to `OverlayRunner.openChat(id)`.
-4. `OverlayDeps` gains `openChat: suspend (String) -> Unit`; the real wiring
-   sets `container.selectedConversation` and the persisted
-   `AppSettings.selectedConversation`, then starts MainActivity with
-   `FLAG_ACTIVITY_NEW_TASK` inside `runCatching`. Returning `false` (launch
-   refused) leaves the card up so the tab is not silently lost.
+   `onOpenChat()` acts only from `Result` with a non-null id, ignores a second
+   tap while that jump is pending, and moves to `Icon` only when the app accepts
+   the jump for that same result instance, so a newer card survives a late answer.
+3. `EntryActions` gains `openChat(conversationId, onOpened)`.
+   `OverlayEntryActions` forwards it to `OverlayRunner.openChat`.
+4. `OverlayDeps` gains `openChat: suspend (String) -> Boolean`; the real wiring
+   persists `selectedConversation`, sets `container.selectedConversation`, and
+   publishes the id on `AppContainer.openChatRequest`, then brings MainActivity
+   forward with `NEW_TASK | SINGLE_TOP | REORDER_TO_FRONT` inside `runCatching`.
+   The task is not restarted: a chat turn runs in the screen's scope, so
+   `CLEAR_TASK` would cancel an answer in flight. `HopaNavHost` navigates to the
+   chat route on a new id, and each shell (`HomeShell`, `EasyShell`,
+   `PowerShell`) switches to its chat tab and consumes the request, so the Power
+   and Easy homes do not stand in for the chat. A refused launch returns `false`
+   and leaves the card up.
 5. `OverlayRunner.runAsk` passes `conversation.id` to `onResult` for the normal
    answer; the leave/stop/failure results pass nothing.
-6. `EntryPanelView.renderResult` draws the X as today, then, when the state has
-   an id, an "Open chat" button above the body.
+6. `EntryPanelView.renderResult` draws the X as today, then the body, then, when
+   the state has an id, an "Open chat" button below it.
 
 What the card looks like after this:
 

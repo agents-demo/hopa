@@ -338,6 +338,18 @@ class OverlayRunnerTest {
         assertEquals(true, opened)
     }
 
+    @Test
+    fun `a refused chat jump is reported back to the card`() = runTest {
+        val fixture = Fixture(this)
+        fixture.chatOpenResult = false
+        var opened: Boolean? = null
+
+        fixture.runner.openChat("conv-1") { opened = it }
+        advanceUntilIdle()
+
+        assertEquals(false, opened)
+    }
+
     private class Fixture(
         scope: CoroutineScope,
         val gate: RunGate = RunGate(),

@@ -317,6 +317,12 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     val knowledgeSource: com.hopa.catalog.store.CatalogSource = knowledgeStore
     override val knowledge: com.hopa.catalog.store.CatalogSnapshot get() = knowledgeSource.current()
     override val selectedConversation = MutableStateFlow<String?>(null)
+    /**
+     * A conversation the floating card asked to open. The shells and the nav
+     * host watch it: a new id means "show this chat", not "select the thread
+     * quietly". The last id is kept, so a late cold start still lands on it.
+     */
+    val openChatRequest = MutableStateFlow<String?>(null)
     override val runGate = com.hopa.runtime.RunGate()
     /** The last wireless-pairing answer, shown on the Act page. */
     override val pairingStatus = MutableStateFlow<String?>(null)

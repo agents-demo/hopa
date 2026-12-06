@@ -220,6 +220,31 @@ class EntryControllerTest {
         assertEquals(EntryState.Result("Stopped."), controller.state.value)
     }
 
+    @Test
+    fun `a second tap while the chat is opening does not ask twice`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        actions.deferOpen = true
+        controller.onResult("Done.", "conv-1")
+
+        controller.onOpenChat()
+        controller.onOpenChat()
+
+        assertEquals(listOf("openChat:conv-1"), actions.calls)
+    }
+
+    @Test
+    fun `opening the chat from anywhere but a result does nothing`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onIconTapped()
+
+        controller.onOpenChat()
+
+        assertTrue(actions.calls.isEmpty())
+        assertEquals(EntryState.Menu, controller.state.value)
+    }
+
     private class FakePersistence(
         private var savedHidden: Boolean = false,
     ) : EntryPersistence {

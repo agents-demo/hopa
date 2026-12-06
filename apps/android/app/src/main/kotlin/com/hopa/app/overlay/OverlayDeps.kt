@@ -122,12 +122,15 @@ class OverlayDeps(
                     // the activity starts: a cold start then opens this thread.
                     container.settings.update { it.copy(selectedConversation = id) }
                     container.selectedConversation.value = id
-                    // "Open chat" means the chat, not whatever screen HOPA was
-                    // left on, so the task restarts at its start destination.
+                    // The shells and the nav host react to this id. Opening the
+                    // chat must not restart the task: a chat turn runs in the
+                    // screen's scope, so a restart would cancel it mid-answer.
+                    container.openChatRequest.value = id
                     val intent = Intent(container.context, MainActivity::class.java)
                         .addFlags(
                             Intent.FLAG_ACTIVITY_NEW_TASK or
-                                Intent.FLAG_ACTIVITY_CLEAR_TASK,
+                                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                                Intent.FLAG_ACTIVITY_REORDER_TO_FRONT,
                         )
                     runCatching { container.context.startActivity(intent) }.isSuccess
                 },

@@ -28,6 +28,8 @@ class EntryController(
 
     private var connected = false
     private var lastProgress: String? = null
+    /** The result whose chat is being opened, so a second tap does not ask twice. */
+    private var opening: EntryState.Result? = null
 
     fun onServiceConnected(connected: Boolean) {
         this.connected = connected
@@ -128,14 +130,20 @@ class EntryController(
 
     /**
      * The result card's "Open chat": only a result that carries a conversation
-     * can open one, and the card closes only once the app has accepted the jump
-     * for that same result, so a newer card survives a late answer.
+     * can open one, a second tap while that jump is still pending is ignored,
+     * and the card closes only once the app has accepted the jump for that same
+     * result, so a newer card survives a late answer.
      */
     fun onOpenChat() {
         val current = _state.value as? EntryState.Result ?: return
         val id = current.conversationId ?: return
+        if (opening === current) return
+        opening = current
         actions.openChat(id) { opened ->
-            if (opened && _state.value == current) {
+            if (opening === current) {
+                opening = null
+            }
+            if (opened && _state.value === current) {
                 _state.value = EntryState.Icon
             }
         }
