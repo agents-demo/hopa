@@ -1,6 +1,7 @@
 package com.hopa.feature.spaces
 
 import android.graphics.Color
+import android.widget.Toast
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,6 +42,7 @@ import java.io.ByteArrayInputStream
 /** Full-screen runner: the Space owns the canvas, the native bar owns escape. */
 @Composable
 fun SpaceRunnerRoute(onBack: () -> Unit) {
+    val context = LocalContext.current
     val viewModel: SpaceRunnerViewModel = hiltViewModel()
     val space by viewModel.space.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
@@ -61,12 +64,17 @@ fun SpaceRunnerRoute(onBack: () -> Unit) {
         else -> SpaceRunnerScreen(
             space = requireNotNull(space),
             onBack = onBack,
+            onShare = {
+                if (!SpaceExporter.share(context, requireNotNull(space))) {
+                    Toast.makeText(context, "No app can receive the export.", Toast.LENGTH_SHORT).show()
+                }
+            },
         )
     }
 }
 
 @Composable
-private fun SpaceRunnerScreen(space: Space, onBack: () -> Unit) {
+private fun SpaceRunnerScreen(space: Space, onBack: () -> Unit, onShare: () -> Unit) {
     var reload by remember { mutableIntStateOf(0) }
     Scaffold(
         containerColor = HopaColor.Bg,
@@ -87,6 +95,13 @@ private fun SpaceRunnerScreen(space: Space, onBack: () -> Unit) {
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
+                IconButton(onClick = onShare) {
+                    Icon(
+                        Icons.Default.Share,
+                        contentDescription = "Export",
+                        tint = HopaColor.TextSecondary,
+                    )
+                }
                 IconButton(onClick = { reload++ }) {
                     Icon(
                         Icons.Default.Refresh,

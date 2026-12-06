@@ -49,7 +49,9 @@ class SpacesScreenshotTest {
                     onBack = {},
                     onCreate = {},
                     onOpen = {},
-                    onRemix = {},
+                    onEdit = {},
+                    onDuplicate = {},
+                    onHistory = {},
                     onDelete = {},
                 )
             }
@@ -66,7 +68,9 @@ class SpacesScreenshotTest {
                     onBack = {},
                     onCreate = {},
                     onOpen = {},
-                    onRemix = {},
+                    onEdit = {},
+                    onDuplicate = {},
+                    onHistory = {},
                     onDelete = {},
                 )
             }

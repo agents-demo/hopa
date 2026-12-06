@@ -8,4 +8,5 @@ data class SpacesUiState(
     val loading: Boolean = true,
     val building: Boolean = false,
     val error: String? = null,
+    val notice: String? = null,
 )

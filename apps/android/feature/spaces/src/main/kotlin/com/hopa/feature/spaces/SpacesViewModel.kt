@@ -40,7 +40,7 @@ class SpacesViewModel @Inject constructor(
     ) {
         val clean = prompt.trim()
         if (clean.isBlank() || _state.value.building) return
-        _state.update { it.copy(building = true, error = null) }
+        _state.update { it.copy(building = true, error = null, notice = null) }
         viewModelScope.launch {
             try {
                 val draft = withContext(Dispatchers.IO) {
@@ -59,7 +59,14 @@ class SpacesViewModel @Inject constructor(
                     updatedAt = now,
                     version = (existing?.version ?: 0) + 1,
                 )
-                withContext(Dispatchers.IO) { dependencies.spaces.save(space) }
+                val outcome = withContext(Dispatchers.IO) { dependencies.spaces.save(space) }
+                _state.update {
+                    it.copy(
+                        notice = outcome.evictedTitle?.let { title ->
+                            "Removed “$title” to make room for this Space."
+                        },
+                    )
+                }
                 onCreated(space.id)
                 refresh()
             } catch (error: Exception) {
@@ -82,7 +89,40 @@ class SpacesViewModel @Inject constructor(
         }
     }
 
+    fun duplicate(id: String) {
+        viewModelScope.launch {
+            val outcome = withContext(Dispatchers.IO) { dependencies.spaces.duplicate(id) }
+            _state.update {
+                it.copy(
+                    notice = outcome?.evictedTitle?.let { title ->
+                        "Removed “$title” to make room for the copy."
+                    },
+                )
+            }
+            refresh()
+        }
+    }
+
+    fun history(id: String, onResult: (List<com.hopa.spaces.SpaceVersion>) -> Unit) {
+        viewModelScope.launch {
+            val versions = withContext(Dispatchers.IO) { dependencies.spaces.history(id) }
+            onResult(versions)
+        }
+    }
+
+    fun restore(id: String, version: Int, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) { dependencies.spaces.restore(id, version) }
+            if (ok) refresh()
+            onDone(ok)
+        }
+    }
+
     fun clearError() {
         _state.update { it.copy(error = null) }
+    }
+
+    fun clearNotice() {
+        _state.update { it.copy(notice = null) }
     }
 }

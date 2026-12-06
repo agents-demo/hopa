@@ -19,6 +19,7 @@ class SpaceRunnerViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val id: String = savedStateHandle.get<String>("id").orEmpty()
+    private val version: Int = savedStateHandle.get<Int>("version") ?: 0
     private val _space = MutableStateFlow<Space?>(null)
     private val _error = MutableStateFlow<String?>(null)
     private val _loading = MutableStateFlow(true)
@@ -29,7 +30,9 @@ class SpaceRunnerViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            val loaded = withContext(Dispatchers.IO) { dependencies.spaces.load(id) }
+            val loaded = withContext(Dispatchers.IO) {
+                dependencies.spaces.load(id, version.takeIf { it > 0 })
+            }
             _space.value = loaded
             _error.value = if (loaded == null) "This Space could not be opened." else null
             _loading.value = false

@@ -153,6 +153,9 @@ fun HopaNavHost(container: AppContainer, initialGoal: String = "") {
                 onOpen = { id ->
                     navController.navigate(HopaDestination.SpaceRunner(id))
                 },
+                onOpenVersion = { id, version ->
+                    navController.navigate(HopaDestination.SpaceRunner(id, version))
+                },
             )
         }
         composable<HopaDestination.SpaceRunner> {

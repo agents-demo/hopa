@@ -18,18 +18,24 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -51,7 +57,9 @@ fun SpacesLibraryScreen(
     onBack: () -> Unit,
     onCreate: () -> Unit,
     onOpen: (String) -> Unit,
-    onRemix: (SpaceSummary) -> Unit,
+    onEdit: (SpaceSummary) -> Unit,
+    onDuplicate: (SpaceSummary) -> Unit,
+    onHistory: (SpaceSummary) -> Unit,
     onDelete: (SpaceSummary) -> Unit,
 ) {
     Scaffold(
@@ -78,37 +86,49 @@ fun SpacesLibraryScreen(
             }
         },
     ) { padding ->
-        when {
-            state.loading -> Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(color = HopaColor.Primary)
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+        ) {
+            state.notice?.let { notice ->
+                Text(
+                    notice,
+                    fontSize = 11.sp,
+                    color = HopaColor.TextSecondary,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
             }
+            Box(modifier = Modifier.weight(1f)) {
+                when {
+                    state.loading -> Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(color = HopaColor.Primary)
+                    }
 
-            state.spaces.isEmpty() -> EmptySpaces(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                onCreate = onCreate,
-            )
-
-            else -> LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                items(state.spaces, key = { it.id }) { space ->
-                    SpaceCard(
-                        space = space,
-                        onOpen = { onOpen(space.id) },
-                        onRemix = { onRemix(space) },
-                        onDelete = { onDelete(space) },
+                    state.spaces.isEmpty() -> EmptySpaces(
+                        modifier = Modifier.fillMaxSize(),
+                        onCreate = onCreate,
                     )
+
+                    else -> LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        items(state.spaces, key = { it.id }) { space ->
+                            SpaceCard(
+                                space = space,
+                                onOpen = { onOpen(space.id) },
+                                onEdit = { onEdit(space) },
+                                onDuplicate = { onDuplicate(space) },
+                                onHistory = { onHistory(space) },
+                                onDelete = { onDelete(space) },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -157,9 +177,12 @@ private fun EmptySpaces(
 private fun SpaceCard(
     space: SpaceSummary,
     onOpen: () -> Unit,
-    onRemix: () -> Unit,
+    onEdit: () -> Unit,
+    onDuplicate: () -> Unit,
+    onHistory: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    var menu by remember { mutableStateOf(false) }
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -192,17 +215,45 @@ private fun SpaceCard(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TextButton(onClick = onOpen) { Text("Play", fontSize = 12.sp) }
-                    TextButton(onClick = onRemix) { Text("Edit", fontSize = 12.sp) }
-                    IconButton(
-                        onClick = onDelete,
-                        modifier = Modifier.size(36.dp),
-                    ) {
-                        Icon(
-                            Icons.Default.Delete,
-                            contentDescription = "Delete ${space.title}",
-                            tint = HopaColor.TextHint,
-                            modifier = Modifier.size(18.dp),
-                        )
+                    TextButton(onClick = onEdit) { Text("Edit", fontSize = 12.sp) }
+                    Box {
+                        IconButton(
+                            onClick = { menu = true },
+                            modifier = Modifier.size(36.dp),
+                        ) {
+                            Icon(
+                                Icons.Default.MoreVert,
+                                contentDescription = "More actions",
+                                tint = HopaColor.TextHint,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = menu,
+                            onDismissRequest = { menu = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Duplicate") },
+                                onClick = {
+                                    menu = false
+                                    onDuplicate()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("History") },
+                                onClick = {
+                                    menu = false
+                                    onHistory()
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Delete", color = HopaColor.Danger) },
+                                onClick = {
+                                    menu = false
+                                    onDelete()
+                                },
+                            )
+                        }
                     }
                 }
             }

@@ -1,6 +1,6 @@
 # HOPA Spaces — implementation plan
 
-Status: **slice 1 implemented, off-device verification only.** Started
+Status: **slices 1–2 implemented, off-device verification only.** Started
 2026-12-06. Assumption: one Android developer, part-time design, existing HOPA
 chat/model pipeline. Estimates are dev-days, not calendar promises.
 
@@ -13,17 +13,27 @@ Implemented:
 - `feature:spaces`: library, create/edit sheet, runner WebView, view models.
 - App wiring: `SpacesDependencies` binding, navigation routes, a Spaces action
   in the chat top bar, `AppContainer` store/generator.
-- Tests: 10 JVM tests for validator, store and generator; Roborazzi screenshots
+- Tests: 13 JVM tests for validator, store, history and generator; Roborazzi screenshots
   for the populated and empty library.
 
 Verified without a phone:
 
-- `:spaces:test` — 10 tests, 0 failures.
+- `:spaces:test` — 13 tests, 0 failures.
 - `:feature:spaces:compileDebugKotlin`, `:app:assembleDebug` — pass.
 - `ktlintCheck` for both modules — pass.
 - `check-android-structure.py` — 0 problems.
 - Screenshots: `screenshots/src/test/screenshots/spaces-library.png` and
   `spaces-empty.png`.
+
+Slice 2 (implemented):
+
+- versions: current + up to four archived HTML files per Space (five total);
+- history sheet: open an old version or restore it as a new current version;
+- duplicate: independent copy with a new UUID and “Copy of …” title;
+- export: writes an HTML file to the app cache and opens the system share sheet
+  through the existing `FileProvider`;
+- storage: 50-Space / 10 MB cap with oldest-first eviction and a notice;
+- tests: history, restore, duplicate, version pruning.
 
 Not verified yet:
 
@@ -31,8 +41,10 @@ Not verified yet:
   localStorage and touch behaviour need a device/emulator run.
 - Real model output: the generator is wired to the app's configured model, but
   no live model call was made off-device.
+- The export share sheet and the history sheet were not rendered on a device;
+  the library screens are covered by Roborazzi.
 - Rename is not a separate action; editing the prompt rebuilds the same Space as
-  a new version (title follows the prompt). Version history is slice 2.
+  a new version (title follows the prompt).
 
 ## 1. What we are building
 

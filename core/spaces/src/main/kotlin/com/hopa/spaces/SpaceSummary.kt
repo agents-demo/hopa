@@ -11,4 +11,5 @@ data class SpaceSummary(
     val createdAt: Long,
     val updatedAt: Long,
     val version: Int,
+    val sizeBytes: Long = 0,
 )

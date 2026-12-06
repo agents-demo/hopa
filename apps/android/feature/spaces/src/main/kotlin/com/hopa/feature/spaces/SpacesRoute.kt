@@ -19,6 +19,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,13 +32,17 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hopa.spaces.SpaceSummary
+import com.hopa.spaces.SpaceVersion
 import com.hopa.ui.theme.HopaColor
+import java.text.DateFormat
+import java.util.Date
 
 /** The Spaces library and the one-sheet builder. */
 @Composable
 fun SpacesRoute(
     onBack: () -> Unit,
     onOpen: (String) -> Unit,
+    onOpenVersion: (String, Int) -> Unit = { _, _ -> },
 ) {
     val viewModel: SpacesViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -45,17 +50,26 @@ fun SpacesRoute(
     var prompt by rememberSaveable { mutableStateOf("") }
     var editing by remember { mutableStateOf<SpaceSummary?>(null) }
     var deleting by remember { mutableStateOf<SpaceSummary?>(null) }
+    var historyFor by remember { mutableStateOf<SpaceSummary?>(null) }
+    var versions by remember { mutableStateOf<List<SpaceVersion>>(emptyList()) }
+
+    LaunchedEffect(historyFor) {
+        val space = historyFor ?: return@LaunchedEffect
+        viewModel.history(space.id) { versions = it }
+    }
 
     SpacesLibraryScreen(
         state = state,
         onBack = onBack,
         onCreate = { creating = true },
         onOpen = onOpen,
-        onRemix = { space ->
+        onEdit = { space ->
             prompt = space.prompt
             editing = space
             creating = true
         },
+        onDuplicate = { viewModel.duplicate(it.id) },
+        onHistory = { historyFor = it },
         onDelete = { deleting = it },
     )
 
@@ -81,6 +95,26 @@ fun SpacesRoute(
                     onOpen(id)
                 }
             },
+        )
+    }
+
+    historyFor?.let { space ->
+        SpaceHistorySheet(
+            space = space,
+            versions = versions,
+            onOpen = { version ->
+                historyFor = null
+                onOpenVersion(space.id, version)
+            },
+            onRestore = { version ->
+                viewModel.restore(space.id, version) { ok ->
+                    if (ok) {
+                        historyFor = null
+                        onOpen(space.id)
+                    }
+                }
+            },
+            onDismiss = { historyFor = null },
         )
     }
 
@@ -214,3 +248,82 @@ private fun Suggestion(label: String, onClick: () -> Unit) {
         Text(label, fontSize = 11.sp, color = HopaColor.Primary)
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SpaceHistorySheet(
+    space: SpaceSummary,
+    versions: List<SpaceVersion>,
+    onOpen: (Int) -> Unit,
+    onRestore: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = HopaColor.Surface,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+        ) {
+            Text(
+                "History",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = HopaColor.TextPrimary,
+            )
+            Text(
+                space.title,
+                fontSize = 12.sp,
+                color = HopaColor.TextSecondary,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            if (versions.isEmpty()) {
+                Text(
+                    "No saved versions yet. Edit the Space to create one.",
+                    fontSize = 12.sp,
+                    color = HopaColor.TextHint,
+                )
+            }
+            versions.forEach { version ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            if (version.version == space.version) {
+                                "v${version.version} · current"
+                            } else {
+                                "v${version.version}"
+                            },
+                            fontSize = 14.sp,
+                            color = HopaColor.TextPrimary,
+                        )
+                        Text(
+                            "${historyDate(version.updatedAt)} · ${historySize(version.sizeBytes)}",
+                            fontSize = 11.sp,
+                            color = HopaColor.TextHint,
+                        )
+                    }
+                    TextButton(onClick = { onOpen(version.version) }) { Text("Open") }
+                    if (version.version != space.version) {
+                        TextButton(onClick = { onRestore(version.version) }) { Text("Restore") }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+    }
+}
+
+private fun historyDate(millis: Long): String =
+    DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(millis))
+
+private fun historySize(bytes: Long): String =
+    if (bytes < 1024) "$bytes B" else "${bytes / 1024} KB"

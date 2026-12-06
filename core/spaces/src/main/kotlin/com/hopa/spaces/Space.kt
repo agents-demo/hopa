@@ -20,5 +20,6 @@ data class Space(
         createdAt = createdAt,
         updatedAt = updatedAt,
         version = version,
+        sizeBytes = html.toByteArray(Charsets.UTF_8).size.toLong(),
     )
 }
