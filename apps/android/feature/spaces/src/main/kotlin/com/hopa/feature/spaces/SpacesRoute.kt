@@ -207,9 +207,9 @@ private fun CreateSpaceSheet(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Suggestion("Dice race") {
+                Suggestion("Tic-tac-toe") {
                     onPromptChange(
-                        "A two-player turn-based dice race. Big buttons, bright colours, works on a phone.",
+                        "Build tic-tac-toe against a simple AI. You are X, three in a row wins.",
                     )
                 }
                 Suggestion("Memory game") {
@@ -217,9 +217,9 @@ private fun CreateSpaceSheet(
                         "A memory card game with emoji, three difficulty levels and a restart button.",
                     )
                 }
-                Suggestion("Habit tracker") {
+                Suggestion("Tap-a-mole") {
                     onPromptChange(
-                        "A simple weekly habit tracker with checkmarks and a reset for the week.",
+                        "A 60-second tap-the-mole game with a 3×3 grid, score and combo.",
                     )
                 }
             }
@@ -229,10 +229,15 @@ private fun CreateSpaceSheet(
                     modifier = Modifier.fillMaxWidth(),
                     color = HopaColor.Primary,
                 )
-                val step = (stage?.ordinal ?: 0) + 1
+                val step = when (stage) {
+                    SpaceStage.GENERATING, SpaceStage.REPAIRING, null -> 1
+                    SpaceStage.VALIDATING -> 2
+                    SpaceStage.SAVING -> 3
+                }
                 Text(
                     "Step $step of 3 · " + when (stage) {
                         SpaceStage.GENERATING -> "Building the game…"
+                        SpaceStage.REPAIRING -> "Fixing a broken part…"
                         SpaceStage.VALIDATING -> "Checking it stays offline and safe…"
                         SpaceStage.SAVING -> "Saving on this phone…"
                         null -> "HOPA is building…"

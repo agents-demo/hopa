@@ -8,26 +8,49 @@ import com.hopa.contracts.model.ModelRequest
  * Turns a prompt into one sandboxed HTML document.
  *
  * The model is asked for a fenced block; prose around it is tolerated, but the
- * result must pass [SpaceValidator] before HOPA stores or runs it.
+ * result must pass [SpaceValidator] before HOPA stores or runs it. A page that
+ * fails the gate is sent back once: models usually fix a named problem rather
+ * than repeat it.
  */
 class ModelSpaceGenerator(private val model: ModelPort) : SpaceGenerator {
     override suspend fun generate(prompt: String, onStage: (SpaceStage) -> Unit): SpaceDraft {
         onStage(SpaceStage.GENERATING)
-        val reply = model.complete(
-            ModelRequest(
-                messages = listOf(
-                    ModelMessage("system", SYSTEM),
-                    ModelMessage("user", prompt.trim()),
-                ),
-                maxTokens = MAX_TOKENS,
-            ),
-        )
+        val first = extract(ask(prompt, null))
+        var problem = SpaceValidator.problem(first)
+        val html = if (problem == null) {
+            first
+        } else {
+            onStage(SpaceStage.REPAIRING)
+            val second = extract(ask(prompt, repairPrompt(problem, first)))
+            problem = SpaceValidator.problem(second)
+            if (problem != null) throw IllegalArgumentException(problem)
+            second
+        }
         onStage(SpaceStage.VALIDATING)
-        val html = extract(reply.text)
-        SpaceValidator.problem(html)?.let { throw IllegalArgumentException(it) }
         val safe = SpaceValidator.sanitize(html)
         val title = SpaceTitle.fromHtml(safe) ?: SpaceTitle.fromPrompt(prompt)
         return SpaceDraft(title, safe)
+    }
+
+    private suspend fun ask(prompt: String, repair: String?): String {
+        val messages = buildList {
+            add(ModelMessage("system", SYSTEM))
+            add(ModelMessage("user", prompt.trim()))
+            if (repair != null) add(ModelMessage("user", repair))
+        }
+        return model.complete(
+            ModelRequest(messages = messages, maxTokens = MAX_TOKENS),
+        ).text
+    }
+
+    private fun repairPrompt(problem: String, previous: String): String = buildString {
+        appendLine("Your last page was rejected: $problem")
+        appendLine("Here it is, for reference:")
+        appendLine("```html")
+        appendLine(previous.take(REPAIR_CONTEXT))
+        appendLine("```")
+        appendLine("Return one corrected, complete page. Same rules.")
+        append("Start with <!doctype html> and end with </html>.")
     }
 
     private fun extract(text: String): String {
@@ -46,6 +69,7 @@ class ModelSpaceGenerator(private val model: ModelPort) : SpaceGenerator {
 
     private companion object {
         const val MAX_TOKENS = 32768
+        const val REPAIR_CONTEXT = 12000
         val FENCE = Regex(
             "```(?:html)?\\s*(.*?)```",
             setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE),

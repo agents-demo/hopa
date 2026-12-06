@@ -52,7 +52,48 @@ Not verified yet:
 - The export share sheet and the history sheet were not exercised on the device
   during the last run; their code paths are covered by unit tests/compile.
 - Rename is not a separate action; editing the prompt rebuilds the same Space as
-  a new version (title follows the prompt).
+  a new version (the title comes from the generated page, not the prompt).
+
+## 0a. Slice 2.5 status (2026-12-07)
+
+Goal: stop shipping broken games. Free generation is a lottery — the same prompt
+can produce a full board or a HUD with no play area — so the three most common
+requests now get a reviewed local template and no model call.
+
+Implemented:
+
+- `SpaceTemplateKind` matches tic-tac-toe, memory/emoji-match and tap-a-mole
+  prompts (English and a few Russian words).
+- `TicTacToeTemplate`, `MemoryTemplate`, `TapAMoleTemplate`: complete pages with
+  a static board, inline CSS/JS, large touch targets, restart, best score and no
+  network or external assets. They contain no HOPA branding or secrets.
+- `TemplateSpaceGenerator` checks the prompt, returns the template, and falls
+  back to `ModelSpaceGenerator` for everything else.
+- Quality gate in `SpaceValidator`: a page with no control (`button`, `input`,
+  `select`, `textarea`, `canvas`, link) and no handler is rejected as “nothing to
+  tap”, on top of the existing cut-off, CSP, frame and network checks.
+- `ModelSpaceGenerator` retries once with the named problem and the rejected page
+  as context; a second failure surfaces the reason instead of saving a black
+  screen.
+- Build progress gained `REPAIRING` (“Fixing a broken part…”), still step 1 of 3.
+- Suggestions are now Tic-tac-toe / Memory game / Tap-a-mole, so the reliable
+  path is also the discoverable one.
+
+Verified on a phone (APK `0.1.0-261206-2359`):
+
+- Tic-tac-toe builds from the suggestion with no model call: 3×3 board, turn
+  status, AI reply, restart and win/draw/loss counters; tapping plays a move.
+- Memory builds with a 4×4 board of face-down cards and flips.
+
+Known limits:
+
+- A template ignores prompt styling (“purple tic-tac-toe” gets the standard
+  look); customisation still goes through the model.
+- The gate can prove a page has controls and is complete; it cannot prove the
+  game rules are correct. Canvas-only games with a single `addEventListener`
+  pass without further checks.
+- Pre-existing Spaces keep their old prompt titles until the library migrates
+  them on first read.
 
 ## 1. What we are building
 

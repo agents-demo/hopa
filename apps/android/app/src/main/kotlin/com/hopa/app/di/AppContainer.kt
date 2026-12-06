@@ -792,7 +792,9 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     }
 
     override val spaceGenerator: com.hopa.spaces.SpaceGenerator by lazy {
-        com.hopa.spaces.ModelSpaceGenerator(model)
+        com.hopa.spaces.TemplateSpaceGenerator(
+            fallback = com.hopa.spaces.ModelSpaceGenerator(model),
+        )
     }
     /** The last rung: the API model, used only when the turn allows it. */
     val cloudModel: ModelPort = CloudModelPort(settings, modelFactory)

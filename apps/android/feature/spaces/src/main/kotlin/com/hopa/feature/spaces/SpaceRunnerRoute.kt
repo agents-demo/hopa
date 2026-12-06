@@ -1,7 +1,10 @@
 package com.hopa.feature.spaces
 
 import android.graphics.Color
+import android.util.Log
 import android.widget.Toast
+import android.webkit.ConsoleMessage
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -182,6 +185,17 @@ private fun SpaceWebView(html: String, modifier: Modifier = Modifier) {
                 cacheMode = WebSettings.LOAD_NO_CACHE
                 mediaPlaybackRequiresUserGesture = true
                 setGeolocationEnabled(false)
+            }
+            webChromeClient = object : WebChromeClient() {
+                override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                    if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                        Log.e(
+                            "HopaSpace",
+                            "${message.message()} @${message.sourceId()}:${message.lineNumber()}",
+                        )
+                    }
+                    return true
+                }
             }
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(

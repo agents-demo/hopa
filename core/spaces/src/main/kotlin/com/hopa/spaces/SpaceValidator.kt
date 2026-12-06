@@ -27,6 +27,10 @@ object SpaceValidator {
     private val existingCsp = Regex(
         """(?is)<meta[^>]+http-equiv\s*=\s*["']content-security-policy["'][^>]*>""",
     )
+    private val controls = Regex("""(?is)<(button|input|select|textarea|canvas|a\s[^>]*href)\b""")
+    private val handlers = Regex(
+        """(?is)\baddEventListener\s*\(|\bon(?:click|touchstart|pointerdown|input|change|submit)\s*=""",
+    )
 
     /** Returns a human-readable problem, or null when the page may run. */
     fun problem(html: String): String? {
@@ -45,6 +49,9 @@ object SpaceValidator {
         if (!page.contains("<body", ignoreCase = true)) return "The page has no body."
         if (!page.contains("</html>", ignoreCase = true)) {
             return "The page was cut off before it finished. Try a simpler game."
+        }
+        if (!controls.containsMatchIn(page) && !handlers.containsMatchIn(page)) {
+            return "The page has nothing to tap or type on, so there is no game to play."
         }
         return null
     }

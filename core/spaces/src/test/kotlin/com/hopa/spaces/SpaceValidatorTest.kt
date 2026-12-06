@@ -46,6 +46,21 @@ class SpaceValidatorTest {
     }
 
     @Test
+    fun `a page with no controls is rejected`() {
+        val text =
+            "<!doctype html><html><body><h1>Coming soon</h1><p>Nothing here yet.</p></body></html>"
+        assertTrue(SpaceValidator.problem(text)!!.contains("nothing to tap"))
+    }
+
+    @Test
+    fun `a script-driven canvas is accepted`() {
+        val canvas = "<!doctype html><html><body><canvas id=\"game\"></canvas>" +
+            "<script>document.getElementById('game').addEventListener('click', () => {});</script>" +
+            "</body></html>"
+        assertNull(SpaceValidator.problem(canvas))
+    }
+
+    @Test
     fun `a page over the limit is rejected`() {
         val huge = "<!doctype html><html><body>" +
             "x".repeat(SpaceValidator.MAX_BYTES) +
