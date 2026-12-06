@@ -14,15 +14,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -73,6 +77,7 @@ fun SpaceRunnerRoute(onBack: () -> Unit) {
 
 @Composable
 private fun SpaceRunnerScreen(space: Space, onBack: () -> Unit, onShare: () -> Unit) {
+    var showInfo by remember { mutableStateOf(false) }
     Scaffold(
         containerColor = HopaColor.Bg,
         topBar = {
@@ -91,6 +96,13 @@ private fun SpaceRunnerScreen(space: Space, onBack: () -> Unit, onShare: () -> U
                     color = HopaColor.TextPrimary,
                 )
                 Spacer(modifier = Modifier.weight(1f))
+                IconButton(onClick = { showInfo = true }) {
+                    Icon(
+                        Icons.Outlined.Info,
+                        contentDescription = "What HOPA built",
+                        tint = HopaColor.TextSecondary,
+                    )
+                }
                 IconButton(onClick = onShare) {
                     Icon(
                         Icons.Default.Share,
@@ -106,6 +118,17 @@ private fun SpaceRunnerScreen(space: Space, onBack: () -> Unit, onShare: () -> U
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
+        )
+    }
+
+    if (showInfo) {
+        AlertDialog(
+            onDismissRequest = { showInfo = false },
+            title = { Text("What HOPA built") },
+            text = { Text(space.prompt) },
+            confirmButton = {
+                TextButton(onClick = { showInfo = false }) { Text("Close") }
+            },
         )
     }
 }
@@ -180,11 +203,6 @@ private fun SpaceWebView(html: String, modifier: Modifier = Modifier) {
                     view: WebView?,
                     request: WebResourceRequest?,
                 ): Boolean = true
-
-                override fun onPageFinished(view: WebView?, url: String?) {
-                    super.onPageFinished(view, url)
-                    view?.evaluateJavascript(FIT_TO_WIDTH, null)
-                }
             }
         }
     }
@@ -207,17 +225,3 @@ private fun SpaceWebView(html: String, modifier: Modifier = Modifier) {
 }
 
 private const val BASE_URL = "https://space.local/"
-
-/** A generated page can be wider than a phone; scale it instead of cropping. */
-private const val FIT_TO_WIDTH = """
-    (function () {
-      var d = document.documentElement;
-      var width = Math.max(d.scrollWidth, 1);
-      var scale = window.innerWidth / width;
-      if (scale < 0.98) {
-        d.style.transformOrigin = '0 0';
-        d.style.transform = 'scale(' + scale + ')';
-        d.style.width = (100 / scale) + '%';
-      }
-    })();
-"""

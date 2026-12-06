@@ -65,6 +65,10 @@ class ModelSpaceGenerator(private val model: ModelPort) : SpaceGenerator {
               page stays readable if a gradient is not rendered.
             - Include a visible title, a Restart control, and a clear win/lose
               or reset state where it makes sense.
+            - Put a one-line “How to play” sentence under the title.
+            - The play area must be visible immediately. If the game needs a
+              start, show a large Start button and a Ready state; never show a
+              HUD-only empty screen. Label every number (score, timer, best).
             - Keep it under 200 KB, and keep the code compact: target 15–30 KB,
               avoid long CSS resets and repeated rules. Prefer plain DOM and
               canvas; no frameworks. Finish the document; a complete small game
