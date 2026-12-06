@@ -34,6 +34,10 @@ class SpaceStore(private val root: File) {
             updatedAt = meta.updatedAt,
             version = wanted,
             glyph = meta.glyph,
+            kind = meta.kind,
+            pinned = meta.pinned,
+            lastOpenedAt = meta.lastOpenedAt,
+            kindManual = meta.kindManual,
         )
     }
 
@@ -44,21 +48,27 @@ class SpaceStore(private val root: File) {
         var evicted: String? = null
         if (isNew) {
             while (list().size >= MAX_SPACES || totalBytes() + space.sizeBytes() > MAX_TOTAL_BYTES) {
-                val oldest = list().lastOrNull() ?: break
+                val oldest = evictionCandidate() ?: break
                 if (delete(oldest.id)) evicted = oldest.title else break
             }
         }
         dir.mkdirs()
-        readMeta(dir)?.let { previous ->
-            if (previous.version != space.version) archive(dir, previous)
+        val previous = readMeta(dir)
+        previous?.let {
+            if (it.version != space.version) archive(dir, it)
         }
         writeAtomic(File(dir, HTML), space.html.toByteArray(Charsets.UTF_8))
-        writeAtomic(
-            File(dir, META),
-            HopaJson.element.encodeToString(SpaceSummary.serializer(), space.summary())
-                .toByteArray(Charsets.UTF_8),
-        )
-        return SaveOutcome(space.summary(), evicted)
+        // Rebuilding a page must not undo a pin or a Games/Tools choice.
+        val summary = space.summary().let { fresh ->
+            fresh.copy(
+                kind = if (previous?.kindManual == true) previous.kind else fresh.kind,
+                kindManual = previous?.kindManual == true,
+                pinned = previous?.pinned ?: fresh.pinned,
+                lastOpenedAt = previous?.lastOpenedAt ?: fresh.lastOpenedAt,
+            )
+        }
+        writeMeta(dir, summary)
+        return SaveOutcome(summary, evicted)
     }
 
     fun history(id: String): List<SpaceVersion> {
@@ -89,6 +99,11 @@ class SpaceStore(private val root: File) {
                 createdAt = meta.createdAt,
                 updatedAt = now,
                 version = meta.version + 1,
+                glyph = meta.glyph,
+                kind = meta.kind,
+                pinned = meta.pinned,
+                lastOpenedAt = meta.lastOpenedAt,
+                kindManual = meta.kindManual,
             ),
         )
         return true
@@ -105,6 +120,11 @@ class SpaceStore(private val root: File) {
             createdAt = now,
             updatedAt = now,
             version = 1,
+            glyph = source.glyph,
+            kind = source.kind,
+            kindManual = source.kindManual,
+            pinned = false,
+            lastOpenedAt = null,
         )
         return save(copy)
     }
@@ -113,6 +133,24 @@ class SpaceStore(private val root: File) {
         if (!validId(id)) return false
         val dir = File(root, id)
         return dir.isDirectory && dir.deleteRecursively()
+    }
+
+    /** Records an open for the "Continue" row; the HTML stays untouched. */
+    fun markOpened(id: String, now: Long = System.currentTimeMillis()): SpaceSummary? =
+        updateMeta(id) { it.copy(lastOpenedAt = now) }
+
+    fun setPinned(id: String, pinned: Boolean): SpaceSummary? = updateMeta(id) { it.copy(pinned = pinned) }
+
+    /** A person's Games/Tools choice wins over the heuristic for good. */
+    fun setKind(id: String, kind: SpaceKind): SpaceSummary? = updateMeta(id) { it.copy(kind = kind, kindManual = true) }
+
+    private fun updateMeta(id: String, change: (SpaceSummary) -> SpaceSummary): SpaceSummary? {
+        if (!validId(id)) return null
+        val dir = File(root, id)
+        val meta = summary(dir) ?: return null
+        val updated = change(meta)
+        writeMeta(dir, updated)
+        return updated
     }
 
     private fun readHtml(dir: File, meta: SpaceSummary, version: Int): String? {
@@ -165,19 +203,7 @@ class SpaceStore(private val root: File) {
         }.getOrNull()
     }
 
-    /**
-     * Older Spaces used the prompt as the title. Upgrade them in place from the
-     * game's own <title>/<h1> the first time the library is opened.
-     */
-    private fun summary(dir: File): SpaceSummary? {
-        var meta = readMeta(dir) ?: return null
-        val needsUpgrade = meta.glyph.isBlank() || meta.title == SpaceTitle.fromPrompt(meta.prompt)
-        if (!needsUpgrade) return meta
-        val html = runCatching { File(dir, HTML).readText(Charsets.UTF_8) }.getOrNull()
-        val title = html?.let(SpaceTitle::fromHtml) ?: meta.title
-        val glyph = SpaceGlyph.of(title, meta.prompt)
-        if (title == meta.title && glyph == meta.glyph) return meta
-        meta = meta.copy(title = title, glyph = glyph)
+    private fun writeMeta(dir: File, meta: SpaceSummary) {
         runCatching {
             writeAtomic(
                 File(dir, META),
@@ -185,8 +211,60 @@ class SpaceStore(private val root: File) {
                     .toByteArray(Charsets.UTF_8),
             )
         }
+    }
+
+    /**
+     * Brings an older meta up to date on first read: the title comes from the
+     * page's own <title>/<h1>, and a Space written before kind/pin existed gets
+     * a kind and an "opened" stamp so the library can sort it.
+     */
+    private fun summary(dir: File): SpaceSummary? {
+        var meta = readMeta(dir) ?: return null
+        var changed = false
+
+        val needsTitle = meta.glyph.isBlank() || meta.title == SpaceTitle.fromPrompt(meta.prompt)
+        val needsKind = meta.schema < SpaceSummary.SCHEMA && !meta.kindManual
+        val html = if (needsTitle || needsKind) {
+            runCatching { File(dir, HTML).readText(Charsets.UTF_8) }.getOrNull()
+        } else {
+            null
+        }
+
+        if (needsTitle) {
+            val title = html?.let(SpaceTitle::fromHtml) ?: meta.title
+            val glyph = SpaceGlyph.of(title, meta.prompt)
+            if (title != meta.title || glyph != meta.glyph) {
+                meta = meta.copy(title = title, glyph = glyph)
+                changed = true
+            }
+        }
+
+        if (meta.schema < SpaceSummary.SCHEMA) {
+            // v2 split Games and Tools from words alone, which put games with
+            // unusual names under Tools; v3 also reads the page. v4 refreshes
+            // the glyph so new tool icons apply to older Spaces.
+            val kind = if (meta.kindManual) {
+                meta.kind
+            } else {
+                SpaceKind.of(meta.title, meta.prompt, html.orEmpty())
+            }
+            meta = meta.copy(
+                kind = kind,
+                glyph = SpaceGlyph.of(meta.title, meta.prompt),
+                lastOpenedAt = meta.lastOpenedAt ?: meta.updatedAt,
+                schema = SpaceSummary.SCHEMA,
+            )
+            changed = true
+        }
+
+        if (changed) writeMeta(dir, meta)
         return meta
     }
+
+    /** The least recently used unpinned Space; pinned ones survive the cap. */
+    private fun evictionCandidate(): SpaceSummary? = list()
+        .filterNot { it.pinned }
+        .minByOrNull { it.lastOpenedAt ?: it.updatedAt }
 
     private fun writeAtomic(target: File, bytes: ByteArray) {
         val temp = File(target.parentFile, target.name + ".tmp")

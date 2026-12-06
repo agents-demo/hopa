@@ -66,7 +66,10 @@ fun SpacesRoute(
         state = state,
         onBack = onBack,
         onCreate = { creating = true },
-        onOpen = onOpen,
+        onOpen = { id ->
+            viewModel.markOpened(id)
+            onOpen(id)
+        },
         onEdit = { space ->
             prompt = space.prompt
             editing = space
@@ -75,6 +78,7 @@ fun SpacesRoute(
         onDuplicate = { viewModel.duplicate(it.id) },
         onHistory = { historyFor = it },
         onDelete = { deleting = it },
+        onEvent = viewModel::onEvent,
     )
 
     if (creating) {
@@ -110,12 +114,14 @@ fun SpacesRoute(
             versions = versions,
             onOpen = { version ->
                 historyFor = null
+                viewModel.markOpened(space.id)
                 onOpenVersion(space.id, version)
             },
             onRestore = { version ->
                 viewModel.restore(space.id, version) { ok ->
                     if (ok) {
                         historyFor = null
+                        viewModel.markOpened(space.id)
                         onOpen(space.id)
                     }
                 }
@@ -248,7 +254,11 @@ private fun CreateSpaceSheet(
                 )
                 if (seconds >= 30) {
                     Text(
-                        "Still working — a detailed game can take a minute.",
+                        if (seconds >= 120) {
+                            "Still going. A big page can take a few minutes - cancel if you changed your mind."
+                        } else {
+                            "Still working - a detailed game can take a minute or two."
+                        },
                         fontSize = 10.sp,
                         color = HopaColor.TextHint,
                         modifier = Modifier.padding(top = 2.dp),

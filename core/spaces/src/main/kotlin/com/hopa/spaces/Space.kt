@@ -13,6 +13,10 @@ data class Space(
     val updatedAt: Long,
     val version: Int,
     val glyph: String = "",
+    val kind: SpaceKind = SpaceKind.TOOL,
+    val pinned: Boolean = false,
+    val lastOpenedAt: Long? = null,
+    val kindManual: Boolean = false,
 ) {
     fun summary(): SpaceSummary = SpaceSummary(
         id = id,
@@ -23,5 +27,10 @@ data class Space(
         version = version,
         sizeBytes = html.toByteArray(Charsets.UTF_8).size.toLong(),
         glyph = glyph,
+        kind = kind,
+        pinned = pinned,
+        lastOpenedAt = lastOpenedAt,
+        kindManual = kindManual,
+        schema = SpaceSummary.SCHEMA,
     )
 }

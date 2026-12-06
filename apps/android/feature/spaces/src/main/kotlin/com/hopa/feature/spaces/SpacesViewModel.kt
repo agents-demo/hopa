@@ -4,8 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hopa.spaces.Space
 import com.hopa.spaces.SpaceGlyph
+import com.hopa.spaces.SpaceKind
+import com.hopa.spaces.SpaceLibrary
 import com.hopa.spaces.SpaceStage
+import com.hopa.spaces.SpaceSummary
 import com.hopa.spaces.SpaceTitle
+import com.hopa.spaces.SpaceVersion
+import com.hopa.spaces.SpacesFilter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +21,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.util.UUID
 import javax.inject.Inject
 
@@ -34,7 +42,46 @@ class SpacesViewModel @Inject constructor(
     fun refresh() {
         viewModelScope.launch {
             val spaces = withContext(Dispatchers.IO) { dependencies.spaces.list() }
-            _state.update { it.copy(spaces = spaces, loading = false) }
+            _state.update { current ->
+                val ids = spaces.mapTo(HashSet()) { it.id }
+                current.copy(
+                    spaces = spaces,
+                    loading = false,
+                    selection = current.selection.filterTo(HashSet()) { it in ids },
+                )
+            }
+        }
+    }
+
+    /** One entry point for everything the library's own controls change. */
+    fun onEvent(event: SpacesEvent) {
+        when (event) {
+            is SpacesEvent.Query -> _state.update { it.copy(query = event.text) }
+            is SpacesEvent.FilterBy -> _state.update {
+                it.copy(filter = event.filter, selection = emptySet())
+            }
+            is SpacesEvent.SortBy -> _state.update { it.copy(sort = event.sort) }
+            SpacesEvent.ToggleLayout -> _state.update {
+                it.copy(
+                    layout = if (it.layout == SpacesLayout.GRID) {
+                        SpacesLayout.LIST
+                    } else {
+                        SpacesLayout.GRID
+                    },
+                )
+            }
+            is SpacesEvent.Select -> _state.update { current ->
+                val next = current.selection.toMutableSet()
+                if (!next.add(event.id)) next.remove(event.id)
+                current.copy(selection = next)
+            }
+            SpacesEvent.ClearSelection -> _state.update { it.copy(selection = emptySet()) }
+            is SpacesEvent.SetPinned -> setPinned(event.ids, event.pinned)
+            is SpacesEvent.SetKind -> setKind(event.id, event.kind)
+            is SpacesEvent.Delete -> delete(event.ids)
+            is SpacesEvent.ReviewStale -> _state.update {
+                it.copy(selection = event.ids)
+            }
         }
     }
 
@@ -69,6 +116,9 @@ class SpacesViewModel @Inject constructor(
                     updatedAt = now,
                     version = (existing?.version ?: 0) + 1,
                     glyph = SpaceGlyph.of(title, clean),
+                    kind = existing?.kind ?: SpaceKind.of(title, clean, draft.html),
+                    pinned = existing?.pinned ?: false,
+                    lastOpenedAt = existing?.lastOpenedAt,
                 )
                 _state.update { it.copy(stage = SpaceStage.SAVING) }
                 val outcome = withContext(Dispatchers.IO) { dependencies.spaces.save(space) }
@@ -85,12 +135,7 @@ class SpacesViewModel @Inject constructor(
                 _state.update { it.copy(error = "Build cancelled.") }
                 throw error
             } catch (error: Exception) {
-                _state.update {
-                    it.copy(
-                        error = error.message?.takeIf(String::isNotBlank)
-                            ?: "HOPA couldn't build that Space.",
-                    )
-                }
+                _state.update { it.copy(error = buildError(error)) }
             } finally {
                 buildJob = null
                 _state.update { it.copy(building = false, stage = null) }
@@ -104,15 +149,91 @@ class SpacesViewModel @Inject constructor(
         _state.update { it.copy(building = false, stage = null, error = "Build cancelled.") }
     }
 
-    fun delete(id: String) {
+    /** Model errors are technical; the sheet needs a sentence a person can act on. */
+    private fun buildError(error: Exception): String = when {
+        error is IllegalArgumentException ->
+            error.message ?: "HOPA couldn't finish that Space."
+
+        error is SocketTimeoutException ->
+            "The model took too long to answer. Try again, or describe something smaller."
+
+        error is UnknownHostException ->
+            "Can't reach the model. Check your connection and try again."
+
+        error is IOException -> error.message
+            ?.takeIf { it.isNotBlank() }
+            ?.let { "The model didn't answer: $it" }
+            ?: "The model didn't answer. Try again."
+
+        else -> error.message?.takeIf(String::isNotBlank)
+            ?: "HOPA couldn't build that Space."
+    }
+
+    /** Opening a Space feeds the "Continue" row and the Recently used order. */
+    fun markOpened(id: String) {
+        val now = System.currentTimeMillis()
+        _state.update { current ->
+            current.copy(
+                spaces = current.spaces.map {
+                    if (it.id == id) it.copy(lastOpenedAt = now) else it
+                },
+            )
+        }
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { dependencies.spaces.delete(id) }
+            withContext(Dispatchers.IO) { dependencies.spaces.markOpened(id, now) }
+        }
+    }
+
+    fun delete(id: String) = delete(setOf(id))
+
+    private fun delete(ids: Set<String>) {
+        if (ids.isEmpty()) return
+        _state.update { it.copy(selection = emptySet()) }
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { ids.forEach(dependencies.spaces::delete) }
             refresh()
         }
     }
 
-    fun duplicate(id: String) {
+    fun setPinned(ids: Set<String>, pinned: Boolean) {
+        if (ids.isEmpty()) return
+        val message = if (pinned) {
+            "Pinned. Pinned Spaces stay at the top and survive the 50-Space cap."
+        } else {
+            null
+        }
+        _state.update { current ->
+            current.copy(
+                spaces = current.spaces.map {
+                    if (it.id in ids) it.copy(pinned = pinned) else it
+                },
+                selection = emptySet(),
+                notice = message,
+            )
+        }
         viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                ids.forEach { dependencies.spaces.setPinned(it, pinned) }
+            }
+            refresh()
+        }
+    }
+
+    fun setKind(id: String, kind: SpaceKind) {
+        _state.update { current ->
+            current.copy(
+                spaces = current.spaces.map { if (it.id == id) it.copy(kind = kind) else it },
+                selection = emptySet(),
+                notice = "Moved to ${if (kind == SpaceKind.GAME) "Games" else "Tools"}.",
+            )
+        }
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { dependencies.spaces.setKind(id, kind) }
+            refresh()
+        }
+    }
+
+    fun duplicate(id: String) {        viewModelScope.launch {
             val outcome = withContext(Dispatchers.IO) { dependencies.spaces.duplicate(id) }
             _state.update {
                 it.copy(
@@ -125,7 +246,7 @@ class SpacesViewModel @Inject constructor(
         }
     }
 
-    fun history(id: String, onResult: (List<com.hopa.spaces.SpaceVersion>) -> Unit) {
+    fun history(id: String, onResult: (List<SpaceVersion>) -> Unit) {
         viewModelScope.launch {
             val versions = withContext(Dispatchers.IO) { dependencies.spaces.history(id) }
             onResult(versions)
@@ -147,4 +268,9 @@ class SpacesViewModel @Inject constructor(
     fun clearNotice() {
         _state.update { it.copy(notice = null) }
     }
+
+    fun find(id: String): SpaceSummary? = _state.value.spaces.firstOrNull { it.id == id }
+
+    /** The chips show how many Spaces each one would reveal. */
+    fun count(filter: SpacesFilter): Int = SpaceLibrary.count(_state.value.spaces, filter)
 }

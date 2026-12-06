@@ -95,6 +95,55 @@ Known limits:
 - Pre-existing Spaces keep their old prompt titles until the library migrates
   them on first read.
 
+## 0b. Slice 2.6 — library at scale (2026-12-07)
+
+The library had one flat list sorted by “last updated”. At 30–50 Spaces that is
+unusable: no search, no way to keep a favourite, and the same overflow menu on
+every row. Rebuilt around four ideas: search, recency, pinning, and density.
+
+Data (`SpaceSummary`, schema 3):
+
+- `kind` (Games/Tools), `kindManual`, `pinned`, `lastOpenedAt`, and a `schema`
+  counter so old meta files upgrade in place on first read.
+- Eviction (the 50-Space cap) now skips pinned Spaces and takes the least
+  recently used one.
+- `markOpened` records a play without touching the HTML.
+
+Library (`core/spaces/SpaceLibrary`):
+
+- `visible(spaces, query, filter)` — search matches the title **and** the
+  original prompt, so “unicorn” finds a game whose title is different; every
+  word must match.
+- `sections(spaces, sort)` — `Pinned` first, then `Today` / `Yesterday` /
+  `This week` / `Earlier`; `A–Z` keeps the pinned block and sorts the rest.
+- `recent` (the Continue rail) and `stale` (not opened in 30 days).
+
+Screen:
+
+- Search pill, `All / Games / Tools / Pinned` chips, sort menu, grid/list
+  toggle persisted per session.
+- Adaptive grid: 3 columns at phone width (min 104dp), more on tablets.
+- Continue rail above the grid, only when the library has 8+ Spaces, and its
+  items are not repeated in the sections below.
+- Long-press (or `⋮` in list mode) opens one sheet: Open, Edit prompt,
+  Duplicate, Version history, Pin, Move to Games/Tools, Select, Delete.
+- Long-press inside a selection toggles it; the contextual bar has pin and
+  delete, so stale Spaces can be cleared in one pass.
+- `N Spaces not opened in 30 days → Review` selects them for deletion.
+
+Generation:
+
+- Games/Tools is decided at creation from the template match, then the words,
+  then the generated page (`score`, `time`, `restart`, `combo` → game;
+  `input`, `checkbox`, `checklist` → tool). A person can override it from the
+  sheet; the override survives rebuilds and migrations.
+- Space generation uses its own model port with a **300 s** read timeout. The
+  chat default is 60 s, and a whole page arrives as one non-streamed answer, so
+  any longer page died with a bare “timeout”. Errors are now sentences:
+  “The model took too long to answer…”, “Can't reach the model…”.
+
+Tests: 38 JVM tests (validator, store, history, generator, library, kinds).
+
 ## 1. What we are building
 
 A person describes a small game or tool in HOPA. The model writes one

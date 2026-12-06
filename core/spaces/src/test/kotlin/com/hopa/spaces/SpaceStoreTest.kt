@@ -84,6 +84,83 @@ class SpaceStoreTest {
         assertEquals(listOf(8, 7, 6, 5, 4), versions)
     }
 
+    @Test
+    fun `an old meta gains a kind, a pin and an opened stamp`() {
+        val space = space("Mole Rush")
+        store.save(space)
+        val meta = File(File(root, space.id), "meta.json")
+        meta.writeText(
+            """{"id":"${space.id}","title":"Mole Rush","prompt":"make a game",""" +
+                """"createdAt":10,"updatedAt":20,"version":1,"sizeBytes":40,"glyph":"x"}""",
+        )
+
+        val migrated = store.list().single()
+
+        assertEquals(SpaceKind.GAME, migrated.kind)
+        assertEquals(SpaceSummary.SCHEMA, migrated.schema)
+        assertEquals(20L, migrated.lastOpenedAt)
+        assertTrue(meta.readText().contains("\"schema\":${SpaceSummary.SCHEMA}"))
+    }
+
+    @Test
+    fun `a manual kind survives a rebuild and later migrations`() {
+        val space = space("Pardes Picker")
+        store.save(space)
+
+        store.setKind(space.id, SpaceKind.TOOL)
+        store.save(space.copy(version = 2, updatedAt = space.updatedAt + 1))
+
+        val reloaded = store.list().single()
+        assertEquals(SpaceKind.TOOL, reloaded.kind)
+        assertTrue(reloaded.kindManual)
+    }
+
+    @Test
+    fun `pin and open survive a reload`() {
+        val space = space("Race")
+        store.save(space)
+
+        assertTrue(store.setPinned(space.id, true)?.pinned == true)
+        assertEquals(1234L, store.markOpened(space.id, 1234L)?.lastOpenedAt)
+
+        val reloaded = store.list().single()
+        assertTrue(reloaded.pinned)
+        assertEquals(1234L, reloaded.lastOpenedAt)
+    }
+
+    @Test
+    fun `rebuilding keeps the pin and the last open`() {
+        val first = space("Race").copy(pinned = true, lastOpenedAt = 99L)
+        store.save(first)
+        store.save(first.copy(version = 2, updatedAt = first.updatedAt + 1))
+
+        val reloaded = store.list().single()
+        assertTrue(reloaded.pinned)
+        assertEquals(99L, reloaded.lastOpenedAt)
+    }
+
+    @Test
+    fun `pinned spaces survive the cap`() {
+        val pinned = space("Keep me").copy(
+            pinned = true,
+            lastOpenedAt = 1L,
+            updatedAt = 1L,
+        )
+        store.save(pinned)
+        repeat(60) { index ->
+            store.save(
+                space("S$index").copy(
+                    lastOpenedAt = 1_000L + index,
+                    updatedAt = 1_000L + index,
+                ),
+            )
+        }
+
+        val titles = store.list().map { it.title }
+        assertEquals(50, titles.size)
+        assertTrue(pinned.title in titles)
+    }
+
     private fun space(title: String): Space {
         val now = System.currentTimeMillis()
         return Space(

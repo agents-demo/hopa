@@ -793,9 +793,20 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
 
     override val spaceGenerator: com.hopa.spaces.SpaceGenerator by lazy {
         com.hopa.spaces.TemplateSpaceGenerator(
-            fallback = com.hopa.spaces.ModelSpaceGenerator(model),
+            fallback = com.hopa.spaces.ModelSpaceGenerator(spacesModel),
         )
     }
+
+    /**
+     * One Space is a whole page in a single non-streamed answer, so the socket
+     * stays quiet for minutes; the default chat timeout is too short for it.
+     */
+    private val spacesModel: ModelPort = SettingsModelPort(
+        settings = settings,
+        factory = modelFactory,
+        rules = ProviderChoiceRules(),
+        readTimeoutSeconds = 300,
+    )
     /** The last rung: the API model, used only when the turn allows it. */
     val cloudModel: ModelPort = CloudModelPort(settings, modelFactory)
     /** Shared by the settings screen's "Test the model" button. */
