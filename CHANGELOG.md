@@ -25,6 +25,10 @@
   the conversation the run belongs to, so a question in the answer ("want me to…?")
   can be answered there; the run's goal and answer are already in that thread.
   Results with no conversation (a stop, a leave, a busy gate) still show only the X.
+- A screen-access reconnect no longer drops a live run in silence. The reconnect
+  stops the run (the screen can no longer be read, and the run gate is freed), and
+  the card that comes back says "Screen access was reset, so I stopped." instead
+  of resetting to the icon with no explanation.
 
 ## Unreleased - build
 

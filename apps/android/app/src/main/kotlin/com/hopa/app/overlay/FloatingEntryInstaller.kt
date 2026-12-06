@@ -38,6 +38,8 @@ class FloatingEntryInstaller(
 
     private var window: FloatingEntryWindow? = null
     private var hiddenJob: Job? = null
+    /** A disconnect stopped a run; the next connect says so instead of the icon. */
+    private var interruptedRun = false
 
     var controller: EntryController? = null
         private set
@@ -91,6 +93,13 @@ class FloatingEntryInstaller(
         window.setOwnAppInFront((service as? HopaAccessibilityService)?.ownAppInFront() == true)
         if (window.attach()) {
             this.window = window
+            // A reconnect stops a live run because the screen can no longer be
+            // read. Say so on the rebuilt card; dropping to the icon in silence
+            // looks like HOPA forgot what the person was doing.
+            if (interruptedRun) {
+                interruptedRun = false
+                controller.onResult(EntryController.SCREEN_RESET_TEXT)
+            }
         } else {
             // The overlay could not be added (for example no overlay permission):
             // do not mark the window live, so the next connect retries.
@@ -103,6 +112,11 @@ class FloatingEntryInstaller(
     }
 
     private fun detach() {
+        // Read the state before the disconnect below stops the run and clears
+        // it; only a run in flight earns the "screen access was reset" card.
+        if (controller?.running == true) {
+            interruptedRun = true
+        }
         window?.detach()
         window = null
         controller?.onServiceConnected(false)

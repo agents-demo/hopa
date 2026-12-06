@@ -1,6 +1,7 @@
 package com.hopa.capabilities.accessibility.overlay
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -243,6 +244,31 @@ class EntryControllerTest {
 
         assertTrue(actions.calls.isEmpty())
         assertEquals(EntryState.Menu, controller.state.value)
+    }
+
+    @Test
+    fun `a run is reported while it is on screen`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        assertFalse(controller.running)
+
+        controller.onIconTapped()
+        controller.onAskChosen()
+        controller.onSubmitAsk("a goal")
+        assertTrue(controller.running)
+
+        controller.onResult("Done.")
+        assertFalse(controller.running)
+    }
+
+    @Test
+    fun `a guide step counts as a run in flight`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+
+        controller.onGuideStep(1, 5, "Tap Wi-Fi", null)
+
+        assertTrue(controller.running)
     }
 
     private class FakePersistence(
