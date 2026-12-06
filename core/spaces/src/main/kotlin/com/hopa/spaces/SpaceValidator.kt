@@ -44,7 +44,7 @@ object SpaceValidator {
         if (metaRefresh.containsMatchIn(page)) return "The page tries to navigate away."
         if (!page.contains("<body", ignoreCase = true)) return "The page has no body."
         if (!page.contains("</html>", ignoreCase = true)) {
-            return "The page was cut off before it finished. Try a shorter description."
+            return "The page was cut off before it finished. Try a simpler game."
         }
         return null
     }
@@ -53,7 +53,12 @@ object SpaceValidator {
     fun sanitize(html: String): String {
         val without = existingCsp.replace(html, "")
         val head = Regex("(?is)<head[^>]*>").find(without)
-        val prefix = CSP + FALLBACK
+        val viewport = if (without.contains("name=\"viewport\"", ignoreCase = true)) {
+            ""
+        } else {
+            VIEWPORT
+        }
+        val prefix = CSP + FALLBACK + viewport
         if (head != null) {
             val at = head.range.last + 1
             return without.substring(0, at) + prefix + without.substring(at)
@@ -66,4 +71,5 @@ object SpaceValidator {
      * painted, the WebView would otherwise show its black canvas.
      */
     private const val FALLBACK = "<style>html{background-color:#fff;}</style>"
+    private const val VIEWPORT = "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
 }

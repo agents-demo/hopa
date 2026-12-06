@@ -43,7 +43,7 @@ class ModelSpaceGenerator(private val model: ModelPort) : SpaceGenerator {
     }
 
     private companion object {
-        const val MAX_TOKENS = 16384
+        const val MAX_TOKENS = 32768
         val FENCE = Regex(
             "```(?:html)?\\s*(.*?)```",
             setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE),
@@ -58,14 +58,17 @@ class ModelSpaceGenerator(private val model: ModelPort) : SpaceGenerator {
             - One file: inline CSS and JavaScript. No external images, fonts,
               scripts, styles, iframes, objects, embeds or network calls.
             - Mobile-first: viewport meta, large touch targets, safe-area padding,
-              readable contrast, no hover-only controls.
+              readable contrast, no hover-only controls. Use one column that fits
+              the phone width; no sidebar and no fixed width wider than 360px.
+              Every board or grid must fit without horizontal scrolling.
             - Set a solid background-color on html/body before any gradient, so the
               page stays readable if a gradient is not rendered.
             - Include a visible title, a Restart control, and a clear win/lose
               or reset state where it makes sense.
-            - Keep it under 200 KB, and keep the code compact: target 20–50 KB,
+            - Keep it under 200 KB, and keep the code compact: target 15–30 KB,
               avoid long CSS resets and repeated rules. Prefer plain DOM and
-              canvas; no frameworks.
+              canvas; no frameworks. Finish the document; a complete small game
+              is better than a polished fragment.
             - Never claim real money, bookings, prices or availability.
             - Never ask for personal data, passwords or payments.
 

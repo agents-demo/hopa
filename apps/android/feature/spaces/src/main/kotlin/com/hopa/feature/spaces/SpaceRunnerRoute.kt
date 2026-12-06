@@ -154,6 +154,8 @@ private fun SpaceWebView(html: String, modifier: Modifier = Modifier) {
                 allowContentAccess = false
                 blockNetworkLoads = true
                 setSupportMultipleWindows(false)
+                useWideViewPort = true
+                loadWithOverviewMode = true
                 cacheMode = WebSettings.LOAD_NO_CACHE
                 mediaPlaybackRequiresUserGesture = true
                 setGeolocationEnabled(false)
@@ -178,6 +180,11 @@ private fun SpaceWebView(html: String, modifier: Modifier = Modifier) {
                     view: WebView?,
                     request: WebResourceRequest?,
                 ): Boolean = true
+
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    super.onPageFinished(view, url)
+                    view?.evaluateJavascript(FIT_TO_WIDTH, null)
+                }
             }
         }
     }
@@ -200,3 +207,17 @@ private fun SpaceWebView(html: String, modifier: Modifier = Modifier) {
 }
 
 private const val BASE_URL = "https://space.local/"
+
+/** A generated page can be wider than a phone; scale it instead of cropping. */
+private const val FIT_TO_WIDTH = """
+    (function () {
+      var d = document.documentElement;
+      var width = Math.max(d.scrollWidth, 1);
+      var scale = window.innerWidth / width;
+      if (scale < 0.98) {
+        d.style.transformOrigin = '0 0';
+        d.style.transform = 'scale(' + scale + ')';
+        d.style.width = (100 / scale) + '%';
+      }
+    })();
+"""
