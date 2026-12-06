@@ -12,6 +12,7 @@ data class Space(
     val createdAt: Long,
     val updatedAt: Long,
     val version: Int,
+    val glyph: String = "",
 ) {
     fun summary(): SpaceSummary = SpaceSummary(
         id = id,
@@ -21,5 +22,6 @@ data class Space(
         updatedAt = updatedAt,
         version = version,
         sizeBytes = html.toByteArray(Charsets.UTF_8).size.toLong(),
+        glyph = glyph,
     )
 }

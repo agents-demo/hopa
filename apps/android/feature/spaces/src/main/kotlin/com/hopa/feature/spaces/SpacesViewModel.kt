@@ -3,6 +3,7 @@ package com.hopa.feature.spaces
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hopa.spaces.Space
+import com.hopa.spaces.SpaceGlyph
 import com.hopa.spaces.SpaceStage
 import com.hopa.spaces.SpaceTitle
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -58,14 +59,16 @@ class SpacesViewModel @Inject constructor(
                     withContext(Dispatchers.IO) { dependencies.spaces.load(it) }
                 }
                 val now = System.currentTimeMillis()
+                val title = draft.title.ifBlank { SpaceTitle.fromPrompt(clean) }
                 val space = Space(
                     id = existing?.id ?: UUID.randomUUID().toString(),
-                    title = SpaceTitle.fromPrompt(clean),
+                    title = title,
                     prompt = clean,
                     html = draft.html,
                     createdAt = existing?.createdAt ?: now,
                     updatedAt = now,
                     version = (existing?.version ?: 0) + 1,
+                    glyph = SpaceGlyph.of(title, clean),
                 )
                 _state.update { it.copy(stage = SpaceStage.SAVING) }
                 val outcome = withContext(Dispatchers.IO) { dependencies.spaces.save(space) }

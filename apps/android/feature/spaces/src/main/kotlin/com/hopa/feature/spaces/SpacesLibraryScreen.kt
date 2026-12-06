@@ -1,6 +1,8 @@
 package com.hopa.feature.spaces
 
-import androidx.compose.foundation.clickable
+import android.text.format.DateUtils
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +40,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,8 +52,7 @@ import com.hopa.spaces.SpaceSummary
 import com.hopa.ui.component.HopaMascot
 import com.hopa.ui.component.HopaTopBar
 import com.hopa.ui.theme.HopaColor
-import java.text.DateFormat
-import java.util.Date
+import kotlin.math.absoluteValue
 
 /** The library itself, stateless so it can be rendered in a screenshot test. */
 @Composable
@@ -148,14 +152,14 @@ private fun EmptySpaces(
         HopaMascot(sizeDp = 96.dp)
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            "Describe a game or tool",
+            "Create a game or tool",
             fontSize = 20.sp,
             fontWeight = FontWeight.SemiBold,
             color = HopaColor.TextPrimary,
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            "HOPA builds it as a small Space you can play right here.",
+            "Describe it. HOPA builds it and runs it on your phone.",
             fontSize = 13.sp,
             color = HopaColor.TextSecondary,
             textAlign = TextAlign.Center,
@@ -168,7 +172,7 @@ private fun EmptySpaces(
                 contentColor = HopaColor.OnPrimary,
             ),
         ) {
-            Text("Create a Space")
+            Text("Create")
         }
     }
 }
@@ -184,82 +188,114 @@ private fun SpaceCard(
 ) {
     var menu by remember { mutableStateOf(false) }
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onOpen),
-        shape = RoundedCornerShape(18.dp),
+        onClick = onOpen,
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = HopaColor.Surface),
+        border = BorderStroke(1.dp, HopaColor.Divider),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
         ) {
-            HopaMascot(sizeDp = 42.dp)
+            GameTile(space)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     space.title,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = HopaColor.TextPrimary,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    "v${space.version} · ${date(space.updatedAt)}",
+                    "v${space.version} · ${relativeTime(space.updatedAt)}",
                     fontSize = 11.sp,
                     color = HopaColor.TextHint,
-                    modifier = Modifier.padding(top = 2.dp),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TextButton(onClick = onOpen) { Text("Play", fontSize = 12.sp) }
-                    TextButton(onClick = onEdit) { Text("Edit", fontSize = 12.sp) }
-                    Box {
-                        IconButton(
-                            onClick = { menu = true },
-                            modifier = Modifier.size(36.dp),
-                        ) {
-                            Icon(
-                                Icons.Default.MoreVert,
-                                contentDescription = "More actions",
-                                tint = HopaColor.TextHint,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = menu,
-                            onDismissRequest = { menu = false },
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text("Duplicate") },
-                                onClick = {
-                                    menu = false
-                                    onDuplicate()
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("History") },
-                                onClick = {
-                                    menu = false
-                                    onHistory()
-                                },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Delete", color = HopaColor.Danger) },
-                                onClick = {
-                                    menu = false
-                                    onDelete()
-                                },
-                            )
-                        }
-                    }
+            }
+            Box {
+                IconButton(
+                    onClick = { menu = true },
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Icon(
+                        Icons.Default.MoreVert,
+                        contentDescription = "More actions",
+                        tint = HopaColor.TextHint,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                DropdownMenu(
+                    expanded = menu,
+                    onDismissRequest = { menu = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Edit") },
+                        onClick = {
+                            menu = false
+                            onEdit()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Duplicate") },
+                        onClick = {
+                            menu = false
+                            onDuplicate()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("History") },
+                        onClick = {
+                            menu = false
+                            onHistory()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Delete", color = HopaColor.Danger) },
+                        onClick = {
+                            menu = false
+                            onDelete()
+                        },
+                    )
                 }
             }
         }
     }
 }
 
-private fun date(millis: Long): String =
-    DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(millis))
+@Composable
+private fun GameTile(space: SpaceSummary) {
+    val colors = tileColors(space.id)
+    Box(
+        modifier = Modifier
+            .size(52.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Brush.linearGradient(colors)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            space.glyph.ifBlank { space.title.take(1).uppercase() },
+            fontSize = 24.sp,
+        )
+    }
+}
+
+private fun tileColors(id: String): List<Color> {
+    val palettes = listOf(
+        listOf(Color(0xFFFFB067), Color(0xFFE86A2A)),
+        listOf(Color(0xFF8AB8FF), Color(0xFF4A6BE0)),
+        listOf(Color(0xFF74D3A2), Color(0xFF2B7D57)),
+        listOf(Color(0xFFD9A7FF), Color(0xFF7A4AC0)),
+    )
+    return palettes[id.hashCode().absoluteValue % palettes.size]
+}
+
+private fun relativeTime(millis: Long): String = DateUtils.getRelativeTimeSpanString(
+    millis,
+    System.currentTimeMillis(),
+    DateUtils.MINUTE_IN_MILLIS,
+).toString()

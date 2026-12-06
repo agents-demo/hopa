@@ -16,13 +16,13 @@ import java.util.UUID
 class SpaceStore(private val root: File) {
     fun list(): List<SpaceSummary> {
         val dirs = root.listFiles { file -> file.isDirectory } ?: return emptyList()
-        return dirs.mapNotNull(::readMeta).sortedByDescending { it.updatedAt }
+        return dirs.mapNotNull(::summary).sortedByDescending { it.updatedAt }
     }
 
     fun load(id: String, version: Int? = null): Space? {
         if (!validId(id)) return null
         val dir = File(root, id)
-        val meta = readMeta(dir) ?: return null
+        val meta = summary(dir) ?: return null
         val wanted = version ?: meta.version
         val html = readHtml(dir, meta, wanted) ?: return null
         return Space(
@@ -33,6 +33,7 @@ class SpaceStore(private val root: File) {
             createdAt = meta.createdAt,
             updatedAt = meta.updatedAt,
             version = wanted,
+            glyph = meta.glyph,
         )
     }
 
@@ -162,6 +163,29 @@ class SpaceStore(private val root: File) {
         return runCatching {
             HopaJson.element.decodeFromString(SpaceSummary.serializer(), file.readText())
         }.getOrNull()
+    }
+
+    /**
+     * Older Spaces used the prompt as the title. Upgrade them in place from the
+     * game's own <title>/<h1> the first time the library is opened.
+     */
+    private fun summary(dir: File): SpaceSummary? {
+        var meta = readMeta(dir) ?: return null
+        val needsUpgrade = meta.glyph.isBlank() || meta.title == SpaceTitle.fromPrompt(meta.prompt)
+        if (!needsUpgrade) return meta
+        val html = runCatching { File(dir, HTML).readText(Charsets.UTF_8) }.getOrNull()
+        val title = html?.let(SpaceTitle::fromHtml) ?: meta.title
+        val glyph = SpaceGlyph.of(title, meta.prompt)
+        if (title == meta.title && glyph == meta.glyph) return meta
+        meta = meta.copy(title = title, glyph = glyph)
+        runCatching {
+            writeAtomic(
+                File(dir, META),
+                HopaJson.element.encodeToString(SpaceSummary.serializer(), meta)
+                    .toByteArray(Charsets.UTF_8),
+            )
+        }
+        return meta
     }
 
     private fun writeAtomic(target: File, bytes: ByteArray) {

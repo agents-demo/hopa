@@ -177,20 +177,19 @@ private fun CreateSpaceSheet(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
         ) {
             Text(
-                if (editing) "Edit Space" else "Build a Space",
+                if (editing) "Edit Space" else "Create a Space",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = HopaColor.TextPrimary,
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                "Describe a small game or tool. HOPA writes one HTML page and runs it locally.",
+                "Describe a game or tool. HOPA builds it and runs it on your phone.",
                 fontSize = 12.sp,
                 color = HopaColor.TextSecondary,
             )
             Text(
-                "HOPA adds: one self-contained page, no network, phone-first layout, " +
-                    "large touch targets, visible restart.",
+                "Offline · made for your phone · restart included.",
                 fontSize = 10.5.sp,
                 color = HopaColor.TextHint,
                 modifier = Modifier.padding(top = 4.dp),
@@ -202,7 +201,7 @@ private fun CreateSpaceSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(150.dp),
-                label = { Text("What should HOPA build?") },
+                label = { Text("What do you want to make?") },
                 placeholder = { Text("A two-player dice race with unicorns…") },
                 enabled = !building,
             )
@@ -213,12 +212,12 @@ private fun CreateSpaceSheet(
                         "A two-player turn-based dice race. Big buttons, bright colours, works on a phone.",
                     )
                 }
-                Suggestion("Memory") {
+                Suggestion("Memory game") {
                     onPromptChange(
                         "A memory card game with emoji, three difficulty levels and a restart button.",
                     )
                 }
-                Suggestion("Habit") {
+                Suggestion("Habit tracker") {
                     onPromptChange(
                         "A simple weekly habit tracker with checkmarks and a reset for the week.",
                     )
@@ -275,7 +274,7 @@ private fun CreateSpaceSheet(
                         when {
                             building -> "Building…"
                             editing -> "Rebuild"
-                            else -> "Build"
+                            else -> "Create"
                         },
                     )
                 }

@@ -25,7 +25,9 @@ class ModelSpaceGenerator(private val model: ModelPort) : SpaceGenerator {
         onStage(SpaceStage.VALIDATING)
         val html = extract(reply.text)
         SpaceValidator.problem(html)?.let { throw IllegalArgumentException(it) }
-        return SpaceDraft(SpaceValidator.sanitize(html))
+        val safe = SpaceValidator.sanitize(html)
+        val title = SpaceTitle.fromHtml(safe) ?: SpaceTitle.fromPrompt(prompt)
+        return SpaceDraft(title, safe)
     }
 
     private fun extract(text: String): String {
@@ -69,6 +71,9 @@ class ModelSpaceGenerator(private val model: ModelPort) : SpaceGenerator {
             - The play area must be visible immediately. If the game needs a
               start, show a large Start button and a Ready state; never show a
               HUD-only empty screen. Label every number (score, timer, best).
+            - Render the board/play area as static HTML before JavaScript. A
+              script failure must not remove the board or instructions; every
+              visible button must have a working handler.
             - Keep it under 200 KB, and keep the code compact: target 15–30 KB,
               avoid long CSS resets and repeated rules. Prefer plain DOM and
               canvas; no frameworks. Finish the document; a complete small game
@@ -76,6 +81,8 @@ class ModelSpaceGenerator(private val model: ModelPort) : SpaceGenerator {
             - Never claim real money, bookings, prices or availability.
             - Never ask for personal data, passwords or payments.
 
+            Include <meta name="theme-color" content="#rrggbb"> matching the
+            page background, and make html/body fill the viewport.
             Start with <!doctype html> and end with </html>.
         """.trimIndent()
     }

@@ -31,7 +31,7 @@ class SpacesScreenshotTest {
                 prompt = "A two-player turn-based dice race with unicorns.",
                 createdAt = now,
                 updatedAt = now,
-                version = 1,
+                version = 1, glyph = "\uD83C\uDFB2",
             ),
             SpaceSummary(
                 id = "22222222-2222-2222-2222-222222222222",
@@ -39,7 +39,7 @@ class SpacesScreenshotTest {
                 prompt = "A memory card game with emoji.",
                 createdAt = now,
                 updatedAt = now,
-                version = 2,
+                version = 2, glyph = "\uD83E\uDDE0",
             ),
         )
         compose.setContent {

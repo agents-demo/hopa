@@ -70,6 +70,7 @@ object SpaceValidator {
      * A generated page may style only the body; if that gradient is not
      * painted, the WebView would otherwise show its black canvas.
      */
-    private const val FALLBACK = "<style>html{background-color:#fff;}</style>"
+    private const val FALLBACK =
+        "<style>html{background-color:#fff;}html,body{min-height:100vh;}</style>"
     private const val VIEWPORT = "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
 }
