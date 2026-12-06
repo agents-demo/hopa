@@ -38,6 +38,9 @@ class ActivityViewModel @Inject constructor(
             val latest = conversations.maxByOrNull { it.updatedAt }
             val goal = latest?.messages?.lastOrNull { it.role == "user" }?.text.orEmpty()
             val week = weekRecords(records)
+            // A guide step is advice, not an action; counting it would inflate
+            // the week and claim HOPA did something it only described.
+            val acted = ActivitySummary.actions(week)
             val snapshots = runCatching { container.snapshots.fresh() }
                 .getOrDefault(emptyList())
                 .take(3)
@@ -45,10 +48,10 @@ class ActivityViewModel @Inject constructor(
                 it.copy(
                     records = records,
                     lastGoal = goal,
-                    lastSteps = lastSteps(records),
-                    weekActions = week.size,
-                    weekDone = week.count { record -> record.executed },
-                    weekApps = week.count { record -> record.action.kind == "ui.launch" },
+                    lastSteps = ActivitySummary.lastStepKinds(records),
+                    weekActions = acted.size,
+                    weekDone = acted.count { record -> record.executed },
+                    weekApps = acted.count { record -> record.action.kind == "ui.launch" },
                     snapshots = snapshots,
                     ready = AccessibilityState.isEnabled(container.context),
                 )
@@ -62,15 +65,6 @@ class ActivityViewModel @Inject constructor(
             "${current.weekDone} done\n" +
             "${current.weekActions} actions \u00b7 ${current.weekApps} apps\n" +
             "Last 7 days"
-    }
-
-    private fun lastSteps(records: List<RunRecord>): List<String> {
-        val last = records.lastOrNull() ?: return emptyList()
-        return records
-            .filter { it.runId == last.runId }
-            .map { it.action.kind }
-            .distinct()
-            .takeLast(3)
     }
 
     private fun weekRecords(records: List<RunRecord>): List<RunRecord> {

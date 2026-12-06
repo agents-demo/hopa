@@ -29,6 +29,11 @@
   stops the run (the screen can no longer be read, and the run gate is freed), and
   the card that comes back says "Screen access was reset, so I stopped." instead
   of resetting to the icon with no explanation.
+- The Activity page no longer counts guide steps as actions. A guided step is
+  recorded with `executed=false` and classification `guided`, so the header and
+  Week counts leave them out, and the last-run card, the recent-actions list and
+  the week share say "Guided · not run" instead of "Tapped the screen". The run
+  itself still appears with its goal.
 
 ## Unreleased - build
 
