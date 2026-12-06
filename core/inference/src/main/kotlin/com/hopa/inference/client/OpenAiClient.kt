@@ -94,18 +94,18 @@ class OpenAiClient(
                 throw IOException("model HTTP ${response.code}: ${body.take(300)}")
             }
             val root = HopaJson.element.parseToJsonElement(body).jsonObject
-            val content = root["choices"]
-                ?.jsonArray
-                ?.firstOrNull()
-                ?.jsonObject
-                ?.get("message")
-                ?.jsonObject
-                ?.get("content")
-                ?.jsonPrimitive
-                ?.contentOrNull
-                .orEmpty()
+            val choice = root["choices"]?.jsonArray?.firstOrNull()?.jsonObject
+            val message = choice?.get("message")?.jsonObject
+            val content = message?.get("content")?.jsonPrimitive?.contentOrNull.orEmpty()
             if (content.isBlank()) {
-                throw IOException("model returned an empty answer")
+                val finish = choice?.get("finish_reason")?.jsonPrimitive?.contentOrNull ?: "?"
+                val reasoning = message?.get("reasoning_content")?.jsonPrimitive?.contentOrNull.orEmpty()
+                System.err.println(
+                    "HOPA model empty: finish=$finish reasoning=${reasoning.length} body=${body.take(300)}",
+                )
+                throw IOException(
+                    "model returned an empty answer (finish=$finish, reasoning=${reasoning.length})",
+                )
             }
             val usage = root["usage"]?.jsonObject
             ModelReply(

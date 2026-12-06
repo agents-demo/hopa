@@ -40,6 +40,12 @@ class SpaceValidatorTest {
     }
 
     @Test
+    fun `a cut-off page is rejected`() {
+        val cut = "<!doctype html><html><body><style>.card{color:#fff" // no closing tags
+        assertTrue(SpaceValidator.problem(cut)!!.contains("cut off"))
+    }
+
+    @Test
     fun `a page over the limit is rejected`() {
         val huge = "<!doctype html><html><body>" +
             "x".repeat(SpaceValidator.MAX_BYTES) +

@@ -16,11 +16,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -31,9 +33,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hopa.spaces.SpaceStage
 import com.hopa.spaces.SpaceSummary
 import com.hopa.spaces.SpaceVersion
 import com.hopa.ui.theme.HopaColor
+import kotlinx.coroutines.delay
 import java.text.DateFormat
 import java.util.Date
 
@@ -79,7 +83,9 @@ fun SpacesRoute(
             onPromptChange = { prompt = it },
             editing = editing != null,
             building = state.building,
+            stage = state.stage,
             error = state.error,
+            onCancelBuild = viewModel::cancelBuild,
             onDismiss = {
                 if (!state.building) {
                     creating = false
@@ -143,12 +149,24 @@ private fun CreateSpaceSheet(
     onPromptChange: (String) -> Unit,
     editing: Boolean,
     building: Boolean,
+    stage: SpaceStage?,
     error: String?,
+    onCancelBuild: () -> Unit,
     onDismiss: () -> Unit,
     onBuild: () -> Unit,
 ) {
+    var seconds by remember { mutableIntStateOf(0) }
+    LaunchedEffect(building) {
+        seconds = 0
+        while (building) {
+            delay(1_000)
+            seconds++
+        }
+    }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         containerColor = HopaColor.Surface,
     ) {
         Column(
@@ -169,6 +187,13 @@ private fun CreateSpaceSheet(
                 "Describe a small game or tool. HOPA writes one HTML page and runs it locally.",
                 fontSize = 12.sp,
                 color = HopaColor.TextSecondary,
+            )
+            Text(
+                "HOPA adds: one self-contained page, no network, phone-first layout, " +
+                    "large touch targets, visible restart.",
+                fontSize = 10.5.sp,
+                color = HopaColor.TextHint,
+                modifier = Modifier.padding(top = 4.dp),
             )
             Spacer(modifier = Modifier.height(12.dp))
             OutlinedTextField(
@@ -205,12 +230,26 @@ private fun CreateSpaceSheet(
                     modifier = Modifier.fillMaxWidth(),
                     color = HopaColor.Primary,
                 )
+                val step = (stage?.ordinal ?: 0) + 1
                 Text(
-                    "HOPA is building…",
+                    "Step $step of 3 · " + when (stage) {
+                        SpaceStage.GENERATING -> "Building the game…"
+                        SpaceStage.VALIDATING -> "Checking it stays offline and safe…"
+                        SpaceStage.SAVING -> "Saving on this phone…"
+                        null -> "HOPA is building…"
+                    } + "  ${seconds}s",
                     fontSize = 11.sp,
                     color = HopaColor.TextSecondary,
                     modifier = Modifier.padding(top = 6.dp),
                 )
+                if (seconds >= 30) {
+                    Text(
+                        "Still working — a detailed game can take a minute.",
+                        fontSize = 10.sp,
+                        color = HopaColor.TextHint,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
             }
             error?.let {
                 Spacer(modifier = Modifier.height(10.dp))
@@ -218,7 +257,11 @@ private fun CreateSpaceSheet(
             }
             Spacer(modifier = Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onDismiss, enabled = !building) { Text("Cancel") }
+                TextButton(
+                    onClick = if (building) onCancelBuild else onDismiss,
+                ) {
+                    Text(if (building) "Cancel build" else "Cancel")
+                }
                 Button(
                     onClick = onBuild,
                     enabled = prompt.isNotBlank() && !building,
@@ -258,8 +301,10 @@ private fun SpaceHistorySheet(
     onRestore: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = sheetState,
         containerColor = HopaColor.Surface,
     ) {
         Column(

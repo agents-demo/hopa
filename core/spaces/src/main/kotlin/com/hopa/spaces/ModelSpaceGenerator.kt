@@ -11,7 +11,8 @@ import com.hopa.contracts.model.ModelRequest
  * result must pass [SpaceValidator] before HOPA stores or runs it.
  */
 class ModelSpaceGenerator(private val model: ModelPort) : SpaceGenerator {
-    override suspend fun generate(prompt: String): SpaceDraft {
+    override suspend fun generate(prompt: String, onStage: (SpaceStage) -> Unit): SpaceDraft {
+        onStage(SpaceStage.GENERATING)
         val reply = model.complete(
             ModelRequest(
                 messages = listOf(
@@ -21,6 +22,7 @@ class ModelSpaceGenerator(private val model: ModelPort) : SpaceGenerator {
                 maxTokens = MAX_TOKENS,
             ),
         )
+        onStage(SpaceStage.VALIDATING)
         val html = extract(reply.text)
         SpaceValidator.problem(html)?.let { throw IllegalArgumentException(it) }
         return SpaceDraft(SpaceValidator.sanitize(html))
@@ -41,7 +43,7 @@ class ModelSpaceGenerator(private val model: ModelPort) : SpaceGenerator {
     }
 
     private companion object {
-        const val MAX_TOKENS = 8192
+        const val MAX_TOKENS = 16384
         val FENCE = Regex(
             "```(?:html)?\\s*(.*?)```",
             setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE),
@@ -57,9 +59,13 @@ class ModelSpaceGenerator(private val model: ModelPort) : SpaceGenerator {
               scripts, styles, iframes, objects, embeds or network calls.
             - Mobile-first: viewport meta, large touch targets, safe-area padding,
               readable contrast, no hover-only controls.
+            - Set a solid background-color on html/body before any gradient, so the
+              page stays readable if a gradient is not rendered.
             - Include a visible title, a Restart control, and a clear win/lose
               or reset state where it makes sense.
-            - Keep it under 200 KB. Prefer plain DOM and canvas; no frameworks.
+            - Keep it under 200 KB, and keep the code compact: target 20–50 KB,
+              avoid long CSS resets and repeated rules. Prefer plain DOM and
+              canvas; no frameworks.
             - Never claim real money, bookings, prices or availability.
             - Never ask for personal data, passwords or payments.
 

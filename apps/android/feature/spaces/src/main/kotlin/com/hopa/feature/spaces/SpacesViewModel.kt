@@ -3,9 +3,12 @@ package com.hopa.feature.spaces
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hopa.spaces.Space
+import com.hopa.spaces.SpaceStage
 import com.hopa.spaces.SpaceTitle
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +24,7 @@ class SpacesViewModel @Inject constructor(
 ) : ViewModel() {
     private val _state = MutableStateFlow(SpacesUiState())
     val state: StateFlow<SpacesUiState> = _state.asStateFlow()
+    private var buildJob: Job? = null
 
     init {
         refresh()
@@ -40,11 +44,15 @@ class SpacesViewModel @Inject constructor(
     ) {
         val clean = prompt.trim()
         if (clean.isBlank() || _state.value.building) return
-        _state.update { it.copy(building = true, error = null, notice = null) }
-        viewModelScope.launch {
+        _state.update {
+            it.copy(building = true, stage = SpaceStage.GENERATING, error = null, notice = null)
+        }
+        buildJob = viewModelScope.launch {
             try {
                 val draft = withContext(Dispatchers.IO) {
-                    dependencies.spaceGenerator.generate(clean)
+                    dependencies.spaceGenerator.generate(clean) { stage ->
+                        _state.update { it.copy(stage = stage) }
+                    }
                 }
                 val existing = existingId?.let {
                     withContext(Dispatchers.IO) { dependencies.spaces.load(it) }
@@ -59,6 +67,7 @@ class SpacesViewModel @Inject constructor(
                     updatedAt = now,
                     version = (existing?.version ?: 0) + 1,
                 )
+                _state.update { it.copy(stage = SpaceStage.SAVING) }
                 val outcome = withContext(Dispatchers.IO) { dependencies.spaces.save(space) }
                 _state.update {
                     it.copy(
@@ -69,6 +78,9 @@ class SpacesViewModel @Inject constructor(
                 }
                 onCreated(space.id)
                 refresh()
+            } catch (error: CancellationException) {
+                _state.update { it.copy(error = "Build cancelled.") }
+                throw error
             } catch (error: Exception) {
                 _state.update {
                     it.copy(
@@ -77,9 +89,16 @@ class SpacesViewModel @Inject constructor(
                     )
                 }
             } finally {
-                _state.update { it.copy(building = false) }
+                buildJob = null
+                _state.update { it.copy(building = false, stage = null) }
             }
         }
+    }
+
+    fun cancelBuild() {
+        buildJob?.cancel()
+        buildJob = null
+        _state.update { it.copy(building = false, stage = null, error = "Build cancelled.") }
     }
 
     fun delete(id: String) {

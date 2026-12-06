@@ -8,11 +8,11 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -23,13 +23,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -75,7 +73,6 @@ fun SpaceRunnerRoute(onBack: () -> Unit) {
 
 @Composable
 private fun SpaceRunnerScreen(space: Space, onBack: () -> Unit, onShare: () -> Unit) {
-    var reload by remember { mutableIntStateOf(0) }
     Scaffold(
         containerColor = HopaColor.Bg,
         topBar = {
@@ -88,13 +85,12 @@ private fun SpaceRunnerScreen(space: Space, onBack: () -> Unit, onShare: () -> U
                     )
                 }
                 Text(
-                    space.title,
+                    "HOPA",
                     fontSize = 16.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                     color = HopaColor.TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
                 )
+                Spacer(modifier = Modifier.weight(1f))
                 IconButton(onClick = onShare) {
                     Icon(
                         Icons.Default.Share,
@@ -102,19 +98,11 @@ private fun SpaceRunnerScreen(space: Space, onBack: () -> Unit, onShare: () -> U
                         tint = HopaColor.TextSecondary,
                     )
                 }
-                IconButton(onClick = { reload++ }) {
-                    Icon(
-                        Icons.Default.Refresh,
-                        contentDescription = "Restart",
-                        tint = HopaColor.Primary,
-                    )
-                }
             }
         },
     ) { padding ->
         SpaceWebView(
             html = space.html,
-            reload = reload,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -135,7 +123,7 @@ private fun RunnerMessage(text: String, onBack: () -> Unit) {
                         tint = HopaColor.TextPrimary,
                     )
                 }
-                Text("Space", fontSize = 16.sp, color = HopaColor.TextPrimary)
+                Text("HOPA", fontSize = 16.sp, color = HopaColor.TextPrimary)
             }
         },
     ) { padding ->
@@ -151,12 +139,14 @@ private fun RunnerMessage(text: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun SpaceWebView(html: String, reload: Int, modifier: Modifier = Modifier) {
+private fun SpaceWebView(html: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val webView = remember {
         WebView.setWebContentsDebuggingEnabled(false)
         WebView(context).apply {
-            setBackgroundColor(Color.BLACK)
+            // A generated page should paint its own background; this is only the
+            // fallback while it loads or if a root gradient is not rendered.
+            setBackgroundColor(Color.WHITE)
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
@@ -192,7 +182,7 @@ private fun SpaceWebView(html: String, reload: Int, modifier: Modifier = Modifie
         }
     }
 
-    LaunchedEffect(html, reload) {
+    LaunchedEffect(html) {
         webView.loadDataWithBaseURL(BASE_URL, html, "text/html", "utf-8", null)
     }
 

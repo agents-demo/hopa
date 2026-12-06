@@ -1,8 +1,9 @@
 # HOPA Spaces — implementation plan
 
-Status: **slices 1–2 implemented, off-device verification only.** Started
-2026-12-06. Assumption: one Android developer, part-time design, existing HOPA
-chat/model pipeline. Estimates are dev-days, not calendar promises.
+Status: **slices 1-2 implemented; generation and the runner verified on a
+phone.** Started 2026-12-06. Assumption: one Android developer, part-time
+design, existing HOPA chat/model pipeline. Estimates are dev-days, not calendar
+promises.
 
 ## 0. Slice 1 status (2026-12-06)
 
@@ -13,12 +14,12 @@ Implemented:
 - `feature:spaces`: library, create/edit sheet, runner WebView, view models.
 - App wiring: `SpacesDependencies` binding, navigation routes, a Spaces action
   in the chat top bar, `AppContainer` store/generator.
-- Tests: 13 JVM tests for validator, store, history and generator; Roborazzi screenshots
+- Tests: 14 JVM tests for validator, store, history and generator; Roborazzi screenshots
   for the populated and empty library.
 
 Verified without a phone:
 
-- `:spaces:test` — 13 tests, 0 failures.
+- `:spaces:test` — 14 tests, 0 failures.
 - `:feature:spaces:compileDebugKotlin`, `:app:assembleDebug` — pass.
 - `ktlintCheck` for both modules — pass.
 - `check-android-structure.py` — 0 problems.
@@ -35,14 +36,21 @@ Slice 2 (implemented):
 - storage: 50-Space / 10 MB cap with oldest-first eviction and a notice;
 - tests: history, restore, duplicate, version pruning.
 
+Also verified on a phone:
+
+- live model generation produced a complete **Emoji Match** memory game;
+- the page renders and the level buttons switch Easy/Medium/Hard;
+- build progress shows `Step 1 of 3 · Building the game…`, elapsed seconds,
+  a “still working” hint after 30 s and a working Cancel;
+- the runner top bar is HOPA (no mascot, no duplicated game title, no Reload);
+- an incomplete model page is rejected instead of saved as a black screen;
+- the WebView falls back to a light background when a page background is not
+  painted.
+
 Not verified yet:
 
-- WebView execution on a real device (no phone connected): CSP, network block,
-  localStorage and touch behaviour need a device/emulator run.
-- Real model output: the generator is wired to the app's configured model, but
-  no live model call was made off-device.
-- The export share sheet and the history sheet were not rendered on a device;
-  the library screens are covered by Roborazzi.
+- The export share sheet and the history sheet were not exercised on the device
+  during the last run; their code paths are covered by unit tests/compile.
 - Rename is not a separate action; editing the prompt rebuilds the same Space as
   a new version (title follows the prompt).
 

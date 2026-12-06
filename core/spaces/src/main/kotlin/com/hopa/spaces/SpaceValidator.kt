@@ -9,7 +9,7 @@ object SpaceValidator {
 
     private const val CSP = "<meta http-equiv=\"Content-Security-Policy\" " +
         "content=\"default-src 'none'; style-src 'unsafe-inline'; " +
-        "script-src 'unsafe-inline'; img-src data:; media-src data:; " +
+        "script-src 'unsafe-inline'; img-src data: 'self'; media-src data: 'self'; " +
         "base-uri 'none'; form-action 'none';\">"
 
     private val forbiddenTags = Regex("(?is)<(iframe|object|embed|frame|frameset)\\b")
@@ -42,17 +42,28 @@ object SpaceValidator {
         if (networkApi.containsMatchIn(page)) return "The page tries to use the network."
         if (windowOpen.containsMatchIn(page)) return "The page tries to open another window."
         if (metaRefresh.containsMatchIn(page)) return "The page tries to navigate away."
+        if (!page.contains("<body", ignoreCase = true)) return "The page has no body."
+        if (!page.contains("</html>", ignoreCase = true)) {
+            return "The page was cut off before it finished. Try a shorter description."
+        }
         return null
     }
 
-    /** Remove any weaker CSP and add the runtime's own. */
+    /** Remove any weaker CSP, add the runtime's own and a readable fallback. */
     fun sanitize(html: String): String {
         val without = existingCsp.replace(html, "")
         val head = Regex("(?is)<head[^>]*>").find(without)
+        val prefix = CSP + FALLBACK
         if (head != null) {
             val at = head.range.last + 1
-            return without.substring(0, at) + CSP + without.substring(at)
+            return without.substring(0, at) + prefix + without.substring(at)
         }
-        return CSP + without
+        return prefix + without
     }
+
+    /**
+     * A generated page may style only the body; if that gradient is not
+     * painted, the WebView would otherwise show its black canvas.
+     */
+    private const val FALLBACK = "<style>html{background-color:#fff;}</style>"
 }
