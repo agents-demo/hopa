@@ -38,6 +38,12 @@
 
 ## Unreleased - engine
 
+- A refusal now ends the turn. `AgentLoop` carried on after a denied action, so
+  on a checkout screen every next tap or scroll was payment-classified and asked
+  again; one ynet run put the same amount back on screen four times. The refused
+  step still lands in the receipt with `approved=false`, and the turn answers
+  "I did not run that." with no further step.
+
 - `packages/engine` is five modules: `routing`, `observation`, `records`,
   `prompt` and `execution`, with packages named after them. The split makes the
   one-way dependencies a build fact: `routing` and `records` depend on nothing

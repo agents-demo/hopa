@@ -277,6 +277,13 @@ class AgentLoop(
                 before = before,
             )
             records += result.record
+            // A no is final. When the person declines an action the turn ends
+            // here; carrying on would put the same payment question back on
+            // screen for the next step (safety.md: a denied payment stops the
+            // run, recorded with approved=false).
+            if (result.record.error == ErrorCodes.REFUSED) {
+                return finish(result.text.ifBlank { "I did not run that." })
+            }
             val actionApp = action.app
             if (actionApp != null) {
                 val label = names[actionApp.lowercase()] ?: actionApp

@@ -167,6 +167,20 @@ class AgentLoopTest {
     }
 
     @Test
+    fun a_denied_payment_ends_the_turn_before_another_step_can_ask() {
+        val approval = FakeApproval(allow = false)
+        val harness = Harness(replies = listOf(PAY, PAY, "Done."), approval = approval)
+        val result = runBlocking {
+            harness.loop.run("run-denied", "trace-denied", TurnContext("pay the order")) { false }
+        }
+
+        assertEquals(1, approval.asked)
+        assertEquals(1, result.records.size)
+        assertEquals("I did not run that.", result.answer)
+        assertEquals(1, harness.model.calls)
+    }
+
+    @Test
     fun fourteen_steps_then_a_final_text_call() {
         val replies = List(15) { index -> if (index < 14) OBSERVE else "Summary." }
         val harness = Harness(replies = replies)
