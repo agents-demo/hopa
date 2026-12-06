@@ -126,6 +126,15 @@ fun HomeShell(
             tab = "chat"
         }
     }
+    // The floating card asked to show a conversation; the request is consumed
+    // here so a later cold start keeps this shell's own starting tab.
+    val openChat by container.openChatRequest.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(openChat) {
+        if (openChat != null) {
+            tab = "chat"
+            container.openChatRequest.value = null
+        }
+    }
     val selectTab: (String) -> Unit = { key ->
         if (key == "chat" || key == "activity" || key == "capabilities") {
             tab = key
@@ -189,6 +198,13 @@ private fun EasyShell(
     androidx.compose.runtime.LaunchedEffect(shared) {
         if (shared) {
             tab = "talk"
+        }
+    }
+    val openChat by container.openChatRequest.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(openChat) {
+        if (openChat != null) {
+            tab = "talk"
+            container.openChatRequest.value = null
         }
     }
     val select: (String) -> Unit = { key ->
@@ -256,6 +272,14 @@ private fun PowerShell(
         if (shared) {
             chatStarted = true
             tab = "chat"
+        }
+    }
+    val openChat by container.openChatRequest.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(openChat) {
+        if (openChat != null) {
+            chatStarted = true
+            tab = "chat"
+            container.openChatRequest.value = null
         }
     }
 

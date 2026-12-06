@@ -440,6 +440,7 @@ class GuideSessionTest {
         override fun guideSkip() = Unit
         override fun resolveApproval(allow: Boolean) = Unit
         override fun stop() = Unit
+        override fun openChat(conversationId: String, onOpened: (Boolean) -> Unit) = Unit
     }
 }
 

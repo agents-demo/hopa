@@ -13,4 +13,10 @@ interface EntryActions {
     fun guideSkip()
     fun resolveApproval(allow: Boolean)
     fun stop()
+
+    /**
+     * Bring HOPA's chat forward on [conversationId]. [onOpened] reports whether
+     * the app accepted the jump; a false answer leaves the card on screen.
+     */
+    fun openChat(conversationId: String, onOpened: (Boolean) -> Unit)
 }

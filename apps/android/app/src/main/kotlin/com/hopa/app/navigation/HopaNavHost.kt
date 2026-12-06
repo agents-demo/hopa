@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -101,6 +102,16 @@ fun HopaNavHost(container: AppContainer, initialGoal: String = "") {
         HopaDestination.SignIn
     } else {
         HopaDestination.Chat
+    }
+    // The floating card's "Open chat": show the conversation, from wherever
+    // HOPA was left. A signed-out phone stays on its sign-in screen.
+    val openChat by container.openChatRequest.collectAsStateWithLifecycle()
+    LaunchedEffect(openChat) {
+        if (openChat != null && resolved.decision.mode != LaunchMode.SignIn) {
+            navController.navigate(HopaDestination.Chat) {
+                launchSingleTop = true
+            }
+        }
     }
     NavHost(navController = navController, startDestination = startDestination) {
         composable<HopaDestination.Chat> {

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import com.hopa.agent.turn.TurnOutcome
 import com.hopa.agent.turn.TurnRequest
+import com.hopa.app.MainActivity
 import com.hopa.app.di.AppContainer
 import com.hopa.app.service.RunService
 import com.hopa.approval.ApprovalQuestion
@@ -60,6 +61,8 @@ class OverlayDeps(
         tokens: Int,
         conversationId: String,
     ) -> Unit,
+    /** Select [conversationId] and bring HOPA's chat forward; false if it would not start. */
+    val openChat: suspend (conversationId: String) -> Boolean,
     val speak: suspend (text: String) -> Boolean,
     val onDeviceModelName: suspend () -> String,
     val device: () -> DevicePort,
@@ -113,6 +116,23 @@ class OverlayDeps(
                         tokens = tokens,
                         conversationId = conversationId,
                     )
+                },
+                openChat = { id ->
+                    // ChatViewModel.load prefers the saved id, so persist before
+                    // the activity starts: a cold start then opens this thread.
+                    container.settings.update { it.copy(selectedConversation = id) }
+                    container.selectedConversation.value = id
+                    // The shells and the nav host react to this id. Opening the
+                    // chat must not restart the task: a chat turn runs in the
+                    // screen's scope, so a restart would cancel it mid-answer.
+                    container.openChatRequest.value = id
+                    val intent = Intent(container.context, MainActivity::class.java)
+                        .addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                                Intent.FLAG_ACTIVITY_REORDER_TO_FRONT,
+                        )
+                    runCatching { container.context.startActivity(intent) }.isSuccess
                 },
                 speak = { text -> container.speak(text) },
                 onDeviceModelName = { container.onDeviceModelName() },

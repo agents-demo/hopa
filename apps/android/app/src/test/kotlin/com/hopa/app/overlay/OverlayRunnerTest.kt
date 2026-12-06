@@ -314,6 +314,42 @@ class OverlayRunnerTest {
         assertEquals("Llama 3.2 (abc123)", fixture.messages[1].proof?.model)
     }
 
+    @Test
+    fun `a finished ask carries the conversation it wrote to`() = runTest {
+        val fixture = Fixture(this)
+
+        fixture.runner.ask("search for Prague hotels")
+        advanceUntilIdle()
+
+        val state = fixture.controller.state.value
+        assertTrue(state is EntryState.Result, "expected a result, got $state")
+        assertEquals("conv-1", (state as EntryState.Result).conversationId)
+    }
+
+    @Test
+    fun `the chat jump asks the app to open that conversation`() = runTest {
+        val fixture = Fixture(this)
+        var opened: Boolean? = null
+
+        fixture.runner.openChat("conv-1") { opened = it }
+        advanceUntilIdle()
+
+        assertEquals(listOf("conv-1"), fixture.openedChats)
+        assertEquals(true, opened)
+    }
+
+    @Test
+    fun `a refused chat jump is reported back to the card`() = runTest {
+        val fixture = Fixture(this)
+        fixture.chatOpenResult = false
+        var opened: Boolean? = null
+
+        fixture.runner.openChat("conv-1") { opened = it }
+        advanceUntilIdle()
+
+        assertEquals(false, opened)
+    }
+
     private class Fixture(
         scope: CoroutineScope,
         val gate: RunGate = RunGate(),
@@ -334,6 +370,8 @@ class OverlayRunnerTest {
         val history = mutableListOf<HistoryEntry>()
         val spoken = mutableListOf<String>()
         val resolved = mutableListOf<Boolean>()
+        val openedChats = mutableListOf<String>()
+        var chatOpenResult = true
         var turnRuns = 0
         var servicesStarted = 0
         var servicesStopped = 0
@@ -382,6 +420,7 @@ class OverlayRunnerTest {
                 history += HistoryEntry(at, goal, path, steps, tokens, conversationId)
             },
             speak = { text -> spoken += text; true },
+            openChat = { id -> openedChats += id; chatOpenResult },
             onDeviceModelName = onDeviceModelName,
             device = { FakeDevice(foreground) },
             targetPackage = { target },
@@ -425,6 +464,7 @@ class OverlayRunnerTest {
         override fun guideSkip() = Unit
         override fun resolveApproval(allow: Boolean) = Unit
         override fun stop() = Unit
+        override fun openChat(conversationId: String, onOpened: (Boolean) -> Unit) = Unit
     }
 
     private class FakeDevice(private val foregroundProvider: () -> String) : DevicePort {
