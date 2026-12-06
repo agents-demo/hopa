@@ -93,4 +93,15 @@ class GrantStoreTest {
 
         assertFalse(File(folder, "grant-audit.txt").exists())
     }
+
+    @Test
+    fun clearing_the_store_removes_every_consent() {
+        val store = store()
+        store.grant("com.example.clock", listOf("act"))
+
+        store.clear()
+
+        assertTrue(store.list().isEmpty())
+        assertFalse(store.may("com.example.clock", "act"))
+    }
 }

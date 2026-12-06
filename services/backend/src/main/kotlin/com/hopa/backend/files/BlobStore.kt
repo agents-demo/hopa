@@ -11,14 +11,14 @@ const val FILE_MAX_BYTES = 25 * 1024 * 1024
 
 /**
  * Ciphertext storage for files. Bodies are opaque: a store never reads a name,
- * a hash or a plaintext byte, and every access is scoped to one household.
+ * a hash or a plaintext byte, and every access is scoped to one group.
  *
  * A stored file is immutable — there is no update method, only put, open and
  * sweep. Week 6 can swap this port for object storage without touching the
  * routes or the clients.
  */
 interface BlobStore {
-    fun put(householdId: String, memberId: String, ciphertext: ByteArray, now: Long): StoredBlob
-    fun open(householdId: String, fileId: String): ByteArray?
-    fun sweepExpired(householdId: String, now: Long): Int
+    fun put(groupId: String, memberId: String, ciphertext: ByteArray, now: Long): StoredBlob
+    fun open(groupId: String, fileId: String): ByteArray?
+    fun sweepExpired(groupId: String, now: Long): Int
 }

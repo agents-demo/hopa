@@ -9,7 +9,8 @@ class PermissionRulesTest {
     private val manage = setOf(Permissions.GROUP_MANAGE)
     private val all = Permissions.ALL
 
-    private fun change(vararg permissions: String) = PermissionChange("caller", "target", permissions.toSet())
+    private fun change(vararg permissions: String) =
+        PermissionChange("caller", "target", permissions.map { MemberGrant(it) }.toSet())
 
     @Test
     fun `a manager may change anyone in the group`() {

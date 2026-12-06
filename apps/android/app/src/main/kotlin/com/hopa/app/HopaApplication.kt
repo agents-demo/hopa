@@ -5,6 +5,9 @@ import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 import com.google.firebase.FirebaseApp
 import com.hopa.app.di.AppContainer
+import com.hopa.stores.CrashLog
+import com.hopa.stores.DiagnosticsLog
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -36,12 +39,34 @@ class HopaApplication : Application() {
                     .detectDiskWrites()
                     .detectNetwork()
                     .penaltyLog()
+                    .penaltyListener(
+                        java.util.concurrent.Executors.newSingleThreadExecutor(),
+                        android.os.StrictMode.OnThreadViolationListener { violation ->
+                            DiagnosticsLog.strictMode(
+                                violation.stackTrace
+                                    .take(4)
+                                    .joinToString(" | ") { frame -> frame.toString() },
+                            )
+                        },
+                    )
                     .build(),
             )
+        }
+        // A crash ends the process, so the last line is written to disk before
+        // the default handler dies. The diagnostics screen reads it next start.
+        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching {
+                CrashLog(File(filesDir, "last-crash.txt")).record(thread.name, error)
+            }
+            previousHandler?.uncaughtException(thread, error)
         }
         // Seed the shared access state before any screen asks for it. A process
         // started by the accessibility service may not get a fresh ON_RESUME.
         com.hopa.capabilities.accessibility.state.AccessibilityState.refresh(this)
+        // Register the floating button with the service bridge. If this process
+        // was started by the service, the installer attaches to the live instance.
+        container.floatingEntry.install()
         // An approval on disk means the process died while waiting: deny it
         // rather than resurrect a question whose turn is gone.
         scope.launch {

@@ -47,7 +47,7 @@ data class SignInRequest(
 data class AccountCreated(
     val accountId: String,
     val deviceId: String,
-    val householdId: String,
+    val groupId: String,
     val accessToken: String,
     val refreshToken: String,
     val expiresAt: String,

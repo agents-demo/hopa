@@ -1,0 +1,29 @@
+package com.hopa.app.overlay
+
+import com.hopa.capabilities.accessibility.overlay.EntryActions
+
+/**
+ * The floating button's real hand-off: `ask`, `stop` and `resolveApproval`
+ * reach [OverlayRunner]; `guide` starts a [GuideSession] and `guideNext` /
+ * `guideSkip` signal its current step. One session instance is held for the
+ * life of the window, so a signal always reaches the run in flight.
+ */
+class OverlayEntryActions(
+    private val runner: OverlayRunner,
+    private val session: GuideSession,
+) : EntryActions {
+    override fun ask(goal: String) = runner.ask(goal)
+
+    override fun guide(goal: String) = session.start(goal)
+
+    override fun guideNext() = session.next()
+
+    override fun guideSkip() = session.skip()
+
+    override fun resolveApproval(allow: Boolean) = runner.resolveApproval(allow)
+
+    override fun stop() {
+        session.stop()
+        runner.stop()
+    }
+}

@@ -311,7 +311,7 @@ tenant it names changes.
   that id (D13), so it must not change. After V11 a client takes it from the
   group row, not from its access token, whose tenant is the personal group. The
   client changes (`groupId` on `board.*` frames, the group key, the AAD id) land
-  with the rename in week 4, owned by Batya (lane B).
+  with the rename in week 4, owned by Amir (the week is single-engineer).
 - `board.write` (ADR-0034 §4) is required to append a `shared` op. Reading a
   `shared` op still needs only membership. `private` is unchanged:
   `board.private` holders read it, write it and hold its key.

@@ -17,7 +17,7 @@ import java.util.UUID
  * The one place a client builds a `task.create`.
  *
  * The body is the R29 convention the apps already read: a real task travels as
- * `{"sealed": base64url(IV || ciphertext || tag)}` under the household content
+ * `{"sealed": base64url(IV || ciphertext || tag)}` under the group content
  * key, so the server stores and relays ciphertext it cannot open. [goalOf]
  * still accepts a plaintext `{"goal": …}` for the server-authored
  * `admin.action` path; a sealed body that does not open is never replaced by a

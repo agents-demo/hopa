@@ -10,13 +10,13 @@ class InMemoryBoardStoreTest : BoardStoreContract() {
 
     override fun reopened(): BoardStore = store
 
-    override fun household(devices: Int): List<DeviceIdentity> {
-        val household = UUID.randomUUID().toString()
+    override fun seedGroup(devices: Int): List<DeviceIdentity> {
+        val group = UUID.randomUUID().toString()
         return List(devices) {
-            DeviceIdentity(UUID.randomUUID().toString(), household, UUID.randomUUID().toString())
+            DeviceIdentity(UUID.randomUUID().toString(), group, UUID.randomUUID().toString())
         }
     }
 
     override fun setPermissions(device: DeviceIdentity, permissions: Set<String>) =
-        memory.registerDevice(device.householdId, device.deviceId, device.memberId, permissions)
+        memory.registerDevice(device.groupId, device.deviceId, device.memberId, permissions)
 }

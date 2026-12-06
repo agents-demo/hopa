@@ -98,6 +98,22 @@ class OAuthFlow(
         accounts.revoke(providerId)
     }
 
+    /**
+     * Delete every local link and every keystore token without calling the
+     * provider: the diagnostics delete must finish even offline. A revoke at the
+     * provider is best-effort in [unlink].
+     */
+    suspend fun forgetAll() {
+        val ids = (
+            providers.all().map { it.id } +
+                accounts.list().map { it.provider }
+            )
+            .filter { it.isNotBlank() }
+            .distinctBy { it.lowercase() }
+        ids.forEach { tokens.clear(it) }
+        accounts.clear()
+    }
+
     /** Provider scopes that map to a HOPA grant scope; anything else is ignored. */
     private fun hopaScopes(provider: OAuthProvider): List<String> =
         provider.scopes

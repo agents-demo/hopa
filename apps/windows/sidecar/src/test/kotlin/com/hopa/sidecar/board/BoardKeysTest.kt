@@ -77,6 +77,10 @@ class BoardKeysTest {
 
         assertTrue(rig.keys.holdsPrivate())
         assertTrue(Scope.PRIVATE in rig.host.withBoard { e, _ -> e.scopes }!!)
+        assertTrue(
+            server.httpCalls.contains("GET /v1/scope-keys/private?group=${BoardKit.GROUP}"),
+            "the private key read names the resolved board group: ${server.httpCalls}",
+        )
     }
 
     @Test
@@ -85,7 +89,7 @@ class BoardKeysTest {
         val rig = BoardRig(server, dir)
         phoneHoldsKey(server, rig)
         server.appendOp(BoardKit.PHONE, "private", BoardKit.create("op-p", "item-p"), privateScopeKey, keyEpoch = 1)
-        server.appendOp(BoardKit.PHONE, "shared", BoardKit.create("op-s", "item-s"), BoardRig.HOUSEHOLD_KEY)
+        server.appendOp(BoardKit.PHONE, "shared", BoardKit.create("op-s", "item-s"), BoardRig.GROUP_KEY)
         // Until the host has loaded its keys, the PC replays shared only and asks for nothing.
         rig.host.sync()
         assertEquals(0, server.keyRequests)
@@ -100,7 +104,7 @@ class BoardKeysTest {
     }
 
     @Test
-    fun `with no key in the household a holder's PC bootstraps epoch 1 and keeps it in the vault`() = runBlocking {
+    fun `with no key in the group a holder's PC bootstraps epoch 1 and keeps it in the vault`() = runBlocking {
         val server = BoardRig.server()
         val rig = BoardRig(server, dir)
         rig.keys.load(emptyMap())
@@ -109,6 +113,10 @@ class BoardKeysTest {
 
         assertEquals(1, server.currentEpoch)
         assertTrue(rig.vault.containsKey(1))
+        assertTrue(
+            server.httpCalls.contains("POST /v1/scope-keys/private?group=${BoardKit.GROUP}"),
+            "the private bootstrap names the resolved board group: ${server.httpCalls}",
+        )
         assertEquals(ProposeResult.Queued("pc-1"), rig.host.propose(Scope.PRIVATE, BoardKit.createBody("item-p")))
         rig.host.sync()
         val stored = server.opsIn("private").single()
@@ -162,7 +170,7 @@ class BoardKeysTest {
         val secrets = listOf(
             Base64.getEncoder().encodeToString(privateScopeKey),
             Base64.getUrlEncoder().withoutPadding().encodeToString(privateScopeKey),
-            Base64.getEncoder().encodeToString(rig.householdKey),
+            Base64.getEncoder().encodeToString(rig.groupKey),
             Base64.getUrlEncoder().withoutPadding().encodeToString(server.wraps.getValue(BoardKit.PC to 1).wrapped),
             KeyFingerprint.of(phonePublic),
             KeyFingerprint.of(phonePublic).replace(" ", ""),

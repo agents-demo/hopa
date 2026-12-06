@@ -211,7 +211,7 @@ class BoardEngineTest {
         assertEquals(Proposed.Queued("op-gift"), fresh.propose(Scope.PRIVATE, task("gift", "op-gift")))
     }
 
-    /** The seed roster with [member]'s permissions replaced, as `GET /v1/members` reports a change. */
+    /** The seed roster with [member]'s permissions replaced, as `GET /v1/groups/{id}/members` reports a change. */
     private fun withPermissions(member: String, permissions: List<String>) = seed.group.copy(
         members = seed.group.members.map { if (it.id == member) it.copy(permissions = permissions) else it },
     )

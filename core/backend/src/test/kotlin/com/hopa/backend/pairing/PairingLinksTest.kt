@@ -10,7 +10,7 @@ class PairingLinksTest {
         val link = PairingLinks.parse(
             "hopa://pair?v=1&h=h1&p=s1&u=wss%3A%2F%2Fexample.test%2Fv1%2Fgateway",
         )!!
-        assertEquals("h1", link.householdId)
+        assertEquals("h1", link.groupId)
         assertEquals("s1", link.session)
         assertEquals("wss://example.test/v1/gateway", link.gatewayUrl)
     }
@@ -19,7 +19,7 @@ class PairingLinksTest {
     fun `parameter order does not matter`() {
         val link = PairingLinks.parse("hopa://pair?u=wss://a/v1/gateway&p=s1&v=1&h=h1")!!
         assertEquals("s1", link.session)
-        assertEquals("h1", link.householdId)
+        assertEquals("h1", link.groupId)
         assertEquals("wss://a/v1/gateway", link.gatewayUrl)
     }
 
@@ -36,7 +36,7 @@ class PairingLinksTest {
             "hopa://pair?v=1&h=h1&p=s1",
             "wss://fallback/v1/gateway",
         )!!
-        assertEquals("h1", link.householdId)
+        assertEquals("h1", link.groupId)
         assertEquals("wss://fallback/v1/gateway", link.gatewayUrl)
     }
 

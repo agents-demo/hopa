@@ -6,8 +6,8 @@ import com.hopa.backend.harness.FakeDevice
 import com.hopa.backend.harness.FakeFcm
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
-import com.hopa.backend.harness.seedHousehold
+import com.hopa.backend.harness.newGroup
+import com.hopa.backend.harness.seedGroup
 import com.hopa.backend.log.EventLog
 import com.hopa.backend.module
 import com.hopa.backend.pairing.PgAuth
@@ -98,15 +98,15 @@ class DiagSendTest {
         return Admin(adminId, token)
     }
 
-    private fun accessToken(household: String, device: String): String {
+    private fun accessToken(group: String, device: String): String {
         val token = Tokens.mint()
-        db.tenant(household) { connection ->
+        db.tenant(group) { connection ->
             connection.prepareStatement(
-                "insert into access_tokens(id, device_id, household_id, token_hash, expires_at) " +
+                "insert into access_tokens(id, device_id, group_id, token_hash, expires_at) " +
                     "values (gen_random_uuid(), ?::uuid, ?::uuid, ?, ?)",
             ).use {
                 it.setString(1, device)
-                it.setString(2, household)
+                it.setString(2, group)
                 it.setBytes(3, Tokens.hash(token))
                 it.setTimestamp(
                     4,
@@ -118,15 +118,15 @@ class DiagSendTest {
         return token
     }
 
-    private fun extraDevice(household: String, member: String): String {
+    private fun extraDevice(group: String, member: String): String {
         val device = newDevice()
-        db.tenant(household) { connection ->
+        db.tenant(group) { connection ->
             connection.prepareStatement(
-                "insert into devices(id, household_id, member_id, platform, name) " +
+                "insert into devices(id, group_id, member_id, platform, name) " +
                     "values (?::uuid, ?::uuid, ?::uuid, 'windows', 'Desk')",
             ).use {
                 it.setString(1, device)
-                it.setString(2, household)
+                it.setString(2, group)
                 it.setString(3, member)
                 it.executeUpdate()
             }
@@ -134,16 +134,16 @@ class DiagSendTest {
         return device
     }
 
-    private fun memberOf(household: String, device: String): String =
-        db.tenant(household) { connection ->
+    private fun memberOf(group: String, device: String): String =
+        db.tenant(group) { connection ->
             connection.prepareStatement("select member_id from devices where id = ?::uuid").use {
                 it.setString(1, device)
                 it.executeQuery().use { rows -> rows.next(); rows.getString(1) }
             }
         }
 
-    private fun setPushToken(household: String, device: String, token: String) {
-        db.tenant(household) { connection ->
+    private fun setPushToken(group: String, device: String, token: String) {
+        db.tenant(group) { connection ->
             connection.prepareStatement(
                 "update devices set push_token = ? where id = ?::uuid",
             ).use {
@@ -154,8 +154,8 @@ class DiagSendTest {
         }
     }
 
-    private fun revoke(household: String, device: String) {
-        db.tenant(household) { connection ->
+    private fun revoke(group: String, device: String) {
+        db.tenant(group) { connection ->
             connection.prepareStatement(
                 "update devices set revoked_at = now() where id = ?::uuid",
             ).use {
@@ -206,15 +206,15 @@ class DiagSendTest {
 
     private suspend fun HttpClient.devices(
         token: String?,
-        household: String?,
-    ): HttpResponse = get("/v1/admin/devices" + (household?.let { "?household=$it" } ?: "")) {
+        group: String?,
+    ): HttpResponse = get("/v1/admin/devices" + (group?.let { "?group=$it" } ?: "")) {
         if (token != null) header("Authorization", "Bearer $token")
     }
 
     private suspend fun HttpClient.diag(
         token: String?,
         device: String,
-        household: String,
+        group: String,
         type: String,
         body: JsonObject? = null,
     ): HttpResponse = post("/v1/admin/devices/$device/diag") {
@@ -222,7 +222,7 @@ class DiagSendTest {
         contentType(ContentType.Application.Json)
         setBody(
             buildJsonObject {
-                put("household", household)
+                put("group", group)
                 put("type", type)
                 if (body != null) put("body", body)
             }.toString(),
@@ -232,8 +232,8 @@ class DiagSendTest {
     private fun code(response: String): String? =
         Json.parseToJsonElement(response).jsonObject["code"]?.jsonPrimitive?.content
 
-    private fun taskCount(household: String): Int =
-        db.tenant(household) { connection ->
+    private fun taskCount(group: String): Int =
+        db.tenant(group) { connection ->
             connection.createStatement().use { statement ->
                 statement.executeQuery("select count(*) from tasks").use { rows ->
                     rows.next()
@@ -242,28 +242,28 @@ class DiagSendTest {
             }
         }
 
-    private fun taskState(household: String, taskId: String): String? =
-        db.tenant(household) { connection ->
+    private fun taskState(group: String, taskId: String): String? =
+        db.tenant(group) { connection ->
             connection.prepareStatement("select state from tasks where id = ?::uuid").use {
                 it.setString(1, taskId)
                 it.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
             }
         }
 
-    private fun taskType(household: String, taskId: String): String? =
-        db.tenant(household) { connection ->
+    private fun taskType(group: String, taskId: String): String? =
+        db.tenant(group) { connection ->
             connection.prepareStatement("select type from tasks where id = ?::uuid").use {
                 it.setString(1, taskId)
                 it.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
             }
         }
 
-    private fun awaitTaskState(household: String, taskId: String, expected: String): String? {
+    private fun awaitTaskState(group: String, taskId: String, expected: String): String? {
         val deadline = System.currentTimeMillis() + 2_000
-        var state = taskState(household, taskId)
+        var state = taskState(group, taskId)
         while (state != expected && System.currentTimeMillis() < deadline) {
             Thread.sleep(20)
-            state = taskState(household, taskId)
+            state = taskState(group, taskId)
         }
         return state
     }
@@ -274,37 +274,37 @@ class DiagSendTest {
     fun `admin routes refuse missing, unknown, expired and device tokens`() = testApplication {
         val admin = seedAdmin()
         val expired = seedAdmin(expiresAt = System.currentTimeMillis() - 60_000)
-        val household = newHousehold()
+        val group = newGroup()
         val device = newDevice()
-        seedHousehold(db, household, device, UUID.randomUUID().toString())
-        val deviceToken = accessToken(household, device)
+        seedGroup(db, group, device, UUID.randomUUID().toString())
+        val deviceToken = accessToken(group, device)
         application { module(config()) }
 
-        var response = client.devices(token = null, household = household)
+        var response = client.devices(token = null, group = group)
         assertEquals(HttpStatusCode.Unauthorized, response.status)
         assertEquals("E_AUTH", code(response.bodyAsText()))
 
-        response = client.devices(token = "not-a-token", household = household)
+        response = client.devices(token = "not-a-token", group = group)
         assertEquals(HttpStatusCode.Unauthorized, response.status)
         assertEquals("E_AUTH", code(response.bodyAsText()))
 
-        response = client.devices(token = expired.token, household = household)
+        response = client.devices(token = expired.token, group = group)
         assertEquals(HttpStatusCode.Unauthorized, response.status)
         assertEquals("E_AUTH", code(response.bodyAsText()))
 
-        response = client.devices(token = deviceToken, household = household)
+        response = client.devices(token = deviceToken, group = group)
         assertEquals(HttpStatusCode.Unauthorized, response.status)
         assertEquals("E_AUTH", code(response.bodyAsText()))
 
         response = client.diag(
             token = deviceToken,
             device = device,
-            household = household,
+            group = group,
             type = "diag.ping",
         )
         assertEquals(HttpStatusCode.Unauthorized, response.status)
         assertEquals("E_AUTH", code(response.bodyAsText()))
-        assertEquals(0, taskCount(household))
+        assertEquals(0, taskCount(group))
         assertNotNull(admin.token)
     }
 
@@ -313,26 +313,26 @@ class DiagSendTest {
         val admin = seedAdmin()
         application { module(config(adminLookups = false)) }
 
-        val response = client.devices(admin.token, newHousehold())
+        val response = client.devices(admin.token, newGroup())
 
         assertEquals(HttpStatusCode.ServiceUnavailable, response.status)
         assertEquals("E_UNSUPPORTED", code(response.bodyAsText()))
     }
 
     @Test
-    fun `the device list reports presence and never another household`() = testApplication {
+    fun `the device list reports presence and never another group`() = testApplication {
         val admin = seedAdmin()
-        val household = newHousehold()
+        val group = newGroup()
         val phone = newDevice()
-        seedHousehold(db, household, phone, UUID.randomUUID().toString())
-        val desk = extraDevice(household, memberOf(household, phone))
-        val otherHousehold = newHousehold()
+        seedGroup(db, group, phone, UUID.randomUUID().toString())
+        val desk = extraDevice(group, memberOf(group, phone))
+        val otherGroup = newGroup()
         val other = newDevice()
-        seedHousehold(db, otherHousehold, other, UUID.randomUUID().toString())
+        seedGroup(db, otherGroup, other, UUID.randomUUID().toString())
         application { module(config()) }
-        val phoneWs = connect(phone, accessToken(household, phone))
+        val phoneWs = connect(phone, accessToken(group, phone))
 
-        val response = client.devices(admin.token, household)
+        val response = client.devices(admin.token, group)
         assertEquals(HttpStatusCode.OK, response.status)
         val rows = Json.parseToJsonElement(response.bodyAsText()).jsonArray
         assertEquals(2, rows.size)
@@ -344,22 +344,22 @@ class DiagSendTest {
         val reads = events.filter { it.first == "admin.devices.read" }
         assertEquals(1, reads.size)
         assertEquals(
-            mapOf("admin_id" to admin.id, "household_id" to household),
+            mapOf("admin_id" to admin.id, "group_id" to group),
             reads.single().second,
         )
         phoneWs.close()
     }
 
     @Test
-    fun `a malformed household is E_SCHEMA`() = testApplication {
+    fun `a malformed group is E_SCHEMA`() = testApplication {
         val admin = seedAdmin()
         application { module(config()) }
 
-        var response = client.devices(admin.token, household = "not-a-uuid")
+        var response = client.devices(admin.token, group = "not-a-uuid")
         assertEquals(HttpStatusCode.BadRequest, response.status)
         assertEquals("E_SCHEMA", code(response.bodyAsText()))
 
-        response = client.devices(admin.token, household = null)
+        response = client.devices(admin.token, group = null)
         assertEquals(HttpStatusCode.BadRequest, response.status)
         assertEquals("E_SCHEMA", code(response.bodyAsText()))
     }
@@ -370,16 +370,16 @@ class DiagSendTest {
             val fcm = FakeFcm()
             try {
                 val admin = seedAdmin()
-                val household = newHousehold()
+                val group = newGroup()
                 val device = newDevice()
-                seedHousehold(db, household, device, UUID.randomUUID().toString())
+                seedGroup(db, group, device, UUID.randomUUID().toString())
                 application { module(config(fcm.push())) }
-                val deviceWs = connect(device, accessToken(household, device))
+                val deviceWs = connect(device, accessToken(group, device))
 
                 val response = client.diag(
                     admin.token,
                     device,
-                    household,
+                    group,
                     "diag.ping",
                     buildJsonObject { put("note", "hello") },
                 )
@@ -407,17 +407,17 @@ class DiagSendTest {
                         body = buildJsonObject { put("output", "ok") },
                     ),
                 )
-                assertEquals("done", awaitTaskState(household, taskId, "done"))
+                assertEquals("done", awaitTaskState(group, taskId, "done"))
 
                 val audits = diagEvents()
                 assertEquals(1, audits.size)
                 val fields = audits.single().second
                 assertEquals(
-                    setOf("admin_id", "household_id", "device_id", "task_id", "trace"),
+                    setOf("admin_id", "group_id", "device_id", "task_id", "trace"),
                     fields.keys,
                 )
                 assertEquals(admin.id, fields["admin_id"])
-                assertEquals(household, fields["household_id"])
+                assertEquals(group, fields["group_id"])
                 assertEquals(device, fields["device_id"])
                 assertEquals(taskId, fields["task_id"])
                 assertEquals(trace, fields["trace"])
@@ -433,16 +433,16 @@ class DiagSendTest {
         val fcm = FakeFcm()
         try {
             val admin = seedAdmin()
-            val household = newHousehold()
+            val group = newGroup()
             val device = newDevice()
-            seedHousehold(db, household, device, UUID.randomUUID().toString())
-            setPushToken(household, device, "fcm-device")
+            seedGroup(db, group, device, UUID.randomUUID().toString())
+            setPushToken(group, device, "fcm-device")
             application { module(config(fcm.push())) }
 
             val response = client.diag(
                 admin.token,
                 device,
-                household,
+                group,
                 "diag.ping",
                 buildJsonObject { put("note", "hello") },
             )
@@ -451,7 +451,7 @@ class DiagSendTest {
             val taskId = accepted["taskId"]!!.jsonPrimitive.content
             val trace = accepted["trace"]!!.jsonPrimitive.content
             assertEquals("queued", accepted["state"]!!.jsonPrimitive.content)
-            assertEquals("queued", taskState(household, taskId))
+            assertEquals("queued", taskState(group, taskId))
 
             assertEquals(1, fcm.requests.size)
             val message = Json.parseToJsonElement(fcm.requests.single())
@@ -471,26 +471,26 @@ class DiagSendTest {
     @Test
     fun `a revoked device is E_TENANT and leaves no task`() = testApplication {
         val admin = seedAdmin()
-        val household = newHousehold()
+        val group = newGroup()
         val device = newDevice()
-        seedHousehold(db, household, device, UUID.randomUUID().toString())
-        revoke(household, device)
+        seedGroup(db, group, device, UUID.randomUUID().toString())
+        revoke(group, device)
         application { module(config()) }
 
-        val response = client.diag(admin.token, device, household, "diag.reset")
+        val response = client.diag(admin.token, device, group, "diag.reset")
 
         assertEquals(HttpStatusCode.Forbidden, response.status)
         assertEquals("E_TENANT", code(response.bodyAsText()))
-        assertEquals(0, taskCount(household))
+        assertEquals(0, taskCount(group))
     }
 
     @Test
-    fun `a device in another household is E_TENANT`() = testApplication {
+    fun `a device in another group is E_TENANT`() = testApplication {
         val admin = seedAdmin()
-        val household = newHousehold()
+        val group = newGroup()
         val device = newDevice()
-        seedHousehold(db, household, device, UUID.randomUUID().toString())
-        val other = newHousehold()
+        seedGroup(db, group, device, UUID.randomUUID().toString())
+        val other = newGroup()
         application { module(config()) }
 
         val response = client.diag(admin.token, device, other, "diag.ping")
@@ -503,55 +503,55 @@ class DiagSendTest {
     @Test
     fun `smuggling task create through diag is E_SCHEMA`() = testApplication {
         val admin = seedAdmin()
-        val household = newHousehold()
+        val group = newGroup()
         val device = newDevice()
-        seedHousehold(db, household, device, UUID.randomUUID().toString())
+        seedGroup(db, group, device, UUID.randomUUID().toString())
         application { module(config()) }
 
-        val response = client.diag(admin.token, device, household, "task.create")
+        val response = client.diag(admin.token, device, group, "task.create")
 
         assertEquals(HttpStatusCode.BadRequest, response.status)
         assertEquals("E_SCHEMA", code(response.bodyAsText()))
-        assertEquals(0, taskCount(household))
+        assertEquals(0, taskCount(group))
     }
 
     @Test
     fun `diag state and diag reset are accepted and stored with their type`() = testApplication {
         val admin = seedAdmin()
-        val household = newHousehold()
+        val group = newGroup()
         val stateDevice = newDevice()
-        seedHousehold(db, household, stateDevice, UUID.randomUUID().toString())
-        val otherDevice = extraDevice(household, memberOf(household, stateDevice))
+        seedGroup(db, group, stateDevice, UUID.randomUUID().toString())
+        val otherDevice = extraDevice(group, memberOf(group, stateDevice))
         application { module(config()) }
 
         for ((device, type) in listOf(stateDevice to "diag.state", otherDevice to "diag.reset")) {
-            val response = client.diag(admin.token, device, household, type)
+            val response = client.diag(admin.token, device, group, type)
             assertEquals(HttpStatusCode.Accepted, response.status)
             val taskId = Json.parseToJsonElement(response.bodyAsText())
                 .jsonObject["taskId"]!!.jsonPrimitive.content
-            assertEquals(type, taskType(household, taskId))
+            assertEquals(type, taskType(group, taskId))
         }
     }
 
     @Test
     fun `diag delivery and wake leave spans that resolve by trace`() = testApplication {
         val admin = seedAdmin()
-        val household = newHousehold()
+        val group = newGroup()
         val online = newDevice()
-        seedHousehold(db, household, online, UUID.randomUUID().toString())
-        val offline = extraDevice(household, memberOf(household, online))
-        setPushToken(household, offline, "fcm-offline")
+        seedGroup(db, group, online, UUID.randomUUID().toString())
+        val offline = extraDevice(group, memberOf(group, online))
+        setPushToken(group, offline, "fcm-offline")
         application { module(config(PushPort { _, _, _, _ -> PushOutcome.Delivered })) }
-        val onlineToken = accessToken(household, online)
+        val onlineToken = accessToken(group, online)
         val onlineWs = connect(online, onlineToken)
 
         val delivered = Json.parseToJsonElement(
-            client.diag(admin.token, online, household, "diag.ping").bodyAsText(),
+            client.diag(admin.token, online, group, "diag.ping").bodyAsText(),
         ).jsonObject
         val onlineTrace = delivered["trace"]!!.jsonPrimitive.content
         val onlineTraceId = TraceIds.traceId(onlineTrace)
         assertNotNull(onlineTraceId, "the admin response must carry a traceparent: $onlineTrace")
-        val onlineSpans = traceStore.spans(household, onlineTraceId!!)
+        val onlineSpans = traceStore.spans(group, onlineTraceId!!)
         assertTrue(
             onlineSpans.any { it.operation == "deliver" && it.deviceId == online },
             "deliver span with the target device id expected, got $onlineSpans",
@@ -565,10 +565,10 @@ class DiagSendTest {
         assertTrue(resolved.bodyAsText().contains("\"deliver\""))
 
         val queued = Json.parseToJsonElement(
-            client.diag(admin.token, offline, household, "diag.reset").bodyAsText(),
+            client.diag(admin.token, offline, group, "diag.reset").bodyAsText(),
         ).jsonObject
         val offlineTrace = queued["trace"]!!.jsonPrimitive.content
-        val offlineSpans = traceStore.spans(household, TraceIds.traceId(offlineTrace)!!)
+        val offlineSpans = traceStore.spans(group, TraceIds.traceId(offlineTrace)!!)
         assertTrue(
             offlineSpans.any { it.operation == "wake" && it.deviceId == offline },
             "wake span with the target device id expected, got $offlineSpans",
@@ -579,13 +579,13 @@ class DiagSendTest {
     @Test
     fun `the diag audit and queued row survive a failed wake with a 202`() = testApplication {
         val admin = seedAdmin()
-        val household = newHousehold()
+        val group = newGroup()
         val device = newDevice()
-        seedHousehold(db, household, device, UUID.randomUUID().toString())
-        setPushToken(household, device, "fcm-device")
+        seedGroup(db, group, device, UUID.randomUUID().toString())
+        setPushToken(group, device, "fcm-device")
         application { module(config(PushPort { _, _, _, _ -> error("push is down") })) }
 
-        val response = client.diag(admin.token, device, household, "diag.ping")
+        val response = client.diag(admin.token, device, group, "diag.ping")
 
         // The row and audit are durable before the wake; a dead push service
         // must not turn that into a 500 (the hello catch-up delivers it).
@@ -596,19 +596,19 @@ class DiagSendTest {
         val failed = events.filter { it.first == "diag.wake.failed" }
         assertEquals(1, failed.size)
         assertEquals(
-            setOf("admin_id", "household_id", "device_id", "task_id"),
+            setOf("admin_id", "group_id", "device_id", "task_id"),
             failed.single().second.keys,
         )
-        assertEquals(1, taskCount(household), "the queued row must survive the failed wake")
+        assertEquals(1, taskCount(group), "the queued row must survive the failed wake")
     }
 
     @Test
     fun `a client cannot route a diag frame`() = testApplication {
-        val household = newHousehold()
+        val group = newGroup()
         val device = newDevice()
-        seedHousehold(db, household, device, UUID.randomUUID().toString())
+        seedGroup(db, group, device, UUID.randomUUID().toString())
         application { module(config()) }
-        val ws = connect(device, accessToken(household, device))
+        val ws = connect(device, accessToken(group, device))
 
         ws.send(
             Envelope(
@@ -625,64 +625,64 @@ class DiagSendTest {
         val error = ws.expect("error")
         assertEquals("E_UNSUPPORTED", error.body["code"]!!.jsonPrimitive.content)
         ws.expectNothing("diag.ping")
-        assertEquals(0, taskCount(household), "a client diag frame must not create a task")
+        assertEquals(0, taskCount(group), "a client diag frame must not create a task")
         ws.close()
     }
 
     @Test
     fun `an oversized diag body is E_SCHEMA`() = testApplication {
         val admin = seedAdmin()
-        val household = newHousehold()
+        val group = newGroup()
         val device = newDevice()
-        seedHousehold(db, household, device, UUID.randomUUID().toString())
+        seedGroup(db, group, device, UUID.randomUUID().toString())
         application { module(config()) }
 
         val response = client.diag(
             admin.token,
             device,
-            household,
+            group,
             "diag.ping",
             buildJsonObject { put("blob", "a".repeat(33_000)) },
         )
 
         assertEquals(HttpStatusCode.BadRequest, response.status)
         assertEquals("E_SCHEMA", code(response.bodyAsText()))
-        assertEquals(0, taskCount(household))
+        assertEquals(0, taskCount(group))
     }
 
     @Test
-    fun `a directory answer from another household is still E_TENANT`() = testApplication {
+    fun `a directory answer from another group is still E_TENANT`() = testApplication {
         val admin = seedAdmin()
-        val household = newHousehold()
+        val group = newGroup()
         val device = newDevice()
-        val foreign = newHousehold()
+        val foreign = newGroup()
         val liar = object : DeviceDirectory {
-            override fun lookup(deviceId: String, householdId: String) =
+            override fun lookup(deviceId: String, groupId: String) =
                 DeviceIdentity(deviceId, foreign, UUID.randomUUID().toString())
         }
         application { module(config().copy(devices = liar)) }
 
-        val response = client.diag(admin.token, device, household, "diag.ping")
+        val response = client.diag(admin.token, device, group, "diag.ping")
 
         assertEquals(HttpStatusCode.Forbidden, response.status)
         assertEquals("E_TENANT", code(response.bodyAsText()))
-        assertEquals(0, taskCount(household))
+        assertEquals(0, taskCount(group))
     }
 
     @Test
     fun `a queued diag is redelivered on hello with its type`() = testApplication {
         val admin = seedAdmin()
-        val household = newHousehold()
+        val group = newGroup()
         val device = newDevice()
-        seedHousehold(db, household, device, UUID.randomUUID().toString())
+        seedGroup(db, group, device, UUID.randomUUID().toString())
         application { module(config()) }
 
-        val response = client.diag(admin.token, device, household, "diag.ping")
+        val response = client.diag(admin.token, device, group, "diag.ping")
         assertEquals(HttpStatusCode.Accepted, response.status)
         val taskId = Json.parseToJsonElement(response.bodyAsText())
             .jsonObject["taskId"]!!.jsonPrimitive.content
 
-        val ws = connect(device, accessToken(household, device))
+        val ws = connect(device, accessToken(group, device))
 
         val frame = ws.expect("diag.ping")
         assertEquals("diag.ping", frame.type)

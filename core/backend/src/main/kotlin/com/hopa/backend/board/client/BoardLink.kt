@@ -34,6 +34,11 @@ class BoardLink(
     private val send: suspend (BackendEnvelope) -> Unit,
     private val clock: () -> Long = System::currentTimeMillis,
     private val ackTimeoutMs: Long = DEFAULT_ACK_TIMEOUT_MS,
+    /**
+     * The shared group this link's `board.*` frames name (ADR-0034). Null only
+     * while resolving it; the sidecar sets it before the board starts.
+     */
+    var groupId: String? = null,
 ) {
     private val appending = Mutex()
 
@@ -48,6 +53,7 @@ class BoardLink(
         id = opId,
         type = "board.op",
         ts = clock(),
+        groupId = groupId,
         body = buildJsonObject {
             put("scope", scope)
             put("ct", Base64.getEncoder().encodeToString(ct))
@@ -90,9 +96,9 @@ class BoardLink(
         }
     }
 
-    /** One page of [scope] after [after]. */
+    /** One page of [scope] after [after]. The group is this link's board group when one is set. */
     suspend fun pull(scope: String, after: Long, limit: Int = MAX_PAGE): BoardPage {
-        val answer = http.get("/v1/board/ops?scope=$scope&after=$after&limit=$limit")
+        val answer = http.get(withGroup("/v1/board/ops?scope=$scope&after=$after&limit=$limit"))
         val body = ok(answer)
         return BoardPage(
             scope = body.getValue("scope").jsonPrimitive.content,
@@ -125,14 +131,14 @@ class BoardLink(
         return out
     }
 
-    /** The latest seq of each scope this device may read. */
-    suspend fun head(): Map<String, Long> =
-        ok(http.get("/v1/board/head")).getValue("heads").jsonObject.mapValues { it.value.jsonPrimitive.long }
+    /** The latest seq of each scope this device may read in this link's board group. */
+    suspend fun head(): Map<String, Long> = ok(http.get(withGroup("/v1/board/head")))
+        .getValue("heads").jsonObject.mapValues { it.value.jsonPrimitive.long }
 
     /** Records what this device has applied in [scope]. */
     suspend fun putCursor(scope: String, seq: Long) {
         val answer = http.put(
-            "/v1/board/cursor",
+            withGroup("/v1/board/cursor"),
             buildJsonObject {
                 put("scope", scope)
                 put("seq", seq)
@@ -141,8 +147,27 @@ class BoardLink(
         if (answer.status != NO_CONTENT && answer.status != OK) throw failure(answer)
     }
 
-    suspend fun scopeKey(scope: String): ScopeKeyAnswer {
-        val answer = http.get("/v1/scope-keys/$scope")
+    /** The caller account's groups (`GET /v1/groups`); the board picks the `shared` one. */
+    suspend fun groups(): List<BoardGroup> = ok(
+        http.get("/v1/groups"),
+    ).getValue("groups").jsonArray.map { element ->
+        val group = element.jsonObject
+        BoardGroup(
+            id = group.getValue("id").jsonPrimitive.content,
+            kind = group.getValue("kind").jsonPrimitive.content,
+            type = group["type"]?.jsonPrimitive?.contentOrNull,
+            name = group.getValue("name").jsonPrimitive.content,
+            permissions = group["permissions"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(),
+        )
+    }
+
+    /**
+     * This device's wrap of [scope] at the current epoch. A `shared` scope names
+     * its group; a `private` scope leaves [group] off and uses the token's group
+     * (the server refuses a group parameter on `private`).
+     */
+    suspend fun scopeKey(scope: String, group: String? = null): ScopeKeyAnswer {
+        val answer = http.get(path("/v1/scope-keys/$scope", group))
         val body = parse(answer)
         return when (answer.status) {
             OK -> ScopeKeyAnswer.Held(
@@ -161,26 +186,71 @@ class BoardLink(
     }
 
     /** Stores [wrappedKey] for [deviceId] at [keyEpoch] (a bootstrap when it is this device's own). */
-    suspend fun putScopeKey(scope: String, deviceId: String, wrappedKey: ByteArray, keyEpoch: Int): HttpAnswer =
-        http.post(
-            "/v1/scope-keys/$scope",
-            buildJsonObject {
-                put("deviceId", deviceId)
-                put("wrappedKey", Base64.getUrlEncoder().withoutPadding().encodeToString(wrappedKey))
-                put("keyEpoch", keyEpoch)
-            }.toString(),
-        )
+    suspend fun putScopeKey(
+        scope: String,
+        deviceId: String,
+        wrappedKey: ByteArray,
+        keyEpoch: Int,
+        group: String? = null,
+    ): HttpAnswer = http.post(
+        path("/v1/scope-keys/$scope", group),
+        buildJsonObject {
+            put("deviceId", deviceId)
+            put("wrappedKey", Base64.getUrlEncoder().withoutPadding().encodeToString(wrappedKey))
+            put("keyEpoch", keyEpoch)
+        }.toString(),
+    )
 
-    /** The group's members and their permissions (`GET /v1/members`, D17). */
-    suspend fun members(): List<GroupMember> = ok(
-        http.get("/v1/members"),
-    ).getValue("members").jsonArray.map { element ->
-        val member = element.jsonObject
-        GroupMember(
-            id = member.getValue("id").jsonPrimitive.content,
-            displayName = member.getValue("displayName").jsonPrimitive.content,
-            permissions = member.getValue("permissions").jsonArray.map { it.jsonPrimitive.content },
-            hasAccount = member.getValue("hasAccount").jsonPrimitive.boolean,
+    private fun path(base: String, group: String?): String = if (group == null) base else "$base?group=$group"
+
+    /**
+     * After V12.3 the token's group is the personal space, so the HTTP board
+     * reads must name the resolved shared group, exactly as `board.op` frames
+     * do. Without a resolved group the path stays unchanged.
+     */
+    private fun withGroup(base: String): String {
+        val group = groupId ?: return base
+        val separator = if (base.contains('?')) '&' else '?'
+        return "$base${separator}group=$group"
+    }
+
+    /**
+     * The resolved group's members, their grants and devices, plus this device's
+     * own shared member id (`GET /v1/groups/{id}/members`, D17, R48). The shared
+     * group is named in the path; after V12.3 it is not the token's personal
+     * group.
+     */
+    suspend fun members(): GroupRoster {
+        val group = requireNotNull(groupId) { "the member roster needs the resolved group" }
+        val body = ok(http.get("/v1/groups/$group/members"))
+        val members = body.getValue("members").jsonArray.map { element ->
+            val member = element.jsonObject
+            GroupMember(
+                id = member.getValue("id").jsonPrimitive.content,
+                displayName = member.getValue("displayName").jsonPrimitive.content,
+                grants = member.getValue("grants").jsonArray.map { grant ->
+                    val fields = grant.jsonObject
+                    MemberGrant(
+                        permission = fields.getValue("permission").jsonPrimitive.content,
+                        subjectMemberId = fields["subjectMemberId"]?.jsonPrimitive?.contentOrNull,
+                    )
+                },
+                hasAccount = member.getValue("hasAccount").jsonPrimitive.boolean,
+                pendingKey = member["pendingKey"]?.jsonPrimitive?.boolean ?: false,
+                devices = member["devices"]?.jsonArray?.map { device ->
+                    val fields = device.jsonObject
+                    MemberDevice(
+                        id = fields.getValue("id").jsonPrimitive.content,
+                        memberId = fields.getValue("memberId").jsonPrimitive.content,
+                        publicKey = fields["publicKey"]?.jsonPrimitive?.contentOrNull,
+                        name = fields["name"]?.jsonPrimitive?.contentOrNull,
+                    )
+                }.orEmpty(),
+            )
+        }
+        return GroupRoster(
+            selfMemberId = body.getValue("selfMemberId").jsonPrimitive.content,
+            members = members,
         )
     }
 
@@ -195,6 +265,7 @@ class BoardLink(
                 memberId = device.getValue("memberId").jsonPrimitive.content,
                 revoked = device["revokedAt"]?.jsonPrimitive?.contentOrNull != null,
                 current = device.getValue("current").jsonPrimitive.boolean,
+                publicKey = device["publicKey"]?.jsonPrimitive?.contentOrNull,
             )
         }
     }

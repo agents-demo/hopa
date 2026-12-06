@@ -13,9 +13,12 @@ import android.view.accessibility.AccessibilityNodeInfo
 import com.hopa.capabilities.accessibility.state.AccessibilityState
 import com.hopa.capabilities.accessibility.state.HopaAccessibilityService
 import com.hopa.capabilities.display.client.MediaProjectionCapture
+import com.hopa.contracts.json.ObservationHasher
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.ports.InstalledApp
+import com.hopa.contracts.privacy.SensitiveScreens
 import com.hopa.contracts.wire.Observation
+import com.hopa.contracts.wire.ObservationNode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.ByteArrayOutputStream
@@ -46,7 +49,28 @@ class AccessibilityDevice(
         val reader = NodeTreeReader(service)
         val raw = reader.read()
         refs = reader.refs
-        return withSparseOcr(producer.produce(raw))
+        val produced = producer.produce(raw)
+        // Banking, password and one-time-code screens are never read or
+        // captured, even with accessibility on. Drop the refs too: a pointer to
+        // a field the person cannot see must not survive into a later tap.
+        if (SensitiveScreens.isBlocked(produced.app, produced.text)) {
+            refs = emptyMap()
+            return blocked(produced)
+        }
+        return withSparseOcr(produced)
+    }
+
+    /** Replace a sensitive screen with a marker the model can explain. */
+    private fun blocked(observation: Observation): Observation {
+        val safe = observation.copy(
+            focus = "",
+            text = SensitiveScreens.blockedText(),
+            tree = ObservationNode(type = "blocked"),
+            screenshotRef = "",
+            truncated = false,
+            hash = "",
+        )
+        return safe.copy(hash = ObservationHasher.hash(safe))
     }
 
     /**
@@ -76,6 +100,13 @@ class AccessibilityDevice(
         val recognised = ScreenOcr.recognize(shot, SparseOcrPolicy.MAX_OCR_CHARS)
         if (recognised.isBlank()) {
             return observation
+        }
+        // A sparse screen can hide a password or a code from the tree; the
+        // pixels are the second chance for the wording. If they say it, drop
+        // the frame instead of merging it into the prompt.
+        if (SensitiveScreens.isSensitiveText(recognised)) {
+            refs = emptyMap()
+            return blocked(observation)
         }
         val redacted = producer.redactText(recognised).take(SparseOcrPolicy.MAX_OCR_CHARS)
         val merged = SparseOcrPolicy.merge(observation.text, redacted)
@@ -197,8 +228,7 @@ class AccessibilityDevice(
         throw UnsupportedOperationException("Android does not allow an app to force-stop another app")
     }
 
-    override suspend fun foreground(): String =
-        HopaAccessibilityService.instance?.activeRoot()?.packageName?.toString().orEmpty()
+    override suspend fun foreground(): String = HopaAccessibilityService.foregroundPackage()
 
     /**
      * AppFunctions are executed through the hidden-screen helper. The visible

@@ -180,7 +180,7 @@ class BoardEngine(
     }
 
     /**
-     * The roster changed (`GET /v1/members`: names and permissions, D17): same board, new roster.
+     * The roster changed (`GET /v1/groups/{id}/members`: names and permissions, D17): same board, new roster.
      * Applied ops stay as they are: each was judged by its author's attested permissions, so nothing
      * needs replaying. Pending proposals are checked again with this member's new permissions.
      */

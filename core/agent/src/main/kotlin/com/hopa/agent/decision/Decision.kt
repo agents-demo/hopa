@@ -50,6 +50,8 @@ data class DecisionInput(
     /** Plain notes from earlier steps: what each action did. */
     val notes: List<ModelMessage> = emptyList(),
     val webAvailable: Boolean = false,
+    /** The app in front can be a browser, but there is no hidden browser. */
+    val visibleWeb: Boolean = false,
     /** True for the last call after the step limit: answer, do not act. */
     val atStepLimit: Boolean = false,
     /** Base64 JPEG of the screen, when the client can take one. */

@@ -171,7 +171,7 @@ class TaskRoutingTest {
         }
 
     @Test
-    fun `a target in another household is refused and never delivered`() = testApplication {
+    fun `a target in another group is refused and never delivered`() = testApplication {
         application { module(config()) }
         val http = createClient { install(WebSockets) }
         val phone = FakeDevice("dev-phone", "tok-dev-phone")
@@ -394,9 +394,9 @@ class TaskRoutingTest {
         val audits = events.filter { it.first == "admin.action.send" }
         assertEquals(1, audits.size)
         val fields = audits.single().second
-        assertEquals(setOf("admin_id", "household_id", "device_id", "task_id", "trace"), fields.keys)
+        assertEquals(setOf("admin_id", "group_id", "device_id", "task_id", "trace"), fields.keys)
         assertEquals("admin-1", fields["admin_id"])
-        assertEquals(target.householdId, fields["household_id"])
+        assertEquals(target.groupId, fields["group_id"])
         assertEquals(target.deviceId, fields["device_id"])
         assertEquals(accepted.task.id, fields["task_id"])
         assertFalse(fields.values.any { it.contains(goal) }, "the audit must never carry the goal")
@@ -441,7 +441,7 @@ class TaskRoutingTest {
         assertEquals(first.task.id, second.task.id)
         assertEquals(
             1,
-            store.pendingFor(target.deviceId, target.householdId, System.currentTimeMillis()).size,
+            store.pendingFor(target.deviceId, target.groupId, System.currentTimeMillis()).size,
         )
     }
 
@@ -503,38 +503,38 @@ private class RacingStore : TaskStore {
     /** When true, the next [recall] returns null to mimic a recall racing the insert. */
     var hideNextRecall = false
 
-    override fun remember(householdId: String, messageId: String, task: TaskRecord): Boolean =
-        inner.remember(householdId, messageId, task)
+    override fun remember(groupId: String, messageId: String, task: TaskRecord): Boolean =
+        inner.remember(groupId, messageId, task)
 
-    override fun recall(householdId: String, messageId: String): TaskRecord? {
+    override fun recall(groupId: String, messageId: String): TaskRecord? {
         if (hideNextRecall) {
             hideNextRecall = false
             return null
         }
-        return inner.recall(householdId, messageId)
+        return inner.recall(groupId, messageId)
     }
 
-    override fun find(taskId: String, householdId: String): TaskRecord? = inner.find(taskId, householdId)
+    override fun find(taskId: String, groupId: String): TaskRecord? = inner.find(taskId, groupId)
 
     override fun update(task: TaskRecord) = inner.update(task)
 
-    override fun pendingFor(deviceId: String, householdId: String, now: Long): List<TaskRecord> =
-        inner.pendingFor(deviceId, householdId, now)
+    override fun pendingFor(deviceId: String, groupId: String, now: Long): List<TaskRecord> =
+        inner.pendingFor(deviceId, groupId, now)
 
-    override fun markDelivered(taskId: String, householdId: String) = inner.markDelivered(taskId, householdId)
+    override fun markDelivered(taskId: String, groupId: String) = inner.markDelivered(taskId, groupId)
 
-    override fun event(taskId: String, householdId: String, kind: String, body: JsonObject, at: Long) =
-        inner.event(taskId, householdId, kind, body, at)
+    override fun event(taskId: String, groupId: String, kind: String, body: JsonObject, at: Long) =
+        inner.event(taskId, groupId, kind, body, at)
 
-    override fun expireDue(householdId: String, now: Long): List<TaskRecord> =
-        inner.expireDue(householdId, now)
+    override fun expireDue(groupId: String, now: Long): List<TaskRecord> =
+        inner.expireDue(groupId, now)
 
-    override fun failUndeliverable(taskId: String, householdId: String, now: Long): TaskRecord? =
-        inner.failUndeliverable(taskId, householdId, now)
+    override fun failUndeliverable(taskId: String, groupId: String, now: Long): TaskRecord? =
+        inner.failUndeliverable(taskId, groupId, now)
 
-    override fun deliveryCount(taskId: String, householdId: String): Int =
-        inner.deliveryCount(taskId, householdId)
+    override fun deliveryCount(taskId: String, groupId: String): Int =
+        inner.deliveryCount(taskId, groupId)
 
-    override fun eventKinds(taskId: String, householdId: String): List<String> =
-        inner.eventKinds(taskId, householdId)
+    override fun eventKinds(taskId: String, groupId: String): List<String> =
+        inner.eventKinds(taskId, groupId)
 }

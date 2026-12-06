@@ -62,6 +62,14 @@ class ProviderCallBudget(
         val perTurn: Int,
     )
 
+    /** Forget both counters and remove the saved daily file. */
+    fun clear() {
+        turns.clear()
+        daily.clear()
+        day = Long.MIN_VALUE
+        runCatching { file?.delete() }
+    }
+
     private fun loadFor(at: Long) {
         val current = at / DAY_MILLIS
         if (current == day) {

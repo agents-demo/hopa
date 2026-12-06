@@ -52,16 +52,30 @@ class ScopeKeysTest {
     }
 
     @Test
-    fun `a scope-key wrap is not a household-key wrap`() {
+    fun `a scope-key wrap is not a group-key wrap`() {
         val key = KeyWrap.generateContentKey()
         val scopeWrap = requireNotNull(ScopeKeys(mom.privateKey, listOf(dad.verified)).wrapFor("dad-laptop", key))
         assertThrows(
             AEADBadTagException::class.java,
         ) { KeyWrap.unwrapByDevice(scopeWrap, mom.publicKey, dad.privateKey) }
-        val householdWrap = KeyWrap.wrapForDevice(key, dad.publicKey, mom.privateKey)
+        val groupWrap = KeyWrap.wrapForDevice(key, dad.publicKey, mom.privateKey)
         assertThrows(AEADBadTagException::class.java) {
-            ScopeKeys(dad.privateKey, listOf(mom.verified)).unwrap(householdWrap, mom.publicKey)
+            ScopeKeys(dad.privateKey, listOf(mom.verified)).unwrap(groupWrap, mom.publicKey)
         }
+    }
+
+    @Test
+    fun `a shared wrap opens under either label with a candidate key`() {
+        val key = KeyWrap.generateContentKey()
+        // V12.2 copies the old household (content-key) wrap and pairing wraps use the same label.
+        val contentWrap = KeyWrap.wrapForDevice(key, dad.publicKey, mom.privateKey)
+        // A shared wrap written through the scope-key route uses the scope label.
+        val scopeWrap = requireNotNull(ScopeKeys(mom.privateKey, listOf(dad.verified)).wrapFor("dad-laptop", key))
+        val dadKeys = ScopeKeys(dad.privateKey, emptyList())
+
+        assertArrayEquals(key, dadKeys.tryUnwrapShared(contentWrap, listOf(mom.publicKey)))
+        assertArrayEquals(key, dadKeys.tryUnwrapShared(scopeWrap, listOf(mom.publicKey)))
+        assertNull(dadKeys.tryUnwrapShared(contentWrap, listOf(server.publicKey)))
     }
 
     @Test
@@ -76,7 +90,7 @@ class ScopeKeysTest {
         val members = listOf(
             GroupMember("mom", "Mom", listOf("board.private", "group.manage"), hasAccount = true),
             GroupMember("dad", "Dad", listOf("board.private"), hasAccount = true),
-            GroupMember("maya", "Maya", emptyList(), hasAccount = true),
+            GroupMember("maya", "Maya", emptyList<String>(), hasAccount = true),
         )
         val devices = listOf(
             GroupDevice("mom-phone", "mom", revoked = false, current = true),

@@ -2,8 +2,8 @@ package com.hopa.backend.store
 
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
-import com.hopa.backend.harness.seedHousehold
+import com.hopa.backend.harness.newGroup
+import com.hopa.backend.harness.seedGroup
 import com.hopa.backend.tasks.TaskRecord
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
@@ -20,13 +20,13 @@ class PgTaskUndeliverableTest {
     private val store = PgTaskStore(db, clock::get)
 
     private fun task(
-        household: String,
+        group: String,
         member: String,
         device: String,
         state: String = "delivered",
     ) = TaskRecord(
         id = UUID.randomUUID().toString(),
-        householdId = household,
+        groupId = group,
         memberId = member,
         from = device,
         to = device,
@@ -38,8 +38,8 @@ class PgTaskUndeliverableTest {
         deadlineAt = clock.get() + 600_000,
     )
 
-    private fun eventCount(taskId: String, household: String, kind: String): Int =
-        db.tenant(household) { connection ->
+    private fun eventCount(taskId: String, group: String, kind: String): Int =
+        db.tenant(group) { connection ->
             connection.prepareStatement(
                 "select count(*) from task_events where task_id = ?::uuid and kind = ?",
             ).use {
@@ -50,15 +50,15 @@ class PgTaskUndeliverableTest {
         }
 
     @Test
-    fun `a retry-exhausted row and its undeliverable event land together and another household is untouched`() {
-        val home = newHousehold()
-        val other = newHousehold()
+    fun `a retry-exhausted row and its undeliverable event land together and another group is untouched`() {
+        val home = newGroup()
+        val other = newGroup()
         val homeDevice = newDevice()
         val otherDevice = newDevice()
         val homeMember = UUID.randomUUID().toString()
         val otherMember = UUID.randomUUID().toString()
-        seedHousehold(db, home, homeDevice, homeMember)
-        seedHousehold(db, other, otherDevice, otherMember)
+        seedGroup(db, home, homeDevice, homeMember)
+        seedGroup(db, other, otherDevice, otherMember)
 
         val exhausted = task(home, homeMember, homeDevice)
         val otherExhausted = task(other, otherMember, otherDevice)
@@ -73,17 +73,17 @@ class PgTaskUndeliverableTest {
         assertEquals(1, eventCount(exhausted.id, home, "undeliverable"))
         assertEquals(0, eventCount(exhausted.id, home, "expired"))
 
-        // Another household's exhausted row is untouched.
+        // Another group's exhausted row is untouched.
         assertEquals("delivered", store.find(otherExhausted.id, other)!!.state)
         assertEquals(0, eventCount(otherExhausted.id, other, "undeliverable"))
     }
 
     @Test
     fun `an already-terminal task is not failed again`() {
-        val home = newHousehold()
+        val home = newGroup()
         val device = newDevice()
         val member = UUID.randomUUID().toString()
-        seedHousehold(db, home, device, member)
+        seedGroup(db, home, device, member)
         val done = task(home, member, device, state = "done")
         assertTrue(store.remember(home, done.messageId, done))
 

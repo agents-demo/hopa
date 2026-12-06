@@ -13,7 +13,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * Reads one local file, seals it under the household content key and uploads
+ * Reads one local file, seals it under the group content key and uploads
  * the ciphertext through [FileHttp], returning the four fields a `task.create`
  * handoff carries inside its sealed body. The name, hash and bytes are never
  * logged — only the caller composes the frame that ships them, and [code] and

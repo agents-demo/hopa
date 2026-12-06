@@ -359,9 +359,9 @@ class RemoteTaskRunnerTest {
 
     @Test
     fun `a sealed task runs with the goal it opened`() = runBlocking {
-        val fixture = Fixture(locked = false, contentKey = HOUSEHOLD_KEY)
+        val fixture = Fixture(locked = false, contentKey = GROUP_KEY)
         val frame = TaskDraft.create(
-            HOUSEHOLD_KEY,
+            GROUP_KEY,
             toDeviceId = "d1",
             fromDeviceId = "pc-1",
             goal = "open the settings app",
@@ -380,7 +380,7 @@ class RemoteTaskRunnerTest {
 
     @Test
     fun `a plaintext task still runs when the phone holds a content key`() = runBlocking {
-        val fixture = Fixture(locked = false, contentKey = HOUSEHOLD_KEY)
+        val fixture = Fixture(locked = false, contentKey = GROUP_KEY)
 
         fixture.runner.handle(delivery("t-plain"))
 
@@ -390,7 +390,7 @@ class RemoteTaskRunnerTest {
 
     @Test
     fun `a sealed task under another key is refused and stays unprocessed`() = runBlocking {
-        val fixture = Fixture(locked = false, contentKey = HOUSEHOLD_KEY)
+        val fixture = Fixture(locked = false, contentKey = GROUP_KEY)
         val frame = TaskDraft.create(
             ByteArray(32) { (it + 40).toByte() },
             toDeviceId = "d1",
@@ -411,7 +411,7 @@ class RemoteTaskRunnerTest {
     }
 }
 
-private val HOUSEHOLD_KEY = ByteArray(32) { (it + 1).toByte() }
+private val GROUP_KEY = ByteArray(32) { (it + 1).toByte() }
 
 private fun delivery(id: String): BackendEnvelope = BackendEnvelope(
     id = "e-$id",

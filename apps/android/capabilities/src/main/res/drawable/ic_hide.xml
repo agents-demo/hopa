@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hide: an eye outline crossed by a slash. The almond ring is drawn as the two
+     arcs that survive the slash, so the slash keeps a clear gap instead of
+     fusing into the outline at 24dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/hopa_on_icon"
+        android:pathData="M9.79,7.88Q15.29,6.49 20.8,12Q18.86,13.94 16.93,15.02L15.69,13.78Q17.3,13.16 18.9,12Q15.16,9.29 11.43,9.52z" />
+    <path
+        android:fillColor="@color/hopa_on_icon"
+        android:pathData="M14.21,16.12Q8.71,17.51 3.2,12Q5.14,10.06 7.07,8.98L8.31,10.22Q6.7,10.84 5.1,12Q8.84,14.71 12.57,14.48z" />
+    <path
+        android:fillColor="@color/hopa_on_icon"
+        android:pathData="M4.6,3.4L20.6,19.4L19.4,20.6L3.4,4.6z" />
+</vector>

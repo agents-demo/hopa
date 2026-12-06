@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test
 class GatewayStateTest {
     private val session = BackendSession(
         deviceId = "pc-1",
-        householdId = "h1",
+        groupId = "h1",
         accessToken = "a",
         refreshToken = "r",
         expiresAt = "t",

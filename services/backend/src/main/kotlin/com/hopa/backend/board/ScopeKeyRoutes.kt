@@ -1,12 +1,16 @@
 package com.hopa.backend.board
 
 import com.hopa.backend.ServerConfig
+import com.hopa.backend.auth.DeviceIdentity
 import com.hopa.backend.http.BodyTooLarge
 import com.hopa.backend.http.bearerDevice
 import com.hopa.backend.http.newTraceId
 import com.hopa.backend.http.receiveBounded
 import com.hopa.backend.http.respondError
 import com.hopa.backend.http.statusFor
+import com.hopa.backend.members.GroupAccess
+import com.hopa.backend.members.GroupGrant
+import com.hopa.backend.members.GroupResolution
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
@@ -31,9 +35,10 @@ internal class ScopeKeyView(
 
 /**
  * The 404 answer: the standard error fields, plus where the key stands. With
- * no key in the household, [bootstrapEpoch] is the epoch a device of a
- * `board.private` holder creates next, and [lostEpoch] (when set) is the earlier epoch whose ops no
- * device can read any more: the client must say so.
+ * no key in the group, [bootstrapEpoch] is the epoch a device creates next
+ * (`shared` starts at 0, `private` one above the last used), and [lostEpoch]
+ * (when set) is the earlier epoch whose ops no device can read any more: the
+ * client must say so.
  */
 @Serializable
 internal class ScopeKeyMissing(
@@ -59,18 +64,34 @@ internal class ScopeKeyStored(
 )
 
 /**
- * Scope keys (ADR-0033): a device reads its own wrap of the private-scope key,
- * and a device of a `board.private` holder hands the key to another holder's
- * device, or bootstraps it.
+ * Scope keys (ADR-0033, ADR-0034): a device reads its own wrap of a scope key,
+ * and a device holding the current epoch hands the key to another device in the
+ * group, or bootstraps it.
+ *
+ * `private` follows `board.private` and may name its group with `?group=`;
+ * without it the token's group is used. `shared` must name its group with
+ * `?group=`. Both names are membership-checked with the same `E_TENANT` as
+ * every other group route; the family group key is the old household key at
+ * epoch 0.
+ *
+ * The private scope must name the group whose board it protects after V12.3:
+ * the token now names the personal space, and a member's device may live there
+ * while the private wrap lives in a shared group (R37).
+ *
  * The server stores 60-byte wraps it cannot open; which public key a wrap is
  * for was verified on the devices (D16), never here.
  */
-fun Application.scopeKeyRoutes(config: ServerConfig, store: BoardStore = config.boardStore) {
+fun Application.scopeKeyRoutes(
+    config: ServerConfig,
+    store: BoardStore = config.boardStore,
+    access: GroupAccess = GroupAccess(config.membership),
+) {
     routing {
         get("/v1/scope-keys/{scope}") {
             val identity = call.bearerDevice(config) ?: return@get
-            val scope = call.wrappedScope() ?: return@get
-            val wrap = store.scopeKeyWrap(identity.householdId, identity.deviceId, scope)
+            val scope = call.scopeName() ?: return@get
+            val grant = call.scopeGrant(identity, scope, access) ?: return@get
+            val wrap = store.scopeKeyWrap(grant.groupId, identity.deviceId, scope)
             if (wrap != null) {
                 call.respond(
                     ScopeKeyView(
@@ -83,7 +104,7 @@ fun Application.scopeKeyRoutes(config: ServerConfig, store: BoardStore = config.
                 )
                 return@get
             }
-            val state = store.scopeKeyState(identity.householdId, scope)
+            val state = store.scopeKeyState(grant.groupId, scope)
             call.respond(
                 HttpStatusCode.NotFound,
                 ScopeKeyMissing(
@@ -103,7 +124,8 @@ fun Application.scopeKeyRoutes(config: ServerConfig, store: BoardStore = config.
 
         post("/v1/scope-keys/{scope}") {
             val identity = call.bearerDevice(config) ?: return@post
-            val scope = call.wrappedScope() ?: return@post
+            val scope = call.scopeName() ?: return@post
+            val grant = call.scopeGrant(identity, scope, access) ?: return@post
             val body = try {
                 call.receiveBounded(ScopeKeyWrapRequest.serializer())
             } catch (_: BodyTooLarge) {
@@ -125,12 +147,16 @@ fun Application.scopeKeyRoutes(config: ServerConfig, store: BoardStore = config.
                 wrapped == null || wrapped.size != WRAP_BYTES ->
                     call.respondError(HttpStatusCode.BadRequest, "E_SCHEMA", "wrappedKey must be $WRAP_BYTES bytes of base64")
 
-                body.keyEpoch < 1 ->
-                    call.respondError(HttpStatusCode.BadRequest, "E_SCHEMA", "keyEpoch must be positive")
+                body.keyEpoch < 0 || (scope == BoardScopes.PRIVATE && body.keyEpoch < 1) ->
+                    call.respondError(
+                        HttpStatusCode.BadRequest,
+                        "E_SCHEMA",
+                        if (scope == BoardScopes.PRIVATE) "keyEpoch must be positive" else "keyEpoch must not be negative",
+                    )
 
                 else -> {
                     val request = WrapRequest(scope, identity.deviceId, deviceId, body.keyEpoch, wrapped)
-                    when (val outcome = store.writeWrap(identity.householdId, request)) {
+                    when (val outcome = store.writeWrap(grant.groupId, request)) {
                         is WrapOutcome.Stored -> call.respond(
                             HttpStatusCode.Created,
                             ScopeKeyStored(scope, deviceId, outcome.keyEpoch, outcome.bootstrap, outcome.lostEpoch),
@@ -151,14 +177,49 @@ fun Application.scopeKeyRoutes(config: ServerConfig, store: BoardStore = config.
 /** The KeyWrap device blob: IV(12) || key(32) || tag(16). */
 private const val WRAP_BYTES = 60
 
-/** Only `private` has a scope key; `shared` reads with the household key. */
-private suspend fun ApplicationCall.wrappedScope(): String? {
+/** The scope named in the path: both scopes have a key now (ADR-0034). */
+private suspend fun ApplicationCall.scopeName(): String? {
     val scope = parameters["scope"]
-    if (scope != BoardScopes.PRIVATE) {
-        respondError(HttpStatusCode.BadRequest, "E_SCHEMA", "only the private scope has a scope key")
+    if (scope !in BoardScopes.ALL) {
+        respondError(HttpStatusCode.BadRequest, "E_SCHEMA", "scope must be private or shared")
         return null
     }
     return scope
+}
+
+/**
+ * The group the scope's wraps live in. `shared` must name it; `private` may
+ * name it and otherwise uses the token's group. A named group is checked against
+ * the caller's membership before any tenant read, so a device living in its
+ * personal group can reach the private board of a shared group it belongs to.
+ */
+private suspend fun ApplicationCall.scopeGrant(
+    identity: DeviceIdentity,
+    scope: String,
+    access: GroupAccess,
+): GroupGrant? {
+    val group = request.queryParameters["group"]
+    val requested = if (group == null) {
+        if (scope == BoardScopes.SHARED) {
+            respondError(HttpStatusCode.BadRequest, "E_SCHEMA", "the shared scope needs ?group=")
+            return null
+        }
+        null
+    } else {
+        if (canonicalUuid(group) == null) {
+            respondError(HttpStatusCode.BadRequest, "E_SCHEMA", "group must be a uuid")
+            return null
+        }
+        group
+    }
+    return when (val resolution = access.resolve(identity, requested)) {
+        is GroupResolution.Refused -> {
+            respondError(statusFor(resolution.error.code), resolution.error.code, resolution.error.message)
+            null
+        }
+
+        is GroupResolution.Allowed -> resolution.grant
+    }
 }
 
 private fun canonicalUuid(value: String): String? =

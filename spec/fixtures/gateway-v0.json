@@ -111,7 +111,7 @@
         "type": "task.create",
         "ts": 1763212900000,
         "to": "dev-01h-pc",
-        "household": "hh-someone-else",
+        "group": "hh-someone-else",
         "body": {
           "goal": "open the settings app"
         }
@@ -187,7 +187,7 @@
       }
     },
     {
-      "name": "a target in another household is refused",
+      "name": "a target in another group is refused",
       "ok": false,
       "schema": true,
       "error": "E_TENANT",
@@ -196,7 +196,7 @@
         "id": "018f3a5e-6b1c-7c3a-9d2e-4f5a6b7c8da5",
         "type": "task.create",
         "ts": 1763212920000,
-        "to": "dev-other-household",
+        "to": "dev-other-group",
         "body": {
           "goal": "read the other family's calendar"
         }
@@ -341,6 +341,56 @@
           "platform": "windows",
           "name": "Laptop",
           "appVersion": "0.1.0"
+        }
+      }
+    },
+    {
+      "name": "a frame names the group it belongs to",
+      "ok": true,
+      "schema": true,
+      "message": {
+        "v": 1,
+        "id": "018f3a5e-6b1c-7c3a-9d2e-4f5a6b7c8db1",
+        "type": "task.create",
+        "ts": 1763213040000,
+        "to": "dev-01h-pc",
+        "groupId": "11111111-1111-4111-8111-111111111111",
+        "body": {
+          "goal": "open the settings app"
+        }
+      }
+    },
+    {
+      "name": "a frame naming a group the caller does not belong to is refused",
+      "ok": false,
+      "schema": true,
+      "error": "E_TENANT",
+      "message": {
+        "v": 1,
+        "id": "018f3a5e-6b1c-7c3a-9d2e-4f5a6b7c8db2",
+        "type": "task.create",
+        "ts": 1763213050000,
+        "to": "dev-01h-pc",
+        "groupId": "22222222-2222-4222-8222-222222222222",
+        "body": {
+          "goal": "read another group's calendar"
+        }
+      }
+    },
+    {
+      "name": "a malformed group id is refused as a schema error",
+      "ok": false,
+      "schema": false,
+      "error": "E_SCHEMA",
+      "message": {
+        "v": 1,
+        "id": "018f3a5e-6b1c-7c3a-9d2e-4f5a6b7c8db3",
+        "type": "task.create",
+        "ts": 1763213060000,
+        "to": "dev-01h-pc",
+        "groupId": "not-a-uuid",
+        "body": {
+          "goal": "open the settings app"
         }
       }
     }

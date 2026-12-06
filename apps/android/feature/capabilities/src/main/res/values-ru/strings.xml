@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notifications_title">Уведомления</string>
+    <string name="notifications_today">СЕГОДНЯ</string>
+    <string name="notifications_clear_all">Очистить всё</string>
+    <string name="notifications_loading">Загрузка…</string>
+    <string name="notifications_empty">Сегодня уведомлений нет.</string>
+    <string name="notifications_allowed_apps">РАЗРЕШЁННЫЕ ПРИЛОЖЕНИЯ</string>
+    <string name="notifications_reply">Ответить</string>
+    <string name="notifications_message">Сообщение</string>
+    <string name="notifications_send">Отправить</string>
+    <string name="notifications_cancel">Отмена</string>
+    <string name="notifications_consent_title">Уведомления за сегодня</string>
+    <string name="notifications_consent_body">HOPA хранит приложение, время и заголовок. Текст сообщения не сохраняется.</string>
+    <string name="notifications_access_note">Доступ к уведомлениям Android включается отдельно для каждого приложения. Выключите приложение, чтобы прекратить его уведомления.</string>
+    <string name="notifications_clear">Очистить</string>
+
+    <string name="comparison_title">Сравнение</string>
+    <string name="comparison_clear">Очистить</string>
+    <string name="comparison_loading">Загрузка…</string>
+    <string name="comparison_empty">Сравнений пока нет. Попросите HOPA сравнить два или три источника.</string>
+    <string name="comparison_sources_title">Источники рядом</string>
+    <string name="comparison_sources_body">У каждой строки свои источник, цена и время. Открытие строки — не покупка; HOPA никогда не покупает из этой таблицы.</string>
+    <string name="comparison_open">Открыть</string>
+    <plurals name="comparison_sources">
+        <item quantity="one">%1$d источник · %2$s</item>
+        <item quantity="few">%1$d источника · %2$s</item>
+        <item quantity="many">%1$d источников · %2$s</item>
+        <item quantity="other">%1$d источника · %2$s</item>
+    </plurals>
+
+    <string name="connected_title">Подключённые приложения</string>
+    <string name="connected_granted">ДОСТУП</string>
+    <string name="connected_linked_accounts">ПРИВЯЗАННЫЕ АККАУНТЫ</string>
+    <string name="connected_grant_section">ВЫДАТЬ ДОСТУП</string>
+    <string name="connected_loading">Загрузка…</string>
+    <string name="connected_empty">Пока нет подключённых приложений.</string>
+    <string name="connected_no_provider">Поставщик аккаунтов не настроен.</string>
+    <string name="connected_linked">Привязан</string>
+    <string name="connected_not_linked">Не привязан</string>
+    <string name="connected_no_operations">API-операции не объявлены</string>
+    <string name="connected_calls_today">Вызовов сегодня: %1$d/%2$d</string>
+    <string name="connected_link">Привязать</string>
+    <string name="connected_unlink">Отвязать</string>
+    <string name="connected_revoke">Отозвать</string>
+    <string name="connected_cancel">Отмена</string>
+    <string name="connected_revoke_title">Отозвать доступ?</string>
+    <string name="connected_revoke_body">HOPA перестанет действовать в этом приложении. Доступ можно выдать снова.</string>
+    <string name="connected_consent_title">Что означает доступ</string>
+    <string name="connected_consent_body">HOPA может нажимать и вводить текст в приложении во время задачи. Платежи и другие необратимые шаги по-прежнему спрашивают. Отозвать можно в любой момент.</string>
+    <string name="connected_revoked">Отозвано</string>
+    <string name="connected_choose_app">Выберите приложение</string>
+    <string name="connected_grant_body">HOPA может нажимать и вводить текст в этом приложении во время задачи. Платежи по-прежнему спрашивают.</string>
+    <string name="connected_grant_access">Выдать доступ</string>
+    <string name="connected_write_suffix">, запись</string>
+</resources>

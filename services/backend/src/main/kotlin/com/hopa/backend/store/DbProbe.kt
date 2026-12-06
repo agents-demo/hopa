@@ -4,8 +4,8 @@ package com.hopa.backend.store
 fun interface DbProbe {
     fun status(): String
 
-    /** Queue depth for one household, or null when the caller is not authenticated. */
-    fun queueDepth(householdId: String): Int? = null
+    /** Queue depth for one group, or null when the caller is not authenticated. */
+    fun queueDepth(groupId: String): Int? = null
 
     companion object {
         val Unconfigured = DbProbe { "unconfigured" }
@@ -25,9 +25,9 @@ class PostgresProbe(private val db: Database) : DbProbe {
             "down"
         }
 
-    override fun queueDepth(householdId: String): Int? =
+    override fun queueDepth(groupId: String): Int? =
         try {
-            db.tenant(householdId) { connection ->
+            db.tenant(groupId) { connection ->
                 connection.createStatement().use { statement ->
                     statement.executeQuery(
                         "select count(*) from tasks " +

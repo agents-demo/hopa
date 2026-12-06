@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets
 
 /**
  * Parses the text a person pastes or scans: the QR's
- * `hopa://pair?v=1&h=<household>&p=<session>&u=<gateway>` in any parameter
+ * `hopa://pair?v=1&h=<group>&p=<session>&u=<gateway>` in any parameter
  * order or percent-encoding, or a bare session when the gateway is already
  * stored in settings. Anything else is refused rather than guessed at.
  */
@@ -26,7 +26,7 @@ object PairingLinks {
         val gateway = query["u"]?.takeIf { it.isNotBlank() } ?: fallback
         if (gateway.isEmpty()) return null
         return PairingLink(
-            householdId = query["h"].orEmpty(),
+            groupId = query["h"].orEmpty(),
             session = session,
             gatewayUrl = gateway,
         )
@@ -35,7 +35,7 @@ object PairingLinks {
     /** A bare session only pairs when a gateway is configured to talk to. */
     private fun bareSession(text: String, fallback: String): PairingLink? {
         if (fallback.isEmpty() || !SESSION.matches(text)) return null
-        return PairingLink(householdId = "", session = text, gatewayUrl = fallback)
+        return PairingLink(groupId = "", session = text, gatewayUrl = fallback)
     }
 
     private fun parameters(rawQuery: String): Map<String, String> = rawQuery

@@ -4,7 +4,7 @@ import com.hopa.backend.crypto.KeyWrap
 
 /**
  * The private-scope key on one device (ADR-0033 §3, D3, D16). It is wrapped with ADR-0026's [KeyWrap] under
- * the HKDF label [INFO], so a scope-key wrap can never be unwrapped as a household key or the other
+ * the HKDF label [INFO], so a scope-key wrap can never be unwrapped as a group key or the other
  * way round. A device wraps the key only for a public key it verified itself, and accepts a wrap only
  * from one: the server never chooses whose key is trusted.
  */
@@ -45,6 +45,30 @@ class ScopeKeys(
             return Unwrapped.Unverified(wrapperPublicKey, KeyFingerprint.of(wrapperPublicKey))
         }
         return Unwrapped.Key(KeyWrap.unwrapByDevice(wrapped, wrapperPublicKey, ownPrivateKey, INFO))
+    }
+
+    /**
+     * Opens a `shared` group-key wrap without a verified wrapper: the V12.2
+     * migration copies old household wraps without recording who wrapped them,
+     * and every member's device may hand the group key out. Each candidate key
+     * and label is tried; AES-GCM authenticates, so a wrong one fails cleanly.
+     *
+     * The old household and pairing wraps use [KeyWrap]'s content-key label;
+     * a `shared` wrap written through the scope-key route uses [INFO]. Trying
+     * both keeps a family board readable across the migration.
+     */
+    fun tryUnwrapShared(wrapped: ByteArray, candidates: Collection<ByteArray>): ByteArray? {
+        for (candidate in candidates) {
+            runCatching { KeyWrap.unwrapByDevice(wrapped, candidate, ownPrivateKey) }
+                .getOrNull()
+                ?.let { return it }
+        }
+        for (candidate in candidates) {
+            runCatching { KeyWrap.unwrapByDevice(wrapped, candidate, ownPrivateKey, INFO) }
+                .getOrNull()
+                ?.let { return it }
+        }
+        return null
     }
 
     companion object {

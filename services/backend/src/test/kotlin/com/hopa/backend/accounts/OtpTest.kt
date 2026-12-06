@@ -182,7 +182,7 @@ class OtpTest {
         val body = bodyOf(response)
         val accountId = body["accountId"]!!.jsonPrimitive.content
         val deviceId = body["deviceId"]!!.jsonPrimitive.content
-        val householdId = body["householdId"]!!.jsonPrimitive.content
+        val groupId = body["groupId"]!!.jsonPrimitive.content
         assertTrue(body["accessToken"]!!.jsonPrimitive.content.length >= 43)
         assertTrue(body["refreshToken"]!!.jsonPrimitive.content.length >= 43)
 
@@ -190,11 +190,11 @@ class OtpTest {
             1,
             db.read { it.countWhere("select count(*) from accounts where id = ?::uuid", accountId) },
         )
-        db.tenant(householdId) { connection ->
-            assertEquals(1, connection.count("select count(*) from households"))
+        db.tenant(groupId) { connection ->
+            assertEquals(1, connection.count("select count(*) from groups"))
             assertEquals(1, connection.count("select count(*) from members"))
             assertEquals(1, connection.count("select count(*) from devices"))
-            assertEquals(0, connection.count("select count(*) from household_key_wraps"))
+            assertEquals(0, connection.count("select count(*) from scope_key_wraps"))
         }
         assertNotNull(verifiedAt(phone), "an OTP provisioning must stamp verified_at")
     }

@@ -80,7 +80,7 @@ class SignInViewModelTest {
             assertEquals("at1", settings.backendAccessToken())
             assertEquals("rt1", settings.backendRefreshToken())
             assertEquals("d1", settings.current().backendDeviceId)
-            assertEquals("h1", settings.current().backendHouseholdId)
+            assertEquals("h1", settings.current().backendGroupId)
             assertEquals("+972501234567", settings.current().backendPhone)
             assertFalse(
                 settings.identityLandedBeforeTokens,
@@ -182,7 +182,7 @@ class SignInViewModelTest {
     }
 
     private fun accountResponse(): String =
-        """{"accountId":"a1","deviceId":"d1","householdId":"h1","accessToken":"at1",
+        """{"accountId":"a1","deviceId":"d1","groupId":"h1","accessToken":"at1",
            "refreshToken":"rt1","expiresAt":"2026-11-23T00:00:00Z"}""".trimIndent()
 
     private fun server(vararg responses: MockResponse): MockWebServer = MockWebServer().apply {
@@ -232,7 +232,7 @@ class SignInViewModelTest {
             refresh = ""
             privateKey = ""
             contentKey = ""
-            flow.value = flow.value.copy(backendUrl = "", backendDeviceId = "", backendHouseholdId = "")
+            flow.value = flow.value.copy(backendUrl = "", backendDeviceId = "", backendGroupId = "")
         }
     }
 }

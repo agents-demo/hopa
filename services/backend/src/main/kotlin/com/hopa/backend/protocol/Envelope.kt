@@ -7,9 +7,12 @@ import kotlinx.serialization.json.JsonObject
 /**
  * One frame on the gateway WebSocket, and the same shape in a queue row.
  *
- * There is deliberately no `household` field: identity comes from the access
- * token, so a client cannot name another household even by adding the field.
- * Unknown fields are ignored by the codec and never re-emitted.
+ * [groupId] optionally names the group a frame belongs to. Absent means the
+ * caller's default group, the group the access token resolves to, so every
+ * week 1-3 frame keeps its meaning. A named group is checked against the
+ * caller's membership before any handler runs; the server never infers a
+ * group from `to` or the body. Unknown fields are ignored by the codec and
+ * never re-emitted.
  */
 @Serializable
 data class Envelope(
@@ -21,6 +24,7 @@ data class Envelope(
     @SerialName("from") val from: String? = null,
     val to: String? = null,
     val task: String? = null,
+    val groupId: String? = null,
     val body: JsonObject = JsonObject(emptyMap()),
 )
 

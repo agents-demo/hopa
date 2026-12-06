@@ -93,7 +93,7 @@
       "name": "a shared op under a key epoch other than 0 is refused",
       "ok": false,
       "schema": true,
-      "error": "E_SCHEMA",
+      "error": "E_SCOPE",
       "message": {
         "v": 1,
         "id": "5f0c2b1e-7a4d-4c3e-9b8a-1d2e3f4a5b71",
@@ -197,7 +197,7 @@
       }
     },
     {
-      "name": "board.changed to another device of the household",
+      "name": "board.changed to another device of the group",
       "ok": true,
       "schema": true,
       "direction": "server",
@@ -210,6 +210,43 @@
         "body": {
           "scope": "shared",
           "seq": 1
+        }
+      }
+    },
+    {
+      "name": "a board.op names the group it belongs to",
+      "ok": true,
+      "schema": true,
+      "message": {
+        "v": 1,
+        "id": "6a1d3c2f-8b5e-4d4f-8c9b-2e3f4a5b6c71",
+        "type": "board.op",
+        "trace": "00-7d3f9a0c1b2e4f5a6b7c8d9e0f1a2b3c-1a2b3c4d5e6f7a8b-01",
+        "ts": 1763300000040,
+        "groupId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "body": {
+          "scope": "shared",
+          "ct": "aFcYF8lsXIMt3z9Oyx7kOgydr7ilp93jeetQopTMOqQvj+Y6YiQyHQ==",
+          "keyEpoch": 0
+        }
+      }
+    },
+    {
+      "name": "a board.op in a group the caller does not belong to is refused",
+      "ok": false,
+      "schema": true,
+      "error": "E_TENANT",
+      "message": {
+        "v": 1,
+        "id": "6a1d3c2f-8b5e-4d4f-8c9b-2e3f4a5b6c72",
+        "type": "board.op",
+        "trace": "00-7d3f9a0c1b2e4f5a6b7c8d9e0f1a2b3c-1a2b3c4d5e6f7a8b-01",
+        "ts": 1763300000050,
+        "groupId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "body": {
+          "scope": "shared",
+          "ct": "aFcYF8lsXIMt3z9Oyx7kOgydr7ilp93jeetQopTMOqQvj+Y6YiQyHQ==",
+          "keyEpoch": 0
         }
       }
     }

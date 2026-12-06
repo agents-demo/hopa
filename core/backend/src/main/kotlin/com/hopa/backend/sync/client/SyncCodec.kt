@@ -7,7 +7,7 @@ import kotlinx.serialization.json.jsonObject
 import java.util.Base64
 
 /**
- * Seals and opens sync payloads with [PayloadCipher] under one household
+ * Seals and opens sync payloads with [PayloadCipher] under one group
  * content key. Sealed bytes are standard base64 on the wire.
  *
  * [open] throws [javax.crypto.AEADBadTagException] for the wrong key or a

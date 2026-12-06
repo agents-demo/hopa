@@ -2,8 +2,8 @@ package com.hopa.backend.store
 
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
-import com.hopa.backend.harness.seedHousehold
+import com.hopa.backend.harness.newGroup
+import com.hopa.backend.harness.seedGroup
 import java.sql.Connection
 import java.sql.SQLException
 import java.util.UUID
@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
 /**
- * Schema v6: the board tables (ADR-0033). Every new table is household
+ * Schema v6: the board tables (ADR-0033). Every new table is group
  * scoped with RLS enabled and forced, so a connection with no tenant setting
  * sees nothing, as on every V1 table.
  */
@@ -57,12 +57,12 @@ class V6SchemaTest {
 
     @Test
     fun `board rows are invisible without a tenant`() {
-        val home = newHousehold()
-        val other = newHousehold()
+        val home = newGroup()
+        val other = newGroup()
         val device = newDevice()
         val member = UUID.randomUUID().toString()
-        seedHousehold(db, home, device, member)
-        seedHousehold(db, other, newDevice(), UUID.randomUUID().toString())
+        seedGroup(db, home, device, member)
+        seedGroup(db, other, newDevice(), UUID.randomUUID().toString())
         db.tenant(home) { connection -> seedBoardRows(connection, home, device, member) }
 
         val withoutTenant = db.dataSource.connection.use { connection ->
@@ -83,11 +83,11 @@ class V6SchemaTest {
     @Test
     fun `the owner role is forced through the board policies`() {
         val owner = PostgresHarness.ownerDatabase()
-        val household = newHousehold()
+        val group = newGroup()
         val device = newDevice()
         val member = UUID.randomUUID().toString()
-        seedHousehold(owner, household, device, member)
-        owner.tenant(household) { connection -> seedBoardRows(connection, household, device, member) }
+        seedGroup(owner, group, device, member)
+        owner.tenant(group) { connection -> seedBoardRows(connection, group, device, member) }
 
         val visible = owner.dataSource.connection.use { connection ->
             boardTables.map { connection.count("select count(*) from $it") }
@@ -98,42 +98,44 @@ class V6SchemaTest {
 
     @Test
     fun `scope is limited to shared and private`() {
-        val household = newHousehold()
+        val group = newGroup()
         val device = newDevice()
         val member = UUID.randomUUID().toString()
-        seedHousehold(db, household, device, member)
+        seedGroup(db, group, device, member)
 
         assertThrows<SQLException> {
-            db.tenant(household) { connection ->
-                insertOp(connection, household, 1, "friends", device, member)
+            db.tenant(group) { connection ->
+                insertOp(connection, group, 1, "friends", device, member)
             }
         }
+        // V12.2 adds `shared` (the family group key); a third name is still refused.
+        db.tenant(group) { connection -> insertWrap(connection, group, "shared", device) }
         assertThrows<SQLException> {
-            db.tenant(household) { connection ->
-                insertWrap(connection, household, "shared", device)
+            db.tenant(group) { connection ->
+                insertWrap(connection, group, "friends", device)
             }
         }
     }
 
     @Test
-    fun `an op id is unique per household and a seq is unique per household`() {
-        val household = newHousehold()
+    fun `an op id is unique per group and a seq is unique per group`() {
+        val group = newGroup()
         val device = newDevice()
         val member = UUID.randomUUID().toString()
-        seedHousehold(db, household, device, member)
+        seedGroup(db, group, device, member)
         val opId = UUID.randomUUID().toString()
-        db.tenant(household) { connection ->
-            insertOp(connection, household, 1, "shared", device, member, opId)
+        db.tenant(group) { connection ->
+            insertOp(connection, group, 1, "shared", device, member, opId)
         }
 
         assertThrows<SQLException> {
-            db.tenant(household) { connection ->
-                insertOp(connection, household, 2, "shared", device, member, opId)
+            db.tenant(group) { connection ->
+                insertOp(connection, group, 2, "shared", device, member, opId)
             }
         }
         assertThrows<SQLException> {
-            db.tenant(household) { connection ->
-                insertOp(connection, household, 1, "shared", device, member)
+            db.tenant(group) { connection ->
+                insertOp(connection, group, 1, "shared", device, member)
             }
         }
     }
@@ -156,28 +158,28 @@ class V6SchemaTest {
         assertTrue(definitions[3].contains("wrapper") && definitions[3].contains("ON DELETE SET NULL"))
     }
 
-    private fun seedBoardRows(connection: Connection, household: String, device: String, member: String) {
+    private fun seedBoardRows(connection: Connection, group: String, device: String, member: String) {
         connection.prepareStatement(
-            "insert into board_heads(household_id, last_seq) values (?::uuid, 1)",
+            "insert into board_heads(group_id, last_seq) values (?::uuid, 1)",
         ).use {
-            it.setString(1, household)
+            it.setString(1, group)
             it.executeUpdate()
         }
-        insertOp(connection, household, 1, "shared", device, member)
+        insertOp(connection, group, 1, "shared", device, member)
         connection.prepareStatement(
-            "insert into board_cursors(household_id, device_id, scope, last_seq) " +
+            "insert into board_cursors(group_id, device_id, scope, last_seq) " +
                 "values (?::uuid, ?::uuid, 'shared', 1)",
         ).use {
-            it.setString(1, household)
+            it.setString(1, group)
             it.setString(2, device)
             it.executeUpdate()
         }
-        insertWrap(connection, household, "private", device)
+        insertWrap(connection, group, "private", device)
     }
 
     private fun insertOp(
         connection: Connection,
-        household: String,
+        group: String,
         seq: Long,
         scope: String,
         device: String,
@@ -186,12 +188,12 @@ class V6SchemaTest {
     ) {
         connection.prepareStatement(
             """
-            insert into board_ops(household_id, seq, scope, op_id, from_device, member_id,
+            insert into board_ops(group_id, seq, scope, op_id, from_device, member_id,
                                   key_epoch, body, body_hash, size)
             values (?::uuid, ?, ?, ?::uuid, ?::uuid, ?::uuid, 0, ?, ?, 4)
             """.trimIndent(),
         ).use {
-            it.setString(1, household)
+            it.setString(1, group)
             it.setLong(2, seq)
             it.setString(3, scope)
             it.setString(4, opId)
@@ -203,12 +205,12 @@ class V6SchemaTest {
         }
     }
 
-    private fun insertWrap(connection: Connection, household: String, scope: String, device: String) {
+    private fun insertWrap(connection: Connection, group: String, scope: String, device: String) {
         connection.prepareStatement(
-            "insert into scope_key_wraps(household_id, scope, key_epoch, device_id, wrapped_key, " +
+            "insert into scope_key_wraps(group_id, scope, key_epoch, device_id, wrapped_key, " +
                 "wrapper_device_id) values (?::uuid, ?, 0, ?::uuid, ?, ?::uuid)",
         ).use {
-            it.setString(1, household)
+            it.setString(1, group)
             it.setString(2, scope)
             it.setString(3, device)
             it.setBytes(4, ByteArray(60) { 5 })

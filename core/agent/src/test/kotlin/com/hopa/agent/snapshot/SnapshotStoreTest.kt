@@ -76,4 +76,15 @@ class SnapshotStoreTest {
 
         assertEquals(10, store.fresh().size)
     }
+
+    @Test
+    fun count_follows_save_and_clear() {
+        val store = store()
+        store.save("goal", "com.example.app", "screen")
+
+        assertEquals(1, store.count())
+
+        store.clear()
+        assertEquals(0, store.count())
+    }
 }

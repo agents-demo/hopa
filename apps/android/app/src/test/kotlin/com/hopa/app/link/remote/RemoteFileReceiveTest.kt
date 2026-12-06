@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * The phone receives a file handoff: download the ciphertext, open it under the
- * household key, verify the sender's sha256, then write it to app storage under
+ * group key, verify the sender's sha256, then write it to app storage under
  * a generated name. A tampered or mismatched file is refused with `E_FILE_HASH`
  * and never reaches disk; a phone without a key answers `E_SCHEMA` and never
  * downloads. The receive runs through the runner, so the reply is the real

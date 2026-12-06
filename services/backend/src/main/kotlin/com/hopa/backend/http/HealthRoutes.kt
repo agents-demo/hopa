@@ -34,7 +34,7 @@ fun Application.healthRoutes(config: ServerConfig) {
                 ?.trim()
                 ?.takeIf { it.isNotEmpty() }
             val identity = token?.let(config.auth::deviceFor)
-            val queueDepth = identity?.let { config.db.queueDepth(it.householdId) }
+            val queueDepth = identity?.let { config.db.queueDepth(it.groupId) }
             val db = config.db.status()
             // A deploy gate reads this: a reachable process with an unreachable
             // database is not healthy, so it must not answer 200.

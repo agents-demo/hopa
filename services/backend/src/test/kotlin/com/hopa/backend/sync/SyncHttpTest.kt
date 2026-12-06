@@ -40,10 +40,10 @@ import org.junit.jupiter.api.Test
 class SyncHttpTest {
     private val events = mutableListOf<String>()
 
-    private fun household(members: Int = 2): List<DeviceIdentity> {
-        val householdId = UUID.randomUUID().toString()
+    private fun group(members: Int = 2): List<DeviceIdentity> {
+        val groupId = UUID.randomUUID().toString()
         return (1..members).map {
-            DeviceIdentity(UUID.randomUUID().toString(), householdId, UUID.randomUUID().toString())
+            DeviceIdentity(UUID.randomUUID().toString(), groupId, UUID.randomUUID().toString())
         }
     }
 
@@ -109,7 +109,7 @@ class SyncHttpTest {
 
     @Test
     fun `push acks two ops with consecutive seqs and the head`() = testApplication {
-        val group = household()
+        val group = group()
         application { module(config(group)) }
 
         val response = client.push(group[0], batch(op(), op()))
@@ -123,7 +123,7 @@ class SyncHttpTest {
 
     @Test
     fun `a replayed batch is all duplicates and the head does not move`() = testApplication {
-        val group = household()
+        val group = group()
         application { module(config(group)) }
         val sent = listOf(op(), op())
         client.push(group[0], batch(*sent.toTypedArray()))
@@ -139,7 +139,7 @@ class SyncHttpTest {
 
     @Test
     fun `a retried batch with freshly sealed bodies is all duplicates and the head does not move`() = testApplication {
-        val group = household()
+        val group = group()
         application { module(config(group)) }
         val sent = listOf(op(), op())
         client.push(group[0], batch(*sent.toTypedArray()))
@@ -157,7 +157,7 @@ class SyncHttpTest {
 
     @Test
     fun `pull pages the log with after and limit`() = testApplication {
-        val group = household()
+        val group = group()
         val ana = group[0]
         application { module(config(group)) }
         val turnId = "m-" + UUID.randomUUID()
@@ -191,7 +191,7 @@ class SyncHttpTest {
 
     @Test
     fun `a thread upsert carries no turn id`() = testApplication {
-        val group = household()
+        val group = group()
         application { module(config(group)) }
         client.push(group[0], batch(op(kind = SyncService.KIND_THREAD_UPSERT, turnId = null)))
 
@@ -202,9 +202,9 @@ class SyncHttpTest {
     }
 
     @Test
-    fun `another household pulls its own empty log`() = testApplication {
-        val home = household().first()
-        val stranger = household().first()
+    fun `another group pulls its own empty log`() = testApplication {
+        val home = group().first()
+        val stranger = group().first()
         application { module(config(listOf(home, stranger))) }
         client.push(home, batch(op()))
 
@@ -216,22 +216,22 @@ class SyncHttpTest {
     }
 
     @Test
-    fun `a second member of the household reads none of the first member's ops`() = testApplication {
-        val (ana, ben) = household()
+    fun `a second member of the group reads none of the first member's ops`() = testApplication {
+        val (ana, ben) = group()
         application { module(config(listOf(ana, ben))) }
         client.push(ana, batch(op()))
 
         val pulled = client.pull(ben, "?after=0").json()
 
         assertTrue(pulled["ops"]!!.jsonArray.isEmpty())
-        assertEquals(1L, pulled["head"]!!.jsonPrimitive.long, "the household head is shared, the log is not")
+        assertEquals(1L, pulled["head"]!!.jsonPrimitive.long, "the group head is shared, the log is not")
     }
 
     @Test
     fun `an unknown token is E_AUTH on both routes`() = testApplication {
-        val group = household()
+        val group = group()
         application { module(config(group)) }
-        val stranger = DeviceIdentity(UUID.randomUUID().toString(), group[0].householdId, group[0].memberId)
+        val stranger = DeviceIdentity(UUID.randomUUID().toString(), group[0].groupId, group[0].memberId)
 
         for (device in listOf(null, stranger)) {
             val pushed = client.push(device, batch(op()))
@@ -245,7 +245,7 @@ class SyncHttpTest {
 
     @Test
     fun `a revoked device token is E_AUTH on both routes`() = testApplication {
-        val group = household()
+        val group = group()
         val auth = RevocableAuth(group.associateBy { "tok-${it.deviceId}" }.toMutableMap())
         application { module(config(group, auth)) }
         val device = group[0]
@@ -259,7 +259,7 @@ class SyncHttpTest {
 
     @Test
     fun `malformed pushes are E_SCHEMA and an oversized body is 413`() = testApplication {
-        val group = household()
+        val group = group()
         application { module(config(group)) }
         val device = group[0]
         val good = op()
@@ -303,7 +303,7 @@ class SyncHttpTest {
 
     @Test
     fun `the stored body is exactly what was sent and no log line holds the plaintext`() = testApplication {
-        val group = household()
+        val group = group()
         application { module(config(group)) }
         val plaintext = "goal: buy milk"
         val body = plaintext.toByteArray() + ByteArray(20) { 0x11 }

@@ -6,6 +6,8 @@ import com.hopa.backend.board.BoardAck
 import com.hopa.backend.board.BoardGateway
 import com.hopa.backend.board.BoardResult
 import com.hopa.backend.board.BoardService
+import com.hopa.backend.members.GroupAccess
+import com.hopa.backend.members.GroupResolution
 import com.hopa.backend.protocol.DecodeResult
 import com.hopa.backend.protocol.Envelope
 import com.hopa.backend.protocol.EnvelopeValidator
@@ -79,7 +81,7 @@ fun Application.gatewayRoutes(
         // The blob sweep rides the hello catch-up, on the same best-effort
         // tolerance as the upload sweep, reusing the one BlobStore from wiring.
         sweepBlobs = config.blobStore?.let { store ->
-            { householdId: String, now: Long -> store.sweepExpired(householdId, now) }
+            { groupId: String, now: Long -> store.sweepExpired(groupId, now) }
         } ?: { _, _ -> },
     ),
     board: BoardGateway = BoardGateway(
@@ -90,6 +92,7 @@ fun Application.gatewayRoutes(
         traces = config.traces,
         log = config.log,
     ),
+    groupAccess: GroupAccess = GroupAccess(config.membership),
 ) {
     install(WebSockets) {
         pingPeriod = 25.seconds
@@ -160,9 +163,48 @@ fun Application.gatewayRoutes(
                         continue
                     }
 
+                    // The per-device frame limit runs before membership is
+                    // resolved: a forged-group frame must not open a
+                    // `db.account` transaction (Important 8). `device.hello`
+                    // is exempt so a reconnecting device can still handshake.
                     val traceparent = EnvelopeValidator.traceOf(envelope)
+                    if (envelope.type != "device.hello" && !config.messageLimit.allow(identity.deviceId)) {
+                        outgoing.send(
+                            GatewayCodec.encode(errorFrame("E_RATE", "too many messages", trace = traceparent)),
+                        )
+                        continue
+                    }
+
+                    // Membership is checked before any handler work: a frame
+                    // naming a group the caller cannot read is refused with the
+                    // same E_TENANT for an unknown and a foreign group. The
+                    // socket keeps the token's group for presence; the task and
+                    // board paths act as the resolved group.
+                    val scoped = when (val resolution = groupAccess.resolve(identity, envelope.groupId)) {
+                        is GroupResolution.Refused -> {
+                            outgoing.send(
+                                GatewayCodec.encode(
+                                    errorFrame(resolution.error.code, resolution.error.message),
+                                ),
+                            )
+                            continue
+                        }
+
+                        is GroupResolution.Allowed -> {
+                            val grant = resolution.grant
+                            if (grant.groupId == identity.groupId) {
+                                identity
+                            } else {
+                                // The member row belongs to the named group; keeping
+                                // the home member here would write a foreign member id
+                                // into tasks and board ops.
+                                identity.copy(groupId = grant.groupId, memberId = grant.memberId)
+                            }
+                        }
+                    }
+
                     config.traces.span(
-                        identity.householdId,
+                        scoped.groupId,
                         TraceIds.traceId(traceparent)
                             ?: TraceIds.traceId(TraceIds.newTraceparent())!!,
                         "accept",
@@ -176,17 +218,17 @@ fun Application.gatewayRoutes(
                             if (!registry.join(session)) return@webSocket
                             config.devices.touch(
                                 identity.deviceId,
-                                identity.householdId,
+                                identity.groupId,
                                 envelope.body["pushToken"]?.jsonPrimitive?.contentOrNull,
                                 System.currentTimeMillis(),
                             )
-                            val ids = registry.deviceIds(identity.householdId)
-                            val peers = registry.peers(identity.householdId, identity.deviceId)
+                            val ids = registry.deviceIds(identity.groupId)
+                            val peers = registry.peers(identity.groupId, identity.deviceId)
                             // The blob sweep must finish before the ack so the
                             // hello/upload ordering is deterministic: it runs
                             // once per hello, ahead of the queued count.
-                            router.sweepOnHello(identity.householdId)
-                            val queued = router.queuedFor(identity.deviceId, identity.householdId)
+                            router.sweepOnHello(identity.groupId)
+                            val queued = router.queuedFor(identity.deviceId, identity.groupId)
                             // The newcomer learns the roster from the ack; one
                             // event per join tells the others, so a replay or an
                             // interleaved handshake cannot announce it twice.
@@ -202,7 +244,7 @@ fun Application.gatewayRoutes(
                                     ),
                                 )
                             }
-                            router.deliverPending(identity.deviceId, identity.householdId)
+                            router.deliverPending(identity.deviceId, identity.groupId)
                         }
 
                         "ping" -> outgoing.send(
@@ -212,15 +254,11 @@ fun Application.gatewayRoutes(
                         // One frame in, one answer back, in the order sent: the
                         // ack (or error) of the n-th op is the n-th answer.
                         "board.op" -> {
-                            if (!config.messageLimit.allow(identity.deviceId)) {
-                                outgoing.send(
-                                    GatewayCodec.encode(errorFrame("E_RATE", "too many messages", trace = traceparent)),
-                                )
-                                continue
-                            }
-                            when (val result = board.append(identity, envelope, traceparent)) {
+                            when (val result = board.append(scoped, envelope, traceparent)) {
                                 is BoardResult.Ok -> outgoing.send(
-                                    GatewayCodec.encode(boardAckFrame(identity.deviceId, result.value, traceparent)),
+                                    GatewayCodec.encode(
+                                        boardAckFrame(identity.deviceId, scoped.groupId, result.value, traceparent),
+                                    ),
                                 )
 
                                 is BoardResult.Failed -> outgoing.send(
@@ -232,17 +270,7 @@ fun Application.gatewayRoutes(
                         }
 
                         else -> {
-                            if (envelope.type.startsWith("task.") &&
-                                !config.messageLimit.allow(identity.deviceId)
-                            ) {
-                                outgoing.send(
-                                    GatewayCodec.encode(
-                                        errorFrame("E_RATE", "too many messages", trace = traceparent),
-                                    ),
-                                )
-                                continue
-                            }
-                            when (val result = router.route(identity, envelope, traceparent)) {
+                            when (val result = router.route(scoped, envelope, traceparent)) {
                                 is RouteResult.Accepted -> outgoing.send(
                                     GatewayCodec.encode(
                                         acceptedFrame(identity.deviceId, result.task, result.duplicate),
@@ -269,8 +297,8 @@ fun Application.gatewayRoutes(
                 // A reconnect replaces the session; the old socket closing then
                 // must not tell peers that a live device went away.
                 if (registry.sessionFor(identity.deviceId) == null) {
-                    val remaining = registry.deviceIds(identity.householdId)
-                    registry.peers(identity.householdId, identity.deviceId).forEach { peer ->
+                    val remaining = registry.deviceIds(identity.groupId)
+                    registry.peers(identity.groupId, identity.deviceId).forEach { peer ->
                         peer.outgoing.trySend(
                             GatewayCodec.encode(
                                 presence(identity.deviceId, online = false, remaining),
@@ -291,6 +319,7 @@ private fun serverFrame(
     to: String?,
     body: JsonObject = JsonObject(emptyMap()),
     trace: String? = null,
+    groupId: String? = null,
 ): Envelope = Envelope(
     v = 1,
     id = UUID.randomUUID().toString(),
@@ -298,6 +327,7 @@ private fun serverFrame(
     ts = System.currentTimeMillis(),
     trace = trace,
     to = to,
+    groupId = groupId,
     body = body,
 )
 
@@ -325,11 +355,12 @@ private fun acceptedFrame(deviceId: String, task: TaskRecord, duplicate: Boolean
         },
     )
 
-private fun boardAckFrame(deviceId: String, ack: BoardAck, traceparent: String): Envelope =
+private fun boardAckFrame(deviceId: String, groupId: String, ack: BoardAck, traceparent: String): Envelope =
     serverFrame(
         type = "board.op.ack",
         to = deviceId,
         trace = traceparent,
+        groupId = groupId,
         body = buildJsonObject {
             put("scope", ack.scope)
             put("seq", ack.seq)

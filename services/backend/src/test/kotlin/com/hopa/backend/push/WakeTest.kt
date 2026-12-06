@@ -64,11 +64,11 @@ class WakeTest {
         push = push,
     )
 
-    private data class Session(val deviceId: String, val householdId: String, val access: String)
+    private data class Session(val deviceId: String, val groupId: String, val access: String)
 
     private suspend fun HttpClient.claim(
         name: String,
-        householdId: String? = null,
+        groupId: String? = null,
         pushToken: String,
     ): Session {
         val minted = post("/v1/pair/sessions") {
@@ -76,9 +76,9 @@ class WakeTest {
             header("X-Forwarded-For", "198.51.100.11")
             contentType(ContentType.Application.Json)
             setBody(buildJsonObject {
-                put("householdName", name)
+                put("groupName", name)
                 put("memberName", name)
-                if (householdId != null) put("householdId", householdId)
+                if (groupId != null) put("groupId", groupId)
             }.toString())
         }.bodyAsText()
         val qr = Json.parseToJsonElement(minted).jsonObject["qr"]!!.jsonPrimitive.content
@@ -98,7 +98,7 @@ class WakeTest {
         val body = Json.parseToJsonElement(claimed).jsonObject
         return Session(
             deviceId = body["deviceId"]!!.jsonPrimitive.content,
-            householdId = body["householdId"]!!.jsonPrimitive.content,
+            groupId = body["groupId"]!!.jsonPrimitive.content,
             access = body["accessToken"]!!.jsonPrimitive.content,
         )
     }
@@ -138,8 +138,8 @@ class WakeTest {
         body = buildJsonObject { put("goal", "find the lease pdf") },
     )
 
-    private fun pushTokenOf(household: String, device: String): String? =
-        db.tenant(household) { connection ->
+    private fun pushTokenOf(group: String, device: String): String? =
+        db.tenant(group) { connection ->
             connection.prepareStatement("select push_token from devices where id = ?::uuid").use {
                 it.setString(1, device)
                 it.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
@@ -152,7 +152,7 @@ class WakeTest {
         try {
             application { module(config(fcm.push())) }
             val phone = client.claim("Phone", pushToken = "fcm-phone")
-            val pc = client.claim("PC", phone.householdId, pushToken = "fcm-token")
+            val pc = client.claim("PC", phone.groupId, pushToken = "fcm-token")
             val phoneWs = connect(phone)
 
             phoneWs.send(create(pc.deviceId))
@@ -179,7 +179,7 @@ class WakeTest {
         try {
             application { module(config(fcm.push())) }
             val phone = client.claim("Phone", pushToken = "fcm-phone")
-            val pc = client.claim("PC", phone.householdId, pushToken = "fcm-token")
+            val pc = client.claim("PC", phone.groupId, pushToken = "fcm-token")
             val phoneWs = connect(phone)
             connect(pc)
             phoneWs.expect("presence")
@@ -199,7 +199,7 @@ class WakeTest {
         try {
             application { module(config(fcm.push())) }
             val phone = client.claim("Phone", pushToken = "fcm-phone")
-            val pc = client.claim("PC", phone.householdId, pushToken = "fcm-token")
+            val pc = client.claim("PC", phone.groupId, pushToken = "fcm-token")
             val phoneWs = connect(phone)
 
             repeat(7) {
@@ -241,16 +241,16 @@ class WakeTest {
         try {
             application { module(config(fcm.push())) }
             val phone = client.claim("Phone", pushToken = "fcm-phone")
-            val pc = client.claim("PC", phone.householdId, pushToken = "dead-token")
+            val pc = client.claim("PC", phone.groupId, pushToken = "dead-token")
             val phoneWs = connect(phone)
 
             phoneWs.send(create(pc.deviceId))
             phoneWs.expect("task.ack")
 
-            assertNull(pushTokenOf(phone.householdId, pc.deviceId))
+            assertNull(pushTokenOf(phone.groupId, pc.deviceId))
 
             connect(pc, pushToken = "fresh-token")
-            assertEquals("fresh-token", pushTokenOf(phone.householdId, pc.deviceId))
+            assertEquals("fresh-token", pushTokenOf(phone.groupId, pc.deviceId))
         } finally {
             fcm.close()
         }

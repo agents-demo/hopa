@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ask: a speech bubble with three dots, read as "type a message". The bubble
+     is one rounded-rectangle outline with a small tail at the bottom-left; the
+     three dots are holes cut into it with evenOdd so the ink circle behind the
+     glyph shows through. One path so the holes punch out instead of drawing a
+     second (invisible) cream layer. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@color/hopa_on_icon"
+        android:fillType="evenOdd"
+        android:pathData="M7,5L17,5A3,3 0,0 1,20 8L20,14A3,3 0,0 1,17 17L10.4,17L8,20.2L7.4,17L7,17A3,3 0,0 1,4 14L4,8A3,3 0,0 1,7 5ZM6.5,11a1.5,1.5 0,1 0,3 0a1.5,1.5 0,1 0,-3 0zM10.5,11a1.5,1.5 0,1 0,3 0a1.5,1.5 0,1 0,-3 0zM14.5,11a1.5,1.5 0,1 0,3 0a1.5,1.5 0,1 0,-3 0z" />
+</vector>

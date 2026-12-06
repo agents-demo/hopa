@@ -20,7 +20,7 @@ class BackendPairingTest {
             enqueue(
                 MockResponse().setResponseCode(201).setBody(
                     """
-                    {"deviceId":"d1","householdId":"h1","accessToken":"a1","refreshToken":"r1",
+                    {"deviceId":"d1","groupId":"h1","accessToken":"a1","refreshToken":"r1",
                      "expiresAt":"2026-11-17T00:00:00Z"}
                     """.trimIndent(),
                 ),
@@ -37,7 +37,7 @@ class BackendPairingTest {
             )
 
             assertEquals("d1", credentials.deviceId)
-            assertEquals("h1", credentials.householdId)
+            assertEquals("h1", credentials.groupId)
             assertEquals("a1", credentials.accessToken)
             assertEquals("r1", credentials.refreshToken)
             assertEquals("2026-11-17T00:00:00Z", credentials.expiresAt)
@@ -157,7 +157,7 @@ class BackendPairingTest {
         val server = MockWebServer().apply {
             enqueue(
                 MockResponse().setResponseCode(201).setBody(
-                    """{"deviceId":"d1","householdId":"h1","refreshToken":"r1",""" +
+                    """{"deviceId":"d1","groupId":"h1","refreshToken":"r1",""" +
                         """"expiresAt":"2026-11-17T00:00:00Z"}""",
                 ),
             )
@@ -274,7 +274,7 @@ class BackendPairingTest {
         val server = MockWebServer().apply {
             enqueue(
                 MockResponse().setResponseCode(201).setBody(
-                    """{"deviceId":"d1","householdId":"h1","accessToken":"a1","refreshToken":"r1",""" +
+                    """{"deviceId":"d1","groupId":"h1","accessToken":"a1","refreshToken":"r1",""" +
                         """"expiresAt":"2026-11-17T00:05:00Z","wrappedKey":"d3JhcA",""" +
                         """"voucherPublicKey":"cGhvbmU"}""",
                 ),
@@ -395,7 +395,7 @@ class BackendPairingTest {
     }
 
     private fun link(server: MockWebServer) = PairingLink(
-        householdId = "h1",
+        groupId = "h1",
         session = "s1",
         gatewayUrl = gateway(server),
     )

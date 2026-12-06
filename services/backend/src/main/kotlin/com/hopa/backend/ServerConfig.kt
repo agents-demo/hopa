@@ -6,19 +6,24 @@ import com.hopa.backend.accounts.SmsPort
 import com.hopa.backend.admin.AccountRemoval
 import com.hopa.backend.admin.AdminAuth
 import com.hopa.backend.admin.AdminDeviceList
+import com.hopa.backend.admin.AdminGroupList
 import com.hopa.backend.admin.AdminSessions
-import com.hopa.backend.admin.HouseholdLookup
+import com.hopa.backend.admin.GroupLookup
 import com.hopa.backend.auth.AuthPort
 import com.hopa.backend.board.BoardStore
 import com.hopa.backend.board.InMemoryBoardStore
 import com.hopa.backend.files.BlobStore
 import com.hopa.backend.gateway.DeviceRegistry
+import com.hopa.backend.groups.GroupStore
+import com.hopa.backend.groups.InviteStore
 import com.hopa.backend.http.RateLimiter
 import com.hopa.backend.log.EventLog
+import com.hopa.backend.members.GroupMembership
 import com.hopa.backend.members.MemberStore
 import com.hopa.backend.pairing.PairingApi
 import com.hopa.backend.pairing.PendingPairingService
 import com.hopa.backend.pairing.TokenIssuer
+import com.hopa.backend.personal.PersonalKeyStore
 import com.hopa.backend.push.PushPort
 import com.hopa.backend.store.DbProbe
 import com.hopa.backend.sync.InMemorySyncStore
@@ -43,12 +48,14 @@ data class ServerConfig(
     val adminLookups: Boolean = true,
     /** The admin sign-in issuer; absent without a database. */
     val adminSessions: AdminSessions? = null,
-    /** The admin household lookup; absent without a database. */
-    val householdLookup: HouseholdLookup? = null,
+    /** The admin group lookup; absent without a database. */
+    val groupLookup: GroupLookup? = null,
     /** The admin account eraser; absent without a database. */
     val accountRemoval: AccountRemoval? = null,
-    /** Every device across households, for the console inventory; absent without a database. */
+    /** Every device across groups, for the console inventory; absent without a database. */
     val deviceList: AdminDeviceList? = null,
+    /** Every group, for the console's group list; absent without a database. */
+    val groupList: AdminGroupList? = null,
     val devices: DeviceDirectory = DeviceDirectory.Empty,
     /** The one in-memory presence registry shared by the gateway and device routes. */
     val registry: DeviceRegistry = DeviceRegistry(),
@@ -73,6 +80,14 @@ data class ServerConfig(
     val blobStore: BlobStore? = null,
     /** The group's members and their permissions (V7); Postgres in production. */
     val members: MemberStore = MemberStore.Empty,
+    /** The account's live membership rows, checked before any tenant is set. */
+    val membership: GroupMembership = GroupMembership.Empty,
+    /** The group catalogue and the caller's permissions (week 4); Postgres in production. */
+    val groups: GroupStore = GroupStore.Empty,
+    /** Single-use group invites (V12.6); Postgres in production. */
+    val invites: InviteStore = InviteStore.Empty,
+    /** Personal-space key wraps (V12.3); Postgres in production. */
+    val personalKeys: PersonalKeyStore = PersonalKeyStore.Empty,
     val messageLimit: RateLimiter = RateLimiter(20, 1_000),
     val log: EventLog = EventLog.None,
     val push: PushPort = PushPort.None,

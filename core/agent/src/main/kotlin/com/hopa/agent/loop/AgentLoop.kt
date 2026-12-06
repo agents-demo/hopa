@@ -22,6 +22,7 @@ import com.hopa.contracts.ports.Clock
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.turn.TurnContext
 import com.hopa.contracts.turn.TurnResult
+import com.hopa.contracts.wire.ActionKind
 import com.hopa.contracts.wire.Observation
 import com.hopa.contracts.wire.ObservationNode
 import com.hopa.contracts.wire.RunRecord
@@ -49,6 +50,8 @@ class AgentLoop(
     private val screenRenderer: ScreenRenderer = ScreenRenderer(),
     private val config: LoopConfig = LoopConfig(),
     private val webAvailable: Boolean = false,
+    /** The app in front can be a browser, but there is no hidden browser. */
+    private val visibleWeb: Boolean = false,
     /** The tables this turn routes and names apps with. */
     private val knowledge: CatalogSnapshot,
     /**
@@ -56,6 +59,8 @@ class AgentLoop(
      * policy still decides; nothing here changes what executes.
      */
     private val decisions: DecisionRuntime? = null,
+    /** Stop once the turn has spent more than this; 0 disables the cap. */
+    private val maxTokensPerTurn: Int = 0,
 ) {
     suspend fun run(
         runId: String,
@@ -141,11 +146,18 @@ class AgentLoop(
                     step = step,
                     notes = notes.toList(),
                     webAvailable = webAvailable,
+                    visibleWeb = visibleWeb,
                     screenshot = frames.firstOrNull(),
                     launchedApps = launched.toSet(),
                 ),
             )
             usage = usage.plus(outcome.usage)
+            if (maxTokensPerTurn > 0 && usage.totalTokens > maxTokensPerTurn) {
+                return finish(
+                    answer = "I stopped: this turn reached its $maxTokensPerTurn-token budget.",
+                    error = HopaError(ErrorCodes.BUDGET, "per-turn token budget reached"),
+                )
+            }
             outcome.policy?.let { used += it }
             note(step, outcome)
             outcome.raw?.let { notes += ModelMessage("assistant", it) }
@@ -256,6 +268,18 @@ class AgentLoop(
             if (isCancelled()) {
                 return finish("Stopped.")
             }
+            // A pinned run has no web surface: the off-screen browser would
+            // load a page nobody can see. The prompt already says so, but a
+            // model that ignores it must not borrow the hidden display.
+            if (!webAvailable && action.kindOrNull() in WEB_ACTIONS) {
+                notes += ModelMessage(
+                    "user",
+                    "There is no web surface in this run. Do not call web.navigate, " +
+                        "web.read, web.click or web.type; act on the app in front or " +
+                        "answer without the web.",
+                )
+                return@repeat
+            }
             val before = observation ?: emptyObservation()
             val result = executor.execute(
                 runId = runId,
@@ -354,6 +378,7 @@ class AgentLoop(
                 step = config.maxSteps,
                 notes = notes.toList(),
                 webAvailable = webAvailable,
+                visibleWeb = visibleWeb,
                 atStepLimit = true,
             ),
         )
@@ -375,6 +400,13 @@ class AgentLoop(
     private companion object {
         /** Enough for the card; the full JSON stays in the answer if needed. */
         const val MAX_FUNCTION_PAYLOAD = 800
+
+        val WEB_ACTIONS = setOf(
+            ActionKind.WEB_NAVIGATE,
+            ActionKind.WEB_READ,
+            ActionKind.WEB_CLICK,
+            ActionKind.WEB_TYPE,
+        )
     }
 
     private fun emptyObservation(): Observation = Observation(

@@ -16,7 +16,7 @@ object PairInput {
 
     /**
      * The pending-admission QR a PC shows to a phone: `hopa://pair?v=1&s=…&u=…`.
-     * Unlike [normalise], it carries no household and refuses an `h` parameter,
+     * Unlike [normalise], it carries no group and refuses an `h` parameter,
      * so an operator link pasted into the scan screen is never mistaken for one.
      */
     fun admission(text: String): AdmissionLink? = AdmissionLinks.parse(text)

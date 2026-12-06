@@ -13,4 +13,5 @@ data class RunState(
 enum class RunSource {
     CHAT,
     DELIVERY,
+    OVERLAY,
 }

@@ -77,6 +77,8 @@ fun HowHopaActsScreen(
     onStepSource: (String) -> Unit,
     onTreeRanker: (Boolean) -> Unit,
     onOcr: (Boolean) -> Unit,
+    floatingHidden: Boolean,
+    onFloatingHiddenChange: (Boolean) -> Unit,
     onProvider: (String) -> Unit,
     onLocalModel: (String) -> Unit,
     onOpenAnswers: () -> Unit,
@@ -321,6 +323,45 @@ fun HowHopaActsScreen(
                     Switch(
                         checked = state.settings.ocr,
                         onCheckedChange = onOcr,
+                    )
+                }
+                val floatingRow = FloatingRowState.of(mode.phoneAccess, floatingHidden)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp)
+                        .then(
+                            if (floatingRow.enabled) {
+                                Modifier
+                            } else {
+                                Modifier.clickable(
+                                    role = Role.Button,
+                                    onClick = onOpenScreenAccess,
+                                )
+                            },
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            "Floating button",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = HopaColor.TextPrimary,
+                        )
+                        Text(
+                            floatingRow.subtitle,
+                            fontSize = 11.sp,
+                            color = HopaColor.TextHint,
+                        )
+                    }
+                    Switch(
+                        checked = !floatingHidden,
+                        onCheckedChange = { shown -> onFloatingHiddenChange(!shown) },
+                        enabled = floatingRow.enabled,
                     )
                 }
                 if (state.settings.stepSource != "model" && state.graphPaths.isNotEmpty()) {

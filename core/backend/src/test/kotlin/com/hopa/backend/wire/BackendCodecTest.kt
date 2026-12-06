@@ -4,6 +4,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
@@ -21,6 +22,25 @@ class BackendCodecTest {
         )
         val decoded = BackendCodec.decodeOrNull(BackendCodec.encode(frame))!!
         assertEquals(frame, decoded)
+    }
+
+    @Test
+    fun `a group id survives the round trip and is absent from the wire by default`() {
+        val groupId = "11111111-1111-4111-8111-111111111111"
+        val named = BackendEnvelope(
+            id = "i1",
+            type = "board.op",
+            ts = 5,
+            groupId = groupId,
+            body = buildJsonObject { put("scope", "shared") },
+        )
+        val decoded = BackendCodec.decodeOrNull(BackendCodec.encode(named))!!
+        assertEquals(groupId, decoded.groupId)
+        assertEquals(named, decoded)
+
+        val plain = BackendEnvelope(id = "i2", type = "ping", ts = 6)
+        assertFalse(BackendCodec.encode(plain).contains("groupId"))
+        assertNull(BackendCodec.decodeOrNull(BackendCodec.encode(plain))!!.groupId)
     }
 
     @Test

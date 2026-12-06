@@ -29,7 +29,7 @@ import kotlinx.serialization.json.put
  * gateway socket, then pulled back over HTTP, against a deployed instance.
  * Reports p50 and p95 of the append round-trip (op sent to ack received) and
  * of one pull page. The op bodies are random bytes: the server cannot tell
- * them from ciphertext, and no device can decrypt them, so use a test household.
+ * them from ciphertext, and no device can decrypt them, so use a test group.
  */
 object BoardSmoke {
     private const val FRAME_TIMEOUT_MS = 60_000L

@@ -2,4 +2,37 @@
 <resources>
     <string name="accessibility_label">HOPA device control</string>
     <string name="accessibility_description">HOPA reads the screen and performs taps, typing and scrolling when you ask it to. On the hidden screen it acts while you are in another app; every action is recorded, and the service can be turned off at any time.</string>
+
+    <!-- Floating entry window copy. -->
+    <string name="overlay_icon_label">HOPA</string>
+    <string name="overlay_hint">What should I do here?</string>
+    <string name="overlay_ask">Ask</string>
+    <string name="overlay_guide">Guide me</string>
+    <string name="overlay_hide">Hide</string>
+    <string name="overlay_stop">Stop</string>
+    <string name="overlay_next">Next</string>
+    <string name="overlay_skip">Skip</string>
+    <string name="overlay_step_counter">Step %1$d of %2$d</string>
+    <string name="overlay_allow">Allow</string>
+    <string name="overlay_deny">Deny</string>
+    <string name="overlay_close">×</string>
+    <string name="overlay_close_label">Close</string>
+    <string name="overlay_mic">Microphone</string>
+    <string name="overlay_mic_listening">Listening…</string>
+    <string name="overlay_mic_listening_label">Stop listening</string>
+    <string name="overlay_mic_stopped">Listening stopped. Type instead.</string>
+    <string name="overlay_mic_disabled">Allow the microphone in HOPA\'s chat once.</string>
+
+    <!-- Input card copy: mode label, field hints and the send circle. -->
+    <string name="overlay_input_ask">Ask</string>
+    <string name="overlay_input_guide">Guide me</string>
+    <string name="overlay_ask_hint">What should I do here?</string>
+    <string name="overlay_guide_hint">What should I guide you through?</string>
+    <string name="overlay_send">Send</string>
+
+    <!-- Menu fan circles: separate entries so card copy can change on its own. -->
+    <string name="overlay_menu_ask">Ask</string>
+    <string name="overlay_menu_guide">Guide me</string>
+    <string name="overlay_menu_voice">Microphone</string>
+    <string name="overlay_menu_hide">Hide</string>
 </resources>

@@ -5,7 +5,7 @@ import com.hopa.backend.store.Database
 /** One device as the console's inventory page shows it. */
 data class AdminDeviceRow(
     val deviceId: String,
-    val householdId: String,
+    val groupId: String,
     val platform: String,
     val name: String,
     val lastSeenAt: String?,
@@ -14,7 +14,7 @@ data class AdminDeviceRow(
 )
 
 /**
- * Every device, across households, for the console. The read goes through
+ * Every device, across groups, for the console. The read goes through
  * `admin_list_all_devices()`, a SECURITY DEFINER function owned by the
  * BYPASSRLS admin role, so the app role never reads another tenant's rows
  * directly and no policy is weakened. The phone is returned in full: the page
@@ -24,14 +24,14 @@ class AdminDeviceList(private val db: Database) {
     fun list(): List<AdminDeviceRow> = db.read { connection ->
         connection.createStatement().use { statement ->
             statement.executeQuery(
-                "select device_id::text, household_id::text, platform, name, " +
+                "select device_id::text, group_id::text, platform, name, " +
                     "last_seen_at, revoked_at, phone from admin_list_all_devices()",
             ).use { rows ->
                 val devices = mutableListOf<AdminDeviceRow>()
                 while (rows.next()) {
                     devices += AdminDeviceRow(
                         deviceId = rows.getString(1),
-                        householdId = rows.getString(2),
+                        groupId = rows.getString(2),
                         platform = rows.getString(3),
                         name = rows.getString(4),
                         lastSeenAt = rows.getTimestamp(5)?.toInstant()?.toString(),

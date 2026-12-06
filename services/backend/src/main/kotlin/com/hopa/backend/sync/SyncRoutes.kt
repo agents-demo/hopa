@@ -58,7 +58,7 @@ internal class SyncOpsResponse(val ops: List<SyncOpView>, val hasMore: Boolean, 
 
 /**
  * Sync v0 (issue #32 Phase 2): push a batch of sealed ops, pull the caller's
- * member log after a seq. The household and member always come from the bearer
+ * member log after a seq. The group and member always come from the bearer
  * token, never from the wire, and no route ever reads an op body.
  *
  * A push with at least one new op tells the sender's other online devices of

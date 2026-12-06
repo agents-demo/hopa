@@ -1,11 +1,11 @@
 package com.hopa.backend.pairing
 
 /**
- * The three values a pairing QR carries: the household it joins, the
+ * The three values a pairing QR carries: the group it joins, the
  * single-use session, and the gateway socket the phone will connect to.
  */
 data class PairingLink(
-    val householdId: String,
+    val groupId: String,
     val session: String,
     val gatewayUrl: String,
 )

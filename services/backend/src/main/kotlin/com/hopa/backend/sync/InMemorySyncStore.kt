@@ -19,23 +19,23 @@ class InMemorySyncStore(
     private val byOpId = mutableMapOf<String, Stored>()
     private val turns = mutableSetOf<String>()
 
-    override fun append(householdId: String, memberId: String, deviceId: String, op: NewSyncOp): SyncAck =
-        appendBatch(householdId, memberId, deviceId, listOf(op)).single()
+    override fun append(groupId: String, memberId: String, deviceId: String, op: NewSyncOp): SyncAck =
+        appendBatch(groupId, memberId, deviceId, listOf(op)).single()
 
     override fun appendBatch(
-        householdId: String,
+        groupId: String,
         memberId: String,
         deviceId: String,
         ops: List<NewSyncOp>,
     ): List<SyncAck> {
         checkBatch(ops)
         if (ops.isEmpty()) return emptyList()
-        return synchronized(lock) { appendLocked(householdId, memberId, deviceId, ops) }
+        return synchronized(lock) { appendLocked(groupId, memberId, deviceId, ops) }
     }
 
-    override fun opsAfter(householdId: String, memberId: String, after: Long, limit: Int): List<SyncOp> =
+    override fun opsAfter(groupId: String, memberId: String, after: Long, limit: Int): List<SyncOp> =
         synchronized(lock) {
-            log[householdId].orEmpty()
+            log[groupId].orEmpty()
                 .asSequence()
                 .map { it.op }
                 .filter { it.memberId == memberId && it.seq > after }
@@ -43,27 +43,27 @@ class InMemorySyncStore(
                 .toList()
         }
 
-    override fun head(householdId: String): Long = synchronized(lock) { heads[householdId] ?: 0L }
+    override fun head(groupId: String): Long = synchronized(lock) { heads[groupId] ?: 0L }
 
     private fun appendLocked(
-        householdId: String,
+        groupId: String,
         memberId: String,
         deviceId: String,
         ops: List<NewSyncOp>,
     ): List<SyncAck> {
-        var head = heads[householdId] ?: 0L
+        var head = heads[groupId] ?: 0L
         val pending = mutableListOf<Pending>()
         val pendingByOpId = mutableMapOf<String, Pending>()
         val pendingTurns = mutableSetOf<String>()
         val acks = ops.map { op ->
-            val key = "$householdId/${op.opId}"
+            val key = "$groupId/${op.opId}"
             val stored = byOpId[key]
             val waiting = pendingByOpId[key]
             when {
                 stored != null -> duplicate(stored.op, op)
                 waiting != null -> duplicate(waiting.op, waiting.seq, op)
                 else -> {
-                    val turnKey = turnKey(householdId, memberId, op)
+                    val turnKey = turnKey(groupId, memberId, op)
                     if (turnKey != null && (turnKey in turns || !pendingTurns.add(turnKey))) {
                         throw SyncConflict("the turn is already stored in its thread")
                     }
@@ -92,11 +92,11 @@ class InMemorySyncStore(
                     createdAt = createdAt,
                 ),
             )
-            log.getOrPut(householdId) { mutableListOf() } += stored
-            byOpId["$householdId/${next.op.opId}"] = stored
+            log.getOrPut(groupId) { mutableListOf() } += stored
+            byOpId["$groupId/${next.op.opId}"] = stored
             next.turnKey?.let { turns += it }
         }
-        if (pending.isNotEmpty()) heads[householdId] = head
+        if (pending.isNotEmpty()) heads[groupId] = head
         return acks
     }
 
@@ -125,9 +125,9 @@ class InMemorySyncStore(
     }
 
     /** A turn is unique per member: v0's log is per member, so members never share one. */
-    private fun turnKey(householdId: String, memberId: String, op: NewSyncOp): String? =
+    private fun turnKey(groupId: String, memberId: String, op: NewSyncOp): String? =
         if (op.kind == SyncService.KIND_TURN_APPEND) {
-            "$householdId/$memberId/${op.threadId}/${op.turnId}"
+            "$groupId/$memberId/${op.threadId}/${op.turnId}"
         } else {
             null
         }

@@ -107,8 +107,8 @@ class BoardProtocolTest {
     @Test
     fun `a proposal is queued, a stale one and a malformed one are refused with codes`() {
         val server = BoardRig.server()
-        server.appendOp(BoardKit.PHONE, "shared", BoardKit.create("op-1", "item-1"), BoardRig.HOUSEHOLD_KEY)
-        server.appendOp(BoardKit.PHONE, "shared", BoardKit.onItem("claim", "op-2", "item-1", 1), BoardRig.HOUSEHOLD_KEY)
+        server.appendOp(BoardKit.PHONE, "shared", BoardKit.create("op-1", "item-1"), BoardRig.GROUP_KEY)
+        server.appendOp(BoardKit.PHONE, "shared", BoardKit.onItem("claim", "op-2", "item-1", 1), BoardRig.GROUP_KEY)
         started(server)
 
         val queued = request("board.propose", "p-1", mapOf("scope" to JsonPrimitive("shared"), "op" to BoardKit.createBody("item-2")))

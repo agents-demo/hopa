@@ -24,7 +24,7 @@ public sealed class PhoneLinkPanelState
 
     public string DeviceId { get; private set; } = "";
 
-    public string HouseholdId { get; private set; } = "";
+    public string GroupId { get; private set; } = "";
 
     public string FailureReason { get; private set; } = "";
 
@@ -41,7 +41,7 @@ public sealed class PhoneLinkPanelState
         {
             Phase = PhoneLinkPhase.Connected;
             DeviceId = status["deviceId"]?.GetValue<string>() ?? "";
-            HouseholdId = status["householdId"]?.GetValue<string>() ?? "";
+            GroupId = status["groupId"]?.GetValue<string>() ?? "";
             FailureReason = "";
         }
         else if (Phase is not (PhoneLinkPhase.Failed or PhoneLinkPhase.Expired))
@@ -72,7 +72,7 @@ public sealed class PhoneLinkPanelState
         {
             Phase = PhoneLinkPhase.Connected;
             DeviceId = result["deviceId"]?.GetValue<string>() ?? "";
-            HouseholdId = result["householdId"]?.GetValue<string>() ?? "";
+            GroupId = result["groupId"]?.GetValue<string>() ?? "";
             FailureReason = "";
         }
         else

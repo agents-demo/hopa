@@ -75,9 +75,9 @@ data class AppSettings(
     val acceptedModelLicences: Set<String> = emptySet(),
     /** Address of the gateway this device is paired with. */
     val backendUrl: String = DEFAULT_BACKEND_URL,
-    /** Identity this device was given when it joined the household. */
+    /** Identity this device was given when it joined the group. */
     val backendDeviceId: String = "",
-    val backendHouseholdId: String = "",
+    val backendGroupId: String = "",
     /**
      * The last sync seq this device pulled and applied. Plain metadata, not a
      * secret: a lost cursor only means the next pull replays ops it already
@@ -85,11 +85,11 @@ data class AppSettings(
      */
     val backendSyncSeq: Long = 0,
     /**
-     * The household and device [backendSyncSeq] was applied in. A seq without
-     * its owner means nothing: another household's position sits above this
+     * The group and device [backendSyncSeq] was applied in. A seq without
+     * its owner means nothing: another group's position sits above this
      * one's earliest ops, so a mismatched cursor starts again at 0.
      */
-    val backendSyncHouseholdId: String = "",
+    val backendSyncGroupId: String = "",
     val backendSyncDeviceId: String = "",
     /**
      * The titles the server is known to hold, as a JSON object
@@ -98,12 +98,12 @@ data class AppSettings(
      */
     val backendSyncedTitles: String = "",
     /**
-     * The household [backendSyncedTitles] describes. Titles from another
-     * household are not this household's history and cannot suppress a push.
+     * The group [backendSyncedTitles] describes. Titles from another
+     * group are not this group's history and cannot suppress a push.
      */
-    val backendSyncedTitlesHouseholdId: String = "",
+    val backendSyncedTitlesGroupId: String = "",
     /**
-     * Bumped whenever the stored credential tuple (identity, tokens, household
+     * Bumped whenever the stored credential tuple (identity, tokens, group
      * key) is written. A pass captures it before the reads and checks it again
      * after: a change means part of the tuple was replaced under it.
      */

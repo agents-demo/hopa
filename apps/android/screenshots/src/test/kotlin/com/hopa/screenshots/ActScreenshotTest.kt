@@ -1,7 +1,9 @@
 package com.hopa.screenshots
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.hopa.feature.execution.HowHopaActsScreen
 import com.hopa.feature.settings.SettingsUiState
@@ -24,6 +26,27 @@ class ActScreenshotTest {
 
     @Test
     fun onThisPhone() {
+        showScreen()
+        compose.onRoot().captureRoboImage("src/test/screenshots/how-hopa-acts.png")
+    }
+
+    /**
+     * The mascot is an accessibility overlay. With screen access off the switch
+     * must read "on" but stay disabled and say why it is missing.
+     */
+    @Test
+    fun floatingButtonWithoutScreenAccess() {
+        showScreen()
+        compose.onNodeWithText("Floating button").performScrollTo()
+        compose.onRoot().captureRoboImage(
+            "src/test/screenshots/how-hopa-acts-floating-no-access.png",
+        )
+    }
+
+    private fun showScreen(
+        phoneAccess: Boolean = false,
+        floatingHidden: Boolean = false,
+    ) {
         compose.setContent {
             HopaTheme {
                 HowHopaActsScreen(
@@ -56,6 +79,7 @@ class ActScreenshotTest {
                                 bytes = 806_058_240,
                             ),
                         ),
+                        phoneAccess = phoneAccess,
                     ),
                     pairingStatus = null,
                     onBack = {},
@@ -72,12 +96,13 @@ class ActScreenshotTest {
                     onStepSource = {},
                     onTreeRanker = {},
                     onOcr = {},
+                    floatingHidden = floatingHidden,
+                    onFloatingHiddenChange = {},
                     onProvider = {},
                     onLocalModel = {},
                     onOpenAnswers = {},
                 )
             }
         }
-        compose.onRoot().captureRoboImage("src/test/screenshots/how-hopa-acts.png")
     }
 }

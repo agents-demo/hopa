@@ -6,7 +6,11 @@ package com.hopa.catalog.routing
  * one of two equally good apps is the obvious answer.
  */
 object RouterHint {
-    fun text(match: RouteMatch, webAvailable: Boolean = true): String {
+    fun text(
+        match: RouteMatch,
+        webAvailable: Boolean = true,
+        visibleWeb: Boolean = false,
+    ): String {
         if (match.needsChoice) {
             val apps = match.choices.joinToString(" and ") {
                 "${it.display} (${it.bundle.ifBlank { it.target }})"
@@ -18,14 +22,20 @@ object RouterHint {
         if (target.kind == "site") {
             val domain = target.domains.firstOrNull() ?: return ""
             val reason = reasonLine(match)
-            return if (webAvailable) {
-                "ROUTER SUGGESTION: this is a ${target.display} task. " +
-                    "Open https://$domain with {\"kind\":\"web.navigate\",\"url\":\"https://$domain\"}, " +
-                    "then read the page and use its element refs.$reason"
-            } else {
-                "ROUTER SUGGESTION: this looks like a ${target.display} task, but this " +
-                    "client has no web capability. If the catalog lists an app for it, use " +
-                    "the app; otherwise say plainly that it cannot be done here.$reason"
+            return when {
+                webAvailable ->
+                    "ROUTER SUGGESTION: this is a ${target.display} task. " +
+                        "Open https://$domain with {\"kind\":\"web.navigate\",\"url\":\"https://$domain\"}, " +
+                        "then read the page and use its element refs.$reason"
+                visibleWeb ->
+                    "ROUTER SUGGESTION: this looks like a ${target.display} task, but the " +
+                        "hidden browser is unavailable. The app in front is the surface: if " +
+                        "it is a browser, open https://$domain in its address bar and read " +
+                        "the screen; otherwise use the app in front.$reason"
+                else ->
+                    "ROUTER SUGGESTION: this looks like a ${target.display} task, but this " +
+                        "client has no web capability. If the catalog lists an app for it, use " +
+                        "the app; otherwise say plainly that it cannot be done here.$reason"
             }
         }
         if (target.bundle.isEmpty()) {

@@ -69,4 +69,15 @@ class LinkedAccountStoreTest {
 
         assertEquals(listOf("read", "act"), store.list().single().scopes)
     }
+
+    @Test
+    fun `clear removes every linked account`() {
+        val store = store()
+        store.link("google", "com.example.app", listOf("read"))
+
+        store.clear()
+
+        assertTrue(store.list().isEmpty())
+        assertFalse(store.may("google", "read"))
+    }
 }

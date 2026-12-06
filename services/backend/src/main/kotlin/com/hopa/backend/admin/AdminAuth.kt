@@ -56,7 +56,7 @@ class AdminAuth(
 
 /**
  * The shared admin bearer check. The admin resolver only knows `admin_sessions`,
- * so a household device token is refused here exactly like an unknown token.
+ * so a group device token is refused here exactly like an unknown token.
  * Answers 401 `E_AUTH` and returns null when the identity cannot be resolved.
  */
 internal suspend fun ApplicationCall.adminIdentity(config: ServerConfig): AdminIdentity? {

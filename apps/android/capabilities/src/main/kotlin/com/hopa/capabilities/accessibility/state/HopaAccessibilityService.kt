@@ -3,12 +3,15 @@ package com.hopa.capabilities.accessibility.state
 import android.accessibilityservice.AccessibilityService
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
+import com.hopa.capabilities.accessibility.overlay.FloatingEntryBridge
 
 class HopaAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         instance = this
         android.util.Log.i("HopaA11yState", "onServiceConnected")
         AccessibilityState.connected()
+        FloatingEntryBridge.serviceConnected(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -48,6 +51,7 @@ class HopaAccessibilityService : AccessibilityService() {
         if (instance === this) {
             instance = null
             AccessibilityState.disconnected(this)
+            FloatingEntryBridge.serviceDisconnected()
         }
         return super.onUnbind(intent)
     }
@@ -56,6 +60,7 @@ class HopaAccessibilityService : AccessibilityService() {
         if (instance === this) {
             instance = null
             AccessibilityState.disconnected(this)
+            FloatingEntryBridge.serviceDisconnected()
         }
         super.onDestroy()
     }
@@ -63,10 +68,38 @@ class HopaAccessibilityService : AccessibilityService() {
     fun activeRoot(): AccessibilityNodeInfo? =
         rootInActiveWindow ?: windows.firstOrNull { it.isActive }?.root
 
+    /**
+     * The application behind HOPA's overlay, not the overlay itself. Focus sits
+     * on the focusable card while a run starts; the window list still knows
+     * which app is behind it.
+     */
+    fun foregroundApp(): String {
+        val own = packageName
+        val facts = windows.mapNotNull { window ->
+            val pkg = runCatching { window.root?.packageName?.toString() }.getOrNull()
+            if (pkg.isNullOrBlank()) {
+                null
+            } else {
+                ForegroundPick.Window(
+                    packageName = pkg,
+                    application = window.type == AccessibilityWindowInfo.TYPE_APPLICATION,
+                    active = window.isActive,
+                    own = pkg == own,
+                )
+            }
+        }
+        return ForegroundPick.choose(facts).ifEmpty {
+            activeRoot()?.packageName?.toString().orEmpty()
+        }
+    }
+
     companion object {
         @Volatile
         var instance: HopaAccessibilityService? = null
             private set
+
+        /** The visible app, or empty when HOPA is all that is in front. */
+        fun foregroundPackage(): String = instance?.foregroundApp().orEmpty()
 
         /**
          * The newest useful source per package. A virtual display is missing from

@@ -1,0 +1,460 @@
+package com.hopa.capabilities.accessibility.overlay
+
+import android.accessibilityservice.AccessibilityService
+import android.graphics.PixelFormat
+import android.graphics.Point
+import android.graphics.Rect
+import android.os.Build
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
+import android.view.WindowManager
+import android.view.accessibility.AccessibilityWindowInfo
+import android.widget.ImageView
+import com.hopa.capabilities.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+
+/**
+ * Draws the [EntryController]'s state as an always-on-top overlay.
+ *
+ * One `WindowManager` layout holds the draggable icon or the panel/card, and a
+ * second, never-touchable layout holds the guide-step highlight. The highlight
+ * exists only while the state is [EntryState.GuideStep] with valid bounds.
+ * [attach] starts collecting [EntryController.state] on the main thread;
+ * [detach] removes both views and cancels the collector. The window never
+ * speaks: answer speech is the runner's.
+ */
+class FloatingEntryWindow(
+    private val service: AccessibilityService,
+    private val controller: EntryController,
+    private val persistence: EntryPersistence,
+) {
+    private val windowManager = service.getSystemService(WindowManager::class.java)
+
+    private var scope: CoroutineScope? = null
+    private var currentView: View? = null
+    private var currentHighlight: View? = null
+    private var iconView: ImageView? = null
+    private var panelView: EntryPanelView? = null
+    private var highlightView: GuideHighlightView? = null
+
+    private val iconParams: WindowManager.LayoutParams by lazy { iconLayoutParams() }
+    private val highlightParams: WindowManager.LayoutParams by lazy { highlightLayoutParams() }
+    private val screen: Point by lazy { displaySize() }
+    private val touchSlop: Int = ViewConfiguration.get(service).scaledTouchSlop
+    private val longPressTimeout: Int = ViewConfiguration.getLongPressTimeout()
+
+    /** The four action circles; each choice goes straight to the controller. */
+    private val menu = MenuOverlay(service, windowManager) { action ->
+        when (action) {
+            MenuAction.ASK -> controller.onAskChosen()
+            MenuAction.GUIDE -> controller.onGuideChosen()
+            MenuAction.VOICE -> controller.onVoiceChosen()
+            MenuAction.HIDE -> controller.onHideChosen()
+        }
+    }
+
+    private var dragStartX = 0
+    private var dragStartY = 0
+    private var dragOriginX = 0
+    private var dragOriginY = 0
+    private var dragging = false
+
+    /**
+     * Start collecting the controller's state and render it now. Returns whether
+     * the current state is actually on screen: true when the window holds the
+     * requested view, or when the state is [EntryState.Hidden] and there is
+     * nothing to show. False means the view could not be added (for example the
+     * overlay permission is missing), so the caller must not treat the window as
+     * live.
+     */
+    fun attach(): Boolean {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        this.scope = scope
+        scope.launch {
+            // The current state is rendered below; the collector only drives
+            // later changes, so drop the initial re-emission.
+            controller.state.drop(1).collect { state -> render(state) }
+        }
+        return render(controller.state.value)
+    }
+
+    fun detach() {
+        scope?.cancel()
+        scope = null
+        panelView?.release()
+        menu.hide(animated = false)
+        removeView()
+        removeHighlight()
+    }
+
+    private fun render(state: EntryState): Boolean {
+        // Anything other than the input panel means the mic is off-screen, so
+        // stop any in-flight listen before it can outlive the button.
+        if (state !is EntryState.Input) {
+            panelView?.release()
+        }
+        return when (state) {
+            EntryState.Hidden -> {
+                removeView()
+                removeHighlight()
+                menu.hide(animated = false)
+                true
+            }
+            EntryState.Icon -> {
+                removeHighlight()
+                // Only the user's own tap collapses the fan with the animation;
+                // every other exit already closed it without one.
+                menu.hide(animated = true)
+                showIcon()
+            }
+            EntryState.Menu -> {
+                removeHighlight()
+                val iconShown = showIcon()
+                if (iconShown) {
+                    // The system can offset the icon window below the status
+                    // bar, so the fan must anchor to where the mascot actually
+                    // is on screen, not to the saved layout params.
+                    val location = IntArray(2)
+                    val icon = iconView
+                    if (icon != null) {
+                        icon.getLocationOnScreen(location)
+                    } else {
+                        location[0] = iconParams.x
+                        location[1] = iconParams.y
+                    }
+                    menu.show(location[0], location[1], dp(ICON_SIZE_DP), screen)
+                }
+                iconShown
+            }
+            is EntryState.GuideStep -> {
+                menu.hide(animated = false)
+                showGuide(state)
+            }
+            else -> {
+                removeHighlight()
+                menu.hide(animated = false)
+                showPanel(state)
+            }
+        }
+    }
+
+    private fun showIcon(): Boolean {
+        val view = iconView ?: buildIcon().also { iconView = it }
+        return show(view, iconParams)
+    }
+
+    private fun showGuide(step: EntryState.GuideStep): Boolean {
+        val added = showPanel(step)
+        if (added) showHighlight(step.bounds) else removeHighlight()
+        return added
+    }
+
+    private fun showPanel(state: EntryState): Boolean {
+        val view = panelView ?: EntryPanelView(service, controller).also { panelView = it }
+        view.render(state)
+        // Every card opens next to the icon: the icon is gone while a card is
+        // up, so a card pinned to the screen's top edge loses that connection.
+        val typing = state is EntryState.Input
+        // Voice opens the card already listening; a keyboard would cover it and
+        // compete with the recognizer, so only typed Ask/Guide raise it.
+        val keyboard = (state as? EntryState.Input)?.wantsKeyboard == true
+        val widthDp = when (state) {
+            // A progress line and one Stop button do not need the typing
+            // panel's width; a narrow card keeps the app underneath readable.
+            is EntryState.Running -> RUNNING_WIDTH_DP
+            // Guide copy is longer than a progress line but still one short
+            // instruction per step, so it sits between the two widths.
+            is EntryState.GuideStep -> GUIDE_WIDTH_DP
+            // The typing card is narrower than the Result/Approval cards so the
+            // app stays visible while the keyboard is up.
+            is EntryState.Input -> INPUT_WIDTH_DP
+            else -> PANEL_WIDTH_DP
+        }
+        val params = anchoredParams(
+            view,
+            if (typing) PANEL_FLAGS else CARD_FLAGS,
+            typing,
+            keyboard,
+            widthDp,
+        )
+        val added = show(view, params)
+        if (keyboard) {
+            // The keyboard covers the lower screen, so the card has to move up
+            // to stay whole; ADJUST_RESIZE would instead shrink the window and
+            // cut the Hide button off.
+            followIme(view, params)
+        }
+        if (added && keyboard) {
+            // Focus the entry field only after the window has attached this
+            // view; a request before attach cannot raise the keyboard.
+            view.post { view.focusEntry() }
+        }
+        return added
+    }
+
+    /** Keeps the typing card's bottom above the keyboard, whole. */
+    private fun followIme(view: View, params: WindowManager.LayoutParams) {
+        // An accessibility overlay never receives the real IME inset: the
+        // inset reads as just the navigation bar. The window list knows where
+        // the keyboard actually is, so check a few times while it animates in.
+        for (delay in IME_CHECKS_MS) {
+            view.postDelayed({ moveAboveIme(view, params) }, delay)
+        }
+    }
+
+    private fun moveAboveIme(view: View, params: WindowManager.LayoutParams) {
+        // A submit inside the ~1.1s IME-check window swaps the shared panel to a
+        // Running/Result card; the delayed callback must not re-apply the Input
+        // params (260dp, focusable) to the card that replaced it.
+        if (controller.state.value !is EntryState.Input || currentView !== view) return
+        val ime = service.windows.firstOrNull {
+            it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD
+        } ?: return
+        val bounds = Rect()
+        ime.getBoundsInScreen(bounds)
+        // Some IMEs report the whole display; only a bottom-half keyboard
+        // tells us where the card has to stop.
+        if (bounds.top <= screen.y / 2) return
+        val target = params.y.coerceAtMost(
+            (bounds.top - view.measuredHeight - dp(GUIDE_GAP_DP)).coerceAtLeast(0),
+        )
+        if (params.y != target) {
+            params.y = target
+            runCatching { windowManager.updateViewLayout(view, params) }
+        }
+    }
+
+    private fun show(view: View, params: WindowManager.LayoutParams): Boolean {
+        if (currentView === view) {
+            // Same view already on screen: apply the fresh params in place. A
+            // remove + add would flicker the mascot when the fan opens, and the
+            // panel reuses one view across states, so this is how its width,
+            // flags, soft-input mode and position actually change per state. A
+            // failed update may leave the view still attached, so drop it before
+            // clearing the reference: otherwise the next addView fails with
+            // "already added" and the window becomes an untracked zombie.
+            val updated = runCatching { windowManager.updateViewLayout(view, params) }.isSuccess
+            if (!updated) {
+                runCatching { windowManager.removeView(view) }
+                currentView = null
+            }
+            return updated
+        }
+        removeView()
+        val added = runCatching { windowManager.addView(view, params) }.isSuccess
+        currentView = if (added) view else null
+        return added
+    }
+
+    private fun showHighlight(bounds: List<Int>?) {
+        if (bounds == null || bounds.size != 4) {
+            removeHighlight()
+            return
+        }
+        val view = highlightView ?: GuideHighlightView(service).also { highlightView = it }
+        view.setBounds(bounds)
+        if (currentHighlight != view) {
+            val added = runCatching { windowManager.addView(view, highlightParams) }.isSuccess
+            currentHighlight = if (added) view else null
+        }
+    }
+
+    private fun removeView() {
+        currentView?.let { view -> runCatching { windowManager.removeView(view) } }
+        currentView = null
+    }
+
+    private fun removeHighlight() {
+        currentHighlight?.let { view -> runCatching { windowManager.removeView(view) } }
+        currentHighlight = null
+    }
+
+    private fun buildIcon(): ImageView = ImageView(service).apply {
+        setBackgroundResource(R.drawable.hopa_icon_bg)
+        setImageResource(R.drawable.hopa_mascot)
+        scaleType = ImageView.ScaleType.CENTER_INSIDE
+        val inset = dp(ICON_ART_INSET_DP)
+        setPadding(inset, inset, inset, inset)
+        contentDescription = service.getString(R.string.overlay_icon_label)
+        setOnTouchListener { _, event -> onIconTouch(event) }
+    }
+
+    private fun onIconTouch(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                dragging = false
+                dragOriginX = iconParams.x
+                dragOriginY = iconParams.y
+                dragStartX = event.rawX.toInt()
+                dragStartY = event.rawY.toInt()
+                return true
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val dx = event.rawX.toInt() - dragStartX
+                val dy = event.rawY.toInt() - dragStartY
+                if (!dragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
+                    // Close the fan through the controller, not behind its back:
+                    // hiding the circles directly would leave the state in Menu
+                    // while the circles are gone, so the next tap would close a
+                    // fan that is not there.
+                    if (controller.state.value == EntryState.Menu) {
+                        controller.onIconTapped()
+                    }
+                    dragging = true
+                }
+                if (dragging) {
+                    iconParams.x = clampX(dragOriginX + dx)
+                    iconParams.y = clampY(dragOriginY + dy)
+                    iconView?.let { view -> runCatching { windowManager.updateViewLayout(view, iconParams) } }
+                }
+                return true
+            }
+            MotionEvent.ACTION_UP -> {
+                // A quick stationary press toggles; a drag saves the position, and
+                // a hold past the long-press timeout does nothing. No timer needed:
+                // the duration check here already makes the hold a no-op.
+                val tapped = EntryGestures.isTap(
+                    dragging = dragging,
+                    pressDurationMs = event.eventTime - event.downTime,
+                    longPressTimeoutMs = longPressTimeout.toLong(),
+                )
+                if (tapped) {
+                    controller.onIconTapped()
+                } else if (dragging) {
+                    persistence.savePosition(iconParams.x, iconParams.y)
+                }
+                return true
+            }
+            else -> return false
+        }
+    }
+
+    private fun iconLayoutParams(): WindowManager.LayoutParams =
+        baseLayoutParams(ICON_FLAGS).apply {
+            gravity = Gravity.TOP or Gravity.START
+            width = dp(ICON_SIZE_DP)
+            height = dp(ICON_SIZE_DP)
+            val position = persistence.position()
+            x = position?.first ?: defaultX()
+            y = position?.second ?: defaultY()
+        }
+
+    /**
+     * Every card is anchored to the icon instead of the screen: above the icon,
+     * flipping below when it would run off the top edge, and centred over the
+     * icon horizontally. Both offsets are clamped so the card never leaves the
+     * screen. The view is measured first so its height is known before it is
+     * positioned; a typed panel also asks for the keyboard here, because a
+     * focusable window is the only way an EditText in an overlay can take it.
+     * A voice panel asks for the keyboard to stay down instead.
+     */
+    private fun anchoredParams(
+        view: View,
+        flags: Int,
+        typing: Boolean,
+        keyboard: Boolean,
+        widthDp: Int,
+    ): WindowManager.LayoutParams = baseLayoutParams(flags).apply {
+        gravity = Gravity.TOP or Gravity.START
+        val panelWidth = dp(widthDp)
+        width = panelWidth
+        view.measure(
+            View.MeasureSpec.makeMeasureSpec(panelWidth, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        val cardHeight = view.measuredHeight
+        val gap = dp(GUIDE_GAP_DP)
+        val iconSize = dp(ICON_SIZE_DP)
+        x = (iconParams.x + iconSize / 2 - panelWidth / 2)
+            .coerceIn(0, (screen.x - panelWidth).coerceAtLeast(0))
+        val above = iconParams.y - cardHeight - gap
+        val below = iconParams.y + iconSize + gap
+        y = (if (above >= 0) above else below)
+            .coerceIn(0, (screen.y - cardHeight).coerceAtLeast(0))
+        if (typing) {
+            // No resize and no pan: the insets listener moves the card itself,
+            // which keeps every button on screen instead of clipping the last.
+            val imeState = if (keyboard) {
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
+            } else {
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
+            }
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING or imeState
+        }
+    }
+
+    private fun highlightLayoutParams(): WindowManager.LayoutParams =
+        WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            HIGHLIGHT_FLAGS,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            // Full-screen so the guide bounds, which are absolute screen
+            // pixels, line up with the view's (0, 0).
+            gravity = Gravity.TOP or Gravity.START
+            x = 0
+            y = 0
+        }
+
+    private fun baseLayoutParams(flags: Int) = WindowManager.LayoutParams(
+        WindowManager.LayoutParams.WRAP_CONTENT,
+        WindowManager.LayoutParams.WRAP_CONTENT,
+        WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+        flags,
+        PixelFormat.TRANSLUCENT,
+    )
+
+    private fun clampX(x: Int): Int = x.coerceIn(0, (screen.x - dp(ICON_SIZE_DP)).coerceAtLeast(0))
+
+    private fun clampY(y: Int): Int = y.coerceIn(0, (screen.y - dp(ICON_SIZE_DP)).coerceAtLeast(0))
+
+    private fun defaultX(): Int = screen.x - dp(ICON_SIZE_DP) - dp(ICON_MARGIN_DP)
+
+    private fun defaultY(): Int = dp(ICON_MARGIN_DP)
+
+    private fun displaySize(): Point =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val bounds = windowManager.currentWindowMetrics.bounds
+            Point(bounds.width(), bounds.height())
+        } else {
+            @Suppress("DEPRECATION")
+            Point().also { windowManager.defaultDisplay.getRealSize(it) }
+        }
+
+    private fun dp(value: Int): Int =
+        (value * service.resources.displayMetrics.density).toInt()
+
+    private companion object {
+        const val ICON_SIZE_DP = 56
+        const val ICON_ART_INSET_DP = 5
+        const val ICON_MARGIN_DP = 16
+        const val PANEL_WIDTH_DP = 300
+        const val INPUT_WIDTH_DP = 260
+        const val GUIDE_WIDTH_DP = 260
+        const val RUNNING_WIDTH_DP = 200
+        const val GUIDE_GAP_DP = 8
+        // The keyboard animates in; check a few times rather than once.
+        val IME_CHECKS_MS = longArrayOf(250, 600, 1100)
+        const val ICON_FLAGS =
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+        // The panel is focusable so its field can take the keyboard. Cards use
+        // ICON_FLAGS: they have buttons but nothing to type into.
+        const val PANEL_FLAGS = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+        const val CARD_FLAGS = ICON_FLAGS
+        // The highlight must never intercept a tap meant for the app underneath.
+        const val HIGHLIGHT_FLAGS =
+            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+    }
+}

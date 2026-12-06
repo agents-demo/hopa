@@ -1682,7 +1682,7 @@
       "name": "state-member-unknown-permission",
       "schema": "state",
       "ok": false,
-      "why": "permissions are board.private and group.manage (D17)",
+      "why": "permissions must be one of the seven catalogue values (D17)",
       "value": {
         "schemaVersion": 1,
         "group": {

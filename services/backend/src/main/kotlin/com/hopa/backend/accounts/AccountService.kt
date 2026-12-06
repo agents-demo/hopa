@@ -28,8 +28,8 @@ sealed interface AccountOutcome<out T> {
  * logged. A wrong phone and a wrong password are the same uniform `E_AUTH`.
  *
  * Every unauthenticated route is rate limited per IP and per phone. Sign-up
- * writes the account, its household of one, the owner member, the phone's
- * device, the household key wrap and the tokens in one tenant transaction.
+ * writes the account, its personal group, the owner member, the phone's
+ * device, the personal key wrap and the tokens in one tenant transaction.
  */
 class AccountService(
     private val db: Database,
@@ -87,21 +87,21 @@ class AccountService(
         }
 
         val accountId = UUID.randomUUID().toString()
-        val householdId = UUID.randomUUID().toString()
+        val groupId = UUID.randomUUID().toString()
         val memberId = UUID.randomUUID().toString()
         val passwordHash = Passwords.hash(request.password.toCharArray())
 
-        // Account, household, owner member, device, wrap and tokens commit in one
-        // tenant transaction. A failure anywhere rolls the whole thing back. A
-        // concurrent duplicate phone slips past the pre-check above and hits the
-        // partial unique index (SQLState 23505) here; that is refused with the
-        // same uniform E_AUTH rather than surfacing as a 500.
+        // Account, personal group, owner member, device, personal key wrap and
+        // tokens commit in one tenant transaction. A failure anywhere rolls the
+        // whole thing back. A concurrent duplicate phone slips past the pre-check
+        // above and hits the partial unique index (SQLState 23505) here; that is
+        // refused with the same uniform E_AUTH rather than surfacing as a 500.
         val signedIn = try {
-            db.tenant(householdId) { connection ->
-                createAccountHouseholdAndMember(
+            db.tenant(groupId) { connection ->
+                createAccountGroupAndMember(
                     connection,
                     accountId,
-                    householdId,
+                    groupId,
                     memberId,
                     phone,
                     passwordHash,
@@ -110,20 +110,23 @@ class AccountService(
                 val device = issueSignedInDevice(
                     connection,
                     accountId,
-                    householdId,
+                    groupId,
                     memberId,
                     request.platform,
                     request.name,
                     publicKey,
                     request.pushToken,
                 )
+                // R11/R28: the request's wrap is the account's personal key,
+                // wrapped to this first device. It is not a group key.
                 connection.prepareStatement(
-                    "insert into household_key_wraps(household_id, device_id, wrapped_key) " +
-                        "values (?::uuid, ?::uuid, ?)",
+                    "insert into personal_key_wraps(group_id, device_id, wrapped_key, wrapper_device_id) " +
+                        "values (?::uuid, ?::uuid, ?, ?::uuid)",
                 ).use {
-                    it.setString(1, householdId)
+                    it.setString(1, groupId)
                     it.setString(2, device.deviceId)
                     it.setBytes(3, wrapped)
+                    it.setString(4, device.deviceId)
                     it.executeUpdate()
                 }
                 device
@@ -135,7 +138,7 @@ class AccountService(
             throw problem
         }
 
-        return AccountOutcome.Ok(signedIn.toCreated(accountId, householdId))
+        return AccountOutcome.Ok(signedIn.toCreated(accountId, groupId))
     }
 
     fun signIn(request: SignInRequest, remoteAddress: String): AccountOutcome<AccountCreated> {
@@ -181,17 +184,18 @@ class AccountService(
             return AccountOutcome.Refused("E_AUTH", AUTH_FAILED)
         }
 
-        // The household of one the account owns. The definer function is the only
-        // non-tenant path into members; the phone never leaves the server.
-        val location = resolveLocation(phone)
-            ?: return AccountOutcome.Refused("E_AUTH", AUTH_FAILED)
+        // The account's personal group. Resolve it from the account's live
+        // member rows, never from the first member row: after V12.3 the first
+        // row can be a shared family group, and a device must not land there.
+        val location = resolvePersonalLocation(account.id)
+            ?: return AccountOutcome.Refused("E_TENANT", "account has no personal space")
 
         // A signed-in device and its tokens; no wrap, no history.
-        val signedIn = db.tenant(location.householdId) { connection ->
+        val signedIn = db.tenant(location.groupId) { connection ->
             issueSignedInDevice(
                 connection,
                 account.id,
-                location.householdId,
+                location.groupId,
                 location.memberId,
                 request.platform,
                 request.name,
@@ -200,7 +204,7 @@ class AccountService(
             )
         }
 
-        return AccountOutcome.Ok(signedIn.toCreated(account.id, location.householdId))
+        return AccountOutcome.Ok(signedIn.toCreated(account.id, location.groupId))
     }
 
     /**
@@ -212,8 +216,8 @@ class AccountService(
      * account binds to that same account and stamps `verified_at` (no second
      * account). A `deleted_at` account is refused, never resurrected. A phone
      * with no account is provisioned on the spot: an account already verified,
-     * its household of one, the owner member and the device in one transaction,
-     * with no content-key wrap.
+     * its personal group, the owner member and the device in one transaction,
+     * with no personal-key wrap.
      */
     internal fun signInOrProvisionViaOtp(
         phone: String,
@@ -238,13 +242,13 @@ class AccountService(
         }
 
         if (account != null) {
-            val location = resolveLocation(phone)
-                ?: return AccountOutcome.Refused("E_AUTH", AUTH_FAILED)
-            val signedIn = db.tenant(location.householdId) { connection ->
+            val location = resolvePersonalLocation(account.id)
+                ?: return AccountOutcome.Refused("E_TENANT", "account has no personal space")
+            val signedIn = db.tenant(location.groupId) { connection ->
                 issueSignedInDevice(
                     connection,
                     account.id,
-                    location.householdId,
+                    location.groupId,
                     location.memberId,
                     platform,
                     name,
@@ -253,7 +257,7 @@ class AccountService(
                     stampVerifiedAt = !account.verified,
                 )
             }
-            return AccountOutcome.Ok(signedIn.toCreated(account.id, location.householdId))
+            return AccountOutcome.Ok(signedIn.toCreated(account.id, location.groupId))
         }
 
         // A tombstoned phone must not be resurrected by an OTP login.
@@ -270,7 +274,7 @@ class AccountService(
         }
 
         val accountId = UUID.randomUUID().toString()
-        val householdId = UUID.randomUUID().toString()
+        val groupId = UUID.randomUUID().toString()
         val memberId = UUID.randomUUID().toString()
         // `password_hash` is not null, so store an argon2 hash of a random 32-byte
         // throwaway that is never retained or logged; password sign-in for this
@@ -278,11 +282,11 @@ class AccountService(
         val passwordHash = throwawayPasswordHash()
 
         val signedIn = try {
-            db.tenant(householdId) { connection ->
-                createAccountHouseholdAndMember(
+            db.tenant(groupId) { connection ->
+                createAccountGroupAndMember(
                     connection,
                     accountId,
-                    householdId,
+                    groupId,
                     memberId,
                     phone,
                     passwordHash,
@@ -292,7 +296,7 @@ class AccountService(
                 issueSignedInDevice(
                     connection,
                     accountId,
-                    householdId,
+                    groupId,
                     memberId,
                     platform,
                     name,
@@ -307,7 +311,7 @@ class AccountService(
             throw problem
         }
 
-        return AccountOutcome.Ok(signedIn.toCreated(accountId, householdId))
+        return AccountOutcome.Ok(signedIn.toCreated(accountId, groupId))
     }
 
     /**
@@ -320,7 +324,7 @@ class AccountService(
     internal fun issueSignedInDevice(
         connection: Connection,
         accountId: String,
-        householdId: String,
+        groupId: String,
         memberId: String,
         platform: String,
         name: String,
@@ -338,11 +342,11 @@ class AccountService(
         }
         val deviceId = UUID.randomUUID().toString()
         connection.prepareStatement(
-            "insert into devices(id, household_id, member_id, platform, name, public_key, alg, push_token) " +
+            "insert into devices(id, group_id, member_id, platform, name, public_key, alg, push_token) " +
                 "values (?::uuid, ?::uuid, ?::uuid, ?, ?, ?, 'x25519', ?)",
         ).use {
             it.setString(1, deviceId)
-            it.setString(2, householdId)
+            it.setString(2, groupId)
             it.setString(3, memberId)
             it.setString(4, platform)
             it.setString(5, name)
@@ -352,21 +356,21 @@ class AccountService(
         }
         return SignedInDevice(
             deviceId = deviceId,
-            access = tokens.issueAccessOn(connection, deviceId, householdId),
-            refresh = tokens.issueRefreshOn(connection, deviceId, householdId),
+            access = tokens.issueAccessOn(connection, deviceId, groupId),
+            refresh = tokens.issueRefreshOn(connection, deviceId, groupId),
         )
     }
 
     /**
-     * The shared sign-up/provision seam: inserts the account, its household of
-     * one and the owner member in the caller's transaction. Sign-up leaves the
+     * The shared sign-up/provision seam: inserts the account, its personal
+     * group and the owner member in the caller's transaction. Sign-up leaves the
      * account unverified; an OTP provisioning marks it verified (`verified_at =
      * now()`).
      */
-    internal fun createAccountHouseholdAndMember(
+    internal fun createAccountGroupAndMember(
         connection: Connection,
         accountId: String,
-        householdId: String,
+        groupId: String,
         memberId: String,
         phone: String,
         passwordHash: String,
@@ -382,22 +386,26 @@ class AccountService(
             it.setString(3, passwordHash)
             it.executeUpdate()
         }
-        connection.prepareStatement("insert into households(id, name) values (?::uuid, ?)").use {
-            it.setString(1, householdId)
-            it.setString(2, "Home")
+        connection.prepareStatement(
+            "insert into groups(id, name, kind, type, owner_account_id) " +
+                "values (?::uuid, ?, 'personal', null, ?::uuid)",
+        ).use {
+            it.setString(1, groupId)
+            it.setString(2, displayName)
+            it.setString(3, accountId)
             it.executeUpdate()
         }
         connection.prepareStatement(
-            "insert into members(id, household_id, role, display_name, account_id) " +
+            "insert into members(id, group_id, role, display_name, account_id) " +
                 "values (?::uuid, ?::uuid, 'owner', ?, ?::uuid)",
         ).use {
             it.setString(1, memberId)
-            it.setString(2, householdId)
+            it.setString(2, groupId)
             it.setString(3, displayName)
             it.setString(4, accountId)
             it.executeUpdate()
         }
-        FounderPermissions.grant(connection, householdId, memberId)
+        FounderPermissions.grant(connection, groupId, memberId)
     }
 
     private fun phoneExists(phone: String): Boolean =
@@ -409,23 +417,42 @@ class AccountService(
         }
 
     /**
-     * Resolves the account's household of one through `admin_resolve_phone`, which
-     * returns the account's first member row by `created_at`. Correct while every
-     * account has exactly one household of one; once week-4 invites attach an
-     * account to a second household, this must let the device choose a household
-     * instead of silently binding to the first member row.
+     * Resolves the account's personal group. The account policy returns the
+     * account's live member rows across every group; each candidate is then
+     * read in its own tenant and only a group whose `kind` is `personal` and
+     * whose owner is this account is accepted. When none exists the caller
+     * refuses rather than silently binding a device to the family group.
      */
-    private fun resolveLocation(phone: String): HouseholdLocation? =
-        db.read { connection ->
+    private fun resolvePersonalLocation(accountId: String): GroupLocation? {
+        val candidates = db.account(accountId) { connection ->
             connection.prepareStatement(
-                "select household_id::text, member_id::text from admin_resolve_phone(?)",
+                "select id::text, group_id::text from members " +
+                    "where account_id = ?::uuid and removed_at is null " +
+                    "order by created_at, id",
             ).use {
-                it.setString(1, phone)
+                it.setString(1, accountId)
                 it.executeQuery().use { rows ->
-                    if (rows.next()) HouseholdLocation(rows.getString(1), rows.getString(2)) else null
+                    buildList {
+                        while (rows.next()) add(MemberCandidate(rows.getString(1), rows.getString(2)))
+                    }
                 }
             }
         }
+        for (candidate in candidates) {
+            val personal = db.tenant(candidate.groupId) { connection ->
+                connection.prepareStatement(
+                    "select 1 from groups where id = ?::uuid and kind = 'personal' " +
+                        "and owner_account_id = ?::uuid",
+                ).use {
+                    it.setString(1, candidate.groupId)
+                    it.setString(2, accountId)
+                    it.executeQuery().use { rows -> rows.next() }
+                }
+            }
+            if (personal) return GroupLocation(candidate.groupId, candidate.memberId)
+        }
+        return null
+    }
 
     private fun throwawayPasswordHash(): String {
         val bytes = ByteArray(32)
@@ -433,11 +460,11 @@ class AccountService(
         return Passwords.hash(Base64.getUrlEncoder().withoutPadding().encodeToString(bytes).toCharArray())
     }
 
-    private fun SignedInDevice.toCreated(accountId: String, householdId: String): AccountCreated =
+    private fun SignedInDevice.toCreated(accountId: String, groupId: String): AccountCreated =
         AccountCreated(
             accountId = accountId,
             deviceId = deviceId,
-            householdId = householdId,
+            groupId = groupId,
             accessToken = access.token,
             refreshToken = refresh.token,
             expiresAt = access.expiresAt,
@@ -470,7 +497,9 @@ class AccountService(
 
     private data class OtpAccountRow(val id: String, val verified: Boolean)
 
-    private data class HouseholdLocation(val householdId: String, val memberId: String)
+    private data class GroupLocation(val groupId: String, val memberId: String)
+
+    private data class MemberCandidate(val memberId: String, val groupId: String)
 
     private companion object {
         const val MAX_NAME = 100

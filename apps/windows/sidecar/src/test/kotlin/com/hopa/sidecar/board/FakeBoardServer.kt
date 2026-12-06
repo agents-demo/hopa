@@ -17,11 +17,11 @@ import kotlinx.serialization.json.put
 
 /**
  * The board routes and the gateway's `board.op` answer, in memory, as the backend behaves for them:
- * one seq per household, a duplicate op id answered as a duplicate, ciphertext never read, the
+ * one seq per group, a duplicate op id answered as a duplicate, ciphertext never read, the
  * member and device attested from the caller. Enough for the sidecar's tests; the real server has
  * its own suite.
  */
-internal class FakeBoardServer(private val household: String = BoardKit.HOUSEHOLD) {
+internal class FakeBoardServer(private val group: String = BoardKit.GROUP) {
     class Stored(
         val seq: Long,
         val scope: String,
@@ -43,6 +43,8 @@ internal class FakeBoardServer(private val household: String = BoardKit.HOUSEHOL
     val members = mutableListOf<FakeMember>()
     val devices = mutableListOf<Device>()
     val wraps = mutableMapOf<Pair<String, Int>, Wrap>()
+    val sharedWraps = mutableMapOf<Pair<String, Int>, Wrap>()
+    var sharedEpoch: Int? = 0
     val cursors = mutableMapOf<Pair<String, String>, Long>()
     var currentEpoch: Int? = null
 
@@ -57,6 +59,7 @@ internal class FakeBoardServer(private val household: String = BoardKit.HOUSEHOL
     var ackLost = false
     var appendCalls = 0
     var keyRequests = 0
+    val httpCalls = mutableListOf<String>()
 
     fun memberOf(device: String) = devices.first { it.id == device }.member
 
@@ -74,7 +77,7 @@ internal class FakeBoardServer(private val household: String = BoardKit.HOUSEHOL
     /** Seals [op] with [key] at its place and appends it as [device]. */
     fun appendOp(device: String, scope: String, op: JsonObject, key: ByteArray, keyEpoch: Int = 0): Long {
         val opId = op.getValue("opId").jsonPrimitive.content
-        val ct = BoardCipher.seal(key, BoardCipher.Place(household, scope, opId, keyEpoch), op.toString().toByteArray())
+        val ct = BoardCipher.seal(key, BoardCipher.Place(group, scope, opId, keyEpoch), op.toString().toByteArray())
         return appendFrom(device, scope, opId, keyEpoch, ct)
     }
 
@@ -123,11 +126,18 @@ internal class FakeBoardServer(private val household: String = BoardKit.HOUSEHOL
     }
 
     fun http(device: String): BoardHttp = object : BoardHttp {
-        override suspend fun get(path: String): HttpAnswer = handleGet(device, path)
+        override suspend fun get(path: String): HttpAnswer {
+            httpCalls += "GET $path"
+            return handleGet(device, path)
+        }
 
-        override suspend fun post(path: String, json: String): HttpAnswer = handlePost(device, path, json)
+        override suspend fun post(path: String, json: String): HttpAnswer {
+            httpCalls += "POST $path"
+            return handlePost(device, path, json)
+        }
 
         override suspend fun put(path: String, json: String): HttpAnswer {
+            httpCalls += "PUT $path"
             val body = Json.parseToJsonElement(json).jsonObject
             cursors[device to body.getValue("scope").jsonPrimitive.content] = body.getValue("seq").jsonPrimitive.content.toLong()
             return HttpAnswer(204, "")
@@ -174,9 +184,10 @@ internal class FakeBoardServer(private val household: String = BoardKit.HOUSEHOL
                     }.toString(),
                 )
             }
-            "/v1/members" -> HttpAnswer(
+            "/v1/groups/$group/members" -> HttpAnswer(
                 200,
                 buildJsonObject {
+                    put("selfMemberId", devices.firstOrNull { it.id == device }?.member.orEmpty())
                     put(
                         "members",
                         buildJsonArray {
@@ -185,8 +196,37 @@ internal class FakeBoardServer(private val household: String = BoardKit.HOUSEHOL
                                     buildJsonObject {
                                         put("id", member.id)
                                         put("displayName", member.name)
-                                        put("permissions", buildJsonArray { member.permissions.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) } })
+                                        put(
+                                            "grants",
+                                            buildJsonArray {
+                                                member.permissions.forEach {
+                                                    add(buildJsonObject { put("permission", it) })
+                                                }
+                                            },
+                                        )
                                         put("hasAccount", member.hasAccount)
+                                        val memberDevices = devices.filter { it.member == member.id && !it.revoked }
+                                        put(
+                                            "pendingKey",
+                                            sharedEpoch != null && memberDevices.none {
+                                                sharedWraps[it.id to sharedEpoch] != null
+                                            },
+                                        )
+                                        put(
+                                            "devices",
+                                            buildJsonArray {
+                                                memberDevices.forEach { d ->
+                                                    add(
+                                                        buildJsonObject {
+                                                            put("id", d.id)
+                                                            put("memberId", member.id)
+                                                            d.publicKey?.let { put("publicKey", b64url(it)) }
+                                                            put("name", "device")
+                                                        },
+                                                    )
+                                                }
+                                            },
+                                        )
                                     },
                                 )
                             }
@@ -206,6 +246,7 @@ internal class FakeBoardServer(private val household: String = BoardKit.HOUSEHOL
                                 put("name", "device")
                                 put("current", d.id == device)
                                 if (d.revoked) put("revokedAt", "2026-11-29T00:00:00Z")
+                                d.publicKey?.let { put("publicKey", b64url(it)) }
                             },
                         )
                     }
@@ -229,12 +270,40 @@ internal class FakeBoardServer(private val household: String = BoardKit.HOUSEHOL
                     }.toString(),
                 )
             }
+            "/v1/scope-keys/shared" -> {
+                val epoch = sharedEpoch
+                val wrap = epoch?.let { sharedWraps[device to it] }
+                if (epoch == null) return HttpAnswer(404, "{\"code\":\"E_SCOPE\",\"bootstrapEpoch\":0}")
+                if (wrap == null) return HttpAnswer(404, "{\"code\":\"E_SCOPE\",\"currentEpoch\":$epoch}")
+                val wrapperKey = devices.firstOrNull { it.id == wrap.wrapper }?.publicKey
+                HttpAnswer(
+                    200,
+                    buildJsonObject {
+                        put("keyEpoch", epoch)
+                        put("wrappedKey", b64url(wrap.wrapped))
+                        put("wrapperDeviceId", wrap.wrapper)
+                        wrapperKey?.let { put("wrapperPublicKey", b64url(it)) }
+                    }.toString(),
+                )
+            }
             else -> HttpAnswer(404, "{\"code\":\"E_NOT_FOUND\"}")
         }
     }
 
     private fun handlePost(device: String, path: String, json: String): HttpAnswer {
-        if (path != "/v1/scope-keys/private") return HttpAnswer(404, "")
+        val route = path.substringBefore('?')
+        if (route == "/v1/scope-keys/shared") {
+            val body = Json.parseToJsonElement(json).jsonObject
+            val target = body.getValue("deviceId").jsonPrimitive.content
+            val epoch = body.getValue("keyEpoch").jsonPrimitive.int
+            val wrapped = Base64.getUrlDecoder().decode(body.getValue("wrappedKey").jsonPrimitive.content)
+            if (epoch != (sharedEpoch ?: 0)) return HttpAnswer(409, "{\"code\":\"E_CONFLICT\"}")
+            // Only a device that holds the current shared epoch may wrap for another.
+            if (sharedWraps[device to epoch] == null) return HttpAnswer(403, "{\"code\":\"E_SCOPE\"}")
+            sharedWraps[target to epoch] = Wrap(wrapped, device)
+            return HttpAnswer(201, "{}")
+        }
+        if (route != "/v1/scope-keys/private") return HttpAnswer(404, "")
         if (!holds(device)) return HttpAnswer(403, "{\"code\":\"E_SCOPE\"}")
         val body = Json.parseToJsonElement(json).jsonObject
         val target = body.getValue("deviceId").jsonPrimitive.content

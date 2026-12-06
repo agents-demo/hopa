@@ -25,6 +25,7 @@ fun HowHopaActsRoute(
     val viewModel: SettingsViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pairing by container.pairingStatus.collectAsStateWithLifecycle()
+    val floatingHidden by container.floatingHidden.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
 
     // The supervisor owns the helper's state and publishes it; the page reads it
@@ -59,6 +60,8 @@ fun HowHopaActsRoute(
         onStepSource = viewModel::setStepSource,
         onTreeRanker = viewModel::setTreeRanker,
         onOcr = viewModel::setOcr,
+        floatingHidden = floatingHidden,
+        onFloatingHiddenChange = container::setFloatingHidden,
         onProvider = viewModel::selectProvider,
         onLocalModel = viewModel::selectLocalModel,
         onOpenAnswers = onOpenAnswers,

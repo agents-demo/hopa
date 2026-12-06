@@ -43,10 +43,10 @@ fun Application.pairingRoutes(config: ServerConfig) {
                 return@post
             }
             when (val outcome = api.mint(
-                request.householdName,
+                request.groupName,
                 request.memberName,
                 remoteAddress(call),
-                request.householdId,
+                request.groupId,
             )) {
                 is PairingOutcome.Ok -> call.respond(HttpStatusCode.Created, outcome.value)
                 is PairingOutcome.Refused -> call.refuse(outcome)

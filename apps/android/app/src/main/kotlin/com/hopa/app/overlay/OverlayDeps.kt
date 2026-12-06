@@ -1,0 +1,143 @@
+package com.hopa.app.overlay
+
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import com.hopa.agent.turn.TurnOutcome
+import com.hopa.agent.turn.TurnRequest
+import com.hopa.app.di.AppContainer
+import com.hopa.app.service.RunService
+import com.hopa.approval.ApprovalQuestion
+import com.hopa.capabilities.accessibility.state.HopaAccessibilityService
+import com.hopa.contracts.chat.ChatMessage
+import com.hopa.contracts.chat.Conversation
+import com.hopa.contracts.ports.DevicePort
+import com.hopa.observation.source.ScreenSourceDevice
+import com.hopa.runtime.RunSource
+import com.hopa.stores.AppSettings
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+
+/**
+ * The narrow seam [OverlayRunner] runs against, so it stays host-testable: no
+ * [AppContainer] and no Android. Everything the runner needs is one lambda or
+ * flow; [from] is the real wiring, the tests hand the same shape fakes.
+ */
+class OverlayDeps(
+    val claimGate: (goal: String, source: RunSource) -> Boolean,
+    val cancelGate: () -> Unit,
+    val finishGate: () -> Unit,
+    val isCancelled: () -> Boolean,
+    val createConversation: suspend () -> Conversation,
+    val appendMessage: suspend (conversationId: String, message: ChatMessage) -> Unit,
+    val settings: suspend () -> AppSettings,
+    val useGate: (trustedApps: Collection<String>) -> Unit,
+    val useDecisions: (mode: String, shadow: Boolean) -> Unit,
+    val startRunService: (watchdogMillis: Long, stopText: String) -> Unit,
+    val stopRunService: () -> Unit,
+    val setApprovalTimeout: (millis: Long) -> Unit,
+    val request: suspend (
+        goal: String,
+        device: ScreenSourceDevice,
+        settings: AppSettings,
+        runId: String,
+        traceId: String,
+        extraMemory: String,
+        phoneAccess: Boolean,
+        webAvailable: Boolean,
+        visibleWeb: Boolean,
+        budgetMillis: Long,
+        onProgress: ((String) -> Unit)?,
+    ) -> TurnRequest,
+    val runTurn: suspend (request: TurnRequest, isCancelled: () -> Boolean) -> TurnOutcome,
+    val approvalQuestion: StateFlow<ApprovalQuestion?>,
+    val resolveApproval: (allow: Boolean) -> Unit,
+    val recordHistory: suspend (
+        at: Long,
+        goal: String,
+        path: String,
+        steps: Int,
+        tokens: Int,
+        conversationId: String,
+    ) -> Unit,
+    val speak: suspend (text: String) -> Boolean,
+    val onDeviceModelName: suspend () -> String,
+    val device: () -> DevicePort,
+    val targetPackage: () -> String,
+    val appLabel: suspend (packageName: String) -> String,
+    val homePackage: () -> String,
+    val ownPackage: String,
+) {
+    companion object {
+        fun from(container: AppContainer): OverlayDeps {
+            val home = lazy { resolveHomePackage(container.context) }
+            return OverlayDeps(
+                claimGate = { goal, source -> container.runGate.claim(goal, source) },
+                cancelGate = { container.runGate.cancel() },
+                finishGate = { container.runGate.finish() },
+                isCancelled = { container.runGate.isCancelled() },
+                createConversation = { container.conversations.create() },
+                appendMessage = { id, message -> container.conversations.append(id, message) },
+                settings = { container.settings.settings.first() },
+                useGate = { trustedApps -> container.useGate(trustedApps) },
+                useDecisions = { mode, shadow -> container.useDecisions(mode, shadow) },
+                startRunService = { watchdogMillis, stopText ->
+                    RunService.start(container.context, watchdogMillis, stopText)
+                },
+                stopRunService = { RunService.stop(container.context) },
+                setApprovalTimeout = { millis -> container.approval.setTimeoutMillis(millis) },
+                request = { goal, device, settings, runId, traceId, extraMemory, phoneAccess, webAvailable, visibleWeb, budgetMillis, onProgress ->
+                    container.runs.request(
+                        goal = goal,
+                        device = device,
+                        settings = settings,
+                        runId = runId,
+                        traceId = traceId,
+                        extraMemory = extraMemory,
+                        phoneAccess = phoneAccess,
+                        webAvailable = webAvailable,
+                        visibleWeb = visibleWeb,
+                        onProgress = onProgress,
+                        budgetMillis = budgetMillis,
+                    )
+                },
+                runTurn = { request, isCancelled -> container.runs.run(request, isCancelled) },
+                approvalQuestion = container.approval.question,
+                resolveApproval = { allow -> container.approval.resolve(allow) },
+                recordHistory = { at, goal, path, steps, tokens, conversationId ->
+                    container.runHistory.record(
+                        at = at,
+                        goal = goal,
+                        path = path,
+                        steps = steps,
+                        tokens = tokens,
+                        conversationId = conversationId,
+                    )
+                },
+                speak = { text -> container.speak(text) },
+                onDeviceModelName = { container.onDeviceModelName() },
+                device = { container.device },
+                targetPackage = { HopaAccessibilityService.foregroundPackage() },
+                appLabel = { packageName ->
+                    container.packages.installed()
+                        .firstOrNull { it.packageName == packageName }
+                        ?.label
+                        ?: packageName
+                },
+                homePackage = { home.value },
+                ownPackage = container.context.packageName,
+            )
+        }
+
+        private fun resolveHomePackage(context: Context): String =
+            Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_HOME)
+                .let { intent ->
+                    context.packageManager
+                        .resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+                        ?.activityInfo
+                        ?.packageName
+                        .orEmpty()
+                }
+    }
+}

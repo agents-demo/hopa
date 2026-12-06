@@ -1,10 +1,10 @@
 # HOPA backend
 
 The Kotlin/Ktor service that gives HOPA real users. It is the gateway and HTTP
-API: a phone signs up with an E.164 number + password and becomes a household of
+API: a phone signs up with an E.164 number + password and becomes a group of
 one, a Windows PC joins by a QR the phone scans and vouches for, the two devices
 exchange end-to-end-encrypted tasks over a WebSocket gateway, and the team has a
-server-rendered admin console that looks up households and fires diagnostic
+server-rendered admin console that looks up groups and fires diagnostic
 tasks.
 
 ## What it is
@@ -14,20 +14,20 @@ tasks.
 | Gateway | `wss://…/v1/gateway` — devices exchange `task.create`/`task.ack` frames with encrypted bodies |
 | HTTP API | `/v1/*` — pairing, accounts, OTP, devices, admin session/lookup, traces (see `spec/openapi/backend.v1.yaml`) |
 | Pairing / admission | phone sign-up, `POST /v1/pair/pending` + resolve-by-secret + vouch + claim, one-time QR |
-| Accounts | `accounts` table (phone unique, argon2id), sign-up → household-of-one in one transaction, uniform `E_AUTH` |
-| Admin console | server-rendered pages under `/console` (sign-in, health, household & device lookup, diag sender), never conversation contents |
+| Accounts | `accounts` table (phone unique, argon2id), sign-up → group-of-one in one transaction, uniform `E_AUTH` |
+| Admin console | server-rendered pages under `/console` (sign-in, health, group & device lookup, diag sender), never conversation contents |
 | Diag tasks | `diag.ping` / `diag.state` / `diag.reset` — the only plaintext bodies, admin-only, audit-logged |
-| Family board | `board.op` / `board.op.ack` / `board.changed` on the gateway, `/v1/board/*` and `/v1/scope-keys/{scope}`: an encrypted op log per household with a `shared` and a `private` scope ([ADR-0033](../../docs/design/decisions/0033-family-board-encrypted-op-log.md), [how it is served](../../docs/design/architecture/family-board.md)) |
+| Family board | `board.op` / `board.op.ack` / `board.changed` on the gateway, `/v1/board/*` and `/v1/scope-keys/{scope}`: an encrypted op log per group with a `shared` and a `private` scope ([ADR-0033](../../docs/design/decisions/0033-family-board-encrypted-op-log.md), [how it is served](../../docs/design/architecture/family-board.md)) |
 | Health | `GET /v1/health` → `{ok, version, db, queueDepth?}`; `GET /v1/version` → `{version, protocol}` |
 
 ## What it explicitly does not store
 
-- **Content keys.** The server never sees the household content key. It stores
-  only `household_key_wraps` rows — the key wrapped to each device's X25519
-  public key (X25519 ECDH → HKDF-SHA256 → AES-256-GCM). The server is
-  content-blind by construction.
+- **Content keys.** The server never sees the group content key. It stores
+  only `personal_key_wraps` and `scope_key_wraps` rows — the key wrapped to
+  each device's X25519 public key (X25519 ECDH → HKDF-SHA256 →
+  AES-256-GCM). The server is content-blind by construction.
 - **Family board content.** Board ops are stored as ciphertext only
-  (`board_ops.body`), sealed on the devices with the household key or the
+  (`board_ops.body`), sealed on the devices with the group key or the
   private-scope key; that key is stored only as `scope_key_wraps` rows wrapped
   to each device of a `board.private` holder. The server sees the routing metadata (scope, seq, key
   epoch, author, time, size), never an op.
@@ -67,7 +67,7 @@ fails the health check instead of serving half a schema.
 
 | Migration | Adds |
 |---|---|
-| `V1__init.sql` | households, members, devices, pairing_sessions, refresh/access tokens, tasks, task_events, idempotency_keys, trace_spans; RLS `FORCE` on all tenant tables |
+| `V1__init.sql` | `households` (renamed to `groups` by `V12`), members, devices, pairing_sessions, refresh/access tokens, tasks, task_events, idempotency_keys, trace_spans; RLS `FORCE` on all tenant tables |
 | `V2__accounts.sql` | accounts, household_key_wraps, admins, admin_sessions, pending_pairings; `members.account_id` |
 | `V3__pending_wrap.sql` | `pending_pairings.wrapped_key` |
 | `V4__voucher_key.sql` | `pending_pairings.voucher_device_id` |
@@ -76,14 +76,25 @@ fails the health check instead of serving half a schema.
 | `V7__member_permissions.sql` | member_permissions (RLS `FORCE`): `board.private`, `group.manage`; backfills V6's role and the founders, drops `members.family_role` |
 | `V8__board_scope_names.sql` | board scopes renamed `family` → `shared`, `parents` → `private` (rows and checks) |
 | `V9__board_actor_permissions.sql` | `board_ops.actor_permissions`: the author's permissions when the op was appended (ADR-0033 Amendment 3) |
+| `V12__groups_rename.sql` | `households` → `groups` (`kind`, `type`, `owner_account_id`), every tenant column → `group_id`, policies recreated for `hopa.group_id` |
+| `V12_1__account_membership.sql` | the account membership policy and `(account_id, group_id)` live-member index |
+| `V12_2__shared_scope.sql` | the group key under `scope_key_wraps` scope `shared` epoch 0; board lookup policies for members' devices |
+| `V12_3__personal_spaces.sql` | one personal group per account, devices/tokens moved, `household_key_wraps` → `personal_key_wraps` (empty), personal-space guards |
+| `V12_4__revoke_scope_wraps.sql` | revoke policies that delete a device's scope wraps in every group |
+| `V12_5__permissions.sql` | the seven-permission catalogue, `approve.for` subject, surrogate key, same-group foreign keys, founder/parent backfill |
+| `V12_6__invites_limits.sql` | `group_invites`, 50-member / 20-group / one-agent limits, last-manager guard |
 
-The four `hopa_admin`-owned `SECURITY DEFINER` lookup functions live in a separate
-optional location, `db/admin/V5__admin_lookups.sql`, applied only when
+The `hopa_admin`-owned `SECURITY DEFINER` lookup functions live in a separate
+optional location. V5/V6 are the pre-V12 history; `db/admin/V7__admin_groups.sql`
+recreates them against `groups`/`group_id`, `db/admin/V8__admin_group_list.sql`
+adds the console's group list, `db/admin/V9__admin_phone_personal.sql` makes a
+phone resolve to the account's personal space, and a fresh admin history
+baselines at V6 so only V7–V9 run. They are applied only when
 `HOPA_ADMIN_LOOKUPS=true` (see below).
 
 ### Admin lookups (optional)
 
-Admin lookups read tenant rows through four `SECURITY DEFINER` functions owned by
+Admin lookups read tenant rows through six `SECURITY DEFINER` functions owned by
 `hopa_admin`, a non-login role with `BYPASSRLS`. `FORCE ROW LEVEL SECURITY` binds
 the table owner too, so these functions cannot be owned by the normal runtime
 role. They are applied only when `HOPA_ADMIN_LOOKUPS=true`, through
@@ -92,6 +103,12 @@ needs a **superuser** (the Render database owner). On a managed Postgres without
 a superuser, set `HOPA_ADMIN_LOOKUPS=false` and the admin routes answer 503
 `E_UNSUPPORTED`. The exact SQL and the post-migration checks are in
 [`services/docs/guides/backend-deploy.md`](../docs/guides/backend-deploy.md).
+
+**Upgrade note.** Core V12 renames the tenant. An admin history stopped at V5
+cannot take the V6 step afterwards, because V6 still reads the pre-V12 tenant.
+Apply `db/admin` through V6 on the pre-V12 schema before core V12, or restore the
+pre-V12 dump and rerun the upgrade. `applyAdminLookups()` refuses a V5-only
+history at boot with that repair message rather than failing inside V6.
 
 ## Environment variables
 
@@ -119,13 +136,13 @@ Package `com.hopa.backend`:
 | Module | Owns |
 |---|---|
 | `accounts` | sign-up / sign-in, E.164 + argon2, the admin seed, `SmsPort` / `LogSmsPort`, OTP state machine and routes |
-| `admin` | admin sessions, household lookup (definer-function reads + `admin.pii.read` access log), diag sender |
+| `admin` | admin sessions, group lookup (definer-function reads + `admin.pii.read` access log), diag sender |
 | `console` | server-rendered `/console` pages (kotlinx.html) |
 | `pairing` | pending sessions, vouch, claim, token issuance and rotation, device list/revoke |
 | `gateway` | the WebSocket gateway and the live `DeviceRegistry` |
 | `tasks` | task store/router and the server-authored `diag.*` path |
 | `board` | the family board: store, service (scope rule), gateway fan-out and wakes, `/v1/board/*` and scope-key routes, wrap rules |
-| `members` | the group's members and permissions: `/v1/members` routes, permission rules, founder grant |
+| `members` | the group's members and permissions: `/v1/groups/{id}/members` routes, permission rules, founder grant |
 | `push` | FCM sender and the guarded push port |
 | `trace` | trace span store, recorder and query routes |
 | `store` | the `Database` pool, Flyway, probes, device, task, board and member persistence |
@@ -155,8 +172,8 @@ into).
 - **Board smoke run.** `apps\android\gradlew.bat -p services/backend boardSmoke
   --args="--url https://<host> --token <device access token> --ops 100"` appends
   N random `shared` ops over the gateway, pulls them back and prints p50/p95. The
-  ops stay in that household's board and no device can decrypt them: use a test
-  household.
+  ops stay in that group's board and no device can decrypt them: use a test
+  group.
 - **Board wakes are process-local too.** The coalescing window and the board
   wake budget live in `GuardedPush`; a restart forgets them, which at worst sends
   one extra wake.

@@ -7,9 +7,9 @@ import com.hopa.backend.tasks.DeviceDirectory
 class MapDirectory(
     private val byId: Map<String, DeviceIdentity>,
 ) : DeviceDirectory {
-    override fun lookup(deviceId: String, householdId: String): DeviceIdentity? =
-        byId[deviceId]?.takeIf { it.householdId == householdId }
+    override fun lookup(deviceId: String, groupId: String): DeviceIdentity? =
+        byId[deviceId]?.takeIf { it.groupId == groupId }
 
-    override fun householdDevices(householdId: String): List<DeviceIdentity> =
-        byId.values.filter { it.householdId == householdId }.sortedBy { it.deviceId }
+    override fun groupDevices(groupId: String): List<DeviceIdentity> =
+        byId.values.filter { it.groupId == groupId }.sortedBy { it.deviceId }
 }

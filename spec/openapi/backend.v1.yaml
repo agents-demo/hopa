@@ -4,15 +4,17 @@ info:
   version: "1.0"
   description: |
     The coordination service: pairing, tokens, trace lookup and the WebSocket
-    gateway that routes task messages between one household's devices.
+    gateway that routes task messages between one group's devices.
 
     The backend never decides a step and never executes a device command. It
     carries task messages, stores their state, wakes a sleeping device and
     records where every message went.
 
-    Identity is never on the wire. `household_id` is derived from the access
-    token; a body that names another household is ignored, and a `to` device
-    outside the caller's household is refused with `E_TENANT`.
+    HTTP identity is never on the wire: the group comes from the access token,
+    and a `to` device outside the caller's group is refused with `E_TENANT`.
+    A gateway frame may name an optional `groupId`; absent means the token's
+    default group. A named group the caller cannot read is refused with the
+    same `E_TENANT` as an unknown one, before any handler runs.
 
     The gateway frames are defined by
     `contracts/schemas/gateway.v1.schema.json` and replayed from
@@ -193,14 +195,14 @@ paths:
           application/json:
             schema:
               type: object
-              required: [householdName, memberName]
+              required: [groupName, memberName]
               properties:
-                householdName: { type: string, minLength: 1, maxLength: 100 }
+                groupName: { type: string, minLength: 1, maxLength: 100 }
                 memberName: { type: string, minLength: 1, maxLength: 100 }
-                householdId:
+                groupId:
                   type: string
                   nullable: true
-                  description: Join an existing household (the second device). Omit to create one.
+                  description: Join an existing group (the second device). Omit to create one.
       responses:
         "201":
           description: Created
@@ -213,7 +215,7 @@ paths:
                   session: { type: string }
                   qr:
                     type: string
-                    description: "hopa://pair?v=1&h=<household>&p=<session>&u=<wss url>"
+                    description: "hopa://pair?v=1&h=<group>&p=<session>&u=<wss url>"
                   expiresAt: { type: string, format: date-time }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
@@ -225,7 +227,7 @@ paths:
         Called by the new device. Resolves either an operator-minted pairing
         session or a pending session a phone vouched for. A vouched pending
         session requires the exact public key it was minted with and answers with
-        the household key wrap parked on it plus the vouching phone's public key;
+        the group key wrap parked on it plus the vouching phone's public key;
         other refusals name the session state. An operator-minted session answers
         neither `wrappedKey` nor `voucherPublicKey`.
       security: []
@@ -250,17 +252,17 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [deviceId, householdId, accessToken, refreshToken, expiresAt]
+                required: [deviceId, groupId, accessToken, refreshToken, expiresAt]
                 properties:
                   deviceId: { type: string }
-                  householdId: { type: string }
+                  groupId: { type: string }
                   accessToken: { type: string }
                   refreshToken: { type: string }
                   expiresAt: { type: string, format: date-time }
                   wrappedKey:
                     type: string
                     description: |
-                      Base64url of the 60-byte household key wrap this device was
+                      Base64url of the 60-byte group key wrap this device was
                       admitted with. Present only for a session that came through
                       `/v1/pair/vouch`; omitted for an operator-minted session.
                   voucherPublicKey:
@@ -322,7 +324,7 @@ paths:
                     description: Returned once; only its SHA-256 is stored.
                   qr:
                     type: string
-                    description: "hopa://pair?v=1&s=<secret>&u=<wss url>; carries no household id"
+                    description: "hopa://pair?v=1&s=<secret>&u=<wss url>; carries no group id"
                   expiresAt: { type: string, format: date-time }
         "400":
           description: Invalid platform, name, public key, algorithm or JSON body
@@ -340,7 +342,7 @@ paths:
       summary: Poll a pending pairing session by the secret from its QR
       description: |
         Unauthenticated. The poller holds only the secret, never a session id or a
-        household, so the row is visible through the token-hash policy alone.
+        group, so the row is visible through the token-hash policy alone.
         Unknown secrets answer the same `E_SCHEMA` message; expired and claimed
         sessions answer 200 with that `state` so the device can explain it. Polling
         is rate limited to thirty per minute per address, which covers a five-second
@@ -391,16 +393,16 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
   /v1/pair/vouch:
     post:
-      summary: Admit a pending pairing with a wrapped household key
+      summary: Admit a pending pairing with a wrapped group key
       description: |
-        Called by a phone that already belongs to the household. The body carries
-        the pending session's secret and the household content key wrapped to the
+        Called by a phone that already belongs to the group. The body carries
+        the pending session's secret and the group content key wrapped to the
         pending device's X25519 key (base64 or base64url, exactly 60 bytes:
         12-byte IV, 32-byte ciphertext, 16-byte tag). The server stores the
         ciphertext and never unwraps it. The wrap parks on the pending row until
-        the device claims; the claim moves it to `household_key_wraps` in the same
-        transaction that creates the device. Vouching is rate limited to ten per
-        minute per device. Unknown, expired, claimed and already-vouched secrets
+        the device claims; the claim moves it to `scope_key_wraps` scope `shared`
+        at epoch 0 in the same transaction that creates the device. Vouching is
+        rate limited to ten per minute per device. Unknown, expired, claimed and already-vouched secrets
         answer the same `E_SCHEMA` message.
       security:
         - bearerAuth: []
@@ -423,10 +425,10 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [sessionId, householdId, memberId]
+                required: [sessionId, groupId, memberId]
                 properties:
                   sessionId: { type: string, format: uuid }
-                  householdId: { type: string, format: uuid }
+                  groupId: { type: string, format: uuid }
                   memberId: { type: string, format: uuid }
         "400":
           description: Invalid wrap, or an unknown, expired or already vouched session
@@ -438,10 +440,10 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
   /v1/accounts:
     post:
-      summary: Sign up a phone-number account with a household of one
+      summary: Sign up a phone-number account with a group of one
       description: |
-        Creates an account, a household of one, the owner member and the phone's
-        first device, all in one transaction, plus a household key wrap for that
+        Creates an account, a group of one, the owner member and the phone's
+        first device, all in one transaction, plus a group key wrap for that
         device. The phone is E.164-normalized server-side and is only a login
         lookup — it is never returned. Rate limited to five per minute per
         address and per phone. A phone that is already registered (live or
@@ -470,7 +472,7 @@ paths:
                 alg: { type: string, enum: [x25519] }
                 selfWrappedKey:
                   type: string
-                  description: Base64 or base64url household key wrap, 1 to 1024 bytes; the server stores the bytes and never unwraps them
+                  description: Base64 or base64url group key wrap, 1 to 1024 bytes; the server stores the bytes and never unwraps them
                 pushToken: { type: string, nullable: true, maxLength: 4096 }
       responses:
         "201":
@@ -479,11 +481,11 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [accountId, deviceId, householdId, accessToken, refreshToken, expiresAt]
+                required: [accountId, deviceId, groupId, accessToken, refreshToken, expiresAt]
                 properties:
                   accountId: { type: string, format: uuid }
                   deviceId: { type: string, format: uuid }
-                  householdId: { type: string, format: uuid }
+                  groupId: { type: string, format: uuid }
                   accessToken: { type: string }
                   refreshToken: { type: string }
                   expiresAt: { type: string, format: date-time }
@@ -504,7 +506,7 @@ paths:
       summary: Sign in with a phone number and password
       description: |
         Creates a signed-in device for an existing account and returns its
-        tokens. No household key wrap is written and no history is returned. The
+        tokens. No group key wrap is written and no history is returned. The
         phone is only a login lookup and is never returned. A wrong phone and a
         wrong password answer the same `E_AUTH`. Rate limited to five per minute
         per address and per phone.
@@ -537,11 +539,11 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [accountId, deviceId, householdId, accessToken, refreshToken, expiresAt]
+                required: [accountId, deviceId, groupId, accessToken, refreshToken, expiresAt]
                 properties:
                   accountId: { type: string, format: uuid }
                   deviceId: { type: string, format: uuid }
-                  householdId: { type: string, format: uuid }
+                  groupId: { type: string, format: uuid }
                   accessToken: { type: string }
                   refreshToken: { type: string }
                   expiresAt: { type: string, format: date-time }
@@ -637,11 +639,11 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [accountId, deviceId, householdId, accessToken, refreshToken, expiresAt]
+                required: [accountId, deviceId, groupId, accessToken, refreshToken, expiresAt]
                 properties:
                   accountId: { type: string, format: uuid }
                   deviceId: { type: string, format: uuid }
-                  householdId: { type: string, format: uuid }
+                  groupId: { type: string, format: uuid }
                   accessToken: { type: string }
                   refreshToken: { type: string }
                   expiresAt: { type: string, format: date-time }
@@ -690,16 +692,16 @@ paths:
     get:
       summary: The caller's paired devices
       description: |
-        Every device in the caller's household, revoked ones included, ordered by
+        Every device in the caller's group, revoked ones included, ordered by
         creation time then id. `current` marks the device whose token made the
         call, and `memberId` the member it belongs to (a holder of `board.private`
         wraps the private key for the devices of the members who hold it, ADR-0033
-        Amendment 3). Another household's devices never appear.
+        Amendment 3). Another group's devices never appear.
       security:
         - bearerAuth: []
       responses:
         "200":
-          description: The household's devices
+          description: The group's devices
           content:
             application/json:
               schema:
@@ -715,6 +717,14 @@ paths:
                     lastSeenAt: { type: string, format: date-time, nullable: true }
                     revokedAt: { type: string, format: date-time, nullable: true }
                     current: { type: boolean }
+                    publicKey:
+                      type: string
+                      format: byte
+                      nullable: true
+                      description: |
+                        The device's X25519 public key, base64url without padding, for a
+                        live device of the caller's group. A public key is not secret
+                        (ADR-0033 D16); a revoked device and one without a key omit it.
         "401": { $ref: "#/components/responses/Unauthorized" }
         "503":
           description: This deployment has no SQL-backed device inventory (`E_UNSUPPORTED`)
@@ -725,9 +735,9 @@ paths:
     delete:
       summary: Revoke a device
       description: |
-        Revokes the device and its whole token family, deletes its household key
+        Revokes the device and its whole token family, deletes its group key
         wrap and closes its live gateway socket within five seconds. Revoking an
-        already-revoked device in the household answers 204.
+        already-revoked device in the group answers 204.
       security:
         - bearerAuth: []
       parameters:
@@ -745,7 +755,7 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404":
-          description: Unknown device, or one belonging to another household (`E_TENANT`)
+          description: Unknown device, or one belonging to another group (`E_TENANT`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -754,11 +764,90 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+  /v1/personal-key-wraps:
+    get:
+      summary: This device's personal-space key wrap
+      description: |
+        The account's personal space is the token's group after V12.3. Returns
+        this device's wrap of the personal key, plus the device that made it and
+        its public key (not secret, ADR-0033 D16). A device with no wrap yet
+        answers 404 `E_KEY`; the first device generates the key and writes the
+        wrap. A group that is not this account's personal space answers 404
+        `E_TENANT`.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: This device's wrap
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deviceId, wrappedKey, wrappedAt]
+                properties:
+                  deviceId: { type: string, format: uuid }
+                  wrappedKey: { type: string, format: byte, description: "Base64url of IV(12) || ciphertext || tag(16)." }
+                  wrappedAt: { type: string, format: date-time }
+                  wrapperDeviceId: { type: string, format: uuid, nullable: true }
+                  wrapperPublicKey:
+                    type: string
+                    format: byte
+                    nullable: true
+                    description: Base64url X25519 public key of the wrapping device.
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: No wrap for this device (`E_KEY`), or not the caller's personal space (`E_TENANT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    post:
+      summary: Store a personal-space key wrap for a device
+      description: |
+        Writes the caller's wrap of the personal key for a live device in the
+        caller's personal space, upserted on the device. The caller must be a
+        live device there. This is the first device's write path after it
+        generates the key, and the path a holder uses for the account's other
+        devices.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deviceId, wrappedKey]
+              properties:
+                deviceId: { type: string, format: uuid }
+                wrappedKey: { type: string, format: byte, description: "Base64url of IV(12) || ciphertext || tag(16); 60 bytes." }
+      responses:
+        "201":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deviceId]
+                properties:
+                  deviceId: { type: string, format: uuid }
+                  wrapperDeviceId: { type: string, format: uuid, nullable: true }
+        "400":
+          description: Malformed device id or wrap (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: The target or caller is not a live device in the caller's personal space (`E_TENANT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
   /v1/files:
     post:
-      summary: Store an encrypted file for the household
+      summary: Store an encrypted file for the group
       description: |
-        Stores the ciphertext a device sealed, scoped to the caller's household.
+        Stores the ciphertext a device sealed, scoped to the caller's group.
         The body must be `application/octet-stream` and at most 25 MiB; the row
         keeps no name and no plaintext hash, and expires after 24 hours. The
         server never reads a body. Returns the file id and its expiry as epoch
@@ -804,7 +893,7 @@ paths:
     get:
       summary: Download an encrypted file by id
       description: |
-        The ciphertext for the caller's household. A foreign or expired id
+        The ciphertext for the caller's group. A foreign or expired id
         answers the same 404, so existence cannot be probed. The server never
         reads a body.
       security:
@@ -822,27 +911,27 @@ paths:
               schema: { type: string, format: binary }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404":
-          description: Unknown file, another household's, or expired
+          description: Unknown file, another group's, or expired
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
   /v1/admin/devices:
     get:
-      summary: A household's device inventory (admin console)
+      summary: A group's device inventory (admin console)
       description: |
         Requires an admin session token, never a device token. Lists every device
-        in the named household, revoked ones included, with `online` reflecting
+        in the named group, revoked ones included, with `online` reflecting
         the gateway registry on this process. It never returns tasks or turns.
       security:
         - adminBearerAuth: []
       parameters:
-        - name: household
+        - name: group
           in: query
           required: true
           schema: { type: string, format: uuid }
       responses:
         "200":
-          description: The household's devices
+          description: The group's devices
           content:
             application/json:
               schema:
@@ -858,7 +947,7 @@ paths:
                     revokedAt: { type: string, format: date-time, nullable: true }
                     online: { type: boolean }
         "400":
-          description: The household query parameter is missing or not a uuid (`E_SCHEMA`)
+          description: The group query parameter is missing or not a uuid (`E_SCHEMA`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -872,14 +961,14 @@ paths:
     post:
       summary: Send one diagnostic task to a device (admin console)
       description: |
-        Requires an admin session token. `household` is explicit and must own the
-        device; a device in another household, an unknown device or a revoked one
+        Requires an admin session token. `group` is explicit and must own the
+        device; a device in another group, an unknown device or a revoked one
         answers `E_TENANT` as 403 and writes no task. `type` is one of the three
         plaintext diagnostics; any other value, including `task.create`, is
         refused with `E_SCHEMA`. An online device receives the frame immediately
         (`state: delivered`); an offline one is queued and woken once through FCM
         (`state: queued`). Every send writes a `diag.send` audit event naming the
-        admin, household, device, task and trace — never the body.
+        admin, group, device, task and trace — never the body.
       security:
         - adminBearerAuth: []
       parameters:
@@ -893,9 +982,9 @@ paths:
           application/json:
             schema:
               type: object
-              required: [household, type]
+              required: [group, type]
               properties:
-                household: { type: string, format: uuid }
+                group: { type: string, format: uuid }
                 type:
                   type: string
                   enum: [diag.ping, diag.state, diag.reset]
@@ -922,7 +1011,7 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
-          description: The device is unknown, revoked, or in another household (`E_TENANT`)
+          description: The device is unknown, revoked, or in another group (`E_TENANT`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -965,13 +1054,13 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "413": { $ref: "#/components/responses/PayloadTooLarge" }
         "429": { $ref: "#/components/responses/RateLimited" }
-  /v1/admin/households:
+  /v1/admin/groups:
     get:
-      summary: Look up a household by phone, member id or household id (admin console)
+      summary: Look up a group by phone, member id or group id (admin console)
       description: |
         Requires an admin session token, never a device token. The `query` is an
-        E.164 phone number, a member id or a household id; a uuid resolves as a
-        member first, then as a household. A well-formed query with no match
+        E.164 phone number, a member id or a group id; a uuid resolves as a
+        member first, then as a group. A well-formed query with no match
         answers `[]`; a missing, blank or malformed query is `E_SCHEMA`. Every
         lookup writes an `admin.pii.read` access-log line (a hash of the query,
         never the raw phone or uuid) before any account read.
@@ -991,9 +1080,9 @@ paths:
                 type: array
                 items:
                   type: object
-                  required: [householdId, memberId, displayName, verified, accountStatus]
+                  required: [groupId, memberId, displayName, verified, accountStatus]
                   properties:
-                    householdId: { type: string, format: uuid }
+                    groupId: { type: string, format: uuid }
                     memberId: { type: string, format: uuid }
                     displayName: { type: string }
                     phone: { type: string, nullable: true }
@@ -1008,7 +1097,7 @@ paths:
   /v1/traces/{traceId}:
     get:
       summary: The path one message took, by trace id
-      description: Scoped to the caller's household. Used by the operations console from week 2.
+      description: Scoped to the caller's group. Used by the operations console from week 2.
       parameters:
         - name: traceId
           in: path
@@ -1040,7 +1129,7 @@ paths:
                         status: { type: string, enum: [ok, error] }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404":
-          description: Unknown trace, or one belonging to another household
+          description: Unknown trace, or one belonging to another group
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -1048,7 +1137,7 @@ paths:
     get:
       summary: Board ops after a seq, ascending
       description: |
-        The household's encrypted board ops in one scope with a seq above `after`,
+        The group's encrypted board ops in one scope with a seq above `after`,
         oldest first, at most `limit` (and never more than 500) per page. `fromDevice`
         and `memberId` are attested by the server from the appending device's token
         (ADR-0033 D12), and `actorPermissions` is that member's permission set when
@@ -1071,6 +1160,15 @@ paths:
           in: query
           required: false
           schema: { type: integer, minimum: 1, maximum: 500, default: 500 }
+        - name: group
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+          description: |
+            The board group. It is membership-checked before any tenant read; an
+            unknown or foreign group answers the same 404 `E_TENANT`. After V12.3
+            the token's group is the personal space, so a board client names its
+            shared group here.
       responses:
         "200":
           description: One page of ops
@@ -1114,6 +1212,14 @@ paths:
         holds the current private-scope key. 0 for a scope with no op yet.
       security:
         - bearerAuth: []
+      parameters:
+        - name: group
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+          description: |
+            The board group, membership-checked as on `/v1/board/ops`. Absent
+            means the token's group (the personal space after V12.3).
       responses:
         "200":
           description: The heads
@@ -1133,6 +1239,14 @@ paths:
       summary: Record what this device has applied in a scope
       security:
         - bearerAuth: []
+      parameters:
+        - name: group
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+          description: |
+            The board group, membership-checked as on `/v1/board/ops`. Absent
+            means the token's group (the personal space after V12.3).
       requestBody:
         required: true
         content:
@@ -1159,7 +1273,7 @@ paths:
       summary: Push a batch of sealed ops to the caller's member log
       description: |
         Appends up to 100 ops for the bearer device's member, in order, at the
-        household's next seqs. The server attests `fromDevice` and `memberId` from
+        group's next seqs. The server attests `fromDevice` and `memberId` from
         the token and never reads a body: `ct` is base64 of IV(12) ||
         ciphertext || tag(16), 28 bytes to 64 KiB. A replayed `opId` that names
         the same op (`kind`, `threadId`, `turnId`) is acked with its stored seq
@@ -1187,7 +1301,7 @@ paths:
                     type: object
                     required: [opId, kind, threadId, ct, clientAt]
                     properties:
-                      opId: { type: string, description: "Client-chosen id, unique per household." }
+                      opId: { type: string, description: "Client-chosen id, unique per group." }
                       kind: { $ref: "#/components/schemas/SyncKind" }
                       threadId: { type: string, description: "Client thread id (`c-…`)." }
                       turnId:
@@ -1198,7 +1312,7 @@ paths:
                       clientAt: { type: integer, format: int64, minimum: 0, description: The author's clock, advisory. }
       responses:
         "200":
-          description: The batch's seqs and the household head after it
+          description: The batch's seqs and the group head after it
           content:
             application/json:
               schema:
@@ -1231,9 +1345,9 @@ paths:
       summary: Pull the caller's member log after a seq, ascending
       description: |
         The ops of the bearer device's member with a seq above `after`, oldest
-        first, at most `limit` (default and cap 200). Seqs are the household's, so
+        first, at most `limit` (default and cap 200). Seqs are the group's, so
         a member sees gaps where other members wrote; a member never reads another
-        member's ops. `head` is the household's latest seq. The cursor lives on the
+        member's ops. `head` is the group's latest seq. The cursor lives on the
         client and travels as `after`.
       security:
         - bearerAuth: []
@@ -1284,17 +1398,35 @@ paths:
       - name: scope
         in: path
         required: true
-        description: Only `private` has a scope key; `shared` reads with the household key (400 otherwise).
-        schema: { type: string, enum: [private] }
+        description: |
+          `private` is the board's private scope. It may name its group with the
+          `group` query parameter; without it the token's group is used (the
+          personal space after V12.3). `shared` is the family group key
+          (ADR-0034 §3.13) and always names its group.
+        schema: { type: string, enum: [private, shared] }
+      - name: group
+        in: query
+        required: false
+        description: |
+          The group whose key is read or written. Required for `shared`; optional
+          for `private` (absent means the token's group). A named group is checked
+          against the caller's live membership before any tenant read.
+        schema: { type: string, format: uuid }
     get:
       summary: This device's wrap of the scope key at the current epoch
       description: |
         The 60-byte KeyWrap blob for this device and the wrapping device's raw X25519
         public key, which the recipient needs to unwrap (ADR-0033 §3). 404 when this
         device holds no current wrap; the body then says where the key stands: with no
-        key in the household, `bootstrapEpoch` is the epoch a holder's device creates
-        next and `lostEpoch`, when set, is the earlier epoch whose ops no device can
-        read any more (the client must say so).
+        key in the group, `bootstrapEpoch` is the epoch a device creates next
+        (`shared` starts at 0, `private` one above the last used) and `lostEpoch`,
+        when set, is the earlier epoch whose ops no device can read any more (the
+        client must say so).
+
+        A request may name a group with `?group=`; a group the caller is not a
+        member of is the same 404 `E_TENANT` as an unknown one, checked before
+        any tenant row is read. `shared` requires the parameter; `private` falls
+        back to the token's group when it is absent.
       security:
         - bearerAuth: []
       responses:
@@ -1306,19 +1438,21 @@ paths:
                 type: object
                 required: [scope, keyEpoch, wrappedKey]
                 properties:
-                  scope: { type: string, enum: [private] }
-                  keyEpoch: { type: integer, minimum: 1 }
+                  scope: { type: string, enum: [private, shared] }
+                  keyEpoch: { type: integer, minimum: 0 }
                   wrappedKey: { type: string, description: base64url, 60 bytes }
                   wrapperDeviceId: { type: string, format: uuid, nullable: true }
                   wrapperPublicKey: { type: string, nullable: true, description: base64url raw X25519 public key }
         "400":
-          description: A scope without a scope key (`E_SCHEMA`)
+          description: A malformed scope, a `shared` request without `group`, or a non-uuid group (`E_SCHEMA`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404":
-          description: This device holds no current wrap (`E_SCOPE`)
+          description: |
+            This device holds no current wrap (`E_SCOPE`), or a named group the
+            caller is not a member of (`E_TENANT`).
           content:
             application/json:
               schema:
@@ -1330,16 +1464,28 @@ paths:
                       bootstrapEpoch: { type: integer, nullable: true }
                       lostEpoch: { type: integer, nullable: true }
     post:
-      summary: Store a wrap of the scope key for a device of a `board.private` holder, or bootstrap it
+      summary: Store a wrap of a scope key for a device in the group, or bootstrap it
       description: |
         The caller wraps the key for `deviceId` itself, only for a public key it
         verified (it admitted that device, or the person compared a fingerprint on
-        both screens; ADR-0033 D16). The target must be a live device of a member
-        holding `board.private`, and so must the caller. With no wrap in the
-        household, such a device bootstraps the key for itself at
-        `bootstrapEpoch` (a Postgres advisory lock lets one of two concurrent
-        bootstraps win; the other gets 409). Otherwise only a device holding the
-        current epoch may wrap, at that epoch.
+        both screens; ADR-0033 D16).
+
+        `private`: the target must be a live device and either sit in the named
+        group with a member holding `board.private` (an account-less founder
+        keeps working) or belong to an account with a live member row there
+        whose member holds `board.private`. The caller must satisfy the same
+        rule. With no wrap in the group, such a device bootstraps the key for
+        itself at `bootstrapEpoch` (a Postgres advisory lock lets one of two
+        concurrent bootstraps win; the other gets 409). Otherwise only a device
+        holding the current epoch may wrap, at that epoch.
+
+        `shared`: the target may be any live device of a live member of the
+        `?group=` group, and the caller must hold the current shared epoch to wrap
+        for another device. With no wrap, a device bootstraps epoch 0 for itself,
+        but only when its group member holds `group.manage` (the template grants
+        it to a group's creator). A shared bootstrap at a lost epoch reports the
+        old epoch in `lostEpoch`, including epoch 0: a new epoch-0 key cannot open
+        the old epoch-0 ops.
       security:
         - bearerAuth: []
       requestBody:
@@ -1352,7 +1498,10 @@ paths:
               properties:
                 deviceId: { type: string, format: uuid }
                 wrappedKey: { type: string, description: "base64 or base64url, 60 bytes" }
-                keyEpoch: { type: integer, minimum: 1 }
+                keyEpoch:
+                  type: integer
+                  minimum: 0
+                  description: 0 or more; a `private` key starts at 1, a `shared` key at 0.
       responses:
         "201":
           description: Stored
@@ -1362,20 +1511,20 @@ paths:
                 type: object
                 required: [scope, deviceId, keyEpoch, bootstrap]
                 properties:
-                  scope: { type: string, enum: [private] }
+                  scope: { type: string, enum: [private, shared] }
                   deviceId: { type: string, format: uuid }
-                  keyEpoch: { type: integer, minimum: 1 }
+                  keyEpoch: { type: integer, minimum: 0 }
                   bootstrap: { type: boolean, description: This request created the scope's key. }
                   lostEpoch: { type: integer, nullable: true, description: "On a bootstrap: the earlier epoch whose ops stay unreadable." }
         "400":
-          description: A malformed body, a wrap that is not 60 bytes, or a scope without a key (`E_SCHEMA`)
+          description: A malformed body, a wrap that is not 60 bytes, or a malformed scope/group (`E_SCHEMA`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/ScopeRefused" }
         "404":
-          description: The target is not a live device of this household (`E_TENANT`)
+          description: The target is not a live device of a member of this group, or the caller is not a member of the named `shared` group (`E_TENANT`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -1384,15 +1533,125 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
-  /v1/members:
+  /v1/groups:
     get:
-      summary: The members of this device's group and their permissions
-      description: >-
-        Any device of the group reads the list (V7). The server stores permissions
-        only; how a client names their holders is its own business. The group always
-        comes from the bearer token.
+      summary: The caller account's groups
+      description: |
+        Every group the caller's account is a live member of, by name then id,
+        with the caller's own permissions in each. A device whose member row has
+        no account (a pairing founder) lists only the group its token names.
+        The list is built from the caller's member rows, so it never reveals a
+        group the caller cannot read.
       security:
         - bearerAuth: []
+      responses:
+        "200":
+          description: The caller's groups
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [groups]
+                properties:
+                  groups:
+                    type: array
+                    items: { $ref: "#/components/schemas/GroupView" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      summary: Create a shared group from a template
+      description: |
+        Creates a `shared` group of the named type, its creator member and the
+        template's creator permissions, and writes the creator device's
+        `shared` scope-key wrap at epoch 0, all in one transaction. The client
+        generates the group key; the server stores the 60-byte wrap it cannot
+        open. Only `family` and `team` have templates in this release.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, type, wrappedKey]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 80 }
+                type: { type: string, enum: [family, team] }
+                wrappedKey:
+                  type: string
+                  description: Base64 or base64url of the 60-byte group-key wrap (IV || key || tag).
+      responses:
+        "201":
+          description: Created; the group as `GET /v1/groups/{id}` would read it
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GroupView" }
+        "400":
+          description: A blank name, an unknown type, a malformed wrap, or a malformed body (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: The caller has no account to own the group (`E_TENANT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: The account already belongs to 20 shared groups (`E_CONFLICT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/groups/{id}:
+    get:
+      summary: One group's metadata and the caller's permissions
+      description: |
+        The group id is checked against the caller's live membership before any
+        tenant read. An unknown group and a group the caller is not a member of
+        both answer 404 `E_TENANT`, so the route is not an existence oracle.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: The group
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GroupView" }
+        "400":
+          description: A group id that is not a UUID (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: No such group, or the caller is not a member (`E_TENANT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/groups/{id}/members:
+    get:
+      summary: The named group's members, grants and pending-key state
+      description: |
+        Any live member of the named group reads the list. The group is checked
+        against the caller's membership before any tenant read, so an unknown
+        group and a foreign group both answer 404 `E_TENANT`. `pendingKey` is
+        derived: no live device of the member holds a wrap at the group's
+        current `shared` epoch. `selfMemberId` is the caller's own member row in
+        this group (the shared member id, not the personal one). Each member
+        lists its live devices with their public keys; a device name appears only
+        when the caller holds `presence.see`, and so does `online`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
       responses:
         "200":
           description: Every member, by display name then id
@@ -1400,21 +1659,137 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [members]
+                required: [selfMemberId, members]
                 properties:
+                  selfMemberId: { type: string, format: uuid }
                   members:
                     type: array
                     items: { $ref: "#/components/schemas/GroupMember" }
+        "400":
+          description: A group id that is not a UUID (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
-  /v1/members/{id}/permissions:
+        "404":
+          description: No such group, or the caller is not a member (`E_TENANT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /v1/groups/{id}/members/{memberId}/permissions:
     put:
-      summary: Set a member's permissions (only a member holding `group.manage`)
-      description: >-
-        Replaces the member's permissions with exactly the listed ones. Taking
-        `board.private` away drops the `private` key wraps of all the member's devices
-        in the same transaction and closes their sockets. Granting it hands out no key:
-        a device that holds the key wraps it for the member's devices. A group keeps at
-        least one member with `group.manage`.
+      summary: Set a member's grants (only a member holding `group.manage`)
+      description: |
+        Replaces the member's grants with exactly the listed ones. `approve.for`
+        names its subject and may appear once per subject; every other
+        permission has no subject. Taking `board.private` away drops the
+        `private` key wraps of all the member's devices in the same transaction
+        and closes their sockets. Granting it hands out no key: a device that
+        holds the key wraps it for the member's devices. A group keeps at least
+        one member with `group.manage`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: memberId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [grants]
+              properties:
+                grants:
+                  type: array
+                  uniqueItems: true
+                  items: { $ref: "#/components/schemas/MemberGrant" }
+      responses:
+        "200":
+          description: Stored; the member as the list now shows them
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GroupMember" }
+        "400":
+          description: An unknown or repeated grant, a missing subject, a member id that is not a UUID, or a malformed body (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: The caller does not hold `group.manage` (`E_SCOPE`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: No such group or member in this group, or an `approve.for` subject outside it (`E_TENANT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: The change would leave the group without a manager (`E_CONFLICT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+  /v1/groups/{id}/invites:
+    get:
+      summary: The named group's invites, state only
+      description: |
+        Any member holding `member.invite` reads the group's invites. The answer
+        carries the kind, who created it, its expiry and who accepted it; the
+        secret and its hash are never returned. The group is membership-checked
+        before any tenant read, so an unknown and a foreign group both answer
+        404 `E_TENANT`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: The group's invites
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [invites]
+                properties:
+                  invites:
+                    type: array
+                    items: { $ref: "#/components/schemas/InviteView" }
+        "400":
+          description: A group id that is not a UUID (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: The caller does not hold `member.invite` (`E_SCOPE`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404":
+          description: No such group, or the caller is not a member (`E_TENANT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+    post:
+      summary: Create a single-use invite (only a member holding `member.invite`)
+      description: |
+        Creates a 24-hour invite of one of the group template's kinds. The
+        secret is generated by the server and returned **once**; only its
+        SHA-256 is stored. Acceptance applies the kind's grants from the
+        template and reports the newcomer as `pendingKey` until a device holding
+        the group key wraps it for them.
       security:
         - bearerAuth: []
       parameters:
@@ -1428,36 +1803,79 @@ paths:
           application/json:
             schema:
               type: object
-              required: [permissions]
+              required: [kind]
               properties:
-                permissions:
-                  type: array
-                  uniqueItems: true
-                  items: { $ref: "#/components/schemas/Permission" }
+                kind:
+                  type: string
+                  description: A kind from the group type's template (family parent/child/member, team lead/member).
       responses:
-        "200":
-          description: Stored; the member as the list now shows them
+        "201":
+          description: Created; the secret is shown once
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/GroupMember" }
+              schema: { $ref: "#/components/schemas/CreatedInvite" }
         "400":
-          description: An unknown or repeated permission, a member id that is not a UUID, or a malformed body (`E_SCHEMA`)
+          description: A group id that is not a UUID, an unknown kind, or a malformed body (`E_SCHEMA`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
-          description: The caller does not hold `group.manage` (`E_SCOPE`)
+          description: The caller does not hold `member.invite`, or the group is personal (`E_SCOPE`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "404":
-          description: No such member in this group (`E_TENANT`)
+          description: No such group, or the caller is not a member (`E_TENANT`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+  /v1/invites/{secret}/accept:
+    post:
+      summary: Accept an invite as the signed-in account
+      description: |
+        Looks the invite up by the presented secret's hash before any group is
+        known, then creates the member inside the invite's group with the invite
+        kind's template grants, links the accepting account and marks the invite
+        used. An unknown secret answers 404 `E_TENANT`; a used, expired or
+        already-full invite answers 409 `E_CONFLICT`. `displayName` defaults to
+        the account's personal-space name, never its phone. The answer includes
+        the new member's derived `pendingKey`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: secret
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                displayName: { type: string, minLength: 1, maxLength: 80 }
+      responses:
+        "200":
+          description: Accepted; the group, the new member and their key state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcceptedInvite" }
+        "400":
+          description: A blank display name or a malformed body (`E_SCHEMA`)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: The caller has no account, or the secret is unknown (`E_TENANT`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
         "409":
-          description: The change would leave the group without a manager (`E_CONFLICT`)
+          description: The invite is expired or used, the account is already a member, or a group limit was reached (`E_CONFLICT`)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -1530,25 +1948,119 @@ components:
     BoardScope:
       type: string
       enum: [shared, private]
-      description: "shared reads with the household key; private only with the current private-scope key (ADR-0033)."
+      description: "shared reads with the group key; private only with the current private-scope key (ADR-0033)."
     SyncKind:
       type: string
       enum: [thread.upsert, turn.append]
       description: "thread.upsert seals a thread's metadata (deletedAt > 0 is a tombstone); turn.append adds one turn to a thread."
     Permission:
       type: string
-      enum: [board.private, group.manage]
-      description: "board.private: read and write the private scope and hold its key. group.manage: change the members' permissions."
+      enum: [group.manage, member.invite, board.write, board.private, task.ask, approve.for, presence.see]
+      description: "group.manage: change permissions and admit an agent. member.invite: create invites. board.write: append shared board ops (reading needs only membership). board.private: read and write the private scope and hold its key. task.ask: send a task to another member. approve.for: answer approvals for the named subject (always carries a subject). presence.see: see which members are online."
+    MemberGrant:
+      type: object
+      required: [permission]
+      properties:
+        permission: { $ref: "#/components/schemas/Permission" }
+        subjectMemberId:
+          type: string
+          format: uuid
+          nullable: true
+          description: The member whose approvals this grant answers; set only for approve.for.
+    GroupView:
+      type: object
+      required: [id, kind, name, memberCount, permissions]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [personal, shared] }
+        type:
+          type: string
+          nullable: true
+          enum: [family, team, friends, custom]
+          description: A shared group's type; null for a personal group.
+        name: { type: string }
+        memberCount: { type: integer, minimum: 0 }
+        permissions:
+          type: array
+          items: { type: string }
+          description: The caller's permissions in this group. A string list, not a fixed enum, so the catalogue can grow.
     GroupMember:
       type: object
-      required: [id, displayName, permissions, hasAccount]
+      required: [id, displayName, hasAccount, kind, grants, pendingKey, devices]
       properties:
         id: { type: string, format: uuid }
         displayName: { type: string }
-        permissions:
-          type: array
-          items: { $ref: "#/components/schemas/Permission" }
         hasAccount: { type: boolean, description: An account stands behind the member (a small child may have none). }
+        kind: { type: string, enum: [person, agent] }
+        grants:
+          type: array
+          items: { $ref: "#/components/schemas/MemberGrant" }
+        pendingKey:
+          type: boolean
+          description: No live device of the member holds a wrap at the group's current shared epoch. False for a personal group, which has no shared key.
+        online:
+          type: boolean
+          nullable: true
+          description: Present only when the caller holds presence.see; true when any live device of the member is present.
+        devices:
+          type: array
+          description: The member's live devices in this group's roster. A device that lives in the account's personal space is listed under its shared member id with its real device id.
+          items: { $ref: "#/components/schemas/MemberDevice" }
+    MemberDevice:
+      type: object
+      required: [id, memberId]
+      properties:
+        id: { type: string, format: uuid }
+        memberId: { type: string, format: uuid, description: The shared member id this device serves in this group. }
+        publicKey:
+          type: string
+          nullable: true
+          description: Base64url raw X25519 public key, not secret (ADR-0033 D16); null when the device never claimed one.
+        name:
+          type: string
+          nullable: true
+          description: Present only when the caller holds presence.see.
+    InviteView:
+      type: object
+      required: [id, kind, createdBy, expiresAt]
+      description: Invite state. The secret and its hash are never part of this shape.
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string }
+        createdBy:
+          type: string
+          format: uuid
+          description: The member who created the invite.
+        expiresAt: { type: string, format: date-time }
+        acceptedAt:
+          type: string
+          format: date-time
+          nullable: true
+        acceptedBy:
+          type: string
+          format: uuid
+          nullable: true
+          description: The account that accepted the invite.
+    CreatedInvite:
+      type: object
+      required: [id, secret, kind, createdBy, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        secret:
+          type: string
+          description: Shown once, never stored or listed again.
+        kind: { type: string }
+        createdBy: { type: string, format: uuid }
+        expiresAt: { type: string, format: date-time }
+    AcceptedInvite:
+      type: object
+      required: [group, member, pendingKey]
+      properties:
+        group: { $ref: "#/components/schemas/GroupView" }
+        member: { $ref: "#/components/schemas/GroupMember" }
+        pendingKey:
+          type: boolean
+          description: No device of the newcomer holds a wrap at the group's current shared epoch yet.
     Error:
       type: object
       required: [code, message, retryable, traceId]

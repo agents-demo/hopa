@@ -2,8 +2,9 @@ package com.hopa.backend.store
 
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
-import com.hopa.backend.harness.seedHousehold
+import com.hopa.backend.harness.newGroup
+import com.hopa.backend.harness.preRenameTenant
+import com.hopa.backend.harness.seedGroup
 import java.sql.Connection
 import java.sql.SQLException
 import java.util.UUID
@@ -14,8 +15,8 @@ import org.junit.jupiter.api.assertThrows
 
 /**
  * Schema v7: member permissions replace V6's family role (B5). The table is
- * household scoped with RLS enabled and forced; the upgrade turns parents into
- * `board.private` holders and gives each household's founder both permissions.
+ * group scoped with RLS enabled and forced; the upgrade turns parents into
+ * `board.private` holders and gives each group's founder both permissions.
  */
 class V7SchemaTest {
     private val db = PostgresHarness.appDatabase()
@@ -46,24 +47,24 @@ class V7SchemaTest {
 
     @Test
     fun `only known permissions are stored, once per member`() {
-        val household = newHousehold()
+        val group = newGroup()
         val member = UUID.randomUUID().toString()
-        seedHousehold(db, household, newDevice(), member)
+        seedGroup(db, group, newDevice(), member)
 
-        db.tenant(household) { connection -> grant(connection, household, member, "board.private") }
+        db.tenant(group) { connection -> grant(connection, group, member, "board.private") }
 
-        assertThrows<SQLException> { db.tenant(household) { connection -> grant(connection, household, member, "parent") } }
-        assertThrows<SQLException> { db.tenant(household) { connection -> grant(connection, household, member, "board.private") } }
+        assertThrows<SQLException> { db.tenant(group) { connection -> grant(connection, group, member, "parent") } }
+        assertThrows<SQLException> { db.tenant(group) { connection -> grant(connection, group, member, "board.private") } }
     }
 
     @Test
-    fun `a household neither sees nor writes another household's permissions`() {
-        val home = newHousehold()
-        val other = newHousehold()
+    fun `a group neither sees nor writes another group's permissions`() {
+        val home = newGroup()
+        val other = newGroup()
         val homeMember = UUID.randomUUID().toString()
         val otherMember = UUID.randomUUID().toString()
-        seedHousehold(db, home, newDevice(), homeMember)
-        seedHousehold(db, other, newDevice(), otherMember)
+        seedGroup(db, home, newDevice(), homeMember)
+        seedGroup(db, other, newDevice(), otherMember)
         db.tenant(other) { connection -> grant(connection, other, otherMember, "group.manage") }
 
         val seen = db.tenant(home) { connection -> connection.strings("select permission from member_permissions") }
@@ -90,7 +91,7 @@ class V7SchemaTest {
             val parent = UUID.randomUUID().toString()
             val teen = UUID.randomUUID().toString()
             val plain = UUID.randomUUID().toString()
-            owner.tenant(home) { connection ->
+            preRenameTenant(owner, home) { connection ->
                 connection.createStatement().use { statement ->
                     statement.execute("insert into households(id, name) values ('$home', 'home')")
                     statement.execute(
@@ -104,7 +105,7 @@ class V7SchemaTest {
                     )
                 }
             }
-            owner.tenant(bare) { connection ->
+            preRenameTenant(owner, bare) { connection ->
                 connection.createStatement().use { statement ->
                     statement.execute("insert into households(id, name) values ('$bare', 'bare')")
                     statement.execute("insert into members(id, household_id, role, display_name) values ('$plain', '$bare', 'member', 'Plain')")
@@ -121,7 +122,16 @@ class V7SchemaTest {
                         "group by m.display_name order by m.display_name",
                 )
             }
-            assertEquals(listOf("Founder:board.private,group.manage", "Parent:board.private"), granted)
+            assertEquals(
+                listOf(
+                    "Founder:approve.for,approve.for,board.private,board.write,group.manage,member.invite,presence.see,task.ask",
+                    "Later:board.write",
+                    "Parent:approve.for,approve.for,board.private,board.write",
+                    "Plain:board.write",
+                    "Teen:board.write",
+                ),
+                granted,
+            )
             val forced = admin.dataSource.connection.use { connection ->
                 connection.strings("select relforcerowsecurity::text from pg_class where relname = 'members'")
             }
@@ -138,11 +148,11 @@ class V7SchemaTest {
             .migrate()
     }
 
-    private fun grant(connection: Connection, household: String, member: String, permission: String) {
+    private fun grant(connection: Connection, group: String, member: String, permission: String) {
         connection.prepareStatement(
-            "insert into member_permissions(household_id, member_id, permission) values (?::uuid, ?::uuid, ?)",
+            "insert into member_permissions(group_id, member_id, permission) values (?::uuid, ?::uuid, ?)",
         ).use {
-            it.setString(1, household)
+            it.setString(1, group)
             it.setString(2, member)
             it.setString(3, permission)
             it.executeUpdate()

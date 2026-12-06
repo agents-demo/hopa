@@ -4,13 +4,15 @@ import com.hopa.backend.ServerConfig
 import com.hopa.backend.auth.DeviceIdentity
 import com.hopa.backend.board.BoardFrames.online
 import com.hopa.backend.board.BoardFrames.op
-import com.hopa.backend.board.BoardHouseholds.MEMBER
-import com.hopa.backend.board.BoardHouseholds.HOLDER
+import com.hopa.backend.board.BoardGroups.MEMBER
+import com.hopa.backend.board.BoardGroups.HOLDER
 import com.hopa.backend.harness.FakeDevice
 import com.hopa.backend.harness.FakeFcm
 import com.hopa.backend.harness.MapAuth
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.bodyString
+import com.hopa.backend.members.GroupMembership
+import com.hopa.backend.members.PgGroupMembership
 import com.hopa.backend.module
 import com.hopa.backend.protocol.DecodeResult
 import com.hopa.backend.protocol.Envelope
@@ -49,30 +51,64 @@ class BoardGatewayTest {
     private val devices = PgDevices(db)
 
     /** Holder, holder, non-holder; both holders hold the private key at epoch 1. */
-    private fun household(): List<DeviceIdentity> {
-        val group = BoardHouseholds.seed(listOf(HOLDER, HOLDER, MEMBER))
-        group.take(2).forEach { store.putWrap(it.householdId, BoardScopes.PRIVATE, 1, it.deviceId, ByteArray(60), null) }
+    private fun group(groupId: String = UUID.randomUUID().toString()): List<DeviceIdentity> {
+        val group = BoardGroups.seed(listOf(HOLDER, HOLDER, MEMBER), groupId)
+        group.take(2).forEach { store.putWrap(it.groupId, BoardScopes.PRIVATE, 1, it.deviceId, ByteArray(60), null) }
         return group
     }
 
-    private fun config(group: List<DeviceIdentity>, push: PushPort = PushPort.None, traces: PgTraceStore? = null) =
-        ServerConfig(
-            version = "0.1.0",
-            auth = MapAuth(group.associateBy { "tok-${it.deviceId}" }),
-            devices = devices,
-            boardStore = store,
-            push = push,
-            traces = traces ?: TraceRecorder.None,
-            traceQuery = traces,
-        )
+    private companion object {
+        /** The group the board fixture names on its groupId vectors. */
+        const val FIXTURE_GROUP = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+    }
+
+    private fun config(
+        group: List<DeviceIdentity>,
+        push: PushPort = PushPort.None,
+        traces: PgTraceStore? = null,
+        membership: GroupMembership = GroupMembership.Empty,
+    ) = ServerConfig(
+        version = "0.1.0",
+        auth = MapAuth(group.associateBy { "tok-${it.deviceId}" }),
+        devices = devices,
+        boardStore = store,
+        push = push,
+        traces = traces ?: TraceRecorder.None,
+        traceQuery = traces,
+        membership = membership,
+    )
+
+    private fun account(): String {
+        val id = UUID.randomUUID().toString()
+        db.read { connection ->
+            connection.prepareStatement(
+                "insert into accounts(id, phone, password_hash) values (?::uuid, ?, 'hash')",
+            ).use {
+                it.setString(1, id)
+                it.setString(2, "+9725" + id.filter(Char::isDigit).padEnd(8, '0').take(8))
+                it.executeUpdate()
+            }
+        }
+        return id
+    }
+
+    private fun linkAccount(device: DeviceIdentity, accountId: String) {
+        db.tenant(device.groupId) { connection ->
+            connection.prepareStatement("update members set account_id = ?::uuid where id = ?::uuid").use {
+                it.setString(1, accountId)
+                it.setString(2, device.memberId)
+                it.executeUpdate()
+            }
+        }
+    }
 
     private fun pushToken(device: DeviceIdentity, token: String) {
-        devices.touch(device.deviceId, device.householdId, token, System.currentTimeMillis())
+        devices.touch(device.deviceId, device.groupId, token, System.currentTimeMillis())
     }
 
     @Test
     fun `the sender gets an ack with a seq and the other device gets board changed`() = testApplication {
-        val (ana, ben) = household()
+        val (ana, ben) = group()
         application { module(config(listOf(ana, ben))) }
         val http = createClient { install(WebSockets) }
         val anaSocket = online(http, ana.deviceId)
@@ -93,8 +129,33 @@ class BoardGatewayTest {
     }
 
     @Test
+    fun `a cross-group op stores the named group's member and permissions`() = testApplication {
+        val account = account()
+        val home = group()
+        val named = group()
+        val caller = home.first().copy(accountId = account)
+        linkAccount(caller, account)
+        linkAccount(named.first(), account)
+        // A device of a member may hold the named group's shared wrap (Task 4
+        // moves devices to personal groups; the wrap still lands in the shared
+        // group). The group is part of the wrap key, so its home wrap stays.
+        store.putWrap(named.first().groupId, BoardScopes.SHARED, 0, caller.deviceId, ByteArray(60), named.first().deviceId)
+        application { module(config(listOf(caller), membership = PgGroupMembership(db))) }
+        val http = createClient { install(WebSockets) }
+        val socket = online(http, caller.deviceId)
+
+        socket.send(op(BoardScopes.SHARED).copy(groupId = named.first().groupId))
+        socket.expect("board.op.ack")
+
+        val stored = store.opsAfter(named.first().groupId, BoardScopes.SHARED, 0, 10).single()
+        assertEquals(named.first().memberId, stored.memberId, "member id must come from the named group")
+        assertEquals(listOf("board.private", "board.write"), stored.actorPermissions)
+        assertTrue(store.opsAfter(caller.groupId, BoardScopes.SHARED, 0, 10).isEmpty(), "home group stays untouched")
+    }
+
+    @Test
     fun `a private op reaches the other holder, never a non-holder or the sender`() = testApplication {
-        val group = household()
+        val group = group()
         val (ana, ben, cai) = group
         application { module(config(group)) }
         val http = createClient { install(WebSockets) }
@@ -116,7 +177,7 @@ class BoardGatewayTest {
 
     @Test
     fun `a device without board private cannot append to private`() = testApplication {
-        val group = household()
+        val group = group()
         val cai = group[2]
         application { module(config(group)) }
         val http = createClient { install(WebSockets) }
@@ -127,12 +188,12 @@ class BoardGatewayTest {
 
         assertEquals("E_SCOPE", caiSocket.expect("error").bodyString("code"))
         anaSocket.expectNothing("board.changed")
-        assertEquals(emptyMap<String, Long>(), store.head(cai.householdId))
+        assertEquals(emptyMap<String, Long>(), store.head(cai.groupId))
     }
 
     @Test
     fun `a duplicate is acked with the stored seq and tells nobody`() = testApplication {
-        val (ana, ben) = household()
+        val (ana, ben) = group()
         application { module(config(listOf(ana, ben))) }
         val http = createClient { install(WebSockets) }
         val anaSocket = online(http, ana.deviceId)
@@ -152,7 +213,7 @@ class BoardGatewayTest {
 
     @Test
     fun `the board fixtures replay through the gateway`() = testApplication {
-        val (ana, ben) = household()
+        val (ana, ben) = group(FIXTURE_GROUP)
         application { module(config(listOf(ana, ben))) }
         val http = createClient { install(WebSockets) }
         val anaSocket = online(http, ana.deviceId)
@@ -185,12 +246,14 @@ class BoardGatewayTest {
             }
         }
         assertTrue(replayed >= 8, "expected the device-sent board cases to be replayed")
-        assertEquals(mapOf("shared" to 1L, "private" to 2L), store.head(ana.householdId))
+        // The seq is group-wide; the private head stays at the private op's
+        // seq (2) while the named-group shared op takes the next one (3).
+        assertEquals(mapOf("shared" to 3L, "private" to 2L), store.head(ana.groupId))
     }
 
     @Test
     fun `server-authored board frames are refused from a device`() = testApplication {
-        val (ana, ben) = household()
+        val (ana, ben) = group()
         application { module(config(listOf(ana, ben))) }
         val http = createClient { install(WebSockets) }
         val anaSocket = online(http, ana.deviceId)
@@ -215,7 +278,7 @@ class BoardGatewayTest {
     @Test
     fun `an offline device that may read the scope gets a board wake, a non-holder does not`() = testApplication {
         FakeFcm().use { fcm ->
-            val group = household()
+            val group = group()
             val (ana, ben, cai) = group
             pushToken(ben, "fcm-ben")
             pushToken(cai, "fcm-non-holder")
@@ -246,7 +309,7 @@ class BoardGatewayTest {
     fun `a burst of board ops wakes once with the latest seq and leaves the task wakes alone`() = testApplication {
         FakeFcm().use { fcm ->
             val clock = AtomicLong(1_763_300_000_000)
-            val (ana, ben) = household()
+            val (ana, ben) = group()
             pushToken(ben, "fcm-ben")
             val push = fcm.push(clock = clock::get)
             application { module(config(listOf(ana, ben), push = push)) }
@@ -283,7 +346,7 @@ class BoardGatewayTest {
 
     @Test
     fun `one op shows its append and fan-out spans in its trace`() = testApplication {
-        val (ana, ben) = household()
+        val (ana, ben) = group()
         val traces = PgTraceStore(db)
         application { module(config(listOf(ana, ben), traces = traces)) }
         val http = createClient { install(WebSockets) }

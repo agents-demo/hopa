@@ -1,11 +1,17 @@
 # Week 4 · 6–10 Dec 2026: groups, a personal space, and the membership check
 
-Status: **planned.** Written 2026-12-01. Parent:
+Status: **implemented** in PRs 1–8, with the integration fixes in PR 9; the
+Render test-stack V12 rehearsal and the Android board-client append are the
+operator steps pending. Owner: **Amir** for
+both slices; the week is single-threaded. Written 2026-12-01. Parent:
 [`weekly-plan.md`](weekly-plan.md), tracked in
 [#32](https://github.com/agents-demo/hopa/issues/32). Design source:
 [ADR-0034](../../../design/decisions/0034-groups-personal-space-and-group-agents.md).
 Supersedes the "Households" week in `weekly-plan.md`. Evidence:
-[`B4-groups.md`](../../evidence/B4-groups.md), which starts unticked.
+[`B4-groups.md`](../../evidence/B4-groups.md), which records the commands and
+outputs. Operator summary: [`week4-groups.html`](week4-groups.html) — what
+shipped, how it was verified, and the rulings made. Test plan:
+[`week4-test.md`](week4-test.md) — automated, manual and console checks.
 
 This week replaces the household with groups. Every account gets one **personal
 space** that owns its devices, its conversations and its own tasks; a person may
@@ -42,10 +48,10 @@ copy of the deployed test stack.
 
 From ADR-0034, plus the calls this plan makes on top of it:
 
-1. **The migration is V12**, because `V10__sync.sql` holds sync v0. The admin
-   lookup functions live in a separate history and get
-   `db/admin/V7__admin_groups.sql`; without it the console lookup breaks quietly
-   after the rename.
+1. **The migration is the V12 series (`V12`, `V12_1` … `V12_6`)**, because
+   `V10__sync.sql` holds sync v0. The admin lookup functions live in a separate
+   history and get `db/admin/V7__admin_groups.sql`; without it the console
+   lookup breaks quietly after the rename.
 2. **Membership is checked before the tenant setting.** Every group-scoped route
    resolves `(accountId, groupId)` through `members`, and only then calls
    `db.tenant(groupId)`. Refusal is `E_TENANT`, never 404: a 404 is an existence
@@ -75,13 +81,16 @@ From ADR-0034, plus the calls this plan makes on top of it:
 10. **Removal is a tombstone.** `members.removed_at` lands now so the membership
     check has a place to look; the leave/remove endpoint is week 5.
 11. **The cut line, if Wednesday slips:** non-QR invites and the `friends`
-    template move to week 5. Family and team stay.
+    template move to week 5; if the week still runs long, the console group
+    pages follow, with the API and console tests staying. Family and team stay.
+    The board clients, Gate 1, the privacy test and the rehearsal do not move.
 12. **The family group keeps the old household id, and the board changes with
     the rename.** The board cipher's AAD binds that id, so a client takes it from
     its group row, never from its token, whose tenant becomes the personal group
     after V12. `groupId` on `board.*` frames, the group key instead of the
     household key, and the group id in the AAD are part of this week's work next
-    to the rename, owned by Batya (lane B). This is more than a rename.
+    to the rename, owned by Amir with the rest of the second slice. This is
+    more than a rename.
 13. **The old household key becomes the family group's key at epoch 0.** Every
     existing `shared` op carries `key_epoch = 0`, and a new group is also created
     at epoch 0. V12 creates no personal key: the account's first device to sign
@@ -111,7 +120,12 @@ its description ("household_id is deliberately absent"), and the fixtures in
 `spec/fixtures/gateway-{v0,board,sync}.json` change in the same pull request, and
 gain a negative case.
 
-## 5. Data model additions (V12)
+## 5. Data model additions (V12 series)
+
+The changes below are split across `V12` (the rename), `V12_1` (account
+membership), `V12_2` (the shared scope key), `V12_3` (personal spaces),
+`V12_4` (revoke fan-out), `V12_5` (permissions) and `V12_6` (invites and
+limits).
 
 | Change | Why |
 |---|---|
@@ -136,21 +150,40 @@ Backfill:
    household's history, which is now a shared group;
 4. the old household key becomes that group's key at **epoch 0** in
    `scope_key_wraps` scope `shared`, matching every existing `shared` op and
-   W4.6's new groups; V12 creates no personal key, so each account's first device
-   after the upgrade generates it and wraps it for the account's known devices,
-   and until then a device queues personal-space sends locally;
+   W4.6's new groups; the V12_3 personal-space step creates no personal key, so
+   each account's first device after the upgrade generates it and wraps it for
+   the account's known devices, and until then a device queues personal-space
+   sends locally;
 5. today's `board.private` holders get `approve.for` for every member of the same
    group without `board.private` ("parents approve", preserved).
 
 ## 6. Work plan (Sun 6 – Thu 10 Dec)
 
-| Day | Lane A | Lane B |
-|---|---|---|
-| Sun | membership port, `hopa.group_id`, `DeviceIdentity.accountId` | V12 migration; one mechanical rename commit; `V12SchemaTest` |
-| Mon | rename ripple in the gateway and task paths; suite green | personal groups in sign-up and pairing; admin V7; rename ripple in the console |
-| Tue | envelope `groupId`, fan-out by group | console group pages; `spec/groups/templates.v1.json` |
-| Wed | group key scope, revoke fan-out, invites | board and client changes (Android, sidecar) next to the rename — Batya: `groupId` on `board.*` frames, group key, AAD id; `GroupIsolationTest` |
-| Thu | Gate 1, `PrivacyBoundaryTest`, evidence | staging migration rehearsal, evidence |
+Both slices are Amir's, so the week is one single-engineer sequence: eight PRs
+in the order below, not two lanes. The order is forced. PR 1 renames the schema
+and the wire before anything depends on the new names; PR 4 is the switch that
+moves devices into personal spaces; nothing merges out of order before it.
+PR 5 may run in parallel with PR 6 once PR 4 is green.
+
+| PR | Branch | Work | Gate |
+|---|---|---|---|
+| **1** | `week4/pr1-rename` | `V12__groups_rename.sql`: `households` → `groups` (`kind`, `type`, `owner_account_id`), every tenant column `household_id` → `group_id`, every policy recreated for `hopa.group_id`, `db/admin/V7`; one mechanical rename across the backend, sidecar, Android and `spec/` | `V12SchemaTest`; the suite compiles and is green with no behaviour change |
+| **2** | `week4/pr2-membership` | `V12_1__account_membership.sql`; `DeviceIdentity.accountId`, `GroupMembership.memberOf`, `GroupAccess` before every tenant; envelope `groupId` and group-scoped fan-out; `GET/POST /v1/groups`, `GET /v1/groups/{id}` | membership, codec, fan-out and group-route tests; a foreign group is `E_TENANT` |
+| **3** | `week4/pr3-shared-key` | `V12_2__shared_scope.sql`; `scope_key_wraps` scope `shared`, scope-key routes and the `BoardService` epoch check; board clients send the family group's `groupId`, seal with the group key and bind the group id in the AAD | key, epoch, board-client and family-board tests; an existing epoch-0 op still opens |
+| **4** | `week4/pr4-personal-spaces` | `V12_3__personal_spaces.sql`: one personal group per account, devices and tokens moved, `household_key_wraps` → `personal_key_wraps`, personal-group invariants; sign-up and pairing create the personal space; first-device personal-key bootstrap | personal-space, sign-up, pairing and single-user tests; the switch lands |
+| **5** | `week4/pr5-revoke` | `V12_4__revoke_scope_wraps.sql`; revoking a device deletes its personal wrap, every scope wrap and its token family in one transaction; refresh refusal | `DeviceRevokeTest` with a device holding both a private and a shared wrap |
+| **6a** | `week4/pr6a-permissions` | `V12_5__permissions.sql`: permission catalogue, `approve.for` subject, surrogate key, same-group foreign keys, founder/parent backfill; templates; members and permissions routes; `POST /v1/groups` template application | invariant, template, permission-rule and member tests |
+| **6b** | `week4/pr6b-invites-limits` | `V12_6__invites_limits.sql`: single-use 24 h hashed invites, `pendingKey`, 50-member / 20-group / one-agent limits, last-manager guard | invite, limit and pending-key tests |
+| **7** | `week4/pr7-console` | console group pages: list, group page, members with permissions and `pendingKey`, invites by state, devices by personal group; labels say "Group", routes renamed once | console tests; no invite secret in HTML; cross-group read refused |
+| **8** | `week4/pr8-gate` | Gate 1 (`GroupIsolationTest`, 1,000 attempts including one account in two groups), `PrivacyBoundaryTest` with the dump check, the V12 rehearsal script, full suite and `B4-groups.md` | both boundary suites green, the full suite green, the rehearsal recorded; Render-dump rehearsal left for the operator if the dump is unavailable |
+
+The §3.11 cut line applies in that order. PR 6 may split into 6a/6b as shown;
+invites and limits are the part that moves first. The board client changes
+cannot move out of PR 3 — without them the family board lands in the personal
+space and finds no board. Neither can PR 8's Gate 1, privacy test or rehearsal.
+Start the Render dump and restore on Wednesday evening so Thursday has a
+rehearsal result to record; when the dump is not reachable, the local synthetic
+run proves the script and the Render row stays open.
 
 ## 7. Risks
 
@@ -164,12 +197,14 @@ Backfill:
   renames the board tables. Merge #226 first. The board clients also need the
   family group's id from the group row, the group key and the AAD id in the same
   ship; a client that sends no `groupId` lands in the personal space, which has
-  no board. Owner: Batya (lane B).
+  no board. Owner: Amir (both slices).
 - **Admin functions live outside the main history.** Miss `db/admin/V7` and the
   console lookup dies quietly after the rename.
 - **Triggers run under forced RLS.** A trigger that reads another tenant's row
   fails; every invariant trigger must be written for the row it is given.
-- **Week 4 is the heaviest week.** The cut line in §3.11 is the only slack.
+- **Week 4 is the heaviest week, now single-engineer.** Both slices are Amir's,
+  so the former lane B no longer runs in parallel. The cut line in §3.11 is the
+  only slack.
 
 ## 8. Exit check (Thu 10 Dec)
 
@@ -179,28 +214,28 @@ Backfill:
    requests another member's personal space and group B through every route and
    frame: `E_TENANT` or ciphertext it cannot unwrap, and a dump finds no
    plaintext.
-3. **Migration rehearsal.** V12 runs to completion on a restored copy of the
-   Render test stack: row counts preserved, one personal group per account,
-   devices moved, permissions backfilled, and the full suite green against the
-   copy.
+3. **Migration rehearsal.** The V12 series runs to completion on a restored
+   copy of the Render test stack: row counts preserved, one personal group per
+   account, devices moved, permissions backfilled, and the full suite green
+   against the copy.
 4. **The suite is green.** The week-2 baseline was 66 suites and 409 tests; the
-   new tests join it and nothing is skipped.
+   new tests join it; only the two pre-existing `BoardScene` skips remain.
 5. **The single-user path still works.** Pairing, sync and one task each way on
    the renamed stack, because the single-user path is what this week must not
    break.
 
 ## 9. Checklist
 
-### W4.0 Design and review - Sunday
+### W4.0 Design and review - before Sunday
 
-- [ ] ADR-0034 `accepted` after Batya's and Chaya's review
+- [ ] ADR-0034 `accepted` after review (Chaya for the board parts)
 - [ ] `spec/groups/templates.v1.json` merged, with the `board.write` default for
       family and team
 - [ ] `spec/openapi/backend.v1.yaml`, the gateway schema and the three fixtures
       describe `groupId`, including the refusal case
-- [ ] This file and both task slices reviewed by the other lane
+- [ ] This file and both task slices reviewed before execution
 
-### W4.1 V12 migration - Sunday/Monday
+### W4.1 V12 migration - Sunday
 
 - [ ] `V12__groups.sql`: `groups`, the column rename, every policy recreated with
       `hopa.group_id`
@@ -215,7 +250,7 @@ Backfill:
 - [ ] `V12SchemaTest` asserts columns, policies, indexes and the backfill
 - [ ] rehearsal on a restored copy of the test stack, recorded in the evidence file
 
-### W4.2 Mechanical rename - Monday
+### W4.2 Mechanical rename - Sunday/Monday
 
 - [ ] backend `main` and `test` compile against `group_id`; no `household` left
       except historical docs
@@ -223,7 +258,7 @@ Backfill:
 - [ ] `spec/` fixtures and `golden.ndjson` regenerated
 - [ ] no behaviour change in the commit that does it
 
-### W4.3 Membership check - Sunday/Monday
+### W4.3 Membership check - Monday
 
 - [ ] `GroupMembership.memberOf(accountId, groupId)` reads `members`, excluding
       `removed_at`
@@ -259,7 +294,7 @@ Backfill:
       rule is dropped
 - [ ] the server never holds an unwrapped group key
 
-### W4.6b Board clients - Wednesday (Batya)
+### W4.6b Board clients - Wednesday
 
 - [ ] sidecar and Android send the family group's `groupId` on every `board.*`
       frame, taken from the group row, not from the access token
@@ -267,7 +302,7 @@ Backfill:
 - [ ] the board cipher's AAD binds the group id, which equals the old household id
 - [ ] an existing board op on the renamed stack still decrypts
 
-### W4.7 Revocation fans out - Wednesday
+### W4.7 Revocation fans out - Tuesday
 
 - [ ] revoking a device deletes its personal wrap, every `scope_key_wraps` row
       and its token family, in one transaction
@@ -291,19 +326,20 @@ Backfill:
 
 ### W4.10 Gate 1 and evidence - Thursday
 
-- [ ] `GroupIsolationTest`: 1,000 attempts, including one account in two groups
-- [ ] `PrivacyBoundaryTest`: every route and frame, plus the dump check
-- [ ] the full suite green; counts recorded
-- [ ] [`B4-groups.md`](../../evidence/B4-groups.md) ticked from recorded output only
-- [ ] `plan-status` reports this week
+- [x] `GroupIsolationTest`: 1,000 attempts, including one account in two groups (evidence: `B4-groups.md` Gate 1)
+- [x] `PrivacyBoundaryTest`: every route and frame, plus the dump check (evidence: `B4-groups.md` Privacy)
+- [x] the full suite green; counts recorded (evidence: `B4-groups.md`, 93 suites / 538 tests / 2 pre-existing skips)
+- [x] [`B4-groups.md`](../../evidence/B4-groups.md) ticked from recorded output only (evidence: the file's command + output cells)
+- [x] `plan-status` reports this week (evidence: `B4-groups.md`, recorded plan-status block)
 
 ## 10. Rollback
 
-Flyway is forward-only and the Render test stack holds data, so V12 has no
-in-place undo. Before the merge: take a dump of the test stack, run V12 against a
-restored copy, and keep the dump until the week's exit check passes. A failed V12
-is restored from the dump, not reversed. Both clients ship together; there are no
-production users, and no compatibility path is kept for `household`.
+Flyway is forward-only and the Render test stack holds data, so the V12 series
+has no in-place undo. Before the merge: take a dump of the test stack, run the
+series against a restored copy, and keep the dump until the week's exit check
+passes. A failed series is restored from the dump, not reversed. Both clients
+ship together; there are no production users, and no compatibility path is kept
+for `household`.
 
 ## 11. Open decisions
 

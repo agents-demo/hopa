@@ -10,4 +10,5 @@ object ErrorCodes {
     const val TIMEOUT = "E_TIMEOUT"
     const val BLOCKED = "E_BLOCKED"
     const val POLICY = "E_POLICY"
+    const val BUDGET = "E_BUDGET"
 }

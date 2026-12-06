@@ -44,6 +44,8 @@ class ComparisonStore(
             .getOrDefault(emptyList())
     }
 
+    fun count(): Int = all().size
+
     private fun write(comparisons: List<Comparison>) {
         runCatching {
             file.parentFile?.mkdirs()

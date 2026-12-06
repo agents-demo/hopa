@@ -8,7 +8,9 @@ import com.hopa.backend.board.client.ScopeKeyAnswer
 import com.hopa.backend.board.client.ScopeKeys
 import com.hopa.backend.board.client.Unwrapped
 import com.hopa.backend.board.client.VerifiedDevice
+import com.hopa.backend.crypto.KeyWrap
 import com.hopa.backend.pairing.X25519Keys
+import java.util.Base64
 import kotlinx.coroutines.CancellationException
 
 /** Where a private-scope key goes to be kept (WD3: the host's Credential Manager). Never logged. */
@@ -37,7 +39,7 @@ data class KeyStatus(
 )
 
 /**
- * The board keys on this PC: the household key for `shared` (epoch 0, from admission) and the
+ * The board keys on this PC: the group key for `shared` (epoch 0, from admission) and the
  * private-scope key per epoch (ADR-0033 §3).
  *
  * The private key arrives in memory only: from the host at start ([load], `secret.loaded`) or as a
@@ -46,7 +48,7 @@ data class KeyStatus(
  * Nothing here logs a key, a wrap or a fingerprint.
  */
 class BoardKeys(
-    val householdKey: ByteArray,
+    val groupKey: ByteArray,
     private val ownDeviceId: String,
     private val ownPrivateKey: ByteArray,
     private val trust: BoardTrust,
@@ -62,6 +64,7 @@ class BoardKeys(
     private var waitingWrap = false
     private var unavailable = false
     private val wrapped = mutableSetOf<Pair<String, Int>>()
+    private val wrappedShared = mutableSetOf<String>()
 
     /** Set once the host said which private keys it keeps (possibly none). */
     @Volatile
@@ -110,13 +113,13 @@ class BoardKeys(
 
     /**
      * Asks the server for this device's wrap of the current private key and opens it when the
-     * wrapper is verified; bootstraps the first epoch when the household has none. Returns true when
+     * wrapper is verified; bootstraps the first epoch when the group has none. Returns true when
      * this PC newly holds a key. Call only for a member holding `board.private`, after [load].
      */
     suspend fun acquire(link: BoardLink): Boolean {
         check(loaded) { "private keys not loaded yet" }
         val answer = try {
-            link.scopeKey(PRIVATE)
+            link.scopeKey(PRIVATE, link.groupId)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failed: Exception) {
@@ -168,12 +171,12 @@ class BoardKeys(
             log("board keys: no wrap for this PC yet at epoch ${answer.currentEpoch}; a holder's device must wrap it")
             return false
         }
-        // No key in the household: this PC creates the first one, wrapped for itself.
+        // No key in the group: this PC creates the first one, wrapped for itself.
         val scopeKeys = ScopeKeys(ownPrivateKey, verified())
         val key = scopeKeys.newKey()
         val wrap = scopeKeys.wrapFor(ownDeviceId, key) ?: return false
         val put = try {
-            link.putScopeKey(PRIVATE, ownDeviceId, wrap, epoch)
+            link.putScopeKey(PRIVATE, ownDeviceId, wrap, epoch, group = link.groupId)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failed: Exception) {
@@ -221,7 +224,7 @@ class BoardKeys(
             if (target.deviceId == ownDeviceId || (target.deviceId to epoch) in wrapped) continue
             val wrap = scopeKeys.wrapFor(target.deviceId, key) ?: continue
             val answer = try {
-                link.putScopeKey(PRIVATE, target.deviceId, wrap, epoch)
+                link.putScopeKey(PRIVATE, target.deviceId, wrap, epoch, group = link.groupId)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failed: Exception) {
@@ -236,8 +239,44 @@ class BoardKeys(
         return count
     }
 
+    /**
+     * Wraps the shared group key for every live device of the group whose public
+     * key this PC knows, once per device (R48). The shared scope needs no
+     * fingerprint comparison: every member's device may hand the group key out
+     * (R23). The server keeps the current epoch; epoch 0 is the family group key.
+     */
+    suspend fun wrapSharedForTargets(link: BoardLink, devices: List<GroupDevice>): Int {
+        var count = 0
+        for (target in devices) {
+            if (target.id == ownDeviceId || target.revoked || target.publicKey == null) continue
+            if (target.id in wrappedShared) continue
+            val publicKey = try {
+                Base64.getUrlDecoder().decode(target.publicKey)
+            } catch (_: IllegalArgumentException) {
+                continue
+            }
+            if (publicKey.size != KEY_BYTES) continue
+            val wrap = KeyWrap.wrapForDevice(groupKey, publicKey, ownPrivateKey)
+            val answer = try {
+                link.putScopeKey(SHARED, target.id, wrap, SHARED_EPOCH, group = link.groupId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failed: Exception) {
+                log("board keys: shared wrap for a device failed (${failed.javaClass.simpleName})")
+                continue
+            }
+            if (answer.status in OK_STATUSES || answer.status == CONFLICT) {
+                synchronized(this) { wrappedShared += target.id }
+                count += 1
+            }
+        }
+        return count
+    }
+
     companion object {
         const val PRIVATE = "private"
+        const val SHARED = "shared"
+        private const val SHARED_EPOCH = 0
         private const val KEY_BYTES = 32
         private const val CONFLICT = 409
         private val OK_STATUSES = setOf(200, 201, 204)

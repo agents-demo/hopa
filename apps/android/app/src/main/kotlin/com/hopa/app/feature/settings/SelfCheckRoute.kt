@@ -22,5 +22,6 @@ fun SelfCheckRoute(
         state = state,
         onBack = onBack,
         onRetry = viewModel::retry,
+        onDeleteAll = viewModel::deleteAll,
     )
 }

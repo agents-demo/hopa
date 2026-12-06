@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Schema v10: the sync op log. Every table is household scoped with RLS enabled
+ * Schema v10: the sync op log. Every table is group scoped with RLS enabled
  * and forced, the ids are text because they are client ids (`c-…`, `m-…`), and a
  * turn is stored once per thread by a partial unique index.
  */
@@ -70,7 +70,7 @@ class V10SchemaTest {
 
         assertEquals(
             listOf(
-                "household_id:uuid:NO",
+                "group_id:uuid:NO",
                 "seq:bigint:NO",
                 "op_id:text:NO",
                 "kind:text:NO",
@@ -86,7 +86,7 @@ class V10SchemaTest {
             ),
             columns,
         )
-        assertEquals(listOf("household_id:uuid:NO", "last_seq:bigint:NO"), heads)
+        assertEquals(listOf("group_id:uuid:NO", "last_seq:bigint:NO"), heads)
     }
 
     @Test
@@ -101,10 +101,10 @@ class V10SchemaTest {
         val turn = indexes.single { it.startsWith("sync_ops_turn_idx ") }
         val pull = indexes.single { it.startsWith("sync_ops_pull_idx ") }
         assertTrue(turn.contains("UNIQUE"), turn)
-        assertTrue(turn.contains("(household_id, member_id, thread_id, turn_id)"), turn)
+        assertTrue(turn.contains("(group_id, member_id, thread_id, turn_id)"), turn)
         assertTrue(turn.contains("WHERE ((kind = 'turn.append'::text) AND (turn_id IS NOT NULL))"), turn)
-        assertTrue(pull.contains("(household_id, member_id, seq)"), pull)
-        assertTrue(indexes.any { it.contains("(household_id, op_id)") && it.contains("UNIQUE") })
+        assertTrue(pull.contains("(group_id, member_id, seq)"), pull)
+        assertTrue(indexes.any { it.contains("(group_id, op_id)") && it.contains("UNIQUE") })
     }
 
     private fun Connection.strings(sql: String): List<String> =

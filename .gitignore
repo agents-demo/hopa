@@ -86,6 +86,8 @@ desktop.ini
 # Local harness artifacts
 .hopa/
 tools/shots/
+# Generated V12 rehearsal dumps and summaries (regenerate with the scripts)
+tools/rehearsal/
 
 # Android build output and local secrets
 **/.gradle/

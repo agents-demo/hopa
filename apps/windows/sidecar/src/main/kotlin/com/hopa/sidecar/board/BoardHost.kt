@@ -73,8 +73,8 @@ class LocalBoard(
  *    runs them one at a time, so a burst of changes is one pull;
  *  - propose: mint `opId` and `at` (D10), `engine.propose`, save (the outbox survives a restart),
  *    then seal and append one at a time; the ack is followed by a pull that brings the op back;
- *  - roster: `GET /v1/members` and `GET /v1/devices` (this device's member), on start, on reconnect
- *    and every [rosterEveryMs];
+ *  - roster: `GET /v1/groups/{id}/members` and `GET /v1/devices` (this device's member), on start,
+ *    on reconnect and every [rosterEveryMs];
  *  - private scope: when this member holds `board.private` and the host has loaded its keys, ask for
  *    the wrap ([BoardKeys]), then `holdPrivate()` and pull `private` from seq 0.
  *
@@ -83,7 +83,7 @@ class LocalBoard(
 @Suppress("TooManyFunctions")
 class BoardHost(
     private val link: BoardLink,
-    private val householdId: String,
+    private val groupId: String,
     private val deviceId: String,
     val keys: BoardKeys,
     private val store: BoardFileStore,
@@ -100,6 +100,7 @@ class BoardHost(
     private val local = LocalBoard()
     private var members: List<GroupMember> = emptyList()
     private var devices: List<GroupDevice> = emptyList()
+    private var selfMemberId: String? = null
     private var rosterAt: Long? = null
     private val acked = mutableSetOf<String>()
     private var loadedOnce = false
@@ -147,6 +148,7 @@ class BoardHost(
             engine = board.rebuilt()
         }
         privateScope()
+        keys.wrapSharedForTargets(link, devices)
         val current = engine!!
         for (scope in current.scopes) pullScope(current, scope)
         if (flush(current)) {
@@ -227,17 +229,28 @@ class BoardHost(
         val last = rosterAt
         if (engine != null && last != null && clock() - last < rosterEveryMs) return
         val listed = try {
-            link.members() to link.devices()
+            link.members()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failed: Exception) {
             log("board: roster unavailable (${failed.javaClass.simpleName})")
             return
         }
-        members = listed.first
-        devices = listed.second
+        members = listed.members
+        selfMemberId = listed.selfMemberId
+        devices = members.flatMap { member ->
+            member.devices.map { device ->
+                GroupDevice(
+                    id = device.id,
+                    memberId = member.id,
+                    revoked = false,
+                    current = device.id == deviceId,
+                    publicKey = device.publicKey,
+                )
+            }
+        }
         rosterAt = clock()
-        val me = devices.firstOrNull { it.current }?.memberId
+        val me = selfMemberId?.takeIf { it.isNotBlank() }
         val current = engine
         if (current == null) {
             if (me == null) {
@@ -256,7 +269,7 @@ class BoardHost(
      * the ones it started with: the PC's zone at first start (a gap until the board carries them).
      */
     private fun group(existing: Group?) = Group(
-        id = householdId,
+        id = groupId,
         name = existing?.name ?: "",
         timezone = existing?.timezone ?: zone(),
         members = members.map { Member(it.id, it.displayName, permissions = it.permissions, hasAccount = it.hasAccount) },
@@ -315,7 +328,7 @@ class BoardHost(
     /** Opens one op at its own place (D13). An op no device can open is skipped, the same on every device. */
     private fun open(scope: Scope, op: RemoteOp, key: ByteArray): LogEntry? {
         val plain = try {
-            BoardCipher.open(key, BoardCipher.Place(householdId, scope.wire, op.opId, op.keyEpoch), op.ct)
+            BoardCipher.open(key, BoardCipher.Place(groupId, scope.wire, op.opId, op.keyEpoch), op.ct)
         } catch (failed: Exception) {
             log("board: ${scope.wire} seq ${op.seq} does not open (${failed.javaClass.simpleName}); skipped")
             return null
@@ -329,7 +342,7 @@ class BoardHost(
     }
 
     private fun keyFor(scope: Scope, epoch: Int): ByteArray? = when (scope) {
-        Scope.SHARED -> keys.householdKey.takeIf { epoch == 0 }
+        Scope.SHARED -> keys.groupKey.takeIf { epoch == 0 }
         Scope.PRIVATE -> keys.privateKey(epoch)
     }
 
@@ -339,10 +352,10 @@ class BoardHost(
         for (pending in board.outbox()) {
             if (pending.opId in acked) continue
             val (epoch, key) = when (pending.scope) {
-                Scope.SHARED -> 0 to keys.householdKey
+                Scope.SHARED -> 0 to keys.groupKey
                 Scope.PRIVATE -> keys.currentPrivate() ?: continue
             }
-            val place = BoardCipher.Place(householdId, pending.scope.wire, pending.opId, epoch)
+            val place = BoardCipher.Place(groupId, pending.scope.wire, pending.opId, epoch)
             val ct = BoardCipher.seal(key, place, pending.op.toString().toByteArray(Charsets.UTF_8))
             val result = try {
                 link.append(pending.scope.wire, pending.opId, epoch, ct)

@@ -1,8 +1,31 @@
 # Backend week 4, slice A: membership, group frames, keys
 
+> **Owner:** Amir. Both week-4 slices are Amir's; the week runs as one sequence,
+> not two parallel lanes. See [`../week4.md`](../week4.md) §6.
+
+> **Before Task 1:** run [`week4b.md`](week4b.md) Tasks 1–2 (V12 and the
+> mechanical rename) first. They are the base this slice builds on, and they
+> land as PR 1. This slice then maps to PRs 2, 3, 5, 6b and 8 — one engineer,
+> one sequence.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (or
 > superpowers:subagent-driven-development) to implement this plan task-by-task.
 > Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**PR mapping (single engineer):**
+
+| Task | PR |
+|---|---|
+| 1 Membership port | 2 |
+| 2 One tenant setter | 2 |
+| 3 `groupId` on the envelope | 2 |
+| 4 Fan-out by group | 2 |
+| 5 Group key wraps | 3 |
+| 6 Revocation fans out | 5 |
+| 7 Invites and limits | 6b |
+| 8 Gate 1 harness | 8 |
+| 9 Evidence | 8 |
+
 
 **Goal:** Every group-scoped request proves membership before it touches a
 tenant row, group-scoped frames name their group, a shared group has a content
@@ -80,6 +103,8 @@ BouncyCastle (`KeyWrap` already exists), the week-1 gateway and week-2 auth.
 
 - [ ] Add `groupId: String?` to `Envelope`; absence means personal.
 - [ ] Resolve and check it in the gateway before routing; refuse with `E_TENANT`.
+- [ ] Task and board fan-out take the frame's group; sync stays on the token
+      group until week 6's shared-group sync work.
 - [ ] Update `spec/schemas/gateway.v1.schema.json`, its description, and
       `spec/fixtures/gateway-{v0,board,sync}.json` with a positive and a negative
       vector.
@@ -88,11 +113,12 @@ BouncyCastle (`KeyWrap` already exists), the week-1 gateway and week-2 auth.
 
 ## Task 4: Fan-out by group
 
-- [ ] Task, board and sync fan-out take the frame's group.
+- [ ] Task and board fan-out take the frame's group; sync stays on the token
+      group until week 6's shared-group sync work.
 - [ ] `TaskRouter` records the task under the group it was created in.
 - [ ] `DeviceRegistry` gains sessions by group, still excluding the sender.
-- [ ] **Prove:** cross-group fan-out test: a device in A never receives a frame
-      created in B.
+- [ ] **Prove:** cross-group fan-out test: a device in A never receives a task or
+      board frame created in B (sync is deferred to week 6).
 
 ## Task 5: Group key wraps
 

@@ -48,7 +48,7 @@ sealed interface TaskSendOutcome {
  * answer sealed into `task.result`, and the plaintext `diag.*` exemption.
  *
  * Bodies are the R29 convention: a real task body is
- * `{"sealed": base64url(IV(12) || ciphertext || tag(16))}` under the household
+ * `{"sealed": base64url(IV(12) || ciphertext || tag(16))}` under the group
  * content key, with plaintext `{"goal": ...}` inbound and `{"text": ...}`
  * outbound. Diagnostics (and only diagnostics) travel in plaintext.
  *

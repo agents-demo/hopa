@@ -31,7 +31,7 @@
     },
     "opId": {
       "$ref": "#/$defs/id",
-      "description": "Minted by the proposing device (a lowercase UUID fits). Unique per household. It is also the id of the Activity this op writes, so an undo names it."
+      "description": "Minted by the proposing device (a lowercase UUID fits). Unique per group. It is also the id of the Activity this op writes, so an undo names it."
     },
     "at": {
       "$ref": "#/$defs/instant",
@@ -402,7 +402,7 @@
         "seq": {
           "type": "integer",
           "minimum": 1,
-          "description": "The server's total order for the household."
+          "description": "The server's total order for the group."
         },
         "scope": {
           "enum": ["shared", "private"],
@@ -419,7 +419,7 @@
         "actorPermissions": {
           "type": "array",
           "uniqueItems": true,
-          "items": { "enum": ["board.private", "group.manage"] },
+          "items": { "enum": ["group.manage", "member.invite", "board.write", "board.private", "task.ask", "approve.for", "presence.see"] },
           "description": "Server-attested permissions of the author when the op was appended (ADR-0033 Amendment 3). The reducer checks the author's rights against these, never against the roster a device holds today, so a replay after a permission change reaches the same state."
         },
         "op": { "$ref": "#" }

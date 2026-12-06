@@ -498,6 +498,7 @@ class ChatViewModel @Inject constructor(
                 TurnSource.PLAN -> Unit // handled above; a plan never reaches here
                 TurnSource.UNAVAILABLE ->
                     handleNoDevice(outcome.surfaceError, preferred, conversation.id)
+                TurnSource.BUDGET -> handleBudget(outcome, conversation.id)
                 TurnSource.RECIPE ->
                     recordReplay(outcome, body, conversation.id, now, preferred)
                 TurnSource.MODEL, TurnSource.COMMAND, TurnSource.GRAPH, TurnSource.TREE ->
@@ -533,6 +534,29 @@ class ChatViewModel @Inject constructor(
                             "Open Act: turn on screen access, start the hidden " +
                                 "screen, or choose My computer."
                     },
+                timestamp = System.currentTimeMillis(),
+            ),
+        )
+        val all = container.conversations.all()
+        _state.update {
+            it.copy(
+                current = all.firstOrNull { item -> item.id == conversationId },
+                conversations = all,
+                busy = false,
+            )
+        }
+    }
+
+    /** The daily token budget refused the turn before it started. */
+    private suspend fun handleBudget(outcome: TurnOutcome, conversationId: String) {
+        container.runGate.finish()
+        container.stopRunService()
+        container.conversations.append(
+            conversationId,
+            ChatMessage(
+                id = "m-${System.currentTimeMillis()}-budget",
+                role = "assistant",
+                text = outcome.answer.ifBlank { "Today's token budget is used." },
                 timestamp = System.currentTimeMillis(),
             ),
         )

@@ -6,10 +6,12 @@ import com.hopa.backend.harness.FakeDevice
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.bodyString
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
-import com.hopa.backend.harness.seedHousehold
+import com.hopa.backend.harness.newGroup
+import com.hopa.backend.harness.seedGroup
+import com.hopa.backend.members.PgGroupMembership
 import com.hopa.backend.module
 import com.hopa.backend.protocol.Envelope
+import com.hopa.backend.store.PgBoardStore
 import com.hopa.backend.store.PgDevices
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.WebSockets
@@ -25,6 +27,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.testApplication
+import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.TimeoutCancellationException
@@ -69,66 +72,229 @@ class DeviceRevokeTest {
         devices = PgDevices(db),
         tokenIssuer = tokens,
         registry = registry,
+        boardStore = PgBoardStore(db),
+        membership = PgGroupMembership(db),
     )
 
     private data class Paired(
-        val household: String,
+        val group: String,
         val member: String,
         val phone: String,
         val phoneAccess: String,
         val pc: String,
         val pcAccess: String,
         val pcRefresh: String,
+        val phoneKey: ByteArray,
+        val pcKey: ByteArray,
     )
 
     private val wrap = ByteArray(60) { index -> (index * 5 + 3).toByte() }
 
-    /** A household with a phone and a PC, a wrap for the PC and tokens for both. */
+    /** A group with a phone and a PC, a wrap for the PC and tokens for both. */
     private fun seed(): Paired {
-        val household = newHousehold()
+        val group = newGroup()
         val member = UUID.randomUUID().toString()
         val phone = newDevice()
         val pc = newDevice()
-        seedHousehold(db, household, phone, member)
-        db.tenant(household) { connection ->
+        val phoneKey = ByteArray(32) { (it + 1).toByte() }
+        val pcKey = ByteArray(32) { (it + 101).toByte() }
+        seedGroup(db, group, phone, member)
+        db.tenant(group) { connection ->
             connection.prepareStatement(
-                "insert into devices(id, household_id, member_id, platform, name) " +
-                    "values (?::uuid, ?::uuid, ?::uuid, 'windows', 'Studio')",
+                "update devices set public_key = ?, alg = 'x25519' where id = ?::uuid",
             ).use {
-                it.setString(1, pc)
-                it.setString(2, household)
-                it.setString(3, member)
+                it.setBytes(1, phoneKey)
+                it.setString(2, phone)
                 it.executeUpdate()
             }
             connection.prepareStatement(
-                "insert into household_key_wraps(household_id, device_id, wrapped_key) " +
+                "insert into devices(id, group_id, member_id, platform, name, public_key, alg) " +
+                    "values (?::uuid, ?::uuid, ?::uuid, 'windows', 'Studio', ?, 'x25519')",
+            ).use {
+                it.setString(1, pc)
+                it.setString(2, group)
+                it.setString(3, member)
+                it.setBytes(4, pcKey)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into personal_key_wraps(group_id, device_id, wrapped_key) " +
                     "values (?::uuid, ?::uuid, ?)",
             ).use {
-                it.setString(1, household)
+                it.setString(1, group)
                 it.setString(2, pc)
                 it.setBytes(3, wrap)
                 it.executeUpdate()
             }
         }
         return Paired(
-            household = household,
+            group = group,
             member = member,
             phone = phone,
-            phoneAccess = tokens.issueAccess(phone, household, member).token,
+            phoneAccess = tokens.issueAccess(phone, group, member).token,
             pc = pc,
-            pcAccess = tokens.issueAccess(pc, household, member).token,
-            pcRefresh = tokens.issueRefresh(pc, household).token,
+            pcAccess = tokens.issueAccess(pc, group, member).token,
+            pcRefresh = tokens.issueRefresh(pc, group).token,
+            phoneKey = phoneKey,
+            pcKey = pcKey,
         )
     }
 
-    private data class OtherDevice(val household: String, val device: String, val access: String)
+    private data class OtherDevice(val group: String, val device: String, val access: String)
 
     private fun seedOther(): OtherDevice {
-        val household = newHousehold()
+        val group = newGroup()
         val member = UUID.randomUUID().toString()
         val device = newDevice()
-        seedHousehold(db, household, device, member)
-        return OtherDevice(household, device, tokens.issueAccess(device, household, member).token)
+        seedGroup(db, group, device, member)
+        return OtherDevice(group, device, tokens.issueAccess(device, group, member).token)
+    }
+
+    private data class PersonalSpace(
+        val personalGroup: String,
+        val phone: String,
+        val phoneAccess: String,
+        val pc: String,
+        val pcRefresh: String,
+        val sharedGroups: List<String>,
+    )
+
+    /**
+     * A personal space with a phone and a PC, whose account is also a member of
+     * two shared groups. The PC holds a personal wrap, a `private` wrap in the
+     * first shared group and a `shared` epoch-0 wrap in both; the phone holds a
+     * `shared` wrap in each, so a revoke has rows to leave alone too.
+     */
+    private fun seedPersonalSpace(): PersonalSpace {
+        val account = UUID.randomUUID().toString()
+        db.read { connection ->
+            connection.prepareStatement(
+                "insert into accounts(id, phone, password_hash) values (?::uuid, ?, 'hash')",
+            ).use {
+                it.setString(1, account)
+                it.setString(2, "+1555" + account.replace("-", "").take(10))
+                it.executeUpdate()
+            }
+        }
+
+        val sharedGroups = List(2) { index ->
+            val group = newGroup()
+            val member = UUID.randomUUID().toString()
+            db.tenant(group) { connection ->
+                connection.prepareStatement(
+                    "insert into groups(id, name, kind, type) values (?::uuid, 'Home', 'shared', 'family')",
+                ).use {
+                    it.setString(1, group)
+                    it.executeUpdate()
+                }
+                connection.prepareStatement(
+                    "insert into members(id, group_id, role, display_name, account_id) " +
+                        "values (?::uuid, ?::uuid, 'owner', 'Me', ?::uuid)",
+                ).use {
+                    it.setString(1, member)
+                    it.setString(2, group)
+                    it.setString(3, account)
+                    it.executeUpdate()
+                }
+                if (index == 0) {
+                    connection.prepareStatement(
+                        "insert into member_permissions(group_id, member_id, permission) " +
+                            "values (?::uuid, ?::uuid, 'board.private')",
+                    ).use {
+                        it.setString(1, group)
+                        it.setString(2, member)
+                        it.executeUpdate()
+                    }
+                }
+            }
+            group
+        }
+
+        val personalGroup = newGroup()
+        val personalMember = UUID.randomUUID().toString()
+        val phone = newDevice()
+        val pc = newDevice()
+        val phoneKey = ByteArray(32) { (it + 1).toByte() }
+        val pcKey = ByteArray(32) { (it + 101).toByte() }
+        db.tenant(personalGroup) { connection ->
+            connection.prepareStatement(
+                "insert into groups(id, name, kind, owner_account_id) " +
+                    "values (?::uuid, 'Me', 'personal', ?::uuid)",
+            ).use {
+                it.setString(1, personalGroup)
+                it.setString(2, account)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into members(id, group_id, role, display_name, account_id) " +
+                    "values (?::uuid, ?::uuid, 'owner', 'Me', ?::uuid)",
+            ).use {
+                it.setString(1, personalMember)
+                it.setString(2, personalGroup)
+                it.setString(3, account)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into devices(id, group_id, member_id, platform, name, public_key, alg) " +
+                    "values (?::uuid, ?::uuid, ?::uuid, 'android', 'Phone', ?, 'x25519')",
+            ).use {
+                it.setString(1, phone)
+                it.setString(2, personalGroup)
+                it.setString(3, personalMember)
+                it.setBytes(4, phoneKey)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into devices(id, group_id, member_id, platform, name, public_key, alg) " +
+                    "values (?::uuid, ?::uuid, ?::uuid, 'windows', 'Studio', ?, 'x25519')",
+            ).use {
+                it.setString(1, pc)
+                it.setString(2, personalGroup)
+                it.setString(3, personalMember)
+                it.setBytes(4, pcKey)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into personal_key_wraps(group_id, device_id, wrapped_key) " +
+                    "values (?::uuid, ?::uuid, ?)",
+            ).use {
+                it.setString(1, personalGroup)
+                it.setString(2, pc)
+                it.setBytes(3, wrap)
+                it.executeUpdate()
+            }
+        }
+
+        insertScopeWrap(sharedGroups[0], "private", 1, pc)
+        insertScopeWrap(sharedGroups[0], "shared", 0, pc)
+        insertScopeWrap(sharedGroups[0], "shared", 0, phone)
+        insertScopeWrap(sharedGroups[1], "shared", 0, pc)
+        insertScopeWrap(sharedGroups[1], "shared", 0, phone)
+
+        return PersonalSpace(
+            personalGroup = personalGroup,
+            phone = phone,
+            phoneAccess = tokens.issueAccess(phone, personalGroup, personalMember).token,
+            pc = pc,
+            pcRefresh = tokens.issueRefresh(pc, personalGroup).token,
+            sharedGroups = sharedGroups,
+        )
+    }
+
+    private fun insertScopeWrap(group: String, scope: String, epoch: Int, device: String) {
+        db.tenant(group) { connection ->
+            connection.prepareStatement(
+                "insert into scope_key_wraps(group_id, scope, key_epoch, device_id, wrapped_key) " +
+                    "values (?::uuid, ?, ?, ?::uuid, ?)",
+            ).use {
+                it.setString(1, group)
+                it.setString(2, scope)
+                it.setInt(3, epoch)
+                it.setString(4, device)
+                it.setBytes(5, wrap)
+                it.executeUpdate()
+            }
+        }
     }
 
     private fun hello(deviceId: String) = Envelope(
@@ -172,29 +338,35 @@ class DeviceRevokeTest {
     private fun JsonObject.revokedAt(): String? =
         this["revokedAt"]?.jsonPrimitive?.content
 
-    private fun count(household: String, sql: String, bind: String): Int =
-        db.tenant(household) { connection ->
+    private fun count(group: String, sql: String, bind: String): Int =
+        db.tenant(group) { connection ->
             connection.prepareStatement(sql).use { statement ->
                 statement.setString(1, bind)
                 statement.executeQuery().use { rows -> rows.next(); rows.getInt(1) }
             }
         }
 
-    private fun wrapCount(household: String, device: String): Int =
-        count(household, "select count(*) from household_key_wraps where device_id = ?::uuid", device)
+    private fun wrapCount(group: String, device: String): Int =
+        count(group, "select count(*) from personal_key_wraps where device_id = ?::uuid", device)
 
-    private fun accessCount(household: String, device: String): Int =
-        count(household, "select count(*) from access_tokens where device_id = ?::uuid", device)
+    /** Every `scope_key_wraps` row for [device], read group by group (RLS scopes each read). */
+    private fun scopeWrapCount(groups: List<String>, device: String): Int =
+        groups.sumOf { group ->
+            count(group, "select count(*) from scope_key_wraps where device_id = ?::uuid", device)
+        }
 
-    private fun liveRefreshCount(household: String, device: String): Int =
+    private fun accessCount(group: String, device: String): Int =
+        count(group, "select count(*) from access_tokens where device_id = ?::uuid", device)
+
+    private fun liveRefreshCount(group: String, device: String): Int =
         count(
-            household,
+            group,
             "select count(*) from refresh_tokens where device_id = ?::uuid and revoked_at is null",
             device,
         )
 
-    private fun revokedAt(household: String, device: String): String? =
-        db.tenant(household) { connection ->
+    private fun revokedAt(group: String, device: String): String? =
+        db.tenant(group) { connection ->
             connection.prepareStatement("select revoked_at from devices where id = ?::uuid").use {
                 it.setString(1, device)
                 it.executeQuery().use { rows ->
@@ -220,7 +392,7 @@ class DeviceRevokeTest {
     }
 
     @Test
-    fun `the device list is household scoped and marks the caller`() = testApplication {
+    fun `the device list is group scoped and marks the caller`() = testApplication {
         application { module(config()) }
         val paired = seed()
         val stranger = seedOther()
@@ -237,6 +409,15 @@ class DeviceRevokeTest {
         listed.forEach { assertNull(it.revokedAt()) }
         // Whose device it is: a holder wraps the private key per member (D16).
         listed.forEach { assertEquals(paired.member, it["memberId"]!!.jsonPrimitive.content) }
+        // R29: a live device's public key (base64url, no padding) is visible.
+        assertEquals(
+            Base64.getUrlEncoder().withoutPadding().encodeToString(paired.phoneKey),
+            listed.single { it.id() == paired.phone }["publicKey"]!!.jsonPrimitive.content,
+        )
+        assertEquals(
+            Base64.getUrlEncoder().withoutPadding().encodeToString(paired.pcKey),
+            listed.single { it.id() == paired.pc }["publicKey"]!!.jsonPrimitive.content,
+        )
 
         // The order is deterministic across calls.
         assertEquals(listed.map { it.id() }, devicesOf(client.devices(paired.phoneAccess)).map { it.id() })
@@ -271,9 +452,9 @@ class DeviceRevokeTest {
             assertEquals(HttpStatusCode.Unauthorized, refresh.status)
             assertEquals("E_AUTH", errorCode(refresh))
 
-            assertEquals(0, wrapCount(paired.household, paired.pc))
-            assertEquals(0, accessCount(paired.household, paired.pc))
-            assertEquals(0, liveRefreshCount(paired.household, paired.pc))
+            assertEquals(0, wrapCount(paired.group, paired.pc))
+            assertEquals(0, accessCount(paired.group, paired.pc))
+            assertEquals(0, liveRefreshCount(paired.group, paired.pc))
 
             // The row remains, now marked revoked, so the phone can still show it.
             val listed = devicesOf(client.devices(paired.phoneAccess))
@@ -281,18 +462,65 @@ class DeviceRevokeTest {
             val pc = listed.single { it.id() == paired.pc }
             assertFalse(pc.current())
             assertTrue(pc.revokedAt() != null, "the revoked device must stay listed with revokedAt")
+            // A revoked device no longer publishes its key.
+            assertNull(pc["publicKey"])
 
             // A repeat DELETE is idempotent and must not move the timestamp.
-            val revokedFirst = revokedAt(paired.household, paired.pc)
+            val revokedFirst = revokedAt(paired.group, paired.pc)
             val againDeleted = client.revoke(paired.phoneAccess, paired.pc)
             assertEquals(HttpStatusCode.NoContent, againDeleted.status)
-            assertEquals(revokedFirst, revokedAt(paired.household, paired.pc))
-            assertEquals(0, wrapCount(paired.household, paired.pc))
-            assertEquals(0, accessCount(paired.household, paired.pc))
+            assertEquals(revokedFirst, revokedAt(paired.group, paired.pc))
+            assertEquals(0, wrapCount(paired.group, paired.pc))
+            assertEquals(0, accessCount(paired.group, paired.pc))
         }
 
     @Test
-    fun `revoking another household's device is E_TENANT and changes nothing`() = testApplication {
+    fun `revoking a device deletes its wraps in every group and refuses a new one`() = testApplication {
+        application { module(config()) }
+        val me = seedPersonalSpace()
+        val groups = listOf(me.personalGroup) + me.sharedGroups
+
+        // The PC holds a personal wrap, a private wrap in the first shared
+        // group and a shared epoch-0 wrap in both; the phone has two shared
+        // wraps of its own. All of them are visible before the revoke.
+        assertEquals(1, wrapCount(me.personalGroup, me.pc))
+        assertEquals(3, scopeWrapCount(me.sharedGroups, me.pc))
+        assertEquals(2, scopeWrapCount(me.sharedGroups, me.phone))
+
+        assertEquals(HttpStatusCode.NoContent, client.revoke(me.phoneAccess, me.pc).status)
+
+        // Every wrap the revoked device held is gone, in every group.
+        assertEquals(0, scopeWrapCount(groups, me.pc))
+        assertEquals(0, wrapCount(me.personalGroup, me.pc))
+        // The other device's wraps are untouched: the delete is per device.
+        assertEquals(2, scopeWrapCount(me.sharedGroups, me.phone))
+
+        // The tombstone stays and the device is listed as revoked.
+        val pc = devicesOf(client.devices(me.phoneAccess)).single { it.id() == me.pc }
+        assertTrue(pc.revokedAt() != null, "the revoked device must stay listed with revokedAt")
+        assertNull(pc["publicKey"])
+
+        // Its access token is gone and its refresh family is refused.
+        assertEquals(0, accessCount(me.personalGroup, me.pc))
+        val refresh = client.refresh(me.pcRefresh)
+        assertEquals(HttpStatusCode.Unauthorized, refresh.status)
+        assertEquals("E_AUTH", errorCode(refresh))
+
+        // A holder cannot hand the revoked device a new shared wrap.
+        val refused = client.post("/v1/scope-keys/shared?group=${me.sharedGroups.first()}") {
+            header(HttpHeaders.Authorization, "Bearer ${me.phoneAccess}")
+            contentType(ContentType.Application.Json)
+            setBody(
+                """{"deviceId":"${me.pc}","wrappedKey":"${Base64.getUrlEncoder().withoutPadding().encodeToString(wrap)}","keyEpoch":0}""",
+            )
+        }
+        assertEquals(HttpStatusCode.NotFound, refused.status)
+        assertEquals("E_TENANT", errorCode(refused))
+        assertEquals(0, scopeWrapCount(groups, me.pc))
+    }
+
+    @Test
+    fun `revoking another group's device is E_TENANT and changes nothing`() = testApplication {
         application { module(config()) }
         val paired = seed()
         val stranger = seedOther()
@@ -301,10 +529,10 @@ class DeviceRevokeTest {
 
         assertEquals(HttpStatusCode.NotFound, response.status)
         assertEquals("E_TENANT", errorCode(response))
-        assertNull(revokedAt(stranger.household, stranger.device))
-        assertEquals(1, accessCount(stranger.household, stranger.device))
-        assertEquals(1, wrapCount(paired.household, paired.pc))
-        assertEquals(1, accessCount(paired.household, paired.pc))
+        assertNull(revokedAt(stranger.group, stranger.device))
+        assertEquals(1, accessCount(stranger.group, stranger.device))
+        assertEquals(1, wrapCount(paired.group, paired.pc))
+        assertEquals(1, accessCount(paired.group, paired.pc))
     }
 
     @Test
@@ -344,6 +572,6 @@ class DeviceRevokeTest {
         assertEquals("E_SCHEMA", errorCode(malformed))
         assertEquals(HttpStatusCode.Unauthorized, anonymous.status)
         assertEquals("E_AUTH", errorCode(anonymous))
-        assertNull(revokedAt(paired.household, paired.pc))
+        assertNull(revokedAt(paired.group, paired.pc))
     }
 }

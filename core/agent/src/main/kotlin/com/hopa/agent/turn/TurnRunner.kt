@@ -236,8 +236,10 @@ class TurnRunner(
             recorder = recorder,
             clock = clock,
             webAvailable = request.webAvailable,
+            visibleWeb = request.visibleWeb,
             knowledge = tables,
             decisions = decisions,
+            maxTokensPerTurn = request.maxTokensPerTurn,
         )
         val result = withTimeoutOrNull(request.timeoutMillis) {
             loop.run(
@@ -368,7 +370,8 @@ class TurnRunner(
     }
 
     private fun stoppedAfter(timeoutMillis: Long): String = if (timeoutMillis >= 60_000) {
-        "I stopped after ${timeoutMillis / 60_000} minutes."
+        // Ceiling division: a 170 s overlay budget must say three minutes, not two.
+        "I stopped after ${(timeoutMillis + 59_999) / 60_000} minutes."
     } else {
         "I stopped after ${timeoutMillis / 1_000} seconds."
     }

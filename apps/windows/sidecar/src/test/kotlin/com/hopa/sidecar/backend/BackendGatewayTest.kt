@@ -799,7 +799,7 @@ class BackendGatewayTest {
         ts = 1,
         to = "pc-1",
         body = buildJsonObject {
-            put("scope", "household")
+            put("scope", "group")
             put("seq", 1)
         },
     )

@@ -4,8 +4,8 @@ import com.hopa.backend.ServerConfig
 import com.hopa.backend.gateway.DeviceRegistry
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
-import com.hopa.backend.harness.seedHousehold
+import com.hopa.backend.harness.newGroup
+import com.hopa.backend.harness.seedGroup
 import com.hopa.backend.harness.seedMember
 import com.hopa.backend.module
 import com.hopa.backend.pairing.PgAuth
@@ -52,8 +52,8 @@ class SyncExitRunTest {
         TokenIssuer(db, clock = clock::get, onRevoke = { deviceId, _ -> auth.revoke(deviceId) })
     }
 
-    private data class Household(
-        val householdId: String,
+    private data class Group(
+        val groupId: String,
         val memberId: String,
         val otherMemberId: String,
         val phone: String,
@@ -65,36 +65,36 @@ class SyncExitRunTest {
     )
 
     /** A phone and a PC of one member, and a second member's device, each with a real bearer. */
-    private fun seed(): Household {
-        val household = newHousehold()
+    private fun seed(): Group {
+        val group = newGroup()
         val member = UUID.randomUUID().toString()
         val otherMember = UUID.randomUUID().toString()
         val phone = newDevice()
         val pc = newDevice()
         val other = newDevice()
-        seedHousehold(db, household, phone, member)
-        db.tenant(household) { connection ->
+        seedGroup(db, group, phone, member)
+        db.tenant(group) { connection ->
             connection.prepareStatement(
-                "insert into devices(id, household_id, member_id, platform, name) " +
+                "insert into devices(id, group_id, member_id, platform, name) " +
                     "values (?::uuid, ?::uuid, ?::uuid, 'windows', 'Studio')",
             ).use {
                 it.setString(1, pc)
-                it.setString(2, household)
+                it.setString(2, group)
                 it.setString(3, member)
                 it.executeUpdate()
             }
         }
-        seedMember(db, household, otherMember, other)
-        return Household(
-            householdId = household,
+        seedMember(db, group, otherMember, other)
+        return Group(
+            groupId = group,
             memberId = member,
             otherMemberId = otherMember,
             phone = phone,
             pc = pc,
             other = other,
-            phoneToken = tokens.issueAccess(phone, household, member).token,
-            pcToken = tokens.issueAccess(pc, household, member).token,
-            otherToken = tokens.issueAccess(other, household, otherMember).token,
+            phoneToken = tokens.issueAccess(phone, group, member).token,
+            pcToken = tokens.issueAccess(pc, group, member).token,
+            otherToken = tokens.issueAccess(other, group, otherMember).token,
         )
     }
 
@@ -107,11 +107,11 @@ class SyncExitRunTest {
         syncStore = PgSyncStore(db),
     )
 
-    /** Every stored op body of the household, read through the same tenant scope the store uses. */
-    private fun storedBodies(household: String): List<ByteArray> =
-        db.tenant(household) { connection ->
-            connection.prepareStatement("select body from sync_ops where household_id = ?::uuid").use {
-                it.setString(1, household)
+    /** Every stored op body of the group, read through the same tenant scope the store uses. */
+    private fun storedBodies(group: String): List<ByteArray> =
+        db.tenant(group) { connection ->
+            connection.prepareStatement("select body from sync_ops where group_id = ?::uuid").use {
+                it.setString(1, group)
                 it.executeQuery().use { rows ->
                     buildList { while (rows.next()) add(rows.getBytes(1)) }
                 }
@@ -196,7 +196,7 @@ class SyncExitRunTest {
 
             // The schema, not the wire: every accepted op is stored once, and no
             // stored body holds the plaintext that produced it.
-            val bodies = storedBodies(group.householdId)
+            val bodies = storedBodies(group.groupId)
             assertEquals(
                 ROUNDS * 2 + BATCH,
                 bodies.size,

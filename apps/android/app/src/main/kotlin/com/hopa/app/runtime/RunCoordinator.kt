@@ -2,18 +2,22 @@ package com.hopa.app.runtime
 
 import com.hopa.app.di.AppContainer
 import com.hopa.capabilities.device.UnavailableDevicePort
+import com.hopa.contracts.error.ErrorCodes
+import com.hopa.contracts.error.HopaError
 import com.hopa.contracts.model.ModelMessage
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.routing.RoutePreference
 import com.hopa.agent.decision.model.ModelStepPolicy
 import com.hopa.observation.source.ScreenSourceDevice
 import com.hopa.stores.AppSettings
+import com.hopa.stores.DiagnosticsLog
 import com.hopa.agent.goal.Checkpoint
 import com.hopa.agent.plan.ModelPlanSource
 import com.hopa.agent.recipe.ReplayAnswer
 import com.hopa.agent.turn.TurnOutcome
 import com.hopa.agent.turn.TurnRequest
 import com.hopa.agent.turn.TurnRunner
+import com.hopa.agent.turn.TurnSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -114,8 +118,11 @@ class RunCoordinator(
         extraMemory: String = "",
         appFunctions: String? = null,
         phoneAccess: Boolean? = null,
+        webAvailable: Boolean = true,
+        visibleWeb: Boolean = false,
         onProgress: ((String) -> Unit)? = null,
         appPlan: com.hopa.agent.plan.AppPlan? = null,
+        budgetMillis: Long? = null,
     ): TurnRequest = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val facts = runCatching { container.memory.promptText() }.getOrDefault("")
         val choices = runCatching { container.usage.promptText() }.getOrDefault("")
@@ -151,7 +158,7 @@ class RunCoordinator(
             // A typed call may need one model decision plus the app's own
             // round trip, and a chained goal changes apps mid-turn, so both get
             // more than the single-app budget.
-            timeoutMillis = if (typed || chained(goal)) 180_000 else 120_000,
+            timeoutMillis = RunBudget.timeoutMillis(typed, chained(goal), budgetMillis),
             checkpoints = checkpoints,
             replay = settings.replaySkills,
             instantCommands = !typed && settings.instantCommands,
@@ -161,9 +168,11 @@ class RunCoordinator(
             surfaceName = device.sourceName,
             surfaceAvailable = device.sourceName != "fallback",
             surfaceError = device.lastError,
-            // The off-screen browser is always available on Android, so the
-            // model may open and read a page instead of tapping an app.
-            webAvailable = true,
+            // The off-screen browser is available unless the caller is pinned to
+            // the app in front, where the page would open where nobody can see it.
+            // The app in front may itself be a browser, so it keeps the web route.
+            webAvailable = webAvailable,
+            visibleWeb = visibleWeb,
         )
     }
     /**
@@ -182,7 +191,37 @@ class RunCoordinator(
         request: TurnRequest,
         isCancelled: () -> Boolean = { false },
     ): TurnOutcome {
-        val outcome = runner().run(request, isCancelled = isCancelled)
+        // The daily cap is checked before the turn starts; the per-turn cap is
+        // enforced by the loop after each model reply.
+        val gate = container.tokenBudget.gate()
+        if (!gate.allowed) {
+            DiagnosticsLog.turn(
+                source = TurnSource.BUDGET.name,
+                error = gate.reason,
+                millis = 0,
+                tokens = 0,
+                surface = request.surfaceName,
+            )
+            return TurnOutcome(
+                source = TurnSource.BUDGET,
+                answer = gate.reason,
+                error = HopaError(ErrorCodes.BUDGET, gate.reason),
+                surfaceName = request.surfaceName,
+            )
+        }
+        val budgeted = if (request.maxTokensPerTurn > 0) {
+            request
+        } else {
+            request.copy(maxTokensPerTurn = container.tokenBudget.perTurn)
+        }
+        val outcome = runner().run(budgeted, isCancelled = isCancelled)
+        DiagnosticsLog.turn(
+            source = outcome.source.name,
+            error = outcome.error?.message.orEmpty(),
+            millis = outcome.millis,
+            tokens = outcome.usage.totalTokens,
+            surface = outcome.surfaceName.ifBlank { request.surfaceName },
+        )
         runCatching {
             val app = outcome.records
                 .lastOrNull { !it.action.app.isNullOrBlank() }
@@ -209,6 +248,18 @@ class RunCoordinator(
             }
         }.onFailure {
             android.util.Log.i("HopaSnapshot", "save failed: ${it.message}")
+        }
+        val usage = container.tokenBudget.record(outcome.usage.totalTokens)
+        // Warn while there is still budget left; a refusal is its own answer.
+        if (
+            usage.warning &&
+            outcome.error?.code != ErrorCodes.BUDGET &&
+            outcome.answer.isNotBlank()
+        ) {
+            return outcome.copy(
+                answer = outcome.answer.trimEnd() +
+                    "\n\nToken budget: ${usage.today} of ${usage.perDay} used today.",
+            )
         }
         return outcome
     }

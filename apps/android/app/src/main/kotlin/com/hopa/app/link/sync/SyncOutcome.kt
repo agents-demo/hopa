@@ -2,7 +2,7 @@ package com.hopa.app.link.sync
 
 /** What one [BackendSync] pass did, in terms the sync sheet can show. */
 sealed interface SyncOutcome {
-    /** No gateway identity or no household key: nothing was sent. */
+    /** No gateway identity or no group key: nothing was sent. */
     data object SignedOut : SyncOutcome
 
     /**

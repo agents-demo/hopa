@@ -35,7 +35,7 @@ import com.hopa.backend.link.BackendState
 
 /**
  * The gateway card: the address, the one pairing field, and what this phone is
- * to the household right now. A token is only ever shown by its last six
+ * to the group right now. A token is only ever shown by its last six
  * characters; the copy action hands the whole value to the clipboard.
  */
 @Composable

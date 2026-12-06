@@ -85,9 +85,10 @@ class ModelDecisionPolicy(
             ).filter { it.isNotEmpty() }.joinToString("\n\n"),
             plan = PlanBlock.text(context.planSteps, planStep),
             providers = context.providers,
-            routerHint = RouterHint.text(route, input.webAvailable),
+            routerHint = RouterHint.text(route, input.webAvailable, input.visibleWeb),
             surfaceAvailable = observation != null,
             webAvailable = input.webAvailable,
+            visibleWeb = input.visibleWeb,
             phoneAccess = context.phoneAccess,
             vision = context.vision,
         )

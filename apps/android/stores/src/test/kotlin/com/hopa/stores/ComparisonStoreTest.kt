@@ -85,4 +85,15 @@ class ComparisonStoreTest {
         assertNull(store().save("hotels", emptyList()))
         assertNull(store().latest())
     }
+
+    @Test
+    fun `count follows save and clear`() {
+        val store = store()
+
+        store.save("hotels", listOf(row("Booking", "Hotel A", 120.0)))
+        assertEquals(1, store.count())
+
+        store.clear()
+        assertEquals(0, store.count())
+    }
 }

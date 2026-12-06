@@ -29,6 +29,14 @@ interface SettingsDependencies {
     /** What the Decisions page shows; metadata only, no layer is called. */
     val decisionLayers: List<com.hopa.decision.LayerMetadata>
 
+    /**
+     * True when the floating button is hidden by the person. The settings switch
+     * shows the inverse (on = shown) and writes through [setFloatingHidden].
+     */
+    val floatingHidden: StateFlow<Boolean>
+
+    fun setFloatingHidden(hidden: Boolean)
+
     /** One line per known app, for the Steps section. */
     val graphPaths: List<String>
 

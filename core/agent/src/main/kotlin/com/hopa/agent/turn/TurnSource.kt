@@ -22,4 +22,7 @@ enum class TurnSource {
 
     /** No surface could see the screen, so the turn did not start. */
     UNAVAILABLE,
+
+    /** The daily token budget is used, so the turn did not start. */
+    BUDGET,
 }

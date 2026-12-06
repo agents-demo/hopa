@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * The pending-admission QR is `hopa://pair?v=1&s=<secret>&u=<gateway>`. It is a
- * different type from the operator link (R5): no household id, and an `h`
+ * different type from the operator link (R5): no group id, and an `h`
  * parameter makes it an operator link, not this one.
  */
 class AdmissionLinkTest {
@@ -54,7 +54,7 @@ class AdmissionLinkTest {
     }
 
     @Test
-    fun `an operator household id is refused`() {
+    fun `an operator group id is refused`() {
         assertNull(AdmissionLinks.parse("hopa://pair?v=1&h=h1&s=s1&u=wss://a/v1/gateway"))
         assertNull(AdmissionLinks.parse("hopa://pair?v=1&h=&s=s1&u=wss://a/v1/gateway"))
     }

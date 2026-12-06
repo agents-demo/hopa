@@ -39,7 +39,7 @@ class PairingHttpTest {
     )
 
     private suspend fun HttpClient.mint(
-        household: String = "Levi",
+        group: String = "Levi",
         member: String = "Amir",
         address: String = "198.51.100.1",
         bootstrap: String = "boot-secret",
@@ -48,7 +48,7 @@ class PairingHttpTest {
         header("X-Forwarded-For", address)
         contentType(ContentType.Application.Json)
         setBody(buildJsonObject {
-            put("householdName", household)
+            put("groupName", group)
             put("memberName", member)
         }.toString())
     }
@@ -95,8 +95,8 @@ class PairingHttpTest {
         )
 
         val plain = sessionOf(qr)
-        val household = qr.substringAfter("h=").substringBefore("&")
-        val stored = db.tenant(household) { connection ->
+        val group = qr.substringAfter("h=").substringBefore("&")
+        val stored = db.tenant(group) { connection ->
             connection.createStatement().use { statement ->
                 statement.executeQuery("select encode(code_hash,'hex') from pairing_sessions").use { rows ->
                     rows.next()
@@ -119,10 +119,10 @@ class PairingHttpTest {
         val body = Json.parseToJsonElement(response.bodyAsText()).jsonObject
         val access = body["accessToken"]!!.jsonPrimitive.content
         val refresh = body["refreshToken"]!!.jsonPrimitive.content
-        val household = body["householdId"]!!.jsonPrimitive.content
+        val group = body["groupId"]!!.jsonPrimitive.content
         assertTrue(access.length >= 43)
 
-        val hashes = db.tenant(household) { connection ->
+        val hashes = db.tenant(group) { connection ->
             connection.createStatement().use { statement ->
                 statement.executeQuery(
                     "select encode(token_hash,'hex') from access_tokens " +
@@ -178,33 +178,33 @@ class PairingHttpTest {
     }
 
     @Test
-    fun `a session minted for an existing household joins it`() = testApplication {
+    fun `a session minted for an existing group joins it`() = testApplication {
         application { module(config()) }
         val first = Json.parseToJsonElement(
             client.claim(sessionOf(qrOf(client.mint().bodyAsText()))).bodyAsText(),
         ).jsonObject
-        val household = first["householdId"]!!.jsonPrimitive.content
+        val group = first["groupId"]!!.jsonPrimitive.content
 
         val join = client.post("/v1/pair/sessions") {
             header(HttpHeaders.Authorization, "Bearer boot-secret")
             header("X-Forwarded-For", "198.51.100.2")
             contentType(ContentType.Application.Json)
             setBody(
-                """{"householdName":"Levi","memberName":"PC","householdId":"$household"}""",
+                """{"groupName":"Levi","memberName":"PC","groupId":"$group"}""",
             )
         }
         val second = Json.parseToJsonElement(
             client.claim(sessionOf(qrOf(join.bodyAsText()))).bodyAsText(),
         ).jsonObject
 
-        assertEquals(household, second["householdId"]!!.jsonPrimitive.content)
-        // Only the member who created the household gets permissions (V7); one who joins gets none.
-        val granted = db.tenant(household) { connection ->
+        assertEquals(group, second["groupId"]!!.jsonPrimitive.content)
+        // Only the founder gets the family template's six creator grants; one who joins gets none.
+        val granted = db.tenant(group) { connection ->
             connection.prepareStatement(
                 "select count(distinct member_id), count(*) from member_permissions",
             ).use { statement -> statement.executeQuery().use { rows -> rows.next(); rows.getInt(1) to rows.getInt(2) } }
         }
-        assertEquals(1 to 2, granted)
+        assertEquals(1 to 6, granted)
         assertNotEquals(
             first["deviceId"]!!.jsonPrimitive.content,
             second["deviceId"]!!.jsonPrimitive.content,
@@ -228,10 +228,10 @@ class PairingHttpTest {
     }
 
     @Test
-    fun `an empty household name is E_SCHEMA`() = testApplication {
+    fun `an empty group name is E_SCHEMA`() = testApplication {
         application { module(config()) }
 
-        val response = client.mint(household = "")
+        val response = client.mint(group = "")
 
         assertEquals(HttpStatusCode.BadRequest, response.status)
         assertEquals("E_SCHEMA", errorCode(response))

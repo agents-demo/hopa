@@ -2,8 +2,8 @@ package com.hopa.backend.store
 
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
-import com.hopa.backend.harness.seedHousehold
+import com.hopa.backend.harness.newGroup
+import com.hopa.backend.harness.seedGroup
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -16,19 +16,19 @@ class TaskEventSeqTest {
     private val db = PostgresHarness.appDatabase()
     private val clock = AtomicLong(1_763_212_800_000)
 
-    private fun seedTask(household: String, device: String, member: String): String {
+    private fun seedTask(group: String, device: String, member: String): String {
         val task = UUID.randomUUID().toString()
-        db.tenant(household) { connection ->
+        db.tenant(group) { connection ->
             connection.prepareStatement(
                 """
-                insert into tasks(id, household_id, member_id, from_device, to_device,
+                insert into tasks(id, group_id, member_id, from_device, to_device,
                                   message_id, state, trace_id, body, deadline_at)
                 values (?::uuid, ?::uuid, ?::uuid, ?::uuid, ?::uuid,
                         gen_random_uuid(), 'queued', ?, '{}', now() + interval '10 minutes')
                 """.trimIndent(),
             ).use {
                 it.setString(1, task)
-                it.setString(2, household)
+                it.setString(2, group)
                 it.setString(3, member)
                 it.setString(4, device)
                 it.setString(5, device)
@@ -41,11 +41,11 @@ class TaskEventSeqTest {
 
     @Test
     fun `concurrent events on one task get distinct sequence numbers`() {
-        val household = newHousehold()
+        val group = newGroup()
         val device = newDevice()
         val member = UUID.randomUUID().toString()
-        seedHousehold(db, household, device, member)
-        val task = seedTask(household, device, member)
+        seedGroup(db, group, device, member)
+        val task = seedTask(group, device, member)
         val store = PgTaskStore(db, clock::get)
 
         val threads = 4
@@ -55,14 +55,14 @@ class TaskEventSeqTest {
         val futures = (1..threads * perThread).map { index ->
             pool.submit {
                 start.await()
-                store.event(task, household, "e$index", JsonObject(emptyMap()), clock.get())
+                store.event(task, group, "e$index", JsonObject(emptyMap()), clock.get())
             }
         }
         start.countDown()
         futures.forEach { it.get() }
         pool.shutdown()
 
-        val seqs = db.tenant(household) { connection ->
+        val seqs = db.tenant(group) { connection ->
             connection.prepareStatement(
                 "select seq from task_events where task_id = ?::uuid order by seq",
             ).use {

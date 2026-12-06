@@ -360,8 +360,8 @@ public sealed partial class EngineHostClient : IAsyncDisposable, IChatEngine
         RequestAsync("backend.status", new JsonObject(), TimeSpan.FromSeconds(10));
 
     /// <summary>
-    /// Seals a goal with the household key, in the sidecar, and sends it to one
-    /// household device. The goal never leaves this call in plaintext.
+    /// Seals a goal with the group key, in the sidecar, and sends it to one
+    /// group device. The goal never leaves this call in plaintext.
     /// </summary>
     public Task<JsonObject> SendTaskAsync(string toDeviceId, string goal) =>
         RequestAsync(
@@ -369,7 +369,7 @@ public sealed partial class EngineHostClient : IAsyncDisposable, IChatEngine
             new JsonObject { ["toDeviceId"] = toDeviceId, ["goal"] = goal },
             TimeSpan.FromSeconds(20));
 
-    /// <summary>The household's devices for the composer's picker.</summary>
+    /// <summary>The group's devices for the composer's picker.</summary>
     public async Task<List<JsonObject>> DevicesAsync()
     {
         var response = await RequestAsync("devices.list", new JsonObject(), TimeSpan.FromSeconds(20));

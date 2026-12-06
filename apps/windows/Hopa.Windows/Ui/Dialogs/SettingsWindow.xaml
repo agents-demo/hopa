@@ -88,7 +88,7 @@
                             <TextBlock Text="Connected" FontSize="13" FontWeight="SemiBold" Foreground="#1C1B18" />
                             <TextBlock x:Name="ConnectedDeviceText" FontSize="10" Foreground="#6B665C"
                                        Margin="0,4,0,0" TextWrapping="Wrap" />
-                            <TextBlock x:Name="ConnectedHouseholdText" FontSize="10" Foreground="#6B665C"
+                            <TextBlock x:Name="ConnectedGroupText" FontSize="10" Foreground="#6B665C"
                                        Margin="0,2,0,0" TextWrapping="Wrap" />
                         </StackPanel>
 

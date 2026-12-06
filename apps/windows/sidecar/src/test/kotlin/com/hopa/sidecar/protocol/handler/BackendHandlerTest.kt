@@ -87,7 +87,7 @@ class BackendHandlerTest {
     }
 
     @Test
-    fun `success emits backend pair result with the device and household ids`() = runBlocking {
+    fun `success emits backend pair result with the device and group ids`() = runBlocking {
         Harness(vouched = true, sleep = { }).use { harness ->
             harness.handler.handle("backend.pair", pairMessage("p-1", harness.backend.url()))
 
@@ -95,11 +95,11 @@ class BackendHandlerTest {
             val result = harness.messages.first { it.type() == "backend.pair.result" }
             assertEquals("true", result.text("ok"))
             assertEquals("d1", result.text("deviceId"))
-            assertEquals("h1", result.text("householdId"))
+            assertEquals("h1", result.text("groupId"))
 
             assertEquals(1, harness.startedSessions.size)
             assertEquals("d1", harness.startedSessions.single().deviceId)
-            assertEquals("h1", harness.startedSessions.single().householdId)
+            assertEquals("h1", harness.startedSessions.single().groupId)
         }
     }
 
@@ -206,7 +206,7 @@ class BackendHandlerTest {
         val status = GatewayStatus(
             paired = true,
             deviceId = "d1",
-            householdId = "h1",
+            groupId = "h1",
             online = true,
             phoneOnline = true,
             phoneDeviceId = "phone-1",
@@ -239,7 +239,7 @@ class BackendHandlerTest {
             assertEquals("s-1", reply.text("id"))
             assertEquals("true", reply.text("paired"))
             assertEquals("d1", reply.text("deviceId"))
-            assertEquals("h1", reply.text("householdId"))
+            assertEquals("h1", reply.text("groupId"))
             assertEquals("true", reply.text("online"))
             assertEquals("true", reply.text("phoneOnline"))
             assertEquals("phone-1", reply.text("phoneDeviceId"))
@@ -496,7 +496,7 @@ class BackendHandlerTest {
     }
 
     /**
-     * Plays the backend over loopback. The claim response wraps the household
+     * Plays the backend over loopback. The claim response wraps the group
      * content key with the real [KeyWrap] for the PC key read out of the mint,
      * exactly as the phone would, so the admission's unwrap succeeds.
      */
@@ -552,7 +552,7 @@ class BackendHandlerTest {
                             201,
                             buildJsonObject {
                                 put("deviceId", "d1")
-                                put("householdId", "h1")
+                                put("groupId", "h1")
                                 put("accessToken", "a1")
                                 put("refreshToken", "r1")
                                 put("expiresAt", "2026-11-17T00:15:00Z")

@@ -55,7 +55,7 @@ class BackendSessionTest {
 
             assertTrue(result.isSuccess)
             assertEquals("d1", settings.snapshot.backendDeviceId)
-            assertEquals("h1", settings.snapshot.backendHouseholdId)
+            assertEquals("h1", settings.snapshot.backendGroupId)
             assertEquals("a1", settings.backendAccessToken())
             assertEquals("r1", settings.backendRefreshToken())
             assertTrue(settings.backendPrivateKey().isNotBlank())
@@ -87,7 +87,7 @@ class BackendSessionTest {
                 seed(
                     url = "wss://old/v1/gateway",
                     device = "old-device",
-                    household = "old-household",
+                    group = "old-group",
                     accessToken = "old-access",
                     refreshToken = "old-refresh",
                     privateKey = "old-key",
@@ -99,7 +99,7 @@ class BackendSessionTest {
 
             assertTrue(result.isFailure)
             assertEquals("old-device", settings.snapshot.backendDeviceId)
-            assertEquals("old-household", settings.snapshot.backendHouseholdId)
+            assertEquals("old-group", settings.snapshot.backendGroupId)
             assertEquals("wss://old/v1/gateway", settings.snapshot.backendUrl)
             assertEquals("old-access", settings.backendAccessToken())
             assertEquals("old-refresh", settings.backendRefreshToken())
@@ -189,7 +189,7 @@ class BackendSessionTest {
 
                 assertNotNull(refreshed)
                 assertEquals("d1", refreshed!!.deviceId)
-                assertEquals("h1", refreshed.householdId)
+                assertEquals("h1", refreshed.groupId)
                 assertEquals("a2", settings.backendAccessToken())
                 assertEquals("r2", settings.backendRefreshToken())
             } finally {
@@ -330,7 +330,7 @@ class BackendSessionTest {
                 seed(
                     url = server.url("/").toString(),
                     device = "d1",
-                    household = "h1",
+                    group = "h1",
                     accessToken = "a1",
                     refreshToken = "r1",
                     privateKey = "key",
@@ -402,7 +402,7 @@ class BackendSessionTest {
             settings.seed(
                 url = "ws://x/v1/gateway",
                 device = "d1",
-                household = "h1",
+                group = "h1",
                 accessToken = "a1",
                 refreshToken = "r1",
                 privateKey = "key",
@@ -444,7 +444,7 @@ class BackendSessionTest {
             settings.seed(
                 url = "ws://x/v1/gateway",
                 device = "d1",
-                household = "h1",
+                group = "h1",
                 accessToken = "a2",
                 refreshToken = "r2",
                 privateKey = "key",

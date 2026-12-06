@@ -22,10 +22,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class ExitRunTest {
-    private data class Paired(val householdId: String, val access: String)
+    private data class Paired(val groupId: String, val access: String)
 
-    private fun pair(pairing: PairingService, name: String, householdId: String?): Paired {
-        val minted = pairing.mint("Exit", name, "127.0.0.1", householdId)
+    private fun pair(pairing: PairingService, name: String, groupId: String?): Paired {
+        val minted = pairing.mint("Exit", name, "127.0.0.1", groupId)
         check(minted is PairingOutcome.Ok) { "mint failed: $minted" }
         val claimed = pairing.claim(
             ClaimRequest(
@@ -38,7 +38,7 @@ class ExitRunTest {
             "127.0.0.1",
         )
         check(claimed is PairingOutcome.Ok) { "claim failed: $claimed" }
-        return Paired(claimed.value.householdId, claimed.value.accessToken)
+        return Paired(claimed.value.groupId, claimed.value.accessToken)
     }
 
     @Test
@@ -72,7 +72,7 @@ class ExitRunTest {
         try {
             val port = runBlocking { server.engine.resolvedConnectors().first().port }
             val a = pair(pairing, "A", null)
-            val b = pair(pairing, "B", a.householdId)
+            val b = pair(pairing, "B", a.groupId)
 
             val first = ExitRun.run(
                 url = "ws://127.0.0.1:$port/v1/gateway",

@@ -2,8 +2,8 @@ package com.hopa.backend.store
 
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
-import com.hopa.backend.harness.seedHousehold
+import com.hopa.backend.harness.newGroup
+import com.hopa.backend.harness.seedGroup
 import java.sql.Connection
 import java.sql.SQLException
 import java.util.UUID
@@ -78,7 +78,7 @@ class V11SchemaTest {
         assertEquals(
             listOf(
                 "id:uuid:NO",
-                "household_id:uuid:NO",
+                "group_id:uuid:NO",
                 "member_id:uuid:NO",
                 "size_bytes:integer:NO",
                 "ciphertext:bytea:NO",
@@ -91,12 +91,12 @@ class V11SchemaTest {
 
     @Test
     fun `the size check refuses 0 and 26214401`() {
-        val household = newHousehold()
+        val group = newGroup()
         val member = UUID.randomUUID().toString()
-        seedHousehold(db, household, newDevice(), member)
+        seedGroup(db, group, newDevice(), member)
 
-        assertThrows<SQLException> { insertBlob(household, member, 0) }
-        assertThrows<SQLException> { insertBlob(household, member, 26_214_401) }
+        assertThrows<SQLException> { insertBlob(group, member, 0) }
+        assertThrows<SQLException> { insertBlob(group, member, 26_214_401) }
     }
 
     @Test
@@ -109,19 +109,19 @@ class V11SchemaTest {
         }
 
         val expires = indexes.single { it.startsWith("file_blobs_expires_idx ") }
-        val household = indexes.single { it.startsWith("file_blobs_household_created_idx ") }
+        val group = indexes.single { it.startsWith("file_blobs_group_created_idx ") }
         assertTrue(expires.contains("(expires_at)"), expires)
-        assertTrue(household.contains("(household_id, created_at)"), household)
+        assertTrue(group.contains("(group_id, created_at)"), group)
     }
 
-    private fun insertBlob(household: String, member: String, size: Int) {
-        db.tenant(household) { connection ->
+    private fun insertBlob(group: String, member: String, size: Int) {
+        db.tenant(group) { connection ->
             connection.prepareStatement(
-                "insert into file_blobs(id, household_id, member_id, size_bytes, ciphertext, expires_at) " +
+                "insert into file_blobs(id, group_id, member_id, size_bytes, ciphertext, expires_at) " +
                     "values (?::uuid, ?::uuid, ?::uuid, ?, ?, now() + interval '1 hour')",
             ).use {
                 it.setString(1, UUID.randomUUID().toString())
-                it.setString(2, household)
+                it.setString(2, group)
                 it.setString(3, member)
                 it.setInt(4, size)
                 it.setBytes(5, byteArrayOf(1))

@@ -16,5 +16,6 @@ data class BackendEnvelope(
     val from: String? = null,
     val to: String? = null,
     val task: String? = null,
+    val groupId: String? = null,
     val body: JsonObject = JsonObject(emptyMap()),
 )

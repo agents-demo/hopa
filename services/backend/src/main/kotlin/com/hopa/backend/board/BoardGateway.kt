@@ -24,7 +24,7 @@ import kotlinx.serialization.json.put
  * The gateway side of the board (ADR-0033): one `board.op` frame in,
  * the sender's answer out, and the news to everyone else who may read it.
  *
- * After a new op is stored, every other online device of the household that
+ * After a new op is stored, every other online device of the group that
  * may read the scope gets `board.changed {scope, seq}` on its socket, and every
  * offline one that may read it and has a push token gets a board wake. The
  * sender gets neither; a duplicate tells nobody, because the first append
@@ -51,11 +51,11 @@ class BoardGateway(
             return BoardResult.Failed(GatewayError("E_SCHEMA", "board.op needs scope, ct and keyEpoch"))
         }
         val traceId = TraceIds.traceId(traceparent) ?: TraceIds.traceId(TraceIds.newTraceparent())!!
-        val result = traces.span(identity.householdId, traceId, "board.append", identity.deviceId, null) {
+        val result = traces.span(identity.groupId, traceId, "board.append", identity.deviceId, null) {
             service.append(identity, envelope.id, scope, keyEpoch, ciphertext)
         }
         if (result is BoardResult.Ok && !result.value.duplicate) {
-            traces.span(identity.householdId, traceId, "board.fanout", identity.deviceId, null) {
+            traces.span(identity.groupId, traceId, "board.fanout", identity.deviceId, null) {
                 fanOut(identity, result.value, traceparent)
             }
         }
@@ -63,23 +63,25 @@ class BoardGateway(
     }
 
     private fun fanOut(sender: DeviceIdentity, ack: BoardAck, traceparent: String) {
-        val household = sender.householdId
-        val online = registry.householdSessions(household)
+        val group = sender.groupId
+        val online = registry.groupSessions(group)
             .filter { it.identity.deviceId != sender.deviceId }
         online
             .filter { service.mayRead(it.identity, ack.scope) }
             .forEach { session ->
-                session.outgoing.trySend(GatewayCodec.encode(changedFrame(session.identity.deviceId, ack, traceparent)))
+                session.outgoing.trySend(
+                    GatewayCodec.encode(changedFrame(session.identity.deviceId, group, ack, traceparent)),
+                )
             }
 
         val reached = online.mapTo(HashSet()) { it.identity.deviceId } + sender.deviceId
-        devices.householdDevices(household)
+        devices.groupDevices(group)
             .filter { it.deviceId !in reached && service.mayRead(it, ack.scope) }
             .forEach { device -> wake(device, ack) }
     }
 
     private fun wake(device: DeviceIdentity, ack: BoardAck) {
-        val pushToken = devices.pushToken(device.deviceId, device.householdId) ?: return
+        val pushToken = devices.pushToken(device.deviceId, device.groupId) ?: return
         val outcome = try {
             push.wakeBoard(device.deviceId, ack.scope, ack.seq, pushToken)
         } catch (cancelled: CancellationException) {
@@ -89,22 +91,23 @@ class BoardGateway(
             // device until its next hello or pull.
             log.event(
                 "board.wake.failed",
-                mapOf("household_id" to device.householdId, "device_id" to device.deviceId),
+                mapOf("group_id" to device.groupId, "device_id" to device.deviceId),
             )
             return
         }
         if (outcome == PushOutcome.InvalidToken) {
-            devices.clearPushToken(device.deviceId, device.householdId)
+            devices.clearPushToken(device.deviceId, device.groupId)
         }
     }
 
-    private fun changedFrame(to: String, ack: BoardAck, traceparent: String): Envelope = Envelope(
+    private fun changedFrame(to: String, groupId: String, ack: BoardAck, traceparent: String): Envelope = Envelope(
         v = 1,
         id = UUID.randomUUID().toString(),
         type = "board.changed",
         ts = now(),
         trace = traceparent,
         to = to,
+        groupId = groupId,
         body = buildJsonObject {
             put("scope", ack.scope)
             put("seq", ack.seq)

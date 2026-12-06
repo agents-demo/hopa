@@ -1,8 +1,8 @@
 package com.hopa.backend.board
 
 import com.hopa.backend.auth.DeviceIdentity
-import com.hopa.backend.board.BoardHouseholds.MEMBER
-import com.hopa.backend.board.BoardHouseholds.HOLDER
+import com.hopa.backend.board.BoardGroups.MEMBER
+import com.hopa.backend.board.BoardGroups.HOLDER
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.store.PgBoardStore
 import java.util.UUID
@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test
 
 /**
  * The scope rule, the epoch rule, the shape checks and paging, on Postgres.
- * Households are seeded with permissions through the harness: two holders of
+ * Groups are seeded with permissions through the harness: two holders of
  * `board.private` and two members without it. Only the holders' devices hold the
  * private key.
  */
@@ -29,9 +29,9 @@ class BoardServiceTest {
     )
 
     private fun group(): Group {
-        val (ana, ben, cai, dan) = BoardHouseholds.seed(listOf(HOLDER, HOLDER, MEMBER, MEMBER))
-        store.putWrap(ana.householdId, BoardScopes.PRIVATE, 0, ana.deviceId, ByteArray(60) { 1 }, null)
-        store.putWrap(ana.householdId, BoardScopes.PRIVATE, 0, ben.deviceId, ByteArray(60) { 2 }, ana.deviceId)
+        val (ana, ben, cai, dan) = BoardGroups.seed(listOf(HOLDER, HOLDER, MEMBER, MEMBER))
+        store.putWrap(ana.groupId, BoardScopes.PRIVATE, 0, ana.deviceId, ByteArray(60) { 1 }, null)
+        store.putWrap(ana.groupId, BoardScopes.PRIVATE, 0, ben.deviceId, ByteArray(60) { 2 }, ana.deviceId)
         return Group(ana, ben, cai, dan)
     }
 
@@ -88,7 +88,7 @@ class BoardServiceTest {
     }
 
     @Test
-    fun `a device of another household sees none of this board`() {
+    fun `a device of another group sees none of this board`() {
         val home = group()
         val stranger = group()
         service.append(home.ana, newOpId(), BoardScopes.SHARED, 0, ct())
@@ -150,7 +150,7 @@ class BoardServiceTest {
         val home = group()
         assertEquals("E_SCOPE", code(service.append(home.ana, newOpId(), BoardScopes.PRIVATE, 1, ct())))
 
-        store.putWrap(home.ana.householdId, BoardScopes.PRIVATE, 1, home.ana.deviceId, ByteArray(60), null)
+        store.putWrap(home.ana.groupId, BoardScopes.PRIVATE, 1, home.ana.deviceId, ByteArray(60), null)
 
         val current = service.append(home.ana, newOpId(), BoardScopes.PRIVATE, 1, ct())
         assertEquals(BoardAck(BoardScopes.PRIVATE, 1, duplicate = false), ok(current))
@@ -168,7 +168,6 @@ class BoardServiceTest {
             service.append(home.ana, "not-a-uuid", BoardScopes.SHARED, 0, ct()),
             service.append(home.ana, newOpId(), BoardScopes.SHARED, 0, ct(BoardService.MIN_CIPHERTEXT_BYTES - 1)),
             service.append(home.ana, newOpId(), BoardScopes.SHARED, 0, ct(BoardService.MAX_CIPHERTEXT_BYTES + 1)),
-            service.append(home.ana, newOpId(), BoardScopes.SHARED, 2, ct()),
             service.opsAfter(home.ana, "friends", 0),
             service.opsAfter(home.ana, BoardScopes.SHARED, -1),
             service.opsAfter(home.ana, BoardScopes.SHARED, 0, limit = 0),
@@ -176,6 +175,7 @@ class BoardServiceTest {
         )
 
         assertEquals(List(refused.size) { "E_SCHEMA" }, refused.map { code(it) })
+        assertEquals("E_SCOPE", code(service.append(home.ana, newOpId(), BoardScopes.SHARED, 1, ct())))
         assertEquals(mapOf(BoardScopes.SHARED to 0L, BoardScopes.PRIVATE to 0L), service.head(home.ana))
         val largest = service.append(home.ana, newOpId(), BoardScopes.SHARED, 0, ct(BoardService.MAX_CIPHERTEXT_BYTES))
         assertEquals(1L, ok(largest).seq)
@@ -188,7 +188,7 @@ class BoardServiceTest {
         ok(service.putCursor(home.cai, BoardScopes.SHARED, 12))
         ok(service.putCursor(home.ben, BoardScopes.PRIVATE, 4))
 
-        assertEquals(mapOf(BoardScopes.SHARED to 12L), store.cursors(home.cai.householdId, home.cai.deviceId))
-        assertEquals(mapOf(BoardScopes.PRIVATE to 4L), store.cursors(home.ben.householdId, home.ben.deviceId))
+        assertEquals(mapOf(BoardScopes.SHARED to 12L), store.cursors(home.cai.groupId, home.cai.deviceId))
+        assertEquals(mapOf(BoardScopes.PRIVATE to 4L), store.cursors(home.ben.groupId, home.ben.deviceId))
     }
 }

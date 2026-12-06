@@ -25,6 +25,8 @@ import com.hopa.app.link.remote.RemoteFileReceiver
 import com.hopa.app.link.remote.RemoteRunRequest
 import com.hopa.app.link.remote.RemoteTaskRunner
 import com.hopa.app.link.session.BackendSession
+import com.hopa.app.overlay.FloatingEntryInstaller
+import com.hopa.app.overlay.OverlayDeps
 import com.hopa.app.runtime.RemoteRuns
 import com.hopa.app.service.AppVisibility
 import com.hopa.app.service.Notifier
@@ -103,6 +105,22 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     ExecutionDependencies, LocalModelHost {
     override val context: Context = context.applicationContext
 
+    /** The floating button's one installer: window, controller and hidden flag. */
+    val floatingEntry: FloatingEntryInstaller by lazy {
+        FloatingEntryInstaller(
+            context,
+            { OverlayDeps.from(this) },
+            { com.hopa.app.overlay.GuideDeps.from(this) },
+        )
+    }
+
+    override val floatingHidden: StateFlow<Boolean>
+        get() = floatingEntry.hidden
+
+    override fun setFloatingHidden(hidden: Boolean) {
+        floatingEntry.setHidden(hidden)
+    }
+
     init {
         // One persisted grant store for this process; the action path reads it
         // per call so a revoke takes effect on the next step.
@@ -153,6 +171,11 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     /** Per-turn and per-day provider call caps, shown on Connected apps. */
     override val providerCallBudget = com.hopa.stores.ProviderCallBudget(
         java.io.File(context.filesDir, "provider-calls.json"),
+    )
+
+    /** Per-turn and per-day token caps; the daily count is persisted. */
+    val tokenBudget = com.hopa.stores.TokenBudget(
+        java.io.File(context.filesDir, "token-budget.txt"),
     )
 
     /** Calls one documented provider operation; the token stays in the keystore. */
@@ -521,16 +544,16 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     private val processedTasks by lazy { ProcessedTaskStore.open(context) }
 
     /**
-     * The household content key, decoded from the secret store. A sealed task
+     * The group content key, decoded from the secret store. A sealed task
      * and a sealed reply both open with it; anything that is not 32 bytes means
      * the key is unusable, not a crash.
      */
-    private suspend fun householdContentKey(): ByteArray? =
+    private suspend fun groupContentKey(): ByteArray? =
         runCatching { java.util.Base64.getDecoder().decode(settings.backendContentKey()) }
             .getOrNull()
             ?.takeIf { it.size == 32 }
 
-    /** The household's devices for the send composers; shared with the sidecar's call. */
+    /** The group's devices for the send composers; shared with the sidecar's call. */
     val deviceList = com.hopa.backend.devices.DeviceListClient()
 
     /** One OkHttp pool for every file download, shared across receives. */
@@ -544,7 +567,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         com.hopa.app.link.remote.RemoteTaskSender(
             deviceId = { backend.deviceId },
             link = { backend.currentLink() },
-            contentKey = { householdContentKey() },
+            contentKey = { groupContentKey() },
         )
     }
 
@@ -559,9 +582,9 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
             link = { backend.currentLink() },
             processed = processedTasks,
             settings = { settings.settings.first() },
-            // The household key opening a sealed delivery; a blank or malformed
+            // The group key opening a sealed delivery; a blank or malformed
             // stored key means a sealed task cannot open and is refused.
-            contentKey = { householdContentKey() },
+            contentKey = { groupContentKey() },
             surfaces = { current -> surfaces(current) },
             screen = { current -> Surfaces.state(this, current) },
             runGate = runGate,
@@ -582,7 +605,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
                 )
                 RemoteFileReceiver(
                     files = http,
-                    contentKey = { householdContentKey() },
+                    contentKey = { groupContentKey() },
                     directory = { java.io.File(context.filesDir, "received") },
                     offer = { saved, name -> ReceivedFileOffer.offer(context, saved, name) },
                 ).receive(file)
@@ -624,7 +647,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         backend.onReply = { frame -> sentTasks.onReply(frame) }
         // A refused create: the composer matches it by the send's trace.
         backend.onError = { frame -> sentTasks.onError(frame) }
-        // Local writes are only pushed while a household identity is stored;
+        // Local writes are only pushed while a group identity is stored;
         // signed out, a debounced trigger would only read settings and stop.
         appScope.launch {
             settings.settings.collect { current ->
@@ -901,7 +924,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     }
 
     /**
-     * The backend engine when it owns merge: a pairing plus a household key.
+     * The backend engine when it owns merge: a pairing plus a group key.
      * The check reads the secret store, so it is suspend.
      */
     internal suspend fun backendSync(): BackendSync? =

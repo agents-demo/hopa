@@ -14,7 +14,7 @@ import io.ktor.http.HttpStatusCode
 /**
  * The admin action sender behind the console's `POST /console/action`. It
  * mirrors [DiagSender]: the device lookup is also the tenancy check, so a
- * device outside the named household (or a directory that drifts from that
+ * device outside the named group (or a directory that drifts from that
  * contract) is refused `403 E_TENANT` and no row is written. The goal's own
  * validation lives in [TaskRouter.createServerAction], whose `E_SCHEMA`
  * refusal (blank or over 2 000 characters) is reported as `422`.
@@ -40,16 +40,16 @@ class AdminActionSender(
     fun send(
         adminId: String,
         deviceId: String,
-        household: String,
+        group: String,
         goal: String,
         nonce: String,
     ): Result {
-        val target = devices.lookup(deviceId, household)
-        if (target == null || target.householdId != household) {
+        val target = devices.lookup(deviceId, group)
+        if (target == null || target.groupId != group) {
             return Result.Refused(
                 HttpStatusCode.Forbidden,
                 "E_TENANT",
-                "no such live device in this household",
+                "no such live device in this group",
             )
         }
 

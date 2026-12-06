@@ -10,8 +10,9 @@ import com.hopa.backend.accounts.otpRoutes
 import com.hopa.backend.admin.AccountRemoval
 import com.hopa.backend.admin.AdminAuth
 import com.hopa.backend.admin.AdminDeviceList
+import com.hopa.backend.admin.AdminGroupList
 import com.hopa.backend.admin.AdminSessions
-import com.hopa.backend.admin.HouseholdLookup
+import com.hopa.backend.admin.GroupLookup
 import com.hopa.backend.admin.adminRoutes
 import com.hopa.backend.admin.adminSessionRoutes
 import com.hopa.backend.admin.lookupRoutes
@@ -22,12 +23,20 @@ import com.hopa.backend.board.scopeKeyRoutes
 import com.hopa.backend.console.consoleRoutes
 import com.hopa.backend.gateway.DeviceRegistry
 import com.hopa.backend.gateway.gatewayRoutes
+import com.hopa.backend.groups.GroupStore
+import com.hopa.backend.groups.InviteStore
+import com.hopa.backend.groups.PgGroupStore
+import com.hopa.backend.groups.PgInviteStore
+import com.hopa.backend.groups.groupRoutes
+import com.hopa.backend.groups.inviteRoutes
 import com.hopa.backend.http.fileRoutes
 import com.hopa.backend.http.healthRoutes
 import com.hopa.backend.http.knowledgeRoutes
 import com.hopa.backend.http.modelRoutes
 import com.hopa.backend.log.JsonEventLog
+import com.hopa.backend.members.GroupMembership
 import com.hopa.backend.members.MemberStore
+import com.hopa.backend.members.PgGroupMembership
 import com.hopa.backend.members.memberRoutes
 import com.hopa.backend.pairing.PairingService
 import com.hopa.backend.pairing.PendingPairingService
@@ -37,6 +46,9 @@ import com.hopa.backend.pairing.deviceRoutes
 import com.hopa.backend.pairing.pairingRoutes
 import com.hopa.backend.pairing.pendingPairingRoutes
 import com.hopa.backend.pairing.tokenRoutes
+import com.hopa.backend.personal.PersonalKeyStore
+import com.hopa.backend.personal.PgPersonalKeyStore
+import com.hopa.backend.personal.personalKeyRoutes
 import com.hopa.backend.push.FcmSender
 import com.hopa.backend.push.GuardedPush
 import com.hopa.backend.push.PushPort
@@ -94,6 +106,9 @@ fun Application.module(config: ServerConfig) {
     syncRoutes(config)
     scopeKeyRoutes(config)
     memberRoutes(config)
+    groupRoutes(config)
+    inviteRoutes(config)
+    personalKeyRoutes(config)
     gatewayRoutes(config)
 }
 
@@ -129,8 +144,8 @@ fun main() {
     val tokens = database?.let { db ->
         TokenIssuer(
             db,
-            onRevoke = { deviceId, householdId ->
-                pgDevices?.revokeDevice(deviceId, householdId)
+            onRevoke = { deviceId, groupId ->
+                pgDevices?.revokeDevice(deviceId, groupId)
                 auth?.revoke(deviceId)
                 registry.kick(deviceId)
             },
@@ -186,13 +201,16 @@ fun main() {
         adminAuth = database?.let(::AdminAuth),
         adminLookups = adminLookups,
         adminSessions = database?.let(::AdminSessions),
-        householdLookup = database?.let { HouseholdLookup(it, eventLog) },
+        groupLookup = database?.let { GroupLookup(it, eventLog) },
         accountRemoval = if (database != null && pgDevices != null) {
             AccountRemoval(database, pgDevices, registry::kick, eventLog)
         } else {
             null
         },
         deviceList = database?.let(::AdminDeviceList),
+        // The group list reads an optional admin function; without the admin
+        // history the console renders 503 instead of calling a missing function.
+        groupList = if (database != null && adminLookups) AdminGroupList(database) else null,
         devices = devices,
         registry = registry,
         db = database?.let(::PostgresProbe) ?: DbProbe.Unconfigured,
@@ -212,7 +230,11 @@ fun main() {
         boardStore = database?.let { PgBoardStore(it) } ?: InMemoryBoardStore(),
         syncStore = database?.let { PgSyncStore(it) } ?: InMemorySyncStore(),
         blobStore = database?.let(::PgBlobStore),
-        members = database?.let { PgMemberStore(it) } ?: MemberStore.Empty,
+        members = database?.let { PgMemberStore(it, registry) } ?: MemberStore.Empty,
+        membership = database?.let { PgGroupMembership(it) } ?: GroupMembership.Empty,
+        groups = database?.let { PgGroupStore(it) } ?: GroupStore.Empty,
+        invites = database?.let { PgInviteStore(it) } ?: InviteStore.Empty,
+        personalKeys = database?.let { PgPersonalKeyStore(it) } ?: PersonalKeyStore.Empty,
         push = push,
         traces = traceStore ?: TraceRecorder.None,
         traceQuery = traceStore,

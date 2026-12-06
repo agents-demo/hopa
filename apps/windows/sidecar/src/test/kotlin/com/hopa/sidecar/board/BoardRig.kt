@@ -12,10 +12,11 @@ internal class BoardRig(
     val server: FakeBoardServer,
     val dir: Path,
     val device: String = BoardKit.PC,
-    val householdKey: ByteArray = HOUSEHOLD_KEY,
+    val groupKey: ByteArray = GROUP_KEY,
     val privateKey: ByteArray = X25519Keys.generatePrivateKey(),
     ackTimeoutMs: Long = 2_000,
     var now: Long = 1_795_939_200_000, // 2026-11-29T08:00:00Z
+    private val idPrefix: String = "pc",
 ) {
     val publicKey: ByteArray get() = X25519Keys.publicKeyBytes(privateKey)
     val logs = mutableListOf<String>()
@@ -26,14 +27,20 @@ internal class BoardRig(
     private var ids = 0
 
     lateinit var link: BoardLink
-    val keys = BoardKeys(householdKey, device, privateKey, trust, { _, epoch, key -> vault[epoch] = key.copyOf() }, { logs += it })
+    val keys = BoardKeys(groupKey, device, privateKey, trust, { _, epoch, key -> vault[epoch] = key.copyOf() }, { logs += it })
     val host: BoardHost
 
     init {
-        link = BoardLink(server.http(device), send = server.sender(device) { link }, clock = { now }, ackTimeoutMs = ackTimeoutMs)
+        link = BoardLink(
+            server.http(device),
+            send = server.sender(device) { link },
+            clock = { now },
+            ackTimeoutMs = ackTimeoutMs,
+            groupId = BoardKit.GROUP,
+        )
         host = BoardHost(
             link = link,
-            householdId = BoardKit.HOUSEHOLD,
+            groupId = BoardKit.GROUP,
             deviceId = device,
             keys = keys,
             store = BoardFileStore(dir.resolve("board.json"), log = { logs += it }, clock = { now }),
@@ -48,7 +55,7 @@ internal class BoardRig(
             },
             log = { logs += it },
             clock = { now },
-            newId = { "pc-${++ids}" },
+            newId = { "$idPrefix-${++ids}" },
             zone = { BoardKit.ZONE },
         )
         host.attach()
@@ -61,7 +68,7 @@ internal class BoardRig(
     suspend fun outbox() = host.withBoard { engine, _ -> engine.outbox() }!!
 
     companion object {
-        val HOUSEHOLD_KEY: ByteArray = KeyWrap.generateContentKey()
+        val GROUP_KEY: ByteArray = KeyWrap.generateContentKey()
 
         /** A server with the kit's two members, the PC (member A or [pcMember]) and member A's phone. */
         fun server(pcMember: String = BoardKit.HOLDER): FakeBoardServer = FakeBoardServer().apply {

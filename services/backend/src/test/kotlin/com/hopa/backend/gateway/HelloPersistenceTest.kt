@@ -4,8 +4,8 @@ import com.hopa.backend.ServerConfig
 import com.hopa.backend.harness.FakeDevice
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
-import com.hopa.backend.harness.seedHousehold
+import com.hopa.backend.harness.newGroup
+import com.hopa.backend.harness.seedGroup
 import com.hopa.backend.module
 import com.hopa.backend.pairing.PgAuth
 import com.hopa.backend.pairing.Tokens
@@ -26,16 +26,16 @@ import org.junit.jupiter.api.Test
 class HelloPersistenceTest {
     private val db = PostgresHarness.appDatabase()
 
-    private fun seedAccess(household: String, device: String, member: String): String {
-        seedHousehold(db, household, device, member)
+    private fun seedAccess(group: String, device: String, member: String): String {
+        seedGroup(db, group, device, member)
         val token = Tokens.mint()
-        db.tenant(household) { connection ->
+        db.tenant(group) { connection ->
             connection.prepareStatement(
-                "insert into access_tokens(id, device_id, household_id, token_hash, expires_at) " +
+                "insert into access_tokens(id, device_id, group_id, token_hash, expires_at) " +
                     "values (gen_random_uuid(), ?::uuid, ?::uuid, ?, ?)",
             ).use {
                 it.setString(1, device)
-                it.setString(2, household)
+                it.setString(2, group)
                 it.setBytes(3, Tokens.hash(token))
                 it.setTimestamp(
                     4,
@@ -61,16 +61,16 @@ class HelloPersistenceTest {
         },
     )
 
-    private fun pushTokenOf(household: String, device: String): String? =
-        db.tenant(household) { connection ->
+    private fun pushTokenOf(group: String, device: String): String? =
+        db.tenant(group) { connection ->
             connection.prepareStatement("select push_token from devices where id = ?::uuid").use {
                 it.setString(1, device)
                 it.executeQuery().use { rows -> if (rows.next()) rows.getString(1) else null }
             }
         }
 
-    private fun lastSeenOf(household: String, device: String): Timestamp? =
-        db.tenant(household) { connection ->
+    private fun lastSeenOf(group: String, device: String): Timestamp? =
+        db.tenant(group) { connection ->
             connection.prepareStatement("select last_seen_at from devices where id = ?::uuid").use {
                 it.setString(1, device)
                 it.executeQuery().use { rows -> if (rows.next()) rows.getTimestamp(1) else null }
@@ -79,9 +79,9 @@ class HelloPersistenceTest {
 
     @Test
     fun `device hello stores the push token and the last seen time`() = testApplication {
-        val household = newHousehold()
+        val group = newGroup()
         val device = newDevice()
-        val token = seedAccess(household, device, UUID.randomUUID().toString())
+        val token = seedAccess(group, device, UUID.randomUUID().toString())
         application {
             module(
                 ServerConfig(
@@ -99,15 +99,15 @@ class HelloPersistenceTest {
         phone.send(hello(device, "fcm-token-one"))
         phone.expect("device.hello.ack")
 
-        assertEquals("fcm-token-one", pushTokenOf(household, device))
-        assertNotNull(lastSeenOf(household, device))
+        assertEquals("fcm-token-one", pushTokenOf(group, device))
+        assertNotNull(lastSeenOf(group, device))
     }
 
     @Test
     fun `a later hello replaces the push token`() = testApplication {
-        val household = newHousehold()
+        val group = newGroup()
         val device = newDevice()
-        val token = seedAccess(household, device, UUID.randomUUID().toString())
+        val token = seedAccess(group, device, UUID.randomUUID().toString())
         application {
             module(
                 ServerConfig(
@@ -127,6 +127,6 @@ class HelloPersistenceTest {
         phone.send(hello(device, "fcm-token-two"))
         phone.expect("device.hello.ack")
 
-        assertEquals("fcm-token-two", pushTokenOf(household, device))
+        assertEquals("fcm-token-two", pushTokenOf(group, device))
     }
 }

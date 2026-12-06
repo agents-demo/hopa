@@ -56,7 +56,7 @@ fun SettingsScreen(
         Searchable("Alerts", "notifications, answer ready", Icons.Filled.Notifications,
             { onOpenPage(PAGE_NOTIFICATIONS) }),
         Searchable("Modes", "profiles, everyday", Icons.Filled.Person, onOpenProfiles),
-        Searchable("Health check", "self-check, diagnostics", Icons.Filled.Info,
+        Searchable("Diagnostics", "self-check, crash, strict mode", Icons.Filled.Info,
             onOpenSelfCheck),
         Searchable("Privacy", "what left your phone, tokens", Icons.Filled.Lock,
             { onOpenPage(PAGE_PRIVACY) }),
@@ -114,7 +114,7 @@ fun SettingsScreen(
             SettingsGroup {
                 AccountField("Phone", state.backendPhone, clipboard)
                 SettingsDivider()
-                AccountField("Household", state.backendHouseholdId, clipboard)
+                AccountField("Group", state.backendGroupId, clipboard)
                 SettingsDivider()
                 AccountField("Device", state.backendDeviceId, clipboard)
             }

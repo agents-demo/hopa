@@ -58,7 +58,7 @@ data class ConsoleDevice(
 
 /** One lookup result with its masked phone, queue depth and device list. */
 data class ConsoleLookupRow(
-    val householdId: String,
+    val groupId: String,
     val memberId: String,
     val displayName: String,
     val maskedPhone: String?,
@@ -81,7 +81,7 @@ data class ConsoleSpan(
 /** One row of the all-devices page. */
 data class ConsolePhoneRow(
     val deviceId: String,
-    val householdId: String,
+    val groupId: String,
     val platform: String,
     val name: String,
     val online: Boolean,
@@ -96,17 +96,68 @@ data class ConsolePhoneRow(
 data class ConsoleOverview(
     val devices: Int,
     val online: Int,
-    val households: Int,
+    val groups: Int,
     val revoked: Int,
     val recent: List<ConsoleRecentDevice>,
 )
 
-/** One recent device on the Overview, carrying its household so it can link. */
+/** One group on the console's group list. */
+data class ConsoleGroupRow(
+    val id: String,
+    val name: String,
+    val kind: String,
+    val type: String?,
+    val memberCount: Int,
+)
+
+/** The group page's summary, from the admin group read. */
+data class ConsoleGroupSummary(
+    val id: String,
+    val name: String,
+    val kind: String,
+    val type: String?,
+    val memberCount: Int,
+)
+
+/** One stored grant; [subject] is the display name behind `approve.for`. */
+data class ConsoleGrant(
+    val permission: String,
+    val subject: String? = null,
+)
+
+/** One member on the group page, with the devices of their own personal group. */
+data class ConsoleMemberRow(
+    val id: String,
+    val displayName: String,
+    val kind: String,
+    val hasAccount: Boolean,
+    val grants: List<ConsoleGrant>,
+    val pendingKey: Boolean,
+    val online: Boolean?,
+    val personalGroupId: String?,
+    val personalGroupName: String?,
+    val devices: List<ConsoleDevice>,
+)
+
+/**
+ * One invite's state as the console renders it. The secret and its hash are
+ * deliberately absent: the invite row and the store never carry either.
+ */
+data class ConsoleInviteRow(
+    val kind: String,
+    val state: String,
+    val createdBy: String,
+    val expiresAt: String,
+    val acceptedAt: String?,
+    val acceptedBy: String?,
+)
+
+/** One recent device on the Overview, carrying its group so it can link. */
 data class ConsoleRecentDevice(
     val id: String,
     val name: String,
     val platform: String,
-    val householdId: String,
+    val groupId: String,
     val lastSeenAt: String?,
     val online: Boolean,
     val revoked: Boolean,
@@ -176,11 +227,11 @@ object ConsoleViews {
         div("stat-grid") {
             statCard("Devices", data.devices)
             statCard("Online now", data.online)
-            statCard("Households", data.households)
+            statCard("Groups", data.groups)
             statCard("Revoked", data.revoked)
         }
         section("section") {
-            h2 { +"Find a household" }
+            h2 { +"Find a group" }
             renderLookupForm()
         }
         section("section") {
@@ -188,7 +239,7 @@ object ConsoleViews {
             if (data.recent.isEmpty()) {
                 p("empty") {
                     +"No devices yet. "
-                    a(href = "/console/lookup") { +"Look up a household" }
+                    a(href = "/console/lookup") { +"Look up a group" }
                 }
             } else {
                 div("table-wrap") {
@@ -199,7 +250,7 @@ object ConsoleViews {
                                 th { +"Platform" }
                                 th { +"Status" }
                                 th { +"Last seen" }
-                                th { +"Household" }
+                                th { +"Group" }
                             }
                         }
                         tbody {
@@ -211,29 +262,135 @@ object ConsoleViews {
         }
     }
 
-    fun lookupForm(hint: String, shell: Shell): HTML.() -> Unit = layout("households", "Households", shell) {
+    fun lookupForm(hint: String, shell: Shell): HTML.() -> Unit = layout("groups", "Groups", shell) {
         renderLookupForm(hint)
     }
 
     fun lookupError(query: String, message: String, shell: Shell): HTML.() -> Unit =
-        layout("households", "Households", shell) {
+        layout("groups", "Groups", shell) {
             p("form-error") { +message }
             p { +"Query: $query" }
             renderLookupForm()
         }
 
     fun lookupResults(query: String, rows: List<ConsoleLookupRow>, shell: Shell): HTML.() -> Unit =
-        layout("households", "Households", shell) {
+        layout("groups", "Groups", shell) {
             p { +"Query: $query" }
             renderLookupForm()
             if (rows.isEmpty()) {
-                p("empty") { +"No matching household." }
+                p("empty") { +"No matching group." }
             } else {
                 rows.forEach { renderLookupRow(it) }
             }
         }
 
-    fun device(row: ConsoleDevice, household: String, shell: Shell): HTML.() -> Unit =
+    /** Every group, with the lookup form still available for a phone or member id. */
+    fun groups(rows: List<ConsoleGroupRow>, shell: Shell): HTML.() -> Unit =
+        layout("groups", "Groups", shell) {
+            section("section") {
+                h2 { +"Groups" }
+                renderLookupForm("Or look up a phone number, member id or group id.")
+            }
+            section("card") {
+                h3 { +"All groups" }
+                if (rows.isEmpty()) {
+                    p("empty") { +"No groups." }
+                } else {
+                    div("table-wrap") {
+                        table {
+                            thead {
+                                tr {
+                                    th { +"Group" }
+                                    th { +"Kind" }
+                                    th { +"Type" }
+                                    th { +"Members" }
+                                }
+                            }
+                            tbody {
+                                rows.forEach { renderGroupRow(it) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+    /**
+     * One group: its metadata, members with grants and `pendingKey`, the devices
+     * of each member's personal group, and invites by state. No secret, phone or
+     * key material is ever rendered.
+     */
+    fun group(
+        group: ConsoleGroupSummary,
+        members: List<ConsoleMemberRow>,
+        invites: List<ConsoleInviteRow>,
+        shell: Shell,
+    ): HTML.() -> Unit = layout("groups", "Group", shell) {
+        section("card") {
+            h2 { +group.name }
+            dl("kv") {
+                kvText("Group id", group.id, mono = true)
+                kvText("Kind", group.kind)
+                kvText("Type", group.type ?: "—")
+                kvText("Members", group.memberCount.toString())
+            }
+            p { a(href = "/console/groups") { +"All groups" } }
+        }
+        section("card") {
+            h3 { +"Members" }
+            if (members.isEmpty()) {
+                p("empty") { +"No members." }
+            } else {
+                div("table-wrap") {
+                    table {
+                        thead {
+                            tr {
+                                th { +"Member" }
+                                th { +"Kind" }
+                                th { +"Account" }
+                                th { +"Grants" }
+                                th { +"Pending key" }
+                                th { +"Status" }
+                            }
+                        }
+                        tbody {
+                            members.forEach { renderMemberRow(it) }
+                        }
+                    }
+                }
+            }
+        }
+        section("card") {
+            h3 { +"Devices by personal group" }
+            renderMemberDevices(members)
+        }
+        section("card") {
+            h3 { +"Invites" }
+            if (invites.isEmpty()) {
+                p("empty") { +"No invites." }
+            } else {
+                div("table-wrap") {
+                    table {
+                        thead {
+                            tr {
+                                th { +"State" }
+                                th { +"Kind" }
+                                th { +"Created by" }
+                                th { +"Expires" }
+                                th { +"Accepted by" }
+                                th { +"Accepted at" }
+                            }
+                        }
+                        tbody {
+                            invites.forEach { renderInviteRow(it) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun device(row: ConsoleDevice, group: String, shell: Shell): HTML.() -> Unit =
         layout("devices", "Device", shell) {
             section("card") {
                 h2 { +row.name }
@@ -248,11 +405,11 @@ object ConsoleViews {
             div("split") {
                 section("card") {
                     h3 { +"Diagnostics" }
-                    renderDiagForm(row, household)
+                    renderDiagForm(row, group)
                 }
                 section("card") {
                     h3 { +"Send an action" }
-                    renderActionForm(household, listOf(row), fixedDeviceId = row.id)
+                    renderActionForm(group, listOf(row), fixedDeviceId = row.id)
                 }
             }
         }
@@ -276,9 +433,9 @@ object ConsoleViews {
         state: String,
         trace: String,
         target: String,
-        household: String,
+        group: String,
         shell: Shell,
-    ): HTML.() -> Unit = layout("households", "Action accepted", shell) {
+    ): HTML.() -> Unit = layout("groups", "Action accepted", shell) {
         section("card") {
             dl("kv") {
                 kvText("Task id", taskId, mono = true)
@@ -287,9 +444,9 @@ object ConsoleViews {
                 kvText("Device", target, mono = true)
             }
             p {
-                a(href = "/console/lookup?query=$household") { +"Back to the household" }
+                a(href = "/console/group/$group") { +"Back to the group" }
                 +" "
-                a(href = "/console/action/$taskId?household=$household") { +"View status" }
+                a(href = "/console/action/$taskId?group=$group") { +"View status" }
             }
         }
     }
@@ -300,7 +457,7 @@ object ConsoleViews {
         state: String,
         trace: String,
         target: String,
-        household: String,
+        group: String,
         createdAt: String,
         terminal: Boolean,
         expired: Boolean = false,
@@ -308,7 +465,7 @@ object ConsoleViews {
         events: List<String> = emptyList(),
         shell: Shell,
     ): HTML.() -> Unit =
-        layout("households", "Action status", shell, refreshSeconds = if (terminal) null else 3) {
+        layout("groups", "Action status", shell, refreshSeconds = if (terminal) null else 3) {
             section("card") {
                 dl("kv") {
                     kvText("Task id", taskId, mono = true)
@@ -320,7 +477,7 @@ object ConsoleViews {
                     kvText("Device", target, mono = true)
                     kvText("Created", createdAt, mono = true)
                 }
-                p { a(href = "/console/lookup?query=$household") { +"Back to the household" } }
+                p { a(href = "/console/group/$group") { +"Back to the group" } }
             }
             // The timeline and the event kinds only: operation, timing and status
             // for spans, the kind alone for events. No span or event ever carries
@@ -368,16 +525,16 @@ object ConsoleViews {
         }
     }
 
-    /** The confirmation page after an account and its household are gone. */
-    fun removed(householdId: String, devices: Int, shell: Shell): HTML.() -> Unit =
-        layout("households", "Account removed", shell) {
+    /** The confirmation page after an account and its group are gone. */
+    fun removed(groupId: String, devices: Int, shell: Shell): HTML.() -> Unit =
+        layout("groups", "Account removed", shell) {
             section("card") {
-                p { +"Household $householdId and its $devices device(s) are gone." }
+                p { +"Group $groupId and its $devices device(s) are gone." }
                 p { a(href = "/console") { +"Back to the console" } }
             }
         }
 
-    /** Every device across households, with the phone masked unless revealed. */
+    /** Every device across groups, with the phone masked unless revealed. */
     fun phones(rows: List<ConsolePhoneRow>, shell: Shell): HTML.() -> Unit =
         layout("devices", "Devices", shell) {
             p("summary") {
@@ -397,7 +554,7 @@ object ConsoleViews {
                                 th { +"Platform" }
                                 th { +"Status" }
                                 th { +"Last seen" }
-                                th { +"Household" }
+                                th { +"Group" }
                                 th { +"Phone" }
                                 th { span("sr-only") { +"Actions" } }
                             }
@@ -490,7 +647,7 @@ object ConsoleViews {
             }
             ul("rail-nav") {
                 railItem("overview", "/console", "Overview", active)
-                railItem("households", "/console/lookup", "Households", active)
+                railItem("groups", "/console/groups", "Groups", active)
                 railItem("devices", "/console/phones", "Devices", active)
             }
         }
@@ -520,7 +677,7 @@ object ConsoleViews {
         form(action = "/console/lookup", method = FormMethod.get, classes = "form") {
             label("field-label") {
                 htmlFor = "query"
-                +"Query (phone, member id or household id)"
+                +"Query (phone, member id or group id)"
             }
             div("search-row") {
                 input(type = InputType.search, name = "query") {
@@ -536,7 +693,7 @@ object ConsoleViews {
         }
     }
 
-    private fun FlowContent.renderDiagForm(row: ConsoleDevice, household: String) {
+    private fun FlowContent.renderDiagForm(row: ConsoleDevice, group: String) {
         form(action = "/console/device/${row.id}/diag", method = FormMethod.post, classes = "form") {
             div("form-field") {
                 label("field-label") {
@@ -551,7 +708,7 @@ object ConsoleViews {
                     option { value = "diag.reset"; +"Reset" }
                 }
             }
-            input(type = InputType.hidden, name = "household") { value = household }
+            input(type = InputType.hidden, name = "group") { value = group }
             div("form-actions") {
                 input(type = InputType.submit) {
                     classes = setOf("btn", "btn-primary")
@@ -562,12 +719,12 @@ object ConsoleViews {
     }
 
     private fun FlowContent.renderActionForm(
-        household: String,
+        group: String,
         devices: List<ConsoleDevice>,
         fixedDeviceId: String? = null,
     ) {
         form(action = "/console/action", method = FormMethod.post, classes = "form") {
-            input(type = InputType.hidden, name = "household") { value = household }
+            input(type = InputType.hidden, name = "group") { value = group }
             // A fresh nonce per render: it becomes the task's messageId, so a
             // double-submit or replay returns the same row instead of running
             // the goal twice.
@@ -614,16 +771,140 @@ object ConsoleViews {
         }
     }
 
+    private fun TBODY.renderGroupRow(row: ConsoleGroupRow) {
+        tr {
+            td {
+                a(href = "/console/group/${row.id}") { +row.name }
+            }
+            td { +row.kind }
+            td { +(row.type ?: "—") }
+            td("mono") { +row.memberCount.toString() }
+        }
+    }
+
+    private fun TBODY.renderMemberRow(member: ConsoleMemberRow) {
+        tr {
+            td { +member.displayName }
+            td { +member.kind }
+            td { +(if (member.hasAccount) "yes" else "no") }
+            td { renderGrants(member.grants) }
+            td {
+                if (member.pendingKey) {
+                    status("pending", "queued")
+                } else {
+                    status("held", "live")
+                }
+            }
+            td {
+                when (member.online) {
+                    null -> +"—"
+                    true -> status("online", "live")
+                    false -> status("offline", "offline")
+                }
+            }
+        }
+    }
+
+    private fun FlowContent.renderGrants(grants: List<ConsoleGrant>) {
+        if (grants.isEmpty()) {
+            +"—"
+        } else {
+            grants.forEachIndexed { index, grant ->
+                if (index > 0) +", "
+                span("mono") { +grant.permission }
+                grant.subject?.let { subject -> +" ($subject)" }
+            }
+        }
+    }
+
+    private fun FlowContent.renderMemberDevices(members: List<ConsoleMemberRow>) {
+        if (members.isEmpty()) {
+            p("empty") { +"No members." }
+        } else {
+            div("table-wrap") {
+                table {
+                    thead {
+                        tr {
+                            th { +"Member" }
+                            th { +"Personal group" }
+                            th { +"Device" }
+                            th { +"Platform" }
+                            th { +"Status" }
+                            th { +"Last seen" }
+                        }
+                    }
+                    tbody {
+                        members.forEach { member -> renderMemberDeviceRows(member) }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun TBODY.renderMemberDeviceRows(member: ConsoleMemberRow) {
+        if (member.devices.isEmpty()) {
+            tr {
+                td { +member.displayName }
+                td { +personalGroupLabel(member) }
+                td("empty") { +"No devices" }
+                td { +"—" }
+                td { +"—" }
+                td { +"—" }
+            }
+        } else {
+            member.devices.forEach { device ->
+                tr {
+                    td { +member.displayName }
+                    td { +personalGroupLabel(member) }
+                    td {
+                        val personalGroupId = member.personalGroupId
+                        if (personalGroupId == null) {
+                            +device.name
+                        } else {
+                            a(href = "/console/device/${device.id}?group=$personalGroupId") { +device.name }
+                        }
+                    }
+                    td { +device.platform }
+                    td { deviceStatus(device.online, device.revokedAt != null) }
+                    td("mono") { +(device.lastSeenAt ?: "—") }
+                }
+            }
+        }
+    }
+
+    private fun personalGroupLabel(member: ConsoleMemberRow): String =
+        member.personalGroupName ?: if (member.hasAccount) "No personal space" else "—"
+
+    private fun TBODY.renderInviteRow(invite: ConsoleInviteRow) {
+        tr {
+            td {
+                status(
+                    invite.state,
+                    when (invite.state) {
+                        "pending" -> "queued"
+                        "accepted" -> "live"
+                        else -> "offline"
+                    },
+                )
+            }
+            td { +invite.kind }
+            td { +invite.createdBy }
+            td("mono") { +invite.expiresAt }
+            td { +(invite.acceptedBy ?: "—") }
+            td("mono") { +(invite.acceptedAt ?: "—") }
+        }
+    }
+
     private fun FlowContent.renderLookupRow(row: ConsoleLookupRow) {
         section("section") {
-            h2 { +"Household" }
+            h2 { +"Group" }
             div("pane-grid") {
                 div("pane-8") {
-                    renderHouseholdDevices(row)
+                    renderGroupDevices(row)
                     if (row.devices.isNotEmpty()) {
                         section("card") {
                             h3 { +"Send an action" }
-                            renderActionForm(row.householdId, row.devices)
+                            renderActionForm(row.groupId, row.devices)
                         }
                     }
                 }
@@ -635,7 +916,7 @@ object ConsoleViews {
         }
     }
 
-    private fun FlowContent.renderHouseholdDevices(row: ConsoleLookupRow) {
+    private fun FlowContent.renderGroupDevices(row: ConsoleLookupRow) {
         section("card") {
             h3 { +"Devices" }
             if (row.devices.isEmpty()) {
@@ -653,7 +934,7 @@ object ConsoleViews {
                             }
                         }
                         tbody {
-                            row.devices.forEach { renderHouseholdDeviceRow(it, row.householdId) }
+                            row.devices.forEach { renderGroupDeviceRow(it, row.groupId) }
                         }
                     }
                 }
@@ -661,16 +942,16 @@ object ConsoleViews {
         }
     }
 
-    private fun TBODY.renderHouseholdDeviceRow(device: ConsoleDevice, householdId: String) {
+    private fun TBODY.renderGroupDeviceRow(device: ConsoleDevice, groupId: String) {
         tr {
             td {
-                a(href = "/console/device/${device.id}?household=$householdId") { +device.name }
+                a(href = "/console/device/${device.id}?group=$groupId") { +device.name }
             }
             td { +device.platform }
             td { deviceStatus(device.online, device.revokedAt != null) }
             td("mono") { +(device.lastSeenAt ?: "—") }
             td {
-                a(href = "/console/device/${device.id}?household=$householdId") { +"Details" }
+                a(href = "/console/device/${device.id}?group=$groupId") { +"Details" }
             }
         }
     }
@@ -679,7 +960,7 @@ object ConsoleViews {
         section("card") {
             h3 { +"Identity" }
             dl("kv") {
-                kvText("Household id", row.householdId, mono = true)
+                kvText("Group id", row.groupId, mono = true)
                 kvText("Member id", row.memberId, mono = true)
                 kvText("Display name", row.displayName)
                 kvText("Phone", row.fullPhone ?: row.maskedPhone ?: "—")
@@ -687,9 +968,10 @@ object ConsoleViews {
                 kvText("Status", row.accountStatus)
                 kvText("Queue depth", row.queueDepth?.toString() ?: "—")
             }
+            p { a(href = "/console/group/${row.groupId}") { +"Open group page" } }
             if (row.fullPhone == null && row.maskedPhone != null) {
                 p {
-                    a(href = "/console/lookup?query=${row.householdId}&reveal=1") { +"Reveal number" }
+                    a(href = "/console/lookup?query=${row.groupId}&reveal=1") { +"Reveal number" }
                 }
             }
         }
@@ -701,11 +983,11 @@ object ConsoleViews {
             section("danger-zone") {
                 h3("danger-title") { +"Remove account" }
                 p {
-                    +("Deletes the household, its devices, its tokens and the account. " +
+                    +("Deletes the group, its devices, its tokens and the account. " +
                         "The phone number can register again afterwards.")
                 }
                 form(action = "/console/account/remove", method = FormMethod.post, classes = "form") {
-                    input(type = InputType.hidden, name = "household") { value = row.householdId }
+                    input(type = InputType.hidden, name = "group") { value = row.groupId }
                     input(type = InputType.hidden, name = "member") { value = row.memberId }
                     div("form-field") {
                         label("field-label") {
@@ -732,16 +1014,16 @@ object ConsoleViews {
     private fun TBODY.renderPhoneRow(row: ConsolePhoneRow) {
         tr {
             td {
-                a(href = "/console/device/${row.deviceId}?household=${row.householdId}") { +row.name }
+                a(href = "/console/device/${row.deviceId}?group=${row.groupId}") { +row.name }
             }
             td { +row.platform }
             td { phoneStatus(row) }
             td("mono") { +(row.lastSeenAt ?: "—") }
             td {
-                a(href = "/console/lookup?query=${row.householdId}") {
+                a(href = "/console/lookup?query=${row.groupId}") {
                     span("mono ellipsis") {
-                        attributes["title"] = row.householdId
-                        +row.householdId
+                        attributes["title"] = row.groupId
+                        +row.groupId
                     }
                 }
             }
@@ -754,7 +1036,7 @@ object ConsoleViews {
                 }
             }
             td {
-                a(href = "/console/device/${row.deviceId}?household=${row.householdId}") {
+                a(href = "/console/device/${row.deviceId}?group=${row.groupId}") {
                     classes = setOf("btn", "btn-secondary")
                     +"Send action"
                 }
@@ -765,16 +1047,16 @@ object ConsoleViews {
     private fun TBODY.renderRecentDeviceRow(device: ConsoleRecentDevice) {
         tr {
             td {
-                a(href = "/console/device/${device.id}?household=${device.householdId}") { +device.name }
+                a(href = "/console/device/${device.id}?group=${device.groupId}") { +device.name }
             }
             td { +device.platform }
             td { deviceStatus(device.online, device.revoked) }
             td("mono") { +(device.lastSeenAt ?: "—") }
             td {
-                a(href = "/console/lookup?query=${device.householdId}") {
+                a(href = "/console/lookup?query=${device.groupId}") {
                     span("mono ellipsis") {
-                        attributes["title"] = device.householdId
-                        +device.householdId
+                        attributes["title"] = device.groupId
+                        +device.groupId
                     }
                 }
             }

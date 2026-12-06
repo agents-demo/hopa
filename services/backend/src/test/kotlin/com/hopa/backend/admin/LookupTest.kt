@@ -4,7 +4,7 @@ import com.hopa.backend.ServerConfig
 import com.hopa.backend.accounts.Passwords
 import com.hopa.backend.harness.PostgresHarness
 import com.hopa.backend.harness.newDevice
-import com.hopa.backend.harness.newHousehold
+import com.hopa.backend.harness.newGroup
 import com.hopa.backend.log.EventLog
 import com.hopa.backend.module
 import com.hopa.backend.pairing.PgAuth
@@ -41,9 +41,9 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 /**
- * The admin session issuer and the household lookup. An admin session is minted
+ * The admin session issuer and the group lookup. An admin session is minted
  * through the real `POST /v1/admin/session`; the lookup goes through the real
- * `GET /v1/admin/households` against the `hopa_admin` definer functions, with
+ * `GET /v1/admin/groups` against the `hopa_admin` definer functions, with
  * the PII access log captured in memory. The app role still reads zero `members`
  * rows without a tenant GUC.
  */
@@ -68,7 +68,7 @@ class LookupTest {
         adminAuth = AdminAuth(db),
         adminLookups = adminLookups,
         adminSessions = AdminSessions(db),
-        householdLookup = HouseholdLookup(db, log),
+        groupLookup = GroupLookup(db, log),
     )
 
     // -- fixtures -----------------------------------------------------------
@@ -118,15 +118,15 @@ class LookupTest {
     }
 
     private data class Fixture(
-        val householdId: String,
+        val groupId: String,
         val memberId: String,
         val accountId: String,
         val phone: String,
     )
 
-    /** A verified account linked to an owner member of a household of one. */
-    private fun seedAccountHousehold(verified: Boolean = true): Fixture {
-        val householdId = newHousehold()
+    /** A verified account linked to an owner member of a group of one. */
+    private fun seedAccountGroup(verified: Boolean = true): Fixture {
+        val groupId = newGroup()
         val memberId = UUID.randomUUID().toString()
         val accountId = UUID.randomUUID().toString()
         val phone = "+9725" + (1..8).joinToString("") { random.nextInt(10).toString() }
@@ -140,63 +140,67 @@ class LookupTest {
                 it.executeUpdate()
             }
         }
-        db.tenant(householdId) { connection ->
-            connection.prepareStatement("insert into households(id, name) values (?::uuid, 'Home')").use {
-                it.setString(1, householdId)
+        db.tenant(groupId) { connection ->
+            connection.prepareStatement(
+                "insert into groups(id, name, kind, type, owner_account_id) " +
+                    "values (?::uuid, 'Me', 'personal', null, ?::uuid)",
+            ).use {
+                it.setString(1, groupId)
+                it.setString(2, accountId)
                 it.executeUpdate()
             }
             connection.prepareStatement(
-                "insert into members(id, household_id, role, display_name, account_id) " +
-                    "values (?::uuid, ?::uuid, 'owner', 'Alice', ?::uuid)",
+                "insert into members(id, group_id, role, display_name, account_id, kind) " +
+                    "values (?::uuid, ?::uuid, 'owner', 'Alice', ?::uuid, 'person')",
             ).use {
                 it.setString(1, memberId)
-                it.setString(2, householdId)
+                it.setString(2, groupId)
                 it.setString(3, accountId)
                 it.executeUpdate()
             }
             connection.prepareStatement(
-                "insert into devices(id, household_id, member_id, platform, name) " +
+                "insert into devices(id, group_id, member_id, platform, name) " +
                     "values (?::uuid, ?::uuid, ?::uuid, 'android', 'Pixel')",
             ).use {
                 it.setString(1, newDevice())
-                it.setString(2, householdId)
+                it.setString(2, groupId)
                 it.setString(3, memberId)
                 it.executeUpdate()
             }
         }
-        return Fixture(householdId, memberId, accountId, phone)
+        return Fixture(groupId, memberId, accountId, phone)
     }
 
-    /** An operator-paired household: an owner member with no account. */
-    private fun seedOperatorPairedHousehold(): Pair<String, String> {
-        val householdId = newHousehold()
+    /** An operator-paired group: an owner member with no account. */
+    private fun seedOperatorPairedGroup(): Pair<String, String> {
+        val groupId = newGroup()
         val memberId = UUID.randomUUID().toString()
-        db.tenant(householdId) { connection ->
-            connection.prepareStatement("insert into households(id, name) values (?::uuid, 'Home')").use {
-                it.setString(1, householdId)
+        db.tenant(groupId) { connection ->
+            connection.prepareStatement("insert into groups(id, name, kind, type) values (?::uuid, 'Home', 'shared', 'family')").use {
+                it.setString(1, groupId)
                 it.executeUpdate()
             }
             connection.prepareStatement(
-                "insert into members(id, household_id, role, display_name) " +
+                "insert into members(id, group_id, role, display_name) " +
                     "values (?::uuid, ?::uuid, 'owner', 'Bob')",
             ).use {
                 it.setString(1, memberId)
-                it.setString(2, householdId)
+                it.setString(2, groupId)
                 it.executeUpdate()
             }
         }
-        return householdId to memberId
+        return groupId to memberId
     }
 
-    private fun accessToken(household: String, device: String): String {
+    private fun accessToken(group: String, device: String): String {
         val token = Tokens.mint()
-        db.tenant(household) { connection ->
+        db.tenant(group) { connection ->
             connection.prepareStatement(
-                "insert into access_tokens(id, device_id, household_id, token_hash, expires_at) " +
+                "insert into access_tokens(id, device_id, group_id, token_hash, expires_at) " +
                     "values (gen_random_uuid(), ?::uuid, ?::uuid, ?, ?)",
             ).use {
                 it.setString(1, device)
-                it.setString(2, household)
+                it.setString(2, group)
                 it.setBytes(3, Tokens.hash(token))
                 it.setTimestamp(
                     4,
@@ -217,7 +221,7 @@ class LookupTest {
         }
 
     private suspend fun HttpClient.lookup(token: String?, query: String?): HttpResponse =
-        get("/v1/admin/households") {
+        get("/v1/admin/groups") {
             if (token != null) header("Authorization", "Bearer $token")
             if (query != null) parameter("query", query)
         }
@@ -289,18 +293,18 @@ class LookupTest {
     }
 
     @Test
-    fun `lookup by phone, member id and household id return the same household`() = testApplication {
-        val fixture = seedAccountHousehold()
+    fun `lookup by phone, member id and group id return the same group`() = testApplication {
+        val fixture = seedAccountGroup()
         val admin = seedAdminSession()
         application { module(config()) }
 
-        for (query in listOf(fixture.phone, fixture.memberId, fixture.householdId)) {
+        for (query in listOf(fixture.phone, fixture.memberId, fixture.groupId)) {
             val response = client.lookup(admin.token, query)
             assertEquals(HttpStatusCode.OK, response.status, "query $query")
             val rows = Json.parseToJsonElement(response.bodyAsText()).jsonArray
             assertEquals(1, rows.size, "query $query")
             val row = rows.single().jsonObject
-            assertEquals(fixture.householdId, row["householdId"]!!.jsonPrimitive.content)
+            assertEquals(fixture.groupId, row["groupId"]!!.jsonPrimitive.content)
             assertEquals(fixture.memberId, row["memberId"]!!.jsonPrimitive.content)
             assertEquals("Alice", row["displayName"]!!.jsonPrimitive.content)
             assertEquals(fixture.phone, row["phone"]!!.jsonPrimitive.content)
@@ -310,15 +314,53 @@ class LookupTest {
     }
 
     @Test
+    fun `a phone lookup prefers the account's personal space over a shared membership`() = testApplication {
+        val fixture = seedAccountGroup()
+        // The account also belongs to a shared family group (post-V12 shape: the
+        // shared member owns no device). The lookup must return the personal
+        // group, whose device the console action form can target (R49).
+        val sharedGroup = newGroup()
+        val sharedMember = UUID.randomUUID().toString()
+        db.tenant(sharedGroup) { connection ->
+            connection.prepareStatement(
+                "insert into groups(id, name, kind, type, owner_account_id) " +
+                    "values (?::uuid, 'Home', 'shared', 'family', ?::uuid)",
+            ).use {
+                it.setString(1, sharedGroup)
+                it.setString(2, fixture.accountId)
+                it.executeUpdate()
+            }
+            connection.prepareStatement(
+                "insert into members(id, group_id, role, display_name, account_id) " +
+                    "values (?::uuid, ?::uuid, 'owner', 'Alice', ?::uuid)",
+            ).use {
+                it.setString(1, sharedMember)
+                it.setString(2, sharedGroup)
+                it.setString(3, fixture.accountId)
+                it.executeUpdate()
+            }
+        }
+        val admin = seedAdminSession()
+        application { module(config()) }
+
+        val response = client.lookup(admin.token, fixture.phone)
+
+        assertEquals(HttpStatusCode.OK, response.status)
+        val row = Json.parseToJsonElement(response.bodyAsText()).jsonArray.single().jsonObject
+        assertEquals(fixture.groupId, row["groupId"]!!.jsonPrimitive.content, "the personal space wins")
+        assertEquals(fixture.memberId, row["memberId"]!!.jsonPrimitive.content)
+    }
+
+    @Test
     fun `an operator-paired member has no phone and accountStatus none`() = testApplication {
-        val (householdId, memberId) = seedOperatorPairedHousehold()
+        val (groupId, memberId) = seedOperatorPairedGroup()
         val admin = seedAdminSession()
         application { module(config()) }
 
         val response = client.lookup(admin.token, memberId)
         assertEquals(HttpStatusCode.OK, response.status)
         val row = Json.parseToJsonElement(response.bodyAsText()).jsonArray.single().jsonObject
-        assertEquals(householdId, row["householdId"]!!.jsonPrimitive.content)
+        assertEquals(groupId, row["groupId"]!!.jsonPrimitive.content)
         assertEquals(memberId, row["memberId"]!!.jsonPrimitive.content)
         assertEquals("Bob", row["displayName"]!!.jsonPrimitive.content)
         assertEquals(null, row["phone"])
@@ -328,7 +370,7 @@ class LookupTest {
 
     @Test
     fun `a tombstoned account is hidden on member and phone lookups`() = testApplication {
-        val fixture = seedAccountHousehold()
+        val fixture = seedAccountGroup()
         db.read { connection ->
             connection.prepareStatement(
                 "update accounts set deleted_at = now() where id = ?::uuid",
@@ -384,21 +426,21 @@ class LookupTest {
     }
 
     @Test
-    fun `a household device token on the admin lookup is E_AUTH`() = testApplication {
-        val fixture = seedAccountHousehold()
+    fun `a group device token on the admin lookup is E_AUTH`() = testApplication {
+        val fixture = seedAccountGroup()
         val device = newDevice()
-        db.tenant(fixture.householdId) { connection ->
+        db.tenant(fixture.groupId) { connection ->
             connection.prepareStatement(
-                "insert into devices(id, household_id, member_id, platform, name) " +
+                "insert into devices(id, group_id, member_id, platform, name) " +
                     "values (?::uuid, ?::uuid, ?::uuid, 'windows', 'Desk')",
             ).use {
                 it.setString(1, device)
-                it.setString(2, fixture.householdId)
+                it.setString(2, fixture.groupId)
                 it.setString(3, fixture.memberId)
                 it.executeUpdate()
             }
         }
-        val deviceToken = accessToken(fixture.householdId, device)
+        val deviceToken = accessToken(fixture.groupId, device)
         application { module(config()) }
 
         val response = client.lookup(deviceToken, fixture.phone)
@@ -409,13 +451,13 @@ class LookupTest {
     @Test
     fun `the access log holds one pii read line per request without the raw query`() =
         testApplication {
-            val fixture = seedAccountHousehold()
+            val fixture = seedAccountGroup()
             val admin = seedAdminSession()
             application { module(config()) }
 
             client.lookup(admin.token, fixture.phone)
             client.lookup(admin.token, fixture.memberId)
-            client.lookup(admin.token, fixture.householdId)
+            client.lookup(admin.token, fixture.groupId)
 
             val reads = piiReads()
             assertEquals(3, reads.size)
@@ -428,22 +470,22 @@ class LookupTest {
             assertEquals("uuid", reads[2].second["query_kind"])
             assertEquals(hash16(fixture.phone), reads[0].second["query_hash"])
             assertEquals(hash16(fixture.memberId), reads[1].second["query_hash"])
-            assertEquals(hash16(fixture.householdId), reads[2].second["query_hash"])
+            assertEquals(hash16(fixture.groupId), reads[2].second["query_hash"])
 
             val text = allEventsText()
             assertFalse(text.contains(fixture.phone))
             assertFalse(text.contains(fixture.phone.filter { it.isDigit() }))
             assertFalse(text.contains(fixture.memberId))
-            assertFalse(text.contains(fixture.householdId))
+            assertFalse(text.contains(fixture.groupId))
         }
 
     @Test
     fun `the app role reads no members without a tenant while the lookup route resolves them`() =
         testApplication {
-            val fixture = seedAccountHousehold()
+            val fixture = seedAccountGroup()
             val admin = seedAdminSession()
 
-            // As hopa_app with no household/token GUC, FORCE RLS hides every row.
+            // As hopa_app with no group/token GUC, FORCE RLS hides every row.
             val directCount = db.dataSource.connection.use { connection ->
                 connection.createStatement().use { statement ->
                     statement.executeQuery("select count(*) from members").use { rows ->

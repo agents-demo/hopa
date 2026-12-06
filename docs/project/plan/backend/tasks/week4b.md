@@ -1,18 +1,45 @@
 # Backend week 4, slice B: the V12 migration, permissions, templates, console
 
+> **Owner:** Amir. Both week-4 slices are Amir's; the week runs as one sequence,
+> not two parallel lanes. See [`../week4.md`](../week4.md) §6.
+
+> **Order:** Tasks 1–2 (V12 and the rename) land as PR 1, before any of slice A;
+> the rest of this slice interleaves with slice A as §6 lists. One engineer,
+> one sequence.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans (or
 > superpowers:subagent-driven-development) to implement this plan task-by-task.
 > Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**PR mapping (single engineer):**
+
+| Task | PR |
+|---|---|
+| 1 The `groups` table | 1 |
+| 2 The rename and the policies | 1 (tenant columns and policies) / 4 (`household_key_wraps` → `personal_key_wraps`) |
+| 3 Personal groups and devices | 4 |
+| 4 Permissions | 6a |
+| 5 Invariants as triggers | 4 (personal-space rules) / 6b (limits and last-manager guard) |
+| 6 Invites, templates, config | 6b (templates applied in 6a) |
+| 7 Admin lookups | 1 |
+| 8 Console | 7 |
+| 9 The rename and board client changes | 1 (rename) / 3 (board `groupId`, group key, AAD) |
+| 10 Rehearsal | 8 |
+
+PR 2 (the membership port, `groupId` and group API) is week4a's base and lands
+between this slice's PR 1 and PR 4. The table above names only the tasks in this
+file; the full sequence is 1, 2, 3, 4, 5, 6a, 6b, 7, 8.
 
 **Goal:** Postgres moves from one household per device to `groups` with a
 personal space per account, every tenant column is `group_id`, the permission
 catalogue grows, invites and templates exist, and the console speaks groups.
 
-**Architecture:** One forward-only migration (V12) renames the tenant column and
-the RLS setting, creates `groups` from `households`, adds a personal group per
-account, moves devices to their owners, and backfills permissions and the family
-group's key epoch. A separate history (`db/admin/V7`) recreates the
-`SECURITY DEFINER` lookups, which read `households` today and would break quietly.
+**Architecture:** A forward-only migration series (`V12`, `V12_1` … `V12_6`)
+renames the tenant column and the RLS setting, creates `groups` from
+`households`, adds a personal group per account, moves devices to their owners,
+and backfills permissions and the family group's key epoch. A separate history
+(`db/admin/V7`–`V9`) recreates the `SECURITY DEFINER` lookups, which read
+`households` today and would break quietly.
 
 **Tech Stack:** Postgres 16 (Flyway), Kotlin 2.4.21, Ktor 3.6.1,
 `ktor-server-html-builder`, Testcontainers.
@@ -22,7 +49,7 @@ group's key epoch. A separate history (`db/admin/V7`) recreates the
 
 ## Global Constraints
 
-- Forward-only. V12 must be data-preserving and rehearsed on a restored copy
+- Forward-only. The V12 series must be data-preserving and rehearsed on a restored copy
   before merge.
 - Every tenant table keeps exactly one tenant column, named `group_id`.
 - Every policy is recreated with `current_setting('hopa.group_id', true)`;
@@ -121,7 +148,7 @@ group's key epoch. A separate history (`db/admin/V7`) recreates the
 - [ ] **Prove:** `ConsoleTest` — group page renders, cross-group read is refused,
       an invite secret never appears in HTML.
 
-## Task 9: The rename and board client changes (owner: Batya)
+## Task 9: The rename and board client changes
 
 - [ ] Android (20 files) and sidecar (25 files): `householdId` → `groupId`; the
       account response carries `groupId` (personal) and `personalGroupId`.
