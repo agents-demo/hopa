@@ -18,6 +18,7 @@ import com.hopa.contracts.model.ModelUsage
 import com.hopa.contracts.ports.Clock
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.ports.InstalledApp
+import com.hopa.contracts.testing.FakeApproval
 import com.hopa.contracts.wire.Action
 import com.hopa.contracts.wire.Observation
 import com.hopa.contracts.wire.ObservationNode
@@ -160,6 +161,7 @@ class TurnRunnerTest {
         decisions: com.hopa.agent.decision.DecisionRuntime? = null,
         graphs: com.hopa.decision.graph.GraphStepSource? = null,
         failingModel: Boolean = false,
+        approval: ApprovalGateway = AlwaysApprove,
     ) {
         val device = FakeDevice(screens)
         val policy = ScriptedPolicy(replies)
@@ -180,7 +182,7 @@ class TurnRunnerTest {
             system = null,
             sandbox = null,
             policy = { ApprovalPolicy() },
-            approval = AlwaysApprove,
+            approval = approval,
             recorder = recorder,
             factory = RunRecordFactory(clock),
             clock = clock,
@@ -356,6 +358,28 @@ class TurnRunnerTest {
         assertTrue(outcome.records.isEmpty())
         assertFalse(outcome.recipeSaved)
         assertNull(store.find("Tap something"))
+    }
+
+    @Test
+    fun a_turn_that_ends_on_a_refusal_is_not_stored_as_a_recipe() = runBlocking {
+        val store = store()
+        val harness = Harness(
+            screens = listOf(labelled("Wi-Fi"), labelled("Checkout")),
+            replies = listOf(
+                """{"kind":"ui.tap","ref":"e1"}""",
+                """{"kind":"payment.checkout","ref":"e1"}""",
+            ),
+            store = store,
+            approval = FakeApproval(allow = false),
+        )
+
+        val outcome = harness.runner.run(harness.request("Buy Wi-Fi"))
+
+        assertEquals(2, outcome.records.size)
+        assertEquals(ErrorCodes.REFUSED, outcome.records.last().error)
+        assertEquals("I did not run that.", outcome.answer)
+        assertFalse(outcome.recipeSaved)
+        assertNull(store.find("Buy Wi-Fi"))
     }
 
     @Test

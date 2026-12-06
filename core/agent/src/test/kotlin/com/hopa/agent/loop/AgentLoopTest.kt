@@ -177,6 +177,25 @@ class AgentLoopTest {
         assertEquals(1, approval.asked)
         assertEquals(1, result.records.size)
         assertEquals("I did not run that.", result.answer)
+        assertEquals(listOf("payment.checkout failed: E_REFUSED"), result.narration)
+        assertEquals(1, harness.model.calls)
+    }
+
+    @Test
+    fun a_denied_sensitive_action_also_ends_the_turn() {
+        val approval = FakeApproval(allow = false)
+        val harness = Harness(
+            replies = listOf(SEND, TAP, "Done."),
+            approval = approval,
+        )
+        val result = runBlocking {
+            harness.loop.run("run-denied-send", "trace-denied-send", TurnContext("message mom")) { false }
+        }
+
+        assertEquals(1, approval.asked)
+        assertEquals(1, result.records.size)
+        assertEquals("sensitive", result.records.single().classification)
+        assertEquals("I did not run that.", result.answer)
         assertEquals(1, harness.model.calls)
     }
 
@@ -422,6 +441,8 @@ class AgentLoopTest {
     private companion object {
         const val TAP = """{"schemaVersion":"1","kind":"ui.tap","ref":"e1","timeoutMs":3000}"""
         const val PAY = """{"schemaVersion":"1","kind":"payment.checkout","ref":"e9","timeoutMs":3000}"""
+        const val SEND =
+            """{"schemaVersion":"1","kind":"system.sendMessage","app":"com.whatsapp","text":"hi","timeoutMs":3000}"""
         const val OBSERVE = """{"schemaVersion":"1","kind":"ui.observe","timeoutMs":3000}"""
         const val LAUNCH =
             """{"schemaVersion":"1","kind":"ui.launch","app":"com.example.app","timeoutMs":3000}"""
