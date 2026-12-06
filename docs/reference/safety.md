@@ -20,8 +20,8 @@ Nothing calls a capability directly.
 - A tap on a screen containing `pay`, `checkout`, `confirm order`, `amount`,
   `merchant`, `currency`, `支付`, `付款`, `结算` or `金额` is a payment action.
 - The approval sheet carries amount, merchant and consequence.
-- Approval is **never remembered**. A denied payment stops the run and is
-  recorded with `approved=false`.
+- Approval is **never remembered**. A denied action stops the run and is
+  recorded with `approved=false`; the loop does not ask again for a later step.
 - Recurring-charge text (`auto-renew`, `per month`, `订阅`, `自动续费`) is
   surfaced in the approval consequence.
 - Emergency numbers `110 / 112 / 119 / 120 / 122 / 999` are **blocked**, not

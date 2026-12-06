@@ -364,8 +364,8 @@ class RemoteTaskRunner(
             live.send(BackendReplies.error(task, device, code, message, retryable))
             return true
         }
-        // A refused approval leaves the loop running with no error, so the
-        // records are the only evidence that a step was not done.
+        // A refusal ends the turn without an error code: a no is a decision,
+        // not a failure. The records are the evidence that a step was not done.
         if (result.records.any { it.approved == false }) {
             live.send(BackendReplies.error(task, device, "E_POLICY", APPROVAL_REFUSED, false))
             return true

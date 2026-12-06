@@ -295,6 +295,11 @@ class TurnRunner(
         if (result.error != null || result.options.isNotEmpty()) {
             return false
         }
+        // A turn that ended on a refusal is not a working recipe: replaying it
+        // would put the same question to the person again.
+        if (result.records.any { it.error == ErrorCodes.REFUSED }) {
+            return false
+        }
         if (result.records.isEmpty() || result.records.none { it.verified }) {
             return false
         }
