@@ -75,6 +75,7 @@ import com.hopa.feature.runs.RunsDependencies
 import com.hopa.feature.settings.PairingDependencies
 import com.hopa.feature.settings.SettingsDependencies
 import com.hopa.feature.settings.SurfaceDependencies
+import com.hopa.feature.spaces.SpacesDependencies
 import com.hopa.feature.execution.ExecutionDependencies
 import com.hopa.feature.skills.SkillsDependencies
 import com.hopa.feature.usage.UsageDependencies
@@ -99,7 +100,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     SettingsDependencies, PairingDependencies, SurfaceDependencies, ProfilesDependencies,
     HistoryDependencies, RecipesDependencies, RunsDependencies,
     EasyDependencies, PowerDependencies, LaunchpadDependencies, CapabilitiesDependencies,
-    ExecutionDependencies, LocalModelHost {
+    ExecutionDependencies, SpacesDependencies, LocalModelHost {
     override val context: Context = context.applicationContext
 
     /** The floating button's one installer: window, controller and hidden flag. */
@@ -785,6 +786,14 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     override val localTokens: kotlinx.coroutines.flow.Flow<String> = localEngine.tokens
 
     val model = SettingsModelPort(settings, modelFactory, ProviderChoiceRules())
+
+    override val spaces: com.hopa.spaces.SpaceStore by lazy {
+        com.hopa.spaces.SpaceStore(java.io.File(context.filesDir, "spaces"))
+    }
+
+    override val spaceGenerator: com.hopa.spaces.SpaceGenerator by lazy {
+        com.hopa.spaces.ModelSpaceGenerator(model)
+    }
     /** The last rung: the API model, used only when the turn allows it. */
     val cloudModel: ModelPort = CloudModelPort(settings, modelFactory)
     /** Shared by the settings screen's "Test the model" button. */

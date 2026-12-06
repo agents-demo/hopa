@@ -21,6 +21,7 @@ fun ChatRoute(
     initialGoal: String = "",
     easy: Boolean = false,
     onOpenSettings: () -> Unit = {},
+    onOpenSpaces: () -> Unit = {},
 ) {
     val viewModel: ChatViewModel = hiltViewModel()
     val conversationsViewModel: ConversationsViewModel = hiltViewModel()
@@ -66,6 +67,7 @@ fun ChatRoute(
         },
         easy = easy,
         onOpenSettings = onOpenSettings,
+        onOpenSpaces = onOpenSpaces,
         accessAllowed = settings.accessibilityAllowed,
         onApprovePlan = viewModel::approvePlan,
         onCancelPlan = viewModel::cancelPlan,

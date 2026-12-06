@@ -52,6 +52,8 @@ import com.hopa.app.feature.settings.SelfCheckRoute
 import com.hopa.app.feature.settings.SettingsRoute
 import com.hopa.app.feature.shell.HomeShell
 import com.hopa.feature.skills.SkillsRoute
+import com.hopa.feature.spaces.SpaceRunnerRoute
+import com.hopa.feature.spaces.SpacesRoute
 import com.hopa.feature.usage.UsageRoute
 
 /** The launch decision plus the resolved gateway URL it was computed from. */
@@ -127,6 +129,7 @@ fun HopaNavHost(container: AppContainer, initialGoal: String = "") {
                 onOpenRunningApps = { navController.navigate(HopaDestination.RunningApps) },
                 onOpenActMode = { navController.navigate(HopaDestination.ActMode) },
                 onOpenBrowser = { navController.navigate(HopaDestination.Browser()) },
+                onOpenSpaces = { navController.navigate(HopaDestination.Spaces) },
                 onOpenAccount = { navController.navigate(HopaDestination.SignIn) },
                 onOpenAppCapabilities = {
                     navController.navigate(HopaDestination.AppCapabilities)
@@ -143,6 +146,17 @@ fun HopaNavHost(container: AppContainer, initialGoal: String = "") {
                 initialGoal = initialGoal,
                 banner = resolved.decision.banner,
             )
+        }
+        composable<HopaDestination.Spaces> {
+            SpacesRoute(
+                onBack = { navController.popBackStack() },
+                onOpen = { id ->
+                    navController.navigate(HopaDestination.SpaceRunner(id))
+                },
+            )
+        }
+        composable<HopaDestination.SpaceRunner> {
+            SpaceRunnerRoute(onBack = { navController.popBackStack() })
         }
         composable<HopaDestination.SignIn> {
             SignInRoute(

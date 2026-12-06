@@ -161,6 +161,7 @@ dependencies {
     implementation(project(":feature:easy"))
     implementation(project(":feature:browser"))
     implementation(project(":feature:car"))
+    implementation(project(":feature:spaces"))
     implementation(project(":data"))
     implementation(project(":contracts"))
     implementation(project(":inference"))

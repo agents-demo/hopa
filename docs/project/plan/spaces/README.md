@@ -1,0 +1,335 @@
+# HOPA Spaces — implementation plan
+
+Status: **slice 1 implemented, off-device verification only.** Started
+2026-12-06. Assumption: one Android developer, part-time design, existing HOPA
+chat/model pipeline. Estimates are dev-days, not calendar promises.
+
+## 0. Slice 1 status (2026-12-06)
+
+Implemented:
+
+- `core/spaces`: `Space`, `SpaceSummary`, `SpaceDraft`, `SpaceGenerator`,
+  `SpaceValidator`, `SpaceStore`, `ModelSpaceGenerator`, `SpaceTitle`.
+- `feature:spaces`: library, create/edit sheet, runner WebView, view models.
+- App wiring: `SpacesDependencies` binding, navigation routes, a Spaces action
+  in the chat top bar, `AppContainer` store/generator.
+- Tests: 10 JVM tests for validator, store and generator; Roborazzi screenshots
+  for the populated and empty library.
+
+Verified without a phone:
+
+- `:spaces:test` — 10 tests, 0 failures.
+- `:feature:spaces:compileDebugKotlin`, `:app:assembleDebug` — pass.
+- `ktlintCheck` for both modules — pass.
+- `check-android-structure.py` — 0 problems.
+- Screenshots: `screenshots/src/test/screenshots/spaces-library.png` and
+  `spaces-empty.png`.
+
+Not verified yet:
+
+- WebView execution on a real device (no phone connected): CSP, network block,
+  localStorage and touch behaviour need a device/emulator run.
+- Real model output: the generator is wired to the app's configured model, but
+  no live model call was made off-device.
+- Rename is not a separate action; editing the prompt rebuilds the same Space as
+  a new version (title follows the prompt). Version history is slice 2.
+
+## 1. What we are building
+
+A person describes a small game or tool in HOPA. The model writes one
+self-contained HTML/CSS/JS document. HOPA stores it as a **Space** and runs it
+in a locked-down WebView on the phone. Chat is the editor: “make the ball
+faster”, “add a second player”, “change the colours”.
+
+The first release is **single-player and local**. Sharing and multiplayer are
+separate milestones; they are not faked in the first build.
+
+Non-goals for the first release:
+
+- no multiplayer rooms, no friend invites, no realtime sync;
+- no payments, bookings, real money or real-world side effects from a Space;
+- no network access from generated code;
+- no access to HOPA keys, calendar, location, files, notifications or the
+  accessibility tree;
+- no user-uploaded HTML (model-generated only);
+- no iOS/CarPlay.
+
+## 2. Feasibility spike (2 days, must pass before slice 1)
+
+Goal: prove the riskiest assumption — a model-generated document can run safely
+and pleasantly inside the existing Android app.
+
+Tasks:
+
+1. Add a throwaway debug screen that loads a hard-coded HTML game into a WebView
+   with `blockNetworkLoads=true`, `allowFileAccess=false`, no JS bridge, CSP.
+2. Ask the existing model, three times, for: a tap game, a two-player turn
+   game, a simple tracker. Measure latency, output size, invalid-output rate.
+3. Try one deliberately malicious output (`fetch` to a remote host, `<iframe>`,
+   huge payload) and confirm it is blocked/refused.
+4. Check WebView rendering on the test phone (Samsung S926B) and one older
+   device if available.
+
+Exit criteria:
+
+- 3/3 useful outputs under 256 KB;
+- no network request leaves the WebView;
+- the screen is playable with touch, no layout breakage;
+- median generation latency is acceptable for a “Build” button (target < 20 s).
+
+If the spike fails, stop and revisit the runtime (QuickJS/canvas) before
+building product UI.
+
+## 3. Architecture
+
+```
+core/spaces                       (new Gradle module, UI-free)
+  Space.kt                        data class + serialization
+  SpaceDraft.kt                   title + html returned by the generator
+  SpaceStore.kt                   app-private files + index
+  SpaceValidator.kt               pure validation, host-testable
+  SpaceGenerator.kt               interface: suspend generate(prompt): SpaceDraft
+
+feature/spaces                    (new feature module, Compose)
+  SpacesRoute.kt                  navigation entry
+  SpacesLibraryScreen.kt          cards: title, last played, create
+  CreateSpaceSheet.kt             prompt + Build + progress/retry
+  SpaceRunnerScreen.kt            WebView + native top bar
+  SpacesViewModel.kt              StateFlow, generation/store calls
+
+app
+  navigation/HopaNavHost.kt       add Spaces + SpaceRunner routes
+  feature/shell/HomeShell.kt      entry point (“Spaces”)
+  di/AppContainer.kt              wire SpaceStore + model-backed generator
+```
+
+Dependency direction: `feature:spaces` → `core/spaces`; `app` wires both. The
+generator implementation lives in `app` (it needs the model gateway), so
+`core/spaces` does not depend on the app or on Android UI.
+
+Data flow:
+
+```
+prompt → SpacesViewModel → SpaceGenerator (model)
+       → SpaceValidator → SpaceStore.save → library
+       → SpaceRunnerScreen(WebView)
+```
+
+## 4. Data model and storage
+
+```kotlin
+@Serializable
+data class Space(
+    val id: String,          // UUID
+    val title: String,
+    val prompt: String,
+    val html: String,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val version: Int,
+)
+```
+
+Storage (v1, no Room):
+
+```
+filesDir/spaces/
+  index.json                 // list of SpaceMetadata
+  <id>/space.json            // full Space
+```
+
+- Writes are atomic: write `space.json.tmp`, then rename.
+- `index.json` is rebuilt from directories if missing/corrupt.
+- Limits: 50 Spaces, 256 KB per Space, 10 MB total. Oldest non-favourite is
+  evicted with a warning.
+- No database migration in v1; Room is a later decision if querying grows.
+
+## 5. Generation contract
+
+System prompt requirements:
+
+- output one fenced `html` block only, no prose;
+- one self-contained document, inline CSS/JS, no external assets;
+- mobile-first: viewport meta, large touch targets, safe-area padding;
+- visible title, restart control, no fake money/booking/availability claims;
+- no `iframe`, `object`, `embed`, external `src`/`href`, `fetch`, XHR,
+  WebSocket, `import()` of remote URLs;
+- keep under 200 KB; target 30–80 KB.
+
+Parsing:
+
+- take the first fenced `html` block; if absent, reject with a retry message;
+- derive the title from the prompt (first 48 chars) for v1; a model-provided
+  title is a later improvement;
+- reject empty/oversized output before saving.
+
+Validation (`SpaceValidator`, pure):
+
+- starts with `<!doctype html>` or `<html`;
+- size ≤ 256 KB;
+- no `<iframe`, `<object`, `<embed`;
+- no `http://` or `https://` inside `src=`/`href=` attributes;
+- no `<script src=`;
+- no obvious remote calls (`fetch(`, `XMLHttpRequest`, `WebSocket(`) — CSP also
+  blocks them;
+- injects a CSP meta tag if missing.
+
+Invalid output is shown as “HOPA couldn’t build that — try again”, never
+executed.
+
+## 6. Runtime sandbox
+
+WebView settings:
+
+- `javaScriptEnabled = true`
+- `domStorageEnabled = true`
+- `allowFileAccess = false`
+- `allowContentAccess = false`
+- `blockNetworkLoads = true`
+- `setSupportMultipleWindows(false)`
+- `WebView.setWebContentsDebuggingEnabled(false)` in release
+
+Client:
+
+- `shouldInterceptRequest` returns an empty response for every `http(s)` URL;
+- `shouldOverrideUrlLoading` blocks navigation away from the Space;
+- no `addJavascriptInterface` in v1;
+- load with `loadDataWithBaseURL("https://space.local/", html, "text/html",
+  "utf-8", null)` so `localStorage` is scoped and network is still blocked.
+
+CSP:
+
+```
+default-src 'none';
+style-src 'unsafe-inline';
+script-src 'unsafe-inline';
+img-src data:;
+```
+
+The native top bar owns Back, Restart and “Edit”. The generated page cannot
+exit, open HOPA, spend money or read device data.
+
+## 7. UX flows
+
+1. **Library** — empty state (“Describe a game or tool”), cards for saved
+   Spaces, last played, create button.
+2. **Create** — bottom sheet: prompt field, examples, Build. While generating:
+   progress + “HOPA is building…”. On failure: error + retry; the prompt stays.
+3. **Runner** — full-screen WebView, native top bar with Back, Restart, Edit.
+   Keep screen awake only while the Space is open.
+4. **Edit** — prompt prefilled with the original; “Rebuild” creates a new
+   version (v1 can overwrite after confirmation; history is slice 2).
+5. **Delete** — long-press/overflow, confirmation.
+
+Entry point: a “Spaces” card in the HOPA home/launchpad. No new bottom tab in
+v1.
+
+## 8. Work breakdown
+
+### Slice 0 — spike (2 days)
+
+- Debug WebView screen.
+- 3 generation trials + malicious-output test.
+- Decision note in this file.
+
+### Slice 1 — single-player builder (7–9 days)
+
+| Task | Days |
+|---|---:|
+| `core/spaces`: model, serializer, validator, tests | 2 |
+| `SpaceStore` + atomic index + tests | 1.5 |
+| Model-backed `SpaceGenerator` + prompt + parsing | 1.5 |
+| `SpacesViewModel` + library screen | 1.5 |
+| Create sheet + generation states | 1 |
+| Runner WebView + sandbox + top bar | 1.5 |
+| Navigation + home entry + manual QA | 1 |
+
+Acceptance:
+
+- create a Space from a prompt, play it, reopen after process death;
+- restart, edit, delete;
+- no network request from a Space (verified with a test page);
+- invalid output never crashes the app;
+- unit tests for validator/store/parser; instrumentation smoke test for WebView;
+- `ktlint`, structure check, build pass.
+
+### Slice 2 — remix, history, export (4 days)
+
+- version history (keep last 5 per Space);
+- rebuild with a diff prompt; “duplicate”;
+- export a static HTML file via the system share sheet;
+- storage cap/eviction.
+- Acceptance: export opens in a browser and behaves like the in-app version.
+
+### Slice 3 — share links (4–5 days, needs a backend decision)
+
+- read-only snapshot upload (signed URL or hosted HTML);
+- link open in browser; no HOPA account required;
+- revocation and expiry;
+- content moderation/report path.
+- Acceptance: a friend opens the link on a phone and plays without HOPA.
+
+### Slice 4 — Space Party rooms (10–15 days)
+
+- room service: create/join by 6-char code, TTL, host presence;
+- WebSocket state sync, host-authoritative; reconnect;
+- lobby UI, ready states, player list;
+- same Space HTML on every phone, a tiny allow-listed bridge for state;
+- abuse controls and rate limits.
+- Acceptance: 2–4 phones join one room, play a turn-based game, host leaving
+  ends or hands over the room cleanly.
+
+### Slice 5 — safety and release (4–5 days)
+
+- CSP/validator hardening, fuzz cases;
+- storage and generation quotas;
+- privacy policy and Play data-safety declarations;
+- UGC reporting/blocking;
+- crash-free and latency dashboards.
+- Acceptance: security checklist signed off; release build passes review.
+
+Total to a shippable single-player v1: **~9–11 dev-days** after the spike.
+Full share + party version: **~30–40 dev-days** plus backend operations.
+
+## 9. Test plan
+
+- Unit: validator (malicious samples), store (corrupt index, atomic write),
+  title/parse, quota eviction.
+- Instrumentation: WebView loads a sample, blocks a remote image, survives
+  rotation, `localStorage` persists.
+- Manual prompt matrix: tap game, turn-based game, tracker, “make it 3D”,
+  “add a second player”; record latency, size, failures.
+- Security: page with `fetch`, `<iframe>`, `<img src=https://…>`, huge HTML,
+  `window.open`; confirm no traffic and no navigation.
+- Regression: process death, low storage, offline model, cancelled generation.
+
+## 10. Risks and mitigations
+
+| Risk | Mitigation |
+|---|---|
+| Model returns broken/oversized HTML | validator + retry + size cap; spike measures rate |
+| Generated code exfiltrates data | no network, no bridge, CSP, intercept requests |
+| WebView escape | keep WebView updated, no JS bridge, no file access |
+| Prompt injection inside a Space | Space cannot call HOPA or read secrets |
+| Generation cost/latency | cap output, cache prompts, show progress, allow cancel |
+| Storage bloat | 50 Spaces / 10 MB cap, eviction |
+| UGC policy/reporting | report/block path before share/party |
+| Party sync complexity | host-authoritative, turn-based first, no realtime action games |
+
+## 11. Decisions needed
+
+1. Which model path: existing chat model, a dedicated code prompt, or local
+   model? (Spike answers quality/latency.)
+2. Storage: files first (recommended) or Room from day one?
+3. Share links: signed snapshot vs. hosted Space (affects privacy and cost).
+4. Party backend: existing HOPA backend vs. a small new room service.
+5. Content policy: who can publish/share, and what is blocked.
+
+## 12. Metrics
+
+- create → first play conversion;
+- generation success rate and p50/p95 latency;
+- 7-day return to a Space;
+- remix rate;
+- crash-free sessions;
+- share/party join success (later).

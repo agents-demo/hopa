@@ -58,6 +58,7 @@ fun HomeShell(
     onOpenRunningApps: () -> Unit,
     onOpenActMode: () -> Unit,
     onOpenBrowser: () -> Unit,
+    onOpenSpaces: () -> Unit = {},
     onOpenAccount: () -> Unit,
     onOpenAppCapabilities: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
@@ -85,6 +86,7 @@ fun HomeShell(
             container = container,
             onOpenSettings = onOpenSettings,
             onOpenActMode = onOpenActMode,
+            onOpenSpaces = onOpenSpaces,
             initialGoal = initialGoal,
             shared = incoming,
             banner = banner,
@@ -105,6 +107,7 @@ fun HomeShell(
             onOpenRunningApps = onOpenRunningApps,
             onOpenActMode = onOpenActMode,
             onOpenBrowser = onOpenBrowser,
+            onOpenSpaces = onOpenSpaces,
             onOpenAccount = onOpenAccount,
             onOpenAppCapabilities = onOpenAppCapabilities,
             onOpenNotifications = onOpenNotifications,
@@ -174,6 +177,7 @@ fun HomeShell(
                 activeTab = tab,
                 onSelectTab = selectTab,
                 onOpenActMode = onOpenActMode,
+                onOpenSpaces = onOpenSpaces,
                 initialGoal = initialGoal,
             )
         }
@@ -189,6 +193,7 @@ private fun EasyShell(
     container: AppContainer,
     onOpenSettings: () -> Unit,
     onOpenActMode: () -> Unit,
+    onOpenSpaces: () -> Unit = {},
     initialGoal: String,
     shared: Boolean,
     banner: String?,
@@ -232,6 +237,7 @@ private fun EasyShell(
                 initialGoal = initialGoal,
                 easy = true,
                 onOpenSettings = onOpenSettings,
+                onOpenSpaces = onOpenSpaces,
             )
         }
         banner?.let { text ->
@@ -254,6 +260,7 @@ private fun PowerShell(
     onOpenRunningApps: () -> Unit,
     onOpenActMode: () -> Unit,
     onOpenBrowser: () -> Unit,
+    onOpenSpaces: () -> Unit = {},
     onOpenAccount: () -> Unit,
     onOpenAppCapabilities: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
@@ -327,6 +334,7 @@ private fun PowerShell(
                 activeTab = tab,
                 onSelectTab = select,
                 onOpenActMode = onOpenActMode,
+                onOpenSpaces = onOpenSpaces,
                 initialGoal = initialGoal,
             )
 

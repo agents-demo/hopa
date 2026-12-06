@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -108,6 +109,7 @@ fun ChatScreen(
     modelLabel: String = "",
     easy: Boolean = false,
     onOpenSettings: () -> Unit = {},
+    onOpenSpaces: () -> Unit = {},
     onOpenActMode: () -> Unit = {},
     accessAllowed: Boolean = true,
     onApprovePlan: () -> Unit = {},
@@ -230,6 +232,19 @@ fun ChatScreen(
                             color = HopaColor.Danger,
                         )
                     }
+                }
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clickable(onClick = onOpenSpaces),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        Icons.Default.Star,
+                        contentDescription = "Spaces",
+                        tint = HopaColor.TextSecondary,
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
                 if (messages.isNotEmpty()) {
                     Box(

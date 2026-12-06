@@ -1,0 +1,24 @@
+package com.hopa.spaces
+
+import kotlinx.serialization.Serializable
+
+/** One generated mini-app. The HTML is the whole artifact. */
+@Serializable
+data class Space(
+    val id: String,
+    val title: String,
+    val prompt: String,
+    val html: String,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val version: Int,
+) {
+    fun summary(): SpaceSummary = SpaceSummary(
+        id = id,
+        title = title,
+        prompt = prompt,
+        createdAt = createdAt,
+        updatedAt = updatedAt,
+        version = version,
+    )
+}
