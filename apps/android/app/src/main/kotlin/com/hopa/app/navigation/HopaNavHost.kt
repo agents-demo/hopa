@@ -68,10 +68,20 @@ fun HopaNavHost(container: AppContainer, initialGoal: String = "") {
     // A share through the "HOPA Space" alias or an Assistant link opens the
     // create sheet, with the words already in it when there are any.
     LaunchedEffect(Unit) {
+        // NavHost installs its graph during the first composition; steering it
+        // earlier throws "You must call setGraph() first".
+        while (navController.currentDestination == null) {
+            kotlinx.coroutines.delay(50)
+        }
         container.pendingSpacePrompt.collect { text ->
             if (text == null) return@collect
             container.pendingSpacePrompt.value = null
-            navController.navigate(HopaDestination.Spaces(text))
+            // One frame: a navigate in the same frame the graph appeared is
+            // dropped by the host before it had a chance to lay out.
+            kotlinx.coroutines.delay(150)
+            navController.navigate(HopaDestination.Spaces(text)) {
+                launchSingleTop = true
+            }
         }
     }
     val launch by produceState<ResolvedLaunch?>(initialValue = null) {
