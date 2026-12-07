@@ -162,19 +162,20 @@ class FloatingEntryWindow(
                     removeView()
                     true
                 } else {
+                    // Read the anchor before any window is re-ordered: a view
+                    // that was just re-added still reports its previous
+                    // position until the next layout pass, which is how the fan
+                    // ended up in the wrong corner.
+                    val location = IntArray(2)
+                    val iconBefore = iconView
+                    if (iconBefore != null && currentView === iconBefore) {
+                        iconBefore.getLocationOnScreen(location)
+                    } else {
+                        location[0] = iconParams.x
+                        location[1] = iconParams.y
+                    }
                     val iconShown = showIcon()
                     if (iconShown) {
-                        // The system can offset the icon window below the status
-                        // bar, so the fan must anchor to where the mascot actually
-                        // is on screen, not to the saved layout params.
-                        val location = IntArray(2)
-                        val icon = iconView
-                        if (icon != null) {
-                            icon.getLocationOnScreen(location)
-                        } else {
-                            location[0] = iconParams.x
-                            location[1] = iconParams.y
-                        }
                         menu.show(location[0], location[1], dp(ICON_SIZE_DP), screen)
                     }
                     iconShown
