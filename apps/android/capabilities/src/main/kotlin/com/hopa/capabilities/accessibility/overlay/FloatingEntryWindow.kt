@@ -345,7 +345,12 @@ class FloatingEntryWindow(
      */
     private fun showScrim() {
         if (scrimView != null) return
-        val scrim = View(service).apply { setBackgroundColor(SCRIM_COLOR) }
+        val scrim = View(service).apply {
+            setBackgroundColor(SCRIM_COLOR)
+            // The dim is decoration: it must never be read as the screen.
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            isFocusable = false
+        }
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,

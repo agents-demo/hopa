@@ -72,8 +72,30 @@ class HopaAccessibilityService : AccessibilityService() {
         super.onDestroy()
     }
 
-    fun activeRoot(): AccessibilityNodeInfo? =
-        rootInActiveWindow ?: windows.firstOrNull { it.isActive }?.root
+    /**
+     * The page a person is looking at, not HOPA's own card or scrim. Focus can
+     * land on the focusable panel, and an accessibility overlay reports an
+     * almost empty tree; the application window behind it is the honest root.
+     */
+    fun activeRoot(): AccessibilityNodeInfo? {
+        val focused = rootInActiveWindow
+        if (focused != null && windowType(focused) != AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) {
+            return focused
+        }
+        val fromApp = runCatching {
+            windows.firstOrNull {
+                it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.isActive
+            }?.root ?: windows.firstOrNull {
+                it.type == AccessibilityWindowInfo.TYPE_APPLICATION
+            }?.root
+        }.getOrNull()
+        return fromApp ?: focused
+    }
+
+    /** The window type behind [root], or APPLICATION when the list cannot tell. */
+    private fun windowType(root: AccessibilityNodeInfo): Int = runCatching {
+        windows.firstOrNull { it.id == root.windowId }?.type
+    }.getOrNull() ?: AccessibilityWindowInfo.TYPE_APPLICATION
 
     /**
      * The application behind HOPA's overlay, not the overlay itself. Focus sits
