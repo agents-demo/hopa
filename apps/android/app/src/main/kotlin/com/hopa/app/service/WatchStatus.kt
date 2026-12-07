@@ -1,6 +1,7 @@
 package com.hopa.app.service
 
 import android.content.Context
+import com.google.android.gms.wearable.PutDataRequest
 import com.google.android.gms.wearable.Wearable
 
 /**
@@ -12,6 +13,7 @@ import com.google.android.gms.wearable.Wearable
  */
 object WatchStatus {
     const val PATH = "/hopa/status"
+    const val STATE_PATH = "/hopa/state"
     const val IDLE = "idle"
     const val WORKING = "working"
     const val NEEDS = "needs"
@@ -29,6 +31,13 @@ object WatchStatus {
 
     fun publish(context: Context, payload: String) {
         last = payload
+        // A DataItem survives a dead node and a closed app, so the watch can
+        // open on the current state instead of asking again.
+        runCatching {
+            Wearable.getDataClient(context).putDataItem(
+                PutDataRequest.create(STATE_PATH).setData(payload.toByteArray()),
+            )
+        }
         send(context, payload)
     }
 

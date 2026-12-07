@@ -114,34 +114,45 @@ private fun WatchScreen() {
         onDispose { speech.stop() }
     }
 
-    DisposableEffect(Unit) {
-        val listener = WearWire.listen(context) { status ->
-            when (status.state) {
-                WearWire.WORKING -> {
+    fun applyStatus(status: WearWire.Status) {
+        when (status.state) {
+            WearWire.WORKING -> {
+                line = status.line
+                detail = status.detail
+                since = status.startedAt
+                screen = Screen.WORKING
+            }
+
+            WearWire.NEEDS -> {
+                line = status.line.ifBlank { "Needs your OK" }
+                detail = status.detail
+                screen = Screen.NEEDS
+            }
+
+            WearWire.IDLE -> {
+                // A run that ends while we were watching it deserves a short
+                // receipt, not a snap back to the idle card.
+                if (screen == Screen.WORKING) {
+                    doneSeconds = ((System.currentTimeMillis() - since) / 1000L).coerceAtLeast(0L)
+                    screen = Screen.DONE
+                } else if (screen != Screen.LISTENING) {
+                    screen = Screen.IDLE
                     line = status.line
-                    detail = status.detail
-                    since = status.startedAt
-                    screen = Screen.WORKING
-                }
-                WearWire.NEEDS -> {
-                    line = status.line.ifBlank { "Needs your OK" }
-                    detail = status.detail
-                    screen = Screen.NEEDS
-                }
-                else -> {
-                    // A run that ends while we were watching it deserves a
-                    // short receipt, not a snap back to the idle card.
-                    if (screen == Screen.WORKING) {
-                        doneSeconds = ((System.currentTimeMillis() - since) / 1000L).coerceAtLeast(0L)
-                        screen = Screen.DONE
-                    } else if (screen != Screen.LISTENING) {
-                        screen = Screen.IDLE
-                        line = status.line
-                    }
                 }
             }
         }
+    }
+
+    DisposableEffect(Unit) {
+        val listener = WearWire.listen(context) { status -> applyStatus(status) }
         onDispose { WearWire.stopListening(context, listener) }
+    }
+
+    // The cached copy opens instantly, and the service keeps pushing while the
+    // screen is off.
+    LaunchedEffect(Unit) {
+        WatchCache.load(context)?.let { applyStatus(WearWire.parse(it)) }
+        WatchCache.payload.collect { raw -> if (raw != null) applyStatus(WearWire.parse(raw)) }
     }
 
     // Catch up on what the phone already sent: messages are not queued for a
@@ -345,7 +356,7 @@ private fun Working(line: String, since: Long, onStop: () -> Unit, onOpen: () ->
             .padding(top = 8.dp),
     )
     Text(
-        text = "${elapsed(since, now)} · on phone",
+        text = "${WatchFormat.elapsed(since, now)} · on phone",
         color = WearColor.Muted,
         fontSize = 11.sp,
         modifier = Modifier.padding(top = 3.dp),
@@ -681,12 +692,6 @@ private fun MicGlyph() {
             cap = StrokeCap.Round,
         )
     }
-}
-
-private fun elapsed(since: Long, now: Long): String {
-    if (since <= 0L) return "0:00"
-    val seconds = ((now - since).coerceAtLeast(0L) / 1000L).toInt()
-    return "%d:%02d".format(seconds / 60, seconds % 60)
 }
 
 /** The watch palette: HOPA's ink and accent, tuned for a dark round screen. */

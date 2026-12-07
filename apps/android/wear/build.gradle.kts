@@ -36,6 +36,10 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+
+    testOptions {
+        unitTests.all { it.useJUnitPlatform() }
+    }
 }
 
 dependencies {
@@ -46,4 +50,7 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.wear.compose.material3)
     implementation(libs.play.services.wearable)
+
+    testImplementation(libs.junit)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }

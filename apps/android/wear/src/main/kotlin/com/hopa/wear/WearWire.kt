@@ -14,6 +14,7 @@ import com.google.android.gms.wearable.Wearable
  */
 object WearWire {
     const val STATUS_PATH = "/hopa/status"
+    const val STATE_PATH = "/hopa/state"
     const val COMMAND_PATH = "/hopa/command"
     const val ASK = "ask"
     const val STOP = "stop"
@@ -39,18 +40,21 @@ object WearWire {
     ): MessageClient.OnMessageReceivedListener {
         val listener = MessageClient.OnMessageReceivedListener { event ->
             if (event.path != STATUS_PATH) return@OnMessageReceivedListener
-            val parts = String(event.data).split('|', limit = 4)
-            onStatus(
-                Status(
-                    state = parts.getOrNull(0).orEmpty(),
-                    startedAt = parts.getOrNull(1)?.toLongOrNull() ?: 0L,
-                    line = parts.getOrNull(2).orEmpty(),
-                    detail = parts.getOrNull(3).orEmpty(),
-                ),
-            )
+            onStatus(parse(String(event.data)))
         }
         Wearable.getMessageClient(context).addListener(listener)
         return listener
+    }
+
+    /** `<state>|<startedAt>|<line>|<detail>`, tolerant of a short payload. */
+    fun parse(raw: String): Status {
+        val parts = raw.split('|', limit = 4)
+        return Status(
+            state = parts.getOrNull(0).orEmpty(),
+            startedAt = parts.getOrNull(1)?.toLongOrNull() ?: 0L,
+            line = parts.getOrNull(2).orEmpty(),
+            detail = parts.getOrNull(3).orEmpty(),
+        )
     }
 
     fun stopListening(context: Context, listener: MessageClient.OnMessageReceivedListener) {
