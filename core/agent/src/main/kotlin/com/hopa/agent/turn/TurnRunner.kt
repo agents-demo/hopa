@@ -28,6 +28,10 @@ import com.hopa.contracts.turn.TurnResult
 import com.hopa.decision.classifier.IntentClassifier
 import com.hopa.decision.graph.GraphStepSource
 import com.hopa.runlog.store.RunRecorder
+import com.hopa.runlog.trail.DecisionEntry
+import com.hopa.runlog.trail.DecisionPoint
+import com.hopa.runlog.trail.DecisionTrail
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -66,11 +70,80 @@ class TurnRunner(
     private val graphs: GraphStepSource? = null,
     /** The tree ranker rung, between commands and the model; null disables it. */
     private val tree: DecisionPolicy? = null,
+    /** Where the turn's decisions are noted; the run history shows them per run. */
+    private val trail: DecisionTrail = DecisionTrail.NONE,
 ) {
     suspend fun run(
         request: TurnRequest,
         beforeStep: suspend () -> StepGate = { StepGate.Proceed },
         isCancelled: () -> Boolean = { false },
+    ): TurnOutcome {
+        val outcome = answer(request, beforeStep, isCancelled).copy(runId = request.runId)
+        noteTurn(request, outcome)
+        return outcome
+    }
+
+    /** The turn-level decisions: which source answered, or why nothing ran. */
+    private suspend fun noteTurn(request: TurnRequest, outcome: TurnOutcome) {
+        try {
+            // Built inside the try: a blank runId or an unknown source must not
+            // throw after the turn has already been answered.
+            val entry = when (outcome.source) {
+                TurnSource.PLAN -> DecisionEntry.of(
+                    request.runId,
+                    DecisionEntry.TURN_LEVEL,
+                    DecisionPoint.PLAN,
+                    "turn",
+                    "plan first",
+                    "plan_first",
+                    "Plan-first is on, so the steps were written for you to approve before anything ran.",
+                    listOf("run now: waits for your approval"),
+                )
+                TurnSource.UNAVAILABLE -> DecisionEntry.of(
+                    request.runId,
+                    DecisionEntry.TURN_LEVEL,
+                    DecisionPoint.END,
+                    "turn",
+                    "stop",
+                    "no_surface",
+                    "No screen answered, so the turn did not start: " +
+                        request.surfaceError.ifBlank { "the surface was unavailable" },
+                )
+                TurnSource.BUDGET -> DecisionEntry.of(
+                    request.runId,
+                    DecisionEntry.TURN_LEVEL,
+                    DecisionPoint.END,
+                    "turn",
+                    "stop",
+                    "daily_budget",
+                    "The daily token budget is used, so the turn did not start.",
+                )
+                else -> {
+                    val source = outcome.source.name.lowercase()
+                    val timedOut = outcome.error?.code == ErrorCodes.TIMEOUT
+                    DecisionEntry.of(
+                        request.runId,
+                        DecisionEntry.TURN_LEVEL,
+                        DecisionPoint.SOURCE,
+                        "turn",
+                        source,
+                        if (timedOut) "timed_out" else "source_$source",
+                        SOURCE_WHY.getValue(outcome.source) + if (timedOut) " The turn ran out of time." else "",
+                    )
+                }
+            }
+            trail.note(entry)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            // The trail never fails a turn.
+        }
+    }
+
+    private suspend fun answer(
+        request: TurnRequest,
+        beforeStep: suspend () -> StepGate,
+        isCancelled: () -> Boolean,
     ): TurnOutcome {
         val started = clock.nowMillis()
         // Read once per turn: an accepted bundle applies to the next turn, and the
@@ -202,6 +275,7 @@ class TurnRunner(
             knowledge = tables,
             decisions = decisions,
             maxTokensPerTurn = request.maxTokensPerTurn,
+            trail = trail,
         )
         val result = withTimeoutOrNull(request.timeoutMillis) {
             loop.run(
@@ -342,6 +416,18 @@ class TurnRunner(
     }
 
     private companion object {
+        /** One sentence per source, for the turn-level trail entry. */
+        val SOURCE_WHY = mapOf(
+            TurnSource.RECIPE to "A recipe that worked before matched this request, so it was replayed.",
+            TurnSource.MODEL to "The model chose the steps, one screen at a time.",
+            TurnSource.PLAN to "Plan-first is on, so a plan was written first.",
+            TurnSource.COMMAND to "This is a known command, so it ran without a model.",
+            TurnSource.GRAPH to "A known path for this app ran the steps.",
+            TurnSource.TREE to "The on-device ranker chose at least one step.",
+            TurnSource.UNAVAILABLE to "No screen answered.",
+            TurnSource.BUDGET to "The daily budget is used.",
+        )
+
         /**
          * A graph step spends no tokens, so a turn that never asked a model is a
          * graph turn: the receipt can say Graph without a per-step source.

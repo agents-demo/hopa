@@ -60,6 +60,7 @@ class OverlayDeps(
         steps: Int,
         tokens: Int,
         conversationId: String,
+        runId: String,
     ) -> Unit,
     /** Select [conversationId] and bring HOPA's chat forward; false if it would not start. */
     val openChat: suspend (conversationId: String) -> Boolean,
@@ -107,7 +108,7 @@ class OverlayDeps(
                 runTurn = { request, isCancelled -> container.runs.run(request, isCancelled) },
                 approvalQuestion = container.approval.question,
                 resolveApproval = { allow -> container.approval.resolve(allow) },
-                recordHistory = { at, goal, path, steps, tokens, conversationId ->
+                recordHistory = { at, goal, path, steps, tokens, conversationId, runId ->
                     container.runHistory.record(
                         at = at,
                         goal = goal,
@@ -115,6 +116,7 @@ class OverlayDeps(
                         steps = steps,
                         tokens = tokens,
                         conversationId = conversationId,
+                        runId = runId,
                     )
                 },
                 openChat = { id ->

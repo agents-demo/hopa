@@ -360,6 +360,11 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     }
     override val recorder = DbRunRecorder(database.runRecordDao())
     override val runHistory = com.hopa.data.store.DbRunHistory(database.runHistoryDao())
+
+    /** Every decision of a turn, shown under its Run history card. Stays on this phone. */
+    override val decisionTrail: com.hopa.data.store.DbDecisionTrail by lazy {
+        com.hopa.data.store.DbDecisionTrail(database.decisionTrailDao(), clock)
+    }
     val pendingApprovals = com.hopa.data.store.DbPendingApprovalStore(
         database.pendingApprovalDao(),
     )

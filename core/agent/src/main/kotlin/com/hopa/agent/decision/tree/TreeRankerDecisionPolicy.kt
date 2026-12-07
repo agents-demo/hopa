@@ -102,7 +102,12 @@ class TreeRankerDecisionPolicy(
         }
         if (action.kind == "ui.type" && action.text.isNullOrBlank()) return DecisionOutcome(Decision.NoPath)
         onOutcome("act: ${chosen.label} p=${format(winner)} margin=${format(winner - runnerUp)}")
-        return DecisionOutcome(decision = Decision.Act(action), policy = name)
+        return DecisionOutcome(
+            decision = Decision.Act(action),
+            policy = name,
+            why = "The on-device ranker was confident: ${chosen.label} scored ${format(winner)}, " +
+                "${format(winner - runnerUp)} ahead of the next control.",
+        )
     }
 
     private fun actionFor(candidate: TreeCandidate): Action? = when (candidate.kind) {

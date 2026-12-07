@@ -416,7 +416,7 @@ class OverlayRunnerTest {
             },
             approvalQuestion = question,
             resolveApproval = { allow -> resolved += allow },
-            recordHistory = { at, goal, path, steps, tokens, conversationId ->
+            recordHistory = { at, goal, path, steps, tokens, conversationId, _ ->
                 history += HistoryEntry(at, goal, path, steps, tokens, conversationId)
             },
             speak = { text -> spoken += text; true },

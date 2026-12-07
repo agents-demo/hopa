@@ -120,14 +120,19 @@ class ModelDecisionPolicy(
             )
         }
 
+        var proposed: com.hopa.contracts.wire.Action? = null
         val outcome = parser.parse(reply.text) { action ->
             val screenText = observation?.let(screenRenderer::render).orEmpty()
-            AddEventToTyped.rewrite(
+            val fixed = AddEventToTyped.rewrite(
                 MapsLink.rewrite(action, context.goal),
                 context.goal,
                 screenText,
                 context.installedApps.map { it.packageName.lowercase() }.toSet(),
             )
+            if (fixed != action) {
+                proposed = action
+            }
+            fixed
         }
         outcome.error?.let {
             return DecisionOutcome(Decision.Failed(it), usage, raw = reply.text, policy = name)
@@ -170,7 +175,25 @@ class ModelDecisionPolicy(
                 raw = reply.text,
                 policy = name,
             )
-        return DecisionOutcome(Decision.Act(action), usage, raw = reply.text, policy = name)
+        // The trail's "why": the router's reason when this step opens the app it
+        // picked, otherwise the model's own sentence next to the action.
+        val target = route.target
+        val routedPackage = target?.bundle?.ifBlank { target.target }.orEmpty()
+        val routed = target?.takeIf {
+            action.kind == "ui.launch" &&
+                route.reason.isNotBlank() &&
+                routedPackage.isNotBlank() &&
+                routedPackage.equals(action.app, ignoreCase = true)
+        }
+        val why = (if (routed != null) route.reason else ModelReplyText.clean(decision.say)).ifBlank { null }
+        return DecisionOutcome(
+            Decision.Act(action),
+            usage,
+            raw = reply.text,
+            policy = name,
+            why = why,
+            rewrittenFrom = proposed,
+        )
     }
 
     /**

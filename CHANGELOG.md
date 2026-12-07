@@ -2,6 +2,16 @@
 
 ## Unreleased - app
 
+- Run history cards have a collapsible **Decisions taken (n)** section. It lists
+  every decision the turn made, in order: how the turn was answered (recipe,
+  graph, command, ranker or model), each proposed step and who proposed it, a
+  decision layer that held a step, a rewrite that replaced the proposed action,
+  a loop rule that skipped or stopped a step (already open, repeated three
+  times, no web surface, budget, stop), an approval, and how the turn ended.
+  Each line says why in one sentence and lists what was passed over. The trail
+  is written by `core/runlog`'s new `DecisionTrail` port into the
+  `decision_trail` table (migration 9 to 10, which also adds `runId` to
+  `run_history`) and stays on the phone.
 - The mascot has two looks, chosen in Settings next to Tone and length: the
   framed badge the app shipped (the default) and a cut-out plush standing on the
   page. The cut-out assets are produced by `tools/scripts/cutout-mascot.py`,
