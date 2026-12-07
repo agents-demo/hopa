@@ -54,11 +54,10 @@ class DbDecisionTrail(
         return summary + steps
     }
 
-    suspend fun counts(runIds: List<String>): Map<String, Int> =
-        runIds.filter { it.isNotBlank() }
-            .takeIf { it.isNotEmpty() }
-            ?.let { ids -> dao.counts(ids).associate { it.runId to it.n } }
-            .orEmpty()
+    suspend fun counts(runIds: List<String>): Map<String, Int> = runIds.filter { it.isNotBlank() }
+        .takeIf { it.isNotEmpty() }
+        ?.let { ids -> dao.counts(ids).associate { it.runId to it.n } }
+        .orEmpty()
 
     suspend fun clear() = dao.clearAll()
 

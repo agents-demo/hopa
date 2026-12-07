@@ -4,12 +4,12 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import com.hopa.data.database.dao.DecisionTrailDao
+import com.hopa.data.database.dao.DecisionVoteDao
 import com.hopa.data.database.dao.MemoryDao
 import com.hopa.data.database.dao.PendingApprovalDao
 import com.hopa.data.database.dao.RunHistoryDao
 import com.hopa.data.database.dao.RunRecordDao
-import com.hopa.data.database.dao.DecisionTrailDao
-import com.hopa.data.database.dao.DecisionVoteDao
 import com.hopa.data.database.dao.SessionDao
 import com.hopa.data.database.dao.SkillDao
 import com.hopa.data.database.dao.TurnDao
@@ -65,9 +65,9 @@ abstract class HopaDatabase : RoomDatabase() {
                     Migrations.MIGRATION_2_3,
                     Migrations.MIGRATION_3_4,
                     Migrations.MIGRATION_4_5,
-        Migrations.MIGRATION_5_6,
+                    Migrations.MIGRATION_5_6,
                     Migrations.MIGRATION_6_7,
-        Migrations.MIGRATION_7_8,
+                    Migrations.MIGRATION_7_8,
                     Migrations.MIGRATION_8_9,
                     Migrations.MIGRATION_9_10,
                 )

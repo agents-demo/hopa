@@ -7,15 +7,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.hopa.data.database.entity.DecisionTrailEntity
+import com.hopa.data.database.entity.RunHistoryEntity
 import com.hopa.ui.settings.SettingsPage
 import com.hopa.ui.settings.SettingsPanel
 import com.hopa.ui.settings.SettingsSegment
 import com.hopa.ui.theme.HopaColor
-import com.hopa.data.database.entity.DecisionTrailEntity
-import com.hopa.data.database.entity.RunHistoryEntity
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
