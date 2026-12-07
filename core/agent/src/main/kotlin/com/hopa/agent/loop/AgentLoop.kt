@@ -561,6 +561,9 @@ class AgentLoop(
                         error = HopaError(ErrorCodes.DEVICE, result.record.error ?: "step failed"),
                     )
                 }
+                // The action ran and the policy's sentence ends the turn. Note the
+                // end here too, or the card would stop at the proposal.
+                note(step, DecisionPoint.END, by, "answer", "answered", then)
                 return finish(then)
             }
         }

@@ -19,6 +19,7 @@ import com.hopa.contracts.testing.FakeApproval
 import com.hopa.contracts.testing.FakeClock
 import com.hopa.contracts.testing.FakeDevice
 import com.hopa.contracts.turn.TurnContext
+import com.hopa.contracts.wire.Action
 import com.hopa.runlog.record.RunRecordFactory
 import com.hopa.runlog.store.InMemoryRunRecorder
 import com.hopa.runlog.trail.DecisionPoint
@@ -76,12 +77,33 @@ class AgentLoopTrailTest {
         assertEquals(listOf("anchors"), outcome.passed)
     }
 
-    private fun loop(model: Scripted, trail: InMemoryDecisionTrail): AgentLoop {
+    @Test
+    fun a_finishing_action_also_notes_the_end() {
+        val trail = InMemoryDecisionTrail()
+        val finisher = object : DecisionPolicy {
+            override val name = "command"
+            override suspend fun decide(input: DecisionInput) =
+                DecisionOutcome(Decision.Act(Action(kind = "ui.back"), then = "Done."), policy = name)
+        }
+        val loop = loop(finisher, trail)
+
+        runBlocking { loop.run("run-e", "trace-e", TurnContext("go back")) { false } }
+
+        val entries = trail.of("run-e")
+        assertEquals(listOf(DecisionPoint.PROPOSE, DecisionPoint.END), entries.map { it.point })
+        assertEquals("answered", entries.last().reason)
+        assertEquals("Done.", entries.last().why)
+    }
+
+    private fun loop(model: Scripted, trail: InMemoryDecisionTrail): AgentLoop =
+        loop(ModelDecisionPolicy(steps = ModelStepPolicy(model), knowledge = { TestCatalog.value }), trail)
+
+    private fun loop(policy: DecisionPolicy, trail: InMemoryDecisionTrail): AgentLoop {
         val recorder = InMemoryRunRecorder()
         val clock = FakeClock()
         val device = FakeDevice()
         return AgentLoop(
-            policy = ModelDecisionPolicy(steps = ModelStepPolicy(model), knowledge = { TestCatalog.value }),
+            policy = policy,
             device = device,
             executor = ActionExecutor(
                 device = device,
