@@ -5,18 +5,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
-/** The chips above the list. */
-enum class SpacesFilter { ALL, GAMES, TOOLS, PINNED }
-
-/** How the library orders itself. [RECENTLY_USED] is the default. */
-enum class SpacesSort { RECENTLY_USED, NEWEST, ALPHABETICAL }
-
-/** One sticky group: "Today", "Pinned" and so on. A null label means no header. */
-data class SpaceSection(
-    val label: String?,
-    val spaces: List<SpaceSummary>,
-)
-
 /**
  * Pure library logic: search, filters, ordering and the age buckets. No Android
  * and no storage, so the rules are unit-tested on the host.

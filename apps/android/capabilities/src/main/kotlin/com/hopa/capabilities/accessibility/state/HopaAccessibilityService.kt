@@ -82,7 +82,13 @@ class HopaAccessibilityService : AccessibilityService() {
      */
     fun activeRoot(): AccessibilityNodeInfo? {
         val focused = rootInActiveWindow
-        if (focused != null && focused.packageName?.toString() != packageName) {
+        // A focused root can be a stale or half-built window from a transition:
+        // GitHub exposed 47 nodes and not one label while its page was readable
+        // to uiautomator. Trust a focused root only when it actually has text.
+        if (focused != null &&
+            focused.packageName?.toString() != packageName &&
+            carriesText(focused)
+        ) {
             return focused
         }
         val roots = runCatching {
@@ -91,11 +97,10 @@ class HopaAccessibilityService : AccessibilityService() {
                 .sortedByDescending { it.isActive }
                 .mapNotNull { window -> window.root }
         }.getOrDefault(emptyList())
-        if (roots.isEmpty()) return focused
-        val chosen = roots.firstOrNull { carriesText(it) } ?: roots.first()
+        val chosen = roots.firstOrNull { carriesText(it) } ?: focused ?: roots.firstOrNull()
         android.util.Log.i(
             "HopaTree",
-            "windows=${roots.size} chosen=${chosen.packageName} kids=${chosen.childCount}",
+            "windows=${roots.size} chosen=${chosen?.packageName} kids=${chosen?.childCount}",
         )
         return chosen
     }
