@@ -2,6 +2,14 @@
 
 ## Unreleased - app
 
+- Voice picks its own lane. A long press on the mascot opens the voice card, and
+  the words decide: "show me how" starts a guide, everything else runs an act,
+  so speaking costs one gesture instead of three taps. The clear phrases are
+  matched on device in English and Chinese; anything vague gets one model call
+  capped at 1.2 s, and an unmatched phrase is an act. The card shows the words
+  it ran with, so a misheard phrase is visible and **Stop** is beside it.
+  Phones listen in Chinese only when the system locale is Chinese, and in
+  English everywhere else.
 - Run history cards have a collapsible **Decisions taken (n)** section. It lists
   every decision the turn made, in order: how the turn was answered (recipe,
   graph, command, ranker or model), each proposed step and who proposed it, a
