@@ -39,6 +39,10 @@ import com.hopa.decision.Verb
 import com.hopa.decision.classifier.IntentClassifier
 import com.hopa.runlog.record.RunRecordFactory
 import com.hopa.runlog.store.InMemoryRunRecorder
+import com.hopa.runlog.trail.DecisionEntry
+import com.hopa.runlog.trail.DecisionPoint
+import com.hopa.runlog.trail.InMemoryDecisionTrail
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -98,6 +102,14 @@ class TurnRunnerTest {
         override suspend fun next(request: ModelRequest): ModelReply {
             calls += 1
             throw java.io.IOException("the local model is down")
+        }
+    }
+
+    /** A provider that never answers inside the turn's deadline. */
+    private class SlowPolicy : StepPolicy {
+        override suspend fun next(request: ModelRequest): ModelReply {
+            delay(10_000)
+            return ModelReply("", ModelUsage())
         }
     }
 
@@ -161,11 +173,14 @@ class TurnRunnerTest {
         decisions: com.hopa.agent.decision.DecisionRuntime? = null,
         graphs: com.hopa.decision.graph.GraphStepSource? = null,
         failingModel: Boolean = false,
+        slowModel: Boolean = false,
         approval: ApprovalGateway = AlwaysApprove,
+        val trail: InMemoryDecisionTrail = InMemoryDecisionTrail(),
     ) {
         val device = FakeDevice(screens)
         val policy = ScriptedPolicy(replies)
         val failing = FailingPolicy()
+        val slow = SlowPolicy()
         val fallback = fallbackReplies?.let { ScriptedPolicy(it) }
         private val knowledge = CatalogSnapshot(
             version = "test",
@@ -188,7 +203,11 @@ class TurnRunnerTest {
             clock = clock,
         )
         val runner = TurnRunner(
-            steps = if (failingModel) failing else policy,
+            steps = when {
+                failingModel -> failing
+                slowModel -> slow
+                else -> policy
+            },
             fallbackSteps = fallback,
             executorFor = { executor },
             recorder = recorder,
@@ -199,6 +218,7 @@ class TurnRunnerTest {
             commands = if (commands) IntentClassifier() else null,
             decisions = decisions,
             graphs = graphs,
+            trail = trail,
         )
 
         fun request(
@@ -777,5 +797,75 @@ class TurnRunnerTest {
         val outcome = harness.runner.run(harness.request("Read the screen"))
 
         assertEquals("uia-tree", outcome.modelInput)
+    }
+
+    // ── The decision trail ────────────────────────────────────────────────────
+
+    @Test
+    fun a_model_turn_notes_which_source_answered() = runBlocking {
+        val harness = Harness(
+            screens = listOf(labelled("Settings")),
+            replies = listOf("""{"say":"Done.","done":true,"needUser":false}"""),
+        )
+
+        harness.runner.run(harness.request("Read the screen"))
+
+        val entry = harness.trail.of("run-1").single { it.point == DecisionPoint.SOURCE }
+        assertEquals(DecisionEntry.TURN_LEVEL, entry.step)
+        assertEquals("turn", entry.by)
+        assertEquals("model", entry.chosen)
+        assertEquals("source_model", entry.reason)
+        assertEquals("The model chose the steps, one screen at a time.", entry.why)
+    }
+
+    @Test
+    fun a_plan_first_turn_notes_the_plan_and_nothing_else() = runBlocking {
+        val harness = Harness(
+            screens = listOf(labelled("Settings")),
+            plan = listOf("Open Settings", "Tap Connections"),
+        )
+
+        harness.runner.run(harness.request("Open connections", planFirst = true))
+
+        val entry = harness.trail.of("run-1").single()
+        assertEquals(DecisionEntry.TURN_LEVEL, entry.step)
+        assertEquals(DecisionPoint.PLAN, entry.point)
+        assertEquals("plan first", entry.chosen)
+        assertEquals("plan_first", entry.reason)
+        assertEquals(listOf("run now: waits for your approval"), entry.alternatives)
+    }
+
+    @Test
+    fun a_turn_without_a_screen_notes_why_it_did_not_start() = runBlocking {
+        val harness = Harness(screens = listOf(labelled("Settings")))
+
+        harness.runner.run(
+            harness.request(
+                "Turn on Wi-Fi",
+                surfaceAvailable = false,
+                surfaceError = "accessibility is off",
+            ),
+        )
+
+        val entry = harness.trail.of("run-1").single()
+        assertEquals(DecisionPoint.END, entry.point)
+        assertEquals("stop", entry.chosen)
+        assertEquals("no_surface", entry.reason)
+        assertEquals(
+            "No screen answered, so the turn did not start: accessibility is off",
+            entry.why,
+        )
+    }
+
+    @Test
+    fun a_timed_out_turn_notes_the_timeout() = runBlocking {
+        val harness = Harness(screens = listOf(labelled("Settings")), slowModel = true)
+
+        val outcome = harness.runner.run(harness.request("Turn on Wi-Fi").copy(timeoutMillis = 100))
+
+        assertEquals(ErrorCodes.TIMEOUT, outcome.error?.code)
+        val entry = harness.trail.of("run-1").single { it.point == DecisionPoint.SOURCE }
+        assertEquals("timed_out", entry.reason)
+        assertTrue(entry.why.endsWith("The turn ran out of time."), entry.why)
     }
 }
