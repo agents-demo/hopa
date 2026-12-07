@@ -139,6 +139,15 @@ object Notifier {
             .addAction(0, "Open", open)
             .build()
         manager.notify(APPROVAL_ID, notification)
+        // The watch shows the same sentence and one way out: open the phone.
+        WatchStatus.publish(
+            context,
+            WatchStatus.payload(
+                state = WatchStatus.NEEDS,
+                line = "HOPA needs your OK",
+                detail = "A task is waiting for you to approve a step.",
+            ),
+        )
         return true
     }
 

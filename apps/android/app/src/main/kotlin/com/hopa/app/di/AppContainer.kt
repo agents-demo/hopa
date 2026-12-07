@@ -335,6 +335,10 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     override val pendingGoals = kotlinx.coroutines.channels.Channel<String>(
         kotlinx.coroutines.channels.Channel.UNLIMITED,
     )
+    /** Watch dictation: sent as a turn, never parked in the composer. */
+    override val pendingSays = kotlinx.coroutines.channels.Channel<String>(
+        kotlinx.coroutines.channels.Channel.CONFLATED,
+    )
     /** A file shared into the app, waiting in the composer. */
     override val pendingAttachment = MutableStateFlow<com.hopa.contracts.chat.Attachment?>(null)
     override val pendingNotice = MutableStateFlow<String?>(null)

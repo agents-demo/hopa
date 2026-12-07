@@ -76,6 +76,15 @@ class ChatViewModel @Inject constructor(
             }
         }
         viewModelScope.launch { load() }
+        // Dictation from the watch is a turn, not a draft: the person is on the
+        // other side of the room and cannot press send.
+        viewModelScope.launch {
+            for (say in container.pendingSays) {
+                if (say.isNotBlank()) {
+                    sendQuick(say)
+                }
+            }
+        }
         viewModelScope.launch {
             container.pendingApproval.collect { request ->
                 _state.update { it.copy(pendingApproval = request) }

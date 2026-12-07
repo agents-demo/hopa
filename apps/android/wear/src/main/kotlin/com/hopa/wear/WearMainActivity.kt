@@ -1,8 +1,19 @@
 package com.hopa.wear
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,8 +25,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -29,8 +42,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -40,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
@@ -47,8 +65,9 @@ import androidx.wear.compose.material3.TimeText
 import kotlinx.coroutines.delay
 
 /**
- * The watch surface: one status card, the mascot, and one row of actions.
- * Everything fits above the curve of a round screen without scrolling.
+ * The watch surface. The halo around the mascot is the agent's state: calm when
+ * idle, a live waveform while listening, turning while working, amber when the
+ * phone needs the person, full when done.
  */
 class WearMainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,23 +80,65 @@ class WearMainActivity : ComponentActivity() {
     }
 }
 
+private enum class Screen { IDLE, LISTENING, WORKING, NEEDS, DONE }
+
 @Composable
 private fun WatchScreen() {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
-    var busy by remember { mutableStateOf(false) }
+    var screen by remember { mutableStateOf(Screen.IDLE) }
+    var line by remember { mutableStateOf("") }
+    var detail by remember { mutableStateOf("") }
     var since by remember { mutableLongStateOf(0L) }
-    var status by remember { mutableStateOf(context.getString(R.string.wear_waiting)) }
-    var pulse by remember { mutableStateOf(true) }
+    var doneSeconds by remember { mutableLongStateOf(0L) }
+    var transcript by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf<String?>(null) }
+
+    val speech = remember {
+        WatchSpeech(
+            context = context,
+            onPartial = { transcript = it },
+            onFinal = { text ->
+                transcript = text
+                WearWire.send(context, "${WearWire.SAY}|$text")
+                screen = Screen.IDLE
+                notice = "Sent to the phone"
+            },
+            onError = { message ->
+                screen = Screen.IDLE
+                notice = message
+            },
+        )
+    }
+    DisposableEffect(Unit) {
+        onDispose { speech.stop() }
+    }
 
     DisposableEffect(Unit) {
-        val listener = WearWire.listen(context) { working, startedAt, text ->
-            busy = working
-            since = startedAt
-            status = when {
-                text.isNotBlank() -> text
-                working -> context.getString(R.string.wear_working)
-                else -> context.getString(R.string.wear_idle)
+        val listener = WearWire.listen(context) { status ->
+            when (status.state) {
+                WearWire.WORKING -> {
+                    line = status.line
+                    detail = status.detail
+                    since = status.startedAt
+                    screen = Screen.WORKING
+                }
+                WearWire.NEEDS -> {
+                    line = status.line.ifBlank { "Needs your OK" }
+                    detail = status.detail
+                    screen = Screen.NEEDS
+                }
+                else -> {
+                    // A run that ends while we were watching it deserves a
+                    // short receipt, not a snap back to the idle card.
+                    if (screen == Screen.WORKING) {
+                        doneSeconds = ((System.currentTimeMillis() - since) / 1000L).coerceAtLeast(0L)
+                        screen = Screen.DONE
+                    } else if (screen != Screen.LISTENING) {
+                        screen = Screen.IDLE
+                        line = status.line
+                    }
+                }
             }
         }
         onDispose { WearWire.stopListening(context, listener) }
@@ -86,24 +147,46 @@ private fun WatchScreen() {
     // Catch up on what the phone already sent: messages are not queued for a
     // listener that was not there.
     LaunchedEffect(Unit) {
-        delay(600)
+        delay(500)
         WearWire.send(context, WearWire.STATUS)
     }
 
-    // The phone sends when the run started, so the watch can count without a
-    // message every second.
-    val now by produceState(System.currentTimeMillis(), busy, since) {
-        while (busy) {
-            value = System.currentTimeMillis()
-            delay(1_000)
+    LaunchedEffect(screen, doneSeconds) {
+        if (screen == Screen.DONE) {
+            delay(8_000)
+            if (screen == Screen.DONE) screen = Screen.IDLE
         }
     }
-    LaunchedEffect(busy) {
-        while (busy) {
-            pulse = !pulse
-            delay(900)
+    LaunchedEffect(notice) {
+        if (notice != null) {
+            delay(2_800)
+            notice = null
         }
-        pulse = true
+    }
+
+    fun beginListening() {
+        if (!speech.available) {
+            notice = "Voice isn't set up on this watch"
+            return
+        }
+        transcript = ""
+        notice = null
+        screen = Screen.LISTENING
+        speech.start()
+    }
+
+    val micPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (granted) beginListening() else notice = "Microphone is off"
+    }
+
+    fun ask() {
+        val granted = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.RECORD_AUDIO,
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) beginListening() else micPermission.launch(Manifest.permission.RECORD_AUDIO)
     }
 
     fun tap(action: () -> Unit) {
@@ -122,97 +205,376 @@ private fun WatchScreen() {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.hopa_mascot),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
+            when (screen) {
+                Screen.LISTENING -> Listening(
+                    transcript = transcript,
+                    onCancel = {
+                        speech.stop()
+                        transcript = ""
+                        screen = Screen.IDLE
+                    },
                 )
-                Text(
-                    text = "HOPA",
-                    color = WearColor.Accent,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 1.5.sp,
+
+                Screen.WORKING -> Working(
+                    line = line,
+                    since = since,
+                    onStop = { tap { WearWire.send(context, WearWire.STOP) } },
+                    onOpen = { tap { WearWire.send(context, WearWire.OPEN) } },
                 )
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .alpha(if (busy && pulse) 1f else if (busy) 0.2f else 0f)
-                        .background(WearColor.Accent, CircleShape),
+
+                Screen.NEEDS -> Needs(
+                    line = line,
+                    detail = detail,
+                    onOpen = { tap { WearWire.send(context, WearWire.OPEN) } },
                 )
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 6.dp)
-                    .background(WearColor.Card, RoundedCornerShape(20.dp))
-                    .border(1.dp, WearColor.Line, RoundedCornerShape(20.dp))
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = status,
-                    color = WearColor.Text,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center,
-                    lineHeight = 15.sp,
-                    maxLines = 3,
+
+                Screen.DONE -> Done(
+                    seconds = doneSeconds,
+                    onAgain = { tap { ask() } },
+                    onOpen = { tap { WearWire.send(context, WearWire.OPEN) } },
                 )
-                if (busy) {
-                    Text(
-                        text = elapsed(since, now),
-                        color = WearColor.Muted,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                if (busy) {
-                    Pill(
-                        label = stringResource(R.string.wear_stop),
-                        filled = true,
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            tap {
-                                WearWire.send(context, WearWire.STOP)
-                                busy = false
-                                since = 0L
-                                status = context.getString(R.string.wear_idle)
-                            }
-                        },
-                    )
-                } else {
-                    Pill(
-                        label = stringResource(R.string.wear_ask),
-                        filled = true,
-                        modifier = Modifier.weight(1.3f),
-                        onClick = { tap { WearWire.send(context, WearWire.ASK) } },
-                    )
-                }
-                Pill(
-                    label = stringResource(R.string.wear_open),
-                    filled = false,
-                    modifier = Modifier.weight(1f),
-                    onClick = { tap { WearWire.send(context, WearWire.OPEN) } },
+
+                Screen.IDLE -> Idle(
+                    notice = notice ?: line,
+                    onAsk = { tap { ask() } },
+                    onOpen = { tap { WearWire.send(context, WearWire.OPEN) } },
                 )
             }
         }
     }
 }
 
-/** A pill: filled for the one action that matters, quiet otherwise. */
+@Composable
+private fun Idle(notice: String, onAsk: () -> Unit, onOpen: () -> Unit) {
+    Halo(Screen.IDLE, Modifier.size(75.dp)) {
+        Mascot(39.dp)
+    }
+    Text(
+        text = "HOPA",
+        color = WearColor.Accent,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 2.5.sp,
+        modifier = Modifier.padding(top = 7.dp),
+    )
+    StatusCard(text = notice.ifBlank { stringResource(R.string.wear_ready) })
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Pill(
+            label = stringResource(R.string.wear_ask),
+            filled = true,
+            modifier = Modifier.weight(1f),
+            onClick = onAsk,
+        )
+        RoundButton(onClick = onOpen) { PhoneGlyph() }
+    }
+}
+
+@Composable
+private fun Listening(transcript: String, onCancel: () -> Unit) {
+    Halo(Screen.LISTENING, Modifier.size(75.dp)) {
+        Waveform()
+    }
+    Text(
+        text = transcript.ifBlank { stringResource(R.string.wear_listening) },
+        color = if (transcript.isBlank()) WearColor.Muted else WearColor.Text,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Medium,
+        textAlign = TextAlign.Center,
+        lineHeight = 17.sp,
+        maxLines = 3,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, start = 6.dp, end = 6.dp),
+    )
+    Text(
+        text = stringResource(R.string.wear_listen_hint),
+        color = WearColor.Muted,
+        fontSize = 10.sp,
+        modifier = Modifier.padding(top = 3.dp),
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth(0.72f)
+            .padding(top = 8.dp)
+            .height(38.dp)
+            .background(WearColor.Card, RoundedCornerShape(19.dp))
+            .border(1.dp, WearColor.Line, RoundedCornerShape(19.dp))
+            .clickable(onClick = onCancel),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(stringResource(R.string.wear_cancel), color = WearColor.Text, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun Working(line: String, since: Long, onStop: () -> Unit, onOpen: () -> Unit) {
+    val rotation = rememberInfiniteTransition(label = "halo").animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1400, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "spin",
+    ).value
+    val now by produceState(System.currentTimeMillis(), since) {
+        while (true) {
+            value = System.currentTimeMillis()
+            delay(1_000)
+        }
+    }
+    Halo(Screen.WORKING, Modifier.size(75.dp), rotation = rotation) {
+        Mascot(39.dp)
+    }
+    Text(
+        text = line.ifBlank { stringResource(R.string.wear_working) },
+        color = WearColor.Text,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        textAlign = TextAlign.Center,
+        lineHeight = 16.sp,
+        maxLines = 2,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+    )
+    Text(
+        text = "${elapsed(since, now)} · on phone",
+        color = WearColor.Muted,
+        fontSize = 11.sp,
+        modifier = Modifier.padding(top = 3.dp),
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Pill(
+            label = stringResource(R.string.wear_stop),
+            filled = false,
+            modifier = Modifier.weight(1f),
+            onClick = onStop,
+        )
+        RoundButton(onClick = onOpen) { PhoneGlyph() }
+    }
+}
+
+@Composable
+private fun Needs(line: String, detail: String, onOpen: () -> Unit) {
+    Halo(Screen.NEEDS, Modifier.size(75.dp)) {
+        Mascot(39.dp)
+        Box(
+            modifier = Modifier
+                .size(17.dp)
+                .align(Alignment.BottomEnd)
+                .offset(x = 1.dp, y = (-1).dp)
+                .background(WearColor.Amber, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("!", color = WearColor.Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+    Text(
+        text = line,
+        color = WearColor.Text,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        textAlign = TextAlign.Center,
+        lineHeight = 16.sp,
+        maxLines = 2,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+    )
+    if (detail.isNotBlank()) {
+        Text(
+            text = detail,
+            color = WearColor.Muted,
+            fontSize = 10.sp,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 2.dp, start = 8.dp, end = 8.dp),
+        )
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .height(40.dp)
+            .background(WearColor.Amber, RoundedCornerShape(20.dp))
+            .clickable(onClick = onOpen),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.wear_open_phone),
+            color = WearColor.Ink,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+@Composable
+private fun Done(seconds: Long, onAgain: () -> Unit, onOpen: () -> Unit) {
+    Halo(Screen.DONE, Modifier.size(75.dp)) {
+        Mascot(39.dp)
+        Box(
+            modifier = Modifier
+                .size(17.dp)
+                .align(Alignment.BottomEnd)
+                .offset(x = 1.dp, y = (-1).dp)
+                .background(WearColor.Accent, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("✓", color = WearColor.Ink, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+    Text(
+        text = stringResource(R.string.wear_done, seconds.toString()),
+        color = WearColor.Text,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+    Text(
+        text = stringResource(R.string.wear_done_hint),
+        color = WearColor.Muted,
+        fontSize = 10.sp,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.padding(top = 2.dp),
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Pill(
+            label = stringResource(R.string.wear_again),
+            filled = true,
+            modifier = Modifier.weight(1f),
+            onClick = onAgain,
+        )
+        RoundButton(onClick = onOpen) { PhoneGlyph() }
+    }
+}
+
+/** The halo, and whatever sits inside it. */
+@Composable
+private fun Halo(
+    screen: Screen,
+    modifier: Modifier = Modifier,
+    rotation: Float = 0f,
+    content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
+) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = 2.5.dp.toPx()
+            val inset = stroke / 2f
+            val arcSize = Size(size.width - stroke, size.height - stroke)
+            val topLeft = Offset(inset, inset)
+            drawArc(
+                color = WearColor.Line,
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = stroke),
+            )
+            val accent = when (screen) {
+                Screen.NEEDS -> WearColor.Amber
+                Screen.IDLE -> WearColor.Accent.copy(alpha = 0.45f)
+                else -> WearColor.Accent
+            }
+            val (start, sweep) = when (screen) {
+                Screen.WORKING -> (-90f + rotation) to 90f
+                Screen.NEEDS -> -90f to 300f
+                else -> -90f to 360f
+            }
+            drawArc(
+                color = accent,
+                startAngle = start,
+                sweepAngle = sweep,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = stroke, cap = StrokeCap.Round),
+            )
+        }
+        content()
+    }
+}
+
+@Composable
+private fun Mascot(size: androidx.compose.ui.unit.Dp) {
+    Image(
+        painter = painterResource(R.drawable.hopa_mascot),
+        contentDescription = null,
+        modifier = Modifier.size(size),
+    )
+}
+
+@Composable
+private fun Waveform() {
+    val transition = rememberInfiniteTransition(label = "wave")
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(6) { index ->
+            val scale by transition.animateFloat(
+                initialValue = 0.3f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(
+                        durationMillis = 380 + index * 90,
+                        easing = LinearEasing,
+                    ),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+                label = "bar$index",
+            )
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .height((34f * scale).dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(WearColor.Accent),
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatusCard(text: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 7.dp)
+            .height(34.dp)
+            .background(WearColor.Card, RoundedCornerShape(17.dp))
+            .border(1.dp, WearColor.Line, RoundedCornerShape(17.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            color = WearColor.Text,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+        )
+    }
+}
+
 @Composable
 private fun Pill(
     label: String,
@@ -245,22 +607,56 @@ private fun Pill(
     }
 }
 
+@Composable
+private fun RoundButton(onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .background(WearColor.Card, CircleShape)
+            .border(1.dp, WearColor.Line, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
+}
+
+/** A handset, drawn rather than imported: one glyph, no icon dependency. */
+@Composable
+private fun PhoneGlyph() {
+    Canvas(Modifier.size(15.dp)) {
+        val w = size.width
+        val h = size.height
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.30f, h * 0.16f)
+            cubicTo(w * 0.44f, h * 0.16f, w * 0.42f, h * 0.38f, w * 0.33f, h * 0.42f)
+            cubicTo(w * 0.37f, h * 0.62f, w * 0.52f, h * 0.74f, w * 0.68f, h * 0.77f)
+            cubicTo(w * 0.72f, h * 0.68f, w * 0.88f, h * 0.68f, w * 0.88f, h * 0.79f)
+            cubicTo(w * 0.88f, h * 0.88f, w * 0.80f, h * 0.91f, w * 0.72f, h * 0.89f)
+            cubicTo(w * 0.40f, h * 0.83f, w * 0.17f, h * 0.58f, w * 0.11f, h * 0.29f)
+            cubicTo(w * 0.09f, h * 0.20f, w * 0.18f, h * 0.16f, w * 0.30f, h * 0.16f)
+            close()
+        }
+        drawPath(path, WearColor.Muted)
+    }
+}
+
 private fun elapsed(since: Long, now: Long): String {
-    if (since <= 0L) return ""
+    if (since <= 0L) return "0:00"
     val seconds = ((now - since).coerceAtLeast(0L) / 1000L).toInt()
-    val minutes = seconds / 60
-    return "%d:%02d".format(minutes, seconds % 60)
+    return "%d:%02d".format(seconds / 60, seconds % 60)
 }
 
 /** The watch palette: HOPA's ink and accent, tuned for a dark round screen. */
 private object WearColor {
     val Background = Color(0xFF0B0A09)
-    val Card = Color(0xFF1A1815)
+    val Card = Color(0xFF191714)
     val Line = Color(0xFF2A2723)
     val Text = Color(0xFFF4F1E9)
     val Muted = Color(0xFF9B958B)
     val Accent = Color(0xFFFF8A4C)
+    val Amber = Color(0xFFF2B84B)
 
-    /** Text on the accent fill. */
+    /** Text on the accent or amber fill. */
     val Ink = Color(0xFF201006)
 }

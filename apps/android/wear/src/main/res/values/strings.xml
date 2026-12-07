@@ -1,10 +1,18 @@
 <resources>
     <string name="wear_app_name">HOPA</string>
     <string name="wear_brand">HOPA</string>
+    <string name="wear_ready">Ready when you are</string>
     <string name="wear_waiting">Waiting for the phone</string>
     <string name="wear_idle">Phone is idle</string>
     <string name="wear_working">HOPA is working</string>
-    <string name="wear_ask">Ask on phone</string>
+    <string name="wear_ask">Ask</string>
     <string name="wear_stop">Stop</string>
     <string name="wear_open">Open</string>
+    <string name="wear_open_phone">Open on phone</string>
+    <string name="wear_again">Ask again</string>
+    <string name="wear_listening">Listening…</string>
+    <string name="wear_listen_hint">Tap Cancel to stop</string>
+    <string name="wear_cancel">Cancel</string>
+    <string name="wear_done">Done in %1$s s</string>
+    <string name="wear_done_hint">Open the phone for the result</string>
 </resources>

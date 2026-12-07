@@ -36,6 +36,12 @@ interface ChatDependencies {
      */
     val pendingVoice: MutableStateFlow<Boolean>
     val pendingGoals: Channel<String>
+
+    /**
+     * Words dictated on the watch. Unlike [pendingGoals] these are sent as a
+     * turn, not parked in the composer: the person is not holding the phone.
+     */
+    val pendingSays: Channel<String>
     val runHistory: DbRunHistory
     val skills: SkillStore
     /** A client with no memory still gets an empty one instead of a crash. */

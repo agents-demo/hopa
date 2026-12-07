@@ -4,9 +4,14 @@
     <!-- The watch app only runs paired with the phone install. -->
     <uses-feature android:name="android.hardware.type.watch" />
 
+    <!-- Dictation happens on the wrist, so the watch needs its own mic. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
     <application
         android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/wear_app_name"
+        android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault">
 

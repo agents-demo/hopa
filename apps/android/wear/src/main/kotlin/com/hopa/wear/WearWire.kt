@@ -8,9 +8,9 @@ import com.google.android.gms.wearable.Wearable
  * The wire between the watch and the phone. Both installs share one
  * applicationId, so the Wearable Data Layer pairs them without a code.
  *
- * Status: `working|<startedAtMillis>|<line>` or `idle|0|<line>`; the watch
- * counts from the stamp so the phone does not send a message every second.
- * Commands: `ask`, `stop`, `open`.
+ * Status: `<state>|<startedAtMillis>|<line>|<detail>`. `state` is `working`,
+ * `idle` or `needs`; the watch counts from the stamp so the phone does not send
+ * a message every second. Commands: `ask`, `stop`, `open`, `status`, `say|<text>`.
  */
 object WearWire {
     const val STATUS_PATH = "/hopa/status"
@@ -19,19 +19,35 @@ object WearWire {
     const val STOP = "stop"
     const val OPEN = "open"
     const val STATUS = "status"
+    const val SAY = "say"
+
+    const val IDLE = "idle"
+    const val WORKING = "working"
+    const val NEEDS = "needs"
+
+    /** One status line from the phone, already split. */
+    data class Status(
+        val state: String,
+        val startedAt: Long,
+        val line: String,
+        val detail: String,
+    )
 
     fun listen(
         context: Context,
-        onStatus: (busy: Boolean, startedAt: Long, text: String) -> Unit,
+        onStatus: (Status) -> Unit,
     ): MessageClient.OnMessageReceivedListener {
         val listener = MessageClient.OnMessageReceivedListener { event ->
             if (event.path != STATUS_PATH) return@OnMessageReceivedListener
-            val raw = String(event.data)
-            val parts = raw.split('|', limit = 3)
-            val busy = parts.firstOrNull() == "working"
-            val startedAt = parts.getOrNull(1)?.toLongOrNull() ?: 0L
-            val text = parts.getOrNull(2).orEmpty()
-            onStatus(busy, startedAt, text)
+            val parts = String(event.data).split('|', limit = 4)
+            onStatus(
+                Status(
+                    state = parts.getOrNull(0).orEmpty(),
+                    startedAt = parts.getOrNull(1)?.toLongOrNull() ?: 0L,
+                    line = parts.getOrNull(2).orEmpty(),
+                    detail = parts.getOrNull(3).orEmpty(),
+                ),
+            )
         }
         Wearable.getMessageClient(context).addListener(listener)
         return listener

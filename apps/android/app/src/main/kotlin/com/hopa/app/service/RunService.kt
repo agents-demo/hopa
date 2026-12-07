@@ -15,7 +15,6 @@ import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import com.google.android.gms.wearable.Wearable
 import com.hopa.app.HopaApplication
 import com.hopa.app.MainActivity
 import com.hopa.app.R
@@ -98,40 +97,20 @@ class RunService : Service() {
         /** Short of the three-minute shortService limit, longer than the run cap. */
         private const val WATCHDOG_MS = 150_000L
         private const val DEFAULT_STOP_TEXT = "The run stops on its own after two minutes."
-        private const val STATUS_PATH = "/hopa/status"
 
         private val gate = ForegroundStartGate()
 
-        /**
-         * Tells a paired watch where the run is. No watch, no Play services or a
-         * dead node: silence, never a crash.
-         */
+        /** Tells a paired watch where the run is; [WatchStatus] handles the wire. */
         private fun publish(context: Context, working: Boolean, line: String) {
-            // `working|<startedAt>|<line>` so the watch can run its own timer
-            // between messages instead of one send per second.
-            val since = if (working) startedAt else 0L
-            val payload = "${if (working) "working" else "idle"}|$since|$line"
-            lastPayload = payload
-            runCatching {
-                val messages = Wearable.getMessageClient(context)
-                Wearable.getNodeClient(context).connectedNodes.addOnSuccessListener { nodes ->
-                    nodes.forEach { node ->
-                        runCatching {
-                            messages.sendMessage(node.id, STATUS_PATH, payload.toByteArray())
-                        }
-                    }
-                }
-            }
+            WatchStatus.publish(
+                context,
+                WatchStatus.payload(
+                    state = if (working) WatchStatus.WORKING else WatchStatus.IDLE,
+                    line = line,
+                    startedAt = if (working) startedAt else 0L,
+                ),
+            )
         }
-
-        /**
-         * What the watch should show right now. A watch that opens the app
-         * misses every earlier message, so it asks once on start.
-         */
-        fun statusPayload(): String = lastPayload
-
-        /** The last status sent, replayed to a watch that just connected. */
-        private var lastPayload = "idle|0|"
 
         /** When the current run started, for the live timer in the card. */
         private var startedAt = 0L
