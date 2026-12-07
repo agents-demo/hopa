@@ -10,6 +10,7 @@ and hands them to a recorder. It never decides or taps.
 |---|---|---|
 | `record` | `RunRecordFactory`, `RunRecordDraft`, `RunChain`: turn a step into a record and link it to the previous one | contracts |
 | `store` | `RunRecorder`, `InMemoryRunRecorder`: the port a client implements, and the in-memory one tests and the sidecar use | contracts, record |
+| `trail` | `DecisionEntry`, `DecisionPoint`, `DecisionTrail`, `InMemoryDecisionTrail`: one entry per decision of a turn (who chose, what, why, what lost), including decisions that executed nothing | nothing |
 
 ## Rules
 
@@ -20,6 +21,9 @@ and hands them to a recorder. It never decides or taps.
 3. **Written during the run.** The executor records each step as it happens; a
    crashed turn still leaves what it did.
 4. **No policy, no Android, no network.**
+5. **A trail entry never fails a turn.** It is data about a step; writers
+   swallow their own errors. The trail stays on the device with the
+   conversation it came from.
 
 ## Tests
 

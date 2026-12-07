@@ -20,6 +20,9 @@ fun HistoryRoute(
 
     HistoryScreen(
         rows = state.rows,
+        decisionCounts = state.decisionCounts,
+        openDecisions = state.openDecisions,
+        onToggleDecisions = viewModel::toggleDecisions,
         selected = state.filter,
         onFilter = viewModel::setFilter,
         onBack = onBack,

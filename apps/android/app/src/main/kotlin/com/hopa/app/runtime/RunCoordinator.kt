@@ -49,6 +49,7 @@ class RunCoordinator(
                 enabled = { container.settings.settings.first().treeRanker },
                 onOutcome = { line -> android.util.Log.i("HopaTree", line) },
             ),
+            trail = container.decisionTrail,
         )
     }
 

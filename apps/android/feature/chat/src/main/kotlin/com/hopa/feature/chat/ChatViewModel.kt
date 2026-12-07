@@ -610,6 +610,7 @@ class ChatViewModel @Inject constructor(
                 steps = replayed,
                 tokens = outcome.usage.totalTokens,
                 conversationId = conversationId,
+                runId = outcome.runId,
             )
         }
         val shown = container.conversations.all()
@@ -728,6 +729,7 @@ class ChatViewModel @Inject constructor(
                 steps = steps.size,
                 tokens = proof.tokens,
                 conversationId = conversationId,
+                runId = result.runId,
             )
         }
         com.hopa.privacy.TurnLog.add(

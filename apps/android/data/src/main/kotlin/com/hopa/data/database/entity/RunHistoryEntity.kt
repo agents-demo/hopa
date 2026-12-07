@@ -1,5 +1,6 @@
 package com.hopa.data.database.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -13,4 +14,7 @@ data class RunHistoryEntity(
     val steps: Int,
     val tokens: Int,
     val conversationId: String,
+    /** The turn's run id, so the card can load its decisions; empty for older rows. */
+    @ColumnInfo(defaultValue = "''")
+    val runId: String = "",
 )

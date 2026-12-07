@@ -19,13 +19,17 @@ class ChainDecisionPolicy(
 
     override suspend fun decide(input: DecisionInput): DecisionOutcome {
         var last: DecisionOutcome? = null
+        val passed = mutableListOf<String>()
         for (policy in policies) {
             val outcome = policy.decide(input)
             if (outcome.decision !is Decision.NoPath) {
-                return outcome
+                // The trail names the rungs that had nothing, so "why the model"
+                // reads "the graph and the command had no path" instead of nothing.
+                return outcome.copy(passed = passed + outcome.passed)
             }
+            passed += policy.name
             last = outcome
         }
-        return last ?: DecisionOutcome(Decision.NoPath)
+        return (last ?: DecisionOutcome(Decision.NoPath)).copy(passed = passed.toList())
     }
 }

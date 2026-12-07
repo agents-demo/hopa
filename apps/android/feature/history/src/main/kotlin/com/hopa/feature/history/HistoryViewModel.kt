@@ -30,12 +30,29 @@ class HistoryViewModel @Inject constructor(
     fun clearAll() {
         viewModelScope.launch {
             deps.runHistory.clear()
-            _state.update { it.copy(rows = emptyList()) }
+            runCatching { deps.decisionTrail.clear() }
+            _state.update { HistoryUiState(filter = it.filter) }
+        }
+    }
+
+    /** Opens or closes one card's "Decisions taken"; the entries load on first open. */
+    fun toggleDecisions(runId: String) {
+        if (runId.isBlank()) {
+            return
+        }
+        if (runId in _state.value.openDecisions) {
+            _state.update { it.copy(openDecisions = it.openDecisions - runId) }
+            return
+        }
+        viewModelScope.launch {
+            val entries = runCatching { deps.decisionTrail.forRun(runId) }.getOrDefault(emptyList())
+            _state.update { it.copy(openDecisions = it.openDecisions + (runId to entries)) }
         }
     }
 
     private suspend fun load(filter: String) {
         val rows = deps.runHistory.latest(filter.ifBlank { null })
-        _state.update { it.copy(rows = rows) }
+        val counts = runCatching { deps.decisionTrail.counts(rows.map { it.runId }) }.getOrDefault(emptyMap())
+        _state.update { it.copy(rows = rows, decisionCounts = counts) }
     }
 }

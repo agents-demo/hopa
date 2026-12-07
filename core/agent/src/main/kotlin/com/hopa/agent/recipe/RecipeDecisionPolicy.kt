@@ -39,6 +39,7 @@ class RecipeDecisionPolicy(
         return DecisionOutcome(
             Decision.Act(anchored, then = if (last) sentence() else null),
             policy = name,
+            why = "Step $index of ${recipe.steps.size} from a recipe that worked last time.",
         )
     }
 

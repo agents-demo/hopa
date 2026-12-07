@@ -14,6 +14,7 @@ import com.hopa.ui.settings.SettingsPage
 import com.hopa.ui.settings.SettingsPanel
 import com.hopa.ui.settings.SettingsSegment
 import com.hopa.ui.theme.HopaColor
+import com.hopa.data.database.entity.DecisionTrailEntity
 import com.hopa.data.database.entity.RunHistoryEntity
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -24,6 +25,9 @@ import java.util.Locale
 fun HistoryScreen(
     rows: List<RunHistoryEntity>,
     selected: String,
+    decisionCounts: Map<String, Int> = emptyMap(),
+    openDecisions: Map<String, List<DecisionTrailEntity>> = emptyMap(),
+    onToggleDecisions: (String) -> Unit = {},
     onFilter: (String) -> Unit,
     onBack: () -> Unit,
     onClear: () -> Unit,
@@ -58,6 +62,14 @@ fun HistoryScreen(
                                 "${row.steps} steps - ${row.tokens} tokens",
                             fontSize = 12.sp,
                             color = HopaColor.TextSecondary,
+                        )
+                    }
+                    val count = decisionCounts[row.runId] ?: 0
+                    if (row.runId.isNotBlank() && count > 0) {
+                        DecisionsTaken(
+                            count = count,
+                            entries = openDecisions[row.runId],
+                            onToggle = { onToggleDecisions(row.runId) },
                         )
                     }
                 }

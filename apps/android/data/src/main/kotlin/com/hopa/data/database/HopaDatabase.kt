@@ -8,10 +8,12 @@ import com.hopa.data.database.dao.MemoryDao
 import com.hopa.data.database.dao.PendingApprovalDao
 import com.hopa.data.database.dao.RunHistoryDao
 import com.hopa.data.database.dao.RunRecordDao
+import com.hopa.data.database.dao.DecisionTrailDao
 import com.hopa.data.database.dao.DecisionVoteDao
 import com.hopa.data.database.dao.SessionDao
 import com.hopa.data.database.dao.SkillDao
 import com.hopa.data.database.dao.TurnDao
+import com.hopa.data.database.entity.DecisionTrailEntity
 import com.hopa.data.database.entity.DecisionVoteEntity
 import com.hopa.data.database.entity.MemoryFactEntity
 import com.hopa.data.database.entity.PendingApprovalEntity
@@ -31,8 +33,9 @@ import com.hopa.data.database.entity.TurnEntity
         SkillEntity::class,
         RunHistoryEntity::class,
         DecisionVoteEntity::class,
+        DecisionTrailEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = false,
 )
 abstract class HopaDatabase : RoomDatabase() {
@@ -52,6 +55,8 @@ abstract class HopaDatabase : RoomDatabase() {
 
     abstract fun decisionVoteDao(): DecisionVoteDao
 
+    abstract fun decisionTrailDao(): DecisionTrailDao
+
     companion object {
         fun build(context: Context): HopaDatabase =
             Room.databaseBuilder(context, HopaDatabase::class.java, "hopa.db")
@@ -64,6 +69,7 @@ abstract class HopaDatabase : RoomDatabase() {
                     Migrations.MIGRATION_6_7,
         Migrations.MIGRATION_7_8,
                     Migrations.MIGRATION_8_9,
+                    Migrations.MIGRATION_9_10,
                 )
                 .build()
     }

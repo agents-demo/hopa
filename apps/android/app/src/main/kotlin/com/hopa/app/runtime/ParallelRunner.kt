@@ -153,7 +153,7 @@ class ParallelRunner(
                 model = receiptModel,
             )
             append(conversation.id, answer, proof.takeIf { it.executed > 0 })
-            record(goal, conversation.id, steps.size, outcome.usage.totalTokens)
+            record(goal, conversation.id, steps.size, outcome.usage.totalTokens, outcome.runId)
             finish(id, "done", answer.take(80))
         } catch (error: Exception) {
             finish(id, "failed", error.message ?: "failed")
@@ -182,7 +182,7 @@ class ParallelRunner(
         }
     }
 
-    private suspend fun record(goal: String, conversationId: String, steps: Int, tokens: Int) {
+    private suspend fun record(goal: String, conversationId: String, steps: Int, tokens: Int, runId: String) {
         runCatching {
             container.runHistory.record(
                 at = System.currentTimeMillis(),
@@ -191,6 +191,7 @@ class ParallelRunner(
                 steps = steps,
                 tokens = tokens,
                 conversationId = conversationId,
+                runId = runId,
             )
         }
     }
