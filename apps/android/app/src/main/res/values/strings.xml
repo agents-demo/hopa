@@ -3,4 +3,5 @@
     <string name="app_name">HOPA</string>
     <string name="shortcut_ask">Ask HOPA</string>
     <string name="shortcut_ask_voice">Ask by voice</string>
+    <string name="tile_voice">HOPA voice</string>
 </resources>

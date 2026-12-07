@@ -171,6 +171,18 @@
             android:name="androidx.car.app.minCarApiLevel"
             android:value="1" />
 
+        <!-- The shade tile is the entry point that works on every launcher. -->
+        <service
+            android:name="com.hopa.app.service.VoiceTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_voice"
+            android:label="@string/tile_voice"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <service
             android:name="com.hopa.feature.car.HopaCarAppService"
             android:exported="true">
