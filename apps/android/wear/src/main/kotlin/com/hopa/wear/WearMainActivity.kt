@@ -201,7 +201,7 @@ private fun WatchScreen() {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 28.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -246,8 +246,8 @@ private fun WatchScreen() {
 
 @Composable
 private fun Idle(notice: String, onAsk: () -> Unit, onOpen: () -> Unit) {
-    Halo(Screen.IDLE, Modifier.size(75.dp)) {
-        Mascot(39.dp)
+    Halo(Screen.IDLE, Modifier.size(68.dp)) {
+        Mascot(36.dp)
     }
     Text(
         text = "HOPA",
@@ -260,7 +260,7 @@ private fun Idle(notice: String, onAsk: () -> Unit, onOpen: () -> Unit) {
     StatusCard(text = notice.ifBlank { stringResource(R.string.wear_ready) })
     Row(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxWidth(0.92f)
             .padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -268,6 +268,7 @@ private fun Idle(notice: String, onAsk: () -> Unit, onOpen: () -> Unit) {
             label = stringResource(R.string.wear_ask),
             filled = true,
             modifier = Modifier.weight(1f),
+            leading = { MicGlyph() },
             onClick = onAsk,
         )
         RoundButton(onClick = onOpen) { PhoneGlyph() }
@@ -276,7 +277,7 @@ private fun Idle(notice: String, onAsk: () -> Unit, onOpen: () -> Unit) {
 
 @Composable
 private fun Listening(transcript: String, onCancel: () -> Unit) {
-    Halo(Screen.LISTENING, Modifier.size(75.dp)) {
+    Halo(Screen.LISTENING, Modifier.size(68.dp)) {
         Waveform()
     }
     Text(
@@ -328,8 +329,8 @@ private fun Working(line: String, since: Long, onStop: () -> Unit, onOpen: () ->
             delay(1_000)
         }
     }
-    Halo(Screen.WORKING, Modifier.size(75.dp), rotation = rotation) {
-        Mascot(39.dp)
+    Halo(Screen.WORKING, Modifier.size(68.dp), rotation = rotation) {
+        Mascot(36.dp)
     }
     Text(
         text = line.ifBlank { stringResource(R.string.wear_working) },
@@ -340,7 +341,7 @@ private fun Working(line: String, since: Long, onStop: () -> Unit, onOpen: () ->
         lineHeight = 16.sp,
         maxLines = 2,
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxWidth(0.92f)
             .padding(top = 8.dp),
     )
     Text(
@@ -351,7 +352,7 @@ private fun Working(line: String, since: Long, onStop: () -> Unit, onOpen: () ->
     )
     Row(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxWidth(0.92f)
             .padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -367,8 +368,8 @@ private fun Working(line: String, since: Long, onStop: () -> Unit, onOpen: () ->
 
 @Composable
 private fun Needs(line: String, detail: String, onOpen: () -> Unit) {
-    Halo(Screen.NEEDS, Modifier.size(75.dp)) {
-        Mascot(39.dp)
+    Halo(Screen.NEEDS, Modifier.size(68.dp)) {
+        Mascot(36.dp)
         Box(
             modifier = Modifier
                 .size(17.dp)
@@ -389,7 +390,7 @@ private fun Needs(line: String, detail: String, onOpen: () -> Unit) {
         lineHeight = 16.sp,
         maxLines = 2,
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxWidth(0.92f)
             .padding(top = 8.dp),
     )
     if (detail.isNotBlank()) {
@@ -408,8 +409,8 @@ private fun Needs(line: String, detail: String, onOpen: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
-            .height(40.dp)
-            .background(WearColor.Amber, RoundedCornerShape(20.dp))
+            .height(38.dp)
+            .background(WearColor.Amber, RoundedCornerShape(19.dp))
             .clickable(onClick = onOpen),
         contentAlignment = Alignment.Center,
     ) {
@@ -424,8 +425,8 @@ private fun Needs(line: String, detail: String, onOpen: () -> Unit) {
 
 @Composable
 private fun Done(seconds: Long, onAgain: () -> Unit, onOpen: () -> Unit) {
-    Halo(Screen.DONE, Modifier.size(75.dp)) {
-        Mascot(39.dp)
+    Halo(Screen.DONE, Modifier.size(68.dp)) {
+        Mascot(36.dp)
         Box(
             modifier = Modifier
                 .size(17.dp)
@@ -453,7 +454,7 @@ private fun Done(seconds: Long, onAgain: () -> Unit, onOpen: () -> Unit) {
     )
     Row(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxWidth(0.92f)
             .padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -560,7 +561,7 @@ private fun StatusCard(text: String) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 7.dp)
-            .height(34.dp)
+            .height(32.dp)
             .background(WearColor.Card, RoundedCornerShape(17.dp))
             .border(1.dp, WearColor.Line, RoundedCornerShape(17.dp)),
         contentAlignment = Alignment.Center,
@@ -580,30 +581,37 @@ private fun Pill(
     label: String,
     filled: Boolean,
     modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     Box(
         modifier = modifier
-            .height(40.dp)
+            .height(38.dp)
             .background(
                 if (filled) WearColor.Accent else WearColor.Card,
-                RoundedCornerShape(20.dp),
+                RoundedCornerShape(19.dp),
             )
             .border(
                 if (filled) 0.dp else 1.dp,
                 WearColor.Line,
-                RoundedCornerShape(20.dp),
+                RoundedCornerShape(19.dp),
             )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            color = if (filled) WearColor.Ink else WearColor.Text,
-            fontSize = 12.sp,
-            fontWeight = if (filled) FontWeight.SemiBold else FontWeight.Medium,
-            maxLines = 1,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            leading?.invoke()
+            Text(
+                text = label,
+                color = if (filled) WearColor.Ink else WearColor.Text,
+                fontSize = 12.sp,
+                fontWeight = if (filled) FontWeight.SemiBold else FontWeight.Medium,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -611,7 +619,7 @@ private fun Pill(
 private fun RoundButton(onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(38.dp)
             .background(WearColor.Card, CircleShape)
             .border(1.dp, WearColor.Line, CircleShape)
             .clickable(onClick = onClick),
@@ -621,23 +629,57 @@ private fun RoundButton(onClick: () -> Unit, content: @Composable () -> Unit) {
     }
 }
 
-/** A handset, drawn rather than imported: one glyph, no icon dependency. */
+/** A phone outline: a small device with its speaker dot. */
 @Composable
 private fun PhoneGlyph() {
-    Canvas(Modifier.size(15.dp)) {
+    Canvas(Modifier.size(14.dp)) {
         val w = size.width
         val h = size.height
-        val path = androidx.compose.ui.graphics.Path().apply {
-            moveTo(w * 0.30f, h * 0.16f)
-            cubicTo(w * 0.44f, h * 0.16f, w * 0.42f, h * 0.38f, w * 0.33f, h * 0.42f)
-            cubicTo(w * 0.37f, h * 0.62f, w * 0.52f, h * 0.74f, w * 0.68f, h * 0.77f)
-            cubicTo(w * 0.72f, h * 0.68f, w * 0.88f, h * 0.68f, w * 0.88f, h * 0.79f)
-            cubicTo(w * 0.88f, h * 0.88f, w * 0.80f, h * 0.91f, w * 0.72f, h * 0.89f)
-            cubicTo(w * 0.40f, h * 0.83f, w * 0.17f, h * 0.58f, w * 0.11f, h * 0.29f)
-            cubicTo(w * 0.09f, h * 0.20f, w * 0.18f, h * 0.16f, w * 0.30f, h * 0.16f)
-            close()
-        }
-        drawPath(path, WearColor.Muted)
+        val stroke = 1.5.dp.toPx()
+        drawRoundRect(
+            color = WearColor.Muted,
+            topLeft = Offset(w * 0.30f, h * 0.06f),
+            size = Size(w * 0.40f, h * 0.88f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.10f),
+            style = Stroke(width = stroke),
+        )
+        drawCircle(
+            color = WearColor.Muted,
+            radius = w * 0.045f,
+            center = Offset(w * 0.50f, h * 0.80f),
+        )
+    }
+}
+
+/** A microphone, so "Ask" reads as talk, not type. */
+@Composable
+private fun MicGlyph() {
+    Canvas(Modifier.size(11.dp)) {
+        val w = size.width
+        val h = size.height
+        val stroke = 1.5.dp.toPx()
+        drawRoundRect(
+            color = WearColor.Ink,
+            topLeft = Offset(w * 0.33f, 0f),
+            size = Size(w * 0.34f, h * 0.54f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.17f),
+        )
+        drawArc(
+            color = WearColor.Ink,
+            startAngle = 0f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = Offset(w * 0.16f, h * 0.28f),
+            size = Size(w * 0.68f, h * 0.42f),
+            style = Stroke(width = stroke, cap = StrokeCap.Round),
+        )
+        drawLine(
+            color = WearColor.Ink,
+            start = Offset(w * 0.50f, h * 0.70f),
+            end = Offset(w * 0.50f, h * 0.88f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
     }
 }
 
