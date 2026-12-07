@@ -171,7 +171,7 @@ private fun StatusCard(state: ActivityUiState) {
                 color = HopaColor.TextHint,
             )
             Text(
-                text = actionCountLabel(state.records.size),
+                text = actionCountLabel(ActivitySummary.actions(state.records).size),
                 fontSize = 11.sp,
                 color = HopaColor.TextHint,
             )
@@ -311,7 +311,7 @@ private fun RecentActionRow(record: RunRecord) {
                 .background(statusColor(record), CircleShape),
         )
         Text(
-            text = actionLabel(record.action.kind),
+            text = actionLabel(ActivitySummary.kind(record)),
             fontSize = 13.sp,
             color = HopaColor.TextPrimary,
             maxLines = 1,
@@ -366,6 +366,7 @@ private fun actionCountLabel(count: Int): String =
     "$count ${if (count == 1) "action" else "actions"} recorded"
 
 private fun actionLabel(kind: String): String = when {
+    kind == ActivitySummary.GUIDED_KIND -> "Guided \u00b7 not run"
     kind == "web.navigate" -> "Opened a page"
     kind == "web.read" -> "Read a page"
     kind == "web.click" -> "Clicked on a page"

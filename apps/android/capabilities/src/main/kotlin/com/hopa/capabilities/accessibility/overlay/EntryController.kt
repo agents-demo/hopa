@@ -31,6 +31,13 @@ class EntryController(
     /** The result whose chat is being opened, so a second tap does not ask twice. */
     private var opening: EntryState.Result? = null
 
+    /**
+     * True while a run is in flight. The installer reads it before a disconnect
+     * stops the run, so the next connect can say what happened instead of
+     * dropping back to the icon in silence.
+     */
+    val running: Boolean get() = isRunActive(_state.value)
+
     fun onServiceConnected(connected: Boolean) {
         this.connected = connected
         if (!connected) {
@@ -189,5 +196,7 @@ class EntryController(
         const val ASK_RUNNING_TEXT = "Thinking…"
         const val GUIDE_RUNNING_TEXT = "Reading the screen…"
         const val STOPPED_TEXT = "Stopped."
+        /** Said when a service reconnect stopped a run the person was watching. */
+        const val SCREEN_RESET_TEXT = "Screen access was reset, so I stopped."
     }
 }

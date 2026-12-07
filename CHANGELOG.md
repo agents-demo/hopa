@@ -25,6 +25,15 @@
   the conversation the run belongs to, so a question in the answer ("want me to…?")
   can be answered there; the run's goal and answer are already in that thread.
   Results with no conversation (a stop, a leave, a busy gate) still show only the X.
+- A screen-access reconnect no longer drops a live run in silence. The reconnect
+  stops the run (the screen can no longer be read, and the run gate is freed), and
+  the card that comes back says "Screen access was reset, so I stopped." instead
+  of resetting to the icon with no explanation.
+- The Activity page no longer counts guide steps as actions. A guided step is
+  recorded with `executed=false` and classification `guided`, so the header and
+  Week counts leave them out, and the last-run card, the recent-actions list and
+  the week share say "Guided · not run" instead of "Tapped the screen". The run
+  itself still appears with its goal.
 
 ## Unreleased - build
 
@@ -48,6 +57,11 @@
   step still lands in the receipt with `approved=false`, the turn answers
   "I did not run that." with no further step, and a turn that ends on a refusal
   is kept out of the recipe store so a replay cannot re-ask it.
+- A denied grant renewal is a refusal too. When a step needed an app whose grant
+  was revoked or expired, a no came back as `E_DEVICE`, so the loop treated it as
+  a device failure, carried on and could ask again. It is now recorded
+  `E_REFUSED`, which ends the turn and keeps the refused step out of the recipe
+  store.
 
 - `packages/engine` is five modules: `routing`, `observation`, `records`,
   `prompt` and `execution`, with packages named after them. The split makes the
