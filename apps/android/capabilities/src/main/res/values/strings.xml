@@ -12,7 +12,7 @@
     <string name="overlay_stop">Stop</string>
     <string name="overlay_next">Next</string>
     <string name="overlay_skip">Skip</string>
-    <string name="overlay_step_counter">Step %1$d of %2$d</string>
+    <string name="overlay_step_counter">Step %1$d</string>
     <string name="overlay_allow">Allow</string>
     <string name="overlay_deny">Deny</string>
     <string name="overlay_close">×</string>

@@ -343,7 +343,7 @@ class EntryPanelView(
     }
 
     private fun renderGuide(step: EntryState.GuideStep) {
-        val counter = context.getString(R.string.overlay_step_counter, step.index, step.total)
+        val counter = context.getString(R.string.overlay_step_counter, step.index)
         addView(brandHeader(counter, null), matchWrap())
         addView(
             body(step.text).apply {
