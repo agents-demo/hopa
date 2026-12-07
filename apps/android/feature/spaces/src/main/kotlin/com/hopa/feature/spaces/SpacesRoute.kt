@@ -36,6 +36,31 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AttachMoney
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.GridOn
+import androidx.compose.material.icons.filled.Handyman
+import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hopa.spaces.SpaceKind
@@ -193,6 +218,11 @@ private fun CreateSpaceSheet(
         }
     }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        // The sheet exists to be typed into; open the keyboard with it.
+        focusRequester.requestFocus()
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -203,27 +233,32 @@ private fun CreateSpaceSheet(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .imePadding()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 16.dp),
         ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (editing) "Edit Space" else "What should HOPA build?",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = HopaColor.TextPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onDismiss, enabled = !building) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = "Close",
+                        tint = HopaColor.TextHint,
+                    )
+                }
+            }
             Text(
-                if (editing) "Edit Space" else "Create a Space",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = HopaColor.TextPrimary,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                "Describe a game or tool. HOPA builds it and runs it on your phone.",
+                "One sentence. HOPA writes the page and runs it offline.",
                 fontSize = 12.sp,
                 color = HopaColor.TextSecondary,
             )
-            Text(
-                "Offline · made for your phone · runs locally.",
-                fontSize = 10.5.sp,
-                color = HopaColor.TextHint,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             IntentRow(selected = intent, onSelect = onIntentChange, enabled = !building)
             Spacer(modifier = Modifier.height(10.dp))
             OutlinedTextField(
@@ -231,32 +266,16 @@ private fun CreateSpaceSheet(
                 onValueChange = onPromptChange,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(150.dp),
-                label = { Text("What do you want to make?") },
-                placeholder = { Text("A two-player dice race with unicorns…") },
+                    .heightIn(min = 120.dp)
+                    .focusRequester(focusRequester),
+                placeholder = { Text("Describe a game or tool…") },
                 enabled = !building,
+                shape = RoundedCornerShape(16.dp),
             )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Suggestion("Tic-tac-toe") {
-                    onIntentChange(SpaceKind.GAME)
-                    onPromptChange(
-                        "Build tic-tac-toe against a simple AI. You are X, three in a row wins.",
-                    )
-                }
-                Suggestion("Memory game") {
-                    onIntentChange(SpaceKind.GAME)
-                    onPromptChange(
-                        "A memory card game with emoji, three difficulty levels and a restart button.",
-                    )
-                }
-                Suggestion("Split the bill") {
-                    onIntentChange(SpaceKind.TOOL)
-                    onPromptChange(
-                        "Split a restaurant bill between friends: add each person and what they " +
-                            "paid, then show who owes whom.",
-                    )
-                }
+            Spacer(modifier = Modifier.height(10.dp))
+            ExampleRow(intent = intent, enabled = !building) { kind, text ->
+                onIntentChange(kind)
+                onPromptChange(text)
             }
             if (building) {
                 Spacer(modifier = Modifier.height(14.dp))
@@ -299,72 +318,231 @@ private fun CreateSpaceSheet(
                 Text(it, fontSize = 12.sp, color = HopaColor.Danger)
             }
             Spacer(modifier = Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(
-                    onClick = if (building) onCancelBuild else onDismiss,
-                ) {
-                    Text(if (building) "Cancel build" else "Cancel")
-                }
-                Button(
-                    onClick = onBuild,
-                    enabled = prompt.isNotBlank() && !building,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = HopaColor.Primary,
-                        contentColor = HopaColor.OnPrimary,
-                    ),
-                ) {
-                    Text(
-                        when {
-                            building -> "Building…"
-                            editing -> "Rebuild"
-                            else -> "Create"
-                        },
+            Button(
+                onClick = onBuild,
+                enabled = prompt.isNotBlank() && !building,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = HopaColor.Primary,
+                    contentColor = HopaColor.OnPrimary,
+                ),
+            ) {
+                if (!building) {
+                    Icon(
+                        Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        modifier = Modifier.size(17.dp),
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
+                Text(
+                    when {
+                        building -> "Building…"
+                        editing -> "Rebuild Space"
+                        else -> "Create Space"
+                    },
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            if (building) {
+                TextButton(
+                    onClick = onCancelBuild,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                ) {
+                    Text("Cancel build", fontSize = 12.sp, color = HopaColor.TextSecondary)
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
         }
-    }
-}
-
-@Composable
-private fun Suggestion(label: String, onClick: () -> Unit) {
-    TextButton(onClick = onClick) {
-        Text(label, fontSize = 11.sp, color = HopaColor.Primary)
     }
 }
 
 /** Auto keeps the model's judgement; Game and Tool switch the whole prompt. */
 @Composable
 private fun IntentRow(selected: SpaceKind?, onSelect: (SpaceKind?) -> Unit, enabled: Boolean) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        IntentPill("Auto", selected == null, enabled) { onSelect(null) }
-        IntentPill("Game", selected == SpaceKind.GAME, enabled) { onSelect(SpaceKind.GAME) }
-        IntentPill("Tool", selected == SpaceKind.TOOL, enabled) { onSelect(SpaceKind.TOOL) }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        IntentPill(
+            label = "Auto",
+            icon = Icons.Default.AutoAwesome,
+            selected = selected == null,
+            enabled = enabled,
+            modifier = Modifier.weight(1f),
+        ) { onSelect(null) }
+        IntentPill(
+            label = "Game",
+            icon = Icons.Default.SportsEsports,
+            selected = selected == SpaceKind.GAME,
+            enabled = enabled,
+            modifier = Modifier.weight(1f),
+        ) { onSelect(SpaceKind.GAME) }
+        IntentPill(
+            label = "Tool",
+            icon = Icons.Default.Handyman,
+            selected = selected == SpaceKind.TOOL,
+            enabled = enabled,
+            modifier = Modifier.weight(1f),
+        ) { onSelect(SpaceKind.TOOL) }
     }
 }
 
 @Composable
 private fun IntentPill(
     label: String,
+    icon: ImageVector,
     selected: Boolean,
     enabled: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    Box(
-        modifier = Modifier
-            .clip(CircleShape)
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
             .background(if (selected) HopaColor.Primary else HopaColor.SurfaceAlt)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (selected) HopaColor.OnPrimary else HopaColor.TextSecondary,
+            modifier = Modifier.size(15.dp),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
         Text(
             label,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             color = if (selected) HopaColor.OnPrimary else HopaColor.TextSecondary,
         )
+    }
+}
+
+/** A prompt the person can start from; the icon says which side it belongs to. */
+private data class Example(
+    val label: String,
+    val prompt: String,
+    val kind: SpaceKind,
+    val icon: ImageVector,
+)
+
+private fun examplesFor(intent: SpaceKind?): List<Example> = when (intent) {
+    SpaceKind.TOOL -> listOf(
+        Example(
+            "Split the bill",
+            "Split a restaurant bill between friends: add each person and what they paid, " +
+                "then show who owes whom.",
+            SpaceKind.TOOL,
+            Icons.Default.AttachMoney,
+        ),
+        Example(
+            "Shopping list",
+            "A shopping list I can tick off, saved on this phone.",
+            SpaceKind.TOOL,
+            Icons.Default.Checklist,
+        ),
+        Example(
+            "Pomodoro",
+            "A pomodoro focus timer: 25 minutes of focus, then a 5 minute break.",
+            SpaceKind.TOOL,
+            Icons.Default.Timer,
+        ),
+        Example(
+            "Price per unit",
+            "Compare two packs by price per unit and show which one is cheaper.",
+            SpaceKind.TOOL,
+            Icons.Default.Calculate,
+        ),
+    )
+
+    SpaceKind.GAME -> listOf(
+        Example(
+            "Tic-tac-toe",
+            "Build tic-tac-toe against a simple AI. You are X, three in a row wins.",
+            SpaceKind.GAME,
+            Icons.Default.GridOn,
+        ),
+        Example(
+            "Memory game",
+            "A memory card game with emoji, three difficulty levels and a restart button.",
+            SpaceKind.GAME,
+            Icons.Default.Psychology,
+        ),
+        Example(
+            "Tap-a-mole",
+            "A 60-second tap-the-mole game with a 3×3 grid, score and combo.",
+            SpaceKind.GAME,
+            Icons.Default.TouchApp,
+        ),
+    )
+
+    null -> listOf(
+        Example(
+            "Split the bill",
+            "Split a restaurant bill between friends: add each person and what they paid, " +
+                "then show who owes whom.",
+            SpaceKind.TOOL,
+            Icons.Default.AttachMoney,
+        ),
+        Example(
+            "Tic-tac-toe",
+            "Build tic-tac-toe against a simple AI. You are X, three in a row wins.",
+            SpaceKind.GAME,
+            Icons.Default.GridOn,
+        ),
+        Example(
+            "Memory game",
+            "A memory card game with emoji, three difficulty levels and a restart button.",
+            SpaceKind.GAME,
+            Icons.Default.Psychology,
+        ),
+    )
+}
+
+/** Chips follow the intent: a tool request never suggests a board game. */
+@Composable
+private fun ExampleRow(
+    intent: SpaceKind?,
+    enabled: Boolean,
+    onPick: (SpaceKind, String) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        examplesFor(intent).forEach { example ->
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(HopaColor.SurfaceAlt)
+                    .clickable(enabled = enabled) { onPick(example.kind, example.prompt) }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    example.icon,
+                    contentDescription = null,
+                    tint = HopaColor.TextSecondary,
+                    modifier = Modifier.size(14.dp),
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    example.label,
+                    fontSize = 11.5.sp,
+                    color = HopaColor.TextSecondary,
+                )
+            }
+        }
     }
 }
 
