@@ -76,20 +76,46 @@ class HopaAccessibilityService : AccessibilityService() {
      * The page a person is looking at, not HOPA's own card or scrim. A focused
      * HOPA overlay reports an almost empty tree, and its window id does not
      * always match the accessibility window list, so the rule is by package:
-     * if the focused root is ours, read the application window instead.
+     * if the focused root is ours, read the application window instead. An app
+     * can own several application windows, so the one that actually carries
+     * text wins over an empty shell.
      */
     fun activeRoot(): AccessibilityNodeInfo? {
         val focused = rootInActiveWindow
         if (focused != null && focused.packageName?.toString() != packageName) {
             return focused
         }
-        val fromApp = runCatching {
+        val roots = runCatching {
             windows
                 .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
                 .sortedByDescending { it.isActive }
-                .firstNotNullOfOrNull { window -> window.root }
-        }.getOrNull()
-        return fromApp ?: focused
+                .mapNotNull { window -> window.root }
+        }.getOrDefault(emptyList())
+        if (roots.isEmpty()) return focused
+        val chosen = roots.firstOrNull { carriesText(it) } ?: roots.first()
+        android.util.Log.i(
+            "HopaTree",
+            "windows=${roots.size} chosen=${chosen.packageName} kids=${chosen.childCount}",
+        )
+        return chosen
+    }
+
+    /** A cheap bounded scan: does this window show any readable label at all? */
+    private fun carriesText(root: AccessibilityNodeInfo): Boolean {
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        queue.add(root)
+        var seen = 0
+        while (queue.isNotEmpty() && seen < TEXT_SCAN_NODES) {
+            val node = queue.removeFirst()
+            seen++
+            if (!node.text.isNullOrBlank() || !node.contentDescription.isNullOrBlank()) {
+                return true
+            }
+            for (index in 0 until node.childCount) {
+                runCatching { node.getChild(index) }.getOrNull()?.let { queue.add(it) }
+            }
+        }
+        return false
     }
 
     /**
@@ -173,5 +199,7 @@ class HopaAccessibilityService : AccessibilityService() {
 
         private const val SOURCE_TTL_MS = 15_000L
         private const val MAX_SOURCES = 8
+        /** Enough to tell a real page from an empty shell, without a full walk. */
+        private const val TEXT_SCAN_NODES = 150
     }
 }
