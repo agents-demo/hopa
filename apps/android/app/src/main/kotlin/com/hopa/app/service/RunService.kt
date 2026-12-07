@@ -58,7 +58,7 @@ class RunService : Service() {
         }
         ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
         gate.foregrounded()
-        publish(this, "working|Starting…")
+        publish(this, working = true, line = "Starting…")
         // A shortService that is still running after three minutes is a system
         // error ("did not stop within a timeout"). The overlay run is capped at
         // 170 s and this watchdog at 175 s; this is the belt-and-braces stop for
@@ -85,7 +85,7 @@ class RunService : Service() {
         watchdog.removeCallbacksAndMessages(null)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         startedAt = 0L
-        publish(this, "idle|")
+        publish(this, working = false, line = "")
         super.onDestroy()
     }
 
@@ -106,18 +106,32 @@ class RunService : Service() {
          * Tells a paired watch where the run is. No watch, no Play services or a
          * dead node: silence, never a crash.
          */
-        private fun publish(context: Context, status: String) {
+        private fun publish(context: Context, working: Boolean, line: String) {
+            // `working|<startedAt>|<line>` so the watch can run its own timer
+            // between messages instead of one send per second.
+            val since = if (working) startedAt else 0L
+            val payload = "${if (working) "working" else "idle"}|$since|$line"
+            lastPayload = payload
             runCatching {
                 val messages = Wearable.getMessageClient(context)
                 Wearable.getNodeClient(context).connectedNodes.addOnSuccessListener { nodes ->
                     nodes.forEach { node ->
                         runCatching {
-                            messages.sendMessage(node.id, STATUS_PATH, status.toByteArray())
+                            messages.sendMessage(node.id, STATUS_PATH, payload.toByteArray())
                         }
                     }
                 }
             }
         }
+
+        /**
+         * What the watch should show right now. A watch that opens the app
+         * misses every earlier message, so it asks once on start.
+         */
+        fun statusPayload(): String = lastPayload
+
+        /** The last status sent, replayed to a watch that just connected. */
+        private var lastPayload = "idle|0|"
 
         /** When the current run started, for the live timer in the card. */
         private var startedAt = 0L
@@ -189,7 +203,7 @@ class RunService : Service() {
             lastText = clean
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
             runCatching { manager.notify(NOTIFICATION_ID, ongoing(context, clean, startedAt)) }
-            publish(context, "working|$clean")
+            publish(context, working = true, line = clean)
         }
 
         /**

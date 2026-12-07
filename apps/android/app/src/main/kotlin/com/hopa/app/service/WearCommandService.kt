@@ -3,6 +3,7 @@ package com.hopa.app.service
 import android.content.Intent
 import android.net.Uri
 import com.google.android.gms.wearable.MessageEvent
+import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
 import com.hopa.app.HopaApplication
 import com.hopa.app.MainActivity
@@ -19,6 +20,15 @@ class WearCommandService : WearableListenerService() {
             "stop" -> container.runGate.cancel()
             "ask" -> open(Uri.parse("hopa://voice"))
             "open" -> open(null)
+            // The watch just opened: tell it where the run is now.
+            "status" -> reply(event.sourceNodeId, RunService.statusPayload())
+        }
+    }
+
+    private fun reply(nodeId: String, payload: String) {
+        runCatching {
+            Wearable.getMessageClient(this)
+                .sendMessage(nodeId, STATUS_PATH, payload.toByteArray())
         }
     }
 
@@ -35,5 +45,6 @@ class WearCommandService : WearableListenerService() {
 
     private companion object {
         const val PATH_COMMAND = "/hopa/command"
+        const val STATUS_PATH = "/hopa/status"
     }
 }

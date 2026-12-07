@@ -8,7 +8,9 @@ import com.google.android.gms.wearable.Wearable
  * The wire between the watch and the phone. Both installs share one
  * applicationId, so the Wearable Data Layer pairs them without a code.
  *
- * Status: `working|<line>` or `idle|<line>`. Commands: `ask`, `stop`, `open`.
+ * Status: `working|<startedAtMillis>|<line>` or `idle|0|<line>`; the watch
+ * counts from the stamp so the phone does not send a message every second.
+ * Commands: `ask`, `stop`, `open`.
  */
 object WearWire {
     const val STATUS_PATH = "/hopa/status"
@@ -16,15 +18,20 @@ object WearWire {
     const val ASK = "ask"
     const val STOP = "stop"
     const val OPEN = "open"
+    const val STATUS = "status"
 
-    fun listen(context: Context, onStatus: (busy: Boolean, text: String) -> Unit): MessageClient.OnMessageReceivedListener {
+    fun listen(
+        context: Context,
+        onStatus: (busy: Boolean, startedAt: Long, text: String) -> Unit,
+    ): MessageClient.OnMessageReceivedListener {
         val listener = MessageClient.OnMessageReceivedListener { event ->
             if (event.path != STATUS_PATH) return@OnMessageReceivedListener
             val raw = String(event.data)
-            val cut = raw.indexOf('|')
-            val busy = (if (cut >= 0) raw.substring(0, cut) else raw) == "working"
-            val text = if (cut >= 0) raw.substring(cut + 1) else ""
-            onStatus(busy, text)
+            val parts = raw.split('|', limit = 3)
+            val busy = parts.firstOrNull() == "working"
+            val startedAt = parts.getOrNull(1)?.toLongOrNull() ?: 0L
+            val text = parts.getOrNull(2).orEmpty()
+            onStatus(busy, startedAt, text)
         }
         Wearable.getMessageClient(context).addListener(listener)
         return listener

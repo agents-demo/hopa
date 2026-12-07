@@ -6,5 +6,5 @@
     <string name="wear_working">HOPA is working</string>
     <string name="wear_ask">Ask on phone</string>
     <string name="wear_stop">Stop</string>
-    <string name="wear_open">Open on phone</string>
+    <string name="wear_open">Open</string>
 </resources>
