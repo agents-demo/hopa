@@ -500,7 +500,10 @@ class ChatViewModel @Inject constructor(
                 history = history,
                 runId = "run-$now",
                 traceId = UUID.randomUUID().toString(),
-                onProgress = { line -> _state.update { it.copy(liveStep = line) } },
+                onProgress = { line ->
+                    _state.update { it.copy(liveStep = line) }
+                    container.updateRun(line)
+                },
                 appPlan = plan,
             )
             val outcome = try {

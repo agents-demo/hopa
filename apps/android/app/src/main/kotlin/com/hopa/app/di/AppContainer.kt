@@ -1070,6 +1070,8 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
 
     override fun startRunService() = startRunServiceInternal()
 
+    override fun updateRun(text: String) = com.hopa.app.service.RunService.update(context, text)
+
     override fun stopRunService() = stopRunServiceInternal()
 
     /**

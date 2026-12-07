@@ -45,29 +45,10 @@ class RunService : Service() {
         }
         val watchdogMillis = intent?.getLongExtra(EXTRA_WATCHDOG_MILLIS, WATCHDOG_MS) ?: WATCHDOG_MS
         val stopText = intent?.getStringExtra(EXTRA_STOP_TEXT) ?: DEFAULT_STOP_TEXT
-        ensureChannel()
-        val open = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
-        val stop = PendingIntent.getService(
-            this,
-            1,
-            Intent(this, RunService::class.java).setAction(ACTION_STOP),
-            PendingIntent.FLAG_IMMUTABLE,
-        )
-        val notification: Notification = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle("HOPA is working")
-            .setContentText(stopText)
-            .setContentIntent(open)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .addAction(0, "Stop", stop)
-            .build()
+        ensureChannel(this)
+        startedAt = System.currentTimeMillis()
+        lastText = stopText
+        val notification: Notification = ongoing(this, stopText, startedAt)
 
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE
@@ -101,23 +82,8 @@ class RunService : Service() {
         life.cancel()
         watchdog.removeCallbacksAndMessages(null)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        startedAt = 0L
         super.onDestroy()
-    }
-
-    private fun ensureChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            return
-        }
-        val manager = getSystemService(NotificationManager::class.java)
-        if (manager.getNotificationChannel(CHANNEL) != null) {
-            return
-        }
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Runs", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Shown while HOPA is working on a task."
-                setShowBadge(false)
-            },
-        )
     }
 
     companion object {
@@ -131,6 +97,75 @@ class RunService : Service() {
         private const val DEFAULT_STOP_TEXT = "The run stops on its own after two minutes."
 
         private val gate = ForegroundStartGate()
+
+        /** When the current run started, for the live timer in the card. */
+        private var startedAt = 0L
+
+        /** The last line shown, so a repeated stage does not repost the card. */
+        private var lastText = ""
+
+        /** The ongoing card: quiet, with Open and Stop, counting up. */
+        private fun ongoing(context: Context, text: String, since: Long): Notification {
+            ensureChannel(context)
+            val open = PendingIntent.getActivity(
+                context,
+                0,
+                Intent(context, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+            val stop = PendingIntent.getService(
+                context,
+                1,
+                Intent(context, RunService::class.java).setAction(ACTION_STOP),
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+            return NotificationCompat.Builder(context, CHANNEL)
+                .setSmallIcon(android.R.drawable.stat_notify_sync)
+                .setContentTitle("HOPA is working")
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(open)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setShowWhen(true)
+                .setWhen(since)
+                .setUsesChronometer(true)
+                .addAction(0, "Open", open)
+                .addAction(0, "Stop", stop)
+                .build()
+        }
+
+        private fun ensureChannel(context: Context) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                return
+            }
+            val manager = context.getSystemService(NotificationManager::class.java)
+            if (manager.getNotificationChannel(CHANNEL) != null) {
+                return
+            }
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL, "Runs", NotificationManager.IMPORTANCE_LOW).apply {
+                    description = "Shown while HOPA is working on a task."
+                    setShowBadge(false)
+                },
+            )
+        }
+
+        /**
+         * The run moved on to another stage: refresh the same card, keep the
+         * timer. A no-op when no run is on screen, so callers never have to
+         * check.
+         */
+        fun update(context: Context, text: String) {
+            val clean = text.trim()
+            if (clean.isEmpty() || clean == lastText || startedAt == 0L) {
+                return
+            }
+            lastText = clean
+            val manager = context.getSystemService(NotificationManager::class.java) ?: return
+            runCatching { manager.notify(NOTIFICATION_ID, ongoing(context, clean, startedAt)) }
+        }
 
         /**
          * Starts the run service and records the outstanding foreground

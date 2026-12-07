@@ -119,4 +119,7 @@ interface ChatDependencies {
     fun startRunService()
 
     fun stopRunService()
+
+    /** Refresh the ongoing run notification while the turn moves on. */
+    fun updateRun(text: String) = Unit
 }
