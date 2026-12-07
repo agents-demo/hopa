@@ -77,6 +77,13 @@ class EntryController(
         }
     }
 
+    /** The mascot's long press: straight into voice, from the icon only. */
+    fun onVoiceChosenFromIcon() {
+        if (_state.value == EntryState.Icon) {
+            _state.value = EntryState.Input(InputMode.ASK, voice = true)
+        }
+    }
+
     fun onInputDismissed() {
         if (_state.value is EntryState.Input) {
             _state.value = EntryState.Icon

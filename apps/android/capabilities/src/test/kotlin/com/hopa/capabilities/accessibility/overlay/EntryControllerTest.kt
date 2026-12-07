@@ -152,6 +152,23 @@ class EntryControllerTest {
     }
 
     @Test
+    fun `a long press on the icon opens voice input`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onVoiceChosenFromIcon()
+        assertEquals(EntryState.Input(InputMode.ASK, voice = true), controller.state.value)
+    }
+
+    @Test
+    fun `a long press while the fan is open does nothing`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onIconTapped()
+        controller.onVoiceChosenFromIcon()
+        assertEquals(EntryState.Menu, controller.state.value)
+    }
+
+    @Test
     fun `a submit from the menu does nothing`() {
         val controller = controller()
         controller.onServiceConnected(true)

@@ -428,18 +428,16 @@ class FloatingEntryWindow(
                 return true
             }
             MotionEvent.ACTION_UP -> {
-                // A quick stationary press toggles; a drag saves the position, and
-                // a hold past the long-press timeout does nothing. No timer needed:
-                // the duration check here already makes the hold a no-op.
-                val tapped = EntryGestures.isTap(
-                    dragging = dragging,
-                    pressDurationMs = event.eventTime - event.downTime,
-                    longPressTimeoutMs = longPressTimeout.toLong(),
-                )
-                if (tapped) {
-                    controller.onIconTapped()
-                } else if (dragging) {
-                    persistence.savePosition(iconParams.x, iconParams.y)
+                // A quick stationary press toggles, a hold past the long-press
+                // timeout opens voice, and a drag saves the position, in that
+                // order. No timer needed: the duration check here already tells
+                // the hold apart from a tap.
+                val duration = event.eventTime - event.downTime
+                when {
+                    EntryGestures.isTap(dragging, duration, longPressTimeout.toLong()) -> controller.onIconTapped()
+                    EntryGestures.isLongPress(dragging, duration, longPressTimeout.toLong()) ->
+                        controller.onVoiceChosenFromIcon()
+                    dragging -> persistence.savePosition(iconParams.x, iconParams.y)
                 }
                 return true
             }
