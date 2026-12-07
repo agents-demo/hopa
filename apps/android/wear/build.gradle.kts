@@ -52,6 +52,7 @@ dependencies {
     implementation(libs.play.services.wearable)
     implementation(libs.androidx.wear.tiles)
     implementation(libs.androidx.wear.protolayout)
+    implementation(libs.androidx.wear.complications)
     implementation(libs.guava)
 
     testImplementation(libs.junit)

@@ -58,5 +58,23 @@
                 <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
             </intent-filter>
         </service>
+
+        <!-- The watch face slot: title HOPA, text is the run state. -->
+        <service
+            android:name=".HopaComplication"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/wear_app_name"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.complications.action.COMPLICATION_PROVIDER" />
+            </intent-filter>
+            <meta-data
+                android:name="androidx.wear.complications.SUPPORTED_TYPES"
+                android:value="SHORT_TEXT" />
+            <meta-data
+                android:name="androidx.wear.complications.DEFAULT_TYPE"
+                android:value="SHORT_TEXT" />
+        </service>
     </application>
 </manifest>

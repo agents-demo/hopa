@@ -9,6 +9,8 @@ import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.WearableListenerService
 import androidx.wear.tiles.TileService
+import android.content.ComponentName
+import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 
 /**
  * Keeps the watch's copy of the run state, screen on or off. A DataItem lands
@@ -45,6 +47,13 @@ class WatchStateService : WearableListenerService() {
         // The tile is a snapshot; ask the system to redraw it.
         runCatching {
             TileService.getUpdater(this).requestUpdate(HopaTileService::class.java)
+        }
+        // Same for the watch face slot.
+        runCatching {
+            ComplicationDataSourceUpdateRequester.create(
+                this,
+                ComponentName(this, HopaComplication::class.java),
+            ).requestUpdateAll()
         }
     }
 
