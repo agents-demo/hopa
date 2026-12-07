@@ -41,6 +41,7 @@ class FloatingEntryWindow(
     private var scope: CoroutineScope? = null
     private var currentView: View? = null
     private var currentHighlight: View? = null
+    private var scrimView: View? = null
     private var iconView: ImageView? = null
     private var panelView: EntryPanelView? = null
     private var highlightView: GuideHighlightView? = null
@@ -100,6 +101,9 @@ class FloatingEntryWindow(
         menu.hide(animated = false)
         removeView()
         removeHighlight()
+        // The service is going away: drop the dim now, not after an animation.
+        scrimView?.let { scrim -> runCatching { windowManager.removeView(scrim) } }
+        scrimView = null
     }
 
     /**
@@ -123,6 +127,13 @@ class FloatingEntryWindow(
         // stop any in-flight listen before it can outlive the button.
         if (state !is EntryState.Input) {
             panelView?.release()
+        }
+        // A card over a busy app needs air: dim whatever is underneath from the
+        // moment the person starts typing until the answer is dismissed. The fan
+        // itself stays on the bright screen, so the icon keeps its contrast.
+        when (state) {
+            EntryState.Hidden, EntryState.Icon, EntryState.Menu -> hideScrim()
+            else -> showScrim()
         }
         return when (state) {
             EntryState.Hidden -> {
@@ -320,6 +331,45 @@ class FloatingEntryWindow(
         currentView = null
     }
 
+    /**
+     * A full-screen, tap-through dim under the card. It is added before the card
+     * so the window order keeps HOPA above it, and it never takes a touch: the
+     * app underneath stays visible, just quieter.
+     */
+    private fun showScrim() {
+        if (scrimView != null) return
+        val scrim = View(service).apply { setBackgroundColor(SCRIM_COLOR) }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = 0
+            y = 0
+        }
+        val added = runCatching { windowManager.addView(scrim, params) }.isSuccess
+        if (!added) return
+        scrimView = scrim
+        scrim.alpha = 0f
+        scrim.animate().alpha(1f).setDuration(SCRIM_MS).start()
+    }
+
+    private fun hideScrim() {
+        val scrim = scrimView ?: return
+        scrimView = null
+        scrim.animate().cancel()
+        scrim.animate()
+            .alpha(0f)
+            .setDuration(SCRIM_MS)
+            .withEndAction { runCatching { windowManager.removeView(scrim) } }
+            .start()
+    }
+
     private fun removeHighlight() {
         currentHighlight?.let { view -> runCatching { windowManager.removeView(view) } }
         currentHighlight = null
@@ -509,6 +559,9 @@ class FloatingEntryWindow(
         /** Space the header, footer and paddings need inside the card. */
         const val ANSWER_CHROME_DP = 170
         const val CARD_IN_MS = 180L
+        const val SCRIM_MS = 160L
+        /** Every pixel of the app underneath loses about a third of its light. */
+        const val SCRIM_COLOR = 0x59000000
         // The keyboard animates in; check a few times rather than once.
         val IME_CHECKS_MS = longArrayOf(250, 600, 1100)
         const val ICON_FLAGS =
