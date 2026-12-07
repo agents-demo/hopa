@@ -20,7 +20,15 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.hopa.capabilities.R
 import com.hopa.contracts.a2ui.ApprovalSurfaces
+import com.hopa.decision.classifier.VoiceLane
+import com.hopa.decision.classifier.VoiceLaneRules
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * The card that replaces the icon whenever a prompt or a run is on screen.
@@ -36,11 +44,18 @@ import java.util.Locale
 class EntryPanelView(
     context: Context,
     private val controller: EntryController,
+    private val laneAdvisor: LaneAdvisor? = null,
 ) : LinearLayout(context) {
     private var input: EditText? = null
     private var micCaption: TextView? = null
     private var listening = false
     private val speech = SpeechInput(context)
+    private val rules = VoiceLaneRules()
+    private val chooser = VoiceLaneChooser(rules, laneAdvisor)
+    private val tickets = ListenTicket()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var resolving: Job? = null
+    private var send: ImageButton? = null
 
     /** Set by the window so a long answer scrolls instead of hiding its footer. */
     var answerMaxHeightPx: Int = Int.MAX_VALUE
@@ -55,10 +70,17 @@ class EntryPanelView(
     fun render(state: EntryState) {
         removeAllViews()
         input = null
-        // The panel is the only state with a mic; leaving it ends the listen.
-        if (state !is EntryState.Input && listening) {
-            speech.stop()
-            listening = false
+        send = null
+        resolving?.cancel()
+        resolving = null
+        // The panel is the only state with a mic; leaving it ends the listen and
+        // drops the ticket, so a late lane answer never routes into another card.
+        if (state !is EntryState.Input) {
+            tickets.cancel()
+            if (listening) {
+                speech.stop()
+                listening = false
+            }
         }
         when (state) {
             is EntryState.Input -> renderInput(state)
@@ -90,12 +112,15 @@ class EntryPanelView(
             visibility = View.GONE
         }
         addView(captionView, matchWrap().apply { topMargin = context.dp(8) })
+        setTypingEnabled(!state.voice)
         if (state.voice) {
             if (micEnabled) {
                 startVoiceListen()
             } else {
                 captionView.text = context.getString(R.string.overlay_mic_disabled)
                 captionView.visibility = View.VISIBLE
+                // No mic to use: the field comes straight back for typing.
+                enableTyping()
             }
         }
     }
@@ -199,6 +224,7 @@ class EntryPanelView(
         setPadding(context.dp(12), context.dp(12), context.dp(12), context.dp(12))
         contentDescription = context.getString(R.string.overlay_send)
         setOnClickListener { submit(mode) }
+        send = this
     }
 
     private fun submit(mode: InputMode) {
@@ -208,19 +234,24 @@ class EntryPanelView(
         }
     }
 
-    /** Voice mode: start the single-shot recognizer once; text appends, never auto-submits. */
+    /** Voice mode: start the single-shot recognizer once; text routes, never auto-submits. */
     private fun startVoiceListen() {
         if (listening) return
+        val ticket = tickets.begin()
         val started = speech.start(
             language = SpeechLanguages.recognizerLanguage(Locale.getDefault().language),
             onText = { text ->
                 listening = false
-                onSpeechText(text)
+                resolveLane(text, ticket)
             },
             onError = { message ->
                 listening = false
-                clearCaptionAction()
-                showCaption(message)
+                if (tickets.isCurrent(ticket)) {
+                    clearCaptionAction()
+                    showCaption(message)
+                    // The listen failed, so typing must work again.
+                    enableTyping()
+                }
             },
         )
         if (started) {
@@ -231,16 +262,55 @@ class EntryPanelView(
                 contentDescription = context.getString(R.string.overlay_mic_listening_label)
                 setOnClickListener { stopVoiceListen() }
             }
+        } else {
+            // The recognizer refused to start; the field stays available to type.
+            enableTyping()
         }
     }
 
-    /** The listening caption is the Stop control; the field stays available to type. */
+    /** The listening caption is the Stop control; stopping hands the card back to typing. */
     private fun stopVoiceListen() {
         speech.stop()
         listening = false
         clearCaptionAction()
         showCaption(context.getString(R.string.overlay_mic_stopped))
+        enableTyping()
     }
+
+    /**
+     * A finished transcript starts exactly one lane: the phrase book answers
+     * what it can, and only a miss asks the advisor. A late answer is dropped
+     * when the ticket has moved on, and a surprise from the advisor becomes an
+     * act rather than a crash into the window.
+     */
+    private fun resolveLane(text: String, ticket: Int) {
+        if (!tickets.isCurrent(ticket)) return
+        val known = rules.classify(text)
+        if (known != null) {
+            controller.onVoiceText(text, known)
+            return
+        }
+        showCaption(context.getString(R.string.overlay_mic_thinking))
+        resolving = scope.launch {
+            val lane = try {
+                chooser.choose(text)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                VoiceLane.ACT
+            }
+            if (tickets.isCurrent(ticket)) controller.onVoiceText(text, lane)
+        }
+    }
+
+    /** The field and send circle stay locked while the mic owns the card. */
+    private fun setTypingEnabled(enabled: Boolean) {
+        input?.isEnabled = enabled
+        send?.isEnabled = enabled
+        send?.alpha = if (enabled) 1f else DISABLED_ALPHA
+    }
+
+    private fun enableTyping() = setTypingEnabled(true)
 
     /**
      * A run in flight: the question that started it, a moving bar and one way
@@ -397,26 +467,11 @@ class EntryPanelView(
         }
     }
 
-    /** Speech appends to what is already typed, separated by a space, and never auto-submits. */
-    private fun onSpeechText(text: String) {
-        val field = input ?: return
-        val current = field.text?.toString().orEmpty()
-        val merged = if (current.isBlank()) text else "$current $text"
-        field.setText(merged)
-        field.setSelection(merged.length)
-        clearCaption()
-    }
-
     private fun showCaption(message: String) {
         micCaption?.apply {
             text = message
             visibility = View.VISIBLE
         }
-    }
-
-    private fun clearCaption() {
-        micCaption?.visibility = View.GONE
-        clearCaptionAction()
     }
 
     private fun clearCaptionAction() {
@@ -427,8 +482,11 @@ class EntryPanelView(
         }
     }
 
-    /** Stop any in-flight listen when the panel is torn down. */
+    /** Stop any in-flight listen and drop its lane answer when the panel is torn down. */
     fun release() {
+        resolving?.cancel()
+        resolving = null
+        tickets.cancel()
         speech.stop()
         listening = false
     }

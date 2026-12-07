@@ -35,6 +35,7 @@ class FloatingEntryWindow(
     private val service: AccessibilityService,
     private val controller: EntryController,
     private val persistence: EntryPersistence,
+    private val laneAdvisor: LaneAdvisor? = null,
 ) {
     private val windowManager = service.getSystemService(WindowManager::class.java)
 
@@ -211,7 +212,7 @@ class FloatingEntryWindow(
     }
 
     private fun showPanel(state: EntryState): Boolean {
-        val view = panelView ?: EntryPanelView(service, controller).also { panelView = it }
+        val view = panelView ?: EntryPanelView(service, controller, laneAdvisor).also { panelView = it }
         view.render(state)
         // Every card opens next to the icon: the icon is gone while a card is
         // up, so a card pinned to the screen's top edge loses that connection.
