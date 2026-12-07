@@ -41,6 +41,7 @@ class FloatingEntryWindow(
 
     private var scope: CoroutineScope? = null
     private var currentView: View? = null
+    private var currentParams: WindowManager.LayoutParams? = null
     private var currentHighlight: View? = null
     private var scrimView: View? = null
     private var iconView: ImageView? = null
@@ -240,6 +241,7 @@ class FloatingEntryWindow(
             widthDp,
             avoidBounds,
         )
+        currentParams = params
         // A typed field raises the keyboard on tap, so re-run the IME follow when
         // one gains focus; cards with no field (Running, Guide, Approval) get none.
         view.onFieldFocused = if (state is EntryState.Input || state is EntryState.Result) {
@@ -286,12 +288,14 @@ class FloatingEntryWindow(
     }
 
     private fun moveAboveIme(view: View, params: WindowManager.LayoutParams) {
-        // A submit inside the ~1.1s IME-check window swaps the shared panel to a
-        // Running/Result card; the delayed callback must not re-apply the Input
-        // params (260dp, focusable) to the card that replaced it.
+        // A delayed IME-check from a typed Input card must not re-apply that
+        // Input's params (260dp, focusable) to the card that replaced it after a
+        // fast submit; the identity check on view and params is what enforces
+        // that. Result is allowed here only for its own params, so its reply
+        // field can move above the keyboard it opened on tap.
+        if (currentView !== view || currentParams !== params) return
         val state = controller.state.value
         if (state !is EntryState.Input && state !is EntryState.Result) return
-        if (currentView !== view) return
         val ime = service.windows.firstOrNull {
             it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD
         } ?: return
