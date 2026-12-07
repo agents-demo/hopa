@@ -42,6 +42,12 @@ interface ChatDependencies {
      * turn, not parked in the composer: the person is not holding the phone.
      */
     val pendingSays: Channel<String>
+
+    /**
+     * The one-line answer for a watch that was watching the run. A host with
+     * no watch does nothing.
+     */
+    fun publishWatchResult(text: String) = Unit
     val runHistory: DbRunHistory
     val skills: SkillStore
     /** A client with no memory still gets an empty one instead of a crash. */

@@ -339,6 +339,19 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     override val pendingSays = kotlinx.coroutines.channels.Channel<String>(
         kotlinx.coroutines.channels.Channel.CONFLATED,
     )
+
+    /** The receipt line the watch shows when a run ends. */
+    override fun publishWatchResult(text: String) {
+        val clean = text.trim().replace('\n', ' ').take(120)
+        if (clean.isEmpty()) return
+        com.hopa.app.service.WatchStatus.publish(
+            context,
+            com.hopa.app.service.WatchStatus.payload(
+                com.hopa.app.service.WatchStatus.IDLE,
+                clean,
+            ),
+        )
+    }
     /** A file shared into the app, waiting in the composer. */
     override val pendingAttachment = MutableStateFlow<com.hopa.contracts.chat.Attachment?>(null)
     override val pendingNotice = MutableStateFlow<String?>(null)

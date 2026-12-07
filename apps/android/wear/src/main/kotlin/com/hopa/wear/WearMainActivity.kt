@@ -138,6 +138,10 @@ private fun WatchScreen(startVoice: Boolean = false) {
                 if (screen == Screen.WORKING) {
                     doneSeconds = ((System.currentTimeMillis() - since) / 1000L).coerceAtLeast(0L)
                     screen = Screen.DONE
+                } else if (screen == Screen.DONE) {
+                    // The answer usually lands a moment after the run stops;
+                    // keep the receipt up and fill in the line.
+                    if (status.line.isNotBlank()) line = status.line
                 } else if (screen != Screen.LISTENING) {
                     screen = Screen.IDLE
                     line = status.line
@@ -252,6 +256,7 @@ private fun WatchScreen(startVoice: Boolean = false) {
 
                 Screen.DONE -> Done(
                     seconds = doneSeconds,
+                    line = line,
                     onAgain = { tap { ask() } },
                     onOpen = { tap { WearWire.send(context, WearWire.OPEN) } },
                 )
@@ -446,7 +451,7 @@ private fun Needs(line: String, detail: String, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun Done(seconds: Long, onAgain: () -> Unit, onOpen: () -> Unit) {
+private fun Done(seconds: Long, line: String, onAgain: () -> Unit, onOpen: () -> Unit) {
     Halo(Screen.DONE, Modifier.size(68.dp)) {
         Mascot(36.dp)
         Box(
@@ -468,10 +473,12 @@ private fun Done(seconds: Long, onAgain: () -> Unit, onOpen: () -> Unit) {
         modifier = Modifier.padding(top = 8.dp),
     )
     Text(
-        text = stringResource(R.string.wear_done_hint),
+        text = line.ifBlank { stringResource(R.string.wear_done_hint) },
         color = WearColor.Muted,
         fontSize = 10.sp,
         textAlign = TextAlign.Center,
+        lineHeight = 13.sp,
+        maxLines = 2,
         modifier = Modifier.padding(top = 2.dp),
     )
     Row(

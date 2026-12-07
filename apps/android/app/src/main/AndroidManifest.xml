@@ -98,10 +98,8 @@
         <package android:name="com.android.vending" />
     </queries>
 
-    <!-- The floating panel and the chat composer can take a photo; both are
-         optional, so a tablet without a camera still installs. -->
-    <uses-permission android:name="android.permission.CAMERA" />
-
+    <!-- The floating panel and the chat composer can take a photo; a tablet
+         without a camera still installs. -->
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />

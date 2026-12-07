@@ -789,6 +789,7 @@ class ChatViewModel @Inject constructor(
             )
         }
         answerOutsideApp(answer)
+        container.publishWatchResult(answer)
     }
 
     // ── Misc helpers ──────────────────────────────────────────────────────────
