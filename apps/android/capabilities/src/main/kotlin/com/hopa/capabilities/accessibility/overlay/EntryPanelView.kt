@@ -20,6 +20,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.hopa.capabilities.R
 import com.hopa.contracts.a2ui.ApprovalSurfaces
+import java.util.Locale
 
 /**
  * The card that replaces the icon whenever a prompt or a run is on screen.
@@ -211,6 +212,7 @@ class EntryPanelView(
     private fun startVoiceListen() {
         if (listening) return
         val started = speech.start(
+            language = SpeechLanguages.recognizerLanguage(Locale.getDefault().language),
             onText = { text ->
                 listening = false
                 onSpeechText(text)
