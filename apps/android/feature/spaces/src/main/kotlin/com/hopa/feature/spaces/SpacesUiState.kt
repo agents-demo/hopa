@@ -24,6 +24,8 @@ data class SpacesUiState(
     val sort: SpacesSort = SpacesSort.RECENTLY_USED,
     val layout: SpacesLayout = SpacesLayout.GRID,
     val selection: Set<String> = emptySet(),
+    /** How many Spaces were just deleted and can still be restored. */
+    val undoCount: Int = 0,
 ) {
     val selecting: Boolean get() = selection.isNotEmpty()
 

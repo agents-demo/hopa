@@ -43,6 +43,13 @@ class SpaceKindTest {
     }
 
     @Test
+    fun `a tool template is classified as a tool`() {
+        assertEquals(SpaceKind.TOOL, SpaceKind.of("Bill Splitter", "split the bill"))
+        assertEquals(SpaceKind.TOOL, SpaceKind.of("Quick List", "a shopping list"))
+        assertEquals(SpaceKind.GAME, SpaceKind.of("Emoji Match", "a memory game"))
+    }
+
+    @Test
     fun `no page and no signals is a tool`() {
         assertEquals(SpaceKind.TOOL, SpaceKind.of("Reminder Bell", "remind me"))
     }

@@ -17,13 +17,13 @@ class ModelSpaceGenerator(private val model: ModelPort) : SpaceGenerator {
         val system = systemFor(intent)
         onStage(SpaceStage.GENERATING)
         val first = extract(ask(prompt, system, null))
-        var problem = SpaceValidator.problem(first)
+        var problem = SpaceValidator.problem(first, intent)
         val html = if (problem == null) {
             first
         } else {
             onStage(SpaceStage.REPAIRING)
             val second = extract(ask(prompt, system, repairPrompt(problem, first)))
-            problem = SpaceValidator.problem(second)
+            problem = SpaceValidator.problem(second, intent)
             if (problem != null) throw IllegalArgumentException(problem)
             second
         }

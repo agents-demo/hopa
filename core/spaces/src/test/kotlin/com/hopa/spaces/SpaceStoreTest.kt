@@ -103,6 +103,29 @@ class SpaceStoreTest {
     }
 
     @Test
+    fun `rename changes the title and keeps the page`() {
+        val space = space("Race")
+        store.save(space)
+
+        val renamed = store.rename(space.id, "  Desert rally  ")
+
+        assertEquals("Desert rally", renamed?.title)
+        val reloaded = store.load(space.id)
+        assertEquals("Desert rally", reloaded?.title)
+        assertEquals(space.html, reloaded?.html)
+        assertEquals(space.version, reloaded?.version)
+    }
+
+    @Test
+    fun `a blank rename is refused`() {
+        val space = space("Race")
+        store.save(space)
+
+        assertNull(store.rename(space.id, "   "))
+        assertEquals("Race", store.list().single().title)
+    }
+
+    @Test
     fun `a manual kind survives a rebuild and later migrations`() {
         val space = space("Pardes Picker")
         store.save(space)

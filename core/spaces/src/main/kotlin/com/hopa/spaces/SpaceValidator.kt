@@ -32,8 +32,17 @@ object SpaceValidator {
         """(?is)\baddEventListener\s*\(|\bon(?:click|touchstart|pointerdown|input|change|submit)\s*=""",
     )
 
-    /** Returns a human-readable problem, or null when the page may run. */
-    fun problem(html: String): String? {
+    /** A tool that grew a game HUD ignored the intent it was built with. */
+    private val gameHud = Regex(
+        """(?is)>\s*(score|combo|high score|level|xp|upgrades?|prestige)\s*<""" +
+            """|\blevel\s*up\b|\bprestige\b|\bhigh score\b""",
+    )
+
+    /**
+     * Returns a human-readable problem, or null when the page may run.
+     * [intent] tightens the rules: a tool must not ship a game HUD.
+     */
+    fun problem(html: String, intent: SpaceKind? = null): String? {
         val page = html.trim()
         if (page.isBlank()) return "The model returned an empty page."
         if (page.toByteArray(Charsets.UTF_8).size > MAX_BYTES) return "The page is too large."
@@ -52,6 +61,10 @@ object SpaceValidator {
         }
         if (!controls.containsMatchIn(page) && !handlers.containsMatchIn(page)) {
             return "The page has nothing to tap or type on, so there is no game to play."
+        }
+        if (intent == SpaceKind.TOOL && gameHud.containsMatchIn(page)) {
+            return "That page is a game with a score and upgrades, not a tool. " +
+                "Describe what the tool should keep track of or calculate."
         }
         return null
     }

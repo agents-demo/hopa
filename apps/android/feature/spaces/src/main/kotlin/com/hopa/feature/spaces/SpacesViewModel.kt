@@ -15,6 +15,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,6 +35,8 @@ class SpacesViewModel @Inject constructor(
     private val _state = MutableStateFlow(SpacesUiState())
     val state: StateFlow<SpacesUiState> = _state.asStateFlow()
     private var buildJob: Job? = null
+    private var undoStack: List<Space> = emptyList()
+    private var undoJob: Job? = null
 
     init {
         refresh()
@@ -192,7 +195,45 @@ class SpacesViewModel @Inject constructor(
         if (ids.isEmpty()) return
         _state.update { it.copy(selection = emptySet()) }
         viewModelScope.launch {
+            val removed = withContext(Dispatchers.IO) {
+                ids.mapNotNull { dependencies.spaces.load(it) }
+            }
             withContext(Dispatchers.IO) { ids.forEach(dependencies.spaces::delete) }
+            undoStack = removed
+            _state.update { it.copy(undoCount = removed.size) }
+            undoJob?.cancel()
+            undoJob = viewModelScope.launch {
+                delay(UNDO_MILLIS)
+                undoStack = emptyList()
+                _state.update { it.copy(undoCount = 0) }
+            }
+            refresh()
+        }
+    }
+
+    /** Puts back what the last delete removed, with the same ids and versions. */
+    fun undoDelete() {
+        val restore = undoStack
+        if (restore.isEmpty()) return
+        undoStack = emptyList()
+        undoJob?.cancel()
+        _state.update { it.copy(undoCount = 0) }
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { restore.forEach { dependencies.spaces.save(it) } }
+            refresh()
+        }
+    }
+
+    fun rename(id: String, title: String) {
+        val clean = title.trim()
+        if (clean.isBlank()) return
+        _state.update { current ->
+            current.copy(
+                spaces = current.spaces.map { if (it.id == id) it.copy(title = clean) else it },
+            )
+        }
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { dependencies.spaces.rename(id, clean) }
             refresh()
         }
     }
@@ -275,4 +316,9 @@ class SpacesViewModel @Inject constructor(
 
     /** The chips show how many Spaces each one would reveal. */
     fun count(filter: SpacesFilter): Int = SpaceLibrary.count(_state.value.spaces, filter)
+
+    private companion object {
+        /** Long enough to notice the snackbar and tap Undo. */
+        const val UNDO_MILLIS = 6_000L
+    }
 }

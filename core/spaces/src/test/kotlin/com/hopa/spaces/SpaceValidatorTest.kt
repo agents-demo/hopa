@@ -61,6 +61,38 @@ class SpaceValidatorTest {
     }
 
     @Test
+    fun `a tool intent rejects a game HUD`() {
+        val clicker = """
+            <!doctype html><html><body>
+            <div><span>SCORE</span><b>0</b><span>COMBO</span></div>
+            <button>Upgrade</button><p>Level up to ship faster.</p>
+            </body></html>
+        """.trimIndent()
+        val problem = SpaceValidator.problem(clicker, SpaceKind.TOOL)
+        assertTrue(problem != null && problem.contains("game"))
+    }
+
+    @Test
+    fun `a tool intent accepts a plain tool`() {
+        val tool = """
+            <!doctype html><html><body>
+            <input id="name"><button>Add</button><ul id="items"></ul>
+            </body></html>
+        """.trimIndent()
+        assertNull(SpaceValidator.problem(tool, SpaceKind.TOOL))
+    }
+
+    @Test
+    fun `a game intent still allows the HUD`() {
+        val game = """
+            <!doctype html><html><body>
+            <div><span>SCORE</span><b>0</b></div><button>Restart</button>
+            </body></html>
+        """.trimIndent()
+        assertNull(SpaceValidator.problem(game, SpaceKind.GAME))
+    }
+
+    @Test
     fun `a page over the limit is rejected`() {
         val huge = "<!doctype html><html><body>" +
             "x".repeat(SpaceValidator.MAX_BYTES) +

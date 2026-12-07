@@ -149,6 +149,13 @@ class SpaceStore(private val root: File) {
     /** A person's Games/Tools choice wins over the heuristic for good. */
     fun setKind(id: String, kind: SpaceKind): SpaceSummary? = updateMeta(id) { it.copy(kind = kind, kindManual = true) }
 
+    /** Rename keeps the page, the kind and the glyph untouched. */
+    fun rename(id: String, title: String): SpaceSummary? {
+        val clean = title.trim().take(48).trimEnd()
+        if (clean.isBlank()) return null
+        return updateMeta(id) { it.copy(title = clean) }
+    }
+
     private fun updateMeta(id: String, change: (SpaceSummary) -> SpaceSummary): SpaceSummary? {
         if (!validId(id)) return null
         val dir = File(root, id)

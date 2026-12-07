@@ -41,8 +41,46 @@ class TemplateSpaceGeneratorTest {
 
         val draft = generator.generate("Build tic-tac-toe", intent = SpaceKind.TOOL)
 
-        assertEquals("tool from the model", draft.title)
+        assertEquals("from the model", draft.title)
         assertEquals(SpaceKind.TOOL, fallback.intent)
+    }
+
+    @Test
+    fun `tool prompts get a tested tool page`() = runBlocking {
+        val generator: SpaceGenerator = TemplateSpaceGenerator(exploding())
+
+        val bill = generator.generate("Split the bill between friends")
+        val list = generator.generate("a shopping list for the week")
+        val timer = generator.generate("a pomodoro focus timer")
+        val price = generator.generate("which pack is cheaper per unit")
+        val habits = generator.generate("a habit tracker for the week")
+
+        assertEquals("Bill Splitter", bill.title)
+        assertEquals("Quick List", list.title)
+        assertEquals("Pomodoro", timer.title)
+        assertEquals("Price per Unit", price.title)
+        assertEquals("Habit Tracker", habits.title)
+    }
+
+    @Test
+    fun `every template passes its own gate`() {
+        SpaceTemplateKind.entries.forEach { template ->
+            assertNull(
+                SpaceValidator.problem(template.render(), template.kind),
+                "${template.name} failed its own gate",
+            )
+        }
+    }
+
+    @Test
+    fun `a game intent never gets a tool template`() = runBlocking {
+        val fallback = RecordingGenerator()
+        val generator: SpaceGenerator = TemplateSpaceGenerator(fallback)
+
+        val draft = generator.generate("a bill splitter game", intent = SpaceKind.GAME)
+
+        assertEquals("from the model", draft.title)
+        assertEquals(SpaceKind.GAME, fallback.intent)
     }
 
     @Test
@@ -67,12 +105,12 @@ class TemplateSpaceGeneratorTest {
         }
     }
 
-    private class RecordingGenerator(private val html: String) : SpaceGenerator {
+    private class RecordingGenerator(private val html: String = "<p>model</p>") : SpaceGenerator {
         var intent: SpaceKind? = SpaceKind.GAME
 
         override suspend fun generate(prompt: String, intent: SpaceKind?, onStage: (SpaceStage) -> Unit): SpaceDraft {
             this.intent = intent
-            return SpaceDraft("tool from the model", html)
+            return SpaceDraft("from the model", html)
         }
     }
 }

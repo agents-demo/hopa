@@ -126,6 +126,8 @@ class SpacesScreenshotTest {
                     onDuplicate = {},
                     onHistory = {},
                     onDelete = {},
+                    onRename = { _, _ -> },
+                    onUndoDelete = {},
                     onEvent = {},
                 )
             }
@@ -166,6 +168,8 @@ class SpacesScreenshotTest {
                     onDuplicate = {},
                     onHistory = {},
                     onDelete = {},
+                    onRename = { _, _ -> },
+                    onUndoDelete = {},
                     onEvent = {},
                 )
             }
@@ -186,6 +190,8 @@ class SpacesScreenshotTest {
                     onDuplicate = {},
                     onHistory = {},
                     onDelete = {},
+                    onRename = { _, _ -> },
+                    onUndoDelete = {},
                     onEvent = {},
                 )
             }

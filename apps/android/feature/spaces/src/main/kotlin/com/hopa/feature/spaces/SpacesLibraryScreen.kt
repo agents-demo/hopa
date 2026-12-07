@@ -58,11 +58,17 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -104,13 +110,35 @@ fun SpacesLibraryScreen(
     onDuplicate: (SpaceSummary) -> Unit,
     onHistory: (SpaceSummary) -> Unit,
     onDelete: (SpaceSummary) -> Unit,
+    onRename: (String, String) -> Unit,
+    onUndoDelete: () -> Unit,
     onEvent: (SpacesEvent) -> Unit,
 ) {
     var sheetFor by remember { mutableStateOf<SpaceSummary?>(null) }
     var deleting by remember { mutableStateOf<Set<String>?>(null) }
+    var renaming by remember { mutableStateOf<SpaceSummary?>(null) }
+    var renameText by remember { mutableStateOf("") }
+    val snackbar = remember { SnackbarHostState() }
+
+    LaunchedEffect(state.undoCount) {
+        if (state.undoCount > 0) {
+            val message = if (state.undoCount == 1) {
+                "Space deleted"
+            } else {
+                "${state.undoCount} Spaces deleted"
+            }
+            val result = snackbar.showSnackbar(
+                message = message,
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) onUndoDelete()
+        }
+    }
 
     Scaffold(
         containerColor = HopaColor.Bg,
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             if (state.selecting) {
                 val allPinned = state.spaces
@@ -242,6 +270,11 @@ fun SpacesLibraryScreen(
                 sheetFor = null
                 onEvent(SpacesEvent.Select(space.id))
             },
+            onRename = {
+                sheetFor = null
+                renameText = space.title
+                renaming = space
+            },
             onDelete = {
                 sheetFor = null
                 onDelete(space)
@@ -254,7 +287,15 @@ fun SpacesLibraryScreen(
         AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text(if (ids.size == 1) "Delete this Space?" else "Delete ${ids.size} Spaces?") },
-            text = { Text("They will be removed from this phone. This cannot be undone.") },
+            text = {
+                Text(
+                    if (ids.size == 1) {
+                        "It will be removed from this phone. You can undo right after."
+                    } else {
+                        "They will be removed from this phone. You can undo right after."
+                    },
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     onEvent(SpacesEvent.Delete(ids))
@@ -263,6 +304,33 @@ fun SpacesLibraryScreen(
             },
             dismissButton = {
                 TextButton(onClick = { deleting = null }) { Text("Cancel") }
+            },
+        )
+    }
+
+    renaming?.let { space ->
+        AlertDialog(
+            onDismissRequest = { renaming = null },
+            title = { Text("Rename Space") },
+            text = {
+                OutlinedTextField(
+                    value = renameText,
+                    onValueChange = { renameText = it },
+                    singleLine = true,
+                    label = { Text("Name") },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onRename(space.id, renameText)
+                        renaming = null
+                    },
+                    enabled = renameText.isNotBlank(),
+                ) { Text("Save") }
+            },
+            dismissButton = {
+                TextButton(onClick = { renaming = null }) { Text("Cancel") }
             },
         )
     }
@@ -793,6 +861,7 @@ private fun ItemSheet(
     onHistory: () -> Unit,
     onPin: () -> Unit,
     onMoveKind: () -> Unit,
+    onRename: () -> Unit,
     onSelect: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
@@ -835,6 +904,7 @@ private fun ItemSheet(
             }
             SheetAction("Open", onOpen)
             SheetAction("Edit prompt", onEdit)
+            SheetAction("Rename", onRename)
             SheetAction("Duplicate", onDuplicate)
             SheetAction("Version history", onHistory)
             SheetAction(if (space.pinned) "Unpin" else "Pin to top", onPin)

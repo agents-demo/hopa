@@ -94,6 +94,8 @@ fun SpacesRoute(
         onDuplicate = { viewModel.duplicate(it.id) },
         onHistory = { historyFor = it },
         onDelete = { deleting = it },
+        onRename = viewModel::rename,
+        onUndoDelete = viewModel::undoDelete,
         onEvent = viewModel::onEvent,
     )
 

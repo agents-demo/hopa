@@ -16,7 +16,7 @@ enum class SpaceKind {
 
     companion object {
         fun of(title: String, prompt: String, html: String = ""): SpaceKind {
-            if (SpaceTemplateKind.match(prompt) != null) return GAME
+            SpaceTemplateKind.match(prompt)?.let { return it.kind }
             val text = "$title $prompt".lowercase()
             if (GAME_WORDS.any { text.contains(it) }) return GAME
             return fromPage(html)

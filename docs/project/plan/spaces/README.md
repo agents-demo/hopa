@@ -150,7 +150,43 @@ Generation:
   any longer page died with a bare “timeout”. Errors are now sentences:
   “The model took too long to answer…”, “Can't reach the model…”.
 
-Tests: 38 JVM tests (validator, store, history, generator, library, kinds).
+Tests: 51 JVM tests (validator, store, history, generator, library, kinds, templates).
+
+## 0c. Slice 2.7–2.9 status (2026-12-07)
+
+Tools now have the same guarantee as games, and the library can be corrected.
+
+Tool templates (no model call):
+
+- **Bill Splitter** — people and what each paid, equal share, a greedy
+  “who owes whom” list.
+- **Quick List** — a saved checklist with tick-off, counter and clear-done.
+- **Pomodoro** — 25/5 focus timer driven by an end timestamp, sessions per day.
+- **Price per Unit** — two packs, same unit, cheaper one and the difference.
+- **Habit Tracker** — Monday-to-Sunday grid per habit, saved per date.
+
+`SpaceTemplateKind` now carries `kind`, so `match(prompt, intent)` never returns
+a game template for a Tool request (and the reverse). All eight templates must
+pass `SpaceValidator` in a test, and every template's script is checked with
+`node --check` before release.
+
+Tool gate (2.8):
+
+- `SpaceValidator.problem(html, intent)` rejects a page with a game HUD
+  (`score`, `combo`, `level`, `xp`, `upgrade`, `prestige`, `high score`) when the
+  intent is TOOL; the generator sends that back once with the reason.
+
+Library polish (2.9):
+
+- Deleting shows a snackbar with **Undo** for 6 s; the removed Spaces are held
+  in memory and saved back with the same ids and versions.
+- **Rename** in the item sheet changes only the title (page, version, kind and
+  glyph stay), so a tool does not need a rebuild to get a better name.
+- “Open in browser” is still covered by Export → system share; a direct
+  ACTION_VIEW for `content://` HTML is unreliable in Chrome, so it stays out.
+
+Tests: 51 JVM tests, 0 failures. The device was disconnected during this slice,
+so 2.7–2.9 were verified by tests and static JS checks, not on the phone.
 
 ## 1. What we are building
 
