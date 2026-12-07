@@ -321,15 +321,15 @@ class AgentLoop(
                 candidates = listOf(ActionCandidate("proposed", action)),
             )
             val chosen = run?.decision
-            val applies = chosen != null && decisions?.appliesTo(ActionClass.of(action.kindOrNull())) == true
+            val applies = chosen != null && decisions.appliesTo(ActionClass.of(action.kindOrNull()))
             run?.votes?.takeIf { it.isNotEmpty() }?.let { votes ->
                 val others = votes
                     .filter { !(applies && it.applied) }
                     .map { vote ->
                         "${vote.layerId}: ${vote.verb?.name?.lowercase() ?: "error"} (${vote.reason})"
                     }
-                if (applies && chosen != null && chosen.verb != Verb.ACT) {
-                    val layer = votes.first { it.applied }.layerId
+                if (applies && chosen.verb != Verb.ACT) {
+                    val layer = votes.firstOrNull { it.applied }?.layerId ?: "decision layers"
                     note(
                         step,
                         DecisionPoint.LAYER,

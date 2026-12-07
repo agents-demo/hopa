@@ -177,7 +177,14 @@ class ModelDecisionPolicy(
             )
         // The trail's "why": the router's reason when this step opens the app it
         // picked, otherwise the model's own sentence next to the action.
-        val routed = route.target?.takeIf { action.kind == "ui.launch" && route.reason.isNotBlank() }
+        val target = route.target
+        val routedPackage = target?.bundle?.ifBlank { target.target }.orEmpty()
+        val routed = target?.takeIf {
+            action.kind == "ui.launch" &&
+                route.reason.isNotBlank() &&
+                routedPackage.isNotBlank() &&
+                routedPackage.equals(action.app, ignoreCase = true)
+        }
         val why = (if (routed != null) route.reason else ModelReplyText.clean(decision.say)).ifBlank { null }
         return DecisionOutcome(
             Decision.Act(action),

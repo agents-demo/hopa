@@ -55,11 +55,11 @@ data class DecisionEntry(
             runId = runId,
             step = step,
             point = point,
-            by = by.ifBlank { "unknown" },
-            chosen = chosen.take(MAX_TEXT),
+            by = by.trim().ifBlank { "unknown" },
+            chosen = chosen.trim().take(MAX_TEXT),
             reason = reason,
             why = why.trim().take(MAX_TEXT),
-            alternatives = alternatives.map { it.take(MAX_TEXT) }.take(MAX_ALTERNATIVES),
+            alternatives = alternatives.map { it.trim().take(MAX_TEXT) }.take(MAX_ALTERNATIVES),
         )
 
         private const val MAX_ALTERNATIVES: Int = 8
