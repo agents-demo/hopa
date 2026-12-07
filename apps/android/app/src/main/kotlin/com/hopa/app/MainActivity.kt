@@ -201,7 +201,14 @@ class MainActivity : ComponentActivity() {
      * chat draft, because the person picked "HOPA Space" on purpose.
      */
     private fun spaceFrom(intent: Intent?, container: AppContainer) {
-        if (intent?.action != Intent.ACTION_SEND || !isSpaceShare(intent)) {
+        if (intent == null) return
+        // Assistant's "open HOPA new space" is a plain VIEW deep link.
+        if (intent.action == Intent.ACTION_VIEW && intent.data?.scheme == "hopa" && intent.data?.host == "space") {
+            container.pendingSpacePrompt.value =
+                intent.data?.getQueryParameter("prompt").orEmpty().trim()
+            return
+        }
+        if (intent.action != Intent.ACTION_SEND || !isSpaceShare(intent)) {
             return
         }
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty().trim()

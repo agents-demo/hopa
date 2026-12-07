@@ -65,11 +65,11 @@ private data class ResolvedLaunch(
 @Composable
 fun HopaNavHost(container: AppContainer, initialGoal: String = "") {
     val navController = rememberNavController()
-    // A share through the "HOPA Space" alias opens the create sheet with the
-    // words already in it.
+    // A share through the "HOPA Space" alias or an Assistant link opens the
+    // create sheet, with the words already in it when there are any.
     LaunchedEffect(Unit) {
         container.pendingSpacePrompt.collect { text ->
-            if (text.isNullOrBlank()) return@collect
+            if (text == null) return@collect
             container.pendingSpacePrompt.value = null
             navController.navigate(HopaDestination.Spaces(text))
         }
