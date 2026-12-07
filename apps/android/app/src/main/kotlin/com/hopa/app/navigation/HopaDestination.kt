@@ -13,7 +13,7 @@ sealed interface HopaDestination {
     data object Chat : HopaDestination
 
     @Serializable
-    data object Spaces : HopaDestination
+    data class Spaces(val prompt: String = "") : HopaDestination
 
     @Serializable
     data class SpaceRunner(val id: String, val version: Int = 0) : HopaDestination

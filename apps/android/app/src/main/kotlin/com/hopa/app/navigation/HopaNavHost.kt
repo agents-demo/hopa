@@ -65,6 +65,15 @@ private data class ResolvedLaunch(
 @Composable
 fun HopaNavHost(container: AppContainer, initialGoal: String = "") {
     val navController = rememberNavController()
+    // A share through the "HOPA Space" alias opens the create sheet with the
+    // words already in it.
+    LaunchedEffect(Unit) {
+        container.pendingSpacePrompt.collect { text ->
+            if (text.isNullOrBlank()) return@collect
+            container.pendingSpacePrompt.value = null
+            navController.navigate(HopaDestination.Spaces(text))
+        }
+    }
     val launch by produceState<ResolvedLaunch?>(initialValue = null) {
         var lastUrl: String? = null
         var lastDeviceId: String? = null
@@ -129,7 +138,7 @@ fun HopaNavHost(container: AppContainer, initialGoal: String = "") {
                 onOpenRunningApps = { navController.navigate(HopaDestination.RunningApps) },
                 onOpenActMode = { navController.navigate(HopaDestination.ActMode) },
                 onOpenBrowser = { navController.navigate(HopaDestination.Browser()) },
-                onOpenSpaces = { navController.navigate(HopaDestination.Spaces) },
+                onOpenSpaces = { navController.navigate(HopaDestination.Spaces()) },
                 onOpenAccount = { navController.navigate(HopaDestination.SignIn) },
                 onOpenAppCapabilities = {
                     navController.navigate(HopaDestination.AppCapabilities)
@@ -147,7 +156,8 @@ fun HopaNavHost(container: AppContainer, initialGoal: String = "") {
                 banner = resolved.decision.banner,
             )
         }
-        composable<HopaDestination.Spaces> {
+        composable<HopaDestination.Spaces> { entry ->
+            val route = entry.toRoute<HopaDestination.Spaces>()
             SpacesRoute(
                 onBack = { navController.popBackStack() },
                 onOpen = { id ->
@@ -156,6 +166,7 @@ fun HopaNavHost(container: AppContainer, initialGoal: String = "") {
                 onOpenVersion = { id, version ->
                     navController.navigate(HopaDestination.SpaceRunner(id, version))
                 },
+                initialPrompt = route.prompt,
             )
         }
         composable<HopaDestination.SpaceRunner> {

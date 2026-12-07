@@ -356,6 +356,9 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     override val pendingAttachment = MutableStateFlow<com.hopa.contracts.chat.Attachment?>(null)
     override val pendingNotice = MutableStateFlow<String?>(null)
     override val pendingVoice = MutableStateFlow(false)
+
+    /** Text shared straight into a new Space; the Spaces screen picks it up. */
+    val pendingSpacePrompt = MutableStateFlow<String?>(null)
     /** The last answer an app sent to `hopa://callback`; shown, not acted on. */
     val linkCallbacks = com.hopa.app.link.callback.LinkCallbackStore()
     /** Work that must outlive an Activity, such as a one-shot launch pairing. */

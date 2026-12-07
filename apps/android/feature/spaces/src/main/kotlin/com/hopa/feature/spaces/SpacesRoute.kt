@@ -95,6 +95,7 @@ fun SpacesRoute(
     onBack: () -> Unit,
     onOpen: (String) -> Unit,
     onOpenVersion: (String, Int) -> Unit = { _, _ -> },
+    initialPrompt: String = "",
 ) {
     val viewModel: SpacesViewModel = hiltViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -110,6 +111,15 @@ fun SpacesRoute(
     var deleting by remember { mutableStateOf<SpaceSummary?>(null) }
     var historyFor by remember { mutableStateOf<SpaceSummary?>(null) }
     var versions by remember { mutableStateOf<List<SpaceVersion>>(emptyList()) }
+
+    // Shared text opens the create sheet with the words already in it.
+    LaunchedEffect(initialPrompt) {
+        if (initialPrompt.isNotBlank() && prompt.isBlank()) {
+            prompt = initialPrompt
+            intentName = ""
+            creating = true
+        }
+    }
 
     LaunchedEffect(historyFor) {
         val space = historyFor ?: return@LaunchedEffect
