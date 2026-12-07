@@ -11,4 +11,17 @@
             android:data="hopa://ask" />
         <categories android:name="android.shortcut.conversation" />
     </shortcut>
+    <!-- One tap from the launcher lands straight in the mic, the way Grok's
+         "Start dictation" shortcut does. -->
+    <shortcut
+        android:shortcutId="ask_voice"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_ask_voice"
+        android:shortcutLongLabel="@string/shortcut_ask_voice">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="hopa://voice" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
 </shortcuts>

@@ -28,6 +28,7 @@ fun ChatRoute(
     val localModels: com.hopa.app.feature.settings.LocalModelViewModel = hiltViewModel()
     val localState by localModels.state.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val autoVoice by viewModel.autoVoice.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val tasks by viewModel.tasks.collectAsStateWithLifecycle()
     var chatsOpen by remember { mutableStateOf(false) }
@@ -52,6 +53,8 @@ fun ChatRoute(
         onOpenConversations = { chatsOpen = true },
         onStartVoice = viewModel::startVoice,
         onStopVoice = viewModel::stopVoice,
+        autoVoice = autoVoice,
+        onAutoVoiceConsumed = viewModel::consumeAutoVoice,
         onDismissVoiceError = viewModel::dismissVoiceError,
         onSpeak = viewModel::speak,
         onRetry = viewModel::retryLast,

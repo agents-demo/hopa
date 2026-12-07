@@ -30,6 +30,11 @@ interface ChatDependencies {
     val selectedConversation: MutableStateFlow<String?>
     val pendingAttachment: MutableStateFlow<Attachment?>
     val pendingNotice: MutableStateFlow<String?>
+    /**
+     * True when the app was opened by the "Ask by voice" shortcut; the chat
+     * consumes it and opens the microphone instead of the keyboard.
+     */
+    val pendingVoice: MutableStateFlow<Boolean>
     val pendingGoals: Channel<String>
     val runHistory: DbRunHistory
     val skills: SkillStore

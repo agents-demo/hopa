@@ -121,6 +121,7 @@ class MainActivity : ComponentActivity() {
         }
         callbackFrom(intent, container)
         oauthFrom(intent, container)
+        voiceFrom(intent, container)
         val goal = goalFrom(intent)
         setContent {
             HopaApp(container = container, initialGoal = goal)
@@ -150,9 +151,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** `hopa://voice` opens the chat with the microphone already listening. */
+    private fun voiceFrom(intent: Intent?, container: AppContainer) {
+        val data = intent?.data ?: return
+        if (intent.action == Intent.ACTION_VIEW && data.scheme == "hopa" && data.host == "voice") {
+            container.pendingVoice.value = true
+        }
+    }
+
     /** A shared file waits in the composer; its bytes are copied first. */
-    private fun intakeFrom(intent: Intent, container: AppContainer) {
-        if (intent.action != Intent.ACTION_SEND) {
+    private fun intakeFrom(intent: Intent, container: AppContainer) {        if (intent.action != Intent.ACTION_SEND) {
             return
         }
         val uri = streamFrom(intent) ?: return
@@ -184,6 +192,7 @@ class MainActivity : ComponentActivity() {
                 container.pendingGoals.trySend(goal)
             }
         }
+        voiceFrom(intent, container)
         intakeFrom(intent, container)
         callbackFrom(intent, container)
         oauthFrom(intent, container)

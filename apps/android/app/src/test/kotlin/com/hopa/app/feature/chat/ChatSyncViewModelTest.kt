@@ -125,6 +125,7 @@ private class FakeChatDependencies : ChatDependencies {
     override val selectedConversation = MutableStateFlow<String?>(null)
     override val pendingAttachment = MutableStateFlow<Attachment?>(null)
     override val pendingNotice = MutableStateFlow<String?>(null)
+    override val pendingVoice = MutableStateFlow(false)
     override val pendingGoals = Channel<String>(Channel.UNLIMITED)
     override val pendingApproval: StateFlow<ApprovalRequest?> = MutableStateFlow(null)
     override val tasks: StateFlow<List<TaskItem>> = MutableStateFlow(emptyList())

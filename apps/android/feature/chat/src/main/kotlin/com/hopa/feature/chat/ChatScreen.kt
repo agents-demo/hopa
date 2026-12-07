@@ -100,6 +100,8 @@ fun ChatScreen(
     onOpenConversations: () -> Unit,
     onStartVoice: () -> Unit,
     onStopVoice: () -> Unit,
+    autoVoice: Boolean = false,
+    onAutoVoiceConsumed: () -> Unit = {},
     onDismissVoiceError: () -> Unit,
     onSpeak: (String) -> Unit,
     onRetry: () -> Unit,
@@ -169,6 +171,13 @@ fun ChatScreen(
             onStartVoice()
         } else {
             micPermission.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+    LaunchedEffect(autoVoice) {
+        if (autoVoice) {
+            // The "Ask by voice" shortcut lands here: the mic presses itself.
+            requestMic()
+            onAutoVoiceConsumed()
         }
     }
     LaunchedEffect(messages.size, state.busy) {

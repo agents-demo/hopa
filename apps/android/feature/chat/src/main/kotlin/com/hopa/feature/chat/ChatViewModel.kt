@@ -40,7 +40,26 @@ class ChatViewModel @Inject constructor(
     val settings: StateFlow<AppSettings> = container.settings.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
 
+    /**
+     * Set when the app was opened through "Ask by voice"; the screen opens the
+     * microphone once and then clears it.
+     */
+    private val _autoVoice = MutableStateFlow(false)
+    val autoVoice: StateFlow<Boolean> = _autoVoice.asStateFlow()
+
+    fun consumeAutoVoice() {
+        _autoVoice.value = false
+    }
+
     init {
+        viewModelScope.launch {
+            container.pendingVoice.collect { wanted ->
+                if (wanted) {
+                    container.pendingVoice.value = false
+                    _autoVoice.value = true
+                }
+            }
+        }
         viewModelScope.launch {
             container.localTokens.collect { piece ->
                 if (_state.value.busy) {
