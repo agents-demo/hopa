@@ -1,5 +1,6 @@
 package com.hopa.capabilities.accessibility.overlay
 
+import com.hopa.decision.classifier.VoiceLane
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -166,6 +167,79 @@ class EntryControllerTest {
         controller.onIconTapped()
         controller.onVoiceChosenFromIcon()
         assertEquals(EntryState.Menu, controller.state.value)
+    }
+
+    @Test
+    fun `a voice act starts one ask and shows the words`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onVoiceChosenFromIcon()
+        controller.onVoiceText("open Chrome", VoiceLane.ACT)
+        assertEquals(listOf("ask:open Chrome"), actions.calls)
+        assertEquals(EntryState.Running("Running: open Chrome"), controller.state.value)
+    }
+
+    @Test
+    fun `a voice guide starts one guide and shows the words`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onVoiceChosenFromIcon()
+        controller.onVoiceText("show me how to turn on Wi-Fi", VoiceLane.GUIDE)
+        assertEquals(listOf("guide:show me how to turn on Wi-Fi"), actions.calls)
+        assertEquals(
+            EntryState.Running("Guiding: show me how to turn on Wi-Fi"),
+            controller.state.value,
+        )
+    }
+
+    @Test
+    fun `a second transcript while running is ignored`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onVoiceChosenFromIcon()
+        controller.onVoiceText("open Chrome", VoiceLane.ACT)
+        controller.onVoiceText("open Settings", VoiceLane.ACT)
+        assertEquals(listOf("ask:open Chrome"), actions.calls)
+    }
+
+    @Test
+    fun `a blank transcript returns to the icon`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onVoiceChosenFromIcon()
+        controller.onVoiceText("   ", VoiceLane.ACT)
+        assertEquals(EntryState.Icon, controller.state.value)
+        assertTrue(actions.calls.isEmpty())
+    }
+
+    @Test
+    fun `the running line keeps a long transcript to 80 characters`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onVoiceChosenFromIcon()
+        val long = "a".repeat(200)
+        controller.onVoiceText(long, VoiceLane.ACT)
+        assertEquals(EntryState.Running("Running: " + "a".repeat(80)), controller.state.value)
+    }
+
+    @Test
+    fun `a transcript outside the voice card is ignored`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onVoiceText("open Chrome", VoiceLane.ACT)
+        assertEquals(EntryState.Icon, controller.state.value)
+        assertTrue(actions.calls.isEmpty())
+    }
+
+    @Test
+    fun `a transcript from a typed input is ignored`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onIconTapped()
+        controller.onAskChosen()
+        controller.onVoiceText("open Chrome", VoiceLane.ACT)
+        assertEquals(EntryState.Input(InputMode.ASK, voice = false), controller.state.value)
+        assertTrue(actions.calls.isEmpty())
     }
 
     @Test
