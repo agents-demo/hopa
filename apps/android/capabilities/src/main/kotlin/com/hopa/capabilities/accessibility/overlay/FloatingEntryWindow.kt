@@ -129,10 +129,10 @@ class FloatingEntryWindow(
             panelView?.release()
         }
         // A card over a busy app needs air: dim whatever is underneath from the
-        // moment the person starts typing until the answer is dismissed. The fan
-        // itself stays on the bright screen, so the icon keeps its contrast.
+        // moment the fan opens until the answer is dismissed. The icon and the
+        // fan are re-raised above the scrim so they stay at full contrast.
         when (state) {
-            EntryState.Hidden, EntryState.Icon, EntryState.Menu -> hideScrim()
+            EntryState.Hidden, EntryState.Icon -> hideScrim()
             else -> showScrim()
         }
         return when (state) {
@@ -194,6 +194,12 @@ class FloatingEntryWindow(
 
     private fun showIcon(): Boolean {
         val view = iconView ?: buildIcon().also { iconView = it }
+        // The scrim is added above the icon that is already on screen; re-adding
+        // the icon afterwards keeps the mascot out of the dim.
+        if (scrimView != null && currentView === view) {
+            runCatching { windowManager.removeView(view) }
+            currentView = null
+        }
         return show(view, iconParams)
     }
 
