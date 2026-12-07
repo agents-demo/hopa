@@ -157,11 +157,12 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="application/*" />
             </intent-filter>
+            <!-- Static shortcuts belong to the launcher activity, not to the
+                 application: at the app level Android never registers them. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
-
-        <meta-data
-            android:name="android.app.shortcuts"
-            android:resource="@xml/shortcuts" />
 
         <meta-data
             android:name="com.google.android.gms.car.application"
