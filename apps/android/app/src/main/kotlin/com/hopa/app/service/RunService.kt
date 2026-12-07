@@ -15,6 +15,7 @@ import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.google.android.gms.wearable.Wearable
 import com.hopa.app.HopaApplication
 import com.hopa.app.MainActivity
 import com.hopa.app.R
@@ -57,6 +58,7 @@ class RunService : Service() {
         }
         ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
         gate.foregrounded()
+        publish(this, "working|Starting…")
         // A shortService that is still running after three minutes is a system
         // error ("did not stop within a timeout"). The overlay run is capped at
         // 170 s and this watchdog at 175 s; this is the belt-and-braces stop for
@@ -83,6 +85,7 @@ class RunService : Service() {
         watchdog.removeCallbacksAndMessages(null)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         startedAt = 0L
+        publish(this, "idle|")
         super.onDestroy()
     }
 
@@ -95,8 +98,26 @@ class RunService : Service() {
         /** Short of the three-minute shortService limit, longer than the run cap. */
         private const val WATCHDOG_MS = 150_000L
         private const val DEFAULT_STOP_TEXT = "The run stops on its own after two minutes."
+        private const val STATUS_PATH = "/hopa/status"
 
         private val gate = ForegroundStartGate()
+
+        /**
+         * Tells a paired watch where the run is. No watch, no Play services or a
+         * dead node: silence, never a crash.
+         */
+        private fun publish(context: Context, status: String) {
+            runCatching {
+                val messages = Wearable.getMessageClient(context)
+                Wearable.getNodeClient(context).connectedNodes.addOnSuccessListener { nodes ->
+                    nodes.forEach { node ->
+                        runCatching {
+                            messages.sendMessage(node.id, STATUS_PATH, status.toByteArray())
+                        }
+                    }
+                }
+            }
+        }
 
         /** When the current run started, for the live timer in the card. */
         private var startedAt = 0L
@@ -131,6 +152,10 @@ class RunService : Service() {
                 .setShowWhen(true)
                 .setWhen(since)
                 .setUsesChronometer(true)
+                // Wear mirrors a progress card with its actions; the category
+                // is what makes the watch show a live card instead of a chip.
+                .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .addAction(0, "Open", open)
                 .addAction(0, "Stop", stop)
                 .build()
@@ -152,8 +177,7 @@ class RunService : Service() {
             )
         }
 
-        /**
-         * The run moved on to another stage: refresh the same card, keep the
+        /** The run moved on to another stage: refresh the same card, keep the
          * timer. A no-op when no run is on screen, so callers never have to
          * check.
          */
@@ -165,6 +189,7 @@ class RunService : Service() {
             lastText = clean
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
             runCatching { manager.notify(NOTIFICATION_ID, ongoing(context, clean, startedAt)) }
+            publish(context, "working|$clean")
         }
 
         /**

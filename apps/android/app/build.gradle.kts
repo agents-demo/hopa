@@ -152,6 +152,8 @@ dependencies {
     implementation(project(":feature:settings"))
     implementation(project(":feature:execution"))
     implementation(project(":feature:chat"))
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.play.services.wearable)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

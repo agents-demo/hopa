@@ -1,0 +1,10 @@
+<resources>
+    <string name="wear_app_name">HOPA</string>
+    <string name="wear_brand">HOPA</string>
+    <string name="wear_waiting">Waiting for the phone</string>
+    <string name="wear_idle">Phone is idle</string>
+    <string name="wear_working">HOPA is working</string>
+    <string name="wear_ask">Ask on phone</string>
+    <string name="wear_stop">Stop</string>
+    <string name="wear_open">Open on phone</string>
+</resources>

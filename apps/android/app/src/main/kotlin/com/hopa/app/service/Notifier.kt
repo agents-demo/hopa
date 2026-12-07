@@ -120,20 +120,23 @@ object Notifier {
                 )
             }
         }
+        val open = android.app.PendingIntent.getActivity(
+            context,
+            5,
+            android.content.Intent(context, MainActivity::class.java)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            android.app.PendingIntent.FLAG_IMMUTABLE,
+        )
         val notification = NotificationCompat.Builder(context, APPROVAL_CHANNEL)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setContentTitle("HOPA needs your OK")
             .setContentText("A task is waiting for you to approve a step.")
+            .setContentIntent(open)
             .setAutoCancel(true)
-            .setContentIntent(
-                android.app.PendingIntent.getActivity(
-                    context,
-                    5,
-                    android.content.Intent(context, MainActivity::class.java)
-                        .addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP),
-                    android.app.PendingIntent.FLAG_IMMUTABLE,
-                ),
-            )
+            // Shown on a paired watch too; approving stays on the phone.
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .addAction(0, "Open", open)
             .build()
         manager.notify(APPROVAL_ID, notification)
         return true

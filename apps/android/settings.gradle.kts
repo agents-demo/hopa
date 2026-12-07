@@ -97,3 +97,6 @@ include(":feature:execution")
 project(":feature:execution").projectDir = file("feature/execution")
 include(":feature:chat")
 project(":feature:chat").projectDir = file("feature/chat")
+
+include(":wear")
+project(":wear").projectDir = file("wear")
