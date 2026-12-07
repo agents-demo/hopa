@@ -61,6 +61,7 @@ fun ChatRoute(
         onUndo = viewModel::undoLast,
         onDiscardAttachment = viewModel::discardAttachment,
         onDismissAttachmentNotice = viewModel::dismissAttachmentNotice,
+        onAttach = viewModel::attach,
         modelLabel = if (settings.provider.trim().equals("on-device", ignoreCase = true)) {
             localState.installed.firstOrNull()?.let { model ->
                 localState.installedSpecs[model.id]?.name ?: model.id

@@ -98,6 +98,14 @@
         <package android:name="com.android.vending" />
     </queries>
 
+    <!-- The floating panel and the chat composer can take a photo; both are
+         optional, so a tablet without a camera still installs. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
+
     <application
         android:name=".HopaApplication"
         android:allowBackup="true"

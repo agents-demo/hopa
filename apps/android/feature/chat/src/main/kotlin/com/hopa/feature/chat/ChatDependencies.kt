@@ -75,6 +75,9 @@ interface ChatDependencies {
 
     suspend fun deleteAttachment(attachment: Attachment)
 
+    /** Copy a picked or captured file into the composer, replacing the old one. */
+    suspend fun intakeAttachment(uri: android.net.Uri, hint: String?) = Unit
+
     fun planRequest(goal: String, runId: String, traceId: String): TurnRequest
 
     suspend fun request(

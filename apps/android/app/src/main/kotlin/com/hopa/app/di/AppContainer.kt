@@ -1026,6 +1026,16 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         intake.delete(attachment)
     }
 
+    override suspend fun intakeAttachment(uri: android.net.Uri, hint: String?) {
+        val previous = pendingAttachment.value
+        val result = intake.accept(uri, hint = hint)
+        if (previous != null && previous.path != result.attachment?.path) {
+            deleteAttachment(previous)
+        }
+        pendingNotice.value = result.notice
+        pendingAttachment.value = result.attachment
+    }
+
     override fun planRequest(
         goal: String,
         runId: String,

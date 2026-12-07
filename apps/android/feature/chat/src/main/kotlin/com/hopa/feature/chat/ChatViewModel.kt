@@ -291,12 +291,17 @@ class ChatViewModel @Inject constructor(
         sendText(text, attachment = attachment)
     }
 
-    /** Drop the shared file before it is sent, and remove its bytes. */
     /** A finished task leaves the chip row. */
     fun dismissTask(id: String) {
         container.dismissTask(id)
     }
 
+    /** A photo from the picker or the camera; the same intake as a share. */
+    fun attach(uri: android.net.Uri, hint: String?) {
+        viewModelScope.launch { container.intakeAttachment(uri, hint) }
+    }
+
+    /** Drop the shared file before it is sent, and remove its bytes. */
     fun discardAttachment() {
         val attachment = _state.value.attachment
         container.pendingAttachment.value = null

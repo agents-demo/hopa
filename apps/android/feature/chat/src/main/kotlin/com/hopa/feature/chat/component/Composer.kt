@@ -15,11 +15,13 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -48,6 +50,7 @@ fun Composer(
     onMic: () -> Unit = {},
     hasAttachment: Boolean = false,
     onStop: () -> Unit = {},
+    onAttach: () -> Unit = {},
 ) {
     val canSend = (value.isNotBlank() || hasAttachment) && !busy && !transcribing
     Row(
@@ -56,9 +59,23 @@ fun Composer(
             .height(50.dp)
             .background(HopaColor.Surface, RoundedCornerShape(26.dp))
             .border(1.dp, HopaColor.Divider, RoundedCornerShape(26.dp))
-            .padding(start = 14.dp, end = 7.dp),
+            .padding(start = 4.dp, end = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        // One tap to a photo, a file or the camera; disabled while a run owns
+        // the composer.
+        IconButton(
+            onClick = onAttach,
+            enabled = !busy && !recording,
+            modifier = Modifier.size(40.dp),
+        ) {
+            Icon(
+                Icons.Default.Add,
+                contentDescription = "Attach",
+                tint = HopaColor.TextSecondary,
+                modifier = Modifier.size(20.dp),
+            )
+        }
         BasicTextField(
             value = value,
             onValueChange = onValueChange,

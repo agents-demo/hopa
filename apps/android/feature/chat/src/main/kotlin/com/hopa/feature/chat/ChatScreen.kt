@@ -33,6 +33,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.InsertDriveFile
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -108,6 +111,7 @@ fun ChatScreen(
     onUndo: () -> Unit,
     onDiscardAttachment: () -> Unit,
     onDismissAttachmentNotice: () -> Unit,
+    onAttach: (android.net.Uri, String?) -> Unit = { _, _ -> },
     modelLabel: String = "",
     easy: Boolean = false,
     onOpenSettings: () -> Unit = {},
@@ -128,6 +132,8 @@ fun ChatScreen(
     val listState = rememberLazyListState()
     val context = LocalContext.current
     var shareText by remember { mutableStateOf<String?>(null) }
+    var attachSheet by remember { mutableStateOf(false) }
+    var pendingShot by remember { mutableStateOf<android.net.Uri?>(null) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -178,6 +184,43 @@ fun ChatScreen(
             // The "Ask by voice" shortcut lands here: the mic presses itself.
             requestMic()
             onAutoVoiceConsumed()
+        }
+    }
+    val photoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri -> if (uri != null) onAttach(uri, "image/*") }
+    val filePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) onAttach(uri, null) }
+    val cameraShot = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture(),
+    ) { saved ->
+        val uri = pendingShot
+        pendingShot = null
+        if (saved && uri != null) onAttach(uri, "image/*")
+    }
+    val cameraPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        val uri = pendingShot
+        if (granted && uri != null) cameraShot.launch(uri) else pendingShot = null
+    }
+    fun capturePhoto() {
+        val dir = java.io.File(context.cacheDir, "camera").apply { mkdirs() }
+        val file = java.io.File(dir, "hopa-${System.currentTimeMillis()}.jpg")
+        val uri = androidx.core.content.FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file,
+        )
+        pendingShot = uri
+        if (
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            cameraShot.launch(uri)
+        } else {
+            cameraPermission.launch(Manifest.permission.CAMERA)
         }
     }
     LaunchedEffect(messages.size, state.busy) {
@@ -367,6 +410,7 @@ fun ChatScreen(
                         },
                         hasAttachment = state.attachment != null,
                         onStop = onStop,
+                        onAttach = { attachSheet = true },
                     )
                 }
                 state.attachmentNotice?.let { notice ->
@@ -494,6 +538,59 @@ fun ChatScreen(
     }
     shareText?.let { text ->
         ShareTargetSheet(text = text, onDismiss = { shareText = null })
+    }
+    if (attachSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { attachSheet = false },
+            containerColor = HopaColor.Surface,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(bottom = 12.dp),
+            ) {
+                AttachOption("Photo", Icons.Default.PhotoLibrary) {
+                    attachSheet = false
+                    photoPicker.launch(
+                        androidx.activity.result.PickVisualMediaRequest(
+                            ActivityResultContracts.PickVisualMedia.ImageOnly,
+                        ),
+                    )
+                }
+                AttachOption("Camera", Icons.Default.PhotoCamera) {
+                    attachSheet = false
+                    capturePhoto()
+                }
+                AttachOption("File", Icons.Default.InsertDriveFile) {
+                    attachSheet = false
+                    filePicker.launch(arrayOf("application/pdf", "text/*", "image/*"))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AttachOption(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
+) {
+    androidx.compose.foundation.layout.Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = HopaColor.TextSecondary)
+        Text(
+            label,
+            fontSize = 15.sp,
+            color = HopaColor.TextPrimary,
+            modifier = Modifier.padding(start = 14.dp),
+        )
     }
 }
 
