@@ -25,6 +25,10 @@ class WearCommandService : WearableListenerService() {
             // The watch just opened: tell it where the run is now.
             command == "status" -> WatchStatus.sendTo(this, event.sourceNodeId)
             command.startsWith("say|") -> say(container, command.removePrefix("say|"))
+            // The watch takes one heart-rate reading after a question.
+            command.startsWith("beat|") -> WatchVitals.beat(
+                command.removePrefix("beat|").toIntOrNull() ?: 0,
+            )
         }
     }
 

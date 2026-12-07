@@ -21,6 +21,7 @@ object WearWire {
     const val OPEN = "open"
     const val STATUS = "status"
     const val SAY = "say"
+    const val BEAT = "beat"
 
     const val IDLE = "idle"
     const val WORKING = "working"

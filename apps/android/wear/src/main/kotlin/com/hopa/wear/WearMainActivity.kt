@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +64,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * The watch surface. The halo around the mascot is the agent's state: calm when
@@ -96,6 +98,7 @@ private fun WatchScreen(startVoice: Boolean = false) {
     var doneSeconds by remember { mutableLongStateOf(0L) }
     var transcript by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
 
     val speech = remember {
         WatchSpeech(
@@ -104,6 +107,14 @@ private fun WatchScreen(startVoice: Boolean = false) {
             onFinal = { text ->
                 transcript = text
                 WearWire.send(context, "${WearWire.SAY}|$text")
+                // The reading follows the turn, not the other way round: the
+                // phone sees the words first and the beat lands a few seconds
+                // later.
+                scope.launch {
+                    WatchVitals.heartRate(context)?.let { bpm ->
+                        WearWire.send(context, "${WearWire.BEAT}|$bpm")
+                    }
+                }
                 screen = Screen.IDLE
                 notice = "Sent to the phone"
             },
@@ -199,12 +210,23 @@ private fun WatchScreen(startVoice: Boolean = false) {
         if (granted) beginListening() else notice = "Microphone is off"
     }
 
+    val bodyPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { /* a refusal only costs the context line */ }
+
     fun ask() {
         val granted = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.RECORD_AUDIO,
         ) == PackageManager.PERMISSION_GRANTED
         if (granted) beginListening() else micPermission.launch(Manifest.permission.RECORD_AUDIO)
+        // Asked once, never blocking: a refused heart-rate permission just
+        // means the phone gets no context line.
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.BODY_SENSORS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            runCatching { bodyPermission.launch(Manifest.permission.BODY_SENSORS) }
+        }
     }
 
     fun tap(action: () -> Unit) {

@@ -122,6 +122,16 @@ class RunCoordinator(
         budgetMillis: Long? = null,
     ): TurnRequest = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val facts = runCatching { container.memory.promptText() }.getOrDefault("")
+            .let { text ->
+                // A watch that just answered a question can say how hard the
+                // body is working: one sentence, dropped when it is stale.
+                val vitals = com.hopa.app.service.WatchVitals.promptText()
+                when {
+                    vitals.isEmpty() -> text
+                    text.isEmpty() -> vitals
+                    else -> "$text\n$vitals"
+                }
+            }
         val choices = runCatching { container.usage.promptText() }.getOrDefault("")
         val clock = java.time.ZonedDateTime.now()
             .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm z"))

@@ -6,6 +6,8 @@
 
     <!-- Dictation happens on the wrist, so the watch needs its own mic. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- One heart-rate reading after a question; it is context, not tracking. -->
+    <uses-permission android:name="android.permission.BODY_SENSORS" />
 
     <application
         android:allowBackup="false"
