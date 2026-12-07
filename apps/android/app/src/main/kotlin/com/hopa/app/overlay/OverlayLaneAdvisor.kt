@@ -34,8 +34,7 @@ class OverlayLaneAdvisor(
         val key = modelKey()
         when (rules.choose(current.provider, current.endpoint, key)) {
             ProviderChoice.ON_DEVICE -> return null
-            ProviderChoice.CLOUD -> if (key.isBlank()) return null
-            else -> Unit
+            else -> if (key.isBlank()) return null
         }
         val request = ModelRequest(
             messages = listOf(

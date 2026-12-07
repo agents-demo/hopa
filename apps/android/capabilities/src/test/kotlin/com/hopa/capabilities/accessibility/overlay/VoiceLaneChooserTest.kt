@@ -43,6 +43,14 @@ class VoiceLaneChooserTest {
     }
 
     @Test
+    fun `an advisor cancellation is not swallowed`() {
+        val chooser = VoiceLaneChooser(rules) { throw kotlinx.coroutines.CancellationException("stop") }
+        org.junit.jupiter.api.Assertions.assertThrows(kotlinx.coroutines.CancellationException::class.java) {
+            runBlocking { chooser.choose("make it bigger") }
+        }
+    }
+
+    @Test
     fun `a third language falls to act`() = runBlocking {
         val chooser = VoiceLaneChooser(rules) { null }
         assertEquals(VoiceLane.ACT, chooser.choose("תראה לי איך"))

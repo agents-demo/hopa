@@ -16,6 +16,7 @@ class OverlayLaneAdvisorTest {
     private fun advisor(
         reply: String = "ACT",
         provider: String = "deepseek",
+        endpoint: String = "https://api.deepseek.com/v1",
         key: String = "sk-test",
         budgetMs: Long = 1_200,
         model: ModelPort? = null,
@@ -23,7 +24,7 @@ class OverlayLaneAdvisorTest {
         model = model ?: object : ModelPort {
             override suspend fun complete(request: ModelRequest) = ModelReply(reply)
         },
-        settings = { AppSettings(provider = provider, endpoint = "https://api.deepseek.com/v1") },
+        settings = { AppSettings(provider = provider, endpoint = endpoint) },
         modelKey = { key },
         budgetMs = budgetMs,
     )
@@ -62,6 +63,39 @@ class OverlayLaneAdvisorTest {
             }
         }
         assertNull(advisor(key = "", model = counting).choose("hmm"))
+        assertEquals(0, calls)
+    }
+
+    @Test
+    fun `the demo provider never calls the model`() = runBlocking {
+        var calls = 0
+        val counting = object : ModelPort {
+            override suspend fun complete(request: ModelRequest): ModelReply {
+                calls++
+                return ModelReply("GUIDE")
+            }
+        }
+        assertNull(advisor(provider = "stub", key = "", model = counting).choose("hmm"))
+        assertEquals(0, calls)
+    }
+
+    @Test
+    fun `a keyless local endpoint never calls the model`() = runBlocking {
+        var calls = 0
+        val counting = object : ModelPort {
+            override suspend fun complete(request: ModelRequest): ModelReply {
+                calls++
+                return ModelReply("GUIDE")
+            }
+        }
+        assertNull(
+            advisor(
+                provider = "local",
+                endpoint = "http://127.0.0.1:8080/v1",
+                key = "",
+                model = counting,
+            ).choose("hmm"),
+        )
         assertEquals(0, calls)
     }
 
