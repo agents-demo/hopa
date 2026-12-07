@@ -221,6 +221,19 @@ class FloatingEntryWindow(
             widthDp,
         )
         val added = show(view, params)
+        if (added) {
+            // The card lands with a short rise instead of a hard switch.
+            view.animate().cancel()
+            view.alpha = 0f
+            view.scaleX = 0.96f
+            view.scaleY = 0.96f
+            view.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(CARD_IN_MS)
+                .start()
+        }
         if (keyboard) {
             // The keyboard covers the lower screen, so the card has to move up
             // to stay whole; ADJUST_RESIZE would instead shrink the window and
@@ -401,19 +414,30 @@ class FloatingEntryWindow(
         gravity = Gravity.TOP or Gravity.START
         val panelWidth = dp(widthDp)
         width = panelWidth
+        // A long answer must not run under the navigation bar: cap the card and
+        // let its body scroll instead of clipping the way forward.
+        val maxHeight = (screen.y - dp(TOP_MARGIN_DP) - dp(BOTTOM_MARGIN_DP))
+            .coerceAtLeast(dp(MIN_CARD_DP))
+        // Header, footer and paddings live inside the card; the answer gets the
+        // rest so a long reply never pushes "Open chat" under the nav bar.
+        (view as? EntryPanelView)?.answerMaxHeightPx =
+            (maxHeight - dp(ANSWER_CHROME_DP)).coerceAtLeast(dp(120))
         view.measure(
             View.MeasureSpec.makeMeasureSpec(panelWidth, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+            View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST),
         )
-        val cardHeight = view.measuredHeight
+        val cardHeight = minOf(view.measuredHeight, maxHeight)
         val gap = dp(GUIDE_GAP_DP)
         val iconSize = dp(ICON_SIZE_DP)
         x = (iconParams.x + iconSize / 2 - panelWidth / 2)
             .coerceIn(0, (screen.x - panelWidth).coerceAtLeast(0))
         val above = iconParams.y - cardHeight - gap
         val below = iconParams.y + iconSize + gap
-        y = (if (above >= 0) above else below)
-            .coerceIn(0, (screen.y - cardHeight).coerceAtLeast(0))
+        y = (if (above >= dp(TOP_MARGIN_DP)) above else below)
+            .coerceIn(
+                dp(TOP_MARGIN_DP),
+                (screen.y - cardHeight - dp(BOTTOM_MARGIN_DP)).coerceAtLeast(dp(TOP_MARGIN_DP)),
+            )
         if (typing) {
             // No resize and no pan: the insets listener moves the card itself,
             // which keeps every button on screen instead of clipping the last.
@@ -478,6 +502,13 @@ class FloatingEntryWindow(
         const val GUIDE_WIDTH_DP = 260
         const val RUNNING_WIDTH_DP = 200
         const val GUIDE_GAP_DP = 8
+        const val TOP_MARGIN_DP = 12
+        /** Clears gesture navigation plus a little air under the card. */
+        const val BOTTOM_MARGIN_DP = 72
+        const val MIN_CARD_DP = 160
+        /** Space the header, footer and paddings need inside the card. */
+        const val ANSWER_CHROME_DP = 170
+        const val CARD_IN_MS = 180L
         // The keyboard animates in; check a few times rather than once.
         val IME_CHECKS_MS = longArrayOf(250, 600, 1100)
         const val ICON_FLAGS =

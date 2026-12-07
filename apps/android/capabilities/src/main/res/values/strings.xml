@@ -30,6 +30,10 @@
     <string name="overlay_ask_hint">What should I do here?</string>
     <string name="overlay_guide_hint">What should I guide you through?</string>
     <string name="overlay_send">Send</string>
+    <string name="overlay_brand">HOPA</string>
+    <string name="overlay_from_screen">From this screen</string>
+    <string name="overlay_working">Working on it</string>
+    <string name="overlay_needs_ok">Needs your OK</string>
 
     <!-- Menu fan circles: separate entries so card copy can change on its own. -->
     <string name="overlay_menu_ask">Ask</string>
