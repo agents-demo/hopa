@@ -353,6 +353,41 @@ class EntryControllerTest {
     }
 
     @Test
+    fun `a reply on the result card starts an ask`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onResult("Done.")
+
+        controller.onResultReply("open Chrome")
+
+        assertEquals(listOf("ask:open Chrome"), actions.calls)
+        assertEquals(EntryState.Running("Thinking…"), controller.state.value)
+    }
+
+    @Test
+    fun `a blank reply on the result card does nothing`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onResult("Done.")
+
+        controller.onResultReply("   ")
+
+        assertEquals(EntryState.Result("Done."), controller.state.value)
+        assertTrue(actions.calls.isEmpty())
+    }
+
+    @Test
+    fun `a reply outside the result card is ignored`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+
+        controller.onResultReply("open Chrome")
+
+        assertEquals(EntryState.Icon, controller.state.value)
+        assertTrue(actions.calls.isEmpty())
+    }
+
+    @Test
     fun `a guide step counts as a run in flight`() {
         val controller = controller()
         controller.onServiceConnected(true)

@@ -216,7 +216,7 @@ class FloatingEntryWindow(
         view.render(state)
         // Every card opens next to the icon: the icon is gone while a card is
         // up, so a card pinned to the screen's top edge loses that connection.
-        val typing = state is EntryState.Input
+        val typing = state is EntryState.Input || state is EntryState.Result
         // Voice opens the card already listening; a keyboard would cover it and
         // compete with the recognizer, so only typed Ask/Guide raise it.
         val keyboard = (state as? EntryState.Input)?.wantsKeyboard == true
@@ -240,6 +240,13 @@ class FloatingEntryWindow(
             widthDp,
             avoidBounds,
         )
+        // A typed field raises the keyboard on tap, so re-run the IME follow when
+        // one gains focus; cards with no field (Running, Guide, Approval) get none.
+        view.onFieldFocused = if (state is EntryState.Input || state is EntryState.Result) {
+            { if (currentView === view) followIme(view, params) }
+        } else {
+            null
+        }
         val added = show(view, params)
         if (added) {
             // The card lands with a short rise instead of a hard switch.
@@ -282,7 +289,9 @@ class FloatingEntryWindow(
         // A submit inside the ~1.1s IME-check window swaps the shared panel to a
         // Running/Result card; the delayed callback must not re-apply the Input
         // params (260dp, focusable) to the card that replaced it.
-        if (controller.state.value !is EntryState.Input || currentView !== view) return
+        val state = controller.state.value
+        if (state !is EntryState.Input && state !is EntryState.Result) return
+        if (currentView !== view) return
         val ime = service.windows.firstOrNull {
             it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD
         } ?: return

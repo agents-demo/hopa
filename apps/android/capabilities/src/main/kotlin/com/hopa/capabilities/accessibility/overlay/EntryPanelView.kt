@@ -60,6 +60,9 @@ class EntryPanelView(
     /** Set by the window so a long answer scrolls instead of hiding its footer. */
     var answerMaxHeightPx: Int = Int.MAX_VALUE
 
+    /** The window hooks this to re-run IME-follow when a field gains focus on tap. */
+    var onFieldFocused: (() -> Unit)? = null
+
     init {
         orientation = VERTICAL
         setBackgroundResource(R.drawable.hopa_card_bg)
@@ -209,6 +212,7 @@ class EntryPanelView(
             }
             send
         }
+        setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onFieldFocused?.invoke() }
         input = this
     }
 
@@ -228,6 +232,11 @@ class EntryPanelView(
     }
 
     private fun submit(mode: InputMode) {
+        if (controller.state.value is EntryState.Result) {
+            controller.onResultReply(inputText())
+            hideKeyboard()
+            return
+        }
         when (mode) {
             InputMode.ASK -> controller.onSubmitAsk(inputText())
             InputMode.GUIDE -> controller.onSubmitGuide(inputText())
@@ -457,14 +466,7 @@ class EntryPanelView(
             },
             matchWrap().apply { topMargin = context.dp(12) },
         )
-        if (state.conversationId != null) {
-            addView(
-                button(context.getString(R.string.overlay_open_chat), primary = true) {
-                    controller.onOpenChat()
-                },
-                matchWrap().apply { topMargin = context.dp(14) },
-            )
-        }
+        addView(fieldRow(InputMode.ASK), matchWrap().apply { topMargin = context.dp(12) })
     }
 
     private fun showCaption(message: String) {

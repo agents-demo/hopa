@@ -169,6 +169,14 @@ class EntryController(
         _state.value = EntryState.Result(text, conversationId)
     }
 
+    /** The result card's reply line: the next ask, from the card that just answered. */
+    fun onResultReply(text: String) {
+        if (_state.value !is EntryState.Result) return
+        if (text.isBlank()) return
+        enterRunning(ASK_RUNNING_TEXT)
+        actions.ask(text)
+    }
+
     /**
      * The result card's "Open chat": only a result that carries a conversation
      * can open one, a second tap while that jump is still pending is ignored,

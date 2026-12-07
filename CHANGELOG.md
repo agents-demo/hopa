@@ -53,6 +53,8 @@
   Week counts leave them out, and the last-run card, the recent-actions list and
   the week share say "Guided · not run" instead of "Tapped the screen". The run
   itself still appears with its goal.
+- The result card carries the same input line as Ask, so the next request stays
+  in the floating card; a result no longer jumps into the full app.
 
 ## Unreleased - build
 
