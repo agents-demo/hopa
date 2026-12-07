@@ -1,5 +1,6 @@
 package com.hopa.feature.spaces
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -237,6 +238,7 @@ private fun CreateSpaceSheet(
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
+    var keyboardHandled by remember { mutableStateOf(false) }
     var fieldFocused by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         // The sheet exists to be typed into; open the keyboard with it.
@@ -244,18 +246,24 @@ private fun CreateSpaceSheet(
     }
     ModalBottomSheet(
         onDismissRequest = {
-            // Back belongs to the keyboard first: losing the sentence to a back
-            // press is worse than needing a second one.
+            // Reached by the scrim and by a swipe-down, not by back: close.
             keyboard?.hide()
-            if (fieldFocused) {
-                focusManager.clearFocus()
-            } else {
-                onDismiss()
-            }
+            focusManager.clearFocus()
+            onDismiss()
         },
         sheetState = sheetState,
         containerColor = HopaColor.SurfaceAlt,
     ) {
+        BackHandler {
+            // The IME already consumes the first back while it is visible, so
+            // this only runs once the keyboard is gone: close the sheet.
+            if (building) {
+                onCancelBuild()
+            } else {
+                keyboard?.hide()
+                onDismiss()
+            }
+        }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
