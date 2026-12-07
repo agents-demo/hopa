@@ -233,8 +233,11 @@ class EntryPanelView(
 
     private fun submit(mode: InputMode) {
         if (controller.state.value is EntryState.Result) {
-            controller.onResultReply(inputText())
-            hideKeyboard()
+            val text = inputText()
+            if (text.isNotBlank()) {
+                controller.onResultReply(text)
+                hideKeyboard()
+            }
             return
         }
         when (mode) {
@@ -442,8 +445,10 @@ class EntryPanelView(
     }
 
     /**
-     * What the run answered. The body scrolls inside the card, so a long answer
-     * never pushes the way forward off the screen.
+     * What the run answered, and the next step in place: the close X, the answer
+     * (scrolling inside the card so a long reply never hides the footer), and
+     * the same Ask input line the Ask card uses, so the next request starts
+     * from this card instead of the full app.
      */
     private fun renderResult(state: EntryState.Result) {
         addView(
