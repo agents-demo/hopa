@@ -31,9 +31,15 @@ class NodeTreeReader(
         focusedRef = ""
         texts.clear()
         val root = rootOverride ?: if (displayId >= 0) {
-            service.windows
-                .filter { it.displayId == displayId }
-                .firstNotNullOfOrNull { window -> window.root }
+            // A display can hold HOPA's own scrim and card as well; the app
+            // window is the page a person is looking at, so prefer it.
+            val onDisplay = runCatching {
+                service.windows.filter { it.displayId == displayId }
+            }.getOrDefault(emptyList())
+            onDisplay
+                .filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }
+                .firstNotNullOfOrNull { it.root }
+                ?: onDisplay.firstNotNullOfOrNull { window -> window.root }
         } else {
             service.activeRoot()
         }
@@ -42,6 +48,11 @@ class NodeTreeReader(
         } else {
             convert(root)
         }
+        android.util.Log.i(
+            "HopaTree",
+            "display=$displayId root=${root?.packageName} window=${root?.windowId} " +
+                "nodes=$counter texts=${texts.size}",
+        )
         val display = runCatching {
             val manager = service.getSystemService(DisplayManager::class.java)
             val target = if (displayId >= 0) displayId else Display.DEFAULT_DISPLAY
