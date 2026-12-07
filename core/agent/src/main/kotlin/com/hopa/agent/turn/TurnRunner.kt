@@ -85,51 +85,53 @@ class TurnRunner(
 
     /** The turn-level decisions: which source answered, or why nothing ran. */
     private suspend fun noteTurn(request: TurnRequest, outcome: TurnOutcome) {
-        val entry = when (outcome.source) {
-            TurnSource.PLAN -> DecisionEntry.of(
-                request.runId,
-                DecisionEntry.TURN_LEVEL,
-                DecisionPoint.PLAN,
-                "turn",
-                "plan first",
-                "plan_first",
-                "Plan-first is on, so the steps were written for you to approve before anything ran.",
-                listOf("run now: waits for your approval"),
-            )
-            TurnSource.UNAVAILABLE -> DecisionEntry.of(
-                request.runId,
-                DecisionEntry.TURN_LEVEL,
-                DecisionPoint.END,
-                "turn",
-                "stop",
-                "no_surface",
-                "No screen answered, so the turn did not start: " +
-                    request.surfaceError.ifBlank { "the surface was unavailable" },
-            )
-            TurnSource.BUDGET -> DecisionEntry.of(
-                request.runId,
-                DecisionEntry.TURN_LEVEL,
-                DecisionPoint.END,
-                "turn",
-                "stop",
-                "daily_budget",
-                "The daily token budget is used, so the turn did not start.",
-            )
-            else -> {
-                val source = outcome.source.name.lowercase()
-                val timedOut = outcome.error?.code == ErrorCodes.TIMEOUT
-                DecisionEntry.of(
+        try {
+            // Built inside the try: a blank runId or an unknown source must not
+            // throw after the turn has already been answered.
+            val entry = when (outcome.source) {
+                TurnSource.PLAN -> DecisionEntry.of(
                     request.runId,
                     DecisionEntry.TURN_LEVEL,
-                    DecisionPoint.SOURCE,
+                    DecisionPoint.PLAN,
                     "turn",
-                    source,
-                    if (timedOut) "timed_out" else "source_$source",
-                    SOURCE_WHY.getValue(outcome.source) + if (timedOut) " The turn ran out of time." else "",
+                    "plan first",
+                    "plan_first",
+                    "Plan-first is on, so the steps were written for you to approve before anything ran.",
+                    listOf("run now: waits for your approval"),
                 )
+                TurnSource.UNAVAILABLE -> DecisionEntry.of(
+                    request.runId,
+                    DecisionEntry.TURN_LEVEL,
+                    DecisionPoint.END,
+                    "turn",
+                    "stop",
+                    "no_surface",
+                    "No screen answered, so the turn did not start: " +
+                        request.surfaceError.ifBlank { "the surface was unavailable" },
+                )
+                TurnSource.BUDGET -> DecisionEntry.of(
+                    request.runId,
+                    DecisionEntry.TURN_LEVEL,
+                    DecisionPoint.END,
+                    "turn",
+                    "stop",
+                    "daily_budget",
+                    "The daily token budget is used, so the turn did not start.",
+                )
+                else -> {
+                    val source = outcome.source.name.lowercase()
+                    val timedOut = outcome.error?.code == ErrorCodes.TIMEOUT
+                    DecisionEntry.of(
+                        request.runId,
+                        DecisionEntry.TURN_LEVEL,
+                        DecisionPoint.SOURCE,
+                        "turn",
+                        source,
+                        if (timedOut) "timed_out" else "source_$source",
+                        SOURCE_WHY.getValue(outcome.source) + if (timedOut) " The turn ran out of time." else "",
+                    )
+                }
             }
-        }
-        try {
             trail.note(entry)
         } catch (cancelled: CancellationException) {
             throw cancelled
