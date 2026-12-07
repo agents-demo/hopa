@@ -130,7 +130,7 @@ fun SpacesLibraryScreen(
             val result = snackbar.showSnackbar(
                 message = message,
                 actionLabel = "Undo",
-                duration = SnackbarDuration.Short,
+                duration = SnackbarDuration.Long,
             )
             if (result == SnackbarResult.ActionPerformed) onUndoDelete()
         }

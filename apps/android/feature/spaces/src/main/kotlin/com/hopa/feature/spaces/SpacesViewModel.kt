@@ -318,7 +318,7 @@ class SpacesViewModel @Inject constructor(
     fun count(filter: SpacesFilter): Int = SpaceLibrary.count(_state.value.spaces, filter)
 
     private companion object {
-        /** Long enough to notice the snackbar and tap Undo. */
-        const val UNDO_MILLIS = 6_000L
+        /** Matches the snackbar's own Long duration so Undo never is a dead tap. */
+        const val UNDO_MILLIS = 10_000L
     }
 }
