@@ -74,7 +74,10 @@ class WearMainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                WatchScreen()
+                WatchScreen(
+                    startVoice = intent?.data?.host == "voice" ||
+                        intent?.getStringExtra("hopa.voice") == "1",
+                )
             }
         }
     }
@@ -83,7 +86,7 @@ class WearMainActivity : ComponentActivity() {
 private enum class Screen { IDLE, LISTENING, WORKING, NEEDS, DONE }
 
 @Composable
-private fun WatchScreen() {
+private fun WatchScreen(startVoice: Boolean = false) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     var screen by remember { mutableStateOf(Screen.IDLE) }
@@ -203,6 +206,14 @@ private fun WatchScreen() {
     fun tap(action: () -> Unit) {
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         action()
+    }
+
+    // The tile's Ask button lands here with `hopa://voice`.
+    LaunchedEffect(Unit) {
+        if (startVoice) {
+            delay(250)
+            ask()
+        }
     }
 
     AppScaffold(

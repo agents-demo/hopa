@@ -8,6 +8,7 @@ import com.google.android.gms.wearable.DataEvent
 import com.google.android.gms.wearable.DataEventBuffer
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.WearableListenerService
+import androidx.wear.tiles.TileService
 
 /**
  * Keeps the watch's copy of the run state, screen on or off. A DataItem lands
@@ -40,6 +41,10 @@ class WatchStateService : WearableListenerService() {
         val finished = previous?.state == WearWire.WORKING && next.state == WearWire.IDLE
         if (next.state == WearWire.NEEDS || (finished && !fromData)) {
             buzz()
+        }
+        // The tile is a snapshot; ask the system to redraw it.
+        runCatching {
+            TileService.getUpdater(this).requestUpdate(HopaTileService::class.java)
         }
     }
 

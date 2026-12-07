@@ -48,5 +48,15 @@
                     android:pathPrefix="/hopa/" />
             </intent-filter>
         </service>
+
+        <!-- One swipe from the watch face: state and a way in. -->
+        <service
+            android:name=".HopaTileService"
+            android:exported="true"
+            android:permission="com.google.android.wearable.permission.BIND_TILE_PROVIDER">
+            <intent-filter>
+                <action android:name="androidx.wear.tiles.action.BIND_TILE_PROVIDER" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>
