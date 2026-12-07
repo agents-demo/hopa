@@ -196,6 +196,7 @@ class OverlayRunner(
                 steps.size,
                 outcome.usage.totalTokens,
                 conversation.id,
+                outcome.runId,
             )
             // A stop tapped mid-run is the person's last word: keep the
             // conversation and history, but leave the card on "Stopped." and

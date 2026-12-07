@@ -30,6 +30,10 @@ import com.hopa.decision.ActionCandidate
 import com.hopa.decision.ActionClass
 import com.hopa.decision.Verb
 import com.hopa.runlog.store.RunRecorder
+import com.hopa.runlog.trail.DecisionEntry
+import com.hopa.runlog.trail.DecisionPoint
+import com.hopa.runlog.trail.DecisionTrail
+import kotlinx.coroutines.CancellationException
 
 /**
  * The step loop. One question per pass: what is the next move?
@@ -60,6 +64,8 @@ class AgentLoop(
     private val decisions: DecisionRuntime? = null,
     /** Stop once the turn has spent more than this; 0 disables the cap. */
     private val maxTokensPerTurn: Int = 0,
+    /** Where each decision of the turn is noted, with one sentence of why. */
+    private val trail: DecisionTrail = DecisionTrail.NONE,
 ) {
     suspend fun run(
         runId: String,
@@ -102,12 +108,40 @@ class AgentLoop(
             )
         }
 
+        // A trail entry is data about a step, not the step: it never fails the turn.
+        suspend fun note(
+            step: Int,
+            point: String,
+            by: String,
+            chosen: String,
+            reason: String,
+            why: String,
+            alternatives: List<String> = emptyList(),
+        ) {
+            try {
+                trail.note(DecisionEntry.of(runId, step, point, by, chosen, reason, why, alternatives))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                // Nothing to do: the turn goes on without this entry.
+            }
+        }
+
         repeat(config.maxSteps) { step ->
             if (isCancelled()) {
+                note(step, DecisionPoint.GUARD, CODE_LOOP, "stop", "cancelled", "You pressed stop.")
                 return finish("Stopped.")
             }
             when (beforeStep()) {
                 StepGate.Stop -> {
+                    note(
+                        step,
+                        DecisionPoint.GUARD,
+                        CODE_LOOP,
+                        "stop",
+                        "takeover_not_resumed",
+                        "The turn was paused for you and was not resumed.",
+                    )
                     return finish(
                         answer = "The turn was paused and not resumed.",
                         error = HopaError(ErrorCodes.BLOCKED, "takeover not resumed"),
@@ -142,6 +176,14 @@ class AgentLoop(
             )
             usage = usage.plus(outcome.usage)
             if (maxTokensPerTurn > 0 && usage.totalTokens > maxTokensPerTurn) {
+                note(
+                    step,
+                    DecisionPoint.GUARD,
+                    CODE_LOOP,
+                    "stop",
+                    "token_budget",
+                    "This turn spent more than its $maxTokensPerTurn-token budget.",
+                )
                 return finish(
                     answer = "I stopped: this turn reached its $maxTokensPerTurn-token budget.",
                     error = HopaError(ErrorCodes.BUDGET, "per-turn token budget reached"),
@@ -149,6 +191,73 @@ class AgentLoop(
             }
             outcome.policy?.let { used += it }
             outcome.raw?.let { notes += ModelMessage("assistant", it) }
+
+            val by = outcome.policy ?: policy.name
+            val passed = outcome.passed.map { "$it: no path on this screen" }
+            when (val decision = outcome.decision) {
+                is Decision.Failed -> note(
+                    step,
+                    DecisionPoint.END,
+                    by,
+                    "stop",
+                    "decision_failed",
+                    "No next step could be decided: ${decision.error.message}",
+                    passed,
+                )
+
+                Decision.NoPath -> note(
+                    step,
+                    DecisionPoint.END,
+                    by,
+                    "stop",
+                    "no_path",
+                    "No rung knew a safe next step on this screen.",
+                    passed,
+                )
+
+                is Decision.Say -> note(
+                    step,
+                    DecisionPoint.END,
+                    by,
+                    if (decision.error == null) "answer" else "stop",
+                    if (decision.error == null) "answered" else "missing_input",
+                    outcome.why ?: decision.answer,
+                    passed,
+                )
+
+                is Decision.Ask -> note(
+                    step,
+                    DecisionPoint.END,
+                    by,
+                    "ask you",
+                    "asked_user",
+                    decision.answer,
+                    decision.options.map { "option: $it" },
+                )
+
+                is Decision.Act -> {
+                    note(
+                        step,
+                        DecisionPoint.PROPOSE,
+                        by,
+                        describe(decision.action, names),
+                        "proposed",
+                        outcome.why.orEmpty(),
+                        passed,
+                    )
+                    outcome.rewrittenFrom?.let { first ->
+                        note(
+                            step,
+                            DecisionPoint.REWRITE,
+                            "code:$by",
+                            describe(decision.action, names),
+                            "action_rewritten",
+                            "The proposed step was adjusted to fit the goal.",
+                            listOf("${describe(first, names)}: replaced"),
+                        )
+                    }
+                }
+            }
 
             when (val decision = outcome.decision) {
                 is Decision.Failed -> return finish(
@@ -171,19 +280,30 @@ class AgentLoop(
 
             val requested = outcome.decision.action
             val screenText = observation?.let(screenRenderer::render).orEmpty()
-            val action = MapsLink.rewrite(
-                CalendarPayload.rewrite(
-                    AddEventToTyped.rewrite(
-                        requested,
-                        context.goal,
-                        screenText,
-                        context.installedApps.map { it.packageName.lowercase() }.toSet(),
-                    ),
-                    context.goal,
-                    screenText,
-                ),
+            // The same three rewrites as before, one at a time, so the trail can
+            // name the one that changed the step.
+            val rewriters = mutableListOf<String>()
+            val typed = AddEventToTyped.rewrite(
+                requested,
                 context.goal,
-            )
+                screenText,
+                context.installedApps.map { it.packageName.lowercase() }.toSet(),
+            ).also { if (it != requested) rewriters += "AddEventToTyped" }
+            val payload = CalendarPayload.rewrite(typed, context.goal, screenText)
+                .also { if (it != typed) rewriters += "CalendarPayload" }
+            val action = MapsLink.rewrite(payload, context.goal)
+                .also { if (it != payload) rewriters += "MapsLink" }
+            if (rewriters.isNotEmpty()) {
+                note(
+                    step,
+                    DecisionPoint.REWRITE,
+                    rewriters.joinToString("+") { "code:$it" },
+                    describe(action, names),
+                    "action_rewritten",
+                    REWRITE_WHY.getValue(rewriters.first()),
+                    listOf("${describe(requested, names)}: replaced"),
+                )
+            }
             // A model sentence written for the old action ("tap save") is wrong
             // once the code swaps in another action; let it answer after the result.
             val then = outcome.decision.then.takeIf { action == requested }
@@ -201,7 +321,39 @@ class AgentLoop(
                 candidates = listOf(ActionCandidate("proposed", action)),
             )
             val chosen = run?.decision
-            if (chosen != null && decisions.appliesTo(ActionClass.of(action.kindOrNull()))) {
+            val applies = chosen != null && decisions.appliesTo(ActionClass.of(action.kindOrNull()))
+            run?.votes?.takeIf { it.isNotEmpty() }?.let { votes ->
+                val others = votes
+                    .filter { !(applies && it.applied) }
+                    .map { vote ->
+                        "${vote.layerId}: ${vote.verb?.name?.lowercase() ?: "error"} (${vote.reason})"
+                    }
+                if (applies && chosen.verb != Verb.ACT) {
+                    val layer = votes.firstOrNull { it.applied }?.layerId ?: "decision layers"
+                    note(
+                        step,
+                        DecisionPoint.LAYER,
+                        layer,
+                        chosen.verb.name.lowercase(),
+                        chosen.reason,
+                        chosen.trace,
+                        others,
+                    )
+                } else if (votes.any { it.verb != null && it.verb != Verb.ACT }) {
+                    // A layer on trial disagreed. It does not decide yet, but the
+                    // person can see what it would have done.
+                    note(
+                        step,
+                        DecisionPoint.LAYER,
+                        "decision layers",
+                        "proceed",
+                        "layer_disagreed_not_applied",
+                        "A decision layer on trial would have done otherwise; it votes but does not decide.",
+                        others,
+                    )
+                }
+            }
+            if (chosen != null && applies) {
                 when (chosen.verb) {
                     Verb.ACT -> Unit
 
@@ -227,6 +379,14 @@ class AgentLoop(
             if (action.kind == "ui.launch") {
                 val app = action.app.orEmpty()
                 if (app.isNotEmpty() && !launched.add(app)) {
+                    note(
+                        step,
+                        DecisionPoint.GUARD,
+                        CODE_LOOP,
+                        if (then != null) "answer" else "skip launch",
+                        "already_in_foreground",
+                        "${names[app.lowercase()] ?: app} was already open, so it was not launched again.",
+                    )
                     // The command already put this app in front: its answer is the
                     // turn, not a reason to ask again until the step limit.
                     if (then != null) {
@@ -246,6 +406,15 @@ class AgentLoop(
                 steps += signature
             }
             if (steps.count { it == signature } >= 3) {
+                note(
+                    step,
+                    DecisionPoint.GUARD,
+                    CODE_LOOP,
+                    "stop",
+                    "repeated_action",
+                    "The same step was tried three times without the screen reacting.",
+                    listOf("${describe(action, names)}: tried 3 times"),
+                )
                 // Tapping the same field forever is a failure, not progress.
                 return finish(
                     answer = "I kept repeating the same step, so I stopped. " +
@@ -254,12 +423,22 @@ class AgentLoop(
                 )
             }
             if (isCancelled()) {
+                note(step, DecisionPoint.GUARD, CODE_LOOP, "stop", "cancelled", "You pressed stop.")
                 return finish("Stopped.")
             }
             // A pinned run has no web surface: the off-screen browser would
             // load a page nobody can see. The prompt already says so, but a
             // model that ignores it must not borrow the hidden display.
             if (!webAvailable && action.kindOrNull() in WEB_ACTIONS) {
+                note(
+                    step,
+                    DecisionPoint.GUARD,
+                    CODE_LOOP,
+                    "skip",
+                    "no_web_surface",
+                    "There is no web surface in this run, so the web step was refused.",
+                    listOf("${describe(action, names)}: needs a browser"),
+                )
                 notes += ModelMessage(
                     "user",
                     "There is no web surface in this run. Do not call web.navigate, " +
@@ -277,6 +456,23 @@ class AgentLoop(
                 before = before,
             )
             records += result.record
+            if (result.record.approved != null) {
+                val allowed = result.record.approved == true
+                val who = result.record.approver?.device?.let { "you, on the $it" } ?: "you"
+                note(
+                    step,
+                    DecisionPoint.APPROVAL,
+                    if (result.record.approver != null) "person" else "policy",
+                    if (allowed) "allow" else "refuse",
+                    if (allowed) "approved" else "declined",
+                    if (allowed) {
+                        "This ${result.record.classification} step needed approval and $who allowed it."
+                    } else {
+                        "This ${result.record.classification} step needed approval and was not allowed, " +
+                            "so the turn stopped."
+                    },
+                )
+            }
             // A no is final. When the person declines an action the turn ends
             // here; carrying on would put the same payment question back on
             // screen for the next step. safety.md and CONTRIBUTING.md both say
@@ -365,6 +561,9 @@ class AgentLoop(
                         error = HopaError(ErrorCodes.DEVICE, result.record.error ?: "step failed"),
                     )
                 }
+                // The action ran and the policy's sentence ends the turn. Note the
+                // end here too, or the card would stop at the proposal.
+                note(step, DecisionPoint.END, by, "answer", "answered", then)
                 return finish(then)
             }
         }
@@ -385,6 +584,14 @@ class AgentLoop(
         )
         usage = usage.plus(final.usage)
         final.policy?.let { used += it }
+        note(
+            config.maxSteps,
+            DecisionPoint.GUARD,
+            CODE_LOOP,
+            "summarize",
+            "step_limit",
+            "The turn reached its ${config.maxSteps}-step limit, so it was asked to answer instead of acting.",
+        )
         return when (val decision = final.decision) {
             is Decision.Say -> finish(decision.answer, error = decision.error)
 
@@ -400,6 +607,22 @@ class AgentLoop(
     private companion object {
         /** Enough for the card; the full JSON stays in the answer if needed. */
         const val MAX_FUNCTION_PAYLOAD = 800
+
+        /** Author of a decision made by a rule in this loop, not by a policy. */
+        const val CODE_LOOP = "code:AgentLoop"
+
+        val REWRITE_WHY = mapOf(
+            "AddEventToTyped" to "The calendar app has a typed call for this, so it replaced tapping.",
+            "CalendarPayload" to "The event details were filled in from the goal.",
+            "MapsLink" to "A maps link opens the place directly instead of searching.",
+        )
+
+        /** `ui.tap Send` or `ui.launch WhatsApp`; typed text is cut short. */
+        fun describe(action: com.hopa.contracts.wire.Action, names: Map<String, String>): String {
+            val app = action.app?.let { names[it.lowercase()] ?: it }
+            val target = app ?: action.ref ?: action.url ?: action.text?.let { "\"${it.take(24)}\"" }
+            return if (target.isNullOrBlank()) action.kind else "${action.kind} $target"
+        }
 
         val WEB_ACTIONS = setOf(
             ActionKind.WEB_NAVIGATE,

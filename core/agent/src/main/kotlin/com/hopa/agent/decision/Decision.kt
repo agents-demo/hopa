@@ -71,6 +71,16 @@ data class DecisionOutcome(
     val raw: String? = null,
     /** Which policy spoke, so the receipt can name the path that ran. */
     val policy: String? = null,
+    /**
+     * One sentence on why this answer, for the decision trail: the model's own
+     * line next to its action, a router reason, or a graph edge trace. Never
+     * chain-of-thought.
+     */
+    val why: String? = null,
+    /** Policies earlier in a chain that had no path here, oldest first. */
+    val passed: List<String> = emptyList(),
+    /** The action the policy first produced, when its own code replaced it. */
+    val rewrittenFrom: com.hopa.contracts.wire.Action? = null,
 )
 
 /**

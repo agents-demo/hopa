@@ -28,6 +28,7 @@ class HandGraphDecisionPolicy(
                 action = step.action,
                 then = if (step.done) step.answer.ifBlank { "Done." } else null,
             ),
+            why = "A known path for this app covers this screen.",
         )
     }
 }

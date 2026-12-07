@@ -110,4 +110,23 @@ object Migrations {
             )
         }
     }
+
+    /** The decision trail behind each Run history card, and the run id that links them. */
+    val MIGRATION_9_10: Migration = object : Migration(9, 10) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `decision_trail` (" +
+                    "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`runId` TEXT NOT NULL, `step` INTEGER NOT NULL, " +
+                    "`point` TEXT NOT NULL, `decidedBy` TEXT NOT NULL, `chosen` TEXT NOT NULL, " +
+                    "`reason` TEXT NOT NULL, `why` TEXT NOT NULL, " +
+                    "`alternatives` TEXT NOT NULL, `at` INTEGER NOT NULL)",
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_decision_trail_runId` " +
+                    "ON `decision_trail` (`runId`)",
+            )
+            db.execSQL("ALTER TABLE `run_history` ADD COLUMN `runId` TEXT NOT NULL DEFAULT ''")
+        }
+    }
 }

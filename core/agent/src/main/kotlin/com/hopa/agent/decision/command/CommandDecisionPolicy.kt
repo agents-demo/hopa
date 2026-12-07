@@ -25,6 +25,7 @@ class CommandDecisionPolicy(
         return DecisionOutcome(
             Decision.Act(match.intent.action, then = match.intent.answer),
             policy = name,
+            why = "This is a known command, so it ran without asking a model.",
         )
     }
 }

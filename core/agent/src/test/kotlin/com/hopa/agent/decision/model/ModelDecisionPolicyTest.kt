@@ -1,6 +1,7 @@
 package com.hopa.agent.decision.model
 
 import com.hopa.agent.decision.DecisionInput
+import com.hopa.agent.decision.DecisionOutcome
 import com.hopa.agent.decision.StepPolicy
 import com.hopa.catalog.testing.TestCatalog
 import com.hopa.contracts.model.ModelReply
@@ -9,6 +10,7 @@ import com.hopa.contracts.ports.InstalledApp
 import com.hopa.contracts.turn.PlanStep
 import com.hopa.contracts.turn.TurnContext
 import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -59,5 +61,48 @@ class ModelDecisionPolicyTest {
         assertTrue(system.contains("<- current"))
         assertTrue(system.contains("com.google.android.contacts"))
         assertTrue(system.contains("ROUTER SUGGESTION"))
+    }
+
+    @Test
+    fun the_router_reason_explains_only_a_launch_of_the_routed_app() = runBlocking {
+        val apps = listOf(InstalledApp("com.Qunar", "Qunar"))
+        val routed = outcome(
+            goal = "book a hotel",
+            reply = """{"kind":"ui.launch","app":"COM.QUNAR","say":"Booking a hotel."}""",
+            apps = apps,
+        )
+        val routedWhy = routed.why.orEmpty()
+        assertTrue(routedWhy.contains("Qunar"))
+        assertTrue(routedWhy.contains("hotel"))
+
+        val other = outcome(
+            goal = "book a hotel",
+            reply = """{"kind":"ui.launch","app":"com.android.gallery","say":"Opening Gallery."}""",
+            apps = apps,
+        )
+        assertEquals("Opening Gallery.", other.why)
+    }
+
+    @Test
+    fun a_launch_of_the_routed_target_without_a_verified_bundle_uses_the_router_reason() = runBlocking {
+        val routed = outcome(
+            goal = "book a hotel",
+            reply = """{"kind":"ui.launch","app":"com.qunar","say":"Opening Qunar."}""",
+            apps = emptyList(),
+        )
+        val routedWhy = routed.why.orEmpty()
+        assertTrue(routedWhy.contains("Qunar"))
+        assertTrue(routedWhy.contains("store page"))
+    }
+
+    private suspend fun outcome(goal: String, reply: String, apps: List<InstalledApp>): DecisionOutcome {
+        val policy = ModelDecisionPolicy(steps = Capture(reply), knowledge = { TestCatalog.value })
+        return policy.decide(
+            DecisionInput(
+                context = TurnContext(goal = goal, installedApps = apps, platform = "android"),
+                observation = null,
+                step = 0,
+            ),
+        )
     }
 }
