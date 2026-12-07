@@ -60,9 +60,14 @@ class SpaceStore(private val root: File) {
         writeAtomic(File(dir, HTML), space.html.toByteArray(Charsets.UTF_8))
         // Rebuilding a page must not undo a pin or a Games/Tools choice.
         val summary = space.summary().let { fresh ->
+            val manual = previous?.kindManual == true || fresh.kindManual
             fresh.copy(
-                kind = if (previous?.kindManual == true) previous.kind else fresh.kind,
-                kindManual = previous?.kindManual == true,
+                kind = when {
+                    fresh.kindManual -> fresh.kind
+                    previous?.kindManual == true -> previous.kind
+                    else -> fresh.kind
+                },
+                kindManual = manual,
                 pinned = previous?.pinned ?: fresh.pinned,
                 lastOpenedAt = previous?.lastOpenedAt ?: fresh.lastOpenedAt,
             )

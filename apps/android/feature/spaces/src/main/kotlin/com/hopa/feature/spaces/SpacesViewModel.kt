@@ -88,6 +88,7 @@ class SpacesViewModel @Inject constructor(
     fun create(
         prompt: String,
         existingId: String? = null,
+        intent: SpaceKind? = null,
         onCreated: (String) -> Unit,
     ) {
         val clean = prompt.trim()
@@ -98,7 +99,7 @@ class SpacesViewModel @Inject constructor(
         buildJob = viewModelScope.launch {
             try {
                 val draft = withContext(Dispatchers.IO) {
-                    dependencies.spaceGenerator.generate(clean) { stage ->
+                    dependencies.spaceGenerator.generate(clean, intent) { stage ->
                         _state.update { it.copy(stage = stage) }
                     }
                 }
@@ -116,7 +117,8 @@ class SpacesViewModel @Inject constructor(
                     updatedAt = now,
                     version = (existing?.version ?: 0) + 1,
                     glyph = SpaceGlyph.of(title, clean),
-                    kind = existing?.kind ?: SpaceKind.of(title, clean, draft.html),
+                    kind = intent ?: existing?.kind ?: SpaceKind.of(title, clean, draft.html),
+                    kindManual = intent != null || existing?.kindManual == true,
                     pinned = existing?.pinned ?: false,
                     lastOpenedAt = existing?.lastOpenedAt,
                 )

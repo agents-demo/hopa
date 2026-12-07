@@ -137,6 +137,14 @@ Generation:
   then the generated page (`score`, `time`, `restart`, `combo` → game;
   `input`, `checkbox`, `checklist` → tool). A person can override it from the
   sheet; the override survives rebuilds and migrations.
+- The prompt follows that intent. A tool prompt forbids score, timer, combo,
+  levels, upgrades and a win condition, and asks for the input → list/result
+  shape saved in localStorage; a game prompt keeps "How to play", a board, a
+  Restart control and labelled numbers. `Auto` carries both branches and says
+  "if unclear, choose the tool". Before this split, every page — tools included
+  — was asked for a score, a Restart and a "How to play" line, which is how a
+  "software factory" request came back as a clicker.
+- The sheet has `Auto · Game · Tool`; a tool intent skips the game templates.
 - Space generation uses its own model port with a **300 s** read timeout. The
   chat default is 60 s, and a whole page arrives as one non-streamed answer, so
   any longer page died with a bare “timeout”. Errors are now sentences:

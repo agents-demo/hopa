@@ -10,5 +10,10 @@ enum class SpaceStage {
 
 /** The one seam between the app's model and the Spaces feature. */
 interface SpaceGenerator {
-    suspend fun generate(prompt: String, onStage: (SpaceStage) -> Unit = {}): SpaceDraft
+    /**
+     * [intent] is what the person asked for. `null` means "decide from the
+     * description"; a concrete value switches the whole prompt, so a tool is
+     * never built with score, timer and upgrades.
+     */
+    suspend fun generate(prompt: String, intent: SpaceKind? = null, onStage: (SpaceStage) -> Unit = {}): SpaceDraft
 }

@@ -12,7 +12,8 @@ import org.junit.jupiter.api.Test
 class TemplateSpaceGeneratorTest {
     @Test
     fun `tic-tac-toe uses a complete local board`() = runBlocking {
-        val draft = TemplateSpaceGenerator(exploding()).generate("Build tic-tac-toe against a simple AI")
+        val generator: SpaceGenerator = TemplateSpaceGenerator(exploding())
+        val draft = generator.generate("Build tic-tac-toe against a simple AI")
 
         assertEquals("Tic-Tac-Toe", draft.title)
         assertNull(SpaceValidator.problem(draft.html))
@@ -22,7 +23,7 @@ class TemplateSpaceGeneratorTest {
 
     @Test
     fun `memory and mole use their own templates`() = runBlocking {
-        val generator = TemplateSpaceGenerator(exploding())
+        val generator: SpaceGenerator = TemplateSpaceGenerator(exploding())
         val memory = generator.generate("A memory card game with emoji")
         val mole = generator.generate("A 60-second tap-the-mole game")
 
@@ -34,22 +35,44 @@ class TemplateSpaceGeneratorTest {
     }
 
     @Test
+    fun `a tool intent never gets a game template`() = runBlocking {
+        val fallback = RecordingGenerator("<p>tool from the model</p>")
+        val generator: SpaceGenerator = TemplateSpaceGenerator(fallback)
+
+        val draft = generator.generate("Build tic-tac-toe", intent = SpaceKind.TOOL)
+
+        assertEquals("tool from the model", draft.title)
+        assertEquals(SpaceKind.TOOL, fallback.intent)
+    }
+
+    @Test
     fun `an unknown prompt still uses the model`() = runBlocking {
         val page = "<!doctype html><html><body><button>model</button></body></html>"
-        val draft = TemplateSpaceGenerator(
+        val generator: SpaceGenerator = TemplateSpaceGenerator(
             ModelSpaceGenerator(
                 object : ModelPort {
                     override suspend fun complete(request: ModelRequest): ModelReply = ModelReply(page)
                 },
             ),
-        ).generate("a space shooter")
+        )
+
+        val draft = generator.generate("a space shooter")
 
         assertTrue(draft.html.contains("<button>model</button>"))
     }
 
     private fun exploding(): SpaceGenerator = object : SpaceGenerator {
-        override suspend fun generate(prompt: String, onStage: (SpaceStage) -> Unit): SpaceDraft {
+        override suspend fun generate(prompt: String, intent: SpaceKind?, onStage: (SpaceStage) -> Unit): SpaceDraft {
             error("the model must not be called for a template")
+        }
+    }
+
+    private class RecordingGenerator(private val html: String) : SpaceGenerator {
+        var intent: SpaceKind? = SpaceKind.GAME
+
+        override suspend fun generate(prompt: String, intent: SpaceKind?, onStage: (SpaceStage) -> Unit): SpaceDraft {
+            this.intent = intent
+            return SpaceDraft("tool from the model", html)
         }
     }
 }

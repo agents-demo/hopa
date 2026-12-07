@@ -7,21 +7,22 @@ import com.hopa.contracts.model.ModelRequest
 /**
  * Turns a prompt into one sandboxed HTML document.
  *
- * The model is asked for a fenced block; prose around it is tolerated, but the
- * result must pass [SpaceValidator] before HOPA stores or runs it. A page that
- * fails the gate is sent back once: models usually fix a named problem rather
- * than repeat it.
+ * The prompt is chosen by [SpaceKind]: a tool must not grow a score, a timer or
+ * an upgrade loop, which is what the old single "game or tool" prompt produced.
+ * A page that fails the gate is sent back once: models usually fix a named
+ * problem rather than repeat it.
  */
 class ModelSpaceGenerator(private val model: ModelPort) : SpaceGenerator {
-    override suspend fun generate(prompt: String, onStage: (SpaceStage) -> Unit): SpaceDraft {
+    override suspend fun generate(prompt: String, intent: SpaceKind?, onStage: (SpaceStage) -> Unit): SpaceDraft {
+        val system = systemFor(intent)
         onStage(SpaceStage.GENERATING)
-        val first = extract(ask(prompt, null))
+        val first = extract(ask(prompt, system, null))
         var problem = SpaceValidator.problem(first)
         val html = if (problem == null) {
             first
         } else {
             onStage(SpaceStage.REPAIRING)
-            val second = extract(ask(prompt, repairPrompt(problem, first)))
+            val second = extract(ask(prompt, system, repairPrompt(problem, first)))
             problem = SpaceValidator.problem(second)
             if (problem != null) throw IllegalArgumentException(problem)
             second
@@ -32,9 +33,9 @@ class ModelSpaceGenerator(private val model: ModelPort) : SpaceGenerator {
         return SpaceDraft(title, safe)
     }
 
-    private suspend fun ask(prompt: String, repair: String?): String {
+    private suspend fun ask(prompt: String, system: String, repair: String?): String {
         val messages = buildList {
-            add(ModelMessage("system", SYSTEM))
+            add(ModelMessage("system", system))
             add(ModelMessage("user", prompt.trim()))
             if (repair != null) add(ModelMessage("user", repair))
         }
@@ -75,33 +76,25 @@ class ModelSpaceGenerator(private val model: ModelPort) : SpaceGenerator {
             setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE),
         )
 
-        val SYSTEM = """
+        /** Everything a game and a tool share. */
+        val BASE = """
             You are HOPA's Space builder. Build one tiny, self-contained mobile
-            web game or interactive tool from the user's description.
+            page from the user's description.
 
-            Rules:
+            Rules that always apply:
             - Return ONLY one fenced html block. No prose before or after it.
             - One file: inline CSS and JavaScript. No external images, fonts,
               scripts, styles, iframes, objects, embeds or network calls.
             - Mobile-first: viewport meta, large touch targets, safe-area padding,
-              readable contrast, no hover-only controls. Use one column that fits
-              the phone width; no sidebar and no fixed width wider than 360px.
-              Every board or grid must fit without horizontal scrolling.
-            - Set a solid background-color on html/body before any gradient, so the
-              page stays readable if a gradient is not rendered.
-            - Include a visible title, a Restart control, and a clear win/lose
-              or reset state where it makes sense.
-            - Put a one-line “How to play” sentence under the title.
-            - The play area must be visible immediately. If the game needs a
-              start, show a large Start button and a Ready state; never show a
-              HUD-only empty screen. Label every number (score, timer, best).
-            - Render the board/play area as static HTML before JavaScript. A
-              script failure must not remove the board or instructions; every
-              visible button must have a working handler.
-            - Keep it under 200 KB, and keep the code compact: target 15–30 KB,
-              avoid long CSS resets and repeated rules. Prefer plain DOM and
-              canvas; no frameworks. Finish the document; a complete small game
-              is better than a polished fragment.
+              readable contrast, no hover-only controls. One column that fits the
+              phone width; no fixed width wider than 360px, no horizontal scroll.
+            - Set a solid background-color on html/body before any gradient.
+            - The main content must be visible immediately, rendered as static
+              HTML before JavaScript. A script failure must not blank the page;
+              every visible button needs a working handler.
+            - Keep it under 200 KB and compact (15-30 KB). Plain DOM, no
+              frameworks. Finish the document: a complete small page beats a
+              polished fragment.
             - Never claim real money, bookings, prices or availability.
             - Never ask for personal data, passwords or payments.
 
@@ -109,5 +102,55 @@ class ModelSpaceGenerator(private val model: ModelPort) : SpaceGenerator {
             page background, and make html/body fill the viewport.
             Start with <!doctype html> and end with </html>.
         """.trimIndent()
+
+        val GAME_RULES = """
+            This is a GAME.
+            - Include a visible title and a one-line "How to play" sentence.
+            - Show a Restart control, and a clear win, lose or reset state.
+            - If it needs a start, show a large Start button and a Ready state;
+              never a HUD-only empty screen. Label every number (score, timer,
+              best).
+            - Draw the board or play area as static HTML before JavaScript.
+        """.trimIndent()
+
+        val TOOL_RULES = """
+            This is a TOOL, not a game.
+            - No score, timer, combo, streak, level, upgrade, currency, win or
+              lose. Do not invent a progress goal.
+            - Start from what the person needs to do: enter something, see a
+              list, get a result. One primary action per screen.
+            - Typical shape: a short form (input + Add/Save) on top, the saved
+              list or the calculated result below, and a plain "Reset" or
+              "Clear" only if the data needs wiping.
+            - Persist everything in localStorage and restore it on load, so the
+              page opens with the saved state visible.
+            - Never prefill names, prices, dates or numbers the user did not
+              enter; empty state says what to add.
+            - Title is the tool's name; under it one line "What it does".
+        """.trimIndent()
+
+        val AUTO_RULES = """
+            Decide from the description whether this is a game or a tool.
+            - If the person asks to play, compete, score or beat something, it is
+              a GAME: show a title, a one-line "How to play", a visible board or
+              play area, a Restart control, a win/lose state and labelled numbers
+              (score, timer, best).
+            - If the person asks to track, list, log, calculate, plan, split or
+              remember something, it is a TOOL: no score, timer, combo, levels,
+              upgrades or win condition; build the input -> list/result flow and
+              persist it in localStorage.
+            - If it is unclear, choose the tool: a boring useful page is better
+              than a game the person did not ask for.
+        """.trimIndent()
+
+        fun systemFor(intent: SpaceKind?): String = buildString {
+            appendLine(BASE)
+            appendLine()
+            when (intent) {
+                SpaceKind.TOOL -> appendLine(TOOL_RULES)
+                SpaceKind.GAME -> appendLine(GAME_RULES)
+                null -> appendLine(AUTO_RULES)
+            }
+        }.trim()
     }
 }

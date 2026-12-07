@@ -1,6 +1,9 @@
 package com.hopa.feature.spaces
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -28,11 +32,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.hopa.spaces.SpaceKind
 import com.hopa.spaces.SpaceStage
 import com.hopa.spaces.SpaceSummary
 import com.hopa.spaces.SpaceVersion
@@ -52,6 +58,12 @@ fun SpacesRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var creating by rememberSaveable { mutableStateOf(false) }
     var prompt by rememberSaveable { mutableStateOf("") }
+    var intentName by rememberSaveable { mutableStateOf("") }
+    val intent = when (intentName) {
+        SpaceKind.GAME.name -> SpaceKind.GAME
+        SpaceKind.TOOL.name -> SpaceKind.TOOL
+        else -> null
+    }
     var editing by remember { mutableStateOf<SpaceSummary?>(null) }
     var deleting by remember { mutableStateOf<SpaceSummary?>(null) }
     var historyFor by remember { mutableStateOf<SpaceSummary?>(null) }
@@ -65,13 +77,17 @@ fun SpacesRoute(
     SpacesLibraryScreen(
         state = state,
         onBack = onBack,
-        onCreate = { creating = true },
+        onCreate = {
+            intentName = ""
+            creating = true
+        },
         onOpen = { id ->
             viewModel.markOpened(id)
             onOpen(id)
         },
         onEdit = { space ->
             prompt = space.prompt
+            intentName = ""
             editing = space
             creating = true
         },
@@ -85,6 +101,8 @@ fun SpacesRoute(
         CreateSpaceSheet(
             prompt = prompt,
             onPromptChange = { prompt = it },
+            intent = intent,
+            onIntentChange = { intentName = it?.name ?: "" },
             editing = editing != null,
             building = state.building,
             stage = state.stage,
@@ -98,10 +116,11 @@ fun SpacesRoute(
                 }
             },
             onBuild = {
-                viewModel.create(prompt, editing?.id) { id ->
+                viewModel.create(prompt, editing?.id, intent) { id ->
                     creating = false
                     editing = null
                     prompt = ""
+                    intentName = ""
                     onOpen(id)
                 }
             },
@@ -153,6 +172,8 @@ fun SpacesRoute(
 private fun CreateSpaceSheet(
     prompt: String,
     onPromptChange: (String) -> Unit,
+    intent: SpaceKind?,
+    onIntentChange: (SpaceKind?) -> Unit,
     editing: Boolean,
     building: Boolean,
     stage: SpaceStage?,
@@ -195,12 +216,14 @@ private fun CreateSpaceSheet(
                 color = HopaColor.TextSecondary,
             )
             Text(
-                "Offline · made for your phone · restart included.",
+                "Offline · made for your phone · runs locally.",
                 fontSize = 10.5.sp,
                 color = HopaColor.TextHint,
                 modifier = Modifier.padding(top = 4.dp),
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
+            IntentRow(selected = intent, onSelect = onIntentChange, enabled = !building)
+            Spacer(modifier = Modifier.height(10.dp))
             OutlinedTextField(
                 value = prompt,
                 onValueChange = onPromptChange,
@@ -214,18 +237,22 @@ private fun CreateSpaceSheet(
             Spacer(modifier = Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Suggestion("Tic-tac-toe") {
+                    onIntentChange(SpaceKind.GAME)
                     onPromptChange(
                         "Build tic-tac-toe against a simple AI. You are X, three in a row wins.",
                     )
                 }
                 Suggestion("Memory game") {
+                    onIntentChange(SpaceKind.GAME)
                     onPromptChange(
                         "A memory card game with emoji, three difficulty levels and a restart button.",
                     )
                 }
-                Suggestion("Tap-a-mole") {
+                Suggestion("Split the bill") {
+                    onIntentChange(SpaceKind.TOOL)
                     onPromptChange(
-                        "A 60-second tap-the-mole game with a 3×3 grid, score and combo.",
+                        "Split a restaurant bill between friends: add each person and what they " +
+                            "paid, then show who owes whom.",
                     )
                 }
             }
@@ -242,7 +269,7 @@ private fun CreateSpaceSheet(
                 }
                 Text(
                     "Step $step of 3 · " + when (stage) {
-                        SpaceStage.GENERATING -> "Building the game…"
+                        SpaceStage.GENERATING -> "Building it…"
                         SpaceStage.REPAIRING -> "Fixing a broken part…"
                         SpaceStage.VALIDATING -> "Checking it stays offline and safe…"
                         SpaceStage.SAVING -> "Saving on this phone…"
@@ -257,7 +284,7 @@ private fun CreateSpaceSheet(
                         if (seconds >= 120) {
                             "Still going. A big page can take a few minutes - cancel if you changed your mind."
                         } else {
-                            "Still working - a detailed game can take a minute or two."
+                            "Still working - a detailed page can take a minute or two."
                         },
                         fontSize = 10.sp,
                         color = HopaColor.TextHint,
@@ -303,6 +330,39 @@ private fun CreateSpaceSheet(
 private fun Suggestion(label: String, onClick: () -> Unit) {
     TextButton(onClick = onClick) {
         Text(label, fontSize = 11.sp, color = HopaColor.Primary)
+    }
+}
+
+/** Auto keeps the model's judgement; Game and Tool switch the whole prompt. */
+@Composable
+private fun IntentRow(selected: SpaceKind?, onSelect: (SpaceKind?) -> Unit, enabled: Boolean) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        IntentPill("Auto", selected == null, enabled) { onSelect(null) }
+        IntentPill("Game", selected == SpaceKind.GAME, enabled) { onSelect(SpaceKind.GAME) }
+        IntentPill("Tool", selected == SpaceKind.TOOL, enabled) { onSelect(SpaceKind.TOOL) }
+    }
+}
+
+@Composable
+private fun IntentPill(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(if (selected) HopaColor.Primary else HopaColor.SurfaceAlt)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+    ) {
+        Text(
+            label,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            color = if (selected) HopaColor.OnPrimary else HopaColor.TextSecondary,
+        )
     }
 }
 

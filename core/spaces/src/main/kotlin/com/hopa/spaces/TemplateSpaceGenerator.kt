@@ -6,9 +6,11 @@ package com.hopa.spaces
  * blank board.
  */
 class TemplateSpaceGenerator(private val fallback: SpaceGenerator) : SpaceGenerator {
-    override suspend fun generate(prompt: String, onStage: (SpaceStage) -> Unit): SpaceDraft {
+    override suspend fun generate(prompt: String, intent: SpaceKind?, onStage: (SpaceStage) -> Unit): SpaceDraft {
         val kind = SpaceTemplateKind.match(prompt)
-        if (kind == null) return fallback.generate(prompt, onStage)
+        if (intent == SpaceKind.TOOL || kind == null) {
+            return fallback.generate(prompt, intent, onStage)
+        }
 
         onStage(SpaceStage.VALIDATING)
         val html = when (kind) {
