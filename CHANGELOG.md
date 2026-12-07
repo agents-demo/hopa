@@ -20,6 +20,7 @@
   is written by `core/runlog`'s new `DecisionTrail` port into the
   `decision_trail` table (migration 9 to 10, which also adds `runId` to
   `run_history`) and stays on the phone.
+- The guide card now moves out of the way of the highlighted step instead of covering it.
 - The mascot has two looks, chosen in Settings next to Tone and length: the
   framed badge the app shipped (the default) and a cut-out plush standing on the
   page. The cut-out assets are produced by `tools/scripts/cutout-mascot.py`,

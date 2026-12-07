@@ -206,12 +206,12 @@ class FloatingEntryWindow(
     }
 
     private fun showGuide(step: EntryState.GuideStep): Boolean {
-        val added = showPanel(step)
+        val added = showPanel(step, step.bounds)
         if (added) showHighlight(step.bounds) else removeHighlight()
         return added
     }
 
-    private fun showPanel(state: EntryState): Boolean {
+    private fun showPanel(state: EntryState, avoidBounds: List<Int>? = null): Boolean {
         val view = panelView ?: EntryPanelView(service, controller, laneAdvisor).also { panelView = it }
         view.render(state)
         // Every card opens next to the icon: the icon is gone while a card is
@@ -238,6 +238,7 @@ class FloatingEntryWindow(
             typing,
             keyboard,
             widthDp,
+            avoidBounds,
         )
         val added = show(view, params)
         if (added) {
@@ -471,6 +472,7 @@ class FloatingEntryWindow(
         typing: Boolean,
         keyboard: Boolean,
         widthDp: Int,
+        avoidBounds: List<Int>? = null,
     ): WindowManager.LayoutParams = baseLayoutParams(flags).apply {
         gravity = Gravity.TOP or Gravity.START
         val panelWidth = dp(widthDp)
@@ -499,6 +501,16 @@ class FloatingEntryWindow(
                 dp(TOP_MARGIN_DP),
                 (screen.y - cardHeight - dp(BOTTOM_MARGIN_DP)).coerceAtLeast(dp(TOP_MARGIN_DP)),
             )
+        // A guide step's highlight frames the target on screen, and the icon's
+        // saved spot can sit exactly over it; nudge the card off the target so
+        // the step the person must tap stays visible.
+        if (avoidBounds?.size == 4) {
+            y = GuideCardPlacement.y(y, cardHeight, avoidBounds[1], avoidBounds[3], screen.y, gap)
+                .coerceIn(
+                    dp(TOP_MARGIN_DP),
+                    (screen.y - cardHeight - dp(BOTTOM_MARGIN_DP)).coerceAtLeast(dp(TOP_MARGIN_DP)),
+                )
+        }
         if (typing) {
             // No resize and no pan: the insets listener moves the card itself,
             // which keeps every button on screen instead of clipping the last.
