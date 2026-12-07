@@ -34,4 +34,16 @@ object WatchVitals {
         val whenText = if (age < 60_000L) "right now" else "about ${age / 60_000L} min ago"
         return "The person's heart rate $whenText: $value bpm."
     }
+
+    /**
+     * True while the watch is reporting a workout-level rate. The window is
+     * short: a stale reading must not silence the phone for an hour.
+     */
+    fun training(now: Long = System.currentTimeMillis()): Boolean {
+        val age = now - at
+        return bpm >= TRAINING_BPM && age in 0..TRAINING_FRESH_MS
+    }
+
+    private const val TRAINING_BPM = 120
+    private const val TRAINING_FRESH_MS = 3 * 60_000L
 }

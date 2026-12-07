@@ -35,4 +35,23 @@ class WatchVitalsTest {
         WatchVitals.beat(400)
         assertEquals("", WatchVitals.promptText())
     }
+
+    @Test
+    fun `a hard reading counts as training`() {
+        WatchVitals.beat(142)
+        assertEquals(true, WatchVitals.training())
+    }
+
+    @Test
+    fun `a resting reading is not training`() {
+        WatchVitals.beat(88)
+        assertEquals(false, WatchVitals.training())
+    }
+
+    @Test
+    fun `a stale reading stops quieting the phone`() {
+        WatchVitals.beat(150)
+        val later = System.currentTimeMillis() + 4 * 60_000L
+        assertEquals(false, WatchVitals.training(later))
+    }
 }
