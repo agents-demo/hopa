@@ -1,12 +1,19 @@
 package com.hopa.feature.spaces
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -20,6 +27,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,13 +41,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -60,6 +75,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -219,14 +235,26 @@ private fun CreateSpaceSheet(
     }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val focusRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    var fieldFocused by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         // The sheet exists to be typed into; open the keyboard with it.
         focusRequester.requestFocus()
     }
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            // Back belongs to the keyboard first: losing the sentence to a back
+            // press is worse than needing a second one.
+            keyboard?.hide()
+            if (fieldFocused) {
+                focusManager.clearFocus()
+            } else {
+                onDismiss()
+            }
+        },
         sheetState = sheetState,
-        containerColor = HopaColor.Surface,
+        containerColor = HopaColor.SurfaceAlt,
     ) {
         Column(
             modifier = Modifier
@@ -240,7 +268,7 @@ private fun CreateSpaceSheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     if (editing) "Edit Space" else "What should HOPA build?",
-                    fontSize = 20.sp,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = HopaColor.TextPrimary,
                     modifier = Modifier.weight(1f),
@@ -254,23 +282,35 @@ private fun CreateSpaceSheet(
                 }
             }
             Text(
-                "One sentence. HOPA writes the page and runs it offline.",
+                "Describe it in a sentence.",
                 fontSize = 12.sp,
                 color = HopaColor.TextSecondary,
             )
             Spacer(modifier = Modifier.height(12.dp))
             IntentRow(selected = intent, onSelect = onIntentChange, enabled = !building)
             Spacer(modifier = Modifier.height(10.dp))
-            OutlinedTextField(
+            TextField(
                 value = prompt,
                 onValueChange = onPromptChange,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 120.dp)
-                    .focusRequester(focusRequester),
-                placeholder = { Text("Describe a game or tool…") },
+                    .focusRequester(focusRequester)
+                    .onFocusChanged { fieldFocused = it.isFocused },
+                placeholder = {
+                    if (!fieldFocused) {
+                        Text("Describe a game or tool…", color = HopaColor.TextHint)
+                    }
+                },
                 enabled = !building,
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(18.dp),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = HopaColor.Surface,
+                    unfocusedContainerColor = HopaColor.Surface,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                    cursorColor = HopaColor.Primary,
+                ),
             )
             Spacer(modifier = Modifier.height(10.dp))
             ExampleRow(intent = intent, enabled = !building) { kind, text ->
@@ -323,11 +363,13 @@ private fun CreateSpaceSheet(
                 enabled = prompt.isNotBlank() && !building,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(16.dp),
+                    .height(54.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = HopaColor.Primary,
                     contentColor = HopaColor.OnPrimary,
+                    disabledContainerColor = HopaColor.Primary.copy(alpha = 0.35f),
+                    disabledContentColor = HopaColor.OnPrimary.copy(alpha = 0.75f),
                 ),
             ) {
                 if (!building) {
@@ -355,6 +397,15 @@ private fun CreateSpaceSheet(
                 ) {
                     Text("Cancel build", fontSize = 12.sp, color = HopaColor.TextSecondary)
                 }
+            } else {
+                Text(
+                    "Runs on this phone · nothing is uploaded.",
+                    fontSize = 10.5.sp,
+                    color = HopaColor.TextHint,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(top = 10.dp),
+                )
             }
             Spacer(modifier = Modifier.height(4.dp))
         }
@@ -401,10 +452,29 @@ private fun IntentPill(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val background by animateColorAsState(
+        targetValue = if (selected) HopaColor.Primary else HopaColor.Surface,
+        animationSpec = tween(durationMillis = 220),
+        label = "pillBackground",
+    )
+    val foreground by animateColorAsState(
+        targetValue = if (selected) HopaColor.OnPrimary else HopaColor.TextSecondary,
+        animationSpec = tween(durationMillis = 220),
+        label = "pillForeground",
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (selected) 1f else 0.98f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 700f),
+        label = "pillScale",
+    )
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) HopaColor.Primary else HopaColor.SurfaceAlt)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(RoundedCornerShape(14.dp))
+            .background(background)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.Center,
@@ -413,7 +483,7 @@ private fun IntentPill(
         Icon(
             icon,
             contentDescription = null,
-            tint = if (selected) HopaColor.OnPrimary else HopaColor.TextSecondary,
+            tint = foreground,
             modifier = Modifier.size(15.dp),
         )
         Spacer(modifier = Modifier.width(6.dp))
@@ -421,7 +491,7 @@ private fun IntentPill(
             label,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
-            color = if (selected) HopaColor.OnPrimary else HopaColor.TextSecondary,
+            color = foreground,
         )
     }
 }
@@ -514,35 +584,76 @@ private fun ExampleRow(
     enabled: Boolean,
     onPick: (SpaceKind, String) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        examplesFor(intent).forEach { example ->
-            Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(HopaColor.SurfaceAlt)
-                    .clickable(enabled = enabled) { onPick(example.kind, example.prompt) }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    example.icon,
-                    contentDescription = null,
-                    tint = HopaColor.TextSecondary,
-                    modifier = Modifier.size(14.dp),
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    example.label,
-                    fontSize = 11.5.sp,
-                    color = HopaColor.TextSecondary,
-                )
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(end = 28.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            examplesFor(intent).forEach { example ->
+                ExampleChip(example = example, enabled = enabled, onPick = onPick)
             }
         }
+        // The fade says "there is one more chip to the right".
+        Box(modifier = Modifier.matchParentSize()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .fillMaxHeight()
+                    .width(30.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color.Transparent, HopaColor.SurfaceAlt),
+                        ),
+                    ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExampleChip(
+    example: Example,
+    enabled: Boolean,
+    onPick: (SpaceKind, String) -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
+        animationSpec = spring(dampingRatio = 0.5f, stiffness = 900f),
+        label = "chipScale",
+    )
+    Row(
+        modifier = Modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(CircleShape)
+            .background(HopaColor.Surface)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                enabled = enabled,
+            ) { onPick(example.kind, example.prompt) }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            example.icon,
+            contentDescription = null,
+            tint = HopaColor.TextSecondary,
+            modifier = Modifier.size(14.dp),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            example.label,
+            fontSize = 11.5.sp,
+            color = HopaColor.TextSecondary,
+        )
     }
 }
 
