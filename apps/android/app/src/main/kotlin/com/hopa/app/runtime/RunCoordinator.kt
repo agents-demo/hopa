@@ -51,6 +51,7 @@ class RunCoordinator(
         commands = container.commands,
         graphs = container.graphs,
         anchors = container.anchorsReady(),
+        scenarios = container.scenariosReady(),
         tree = com.hopa.agent.decision.tree.TreeRankerDecisionPolicy(
             scorer = { container.treeScorer() },
             enabled = { container.settings.settings.first().treeRanker },
@@ -164,6 +165,9 @@ class RunCoordinator(
             instantCommands = !typed && settings.instantCommands,
             useGraphs = !typed && settings.stepSource != "model",
             graphFallback = !typed && settings.stepSource != "graph",
+            // The known multi-app anchor chains (ADR-0037) ride the same Steps
+            // setting as the anchors: off in Model-only steps.
+            scenarioPlans = !typed && settings.stepSource != "model",
             cloudFallback = settings.cloudFallback,
             surfaceName = device.sourceName,
             surfaceAvailable = device.sourceName != "fallback",

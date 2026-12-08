@@ -2,7 +2,7 @@ package com.hopa.decision.anchor
 
 /**
  * Decision-anchor data for one app, loaded from `spec/anchors/<app>/`
- * (ADR-0027). The Python prototype in `anchor/` reads the same files.
+ * (ADR-0037). The Python prototype in `anchor/` reads the same files.
  */
 data class AnchorApp(
     val name: String,
@@ -14,6 +14,8 @@ data class AnchorApp(
     val labelCues: Map<String, List<String>>,
     val graph: AnchorGraph,
     val rules: List<AnchorRule>,
+    /** The anchor app id ("maps"), the `spec/anchors/<id>` folder; empty when built by hand. */
+    val id: String = "",
     /** How to read the mail list on the states that end with one; null when the app has none. */
     val collect: ListSpec? = null,
     /**
@@ -73,6 +75,14 @@ data class AnchorApp(
     val dates: DatesSpec? = null,
     /** How an outward Send is proven afterwards (Gmail): search Sent, compare rows. */
     val verifySend: SendVerify? = null,
+    /**
+     * Scalar values read from a finished screen (maps' ETA at the transit
+     * terminals): slot name -> a selector whose node text (or description
+     * for a desc selector) is the value. Missing slots are absent from the
+     * result, never guessed. Same semantics as `collect_value` in
+     * `anchor/anchor_replay.py`.
+     */
+    val collectValue: ValueSpec? = null,
 )
 
 /**
@@ -98,6 +108,12 @@ data class ListSpec(
     val fields: Map<String, String>,
     val max: Int = 50,
     val maxScrolls: Int = 10,
+)
+
+/** Scalar values of a finished screen: slot name -> selector; the matched node's text is the value. */
+data class ValueSpec(
+    val states: Set<String>,
+    val fields: Map<String, Selector>,
 )
 
 /** One prompt shape: a pattern with named groups, and how each field is checked. */

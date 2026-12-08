@@ -164,6 +164,7 @@ class TurnRunnerTest {
         decisions: com.hopa.agent.decision.DecisionRuntime? = null,
         graphs: com.hopa.decision.graph.GraphStepSource? = null,
         failingModel: Boolean = false,
+        scenarios: List<com.hopa.decision.anchor.ScenarioTemplate> = emptyList(),
     ) {
         val device = FakeDevice(screens)
         val policy = ScriptedPolicy(replies)
@@ -202,6 +203,7 @@ class TurnRunnerTest {
             decisions = decisions,
             graphs = graphs,
             anchors = anchors,
+            scenarios = scenarios,
         )
 
         fun request(
@@ -775,5 +777,64 @@ class TurnRunnerTest {
         val outcome = harness.runner.run(harness.request("Read the screen"))
 
         assertEquals("uia-tree", outcome.modelInput)
+    }
+
+    private fun scenarioGoal(): String = "Find public transport route from 'Haifa Duchifat 8' to " +
+        "'Tel-Aviv Arlozorov 22'. Send the ETA to yoni64@gmail.com"
+
+    @Test
+    fun a_scenario_that_sends_asks_for_the_plan_first() = runBlocking {
+        val harness = Harness(
+            screens = listOf(labelled("Settings")),
+            anchors = AnchorCatalog.load(),
+            scenarios = com.hopa.decision.anchor.ScenarioCatalog.load(),
+        )
+
+        val outcome = harness.runner.run(harness.request(scenarioGoal()))
+
+        assertEquals(TurnSource.PLAN, outcome.source)
+        assertEquals(2, outcome.pendingPlan.size)
+        assertTrue(outcome.pendingPlan[0].startsWith("maps: navigate"))
+        assertTrue(outcome.pendingPlan[1].startsWith("gmail: send"))
+        assertEquals(0, harness.device.observed)
+        assertEquals(0, harness.device.launches.size)
+        assertEquals(0, harness.policy.calls)
+    }
+
+    @Test
+    fun an_approved_scenario_runs_every_action_through_the_gate() = runBlocking {
+        val harness = Harness(
+            screens = listOf(labelled("Settings")),
+            anchors = AnchorCatalog.load(),
+            scenarios = com.hopa.decision.anchor.ScenarioCatalog.load(),
+            replies = emptyList(),
+        )
+
+        val outcome = harness.runner.run(harness.request(scenarioGoal(), planApproved = true))
+
+        assertEquals(TurnSource.SCENARIO, outcome.source)
+        // The fake screens never show Maps, so the first step hands over and
+        // the scenario stops honestly: no action ran outside the gate and no
+        // model was asked behind the anchor.
+        assertNotNull(outcome.error)
+        assertEquals(0, harness.device.launches.size)
+        assertEquals(0, harness.policy.calls)
+    }
+
+    @Test
+    fun a_scenario_goal_with_the_path_off_falls_to_the_model() = runBlocking {
+        val harness = Harness(
+            screens = listOf(labelled("Settings")),
+            anchors = AnchorCatalog.load(),
+            scenarios = com.hopa.decision.anchor.ScenarioCatalog.load(),
+            replies = listOf("""{"say":"Done.","done":true,"needUser":false}"""),
+        )
+
+        val outcome = harness.runner.run(
+            harness.request(scenarioGoal()).copy(scenarioPlans = false),
+        )
+
+        assertEquals(TurnSource.MODEL, outcome.source)
+        assertEquals(1, harness.policy.calls)
     }
 }

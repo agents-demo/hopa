@@ -13,12 +13,13 @@ import com.hopa.decision.anchor.AnchorTransition
 import com.hopa.decision.anchor.FlatNode
 import com.hopa.decision.anchor.ListSpec
 import com.hopa.decision.anchor.MissionParser
+import com.hopa.decision.anchor.ParsedMission
 import com.hopa.decision.anchor.ScreenMatcher
 import com.hopa.decision.anchor.Selector
 import java.time.LocalDate
 
 /**
- * The decision anchors in the graph slot of the ladder (ADR-0027): the
+ * The decision anchors in the graph slot of the ladder (ADR-0037): the
  * "Graph for this app" path of docs/design/architecture/turn-flow.md, next to
  * the hand-written graph and under the same name, so the receipt and the chat
  * say "Anchors". It answers the
@@ -53,9 +54,18 @@ class AnchorDecisionPolicy(
     private val threshold: Double = AnchorEngine.DEFAULT_THRESHOLD,
     private val now: LocalDate = LocalDate.now(),
     private val approvals: AnchorApprovalStore? = null,
+    /**
+     * A pre-parsed mission (ADR-0037): a scenario step gives the anchor its
+     * filled mission instead of the anchor deriving one from the goal. The
+     * apps list is expected to hold exactly the app of the mission.
+     */
+    private val mission: ParsedMission? = null,
 ) : DecisionPolicy {
     /** The graph slot's name: the receipt turns it into TurnSource.GRAPH ("Anchors"). */
     override val name: String = "anchors"
+
+    /** The values the finished screen carried (maps' ETA); empty while the turn runs. */
+    val collectedValues: Map<String, String> get() = collected
 
     private var started = false
     private var app: AnchorApp? = null
@@ -94,6 +104,9 @@ class AnchorDecisionPolicy(
     private val listed = ArrayList<Map<String, String>>()
     private val listedKeys = HashSet<List<String>>()
     private var listPages = 0
+
+    /** The scalar values the finished screen carried (collect_value, maps' ETA). */
+    private val collected = LinkedHashMap<String, String>()
 
     /** Why the last step was handed on, for the run log and tests. */
     var lastReason: String = ""
@@ -272,50 +285,25 @@ class AnchorDecisionPolicy(
             pending = resumed
             return
         }
+        // A scenario step hands the anchor its filled mission (ADR-0037); the
+        // apps list holds exactly the app of that mission.
+        if (mission != null) {
+            if (mission.status != "OK") {
+                lastReason = "scenario mission did not parse: ${mission.reason}"
+                return
+            }
+            if (apps.isEmpty()) {
+                lastReason = "the scenario app is not available"
+                return
+            }
+            start(apps.first(), mission)
+            return
+        }
         for (candidate in apps) {
             val parsed = MissionParser.parse(candidate, goal)
             when (parsed.status) {
                 "OK" -> {
-                    app = candidate
-                    kind = parsed.kind.orEmpty()
-                    variables.putAll(parsed.variables)
-                    variables["to"]?.takeIf { MissionParser.EMAIL.matches(it) }?.let { variables["to_address"] = it }
-                    if (candidate.dateVars) {
-                        // The calendar's selectors are relative to the device date:
-                        // fill the ${...} templates the graph's identify/selectors
-                        // reference (same as date_context in the Python prototype).
-                        AnchorDates.context(now).forEach { (key, value) -> variables.putIfAbsent(key, value) }
-                        // The date text field wants zero-padded MM/DD/YYYY.
-                        variables["date"]?.let { raw ->
-                            AnchorDates.dateInput(raw)?.let { variables["date_input"] = it }
-                        }
-                    }
-                    val dateSpec = candidate.dates
-                    if (dateSpec != null) {
-                        // The mission carries the dates itself (Agoda): derive the
-                        // templating tokens and refuse impossible ranges. A problem
-                        // hands the whole turn to the model.
-                        val problems = AnchorDates.missionDates(dateSpec, variables, now)
-                        if (problems.isNotEmpty()) {
-                            app = null
-                            lastReason = "unusable dates: ${problems.joinToString("; ")}"
-                            return
-                        }
-                    }
-                    mode = deriveMode(candidate, goal, variables)
-                    task = parsed.spec?.engineTask?.let { ScreenMatcher.fill(it, variables) }
-                        ?: maskTask(candidate, goal)
-                    // A send mission snapshots the matching rows in Sent before
-                    // composing, so the send can be proven afterwards.
-                    if (kind == SEND_KIND && candidate.verifySend != null) {
-                        val verify = candidate.verifySend!!
-                        variables["query"] = ScreenMatcher.fill(verify.query, variables)
-                        sentPhase = BEFORE
-                        sentStep = SEARCH
-                        sentBacks = 0
-                    }
-                    // An app without a home_via path starts its mission wherever it opens.
-                    homeReached = candidate.homeVia == null
+                    start(candidate, parsed)
                     return
                 }
                 // anchor -> model -> person: an ambiguous prompt goes to the model
@@ -325,6 +313,50 @@ class AnchorDecisionPolicy(
                 }
             }
         }
+    }
+
+    /** Use [parsed] as this turn's mission in [candidate]; sets [app] or the reason. */
+    private fun start(candidate: AnchorApp, parsed: ParsedMission) {
+        app = candidate
+        kind = parsed.kind.orEmpty()
+        variables.putAll(parsed.variables)
+        variables["to"]?.takeIf { MissionParser.EMAIL.matches(it) }?.let { variables["to_address"] = it }
+        if (candidate.dateVars) {
+            // The calendar's selectors are relative to the device date:
+            // fill the ${...} templates the graph's identify/selectors
+            // reference (same as date_context in the Python prototype).
+            AnchorDates.context(now).forEach { (key, value) -> variables.putIfAbsent(key, value) }
+            // The date text field wants zero-padded MM/DD/YYYY.
+            variables["date"]?.let { raw ->
+                AnchorDates.dateInput(raw)?.let { variables["date_input"] = it }
+            }
+        }
+        val dateSpec = candidate.dates
+        if (dateSpec != null) {
+            // The mission carries the dates itself (Agoda): derive the
+            // templating tokens and refuse impossible ranges. A problem
+            // hands the whole turn to the model.
+            val problems = AnchorDates.missionDates(dateSpec, variables, now)
+            if (problems.isNotEmpty()) {
+                app = null
+                lastReason = "unusable dates: ${problems.joinToString("; ")}"
+                return
+            }
+        }
+        mode = deriveMode(candidate, goal, variables)
+        task = parsed.spec?.engineTask?.let { ScreenMatcher.fill(it, variables) }
+            ?: maskTask(candidate, goal)
+        // A send mission snapshots the matching rows in Sent before
+        // composing, so the send can be proven afterwards.
+        if (kind == SEND_KIND && candidate.verifySend != null) {
+            val verify = candidate.verifySend!!
+            variables["query"] = ScreenMatcher.fill(verify.query, variables)
+            sentPhase = BEFORE
+            sentStep = SEARCH
+            sentBacks = 0
+        }
+        // An app without a home_via path starts its mission wherever it opens.
+        homeReached = candidate.homeVia == null
     }
 
     /**
@@ -676,6 +708,11 @@ class AnchorDecisionPolicy(
                 listPages++
                 return act(Action(kind = "ui.scroll", direction = "down"))
             }
+        }
+        // The scalar values the finished screen carries (maps' ETA): read them
+        // so a scenario's next step can use them. Missing slots stay absent.
+        chosen.collectValue?.takeIf { state.id in it.states }?.let { value ->
+            collected.putAll(ScreenMatcher.collectValues(value, nodes, variables))
         }
         val say = when {
             outcome == "NOT_FOUND" && variables["folder"] != null -> "Nothing in ${variables["folder"]}."

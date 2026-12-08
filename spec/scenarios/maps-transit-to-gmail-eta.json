@@ -1,0 +1,25 @@
+{
+  "name": "maps-transit-to-gmail-eta",
+  "description": "Find a public transport route between two addresses, read the ETA off the route screen, and email it to the person named in the prompt.",
+  "trigger": "^.*?\\b(?:public\\s+transport|public\\s+transportation|transit|by\\s+bus|by\\s+train|by\\s+metro)\\b.*?\\bfrom\\s+[\"']?(?P<src>.+?)[\"']?\\s+to\\s+[\"']?(?P<dst>.+?)[\"']?(?=[\"']?\\s*[.!]\\s*(?:and\\s+)?(?:then\\s+)?.*?\\b(?:send|email|mail)\\b.*?\\bETA\\b.*?\\bto\\s+(?P<to>[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+)[.!]?\\s*$)",
+  "steps": [
+    {
+      "app": "maps",
+      "kind": "navigate",
+      "mission": "navigate from ${src} to ${dst} by public transport"
+    },
+    {
+      "app": "gmail",
+      "kind": "send",
+      "mission": "send an email to ${to} with subject \"${subject}\" saying \"${body}\"",
+      "vars": {
+        "subject": "Public transport ETA",
+        "body": "<result:maps.eta>"
+      },
+      "needs": [
+        "maps.eta"
+      ],
+      "outward": true
+    }
+  ]
+}

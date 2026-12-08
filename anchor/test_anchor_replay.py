@@ -14,6 +14,7 @@ import unittest
 from datetime import date
 
 import anchor_replay as ar
+import anchor_scenario as scenario
 from anchor_decisions_demo import load_graph
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -929,6 +930,107 @@ class AgodaStateTests(unittest.TestCase):
         el, err = ar.resolve(find, nodes, {"dst": "Tel Aviv"})
         self.assertIsNone(err)
         self.assertEqual(el["text"], "Tel Aviv City in Israel")
+
+
+class CollectValueTests(unittest.TestCase):
+    """The scalar values a finished screen carries (maps' collect_value):
+    slot name -> the matched node's text (or desc for a desc selector).
+    Missing slots are absent, never guessed."""
+
+    def _nodes(self, *fields):
+        out = []
+        for i, f in enumerate(fields):
+            n = {"id": "", "text": "", "desc": "", "class": "android.view.View",
+                 "bounds": "[0,0][10,10]", "clickable": False, "focused": False,
+                 "parent": -1}
+            n.update(f)
+            out.append(n)
+        return out
+
+    def test_eta_summary_and_departure_are_collected(self):
+        spec = MAPS_APP["collect_value"]
+        nodes = self._nodes(
+            {"id": "com.google.android.apps.maps:id/trip_card_primary_detail",
+             "text": "1 hr 11 min", "bounds": "[0,0][100,50]"},
+            {"id": "com.google.android.apps.maps:id/trip_card_trip_summary",
+             "text": "3:43 PM \u2013 5:51 PM", "bounds": "[0,60][200,110]"})
+        values = ar.collect_values(spec, nodes, {})
+        self.assertEqual(values["eta"], "1 hr 11 min")
+        self.assertEqual(values["departure"], "3:43 PM \u2013 5:51 PM")
+
+    def test_a_missing_slot_is_absent(self):
+        spec = MAPS_APP["collect_value"]
+        nodes = self._nodes({"text": "Directions"})
+        self.assertEqual(ar.collect_values(spec, nodes, {}), {})
+
+    def test_blank_text_is_not_a_value(self):
+        spec = MAPS_APP["collect_value"]
+        nodes = self._nodes(
+            {"id": "com.google.android.apps.maps:id/trip_card_primary_detail",
+             "text": "  ", "bounds": "[0,0][100,50]"})
+        self.assertEqual(ar.collect_values(spec, nodes, {}), {})
+
+
+class ScenarioTests(unittest.TestCase):
+    """The scenario driver's offline logic: trigger matching, template
+    filling, result handoff and the missing-value stop (no adb)."""
+
+    PROMPT = ("Find public transport route from 'Haifa Duchifat 8' to "
+              "'Tel-Aviv Arlozorov 22'. Send the ETA to yoni64@gmail.com")
+
+    @classmethod
+    def setUpClass(cls):
+        cls.scenario = scenario.load_scenario("maps-transit-to-gmail-eta")
+
+    def test_trigger_matches_the_test_prompt_and_strips_quotes(self):
+        vars = scenario.match_vars(self.scenario, self.PROMPT)
+        self.assertIsNotNone(vars)
+        self.assertEqual(vars["src"], "Haifa Duchifat 8")
+        self.assertEqual(vars["dst"], "Tel-Aviv Arlozorov 22")
+        self.assertEqual(vars["to"], "yoni64@gmail.com")
+
+    def test_trigger_rejects_a_route_without_the_send(self):
+        self.assertIsNone(scenario.match_vars(
+            self.scenario,
+            "Find a public transport route from A to B"))
+
+    def test_step_missions_fill_from_the_trigger(self):
+        vars = scenario.match_vars(self.scenario, self.PROMPT)
+        step = self.scenario["steps"][0]
+        mission = scenario.fill_step(step, vars, {}, "maps")
+        self.assertEqual(mission,
+                         "navigate from Haifa Duchifat 8 to "
+                         "Tel-Aviv Arlozorov 22 by public transport")
+
+    def test_result_values_flow_into_the_next_step(self):
+        vars = scenario.match_vars(self.scenario, self.PROMPT)
+        step = self.scenario["steps"][1]
+        collected = {"maps": {"eta": "1 hr 11 min", "departure": "7:14 AM"}}
+        mission = scenario.fill_step(step, vars, collected, "gmail")
+        self.assertEqual(
+            mission,
+            "send an email to yoni64@gmail.com with subject "
+            "\"Public transport ETA\" saying \"1 hr 11 min\"")
+
+    def test_a_missing_result_stays_visible_for_the_stop(self):
+        vars = scenario.match_vars(self.scenario, self.PROMPT)
+        step = self.scenario["steps"][1]
+        mission = scenario.fill_step(step, vars, {}, "gmail")
+        self.assertIn("<result:maps.eta>", mission)
+
+    def test_the_filled_missions_parse_against_the_anchor_apps(self):
+        vars = scenario.match_vars(self.scenario, self.PROMPT)
+        first = scenario.fill_step(self.scenario["steps"][0], vars, {}, "maps")
+        status, _, _, _, reason = ar.parse_mission(MAPS_APP, first)
+        self.assertEqual(status, "OK", reason)
+        second = scenario.fill_step(
+            self.scenario["steps"][1], vars,
+            {"maps": {"eta": "1 hr 11 min"}}, "gmail")
+        with open(os.path.join(HERE, "apps", "gmail", "app.json"),
+                  encoding="utf-8") as handle:
+            gmail_app = json.load(handle)
+        status, _, _, _, reason = ar.parse_mission(gmail_app, second)
+        self.assertEqual(status, "OK", reason)
 
 
 if __name__ == "__main__":

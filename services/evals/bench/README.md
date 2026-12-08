@@ -80,6 +80,13 @@ arguments/task files.
 | `browser-search-harmonyos` | Browser | text input + key event |
 | `notes-create-note` | Notes | create + type (JSON task format) |
 
+Android anchor tasks (21+) exist for Google Maps and Gmail; they run through
+the `hopa-bridge` Android device port (`adb`). The chained Maps→Gmail scenario
+("route, then send the ETA") is not a bench task shape yet - it runs through
+the app's scenario path (ADR-0037) or `anchor/anchor_scenario.py` on a device.
+A send task always **drafts** without sending: the send gate is asserted by the
+app's tests, never bypassed by a task.
+
 Bundle ids vary by region/device image. Override `bundle` in a task, or add a
 local task file; the runner does not require the app to be installed to *finish*
 a run.

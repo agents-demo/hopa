@@ -13,8 +13,8 @@ import java.io.File
  */
 class TokenBudget(
     private val file: File? = null,
-    val perTurn: Int = 60_000,
-    val perDay: Int = 400_000,
+    val perTurn: Int = 500_000,
+    val perDay: Int = 2_000_000,
 ) {
     private var day: Long = Long.MIN_VALUE
     private var today: Int = 0

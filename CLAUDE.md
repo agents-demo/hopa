@@ -147,6 +147,19 @@ updates keep working; platform identity lives at the module level.
 5. Update `docs/design/architecture/overview.md` (boundaries + permissions) and `NOTICE` if you
    add third-party code.
 
+## Decision anchors & scenario chains (ADR-0037)
+
+- Anchor specs live in `spec/anchors/<app>/` and must stay byte-identical with
+  the Python workspace `anchor/apps/<app>/` (CI: `tools/checks/check-anchor-copies.py`).
+  Scenario chains live once in `spec/scenarios/*.json`.
+- The anchor engine is a **decider, never an executor**; every action goes
+  through `ActionExecutor`. Never add a scenario or anchor transition that
+  bypasses the gate, and never auto-approve a send (outward transitions ask and
+  are proven by the Sent snapshot).
+- `collect_value` (scalar results read off a finished screen) and the scenario
+  engine have Python↔Kotlin parity (`anchor/anchor_replay.py` ↔ `core/decision`):
+  change both sides and their tests together.
+
 ## Benchmarks
 
 - Tasks live in `services/evals/bench/tasks/*.yaml` and follow the schema in `services/evals/bench/README.md`.

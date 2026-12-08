@@ -157,6 +157,40 @@ object ScreenMatcher {
         return rows.values.toList()
     }
 
+    /**
+     * The scalar values a finished screen carries (maps' ETA at the transit
+     * terminals): slot name -> the matched node's text, or its description
+     * for a desc selector. When the matched node's own text is blank, the
+     * first non-blank text among its descendants is the value (the trip
+     * card's id sits on a container). A missing or blank value is absent,
+     * never guessed. Same semantics as `collect_values` in
+     * `anchor/anchor_replay.py`.
+     */
+    fun collectValues(spec: ValueSpec, nodes: List<FlatNode>, variables: Map<String, String>): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        for ((name, find) in spec.fields) {
+            val hit = resolve(find, nodes, variables).first ?: continue
+            val value = if (find.by == "desc") {
+                hit.node.description
+            } else {
+                textWithDescendants(hit, nodes)
+            }
+            if (value.isNotBlank()) out[name] = value.trim()
+        }
+        return out
+    }
+
+    /** The node's own text, or the first non-blank text among its descendants. */
+    private fun textWithDescendants(hit: FlatNode, nodes: List<FlatNode>): String {
+        if (hit.node.text.isNotBlank()) return hit.node.text
+        for (other in nodes) {
+            var up = other.parent
+            while (up != -1 && up != hit.index) up = nodes[up].parent
+            if (up == hit.index && other.node.text.isNotBlank()) return other.node.text
+        }
+        return ""
+    }
+
     /** The node to tap: the match itself, or its nearest clickable ancestor (a list row). */
     fun tapTarget(hit: FlatNode, nodes: List<FlatNode>, ancestor: Boolean): FlatNode {
         if (!ancestor) return hit

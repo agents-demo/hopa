@@ -98,11 +98,13 @@
   },
   "mode_terminals": {
     "car": [
-      "s9"
+      "s9",
+      "s65"
     ],
     "transit": [
       "s10",
-      "s49"
+      "s49",
+      "s66"
     ],
     "walk": [
       "s11"
@@ -115,7 +117,9 @@
       "s10",
       "s11",
       "s49",
-      "s50"
+      "s50",
+      "s65",
+      "s66"
     ]
   },
   "requires_typed": {
@@ -170,6 +174,25 @@
     "s49",
     "s50"
   ],
+  "collect_value": {
+    "states": [
+      "s10",
+      "s49",
+      "s66"
+    ],
+    "fields": {
+      "eta": {
+        "by": "resource-id",
+        "value": "com.google.android.apps.maps:id/trip_card_primary_detail",
+        "child_index": 0
+      },
+      "departure": {
+        "by": "resource-id",
+        "value": "com.google.android.apps.maps:id/trip_card_trip_summary",
+        "child_index": 0
+      }
+    }
+  },
   "error_texts": [
     "Something went wrong"
   ],

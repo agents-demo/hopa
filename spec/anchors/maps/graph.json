@@ -5,8 +5,8 @@
     "device": "medium_phone (emulator-5554)",
     "screen": "1080x2400",
     "sdk": "36",
-    "states": "64",
-    "transitions": "71",
+    "states": "66",
+    "transitions": "72",
     "task": "Navigate from ${src} to ${dst} [by car | walk | public transport, optional; no mode = Google Maps' default] or Search for ${query} (the query fills both address slots)",
     "note": "Origin = ${src}; destination = ${dst}. Addresses are templated: replace the placeholders with real addresses before replaying. The search results state s64 is live-discovered (2026-11-23).",
     "generated_from": "capture.xml",
@@ -3212,6 +3212,71 @@
       "explored": [
         "search goal reached; the results list is the terminal (live-discovered 2026-11-23)"
       ]
+    },
+    {
+      "id": "s65",
+      "label": "Route screen - mode tabs as text (live-discovered 2026-12-08)",
+      "final": false,
+      "live_discovered": true,
+      "identify": {
+        "priority": 85,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.apps.maps:id/directions_mode_tabs"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.apps.maps:id/trip_details_summary_header"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.apps.maps:id/trip_card_main_header"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s66",
+          "op": "click",
+          "action": "ui.tap(transit tab)",
+          "target": "the transit mode tab",
+          "find": {
+            "by": "text",
+            "value": "Transit mode",
+            "match": "prefix",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s66",
+      "label": "Transit options - trip cards (live-discovered 2026-12-08)",
+      "final": true,
+      "live_discovered": true,
+      "identify": {
+        "priority": 95,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.apps.maps:id/trip_card_main_header"
+          },
+          {
+            "kind": "text",
+            "value": "Public transport"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [],
+      "explored": []
     }
   ]
 }

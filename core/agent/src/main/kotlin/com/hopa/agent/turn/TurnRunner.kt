@@ -17,6 +17,7 @@ import com.hopa.agent.goal.GoalVerifier
 import com.hopa.agent.loop.AgentLoop
 import com.hopa.agent.loop.StepGate
 import com.hopa.agent.plan.PlanSource
+import com.hopa.agent.plan.ScenarioTemplates
 import com.hopa.agent.recipe.RecipeDecisionPolicy
 import com.hopa.agent.recipe.RecipeStore
 import com.hopa.catalog.store.CatalogSnapshot
@@ -29,6 +30,7 @@ import com.hopa.contracts.turn.TurnContext
 import com.hopa.contracts.turn.TurnResult
 import com.hopa.decision.anchor.AnchorApp
 import com.hopa.decision.anchor.MissionParser
+import com.hopa.decision.anchor.ScenarioTemplate
 import com.hopa.decision.classifier.IntentClassifier
 import com.hopa.decision.graph.GraphStepSource
 import com.hopa.runlog.store.RunRecorder
@@ -71,12 +73,16 @@ class TurnRunner(
     private val commands: IntentClassifier? = null,
     /** Hand-written known-app graphs; null disables the path. */
     private val graphs: GraphStepSource? = null,
-    /** Decision-anchor apps (ADR-0027): the graph slot, after the hand-written graph; empty disables it. */
+    /** Decision-anchor apps (ADR-0037): the graph slot, after the hand-written graph; empty disables it. */
     private val anchors: List<AnchorApp> = emptyList(),
     /** The tree ranker rung, between commands and the model; null disables it. */
     private val tree: DecisionPolicy? = null,
+    /** Known multi-app anchor chains (ADR-0037); empty disables the scenario path. */
+    private val scenarios: List<ScenarioTemplate> = emptyList(),
+    /** Ask the person a scenario question; null means the scenario stops honestly. */
+    private val ask: suspend (String, List<String>) -> String? = { _, _ -> null },
 ) {
-    /** Pending anchor questions and their answers, across turns (ADR-0027). */
+    /** Pending anchor questions and their answers, across turns (ADR-0037). */
     private val anchorApprovals = AnchorApprovalStore()
 
     suspend fun run(
@@ -100,6 +106,26 @@ class TurnRunner(
                 surfaceError = request.surfaceError,
                 millis = clock.nowMillis() - started,
             )
+        }
+        // A known multi-app anchor chain (ADR-0037): the goal's steps are
+        // written already. A plan that sends something out asks first - the
+        // send is sensitive, so the plan is the question regardless of
+        // planFirst; a benign chain runs directly.
+        val scenarioPlan = request.scenarioPlan
+            ?: if (request.scenarioPlans) {
+                runCatching { ScenarioTemplates.match(scenarios, anchors, request.goal) }.getOrNull()
+            } else {
+                null
+            }
+        if (scenarioPlan != null) {
+            // A plan the caller carried is already approved; a template match
+            // that sends something out asks first - the send is sensitive, so
+            // the plan is the question regardless of planFirst.
+            val needsApproval = scenarioPlan.hasOutward && request.scenarioPlan == null && !request.planApproved
+            if (needsApproval) {
+                return scenarioPlan(request, scenarioPlan, tables, started)
+            }
+            return scenario(request, scenarioPlan, tables, started, beforeStep, isCancelled)
         }
         val known = if (request.useGraphs) {
             runCatching { graphs?.target(request.goal) }.getOrNull()
@@ -216,6 +242,62 @@ class TurnRunner(
             ),
             error = if (steps.isEmpty()) HopaError(ErrorCodes.MODEL, "No plan came back") else null,
             surfaceName = request.surfaceName,
+            millis = clock.nowMillis() - started,
+        )
+    }
+
+    /** The scenario plan as the approval question: nothing runs until approved. */
+    private fun scenarioPlan(
+        request: TurnRequest,
+        plan: com.hopa.agent.plan.MissionPlan,
+        tables: CatalogSnapshot,
+        started: Long,
+    ): TurnOutcome {
+        val lines = plan.steps.map { "${it.app}: ${it.mission}" }
+        return TurnOutcome(
+            source = TurnSource.PLAN,
+            pendingPlan = lines,
+            appPlan = com.hopa.agent.plan.AppPlan.of(
+                goal = request.goal,
+                lines = lines,
+                installed = request.installedApps,
+            ),
+            surfaceName = request.surfaceName,
+            knowledgeVersion = tables.version,
+            millis = clock.nowMillis() - started,
+        )
+    }
+
+    /** One approved scenario: its missions run back to back through the gate. */
+    private suspend fun scenario(
+        request: TurnRequest,
+        plan: com.hopa.agent.plan.MissionPlan,
+        tables: CatalogSnapshot,
+        started: Long,
+        beforeStep: suspend () -> StepGate,
+        isCancelled: () -> Boolean,
+    ): TurnOutcome {
+        val runner = ScenarioRunner(
+            anchors = anchors,
+            executorFor = executorFor,
+            recorder = recorder,
+            clock = clock,
+            knowledge = { tables },
+            now = LocalDate.ofInstant(Instant.ofEpochMilli(clock.nowMillis()), ZoneId.systemDefault()),
+            ask = ask,
+        )
+        val result = runner.run(request, plan, beforeStep, isCancelled)
+        return TurnOutcome(
+            source = TurnSource.SCENARIO,
+            answer = result.answer,
+            records = result.records,
+            narration = result.narration,
+            error = result.error,
+            collected = result.collected,
+            stepSources = result.stepSources,
+            handoffs = result.handoffs,
+            surfaceName = request.surfaceName,
+            knowledgeVersion = tables.version,
             millis = clock.nowMillis() - started,
         )
     }

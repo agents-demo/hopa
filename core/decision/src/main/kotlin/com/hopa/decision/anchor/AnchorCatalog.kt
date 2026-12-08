@@ -15,6 +15,7 @@ object AnchorCatalog {
     fun load(names: List<String> = APPS): List<AnchorApp> = names.mapNotNull { name ->
         runCatching {
             AnchorLoader.load(read(name, "app.json"), read(name, "graph.json"), read(name, "rules.json"))
+                .copy(id = name)
         }.getOrNull()
     }
 

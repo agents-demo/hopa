@@ -349,6 +349,39 @@
       "progress_value": "s50",
       "probability": 0.8,
       "description": "no travel mode mentioned on the bicycling screen -> accept the shown route as the default (live-discovered); ANY 'by/on <method>' whose method is not a valid mode goes to the model"
+    },
+    {
+      "id": "r23-transit-current",
+      "decision": "s66",
+      "intent_kind": "task_word",
+      "intent_value": [
+        "transit",
+        "public",
+        "transport",
+        "transportation",
+        "bus",
+        "train",
+        "metro"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s65",
+      "probability": 0.9,
+      "description": "transit asked on the current route screen -> open the transit options (live-discovered 2026-12-08)"
+    },
+    {
+      "id": "r24-drive-current",
+      "decision": "finish",
+      "intent_kind": "task_word",
+      "intent_value": [
+        "navigate",
+        "car",
+        "drive",
+        "driving"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s65",
+      "probability": 0.85,
+      "description": "a driving route asked on the current route screen -> the shown route is the result (live-discovered 2026-12-08)"
     }
   ]
 }

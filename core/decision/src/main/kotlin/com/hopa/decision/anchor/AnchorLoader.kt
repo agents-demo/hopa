@@ -40,6 +40,7 @@ object AnchorLoader {
             graph = graph,
             rules = rules,
             collect = (app["collect"] as? JsonObject)?.let { listSpec(it) },
+            collectValue = (app["collect_value"] as? JsonObject)?.let { valueSpec(it) },
             dateVars = app.bool("date_vars"),
             homeVia = (app["home_via"] as? JsonObject)?.let { home ->
                 HomeVia(
@@ -90,6 +91,14 @@ object AnchorLoader {
         fields = obj.obj("fields").mapValues { it.value.text() },
         max = (obj["max"] as? JsonPrimitive)?.intOrNull ?: 50,
         maxScrolls = (obj["max_scrolls"] as? JsonPrimitive)?.intOrNull ?: 10,
+    )
+
+    private fun valueSpec(obj: JsonObject): ValueSpec = ValueSpec(
+        states = obj.array("states").map { it.text() }.toSet(),
+        fields = obj.obj("fields").mapValues { (name, v) ->
+            selector(v as? JsonObject)
+                ?: error("anchor data: bad collect_value selector for '$name'")
+        },
     )
 
     private fun mission(obj: JsonObject): MissionSpec {
