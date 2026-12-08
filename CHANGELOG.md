@@ -2,6 +2,14 @@
 
 ## Unreleased - app
 
+- Voice picks its own lane. A long press on the mascot opens the voice card, and
+  the words decide: "show me how" starts a guide, everything else runs an act,
+  so speaking costs one gesture instead of three taps. The clear phrases are
+  matched on device in English and Chinese; anything vague gets one model call
+  capped at 1.2 s, and an unmatched phrase is an act. The card shows the words
+  it ran with, so a misheard phrase is visible and **Stop** is beside it.
+  Phones listen in Chinese only when the system locale is Chinese, and in
+  English everywhere else.
 - Run history cards have a collapsible **Decisions taken (n)** section. It lists
   every decision the turn made, in order: how the turn was answered (recipe,
   graph, command, ranker or model), each proposed step and who proposed it, a
@@ -12,6 +20,7 @@
   is written by `core/runlog`'s new `DecisionTrail` port into the
   `decision_trail` table (migration 9 to 10, which also adds `runId` to
   `run_history`) and stays on the phone.
+- The guide card now moves out of the way of the highlighted step instead of covering it.
 - The mascot has two looks, chosen in Settings next to Tone and length: the
   framed badge the app shipped (the default) and a cut-out plush standing on the
   page. The cut-out assets are produced by `tools/scripts/cutout-mascot.py`,
@@ -44,6 +53,8 @@
   Week counts leave them out, and the last-run card, the recent-actions list and
   the week share say "Guided · not run" instead of "Tapped the screen". The run
   itself still appears with its goal.
+- The result card carries the same input line as Ask, so the next request stays
+  in the floating card; a result no longer jumps into the full app.
 
 ## Unreleased - build
 

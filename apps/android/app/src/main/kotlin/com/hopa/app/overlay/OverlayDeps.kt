@@ -7,8 +7,10 @@ import com.hopa.agent.turn.TurnOutcome
 import com.hopa.agent.turn.TurnRequest
 import com.hopa.app.MainActivity
 import com.hopa.app.di.AppContainer
+import com.hopa.app.di.SettingsModelPort
 import com.hopa.app.service.RunService
 import com.hopa.approval.ApprovalQuestion
+import com.hopa.capabilities.accessibility.overlay.LaneAdvisor
 import com.hopa.capabilities.accessibility.state.HopaAccessibilityService
 import com.hopa.contracts.chat.ChatMessage
 import com.hopa.contracts.chat.Conversation
@@ -71,6 +73,8 @@ class OverlayDeps(
     val appLabel: suspend (packageName: String) -> String,
     val homePackage: () -> String,
     val ownPackage: String,
+    /** Answers the guide-or-act question; null until [from] wires the real model. */
+    val laneAdvisor: LaneAdvisor? = null,
 ) {
     companion object {
         fun from(container: AppContainer): OverlayDeps {
@@ -148,6 +152,15 @@ class OverlayDeps(
                 },
                 homePackage = { home.value },
                 ownPackage = container.context.packageName,
+                laneAdvisor = OverlayLaneAdvisor(
+                    model = SettingsModelPort(
+                        settings = container.settings,
+                        factory = container.modelFactory,
+                        readTimeoutSeconds = 2,
+                    ),
+                    settings = { container.settings.settings.first() },
+                    modelKey = { container.settings.modelKey() },
+                ),
             )
         }
 

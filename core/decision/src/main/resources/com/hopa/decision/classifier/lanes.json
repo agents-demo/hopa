@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "guide": [
+    "show me how",
+    "how do i",
+    "how to",
+    "teach me",
+    "walk me through",
+    "guide me",
+    "explain",
+    "where do i",
+    "help me understand",
+    "教我",
+    "怎么",
+    "如何",
+    "怎样",
+    "带我"
+  ],
+  "act": [
+    "open",
+    "launch",
+    "send",
+    "find",
+    "call",
+    "buy",
+    "play",
+    "book",
+    "install",
+    "activate",
+    "turn on",
+    "search",
+    "download",
+    "order",
+    "打开",
+    "帮我",
+    "发",
+    "找",
+    "买",
+    "播放",
+    "安装",
+    "搜索"
+  ]
+}

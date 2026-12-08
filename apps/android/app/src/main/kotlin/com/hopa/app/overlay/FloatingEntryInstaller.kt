@@ -72,7 +72,8 @@ class FloatingEntryInstaller(
         if (service == null) return
         // A repeated connect with a live window must not reset an active run.
         if (window != null) return
-        val runner = OverlayRunner(scope, deps())
+        val overlay = deps()
+        val runner = OverlayRunner(scope, overlay)
         val session = GuideSession(scope, guideDeps())
         val controller = EntryController(persistence, OverlayEntryActions(runner, session))
         runner.controller = controller
@@ -87,7 +88,7 @@ class FloatingEntryInstaller(
         // Connect before attaching so the window renders the icon (not Hidden)
         // and can honestly report whether the view was actually added.
         controller.onServiceConnected(true)
-        val window = FloatingEntryWindow(service, controller, persistence)
+        val window = FloatingEntryWindow(service, controller, persistence, overlay.laneAdvisor)
         // A reconnect can happen while HOPA's own screen is up (the service
         // restarts with the app), so seed the front check before the first render.
         window.setOwnAppInFront((service as? HopaAccessibilityService)?.ownAppInFront() == true)

@@ -12,15 +12,15 @@
     <string name="overlay_stop">Stop</string>
     <string name="overlay_next">Next</string>
     <string name="overlay_skip">Skip</string>
-    <string name="overlay_step_counter">Step %1$d of %2$d</string>
+    <string name="overlay_step_counter">Step %1$d</string>
     <string name="overlay_allow">Allow</string>
     <string name="overlay_deny">Deny</string>
     <string name="overlay_close">×</string>
     <string name="overlay_close_label">Close</string>
-    <string name="overlay_open_chat">Open chat</string>
     <string name="overlay_mic">Microphone</string>
     <string name="overlay_mic_listening">Listening…</string>
     <string name="overlay_mic_listening_label">Stop listening</string>
+    <string name="overlay_mic_thinking">Thinking…</string>
     <string name="overlay_mic_stopped">Listening stopped. Type instead.</string>
     <string name="overlay_mic_disabled">Allow the microphone in HOPA\'s chat once.</string>
 
