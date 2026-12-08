@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -112,6 +113,7 @@ fun ChatScreen(
     onDiscardAttachment: () -> Unit,
     onDismissAttachmentNotice: () -> Unit,
     onAttach: (android.net.Uri, String?) -> Unit = { _, _ -> },
+    onOpenStudio: () -> Unit = {},
     modelLabel: String = "",
     easy: Boolean = false,
     onOpenSettings: () -> Unit = {},
@@ -565,6 +567,10 @@ fun ChatScreen(
                 AttachOption("File", Icons.Default.InsertDriveFile) {
                     attachSheet = false
                     filePicker.launch(arrayOf("application/pdf", "text/*", "image/*"))
+                }
+                AttachOption("Product shot", Icons.Default.ShoppingBag) {
+                    attachSheet = false
+                    onOpenStudio()
                 }
             }
         }

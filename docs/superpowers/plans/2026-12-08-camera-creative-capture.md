@@ -12,6 +12,24 @@
 
 **Related:** `CLAUDE.md` (golden rules), `docs/design/architecture/overview.md`, `docs/superpowers/plans/2026-12-08-camera-creative-capture.md` (earlier MVP shape, superseded by this file).
 
+## Implementation status (2026-12-08)
+
+The first vertical slice is **verified on a real phone** (Galaxy S24, `Pictures/HOPA`):
+
+- `capabilities/creative/CreativeEngine.kt` — orient → colour → matte (ML Kit subject segmentation) → polish → plate → PNG.
+- `PlateComposer` — white/paper/gradient/clear plate, margin, contact shadow.
+- `ColourFix` — grey-world white balance and exposure, both clamped to ±8% / ±1 EV.
+- `MattePolish` — trim to the subject, largest-component and feather helpers (the last two are not wired yet: on the first real shot they removed the subject, so they need a centrality heuristic before they ship).
+- `FrameCoach` + `IntRect` — blur/exposure/fill/clutter scoring and one hint (maths only, not wired to a camera yet).
+- `Recipe` + `RecipeCodec` — versioned JSON recipes, source hash, export spec.
+- `AlphaMask` — trimap, largest-component cleanup, feather, erode/dilate, with host tests.
+- `CameraStudioActivity` — the separate screen, entry from the composer's `+` sheet (`Product shot`), camera permission handled, Save to `Pictures/HOPA`, Share through the system sheet.
+- Host tests: coaching maths, recipe codec, alpha operations — green.
+
+What the first device run showed: the model downloads on first use (the error is surfaced as "Waiting for the subject segmentation optional module to be downloaded"), the second attempt produced a clean cut-out on white with a contact shadow, and Save wrote a 659 KB PNG. The shadow is still a plain ellipse and the debis clean-up is off; both are Phase 2/3 work.
+
+Still missing: Phase 0 measurements, camera coaching UI, manual brush, batch queue, listing agent, CI golden set.
+
 ## Global constraints
 
 - **Cleaning is offline.** No pixel leaves the phone in Phases 1–6. The UI may say "runs on this phone" and must stay true.

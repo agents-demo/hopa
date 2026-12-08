@@ -38,6 +38,9 @@ dependencies {
 
     // On-device OCR for screens whose accessibility tree carries no text.
     implementation(libs.mlkit.text.recognition)
+    // On-device subject cut-out for the camera studio. Runs through Play
+    // services, so the model is downloaded once and nothing is uploaded.
+    implementation(libs.mlkit.subject.segmentation)
     // Wireless-debugging pairing inside the app: adb pair (SPAKE2) and the TLS
     // connection to adbd. Apache-2.0 (dual licensed with GPL).
     implementation("com.github.MuntashirAkon:libadb-android:3.1.1") {

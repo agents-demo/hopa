@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hopa.feature.chat.ChatScreen
@@ -32,6 +33,7 @@ fun ChatRoute(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val tasks by viewModel.tasks.collectAsStateWithLifecycle()
     var chatsOpen by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     LaunchedEffect(initialGoal) {
         if (initialGoal.isNotBlank()) {
@@ -62,6 +64,11 @@ fun ChatRoute(
         onDiscardAttachment = viewModel::discardAttachment,
         onDismissAttachmentNotice = viewModel::dismissAttachmentNotice,
         onAttach = viewModel::attach,
+        onOpenStudio = {
+            context.startActivity(
+                android.content.Intent(context, com.hopa.app.studio.CameraStudioActivity::class.java),
+            )
+        },
         modelLabel = if (settings.provider.trim().equals("on-device", ignoreCase = true)) {
             localState.installed.firstOrNull()?.let { model ->
                 localState.installedSpecs[model.id]?.name ?: model.id
