@@ -303,19 +303,19 @@ fun ChatScreen(
                             modifier = Modifier.size(20.dp),
                         )
                     }
-                }
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clickable(onClick = onOpenSpaces),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        Icons.Default.Star,
-                        contentDescription = "Spaces",
-                        tint = HopaColor.TextSecondary,
-                        modifier = Modifier.size(20.dp),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clickable(onClick = onOpenSpaces),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Default.Star,
+                            contentDescription = "Spaces",
+                            tint = HopaColor.TextSecondary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
                 if (messages.isNotEmpty()) {
                     Box(
