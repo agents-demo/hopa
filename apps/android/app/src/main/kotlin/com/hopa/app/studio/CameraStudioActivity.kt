@@ -28,6 +28,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -112,6 +113,7 @@ class CameraStudioActivity : ComponentActivity() {
                 render = { uri, style -> engine.renderWithCutout(uri, style) },
                 compose = { cutout, style -> engine.compose(cutout, style) },
                 erase = { cutout, x, y -> engine.eraseBlob(cutout, x, y) },
+                stroke = { cutout, points, radius -> engine.eraseStroke(cutout, points, radius) },
                 onSave = { file -> save(file) },
                 onShare = { file -> share(file) },
                 onToChat = { file -> toChat(file) },
@@ -172,6 +174,7 @@ private fun StudioScreen(
     render: suspend (Uri, CreativeStyle) -> Result<com.hopa.capabilities.creative.CreativeRender>,
     compose: suspend (File, CreativeStyle) -> Result<File>,
     erase: suspend (File, Float, Float) -> Result<File?>,
+    stroke: suspend (File, List<Pair<Float, Float>>, Float) -> Result<File?>,
     onSave: (File) -> Boolean,
     onShare: (File) -> Unit,
     onToChat: (File) -> Unit,
@@ -186,6 +189,7 @@ private fun StudioScreen(
     var originalCutoutPath by rememberSaveable { mutableStateOf<String?>(null) }
     var style by rememberSaveable { mutableStateOf(CreativeStyle.WHITE) }
     var eraseMode by remember { mutableStateOf(false) }
+    var strokePoints by remember { mutableStateOf<List<androidx.compose.ui.geometry.Offset>>(emptyList()) }
     var canvasSide by remember { mutableStateOf(0f) }
     var canvasLeft by remember { mutableStateOf(0f) }
     var canvasTop by remember { mutableStateOf(0f) }
@@ -223,6 +227,33 @@ private fun StudioScreen(
         }
     }
 
+    val cutoutSize = remember(cutoutPath) {
+        cutoutPath?.let { path ->
+            val opts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(path, opts)
+            if (opts.outWidth > 0) opts.outWidth to opts.outHeight else null
+        }
+    }
+    val density = LocalDensity.current
+    var canvasSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+
+    fun mapTap(offset: Offset): Pair<Float, Float>? {
+        val dims = cutoutSize ?: return null
+        val pad = with(density) { 6.dp.toPx() }
+        val side = minOf(canvasSize.width, canvasSize.height) - 2 * pad
+        if (side <= 0f) return null
+        val left = (canvasSize.width - side) / 2f + pad
+        val top = (canvasSize.height - side) / 2f + pad
+        val fx = (offset.x - left) / side
+        val fy = (offset.y - top) / side
+        if (fx !in 0f..1f || fy !in 0f..1f) return null
+        val (cw, ch) = dims
+        val plate = maxOf(cw, ch) / 0.86f
+        val cutX = (fx * plate - (plate - cw) / 2f) / cw
+        val cutY = (fy * plate - (plate - ch) / 2f) / ch
+        return cutX to cutY
+    }
+
     fun process(uri: Uri) {
         busy = true
         error = null
@@ -253,6 +284,30 @@ private fun StudioScreen(
                     savedNotice = if (onSave(rendered)) "Saved to Pictures/HOPA" else null
                 }
                 .onFailure { error = it.message ?: "Could not undo" }
+            busy = false
+        }
+    }
+
+    /** End of a drag: the stroke becomes part of the cut-out. */
+    fun strokeDone() {
+        val cutout = cutoutPath?.let(::File) ?: return
+        val fractions = strokePoints.mapNotNull { mapTap(it) }
+        strokePoints = emptyList()
+        if (fractions.isEmpty() || busy) return
+        busy = true
+        scope.launch {
+            val erased = stroke(cutout, fractions, 0.035f).getOrNull()
+            if (erased == null) {
+                busy = false
+                return@launch
+            }
+            cutoutPath = erased.absolutePath
+            compose(erased, style)
+                .onSuccess { rendered ->
+                    resultPath = rendered.absolutePath
+                    savedNotice = if (onSave(rendered)) "Saved to Pictures/HOPA" else null
+                }
+                .onFailure { error = it.message ?: "Could not erase that" }
             busy = false
         }
     }
@@ -317,32 +372,6 @@ private fun StudioScreen(
 
     val preview = result ?: shotFile
     val done = result
-    val cutoutSize = remember(cutoutPath) {
-        cutoutPath?.let { path ->
-            val opts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            android.graphics.BitmapFactory.decodeFile(path, opts)
-            if (opts.outWidth > 0) opts.outWidth to opts.outHeight else null
-        }
-    }
-    val density = LocalDensity.current
-    var canvasSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
-
-    fun mapTap(offset: Offset): Pair<Float, Float>? {
-        val dims = cutoutSize ?: return null
-        val pad = with(density) { 6.dp.toPx() }
-        val side = minOf(canvasSize.width, canvasSize.height) - 2 * pad
-        if (side <= 0f) return null
-        val left = (canvasSize.width - side) / 2f + pad
-        val top = (canvasSize.height - side) / 2f + pad
-        val fx = (offset.x - left) / side
-        val fy = (offset.y - top) / side
-        if (fx !in 0f..1f || fy !in 0f..1f) return null
-        val (cw, ch) = dims
-        val plate = maxOf(cw, ch) / 0.86f
-        val cutX = (fx * plate - (plate - cw) / 2f) / cw
-        val cutY = (fy * plate - (plate - ch) / 2f) / ch
-        return cutX to cutY
-    }
 
     Column(
         modifier = Modifier
@@ -392,9 +421,14 @@ private fun StudioScreen(
                 .pointerInput(eraseMode, resultPath, cutoutSize, canvasSize) {
                     if (result == null) return@pointerInput
                     if (eraseMode) {
-                        detectTapGestures { offset ->
-                            mapTap(offset)?.let { (fx, fy) -> eraseAt(fx, fy) }
-                        }
+                        detectDragGestures(
+                            onDragStart = { strokePoints = listOf(it) },
+                            onDrag = { change, _ ->
+                                strokePoints = strokePoints + change.position
+                            },
+                            onDragEnd = { strokeDone() },
+                            onDragCancel = { strokePoints = emptyList() },
+                        )
                     } else {
                         detectTapGestures(
                             onPress = {
@@ -456,7 +490,22 @@ private fun StudioScreen(
                         .background(Ink.copy(alpha = 0.55f))
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                 ) {
-                    Text("Hold to compare", color = Cream.copy(alpha = 0.8f), fontSize = 11.sp)
+                    Text(
+                        text = if (eraseMode) "Draw over what to remove" else "Hold to compare",
+                        color = Cream.copy(alpha = 0.8f),
+                        fontSize = 11.sp,
+                    )
+                }
+            }
+            if (eraseMode && strokePoints.isNotEmpty()) {
+                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    strokePoints.forEach { point ->
+                        drawCircle(
+                            color = Accent.copy(alpha = 0.45f),
+                            radius = 22.dp.toPx(),
+                            center = point,
+                        )
+                    }
                 }
             }
         }
@@ -506,7 +555,7 @@ private fun StudioScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Chip(
-                    label = if (eraseMode) "Tap a leftover" else "Remove leftovers",
+                    label = if (eraseMode) "Draw to erase" else "Erase",
                     selected = eraseMode,
                 ) { eraseMode = !eraseMode }
                 if (cutoutPath != originalCutoutPath) {

@@ -67,6 +67,32 @@ object AlphaMask {
         }
     }
 
+    /** Zeroes a filled circle; used by the freehand eraser. */
+    fun eraseCircle(
+        mask: ByteArray,
+        width: Int,
+        height: Int,
+        centreX: Int,
+        centreY: Int,
+        radius: Int,
+    ): ByteArray {
+        if (radius <= 0) return mask
+        val out = mask.copyOf()
+        val r2 = radius * radius
+        val minY = (centreY - radius).coerceAtLeast(0)
+        val maxY = (centreY + radius).coerceAtMost(height - 1)
+        val minX = (centreX - radius).coerceAtLeast(0)
+        val maxX = (centreX + radius).coerceAtMost(width - 1)
+        for (y in minY..maxY) {
+            val dy = y - centreY
+            for (x in minX..maxX) {
+                val dx = x - centreX
+                if (dx * dx + dy * dy <= r2) out[y * width + x] = 0
+            }
+        }
+        return out
+    }
+
     /**
      * Clears the connected blob under the seed, so a tap removes one leftover
      * without touching the product.

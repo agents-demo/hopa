@@ -94,6 +94,42 @@ class CreativeEngine(private val context: Context) {
         }
     }
 
+    /**
+     * Paints the cut-out away along a stroke. Points and radius arrive in
+     * normalised cut-out space so the screen size does not matter.
+     */
+    suspend fun eraseStroke(
+        cutout: File,
+        points: List<Pair<Float, Float>>,
+        radiusFraction: Float,
+    ): Result<File?> = runCatching {
+        withContext(Dispatchers.IO) {
+            if (points.isEmpty()) return@withContext null
+            val bitmap = BitmapFactory.decodeFile(cutout.absolutePath) ?: error("No cut-out")
+            val width = bitmap.width
+            val height = bitmap.height
+            val pixels = IntArray(width * height)
+            bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+            var alpha = ByteArray(pixels.size) { index -> (pixels[index] ushr 24).toByte() }
+            val radius = (radiusFraction * minOf(width, height)).toInt().coerceAtLeast(2)
+            for ((x, y) in points) {
+                alpha = AlphaMask.eraseCircle(
+                    alpha,
+                    width,
+                    height,
+                    (x * width).toInt().coerceIn(0, width - 1),
+                    (y * height).toInt().coerceIn(0, height - 1),
+                    radius,
+                )
+            }
+            for (index in pixels.indices) {
+                pixels[index] = ((alpha[index].toInt() and 0xFF) shl 24) or
+                    (pixels[index] and 0x00FFFFFF)
+            }
+            writeCutout(Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888))
+        }
+    }
+
     /** Clears the blob under a normalised point; null when there was nothing there. */
     suspend fun eraseBlob(cutout: File, xFraction: Float, yFraction: Float): Result<File?> =
         runCatching {
