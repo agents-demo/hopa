@@ -158,7 +158,8 @@ class RunCoordinator(
             appPlan = appPlan,
             // A typed call may need one model decision plus the app's own
             // round trip, and a chained goal changes apps mid-turn, so both get
-            // more than the single-app budget.
+            // more than the single-app budget. A known scenario chain is a
+            // chained goal by definition.
             timeoutMillis = RunBudget.timeoutMillis(typed, chained(goal), budgetMillis),
             checkpoints = checkpoints,
             replay = settings.replaySkills,
@@ -328,10 +329,19 @@ class RunCoordinator(
     }
 
     /** A goal that names a second step after the first app needs more time. */
-    private fun chained(goal: String): Boolean {
+    private suspend fun chained(goal: String): Boolean {
         val lower = goal.lowercase()
-        return lower.contains(" then ") || lower.contains(" and then ") ||
+        if (lower.contains(" then ") || lower.contains(" and then ") ||
             lower.contains("after that")
+        ) {
+            return true
+        }
+        // A known scenario chain (ADR-0037) runs several apps back to back.
+        return runCatching {
+            container.scenariosReady().any { template ->
+                template.trigger.containsMatchIn(goal)
+            }
+        }.getOrDefault(false)
     }
 
     /** One concrete schema the Calendar app does not publish through the platform. */

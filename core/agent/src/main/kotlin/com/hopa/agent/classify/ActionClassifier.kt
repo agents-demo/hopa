@@ -12,7 +12,7 @@ class ActionClassifier {
         if (action.kind in ApprovalPolicyData.PAYMENT_KINDS) {
             return RiskLevel.PAYMENT
         }
-        if (isPaymentScreen(observation) && action.kind in ApprovalPolicyData.INTERACTIVE_KINDS) {
+        if (isPaymentScreen(action, observation) && action.kind in ApprovalPolicyData.INTERACTIVE_KINDS) {
             return RiskLevel.PAYMENT
         }
         if (action.kind in ApprovalPolicyData.SENSITIVE_KINDS) {
@@ -24,12 +24,46 @@ class ActionClassifier {
         return RiskLevel.SENSITIVE
     }
 
-    fun isPaymentScreen(observation: Observation?): Boolean {
-        val text = textOf(observation) ?: return false
+    /**
+     * A payment screen for THIS action. The check is local to the tap: the
+     * target's own row decides - its subtree and the subtree of its nearest
+     * clickable ancestor - so an amount on a different card (an inbox email
+     * about a $300 bill) does not turn a tap on another control into a
+     * payment. Without a ref, or a ref that is not on the tree, the WHOLE
+     * screen decides (fail closed): the gate never gets looser than before.
+     */
+    fun isPaymentScreen(action: Action, observation: Observation?): Boolean {
+        val text = localText(action, observation) ?: return false
         if (hasPaymentAction(text)) {
             return true
         }
         return hasAmount(text) && containsAny(text, ApprovalPolicyData.PAYMENT_WORDS)
+    }
+
+    /** The text the action acts on: the target's row when the ref is on the tree, else the whole screen. */
+    private fun localText(action: Action, observation: Observation?): String? {
+        val full = textOf(observation) ?: return null
+        // Only a tap is local to its target. Typing, swiping and scrolling
+        // keep the whole-screen check: a card field on a payment screen must
+        // stay gated no matter where the amount is drawn.
+        if (action.kind !in TAP_KINDS) {
+            return full
+        }
+        val ref = action.ref
+        if (ref.isNullOrBlank()) {
+            return full
+        }
+        val tree = observation?.tree ?: return full
+        val hit = flatten(tree).firstOrNull { it.node.ref == ref } ?: return full
+        // The row the tap lands on: the ref node, or its nearest clickable ancestor.
+        var row = hit
+        var up = hit.parent
+        while (up != null && !row.node.clickable) {
+            row = up
+            up = up.parent
+        }
+        val local = subtreeText(row.node)
+        return local.ifBlank { full }
     }
 
     fun extractPaymentContext(observation: Observation?): PaymentContext {
@@ -110,5 +144,40 @@ class ActionClassifier {
     private fun containsAny(text: String, words: List<String>): Boolean {
         val lower = text.lowercase()
         return words.any { lower.contains(it.lowercase()) }
+    }
+
+    /** The tree as a flat list with parent links, for the row the tap lands on. */
+    private fun flatten(root: ObservationNode): List<Flat> {
+        val out = mutableListOf<Flat>()
+        fun walk(node: ObservationNode, parent: Flat?) {
+            val flat = Flat(node, parent)
+            out += flat
+            node.children.forEach { walk(it, flat) }
+        }
+        walk(root, null)
+        return out
+    }
+
+    /** Every text and description in a node's own subtree. */
+    private fun subtreeText(node: ObservationNode): String {
+        val lines = mutableListOf<String>()
+        fun walk(current: ObservationNode) {
+            if (current.text.isNotEmpty()) {
+                lines += current.text
+            }
+            if (current.description.isNotEmpty()) {
+                lines += current.description
+            }
+            current.children.forEach(::walk)
+        }
+        walk(node)
+        return lines.joinToString("\n")
+    }
+
+    private data class Flat(val node: ObservationNode, val parent: Flat?)
+
+    private companion object {
+        /** The tap kinds whose payment check is local to the tapped row. */
+        val TAP_KINDS = setOf("ui.tap", "ui.doubleTap", "ui.longPress", "web.click")
     }
 }

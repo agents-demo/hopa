@@ -495,7 +495,20 @@ class ChatViewModel @Inject constructor(
                 }
             }
             when (outcome.source) {
-                TurnSource.PLAN -> Unit // handled above; a plan never reaches here
+                TurnSource.PLAN -> {
+                    // The scenario gate (ADR-0037) asks for approval of a
+                    // multi-app plan even without plan-first; the plan-first
+                    // block above only handles its own setting. Show the same
+                    // plan card here, so an outward scenario never runs
+                    // unapproved - and never vanishes into a no-op.
+                    if (outcome.pendingPlan.isNotEmpty()) {
+                        pendingGoal = body
+                        pendingAppPlan = outcome.appPlan
+                        _state.update {
+                            it.copy(busy = false, pendingPlan = outcome.pendingPlan)
+                        }
+                    }
+                }
                 TurnSource.UNAVAILABLE ->
                     handleNoDevice(outcome.surfaceError, preferred, conversation.id)
                 TurnSource.BUDGET -> handleBudget(outcome, conversation.id)

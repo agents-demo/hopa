@@ -994,6 +994,17 @@ class ScenarioTests(unittest.TestCase):
             self.scenario,
             "Find a public transport route from A to B"))
 
+    def test_trigger_matches_the_plan_documents_quoted_line(self):
+        vars = scenario.match_vars(
+            self.scenario,
+            '7. As a test case try "Find public transport route from '
+            '"Haifa Duchifat 8" to "Tel-Aviv Arlozorov 22". '
+            'Send the ETA to yoni64@gmail.com"')
+        self.assertIsNotNone(vars)
+        self.assertEqual(vars["src"], "Haifa Duchifat 8")
+        self.assertEqual(vars["dst"], "Tel-Aviv Arlozorov 22")
+        self.assertEqual(vars["to"], "yoni64@gmail.com")
+
     def test_step_missions_fill_from_the_trigger(self):
         vars = scenario.match_vars(self.scenario, self.PROMPT)
         step = self.scenario["steps"][0]

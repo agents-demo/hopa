@@ -822,6 +822,31 @@ class TurnRunnerTest {
     }
 
     @Test
+    fun an_approved_app_plan_runs_the_scenario() = runBlocking {
+        val harness = Harness(
+            screens = listOf(labelled("Settings")),
+            anchors = AnchorCatalog.load(),
+            scenarios = com.hopa.decision.anchor.ScenarioCatalog.load(),
+            replies = emptyList(),
+        )
+        // The plan card's Approve re-sends the goal with the approved plan.
+        val approved = com.hopa.agent.plan.AppPlan.of(
+            goal = scenarioGoal(),
+            lines = listOf("maps: navigate", "gmail: send"),
+            installed = emptyList(),
+        ).approve()
+
+        val outcome = harness.runner.run(
+            harness.request(scenarioGoal()).copy(appPlan = approved),
+        )
+
+        assertEquals(TurnSource.SCENARIO, outcome.source)
+        // The fake screens never show Maps, so the first step stops honestly.
+        assertNotNull(outcome.error)
+        assertEquals(0, harness.policy.calls)
+    }
+
+    @Test
     fun a_scenario_goal_with_the_path_off_falls_to_the_model() = runBlocking {
         val harness = Harness(
             screens = listOf(labelled("Settings")),

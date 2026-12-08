@@ -120,9 +120,13 @@ class TurnRunner(
         if (scenarioPlan != null) {
             // A plan the caller carried is already approved; a template match
             // that sends something out asks first - the send is sensitive, so
-            // the plan is the question regardless of planFirst.
-            val needsApproval = scenarioPlan.hasOutward && request.scenarioPlan == null && !request.planApproved
-            if (needsApproval) {
+            // the plan is the question regardless of planFirst. The person's
+            // approval re-sends the goal with the approved AppPlan, so the
+            // gate reads that state too.
+            val planWasApproved = request.planApproved ||
+                request.appPlan?.state == com.hopa.agent.plan.PlanState.APPROVED ||
+                request.scenarioPlan != null
+            if (scenarioPlan.hasOutward && !planWasApproved) {
                 return scenarioPlan(request, scenarioPlan, tables, started)
             }
             return scenario(request, scenarioPlan, tables, started, beforeStep, isCancelled)
@@ -286,7 +290,21 @@ class TurnRunner(
             now = LocalDate.ofInstant(Instant.ofEpochMilli(clock.nowMillis()), ZoneId.systemDefault()),
             ask = ask,
         )
-        val result = runner.run(request, plan, beforeStep, isCancelled)
+        // The scenario gets the same one deadline as a normal turn: a hung
+        // observation or a wedged app must not hang the turn forever.
+        val result = withTimeoutOrNull(request.timeoutMillis) {
+            runner.run(request, plan, beforeStep, isCancelled)
+        }
+        if (result == null) {
+            return TurnOutcome(
+                source = TurnSource.SCENARIO,
+                answer = stoppedAfter(request.timeoutMillis),
+                error = HopaError(ErrorCodes.TIMEOUT, "the turn ran out of time"),
+                surfaceName = request.surfaceName,
+                knowledgeVersion = tables.version,
+                millis = clock.nowMillis() - started,
+            )
+        }
         return TurnOutcome(
             source = TurnSource.SCENARIO,
             answer = result.answer,

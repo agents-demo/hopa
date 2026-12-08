@@ -21,6 +21,11 @@ class ScenarioTemplatesTest {
         "Find public transport route from 'Haifa Duchifat 8' to " +
             "'Tel-Aviv Arlozorov 22'. Send the ETA to yoni64@gmail.com"
 
+    /** The plan document's own test-case line, with its quotes. */
+    private val quotedPrompt =
+        "7. As a test case try \"Find public transport route from \"Haifa Duchifat 8\" to " +
+            "\"Tel-Aviv Arlozorov 22\". Send the ETA to yoni64@gmail.com\""
+
     @Test
     fun `the test prompt matches the shipped scenario`() {
         val plan = ScenarioTemplates.match(templates, anchors, prompt)
@@ -105,6 +110,22 @@ class ScenarioTemplatesTest {
             "Find public transport route from Haifa Duchifat 8 to Tel-Aviv Arlozorov 22." +
                 "Send the ETA to yoni64@gmail.com",
         )
+
+        assertNotNull(plan)
+        assertEquals(
+            "navigate from Haifa Duchifat 8 to Tel-Aviv Arlozorov 22 by public transport",
+            plan!!.steps[0].mission,
+        )
+        assertEquals(
+            "send an email to yoni64@gmail.com with subject " +
+                "\"Public transport ETA\" saying \"<result:maps.eta>\"",
+            plan.steps[1].mission,
+        )
+    }
+
+    @Test
+    fun `the plan document's own quoted test line matches`() {
+        val plan = ScenarioTemplates.match(templates, anchors, quotedPrompt)
 
         assertNotNull(plan)
         assertEquals(
