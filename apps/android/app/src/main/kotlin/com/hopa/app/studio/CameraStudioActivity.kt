@@ -108,6 +108,7 @@ class CameraStudioActivity : ComponentActivity() {
                 clean = { uri, style -> engine.clean(uri, style) },
                 onSave = { file -> save(file) },
                 onShare = { file -> share(file) },
+                onToChat = { file -> toChat(file) },
                 onClose = { finish() },
             )
         }
@@ -151,6 +152,13 @@ class CameraStudioActivity : ComponentActivity() {
             ),
         )
     }
+
+    /** Hands the render back to the chat that opened the studio. */
+    private fun toChat(file: File) {
+        val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+        setResult(RESULT_OK, Intent().setData(uri))
+        finish()
+    }
 }
 
 @Composable
@@ -158,6 +166,7 @@ private fun StudioScreen(
     clean: suspend (Uri, CreativeStyle) -> Result<File>,
     onSave: (File) -> Boolean,
     onShare: (File) -> Unit,
+    onToChat: (File) -> Unit,
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -414,13 +423,19 @@ private fun StudioScreen(
                     shotFile = null
                     savedNotice = null
                 }
-                PrimaryPill(
+                GhostPill(
                     text = "Share",
-                    enabled = true,
                     icon = Icons.Default.Share,
                     modifier = Modifier.weight(1f),
                 ) { onShare(done) }
             }
+            Spacer(Modifier.height(10.dp))
+            PrimaryPill(
+                text = "Use in chat",
+                enabled = true,
+                icon = null,
+                modifier = Modifier.fillMaxWidth(),
+            ) { onToChat(done) }
         } else {
             // The shutter: one tap, no confirmation screen.
             Box(
@@ -710,7 +725,7 @@ private fun CircleButton(onClick: () -> Unit, content: @Composable () -> Unit) {
 private fun PrimaryPill(
     text: String,
     enabled: Boolean,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: androidx.compose.ui.graphics.vector.ImageVector?,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -723,18 +738,20 @@ private fun PrimaryPill(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = if (enabled) Ink else Muted,
-            modifier = Modifier.size(18.dp),
-        )
+        icon?.let {
+            Icon(
+                it,
+                contentDescription = null,
+                tint = if (enabled) Ink else Muted,
+                modifier = Modifier.size(18.dp),
+            )
+        }
         Text(
             text = text,
             color = if (enabled) Ink else Muted,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(start = 8.dp),
+            modifier = Modifier.padding(start = if (icon != null) 8.dp else 0.dp),
         )
     }
 }

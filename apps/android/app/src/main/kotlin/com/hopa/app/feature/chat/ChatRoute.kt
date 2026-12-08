@@ -34,6 +34,16 @@ fun ChatRoute(
     val tasks by viewModel.tasks.collectAsStateWithLifecycle()
     var chatsOpen by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    // The studio hands its clean shot back: it lands in the composer as an
+    // attachment, so the conversation is where the result lives.
+    val studio = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        val uri = result.data?.data
+        if (result.resultCode == android.app.Activity.RESULT_OK && uri != null) {
+            viewModel.attach(uri, "image/png")
+        }
+    }
 
     LaunchedEffect(initialGoal) {
         if (initialGoal.isNotBlank()) {
@@ -64,11 +74,7 @@ fun ChatRoute(
         onDiscardAttachment = viewModel::discardAttachment,
         onDismissAttachmentNotice = viewModel::dismissAttachmentNotice,
         onAttach = viewModel::attach,
-        onOpenStudio = {
-            context.startActivity(
-                android.content.Intent(context, com.hopa.app.studio.CameraStudioActivity::class.java),
-            )
-        },
+        onOpenStudio = { studio.launch(android.content.Intent(context, com.hopa.app.studio.CameraStudioActivity::class.java)) },
         modelLabel = if (settings.provider.trim().equals("on-device", ignoreCase = true)) {
             localState.installed.firstOrNull()?.let { model ->
                 localState.installedSpecs[model.id]?.name ?: model.id

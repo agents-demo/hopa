@@ -83,7 +83,7 @@ object PlateComposer {
         top: Float,
         side: Int,
     ) {
-        val shadowHeight = (cutout.height * 0.30f).toInt().coerceAtLeast(8)
+        val shadowHeight = (cutout.height * 0.24f).toInt().coerceAtLeast(8)
         val shadowWidth = cutout.width.coerceAtLeast(8)
         val squashed = Bitmap.createScaledBitmap(cutout, shadowWidth, shadowHeight, true)
         val silhouette = Bitmap.createBitmap(shadowWidth, shadowHeight, Bitmap.Config.ARGB_8888)
@@ -93,7 +93,7 @@ object PlateComposer {
             0f,
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 colorFilter = PorterDuffColorFilter(Color.BLACK, PorterDuff.Mode.SRC_IN)
-                alpha = 96
+                alpha = 72
             },
         )
         // Cheap blur: shrink, then grow. No RenderScript, no extra dependency.
