@@ -35,11 +35,13 @@ class FloatingEntryWindow(
     private val service: AccessibilityService,
     private val controller: EntryController,
     private val persistence: EntryPersistence,
+    private val laneAdvisor: LaneAdvisor? = null,
 ) {
     private val windowManager = service.getSystemService(WindowManager::class.java)
 
     private var scope: CoroutineScope? = null
     private var currentView: View? = null
+    private var currentParams: WindowManager.LayoutParams? = null
     private var currentHighlight: View? = null
     private var scrimView: View? = null
     private var iconView: ImageView? = null
@@ -205,17 +207,17 @@ class FloatingEntryWindow(
     }
 
     private fun showGuide(step: EntryState.GuideStep): Boolean {
-        val added = showPanel(step)
+        val added = showPanel(step, step.bounds)
         if (added) showHighlight(step.bounds) else removeHighlight()
         return added
     }
 
-    private fun showPanel(state: EntryState): Boolean {
-        val view = panelView ?: EntryPanelView(service, controller).also { panelView = it }
+    private fun showPanel(state: EntryState, avoidBounds: List<Int>? = null): Boolean {
+        val view = panelView ?: EntryPanelView(service, controller, laneAdvisor).also { panelView = it }
         view.render(state)
         // Every card opens next to the icon: the icon is gone while a card is
         // up, so a card pinned to the screen's top edge loses that connection.
-        val typing = state is EntryState.Input
+        val typing = state is EntryState.Input || state is EntryState.Result
         // Voice opens the card already listening; a keyboard would cover it and
         // compete with the recognizer, so only typed Ask/Guide raise it.
         val keyboard = (state as? EntryState.Input)?.wantsKeyboard == true
@@ -237,7 +239,16 @@ class FloatingEntryWindow(
             typing,
             keyboard,
             widthDp,
+            avoidBounds,
         )
+        currentParams = params
+        // A typed field raises the keyboard on tap, so re-run the IME follow when
+        // one gains focus; cards with no field (Running, Guide, Approval) get none.
+        view.onFieldFocused = if (state is EntryState.Input || state is EntryState.Result) {
+            { if (currentView === view) followIme(view, params) }
+        } else {
+            null
+        }
         val added = show(view, params)
         if (added) {
             // The card lands with a short rise instead of a hard switch.
@@ -277,10 +288,14 @@ class FloatingEntryWindow(
     }
 
     private fun moveAboveIme(view: View, params: WindowManager.LayoutParams) {
-        // A submit inside the ~1.1s IME-check window swaps the shared panel to a
-        // Running/Result card; the delayed callback must not re-apply the Input
-        // params (260dp, focusable) to the card that replaced it.
-        if (controller.state.value !is EntryState.Input || currentView !== view) return
+        // A delayed IME-check from a typed Input card must not re-apply that
+        // Input's params (260dp, focusable) to the card that replaced it after a
+        // fast submit; the identity check on view and params is what enforces
+        // that. Result is allowed here only for its own params, so its reply
+        // field can move above the keyboard it opened on tap.
+        if (currentView !== view || currentParams !== params) return
+        val state = controller.state.value
+        if (state !is EntryState.Input && state !is EntryState.Result) return
         val ime = service.windows.firstOrNull {
             it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD
         } ?: return
@@ -428,18 +443,16 @@ class FloatingEntryWindow(
                 return true
             }
             MotionEvent.ACTION_UP -> {
-                // A quick stationary press toggles; a drag saves the position, and
-                // a hold past the long-press timeout does nothing. No timer needed:
-                // the duration check here already makes the hold a no-op.
-                val tapped = EntryGestures.isTap(
-                    dragging = dragging,
-                    pressDurationMs = event.eventTime - event.downTime,
-                    longPressTimeoutMs = longPressTimeout.toLong(),
-                )
-                if (tapped) {
-                    controller.onIconTapped()
-                } else if (dragging) {
-                    persistence.savePosition(iconParams.x, iconParams.y)
+                // A quick stationary press toggles, a hold past the long-press
+                // timeout opens voice, and a drag saves the position, in that
+                // order. No timer needed: the duration check here already tells
+                // the hold apart from a tap.
+                val duration = event.eventTime - event.downTime
+                when {
+                    EntryGestures.isTap(dragging, duration, longPressTimeout.toLong()) -> controller.onIconTapped()
+                    EntryGestures.isLongPress(dragging, duration, longPressTimeout.toLong()) ->
+                        controller.onVoiceChosenFromIcon()
+                    dragging -> persistence.savePosition(iconParams.x, iconParams.y)
                 }
                 return true
             }
@@ -472,6 +485,7 @@ class FloatingEntryWindow(
         typing: Boolean,
         keyboard: Boolean,
         widthDp: Int,
+        avoidBounds: List<Int>? = null,
     ): WindowManager.LayoutParams = baseLayoutParams(flags).apply {
         gravity = Gravity.TOP or Gravity.START
         val panelWidth = dp(widthDp)
@@ -500,6 +514,16 @@ class FloatingEntryWindow(
                 dp(TOP_MARGIN_DP),
                 (screen.y - cardHeight - dp(BOTTOM_MARGIN_DP)).coerceAtLeast(dp(TOP_MARGIN_DP)),
             )
+        // A guide step's highlight frames the target on screen, and the icon's
+        // saved spot can sit exactly over it; nudge the card off the target so
+        // the step the person must tap stays visible.
+        if (avoidBounds?.size == 4) {
+            y = GuideCardPlacement.y(y, cardHeight, avoidBounds[1], avoidBounds[3], screen.y, gap)
+                .coerceIn(
+                    dp(TOP_MARGIN_DP),
+                    (screen.y - cardHeight - dp(BOTTOM_MARGIN_DP)).coerceAtLeast(dp(TOP_MARGIN_DP)),
+                )
+        }
         if (typing) {
             // No resize and no pan: the insets listener moves the card itself,
             // which keeps every button on screen instead of clipping the last.
