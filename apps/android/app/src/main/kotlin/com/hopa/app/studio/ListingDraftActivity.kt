@@ -2,7 +2,6 @@ package com.hopa.app.studio
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -24,7 +23,6 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
@@ -51,9 +49,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * A listing draft from the facts the seller types. Deliberately text-only for
- * now: nothing but these words leaves the phone, and the consent line says so
- * before the first request.
+ * A listing the way a person would actually write one: a hook, three facts,
+ * an honest condition line, and the logistics. Text only — nothing but the
+ * typed facts leaves the phone, and the screen says so.
  */
 class ListingDraftActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -64,21 +62,24 @@ class ListingDraftActivity : ComponentActivity() {
             val provider = settings?.provider?.takeIf { it.isNotBlank() } ?: "your model provider"
             DraftScreen(
                 provider = provider,
-                ask = { facts -> container.model.complete(request(facts)).text },
+                ask = { facts, tone -> container.model.complete(request(facts, tone)).text },
             )
         }
     }
 
-    private fun request(facts: String) = ModelRequest(
+    private fun request(facts: String, tone: String) = ModelRequest(
         messages = listOf(
             ModelMessage(
                 role = "system",
-                content = "You write second-hand marketplace listings. Answer with strict JSON only: " +
-                    "{\"title\":\"\",\"description\":\"\",\"tags\":[]}. " +
-                    "Title under 70 characters, description under 700, 3 to 6 tags. " +
-                    "Describe only what the facts say: never invent measurements, material or defects. " +
-                    "Write in the seller's own voice, two short paragraphs at most, and never add " +
-                    "boilerplate such as 'please review the listing' or 'contact me'.",
+                content = "You write second-hand marketplace listings that get replies. " +
+                    "Answer with strict JSON only: " +
+                    "{\"title\":\"\",\"bullets\":[\"\",\"\",\"\"],\"condition\":\"\",\"keywords\":[]}. " +
+                    "Title: the item plus the one fact that sells it (sealed, size, limited); under 70 " +
+                    "characters; never 'good condition'. Exactly three bullets: the facts a buyer asks " +
+                    "about first (size, colour, wear, what is included), each under 80 characters, no full " +
+                    "sentences. Condition: one honest line. Keywords: 4 to 6 words a buyer would actually " +
+                    "search for; never repeat the title. Tone: $tone. Never invent measurements, materials " +
+                    "or defects; if a fact is missing, leave it out.",
             ),
             ModelMessage(role = "user", content = facts),
         ),
@@ -89,121 +90,189 @@ class ListingDraftActivity : ComponentActivity() {
 @Serializable
 private data class Listing(
     val title: String = "",
+    val bullets: List<String> = emptyList(),
+    val condition: String = "",
+    val keywords: List<String> = emptyList(),
+    /** Older shape, kept so a chatty model still renders something. */
     val description: String = "",
-    val tags: List<String> = emptyList(),
 )
 
 @Composable
 private fun DraftScreen(
     provider: String,
-    ask: suspend (String) -> String,
+    ask: suspend (String, String) -> String,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var item by remember { mutableStateOf("") }
     var brand by remember { mutableStateOf("") }
-    var size by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
-    var notes by remember { mutableStateOf("") }
+    var colour by remember { mutableStateOf("") }
+    var material by remember { mutableStateOf("") }
+    var defects by remember { mutableStateOf("") }
+    var reason by remember { mutableStateOf("") }
+    var delivery by remember { mutableStateOf("") }
     var condition by remember { mutableStateOf("Good") }
+    var tone by remember { mutableStateOf("Minimal") }
+    var more by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var title by remember { mutableStateOf<String?>(null) }
-    var description by remember { mutableStateOf<String?>(null) }
-    var tags by remember { mutableStateOf<List<String>>(emptyList()) }
+    var draft by remember { mutableStateOf<Listing?>(null) }
 
     fun facts(): String = buildString {
         appendLine("Item: $item")
         if (brand.isNotBlank()) appendLine("Brand: $brand")
-        if (size.isNotBlank()) appendLine("Size: $size")
+        if (colour.isNotBlank()) appendLine("Colour: $colour")
+        if (material.isNotBlank()) appendLine("Material: $material")
         appendLine("Condition: $condition")
         if (price.isNotBlank()) appendLine("Price: $price")
-        if (notes.isNotBlank()) appendLine("Notes: $notes")
+        if (defects.isNotBlank()) appendLine("Defects: $defects")
+        if (reason.isNotBlank()) appendLine("Reason for selling: $reason")
+        if (delivery.isNotBlank()) appendLine("Delivery: $delivery")
+    }
+
+    fun write() {
+        busy = true
+        error = null
+        scope.launch {
+            runCatching { ask(facts(), tone) }
+                .onSuccess { draft = parseListing(it) }
+                .onFailure { error = it.message ?: "Could not reach the model" }
+            busy = false
+        }
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Ink2)
+            .background(Paper)
             .systemBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
+            .padding(horizontal = 20.dp),
     ) {
-        Text("Draft a listing", color = Cream2, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         Text(
-            text = "Your words go to $provider. The photo stays on this phone.",
+            text = "New listing",
+            color = Ink2,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(top = 18.dp),
+        )
+        Text(
+            text = "We write the words. Your text goes to $provider; the photo stays on this phone.",
             color = Muted2,
             fontSize = 12.sp,
-            modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
+            lineHeight = 17.sp,
+            modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
         )
 
-        Field("Item (what is it?)", item) { item = it }
-        Field("Brand", brand) { brand = it }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f)) { Field("Size", size) { size = it } }
+        Field("What are you selling?", item) { item = it }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.weight(1f)) { Field("Brand", brand) { brand = it } }
             Box(Modifier.weight(1f)) { Field("Price", price) { price = it } }
         }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 6.dp),
+                .padding(top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             listOf("New", "Like new", "Good", "Fair").forEach { option ->
                 Chip2(option, condition == option) { condition = option }
             }
         }
-        Field("Notes (defects, extras)", notes) { notes = it }
+        Text(
+            text = if (more) "Fewer details" else "Add colour, defects, delivery…",
+            color = Accent2,
+            fontSize = 12.sp,
+            modifier = Modifier
+                .clickable { more = !more }
+                .padding(vertical = 10.dp),
+        )
+        if (more) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.weight(1f)) { Field("Colour", colour) { colour = it } }
+                Box(Modifier.weight(1f)) { Field("Material", material) { material = it } }
+            }
+            Field("Defects (be honest)", defects) { defects = it }
+            Field("Why are you selling?", reason) { reason = it }
+            Field("Delivery", delivery) { delivery = it }
+        }
+
+        Text(
+            text = "Tone",
+            color = Muted2,
+            fontSize = 11.sp,
+            modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Minimal", "Playful", "Premium").forEach { option ->
+                Chip2(option, tone == option) { tone = option }
+            }
+        }
 
         error?.let {
-            Text(it, color = Color(0xFFFF8A80), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+            Text(it, color = Danger, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
         }
 
-        Spacer(Modifier.height(12.dp))
-        PrimaryButton(
-            text = if (busy) "Writing…" else "Write the draft",
-            enabled = item.isNotBlank() && !busy,
-        ) {
-            busy = true
-            error = null
-            scope.launch {
-                runCatching { ask(facts()) }
-                    .onSuccess { reply ->
-                        val parsed = parseListing(reply)
-                        title = parsed.title
-                        description = parsed.description
-                        tags = parsed.tags
-                    }
-                    .onFailure { error = it.message ?: "Could not reach the model" }
-                busy = false
-            }
+        Spacer(Modifier.height(16.dp))
+        PrimaryButton(if (busy) "Writing…" else "Write the draft", item.isNotBlank() && !busy) {
+            write()
         }
 
-        title?.let { draftTitle ->
-            Spacer(Modifier.height(18.dp))
-            Text("Title", color = Muted2, fontSize = 11.sp)
-            Text(draftTitle, color = Cream2, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            Text(
-                text = "Description",
-                color = Muted2,
-                fontSize = 11.sp,
-                modifier = Modifier.padding(top = 12.dp),
-            )
-            Text(description.orEmpty(), color = Cream2, fontSize = 14.sp, lineHeight = 20.sp)
-            if (tags.isNotEmpty()) {
+        draft?.let { listing ->
+            Spacer(Modifier.height(20.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(Color.White)
+                    .border(1.dp, Line2, RoundedCornerShape(22.dp))
+                    .padding(16.dp),
+            ) {
                 Text(
-                    text = tags.joinToString("  ") { "#$it" },
-                    color = Accent2,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(top = 10.dp),
+                    text = listing.title,
+                    color = Ink2,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    lineHeight = 23.sp,
                 )
+                val bullets = listing.bullets.ifEmpty {
+                    listing.description.lines().filter { it.isNotBlank() }
+                }
+                bullets.forEach { line ->
+                    Row(Modifier.padding(top = 8.dp)) {
+                        Text("•", color = Accent2, fontSize = 14.sp)
+                        Text(
+                            text = line,
+                            color = Ink2,
+                            fontSize = 14.sp,
+                            lineHeight = 19.sp,
+                            modifier = Modifier.padding(start = 8.dp),
+                        )
+                    }
+                }
+                if (listing.condition.isNotBlank()) {
+                    Text(
+                        text = listing.condition,
+                        color = Muted2,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                }
+                if (listing.keywords.isNotEmpty()) {
+                    Text(
+                        text = listing.keywords.joinToString("  "),
+                        color = Accent2,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 GhostButton("Copy", Modifier.weight(1f)) {
-                    val text = "$draftTitle\n\n${description.orEmpty()}"
                     val clipboard = context.getSystemService(ClipboardManager::class.java)
-                    clipboard?.setPrimaryClip(ClipData.newPlainText("Listing", text))
+                    clipboard?.setPrimaryClip(ClipData.newPlainText("Listing", plainText(listing)))
                     Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
                 }
                 GhostButton("Share", Modifier.weight(1f)) {
@@ -211,19 +280,35 @@ private fun DraftScreen(
                         Intent.createChooser(
                             Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
-                                putExtra(
-                                    Intent.EXTRA_TEXT,
-                                    "$draftTitle\n\n${description.orEmpty()}",
-                                )
+                                putExtra(Intent.EXTRA_TEXT, plainText(listing))
                             },
                             "Share the listing",
                         ),
                     )
                 }
             }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "Regenerate with another tone",
+                color = Muted2,
+                fontSize = 12.sp,
+                modifier = Modifier
+                    .clickable { write() }
+                    .padding(vertical = 6.dp),
+            )
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(28.dp))
     }
+}
+
+private fun plainText(listing: Listing): String = buildString {
+    appendLine(listing.title)
+    appendLine()
+    listing.bullets.ifEmpty {
+        listing.description.lines().filter { it.isNotBlank() }
+    }.forEach { appendLine("• $it") }
+    if (listing.condition.isNotBlank()) appendLine()
+    if (listing.condition.isNotBlank()) appendLine(listing.condition)
 }
 
 @Composable
@@ -233,20 +318,21 @@ private fun Field(label: String, value: String, onChange: (String) -> Unit) {
         onValueChange = onChange,
         label = { Text(label, fontSize = 12.sp) },
         singleLine = true,
+        shape = RoundedCornerShape(16.dp),
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = Card2,
-            unfocusedContainerColor = Card2,
-            focusedTextColor = Cream2,
-            unfocusedTextColor = Cream2,
+            focusedContainerColor = Color.White,
+            unfocusedContainerColor = Color.White,
+            focusedTextColor = Ink2,
+            unfocusedTextColor = Ink2,
             focusedLabelColor = Muted2,
             unfocusedLabelColor = Muted2,
             cursorColor = Accent2,
-            focusedIndicatorColor = Line2,
+            focusedIndicatorColor = Accent2,
             unfocusedIndicatorColor = Line2,
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = 5.dp),
     )
 }
 
@@ -255,12 +341,12 @@ private fun Chip2(label: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(if (selected) Accent2.copy(alpha = 0.18f) else Card2)
-            .border(1.dp, if (selected) Accent2 else Line2, RoundedCornerShape(16.dp))
+            .background(if (selected) Ink2 else Color.White)
+            .border(1.dp, if (selected) Ink2 else Line2, RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
     ) {
-        Text(label, color = if (selected) Accent2 else Cream2, fontSize = 12.sp)
+        Text(label, color = if (selected) Paper else Ink2, fontSize = 12.sp)
     }
 }
 
@@ -271,14 +357,14 @@ private fun PrimaryButton(text: String, enabled: Boolean, onClick: () -> Unit) {
             .fillMaxWidth()
             .height(52.dp)
             .clip(RoundedCornerShape(26.dp))
-            .background(if (enabled) Accent2 else Card2)
+            .background(if (enabled) Accent2 else Line2)
             .clickable(enabled = enabled, onClick = onClick),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = text,
-            color = if (enabled) Ink2 else Muted2,
+            color = if (enabled) Color.White else Muted2,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
         )
@@ -291,17 +377,17 @@ private fun GhostButton(text: String, modifier: Modifier = Modifier, onClick: ()
         modifier = modifier
             .height(46.dp)
             .clip(RoundedCornerShape(23.dp))
-            .background(Card2)
+            .background(Color.White)
             .border(1.dp, Line2, RoundedCornerShape(23.dp))
             .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, color = Cream2, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(text, color = Ink2, fontSize = 14.sp, fontWeight = FontWeight.Medium)
     }
 }
 
-/** JSON first, plain text as a fallback, and never a crash on a chatty model. */
+/** JSON first, prose as a fallback, never a crash on a chatty model. */
 private fun parseListing(reply: String): Listing {
     val json = Json { ignoreUnknownKeys = true }
     val start = reply.indexOf('{')
@@ -318,9 +404,9 @@ private fun parseListing(reply: String): Listing {
     )
 }
 
-private val Ink2 = Color(0xFF0E0D0B)
-private val Card2 = Color(0xFF1A1815)
-private val Line2 = Color(0xFF2A2723)
-private val Cream2 = Color(0xFFF4F1E9)
-private val Muted2 = Color(0xFF9B958B)
+private val Paper = Color(0xFFFBFAF7)
+private val Ink2 = Color(0xFF1A1815)
+private val Line2 = Color(0xFFE2DED4)
+private val Muted2 = Color(0xFF6B645B)
 private val Accent2 = Color(0xFFFF8A4C)
+private val Danger = Color(0xFFB3261E)

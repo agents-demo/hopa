@@ -972,13 +972,13 @@ private fun PrimaryPill(
             Icon(
                 it,
                 contentDescription = null,
-                tint = if (enabled) Ink else Muted,
+                tint = if (enabled) Color.White else Muted,
                 modifier = Modifier.size(18.dp),
             )
         }
         Text(
             text = text,
-            color = if (enabled) Ink else Muted,
+            color = if (enabled) Color.White else Muted,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = if (icon != null) 8.dp else 0.dp),
@@ -1017,9 +1017,9 @@ private fun GhostPill(
 private fun File.asImage() =
     android.graphics.BitmapFactory.decodeFile(absolutePath).asImageBitmap()
 
-private val Ink = Color(0xFF0E0D0B)
-private val Card = Color(0xFF1A1815)
-private val Line = Color(0xFF2A2723)
-private val Cream = Color(0xFFF4F1E9)
-private val Muted = Color(0xFF9B958B)
+private val Ink = Color(0xFFFBFAF7)
+private val Card = Color(0xFFFFFFFF)
+private val Line = Color(0xFFE2DED4)
+private val Cream = Color(0xFF1A1815)
+private val Muted = Color(0xFF6B645B)
 private val Accent = Color(0xFFFF8A4C)
