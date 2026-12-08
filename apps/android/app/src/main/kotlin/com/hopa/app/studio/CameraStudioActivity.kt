@@ -487,7 +487,7 @@ private fun StudioScreen(
                                 Text("⌸", color = Ink2, fontSize = 20.sp)
                             }
                             Text(
-                                text = "List",
+                                text = "Sell",
                                 color = Muted2,
                                 fontSize = 10.sp,
                                 modifier = Modifier.padding(top = 3.dp),
@@ -548,7 +548,7 @@ private fun StudioScreen(
                 ) {
                     GhostPill("Share", Modifier.weight(1f)) { onShare(done) }
                     GhostPill("Chat", Modifier.weight(1f)) { onToChat(done) }
-                    AccentPill("List it", Modifier.weight(1f)) {
+                    AccentPill("Sell it", Modifier.weight(1f)) {
                         context.startActivity(Intent(context, ListingDraftActivity::class.java))
                     }
                 }
