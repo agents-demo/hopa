@@ -61,6 +61,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -171,16 +172,22 @@ private fun StudioScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var shotFile by remember { mutableStateOf<File?>(null) }
-    var shot by remember { mutableStateOf<Uri?>(null) }
-    var result by remember { mutableStateOf<File?>(null) }
-    var style by remember { mutableStateOf(CreativeStyle.WHITE) }
+    // Paths, not Files: a rotation must not throw the shot away.
+    var shotPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var resultPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var style by rememberSaveable { mutableStateOf(CreativeStyle.WHITE) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var savedNotice by remember { mutableStateOf<String?>(null) }
     var comparing by remember { mutableStateOf(false) }
     var hint by remember { mutableStateOf("") }
     var lastHintAt by remember { mutableLongStateOf(0L) }
+
+    val shotFile = shotPath?.let { File(it) }
+    val result = resultPath?.let { File(it) }
+    val shot = shotFile?.let {
+        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", it)
+    }
 
     val camera = remember { StudioCamera(context) }
     DisposableEffect(Unit) { onDispose { camera.release() } }
@@ -203,7 +210,7 @@ private fun StudioScreen(
         scope.launch {
             clean(uri, style)
                 .onSuccess { rendered ->
-                    result = rendered
+                    resultPath = rendered.absolutePath
                     savedNotice = if (onSave(rendered)) "Saved to Pictures/HOPA" else null
                 }
                 .onFailure { error = it.message ?: "Could not clean this photo" }
@@ -215,7 +222,7 @@ private fun StudioScreen(
     fun shoot() {
         val dir = File(context.cacheDir, "studio").apply { mkdirs() }
         val file = File(dir, "capture-${System.currentTimeMillis()}.jpg")
-        shotFile = file
+        shotPath = file.absolutePath
         error = null
         savedNotice = null
         camera.capture(file) { ok ->
@@ -223,8 +230,7 @@ private fun StudioScreen(
                 error = "Could not take the photo"
                 return@capture
             }
-            shot = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-            shot?.let { process(it) }
+            process(FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file))
         }
     }
 
@@ -236,7 +242,7 @@ private fun StudioScreen(
         error = null
         clean(uri, style)
             .onSuccess { rendered ->
-                result = rendered
+                resultPath = rendered.absolutePath
                 savedNotice = if (onSave(rendered)) "Saved to Pictures/HOPA" else null
             }
             .onFailure { error = it.message ?: "Could not clean this photo" }
@@ -273,9 +279,8 @@ private fun StudioScreen(
             if (preview != null) {
                 CircleButton(
                     onClick = {
-                        result = null
-                        shot = null
-                        shotFile = null
+                        resultPath = null
+                        shotPath = null
                         error = null
                         savedNotice = null
                     },
@@ -367,8 +372,8 @@ private fun StudioScreen(
             Text(
                 text = when {
                     done != null -> "${style.label()} · ${done.length() / 1024} KB"
-                    shot != null && error != null -> "Could not clean this one"
-                    shot != null -> "Cleaning up"
+                    shotPath != null && error != null -> "Could not clean this one"
+                    shotPath != null -> "Cleaning up"
                     else -> hint.ifBlank { "One object, one photo" }
                 },
                 color = if (error == null) Muted else Color(0xFFFF8A80),
@@ -418,9 +423,8 @@ private fun StudioScreen(
                     icon = Icons.Default.PhotoCamera,
                     modifier = Modifier.weight(1f),
                 ) {
-                    result = null
-                    shot = null
-                    shotFile = null
+                    resultPath = null
+                    shotPath = null
                     savedNotice = null
                 }
                 GhostPill(
@@ -453,7 +457,7 @@ private fun StudioScreen(
                 Text(
                     text = when {
                         busy -> "Working…"
-                        shot == null -> "Take the shot"
+                        shotPath == null -> "Take the shot"
                         else -> "Try again"
                     },
                     color = if (busy) Muted else Ink,

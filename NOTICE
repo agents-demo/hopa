@@ -57,3 +57,11 @@ Third-party components
    HOPA Drive fetches parking and charging points at runtime from the public
    Overpass API; no OSM data is bundled. The car UI shows the attribution and
    never presents OSM tags as live price or live occupancy.
+9. ML Kit Subject Segmentation and CameraX
+   ML Kit: https://developers.google.com/ml-kit/vision/subject-segmentation
+   CameraX: https://developer.android.com/jetpack/androidx/releases/camera
+   The Android camera studio cuts the subject out on the device with ML Kit
+   subject segmentation, delivered through Google Play services, and previews
+   the camera with AndroidX CameraX (Apache-2.0). The segmentation model runs
+   locally; no photo leaves the phone. Use of ML Kit is governed by the Google
+   APIs Terms of Service.

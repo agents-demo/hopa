@@ -1,3 +1,6 @@
+import java.text.SimpleDateFormat
+import java.util.Date
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -19,7 +22,7 @@ android {
         minSdk = 30
         targetSdk = 36
         versionCode = (System.currentTimeMillis() / 1000L).toInt()
-        versionName = "0.1.0-wear"
+        versionName = "0.1.0-wear-" + SimpleDateFormat("yyMMdd-HHmm").format(Date())
     }
 
     buildFeatures {
