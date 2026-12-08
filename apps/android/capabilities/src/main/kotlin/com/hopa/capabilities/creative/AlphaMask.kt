@@ -68,6 +68,41 @@ object AlphaMask {
     }
 
     /**
+     * Clears the connected blob under the seed, so a tap removes one leftover
+     * without touching the product.
+     */
+    fun eraseComponent(
+        mask: ByteArray,
+        width: Int,
+        height: Int,
+        seedX: Int,
+        seedY: Int,
+        threshold: Int = 32,
+    ): ByteArray {
+        if (seedX !in 0 until width || seedY !in 0 until height) return mask
+        val out = mask.copyOf()
+        val start = seedY * width + seedX
+        if ((out[start].toInt() and 0xFF) < threshold) return out
+        val seen = BooleanArray(out.size)
+        val queue = IntArray(out.size)
+        var head = 0
+        var tail = 0
+        queue[tail++] = start
+        seen[start] = true
+        while (head < tail) {
+            val index = queue[head++]
+            out[index] = 0
+            val x = index % width
+            val y = index / width
+            if (x > 0) visit(index - 1, out, seen, queue, tail, threshold)?.let { tail = it }
+            if (x < width - 1) visit(index + 1, out, seen, queue, tail, threshold)?.let { tail = it }
+            if (y > 0) visit(index - width, out, seen, queue, tail, threshold)?.let { tail = it }
+            if (y < height - 1) visit(index + width, out, seen, queue, tail, threshold)?.let { tail = it }
+        }
+        return out
+    }
+
+    /**
      * Keeps the blob nearest the middle of the frame. A desk shot has more
      * "subject" than the product — a monitor edge, a cable — and the biggest
      * blob is often the wrong one, so area only breaks ties.

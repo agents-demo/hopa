@@ -74,6 +74,26 @@ class AlphaMaskTest {
     }
 
     @Test
+    fun `erase removes the blob under the seed and nothing else`() {
+        val width = 10
+        val height = 10
+        val mask = ByteArray(width * height)
+        for (y in 1..3) for (x in 1..3) mask[y * width + x] = 255.toByte()
+        mask[8 * width + 8] = 255.toByte()
+        val erased = AlphaMask.eraseComponent(mask, width, height, 2, 2)
+        assertEquals(1f / 100f, AlphaMask.coverage(erased), 0.001f)
+        assertEquals(255, erased[8 * width + 8].toInt() and 0xFF)
+    }
+
+    @Test
+    fun `erase on background changes nothing`() {
+        val mask = ByteArray(100)
+        mask[5 * 10 + 5] = 255.toByte()
+        val erased = AlphaMask.eraseComponent(mask, 10, 10, 0, 0)
+        assertEquals(AlphaMask.coverage(mask), AlphaMask.coverage(erased), 0.0001f)
+    }
+
+    @Test
     fun `trimap marks a band around the subject`() {
         val mask = ByteArray(25 * 25)
         for (y in 8 until 17) for (x in 8 until 17) mask[y * 25 + x] = 255.toByte()

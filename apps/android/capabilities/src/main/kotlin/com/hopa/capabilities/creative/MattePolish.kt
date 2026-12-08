@@ -12,7 +12,9 @@ import android.graphics.Bitmap
 object MattePolish {
     private const val ALPHA_FLOOR = 24
 
-    /** Keeps the blob nearest the middle; a desk shot has more than one candidate. */
+    /**
+     * Keeps the blob nearest the middle; a desk shot has more than one candidate.
+     */
     fun keepCentral(bitmap: Bitmap): Bitmap {
         val width = bitmap.width
         val height = bitmap.height

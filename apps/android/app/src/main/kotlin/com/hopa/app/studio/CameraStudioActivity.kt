@@ -69,7 +69,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -106,7 +109,9 @@ class CameraStudioActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             StudioScreen(
-                clean = { uri, style -> engine.clean(uri, style) },
+                render = { uri, style -> engine.renderWithCutout(uri, style) },
+                compose = { cutout, style -> engine.compose(cutout, style) },
+                erase = { cutout, x, y -> engine.eraseBlob(cutout, x, y) },
                 onSave = { file -> save(file) },
                 onShare = { file -> share(file) },
                 onToChat = { file -> toChat(file) },
@@ -164,7 +169,9 @@ class CameraStudioActivity : ComponentActivity() {
 
 @Composable
 private fun StudioScreen(
-    clean: suspend (Uri, CreativeStyle) -> Result<File>,
+    render: suspend (Uri, CreativeStyle) -> Result<com.hopa.capabilities.creative.CreativeRender>,
+    compose: suspend (File, CreativeStyle) -> Result<File>,
+    erase: suspend (File, Float, Float) -> Result<File>,
     onSave: (File) -> Boolean,
     onShare: (File) -> Unit,
     onToChat: (File) -> Unit,
@@ -175,7 +182,13 @@ private fun StudioScreen(
     // Paths, not Files: a rotation must not throw the shot away.
     var shotPath by rememberSaveable { mutableStateOf<String?>(null) }
     var resultPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var cutoutPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var originalCutoutPath by rememberSaveable { mutableStateOf<String?>(null) }
     var style by rememberSaveable { mutableStateOf(CreativeStyle.WHITE) }
+    var eraseMode by remember { mutableStateOf(false) }
+    var canvasSide by remember { mutableStateOf(0f) }
+    var canvasLeft by remember { mutableStateOf(0f) }
+    var canvasTop by remember { mutableStateOf(0f) }
     // The session: every render of this visit, newest last, as a newline list
     // so a rotation keeps the strip.
     var session by rememberSaveable { mutableStateOf("") }
@@ -215,13 +228,51 @@ private fun StudioScreen(
         error = null
         savedNotice = null
         scope.launch {
-            clean(uri, style)
-                .onSuccess { rendered ->
-                    resultPath = rendered.absolutePath
-                    rememberShot(rendered.absolutePath)
-                    savedNotice = if (onSave(rendered)) "Saved to Pictures/HOPA" else null
+            render(uri, style)
+                .onSuccess { shot ->
+                    resultPath = shot.render.absolutePath
+                    cutoutPath = shot.cutout.absolutePath
+                    originalCutoutPath = shot.cutout.absolutePath
+                    rememberShot(shot.render.absolutePath)
+                    savedNotice = if (onSave(shot.render)) "Saved to Pictures/HOPA" else null
                 }
                 .onFailure { error = it.message ?: "Could not clean this photo" }
+            busy = false
+        }
+    }
+
+    /** Brings the whole cut-out back after a few taps. */
+    fun undoErase() {
+        val original = originalCutoutPath?.let(::File) ?: return
+        busy = true
+        scope.launch {
+            compose(original, style)
+                .onSuccess { rendered ->
+                    cutoutPath = original.absolutePath
+                    resultPath = rendered.absolutePath
+                    savedNotice = if (onSave(rendered)) "Saved to Pictures/HOPA" else null
+                }
+                .onFailure { error = it.message ?: "Could not undo" }
+            busy = false
+        }
+    }
+
+    fun eraseAt(fractionX: Float, fractionY: Float) {
+        val cutout = cutoutPath?.let(::File) ?: return
+        if (busy) return
+        busy = true
+        scope.launch {
+            erase(cutout, fractionX, fractionY)
+                .mapCatching { erased ->
+                    cutoutPath = erased.absolutePath
+                    erased
+                }
+                .mapCatching { erased -> compose(erased, style).getOrThrow() }
+                .onSuccess { rendered ->
+                    resultPath = rendered.absolutePath
+                    savedNotice = if (onSave(rendered)) "Saved to Pictures/HOPA" else null
+                }
+                .onFailure { error = it.message ?: "Could not remove that" }
             busy = false
         }
     }
@@ -242,16 +293,21 @@ private fun StudioScreen(
         }
     }
 
-    /** Changing the style on a finished shot re-renders the same original. */
+    /** Changing the style on a finished shot re-composes the same cut-out. */
     LaunchedEffect(style) {
         val uri = shot ?: return@LaunchedEffect
         if (result == null && !busy) return@LaunchedEffect
         busy = true
         error = null
-        clean(uri, style)
+        val cutout = cutoutPath?.let(::File)
+        val outcome = if (cutout != null && cutout.exists()) {
+            compose(cutout, style)
+        } else {
+            render(uri, style).map { it.render }
+        }
+        outcome
             .onSuccess { rendered ->
                 resultPath = rendered.absolutePath
-                rememberShot(rendered.absolutePath)
                 savedNotice = if (onSave(rendered)) "Saved to Pictures/HOPA" else null
             }
             .onFailure { error = it.message ?: "Could not clean this photo" }
@@ -260,6 +316,32 @@ private fun StudioScreen(
 
     val preview = result ?: shotFile
     val done = result
+    val cutoutSize = remember(cutoutPath) {
+        cutoutPath?.let { path ->
+            val opts = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeFile(path, opts)
+            if (opts.outWidth > 0) opts.outWidth to opts.outHeight else null
+        }
+    }
+    val density = LocalDensity.current
+    var canvasSize by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+
+    fun mapTap(offset: Offset): Pair<Float, Float>? {
+        val dims = cutoutSize ?: return null
+        val pad = with(density) { 6.dp.toPx() }
+        val side = minOf(canvasSize.width, canvasSize.height) - 2 * pad
+        if (side <= 0f) return null
+        val left = (canvasSize.width - side) / 2f + pad
+        val top = (canvasSize.height - side) / 2f + pad
+        val fx = (offset.x - left) / side
+        val fy = (offset.y - top) / side
+        if (fx !in 0f..1f || fy !in 0f..1f) return null
+        val (cw, ch) = dims
+        val plate = maxOf(cw, ch) / 0.86f
+        val cutX = (fx * plate - (plate - cw) / 2f) / cw
+        val cutY = (fy * plate - (plate - ch) / 2f) / ch
+        return cutX to cutY
+    }
 
     Column(
         modifier = Modifier
@@ -306,8 +388,13 @@ private fun StudioScreen(
                 .clip(RoundedCornerShape(28.dp))
                 .background(Card)
                 .border(1.dp, Line, RoundedCornerShape(28.dp))
-                .pointerInput(result) {
-                    if (result != null) {
+                .pointerInput(eraseMode, resultPath, cutoutSize, canvasSize) {
+                    if (result == null) return@pointerInput
+                    if (eraseMode) {
+                        detectTapGestures { offset ->
+                            mapTap(offset)?.let { (fx, fy) -> eraseAt(fx, fy) }
+                        }
+                    } else {
                         detectTapGestures(
                             onPress = {
                                 comparing = true
@@ -316,7 +403,8 @@ private fun StudioScreen(
                             },
                         )
                     }
-                },
+                }
+                .onSizeChanged { canvasSize = it },
             contentAlignment = Alignment.Center,
         ) {
             when {
@@ -406,6 +494,24 @@ private fun StudioScreen(
                 fontSize = 12.sp,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
+        }
+
+        if (done != null && cutoutPath != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Chip(
+                    label = if (eraseMode) "Tap a leftover" else "Remove leftovers",
+                    selected = eraseMode,
+                ) { eraseMode = !eraseMode }
+                if (cutoutPath != originalCutoutPath) {
+                    Chip(label = "Undo", selected = false) { undoErase() }
+                }
+            }
         }
 
         Row(
@@ -751,6 +857,20 @@ private fun CreativeStyle.label(): String = when (this) {
     CreativeStyle.PAPER -> "Paper"
     CreativeStyle.GRADIENT -> "Gradient"
     CreativeStyle.CLEAR -> "Clear"
+}
+
+@Composable
+private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (selected) Accent.copy(alpha = 0.18f) else Card)
+            .border(1.dp, if (selected) Accent else Line, RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    ) {
+        Text(label, color = if (selected) Accent else Cream, fontSize = 12.sp)
+    }
 }
 
 @Composable

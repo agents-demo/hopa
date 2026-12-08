@@ -57,6 +57,81 @@ class CreativeEngine(private val context: Context) {
         maxEdge = recipe.export.maxEdge,
     )
 
+    /**
+     * The same pipeline, but keeps the cut-out beside the render so a leftover
+     * can be removed and re-composed without another shot.
+     */
+    suspend fun renderWithCutout(
+        uri: Uri,
+        style: CreativeStyle,
+        shadow: Boolean = true,
+        whiteBalance: Float = 0f,
+        exposure: Float = 0f,
+        maxEdge: Int = 2048,
+    ): Result<CreativeRender> = runCatching {
+        withContext(Dispatchers.IO) {
+            val source = decode(uri, maxEdge)
+            val corrected = ColourFix.apply(source, whiteBalance, exposure)
+            val cutout = matte(corrected) ?: error("Nothing to cut out in this photo")
+            val polished = MattePolish.polish(cutout)
+            check(MattePolish.hasOpaque(polished)) { "Nothing to cut out in this photo" }
+            val plate = downscale(PlateComposer.compose(polished, style, shadow = shadow), maxEdge)
+            CreativeRender(render = write(plate, style), cutout = writeCutout(polished))
+        }
+    }
+
+    /** Re-composes an edited cut-out, so taps do not need a new photo. */
+    suspend fun compose(
+        cutout: File,
+        style: CreativeStyle,
+        shadow: Boolean = true,
+        maxEdge: Int = 2048,
+    ): Result<File> = runCatching {
+        withContext(Dispatchers.IO) {
+            val bitmap = BitmapFactory.decodeFile(cutout.absolutePath) ?: error("No cut-out")
+            val plate = downscale(PlateComposer.compose(bitmap, style, shadow = shadow), maxEdge)
+            write(plate, style)
+        }
+    }
+
+    /** Clears the blob under a normalised point of the cut-out. */
+    suspend fun eraseBlob(cutout: File, xFraction: Float, yFraction: Float): Result<File> =
+        runCatching {
+            withContext(Dispatchers.IO) {
+                val bitmap = BitmapFactory.decodeFile(cutout.absolutePath) ?: error("No cut-out")
+                val width = bitmap.width
+                val height = bitmap.height
+                val pixels = IntArray(width * height)
+                bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+                val alpha = ByteArray(pixels.size) { index -> (pixels[index] ushr 24).toByte() }
+                val cleared = AlphaMask.eraseComponent(
+                    alpha,
+                    width,
+                    height,
+                    (xFraction * width).toInt().coerceIn(0, width - 1),
+                    (yFraction * height).toInt().coerceIn(0, height - 1),
+                )
+                for (index in pixels.indices) {
+                    pixels[index] = ((cleared[index].toInt() and 0xFF) shl 24) or
+                        (pixels[index] and 0x00FFFFFF)
+                }
+                writeCutout(
+                    Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888),
+                )
+            }
+        }
+
+    private fun writeCutout(bitmap: Bitmap): File {
+        val dir = File(context.cacheDir, "creative").apply { mkdirs() }
+        val out = File(dir, "cutout-${System.currentTimeMillis()}.png")
+        FileOutputStream(out).use { stream ->
+            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
+                "Could not write the cut-out"
+            }
+        }
+        return out
+    }
+
     /** Keeps the export inside the budget: a plate built from a 12 MP shot is huge. */
     private fun downscale(bitmap: Bitmap, maxEdge: Int): Bitmap {
         val longest = maxOf(bitmap.width, bitmap.height)
