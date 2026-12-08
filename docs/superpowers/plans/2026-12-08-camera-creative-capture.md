@@ -6,7 +6,7 @@
 
 **Non-goals:** generative try-on, scene restyling, "show this in black", auto-publishing without confirmation. Those live in Slice B at the end and are gated on a product decision.
 
-**Architecture:** one capability (`capabilities/creative`) with a staged pipeline behind ports — capture → analyze → matte → compose → recipe → export — and a thin shell in chat plus a Studio screen in Spaces. Recipes are JSON, renders are cached, originals are never overwritten. The listing agent is a separate capability (`capabilities/listing`) that consumes a finished capture and the cloud model, never the pixels of the cleaning path.
+**Architecture:** one capability (`capabilities/creative`) with a staged pipeline behind ports — capture → analyze → matte → compose → recipe → export — and a thin shell in chat plus a **Camera studio** screen reachable from the Capabilities tab (not a Space: Spaces are generated mini-apps). Recipes are JSON, renders are cached, originals are never overwritten. The listing agent is a separate capability (`capabilities/listing`) that consumes a finished capture and the cloud model, never the pixels of the cleaning path.
 
 **Tech stack:** Kotlin, CameraX, Compose, `androidx.exifinterface`, ML Kit Subject Segmentation, alpha matting (closed-form reference implementation in Kotlin or a small ONNX model via ONNX Runtime Mobile), WorkManager, MediaStore, Spaces templates, OpenCV-free geometry helpers.
 
@@ -236,12 +236,14 @@ Built last, on top of a pipeline that already works.
 - [ ] Progress with real cancel; result card with before/after, `Save`, `Share`, `Again`, `Open Studio`.
 - [ ] Failure card: a sentence, the original untouched, `Try again`.
 
-### Task 6.2 — Studio
+### Task 6.2 — Camera studio screen
 
-- [ ] Spaces template **Product shot**: camera, last capture, style row, `Create`.
+- [ ] Entry in the **Capabilities** tab: `Camera studio — Product shots, scans, collages`.
+- [ ] Screen: camera, last capture, style row, `Create`.
 - [ ] Editor screen: crop, brush, shadow toggle, background, zoom to 400%.
 - [ ] Batch list screen.
 - [ ] Empty state that explains the flow in one sentence.
+- [ ] Optionally a `Product shot` item in the composer's `+` sheet, next to Photo / Camera / File.
 
 ### Task 6.3 — Overlay (optional, after 6.1)
 
