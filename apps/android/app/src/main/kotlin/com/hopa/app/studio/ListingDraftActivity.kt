@@ -83,7 +83,9 @@ class ListingDraftActivity : ComponentActivity() {
             ),
             ModelMessage(role = "user", content = facts),
         ),
-        maxTokens = 700,
+        maxTokens = 2000,
+        // Reasoning eats the whole budget on a small max: keep it short here.
+        reasoningEffort = "low",
     )
 }
 
@@ -97,6 +99,45 @@ private data class Listing(
     val description: String = "",
 )
 
+/** The form and the last draft, so leaving the screen does not lose them. */
+@Serializable
+private data class DraftState(
+    val item: String = "",
+    val brand: String = "",
+    val price: String = "",
+    val colour: String = "",
+    val material: String = "",
+    val defects: String = "",
+    val reason: String = "",
+    val delivery: String = "",
+    val condition: String = "Good",
+    val tone: String = "Minimal",
+    val draft: Listing? = null,
+)
+
+private object ListingStore {
+    private const val FILE = "listing_drafts"
+    private const val KEY = "last"
+
+    fun load(context: android.content.Context): DraftState? =
+        context.getSharedPreferences(FILE, android.content.Context.MODE_PRIVATE)
+            .getString(KEY, null)
+            ?.let { text ->
+                runCatching {
+                    Json { ignoreUnknownKeys = true }.decodeFromString<DraftState>(text)
+                }.getOrNull()
+            }
+
+    fun save(context: android.content.Context, state: DraftState) {
+        runCatching {
+            context.getSharedPreferences(FILE, android.content.Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY, Json.encodeToString(state))
+                .apply()
+        }
+    }
+}
+
 @Composable
 private fun DraftScreen(
     provider: String,
@@ -104,20 +145,40 @@ private fun DraftScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var item by remember { mutableStateOf("") }
-    var brand by remember { mutableStateOf("") }
-    var price by remember { mutableStateOf("") }
-    var colour by remember { mutableStateOf("") }
-    var material by remember { mutableStateOf("") }
-    var defects by remember { mutableStateOf("") }
-    var reason by remember { mutableStateOf("") }
-    var delivery by remember { mutableStateOf("") }
-    var condition by remember { mutableStateOf("Good") }
-    var tone by remember { mutableStateOf("Minimal") }
+    val restored = remember { ListingStore.load(context) }
+    var item by remember { mutableStateOf(restored?.item.orEmpty()) }
+    var brand by remember { mutableStateOf(restored?.brand.orEmpty()) }
+    var price by remember { mutableStateOf(restored?.price.orEmpty()) }
+    var colour by remember { mutableStateOf(restored?.colour.orEmpty()) }
+    var material by remember { mutableStateOf(restored?.material.orEmpty()) }
+    var defects by remember { mutableStateOf(restored?.defects.orEmpty()) }
+    var reason by remember { mutableStateOf(restored?.reason.orEmpty()) }
+    var delivery by remember { mutableStateOf(restored?.delivery.orEmpty()) }
+    var condition by remember { mutableStateOf(restored?.condition ?: "Good") }
+    var tone by remember { mutableStateOf(restored?.tone ?: "Minimal") }
     var more by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var draft by remember { mutableStateOf<Listing?>(null) }
+    var draft by remember { mutableStateOf(restored?.draft) }
+
+    fun persist(next: Listing?) {
+        ListingStore.save(
+            context,
+            DraftState(
+                item = item,
+                brand = brand,
+                price = price,
+                colour = colour,
+                material = material,
+                defects = defects,
+                reason = reason,
+                delivery = delivery,
+                condition = condition,
+                tone = tone,
+                draft = next,
+            ),
+        )
+    }
 
     fun facts(): String = buildString {
         appendLine("Item: $item")
@@ -136,7 +197,11 @@ private fun DraftScreen(
         error = null
         scope.launch {
             runCatching { ask(facts(), tone) }
-                .onSuccess { draft = parseListing(it) }
+                .onSuccess { reply ->
+                    val parsed = parseListing(reply)
+                    draft = parsed
+                    persist(parsed)
+                }
                 .onFailure { error = it.message ?: "Could not reach the model" }
             busy = false
         }
@@ -221,6 +286,12 @@ private fun DraftScreen(
 
         draft?.let { listing ->
             Spacer(Modifier.height(20.dp))
+            Text(
+                text = "Saved on this phone · copy or share to keep it elsewhere",
+                color = Muted2,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
