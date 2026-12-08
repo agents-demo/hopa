@@ -94,8 +94,8 @@ class CreativeEngine(private val context: Context) {
         }
     }
 
-    /** Clears the blob under a normalised point of the cut-out. */
-    suspend fun eraseBlob(cutout: File, xFraction: Float, yFraction: Float): Result<File> =
+    /** Clears the blob under a normalised point; null when there was nothing there. */
+    suspend fun eraseBlob(cutout: File, xFraction: Float, yFraction: Float): Result<File?> =
         runCatching {
             withContext(Dispatchers.IO) {
                 val bitmap = BitmapFactory.decodeFile(cutout.absolutePath) ?: error("No cut-out")
@@ -111,6 +111,7 @@ class CreativeEngine(private val context: Context) {
                     (xFraction * width).toInt().coerceIn(0, width - 1),
                     (yFraction * height).toInt().coerceIn(0, height - 1),
                 )
+                if (cleared.contentEquals(alpha)) return@withContext null
                 for (index in pixels.indices) {
                     pixels[index] = ((cleared[index].toInt() and 0xFF) shl 24) or
                         (pixels[index] and 0x00FFFFFF)

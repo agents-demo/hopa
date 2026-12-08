@@ -171,7 +171,7 @@ class CameraStudioActivity : ComponentActivity() {
 private fun StudioScreen(
     render: suspend (Uri, CreativeStyle) -> Result<com.hopa.capabilities.creative.CreativeRender>,
     compose: suspend (File, CreativeStyle) -> Result<File>,
-    erase: suspend (File, Float, Float) -> Result<File>,
+    erase: suspend (File, Float, Float) -> Result<File?>,
     onSave: (File) -> Boolean,
     onShare: (File) -> Unit,
     onToChat: (File) -> Unit,
@@ -262,12 +262,13 @@ private fun StudioScreen(
         if (busy) return
         busy = true
         scope.launch {
-            erase(cutout, fractionX, fractionY)
-                .mapCatching { erased ->
-                    cutoutPath = erased.absolutePath
-                    erased
-                }
-                .mapCatching { erased -> compose(erased, style).getOrThrow() }
+            val erased = erase(cutout, fractionX, fractionY).getOrNull()
+            if (erased == null) {
+                busy = false
+                return@launch
+            }
+            cutoutPath = erased.absolutePath
+            compose(erased, style)
                 .onSuccess { rendered ->
                     resultPath = rendered.absolutePath
                     savedNotice = if (onSave(rendered)) "Saved to Pictures/HOPA" else null
