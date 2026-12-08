@@ -92,11 +92,11 @@ function Install-Apk {
     if (-not (($result -join " ") -match "Success")) { throw "the phone did not confirm the install" }
 }
 
-/**
- * A reinstall revokes HOPA's accessibility service on a Samsung. The floating
- * button lives inside that service, so the grant is restored after every
- * install unless the caller asked to leave the device alone.
- */
+<#
+    A reinstall revokes HOPA's accessibility service on a Samsung. The floating
+    button lives inside that service, so the grant is restored after every
+    install unless the caller asked to leave the device alone.
+#>
 function Enable-ScreenAccess {
     & $adb shell appops set $package ACCESS_RESTRICTED_SETTINGS allow 2>&1 | Out-Null
     & $adb shell settings put secure enabled_accessibility_services $service 2>&1 | Out-Null
