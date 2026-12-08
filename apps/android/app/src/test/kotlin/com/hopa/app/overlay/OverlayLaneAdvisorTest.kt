@@ -122,9 +122,10 @@ class OverlayLaneAdvisorTest {
             }
         }
         advisor(reply = "GUIDE", model = capture).choose("teach me")
-        val messages = seen!!.messages
+        val request = requireNotNull(seen)
+        val messages = request.messages
         assertTrue(messages.size >= 2)
         assertTrue(messages.last().content.contains("teach me"))
-        assertEquals(8, seen!!.maxTokens)
+        assertEquals(8, request.maxTokens)
     }
 }
