@@ -336,12 +336,17 @@ private fun StudioScreen(
 
     val preview = result ?: shotFile
     val done = result
+    // The sheet sits over the photo, so the photo stops where the sheet starts:
+    // a square render must never be cropped by the page.
+    var sheetHeight by remember { mutableStateOf(0) }
+    val sheetInset = with(density) { sheetHeight.toDp() }
 
     Box(Modifier.fillMaxSize().background(Paper)) {
         // ── The camera is the screen ────────────────────────────────────────
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(bottom = sheetInset)
                 .onSizeChanged { canvasSize = it }
                 .pointerInput(eraseMode, resultPath, cutoutSize, canvasSize) {
                     if (done == null) return@pointerInput
@@ -374,7 +379,7 @@ private fun StudioScreen(
                         Image(
                             bitmap = remember(file) { file.asImage() },
                             contentDescription = if (finished) "Clean shot" else "Your photo",
-                            contentScale = ContentScale.Crop,
+                            contentScale = if (finished) ContentScale.Fit else ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
                         )
                     }
@@ -416,6 +421,7 @@ private fun StudioScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                .onSizeChanged { sheetHeight = it.height }
                 .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                 .background(Paper)
                 .navigationBarsPadding()
