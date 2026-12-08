@@ -17,6 +17,9 @@ import com.hopa.contracts.wire.Observation
 import com.hopa.contracts.wire.ObservationNode
 import com.hopa.contracts.wire.ScreenSize
 import com.hopa.runlog.record.RunRecordDraft
+import com.hopa.runlog.trail.DecisionPoint
+import com.hopa.runlog.trail.DecisionTrail
+import com.hopa.runlog.trail.InMemoryDecisionTrail
 import com.hopa.runtime.RunGate
 import com.hopa.runtime.RunSource
 import kotlinx.coroutines.CoroutineScope
@@ -78,6 +81,64 @@ class GuideSessionTest {
         )
         assertEquals("guide", fixture.history.single().path)
         assertEquals(3, fixture.history.single().steps)
+    }
+
+    @Test
+    fun `a guide records its run id and one decision per step`() = runTest {
+        val fixture = Fixture(
+            this,
+            policy = ScriptedPolicy(listOf(act(), act(), DecisionOutcome(Decision.Say("Done.")))),
+        )
+
+        fixture.session.start("book a table")
+        advanceUntilIdle()
+        fixture.session.next()
+        advanceUntilIdle()
+        fixture.session.next()
+        advanceUntilIdle()
+
+        val runId = fixture.history.single().runId
+        assertTrue(runId.startsWith("guide-"))
+        val entries = fixture.trail.of(runId)
+        assertEquals(
+            listOf(DecisionPoint.SOURCE, DecisionPoint.PROPOSE, DecisionPoint.PROPOSE, DecisionPoint.END),
+            entries.map { it.point },
+        )
+        assertEquals(listOf(-1, 0, 1, -1), entries.map { it.step })
+        assertEquals(
+            listOf("Tap \u201CSubmit\u201D", "Tap \u201CSubmit\u201D"),
+            entries.filter { it.point == DecisionPoint.PROPOSE }.map { it.chosen },
+        )
+        assertEquals("answered", entries.last().reason)
+    }
+
+    @Test
+    fun `a guide that ends before any step still ends its trail`() = runTest {
+        val fixture = Fixture(this, foreground = "com.other", policy = ScriptedPolicy(listOf(act())))
+
+        fixture.session.start("book a table")
+        advanceUntilIdle()
+
+        val entries = fixture.trail.of(fixture.history.single().runId)
+        assertEquals(listOf(DecisionPoint.SOURCE, DecisionPoint.END), entries.map { it.point })
+        assertEquals("guide_stopped", entries.last().reason)
+    }
+
+    @Test
+    fun `a failing trail write never blocks the guide`() = runTest {
+        val fixture = Fixture(
+            this,
+            policy = ScriptedPolicy(listOf(act(), DecisionOutcome(Decision.Say("Done.")))),
+            failTrail = true,
+        )
+
+        fixture.session.start("book a table")
+        advanceUntilIdle()
+        fixture.session.next()
+        advanceUntilIdle()
+
+        assertEquals(EntryState.Result("Done."), fixture.controller.state.value)
+        assertEquals("guide", fixture.history.single().path)
     }
 
     @Test
@@ -317,10 +378,12 @@ class GuideSessionTest {
         val policy: ScriptedPolicy = ScriptedPolicy(listOf(act())),
         private val failPersist: Boolean = false,
         private val failRecord: Boolean = false,
+        private val failTrail: Boolean = false,
     ) {
         val messages = mutableListOf<ChatMessage>()
         val history = mutableListOf<HistoryEntry>()
         val drafts = mutableListOf<RunRecordDraft>()
+        val trail = InMemoryDecisionTrail()
         val device = FakeDevice(foreground)
 
         /** Set by a test to react to a draft being recorded, e.g. to tap early. */
@@ -352,9 +415,10 @@ class GuideSessionTest {
                     }
                     messages += message
                 },
-                recordHistory = { at, goal, path, steps, tokens, conversationId ->
+                trail = if (failTrail) DecisionTrail { throw IllegalStateException("disk full") } else trail,
+                recordHistory = { at, goal, path, steps, tokens, conversationId, runId ->
                     if (failPersist) throw IllegalStateException("disk full")
-                    history += HistoryEntry(at, goal, path, steps, tokens, conversationId)
+                    history += HistoryEntry(at, goal, path, steps, tokens, conversationId, runId)
                 },
             ),
         ).also { it.controller = controller }
@@ -367,6 +431,7 @@ class GuideSessionTest {
         val steps: Int,
         val tokens: Int,
         val conversationId: String,
+        val runId: String,
     )
 
     private class ScriptedPolicy(
