@@ -49,6 +49,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -469,19 +470,29 @@ private fun StudioScreen(
                         if (uri == null) shoot() else process(uri)
                     }
                     Box(Modifier.width(72.dp), contentAlignment = Alignment.CenterEnd) {
-                        Text(
-                            text = "Listing",
-                            color = Muted2,
-                            fontSize = 12.sp,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable {
-                                    context.startActivity(
-                                        Intent(context, ListingDraftActivity::class.java),
-                                    )
-                                }
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
-                        )
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White)
+                                    .border(1.dp, Line2, CircleShape)
+                                    .clickable {
+                                        context.startActivity(
+                                            Intent(context, ListingDraftActivity::class.java),
+                                        )
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("⌸", color = Ink2, fontSize = 20.sp)
+                            }
+                            Text(
+                                text = "List",
+                                color = Muted2,
+                                fontSize = 10.sp,
+                                modifier = Modifier.padding(top = 3.dp),
+                            )
+                        }
                     }
                 }
             } else {

@@ -106,8 +106,9 @@ object FrameCoach {
 
     /**
      * A rough subject box for the coaching: the border supplies the background
-     * colour, and everything that differs from it is the object. Cheap enough
-     * to run on every analysed frame.
+     * colour, and everything that differs from it is the object. A box that
+     * spans the frame is not a subject but a busy scene, so it is reported as
+     * unknown instead of producing a false "move back" hint.
      */
     fun subjectBox(luma: IntArray, width: Int, height: Int, threshold: Int = 28): IntRect? {
         if (width < 4 || height < 4) return null
@@ -136,7 +137,9 @@ object FrameCoach {
             }
         }
         if (right < left || bottom < top) return null
-        return IntRect(left, top, right + 1, bottom + 1)
+        val box = IntRect(left, top, right + 1, bottom + 1)
+        val coversFrame = box.width > width * 0.9f && box.height > height * 0.9f
+        return if (coversFrame) null else box
     }
 
     /**
@@ -158,11 +161,11 @@ object FrameCoach {
     /** The words under the viewfinder. Short on purpose: it is a hint, not a lesson. */
     fun text(hint: CoachingHint): String = when (hint) {
         CoachingHint.GOOD -> "Looks good"
-        CoachingHint.HOLD_STILL -> "Hold still"
-        CoachingHint.TOO_DARK -> "Too dark - move near a lamp"
+        CoachingHint.HOLD_STILL -> "Hold steady"
+        CoachingHint.TOO_DARK -> "Too dark - move to a light"
         CoachingHint.BLOWN -> "Too bright - step out of the glare"
-        CoachingHint.TOO_FAR -> "Step closer"
-        CoachingHint.TOO_CLOSE -> "Step back"
-        CoachingHint.BUSY_BACKGROUND -> "Move to a plainer surface"
+        CoachingHint.TOO_FAR -> "Move closer"
+        CoachingHint.TOO_CLOSE -> "Move back a little"
+        CoachingHint.BUSY_BACKGROUND -> "A plainer surface photographs better"
     }
 }
