@@ -12,6 +12,7 @@ import com.hopa.runlog.trail.DecisionEntry
 import com.hopa.runlog.trail.DecisionPoint
 import com.hopa.runtime.RunSource
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -224,6 +225,7 @@ class GuideSession(
                             decision.answer,
                             "asked_user",
                             decision.answer,
+                            decision.options.map { "option: $it" },
                         )
                         return
                     }
@@ -281,6 +283,7 @@ class GuideSession(
         result: String,
         endReason: String,
         endWhy: String,
+        endAlternatives: List<String> = emptyList(),
     ) {
         note(
             DecisionEntry.of(
@@ -295,6 +298,7 @@ class GuideSession(
                 },
                 reason = endReason,
                 why = endWhy,
+                alternatives = endAlternatives,
             ),
         )
         safely {
@@ -321,7 +325,13 @@ class GuideSession(
 
     /** A decision is data about the guide, never the guide itself. */
     private suspend fun note(entry: DecisionEntry) {
-        safely { deps.trail.note(entry) }
+        try {
+            deps.trail.note(entry)
+        } catch (cancelled: CancellationException) {
+            // A stopped guide must stop, even mid-write (see AgentLoop).
+            throw cancelled
+        } catch (_: Throwable) {
+        }
     }
 
     /** Persistence is best-effort: a storage failure must never deny the result. */

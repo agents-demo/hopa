@@ -22,9 +22,9 @@
   `run_history`) and stays on the phone.
 - Guide turns appear in Run history too. The guide now stores its run id and
   writes one decision per step it points at, plus the line that ended it (the
-  person's answer, leaving the app, three skips, the step limit or no path), so
-  a "show me how" turn is no longer a card with no decisions. The guide still
-  never taps.
+  person's answer, a question back, leaving the app, three skips in a row, the
+  step limit, no path, or a decision that failed), so a "show me how" turn is
+  no longer a card with no decisions. The guide still never taps.
 - The guide card now moves out of the way of the highlighted step instead of covering it.
 - The mascot has two looks, chosen in Settings next to Tone and length: the
   framed badge the app shipped (the default) and a cut-out plush standing on the

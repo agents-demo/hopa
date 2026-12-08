@@ -22,6 +22,7 @@ import com.hopa.runlog.trail.DecisionTrail
 import com.hopa.runlog.trail.InMemoryDecisionTrail
 import com.hopa.runtime.RunGate
 import com.hopa.runtime.RunSource
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -142,6 +143,42 @@ class GuideSessionTest {
     }
 
     @Test
+    fun `an asked question records the options it offered`() = runTest {
+        val fixture = Fixture(
+            this,
+            policy = ScriptedPolicy(
+                listOf(DecisionOutcome(Decision.Ask("Which card?", listOf("Visa", "Mastercard")))),
+            ),
+        )
+
+        fixture.session.start("pay with a card")
+        advanceUntilIdle()
+
+        val end = fixture.trail.of(fixture.history.single().runId).last()
+        assertEquals(DecisionPoint.END, end.point)
+        assertEquals("asked_user", end.reason)
+        assertEquals(listOf("option: Visa", "option: Mastercard"), end.alternatives)
+    }
+
+    @Test
+    fun `a cancelled trail write stops the guide instead of finishing`() = runTest {
+        val fixture = Fixture(
+            this,
+            policy = ScriptedPolicy(listOf(act(), DecisionOutcome(Decision.Say("Done.")))),
+            cancelTrail = true,
+        )
+
+        fixture.session.start("book a table")
+        advanceUntilIdle()
+        fixture.session.next()
+        advanceUntilIdle()
+
+        assertTrue(fixture.controller.state.value !is EntryState.Result)
+        assertEquals(0, fixture.history.size)
+        assertEquals(false, fixture.gate.state.value.busy)
+    }
+
+    @Test
     fun `skip advances and records the step as guided but not executed`() = runTest {
         val fixture = Fixture(
             this,
@@ -191,6 +228,9 @@ class GuideSessionTest {
             fixture.controller.state.value,
         )
         assertEquals(3, fixture.drafts.size)
+        val end = fixture.trail.of(fixture.history.single().runId).last()
+        assertEquals(DecisionPoint.END, end.point)
+        assertEquals("guide_skipped_out", end.reason)
     }
 
     @Test
@@ -379,6 +419,7 @@ class GuideSessionTest {
         private val failPersist: Boolean = false,
         private val failRecord: Boolean = false,
         private val failTrail: Boolean = false,
+        private val cancelTrail: Boolean = false,
     ) {
         val messages = mutableListOf<ChatMessage>()
         val history = mutableListOf<HistoryEntry>()
@@ -415,7 +456,11 @@ class GuideSessionTest {
                     }
                     messages += message
                 },
-                trail = if (failTrail) DecisionTrail { throw IllegalStateException("disk full") } else trail,
+                trail = when {
+                    cancelTrail -> DecisionTrail { throw CancellationException("stopped") }
+                    failTrail -> DecisionTrail { throw IllegalStateException("disk full") }
+                    else -> trail
+                },
                 recordHistory = { at, goal, path, steps, tokens, conversationId, runId ->
                     if (failPersist) throw IllegalStateException("disk full")
                     history += HistoryEntry(at, goal, path, steps, tokens, conversationId, runId)
