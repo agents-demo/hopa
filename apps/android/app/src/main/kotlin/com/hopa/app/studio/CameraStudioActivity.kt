@@ -397,6 +397,19 @@ private fun StudioScreen(
                 modifier = Modifier.padding(start = 12.dp),
             )
             Spacer(Modifier.weight(1f))
+            Text(
+                text = "Listing",
+                color = Muted,
+                fontSize = 13.sp,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable {
+                        context.startActivity(
+                            android.content.Intent(context, ListingDraftActivity::class.java),
+                        )
+                    }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            )
             if (preview != null) {
                 CircleButton(
                     onClick = {
@@ -560,11 +573,6 @@ private fun StudioScreen(
                 ) { eraseMode = !eraseMode }
                 if (cutoutPath != originalCutoutPath) {
                     Chip(label = "Undo", selected = false) { undoErase() }
-                }
-                Chip(label = "Draft a listing", selected = false) {
-                    context.startActivity(
-                        android.content.Intent(context, ListingDraftActivity::class.java),
-                    )
                 }
             }
         }

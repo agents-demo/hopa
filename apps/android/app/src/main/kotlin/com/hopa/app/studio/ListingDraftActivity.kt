@@ -76,7 +76,9 @@ class ListingDraftActivity : ComponentActivity() {
                 content = "You write second-hand marketplace listings. Answer with strict JSON only: " +
                     "{\"title\":\"\",\"description\":\"\",\"tags\":[]}. " +
                     "Title under 70 characters, description under 700, 3 to 6 tags. " +
-                    "Describe only what the facts say: never invent measurements, material or defects.",
+                    "Describe only what the facts say: never invent measurements, material or defects. " +
+                    "Write in the seller's own voice, two short paragraphs at most, and never add " +
+                    "boilerplate such as 'please review the listing' or 'contact me'.",
             ),
             ModelMessage(role = "user", content = facts),
         ),
