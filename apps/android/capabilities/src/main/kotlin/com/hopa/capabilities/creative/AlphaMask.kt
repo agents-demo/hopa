@@ -68,6 +68,69 @@ object AlphaMask {
     }
 
     /**
+     * Keeps the blob nearest the middle of the frame. A desk shot has more
+     * "subject" than the product — a monitor edge, a cable — and the biggest
+     * blob is often the wrong one, so area only breaks ties.
+     */
+    fun keepMostCentral(mask: ByteArray, width: Int, height: Int, threshold: Int = 128): ByteArray {
+        val seen = BooleanArray(mask.size)
+        val queue = IntArray(mask.size)
+        var bestStart = -1
+        var bestScore = -1f
+        val centreX = width / 2f
+        val centreY = height / 2f
+        val maxDistance = kotlin.math.hypot(centreX, centreY).coerceAtLeast(1f)
+        for (start in mask.indices) {
+            if (seen[start]) continue
+            if ((mask[start].toInt() and 0xFF) < threshold) continue
+            var head = 0
+            var tail = 0
+            queue[tail++] = start
+            seen[start] = true
+            var size = 0
+            var sumX = 0L
+            var sumY = 0L
+            while (head < tail) {
+                val index = queue[head++]
+                size++
+                sumX += index % width
+                sumY += index / width
+                val x = index % width
+                val y = index / width
+                if (x > 0) visit(index - 1, mask, seen, queue, tail, threshold)?.let { tail = it }
+                if (x < width - 1) visit(index + 1, mask, seen, queue, tail, threshold)?.let { tail = it }
+                if (y > 0) visit(index - width, mask, seen, queue, tail, threshold)?.let { tail = it }
+                if (y < height - 1) visit(index + width, mask, seen, queue, tail, threshold)?.let { tail = it }
+            }
+            val dX = sumX / size - centreX
+            val dY = sumY / size - centreY
+            val distance = kotlin.math.hypot(dX, dY) / maxDistance
+            // Centrality dominates, area only separates blobs at the same place.
+            val score = (1f - distance) * 2f + (size.toFloat() / mask.size).coerceAtMost(1f)
+            if (score > bestScore) {
+                bestScore = score
+                bestStart = start
+            }
+        }
+        if (bestStart < 0) return ByteArray(mask.size)
+        val keep = BooleanArray(mask.size)
+        var head = 0
+        var tail = 0
+        queue[tail++] = bestStart
+        keep[bestStart] = true
+        while (head < tail) {
+            val index = queue[head++]
+            val x = index % width
+            val y = index / width
+            if (x > 0) visit(index - 1, mask, keep, queue, tail, threshold)?.let { tail = it }
+            if (x < width - 1) visit(index + 1, mask, keep, queue, tail, threshold)?.let { tail = it }
+            if (y > 0) visit(index - width, mask, keep, queue, tail, threshold)?.let { tail = it }
+            if (y < height - 1) visit(index + width, mask, keep, queue, tail, threshold)?.let { tail = it }
+        }
+        return ByteArray(mask.size) { index -> if (keep[index]) mask[index] else 0 }
+    }
+
+    /**
      * Removes everything except the largest connected blob. Product shots get
      * a stray window corner or a cable end far more often than they get two
      * real subjects.

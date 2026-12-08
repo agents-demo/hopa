@@ -12,7 +12,23 @@ import android.graphics.Bitmap
 object MattePolish {
     private const val ALPHA_FLOOR = 24
 
-    /** Keeps only the largest opaque blob; the rest is a stray background part. */
+    /** Keeps the blob nearest the middle; a desk shot has more than one candidate. */
+    fun keepCentral(bitmap: Bitmap): Bitmap {
+        val width = bitmap.width
+        val height = bitmap.height
+        val pixels = IntArray(width * height)
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        val alpha = ByteArray(pixels.size) { index -> (pixels[index] ushr 24).toByte() }
+        val cleaned = AlphaMask.keepMostCentral(alpha, width, height, ALPHA_FLOOR)
+        if (cleaned.contentEquals(alpha)) return bitmap
+        for (index in pixels.indices) {
+            pixels[index] = ((cleaned[index].toInt() and 0xFF) shl 24) or
+                (pixels[index] and 0x00FFFFFF)
+        }
+        return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
+    }
+
+    /** Keeps only the largest opaque blob; used when centrality is not wanted. */
     fun keepLargest(bitmap: Bitmap): Bitmap {
         val width = bitmap.width
         val height = bitmap.height
@@ -76,7 +92,7 @@ object MattePolish {
     }
 
     /** The whole tidy-up, in the order the plate needs it. */
-    fun polish(bitmap: Bitmap): Bitmap = trim(bitmap)
+    fun polish(bitmap: Bitmap): Bitmap = trim(feather(keepCentral(bitmap)))
 
     /** True when anything is actually visible; an empty cut-out must not ship. */
     fun hasOpaque(bitmap: Bitmap, threshold: Int = ALPHA_FLOOR): Boolean {

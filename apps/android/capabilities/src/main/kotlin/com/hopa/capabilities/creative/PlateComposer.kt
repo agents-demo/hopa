@@ -72,8 +72,9 @@ object PlateComposer {
     }
 
     /**
-     * The shadow is the subject squeezed to a soft ellipse under it, not a
-     * blurred copy: a blurred copy reads as a second object at small sizes.
+     * The shadow is the subject's own silhouette, squashed and softened: an
+     * ellipse reads as a sticker shadow at once, a silhouette keeps the bottle
+     * neck and the handle.
      */
     private fun drawShadow(
         canvas: Canvas,
@@ -82,31 +83,32 @@ object PlateComposer {
         top: Float,
         side: Int,
     ) {
-        val shadowHeight = (cutout.height * 0.16f).toInt().coerceAtLeast(8)
-        val shadowWidth = (cutout.width * 0.78f).toInt().coerceAtLeast(8)
-        val soft = Bitmap.createBitmap(shadowWidth, shadowHeight, Bitmap.Config.ARGB_8888)
-        val softCanvas = Canvas(soft)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.BLACK
-            alpha = 46
-        }
-        softCanvas.drawOval(
-            RectF(0f, 0f, shadowWidth.toFloat(), shadowHeight.toFloat()),
-            paint,
+        val shadowHeight = (cutout.height * 0.30f).toInt().coerceAtLeast(8)
+        val shadowWidth = cutout.width.coerceAtLeast(8)
+        val squashed = Bitmap.createScaledBitmap(cutout, shadowWidth, shadowHeight, true)
+        val silhouette = Bitmap.createBitmap(shadowWidth, shadowHeight, Bitmap.Config.ARGB_8888)
+        Canvas(silhouette).drawBitmap(
+            squashed,
+            0f,
+            0f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                colorFilter = PorterDuffColorFilter(Color.BLACK, PorterDuff.Mode.SRC_IN)
+                alpha = 96
+            },
         )
-        // Downscale and upscale to fake a blur without RenderScript.
+        // Cheap blur: shrink, then grow. No RenderScript, no extra dependency.
         val small = Bitmap.createScaledBitmap(
-            soft,
-            (shadowWidth / 6).coerceAtLeast(2),
-            (shadowHeight / 6).coerceAtLeast(2),
+            silhouette,
+            (shadowWidth / 12).coerceAtLeast(2),
+            (shadowHeight / 12).coerceAtLeast(2),
             true,
         )
         val blurred = Bitmap.createScaledBitmap(small, shadowWidth, shadowHeight, true)
         val destination = RectF(
-            left + (cutout.width - shadowWidth) / 2f,
-            top + cutout.height - shadowHeight * 0.55f,
-            left + (cutout.width + shadowWidth) / 2f,
-            top + cutout.height + shadowHeight * 0.45f,
+            left,
+            top + cutout.height - shadowHeight * 0.40f,
+            left + cutout.width,
+            top + cutout.height + shadowHeight * 0.60f,
         )
         canvas.drawBitmap(
             blurred,
@@ -114,7 +116,8 @@ object PlateComposer {
             destination,
             Paint(Paint.FILTER_BITMAP_FLAG),
         )
-        soft.recycle()
+        squashed.recycle()
+        silhouette.recycle()
         small.recycle()
         blurred.recycle()
     }

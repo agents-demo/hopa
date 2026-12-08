@@ -58,6 +58,22 @@ class AlphaMaskTest {
     }
 
     @Test
+    fun `keep central prefers the middle even when the edge blob is bigger`() {
+        val width = 40
+        val height = 40
+        val mask = ByteArray(width * height)
+        // A big band along the top edge.
+        for (y in 0 until 6) for (x in 0 until width) mask[y * width + x] = 255.toByte()
+        // A smaller square in the middle.
+        for (y in 17 until 23) for (x in 17 until 23) mask[y * width + x] = 255.toByte()
+        val kept = AlphaMask.keepMostCentral(mask, width, height)
+        val bounds = AlphaMask.bounds(kept, width, height)
+        assertNotNull(bounds)
+        assertTrue(bounds!!.top >= 10, "kept the top band: $bounds")
+        assertEquals(36f / 1600f, AlphaMask.coverage(kept), 0.005f)
+    }
+
+    @Test
     fun `trimap marks a band around the subject`() {
         val mask = ByteArray(25 * 25)
         for (y in 8 until 17) for (x in 8 until 17) mask[y * 25 + x] = 255.toByte()
