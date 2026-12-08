@@ -42,9 +42,10 @@ class CreativeEngine(private val context: Context) {
             val cutout = matte(corrected) ?: error("Nothing to cut out in this photo")
             val polished = MattePolish.polish(cutout)
             check(MattePolish.hasOpaque(polished)) { "Nothing to cut out in this photo" }
-            PlateComposer.compose(polished, style, shadow = shadow)
+            val plate = PlateComposer.compose(polished, style, shadow = shadow)
+            downscale(plate, maxEdge)
         }
-    }.mapCatching { bitmap -> write(bitmap) }
+    }.mapCatching { bitmap -> write(bitmap, style) }
 
     /** Applies an existing recipe to the same original. */
     suspend fun render(uri: Uri, recipe: CreativeRecipe): Result<File> = clean(
@@ -56,11 +57,30 @@ class CreativeEngine(private val context: Context) {
         maxEdge = recipe.export.maxEdge,
     )
 
-    private fun write(bitmap: Bitmap): File {
+    /** Keeps the export inside the budget: a plate built from a 12 MP shot is huge. */
+    private fun downscale(bitmap: Bitmap, maxEdge: Int): Bitmap {
+        val longest = maxOf(bitmap.width, bitmap.height)
+        if (longest <= maxEdge) return bitmap
+        val scale = maxEdge.toFloat() / longest
+        return Bitmap.createScaledBitmap(
+            bitmap,
+            (bitmap.width * scale).toInt().coerceAtLeast(1),
+            (bitmap.height * scale).toInt().coerceAtLeast(1),
+            true,
+        )
+    }
+
+    /**
+     * JPEG for the opaque plates (a photo compresses ten times smaller than a
+     * PNG of the same pixels), PNG only when the background must stay clear.
+     */
+    private fun write(bitmap: Bitmap, style: CreativeStyle): File {
+        val clear = style == CreativeStyle.CLEAR
         val dir = File(context.cacheDir, "creative").apply { mkdirs() }
-        val out = File(dir, "shot-${System.currentTimeMillis()}.png")
+        val out = File(dir, "shot-${System.currentTimeMillis()}.${if (clear) "png" else "jpg"}")
         FileOutputStream(out).use { stream ->
-            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
+            val format = if (clear) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
+            check(bitmap.compress(format, if (clear) 100 else 92, stream)) {
                 "Could not write the render"
             }
         }
