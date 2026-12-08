@@ -294,6 +294,12 @@
             android:label="Camera studio"
             android:theme="@style/Theme.Hopa" />
 
+        <activity
+            android:name=".studio.ListingDraftActivity"
+            android:exported="false"
+            android:label="Draft a listing"
+            android:theme="@style/Theme.Hopa" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

@@ -561,6 +561,11 @@ private fun StudioScreen(
                 if (cutoutPath != originalCutoutPath) {
                     Chip(label = "Undo", selected = false) { undoErase() }
                 }
+                Chip(label = "Draft a listing", selected = false) {
+                    context.startActivity(
+                        android.content.Intent(context, ListingDraftActivity::class.java),
+                    )
+                }
             }
         }
 
