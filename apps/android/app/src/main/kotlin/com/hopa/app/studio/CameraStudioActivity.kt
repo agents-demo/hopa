@@ -1,15 +1,26 @@
 package com.hopa.app.studio
 
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
+import android.util.Size
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -31,7 +42,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -39,13 +49,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -59,23 +71,32 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.hopa.app.R
 import com.hopa.capabilities.creative.CreativeEngine
 import com.hopa.capabilities.creative.CreativeStyle
+import com.hopa.capabilities.creative.FrameCoach
+import com.hopa.capabilities.creative.IntRect
 import java.io.File
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import kotlin.math.min
 import kotlinx.coroutines.launch
 
 /**
  * The camera studio: one object in, one clean square shot out.
  *
- * Dark on purpose — a photo tool should not compete with the photo — with the
- * brand's warm ink and a single accent for the one action that matters.
+ * The camera lives inside this screen — no trip through the system camera and
+ * no "Retry / OK" — so a shot is one tap, the render starts by itself, and a
+ * style change re-renders from the same original.
  */
 class CameraStudioActivity : ComponentActivity() {
     private val engine by lazy { CreativeEngine(applicationContext) }
@@ -92,8 +113,13 @@ class CameraStudioActivity : ComponentActivity() {
         }
     }
 
+    private var lastSaved: Uri? = null
+
     /** Writes the render into Pictures/HOPA so the gallery sees it at once. */
     private fun save(file: File): Boolean {
+        // One entry per shot: a style change replaces the previous render
+        // instead of filling the gallery with every attempt.
+        lastSaved?.let { previous -> runCatching { contentResolver.delete(previous, null, null) } }
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, "hopa-${System.currentTimeMillis()}.png")
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
@@ -103,11 +129,13 @@ class CameraStudioActivity : ComponentActivity() {
         }
         val target = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
             ?: return false
-        return runCatching {
+        val ok = runCatching {
             contentResolver.openOutputStream(target)?.use { out ->
                 file.inputStream().use { it.copyTo(out) }
             } != null
         }.getOrDefault(false)
+        if (ok) lastSaved = target
+        return ok
     }
 
     private fun share(file: File) {
@@ -142,42 +170,72 @@ private fun StudioScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var savedNotice by remember { mutableStateOf<String?>(null) }
     var comparing by remember { mutableStateOf(false) }
+    var hint by remember { mutableStateOf("") }
+    var lastHintAt by remember { mutableLongStateOf(0L) }
 
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        val file = shotFile
-        if (ok && file != null) {
-            shot = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-            error = null
+    val camera = remember { StudioCamera(context) }
+    DisposableEffect(Unit) { onDispose { camera.release() } }
+
+    val permission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted -> if (!granted) error = "Camera permission is off" }
+    LaunchedEffect(Unit) {
+        if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            permission.launch(android.Manifest.permission.CAMERA)
         }
     }
 
-    fun startCapture() {
+    fun process(uri: Uri) {
+        busy = true
+        error = null
+        savedNotice = null
+        scope.launch {
+            clean(uri, style)
+                .onSuccess { rendered ->
+                    result = rendered
+                    savedNotice = if (onSave(rendered)) "Saved to Pictures/HOPA" else null
+                }
+                .onFailure { error = it.message ?: "Could not clean this photo" }
+            busy = false
+        }
+    }
+
+    /** One shot: file first, then the render starts on its own. */
+    fun shoot() {
         val dir = File(context.cacheDir, "studio").apply { mkdirs() }
         val file = File(dir, "capture-${System.currentTimeMillis()}.jpg")
         shotFile = file
-        val target = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            file,
-        )
-        runCatching { camera.launch(target) }.onFailure { error = "Could not open the camera" }
+        error = null
+        savedNotice = null
+        camera.capture(file) { ok ->
+            if (!ok) {
+                error = "Could not take the photo"
+                return@capture
+            }
+            shot = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            shot?.let { process(it) }
+        }
     }
 
-    val cameraPermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (granted) startCapture() else error = "Camera permission is off"
-    }
-
-    fun captureOrAsk() {
-        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
-            context,
-            android.Manifest.permission.CAMERA,
-        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (granted) startCapture() else cameraPermission.launch(android.Manifest.permission.CAMERA)
+    /** Changing the style on a finished shot re-renders the same original. */
+    LaunchedEffect(style) {
+        val uri = shot ?: return@LaunchedEffect
+        if (result == null && !busy) return@LaunchedEffect
+        busy = true
+        error = null
+        clean(uri, style)
+            .onSuccess { rendered ->
+                result = rendered
+                savedNotice = if (onSave(rendered)) "Saved to Pictures/HOPA" else null
+            }
+            .onFailure { error = it.message ?: "Could not clean this photo" }
+        busy = false
     }
 
     val preview = result ?: shotFile
+    val done = result
 
     Column(
         modifier = Modifier
@@ -186,7 +244,6 @@ private fun StudioScreen(
             .systemBarsPadding()
             .padding(horizontal = 20.dp),
     ) {
-        // ── Top bar ─────────────────────────────────────────────────────────
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -209,15 +266,16 @@ private fun StudioScreen(
                     onClick = {
                         result = null
                         shot = null
+                        shotFile = null
                         error = null
+                        savedNotice = null
                     },
                 ) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Reset", tint = Muted)
+                    Icon(Icons.Default.Refresh, contentDescription = "Retake", tint = Muted)
                 }
             }
         }
 
-        // ── Canvas ──────────────────────────────────────────────────────────
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -239,13 +297,11 @@ private fun StudioScreen(
             contentAlignment = Alignment.Center,
         ) {
             when {
-                busy -> Busy(label = "Cleaning up", accent = Accent)
-                preview != null && preview.exists() -> Crossfade(
-                    targetState = result != null && !comparing,
-                    animationSpec = tween(220),
+                preview != null && preview.exists() -> Crossfade(                    targetState = done != null && !comparing,
+                    animationSpec = tween(200),
                     label = "before-after",
                 ) { finished ->
-                    val file = if (finished) result else shotFile
+                    val file = if (finished) done else shotFile
                     if (file != null && file.exists()) {
                         Image(
                             bitmap = remember(file) { file.asImage() },
@@ -257,9 +313,29 @@ private fun StudioScreen(
                         )
                     }
                 }
-                else -> EmptyCanvas()
+                else -> StudioView(
+                    camera = camera,
+                    onHint = { text ->
+                        val now = System.currentTimeMillis()
+                        if (now - lastHintAt > 250) {
+                            lastHintAt = now
+                            hint = text
+                        }
+                    },
+                    hint = hint,
+                )
             }
-            if (result != null && preview != null) {
+            if (busy) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Ink.copy(alpha = 0.45f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Busy("Cleaning up")
+                }
+            }
+            if (done != null && !comparing) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
@@ -268,42 +344,36 @@ private fun StudioScreen(
                         .background(Ink.copy(alpha = 0.55f))
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                 ) {
-                    Text(
-                        text = "Hold to compare",
-                        color = Cream.copy(alpha = 0.8f),
-                        fontSize = 11.sp,
-                    )
+                    Text("Hold to compare", color = Cream.copy(alpha = 0.8f), fontSize = 11.sp)
                 }
             }
         }
 
-        // ── Meta line ───────────────────────────────────────────────────────
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 10.dp, bottom = 12.dp),
+                .padding(top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val done = result
             Text(
                 text = when {
                     done != null -> "${style.label()} · ${done.length() / 1024} KB"
-                    shot != null -> "Ready to clean"
-                    else -> "One object, one photo"
+                    shot != null && error != null -> "Could not clean this one"
+                    shot != null -> "Cleaning up"
+                    else -> hint.ifBlank { "One object, one photo" }
                 },
-                color = Muted,
+                color = if (error == null) Muted else Color(0xFFFF8A80),
                 fontSize = 12.sp,
+                modifier = Modifier.weight(1f),
             )
-            Spacer(Modifier.weight(1f))
             Text("On this phone", color = Muted.copy(alpha = 0.7f), fontSize = 11.sp)
         }
-
         error?.let {
             Text(
                 text = it,
                 color = Color(0xFFFF8A80),
-                fontSize = 13.sp,
-                modifier = Modifier.padding(bottom = 10.dp),
+                fontSize = 12.sp,
+                modifier = Modifier.padding(bottom = 8.dp),
             )
         }
         savedNotice?.let {
@@ -311,11 +381,10 @@ private fun StudioScreen(
                 text = it,
                 color = Accent,
                 fontSize = 12.sp,
-                modifier = Modifier.padding(bottom = 10.dp),
+                modifier = Modifier.padding(bottom = 8.dp),
             )
         }
 
-        // ── Styles ──────────────────────────────────────────────────────────
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -333,79 +402,226 @@ private fun StudioScreen(
 
         Spacer(Modifier.weight(1f))
 
-        // ── Actions ─────────────────────────────────────────────────────────
-        if (result == null) {
-            PrimaryPill(
-                text = if (shot == null) "Take a photo" else "Create",
-                enabled = !busy,
-                onClick = {
-                    val uri = shot
-                    if (uri == null) {
-                        captureOrAsk()
-                    } else {
-                        busy = true
-                        error = null
-                        savedNotice = null
-                        scope.launch {
-                            clean(uri, style)
-                                .onSuccess { result = it }
-                                .onFailure {
-                                    error = it.message ?: "Could not clean this photo"
-                                }
-                            busy = false
-                        }
-                    }
-                },
-            )
-        } else {
-            val saved = result
+        if (done != null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 GhostPill(
-                    text = "Save",
-                    icon = Icons.Default.Save,
+                    text = "Keep shooting",
+                    icon = Icons.Default.PhotoCamera,
                     modifier = Modifier.weight(1f),
                 ) {
-                    if (saved != null && onSave(saved)) {
-                        savedNotice = "Saved to Pictures/HOPA"
-                    } else {
-                        error = "Could not save"
-                    }
+                    result = null
+                    shot = null
+                    shotFile = null
+                    savedNotice = null
                 }
-                GhostPill(
+                PrimaryPill(
                     text = "Share",
+                    enabled = true,
                     icon = Icons.Default.Share,
                     modifier = Modifier.weight(1f),
-                ) { saved?.let(onShare) }
+                ) { onShare(done) }
+            }
+        } else {
+            // The shutter: one tap, no confirmation screen.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(58.dp)
+                    .clip(RoundedCornerShape(29.dp))
+                    .background(if (busy) Card else Accent)
+                    .clickable(enabled = !busy, onClick = {
+                        val uri = shot
+                        if (uri == null) shoot() else process(uri)
+                    }),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = when {
+                        busy -> "Working…"
+                        shot == null -> "Take the shot"
+                        else -> "Try again"
+                    },
+                    color = if (busy) Muted else Ink,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         }
         Spacer(Modifier.height(14.dp))
     }
 }
 
-@Composable
-private fun EmptyCanvas() {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(
-            painter = painterResource(R.drawable.hopa_mascot),
-            contentDescription = null,
-            modifier = Modifier.size(72.dp),
+/** Preview + analysis, one instance per screen. */
+private class StudioCamera(private val context: Context) {
+    private var provider: ProcessCameraProvider? = null
+    private var capture: ImageCapture? = null
+    private val executor: ExecutorService = Executors.newSingleThreadExecutor()
+
+    fun bind(
+        previewView: PreviewView,
+        owner: androidx.lifecycle.LifecycleOwner,
+        onFrame: (IntArray, Int, Int) -> Unit,
+    ) {
+        val future = ProcessCameraProvider.getInstance(context)
+        future.addListener({
+            val cameraProvider = runCatching { future.get() }.getOrNull() ?: return@addListener
+            provider = cameraProvider
+            val preview = Preview.Builder().build().also {
+                it.setSurfaceProvider(previewView.surfaceProvider)
+            }
+            val imageCapture = ImageCapture.Builder()
+                .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+                .build()
+            capture = imageCapture
+            val analysis = ImageAnalysis.Builder()
+                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                .setResolutionSelector(
+                    ResolutionSelector.Builder()
+                        .setResolutionStrategy(
+                            ResolutionStrategy(
+                                Size(640, 480),
+                                ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER,
+                            ),
+                        )
+                        .build(),
+                )
+                .build()
+            analysis.setAnalyzer(executor) { image ->
+                runCatching {
+                    val plane = image.planes[0]
+                    val buffer = plane.buffer
+                    val rowStride = plane.rowStride
+                    val step = 8
+                    val cols = (image.width / step).coerceAtLeast(2)
+                    val rows = (image.height / step).coerceAtLeast(2)
+                    val luma = IntArray(cols * rows)
+                    val row = ByteArray(rowStride)
+                    for (y in 0 until rows) {
+                        val offset = y * step * rowStride
+                        if (offset >= buffer.limit()) break
+                        buffer.position(offset)
+                        val take = min(rowStride, buffer.remaining())
+                        buffer.get(row, 0, take)
+                        for (x in 0 until cols) {
+                            luma[y * cols + x] = row[x * step].toInt() and 0xFF
+                        }
+                    }
+                    onFrame(luma, cols, rows)
+                }
+                image.close()
+            }
+            runCatching {
+                cameraProvider.unbindAll()
+                cameraProvider.bindToLifecycle(
+                    owner,
+                    CameraSelector.DEFAULT_BACK_CAMERA,
+                    preview,
+                    imageCapture,
+                    analysis,
+                )
+            }
+        }, ContextCompat.getMainExecutor(context))
+    }
+
+    fun capture(file: File, onDone: (Boolean) -> Unit) {
+        val imageCapture = capture ?: run {
+            onDone(false)
+            return
+        }
+        val options = ImageCapture.OutputFileOptions.Builder(file).build()
+        imageCapture.takePicture(
+            options,
+            executor,
+            object : ImageCapture.OnImageSavedCallback {
+                override fun onImageSaved(output: ImageCapture.OutputFileResults) {
+                    onDone(true)
+                }
+
+                override fun onError(exception: ImageCaptureException) {
+                    onDone(false)
+                }
+            },
         )
-        Text(
-            text = "Point at one object\nand take the shot",
-            color = Muted,
-            fontSize = 13.sp,
-            textAlign = TextAlign.Center,
-            lineHeight = 18.sp,
-            modifier = Modifier.padding(top = 12.dp),
-        )
+    }
+
+    fun release() {
+        runCatching { provider?.unbindAll() }
+        executor.shutdown()
     }
 }
 
 @Composable
-private fun Busy(label: String, accent: Color) {
+private fun StudioView(
+    camera: StudioCamera,
+    hint: String,
+    onHint: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var bound by remember { mutableStateOf(false) }
+
+    Box(Modifier.fillMaxSize()) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { ctx ->
+                PreviewView(ctx).apply {
+                    scaleType = PreviewView.ScaleType.FILL_CENTER
+                    implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                }
+            },
+            update = { view ->
+                if (!bound) {
+                    bound = true
+                    camera.bind(view, lifecycleOwner) { luma, width, height ->
+                        val score = FrameCoach.analyze(
+                            luma,
+                            width,
+                            height,
+                            FrameCoach.subjectBox(luma, width, height),
+                        )
+                        val text = FrameCoach.text(FrameCoach.hint(score))
+                        view.post { onHint(text) }
+                    }
+                }
+            },
+        )
+        if (hint.isNotBlank()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(14.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Ink.copy(alpha = 0.6f))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Text(text = hint, color = Cream, fontSize = 12.sp)
+            }
+        }
+        if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.CAMERA) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Ink),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text(
+                    text = "The studio needs the camera",
+                    color = Muted,
+                    fontSize = 13.sp,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Busy(label: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         CircularProgressIndicator(
-            color = accent,
+            color = Accent,
             strokeWidth = 2.dp,
             modifier = Modifier.size(28.dp),
         )
@@ -429,9 +645,7 @@ private fun Swatch(style: CreativeStyle, selected: Boolean, onClick: () -> Unit)
                 .then(
                     if (style == CreativeStyle.GRADIENT) {
                         Modifier.background(
-                            Brush.verticalGradient(
-                                listOf(Color(0xFFFBFAF8), Color(0xFFE0DED8)),
-                            ),
+                            Brush.verticalGradient(listOf(Color(0xFFFBFAF8), Color(0xFFE0DED8))),
                         )
                     } else {
                         Modifier.background(style.previewColor())
@@ -493,10 +707,15 @@ private fun CircleButton(onClick: () -> Unit, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun PrimaryPill(text: String, enabled: Boolean, onClick: () -> Unit) {
+private fun PrimaryPill(
+    text: String,
+    enabled: Boolean,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = modifier
             .height(54.dp)
             .clip(RoundedCornerShape(27.dp))
             .background(if (enabled) Accent else Card)
@@ -505,7 +724,7 @@ private fun PrimaryPill(text: String, enabled: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            Icons.Default.PhotoCamera,
+            icon,
             contentDescription = null,
             tint = if (enabled) Ink else Muted,
             modifier = Modifier.size(18.dp),
@@ -513,7 +732,7 @@ private fun PrimaryPill(text: String, enabled: Boolean, onClick: () -> Unit) {
         Text(
             text = text,
             color = if (enabled) Ink else Muted,
-            fontSize = 16.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = 8.dp),
         )
@@ -541,7 +760,7 @@ private fun GhostPill(
         Text(
             text = text,
             color = Cream,
-            fontSize = 15.sp,
+            fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier.padding(start = 8.dp),
         )

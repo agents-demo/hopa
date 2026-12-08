@@ -105,6 +105,41 @@ object FrameCoach {
     }
 
     /**
+     * A rough subject box for the coaching: the border supplies the background
+     * colour, and everything that differs from it is the object. Cheap enough
+     * to run on every analysed frame.
+     */
+    fun subjectBox(luma: IntArray, width: Int, height: Int, threshold: Int = 28): IntRect? {
+        if (width < 4 || height < 4) return null
+        val edge = ArrayList<Int>(2 * (width + height))
+        for (x in 0 until width) {
+            edge += luma[x]
+            edge += luma[(height - 1) * width + x]
+        }
+        for (y in 0 until height) {
+            edge += luma[y * width]
+            edge += luma[y * width + width - 1]
+        }
+        edge.sort()
+        val background = edge[edge.size / 2]
+        var left = width
+        var top = height
+        var right = -1
+        var bottom = -1
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                if (abs(luma[y * width + x] - background) <= threshold) continue
+                if (x < left) left = x
+                if (x > right) right = x
+                if (y < top) top = y
+                if (y > bottom) bottom = y
+            }
+        }
+        if (right < left || bottom < top) return null
+        return IntRect(left, top, right + 1, bottom + 1)
+    }
+
+    /**
      * One hint, in the order that actually helps: a blurred frame cannot be
      * fixed by moving closer, and a busy background matters less than a
      * missing subject.
