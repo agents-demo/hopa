@@ -176,6 +176,13 @@ private fun StudioScreen(
     var shotPath by rememberSaveable { mutableStateOf<String?>(null) }
     var resultPath by rememberSaveable { mutableStateOf<String?>(null) }
     var style by rememberSaveable { mutableStateOf(CreativeStyle.WHITE) }
+    // The session: every render of this visit, newest last, as a newline list
+    // so a rotation keeps the strip.
+    var session by rememberSaveable { mutableStateOf("") }
+    val shots = remember(session) { session.split('\n').filter { it.isNotBlank() } }
+    fun rememberShot(path: String) {
+        session = (shots + path).takeLast(12).joinToString("\n")
+    }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var savedNotice by remember { mutableStateOf<String?>(null) }
@@ -211,6 +218,7 @@ private fun StudioScreen(
             clean(uri, style)
                 .onSuccess { rendered ->
                     resultPath = rendered.absolutePath
+                    rememberShot(rendered.absolutePath)
                     savedNotice = if (onSave(rendered)) "Saved to Pictures/HOPA" else null
                 }
                 .onFailure { error = it.message ?: "Could not clean this photo" }
@@ -243,6 +251,7 @@ private fun StudioScreen(
         clean(uri, style)
             .onSuccess { rendered ->
                 resultPath = rendered.absolutePath
+                rememberShot(rendered.absolutePath)
                 savedNotice = if (onSave(rendered)) "Saved to Pictures/HOPA" else null
             }
             .onFailure { error = it.message ?: "Could not clean this photo" }
@@ -411,6 +420,40 @@ private fun StudioScreen(
                     selected = style == entry,
                     onClick = { style = entry },
                 )
+            }
+        }
+
+        if (shots.isNotEmpty()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "${shots.size} in this session",
+                    color = Muted.copy(alpha = 0.8f),
+                    fontSize = 11.sp,
+                    modifier = Modifier.padding(end = 4.dp),
+                )
+                shots.forEach { path ->
+                    Image(
+                        bitmap = remember(path) { File(path).asImage() },
+                        contentDescription = "Session shot",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .border(1.dp, Line, RoundedCornerShape(14.dp))
+                            .clickable {
+                                resultPath = path
+                                shotPath = null
+                                savedNotice = null
+                            },
+                    )
+                }
             }
         }
 
