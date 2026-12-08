@@ -23,7 +23,7 @@ The first vertical slice is **verified on a real phone** (Galaxy S24, `Pictures/
 - `FrameCoach` + `IntRect` — blur/exposure/fill/clutter scoring and one hint (maths only, not wired to a camera yet).
 - `Recipe` + `RecipeCodec` — versioned JSON recipes, source hash, export spec.
 - `AlphaMask` — trimap, largest-component cleanup, feather, erode/dilate, with host tests.
-- `CameraStudioActivity` — the separate screen, entry from the composer's `+` sheet (`Product shot`), camera permission handled, Save to `Pictures/HOPA`, Share through the system sheet.
+- `CameraStudioActivity` - the separate screen, entry from the chat top bar next to Spaces and **only on an empty chat**, camera permission handled, Save to `Pictures/HOPA`, Share through the system sheet, dark studio look with visual swatches and hold-to-compare.
 - Host tests: coaching maths, recipe codec, alpha operations — green.
 
 What the first device run showed: the model downloads on first use (the error is surfaced as "Waiting for the subject segmentation optional module to be downloaded"), the second attempt produced a clean cut-out on white with a contact shadow, and Save wrote a 659 KB PNG. The shadow is still a plain ellipse and the debis clean-up is off; both are Phase 2/3 work.

@@ -287,6 +287,23 @@ fun ChatScreen(
                         )
                     }
                 }
+                if (messages.isEmpty()) {
+                    // Only a fresh chat offers the studio: inside a
+                    // conversation it would be noise.
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clickable(onClick = onOpenStudio),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Default.PhotoCamera,
+                            contentDescription = "Camera studio",
+                            tint = HopaColor.TextSecondary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
                 Box(
                     modifier = Modifier
                         .size(40.dp)
@@ -567,10 +584,6 @@ fun ChatScreen(
                 AttachOption("File", Icons.Default.InsertDriveFile) {
                     attachSheet = false
                     filePicker.launch(arrayOf("application/pdf", "text/*", "image/*"))
-                }
-                AttachOption("Product shot", Icons.Default.ShoppingBag) {
-                    attachSheet = false
-                    onOpenStudio()
                 }
             }
         }
