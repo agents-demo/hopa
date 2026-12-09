@@ -74,6 +74,8 @@ class AnchorDecisionPolicy(
     private val calls = ArrayList<String>()
     private var current: String? = null
     private var launched = false
+    /** Re-observations spent waiting for the launched app to come to the front. */
+    private var launchWaits = 0
 
     /** The task the rules see: masked and canonicalized (same as engine_task in Python). */
     private var task: String = ""
@@ -135,7 +137,16 @@ class AnchorDecisionPolicy(
         }
         val observation = input.observation ?: return pass("no screen")
         if (observation.app.isNotEmpty() && !observation.app.equals(chosen.packageName, ignoreCase = true)) {
-            if (launched) return pass("${chosen.packageName} is not in front")
+            if (launched) {
+                // A cold launch can take a few seconds (gms init, the first
+                // frame): re-observe a bounded number of times before giving
+                // up, the same way the Python driver polls after launch.
+                if (launchWaits < LAUNCH_WAIT_ROUNDS) {
+                    launchWaits++
+                    return act(Action(kind = "ui.observe"))
+                }
+                return pass("${chosen.packageName} is not in front")
+            }
             launched = true
             return act(Action(kind = "ui.launch", app = chosen.packageName, timeoutMs = 8_000))
         }
@@ -204,6 +215,14 @@ class AnchorDecisionPolicy(
             sentSnapshot(chosen, actual, nodes)?.let { return it }
         }
         if (actual == null) {
+            // Right after a launch the app can be in front but still drawing
+            // its first screen (splash, the map tiles): re-observe a bounded
+            // number of times, the same budget the "not in front" wait uses.
+            // An app with a home_via path keeps its own unknown-screen flow.
+            if (launched && chosen.homeVia == null && launchWaits < LAUNCH_WAIT_ROUNDS) {
+                launchWaits++
+                return act(Action(kind = "ui.observe"))
+            }
             // The home row keeps the last-viewed month, so the grid after it can
             // show a month no state matches: Jump to Today pins the current one.
             val via = chosen.homeVia
@@ -748,6 +767,9 @@ class AnchorDecisionPolicy(
     }
 
     private companion object {
+        /** How many re-observations may wait for the launched app to appear. */
+        const val LAUNCH_WAIT_ROUNDS = 4
+
         /** A turn has 14 steps (LoopConfig); the scrolls must leave room for the path to the list. */
         const val MAX_LIST_SCROLLS = 5
 
@@ -767,7 +789,7 @@ class AnchorDecisionPolicy(
         const val SNAPSHOT_BACKS = 4
 
         /** A lazily-rendered screen gets at most this many re-observations. */
-        const val MAX_SETTLE_ROUNDS = 4
+        const val MAX_SETTLE_ROUNDS = 12
 
         /** One settle round covers this many milliseconds of a wait budget. */
         const val SETTLE_ROUND_MS = 3000

@@ -519,7 +519,8 @@
             "match": "prefix",
             "child_index": 0,
             "tap": "clickable_ancestor"
-          }
+          },
+          "wait_ms": 25000
         }
       ],
       "explored": []

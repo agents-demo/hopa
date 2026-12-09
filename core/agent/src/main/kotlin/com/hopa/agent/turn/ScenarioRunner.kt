@@ -179,6 +179,10 @@ class ScenarioRunner(
                     visibleWeb = request.visibleWeb,
                     knowledge = tables,
                     maxTokensPerTurn = request.maxTokensPerTurn,
+                    // One scenario step spans a whole mission: launches, route
+                    // computation and settling screens need more than the
+                    // single-app loop's 14 steps.
+                    config = com.hopa.agent.loop.LoopConfig(maxSteps = 28),
                 )
                 val result = loop.run(
                     runId = "${request.runId}-step${index + 1}",
@@ -261,7 +265,11 @@ class ScenarioRunner(
         }.toMutableList()
         val error: HopaError?
         if (failure != null) {
-            lines += "Step ${failure.step} (${failure.app}): ${failure.answer}"
+            // The failed step is already the last result: name it once.
+            val alreadyReported = results.lastOrNull() == failure
+            if (!alreadyReported) {
+                lines += "Step ${failure.step} (${failure.app}): ${failure.answer}"
+            }
             error = failure.error
         } else {
             lines += "Done: " + (
