@@ -68,6 +68,9 @@ hello, then the real Bilibili app and a real Weibo post, end to end.
   launches and reads, then checks the screen actually changed.
 - **Money always asks.** A payment is a decision with the item, the total and the
   seller in plain words — never a remembered "yes", never after the fact.
+- **It gets out of the way.** While HOPA is working, the floating mascot
+  disappears so it cannot cover the app's own buttons, and it comes back when
+  the run ends.
 
 <table>
 <tr>

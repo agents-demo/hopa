@@ -113,6 +113,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
             context,
             { OverlayDeps.from(this) },
             { com.hopa.app.overlay.GuideDeps.from(this) },
+            runGate,
         )
     }
 
