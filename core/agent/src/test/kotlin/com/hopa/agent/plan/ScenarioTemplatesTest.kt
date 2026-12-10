@@ -40,12 +40,37 @@ class ScenarioTemplatesTest {
         assertEquals("gmail", plan.steps[1].app)
         assertEquals(
             "send an email to yoni64@gmail.com with subject " +
-                "\"Public transport ETA\" saying \"<result:maps.eta>\"",
+                "\"Public transport ETA\" saying " +
+                "\"<result:maps.eta>. Departure and arrival: <result:maps.departure>.\"",
             plan.steps[1].mission,
         )
-        assertEquals(listOf("maps.eta"), plan.steps[1].needs)
+        assertEquals(listOf("maps.eta", "maps.departure"), plan.steps[1].needs)
         assertTrue(plan.steps[1].outward)
         assertTrue(plan.hasOutward)
+    }
+
+    @Test
+    fun `a natural arrival-time email prompt matches the scenario`() {
+        val plan = ScenarioTemplates.match(
+            templates,
+            anchors,
+            "Find public transport route from \"Haifa Duchifat 8\" to " +
+                "\"Tel-Aviv Arlozorov 22\". Send the an email message to " +
+                "yoni64@gmail.com and indicate my arrivel time.",
+        )
+
+        assertNotNull(plan)
+        assertEquals(
+            "navigate from Haifa Duchifat 8 to Tel-Aviv Arlozorov 22 by public transport",
+            plan!!.steps[0].mission,
+        )
+        assertEquals(
+            "send an email to yoni64@gmail.com with subject " +
+                "\"Public transport ETA\" saying " +
+                "\"<result:maps.eta>. Departure and arrival: <result:maps.departure>.\"",
+            plan.steps[1].mission,
+        )
+        assertEquals(listOf("maps.eta", "maps.departure"), plan.steps[1].needs)
     }
 
     @Test
@@ -118,7 +143,8 @@ class ScenarioTemplatesTest {
         )
         assertEquals(
             "send an email to yoni64@gmail.com with subject " +
-                "\"Public transport ETA\" saying \"<result:maps.eta>\"",
+                "\"Public transport ETA\" saying " +
+                "\"<result:maps.eta>. Departure and arrival: <result:maps.departure>.\"",
             plan.steps[1].mission,
         )
     }
@@ -134,7 +160,8 @@ class ScenarioTemplatesTest {
         )
         assertEquals(
             "send an email to yoni64@gmail.com with subject " +
-                "\"Public transport ETA\" saying \"<result:maps.eta>\"",
+                "\"Public transport ETA\" saying " +
+                "\"<result:maps.eta>. Departure and arrival: <result:maps.departure>.\"",
             plan.steps[1].mission,
         )
     }

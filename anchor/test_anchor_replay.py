@@ -1111,6 +1111,17 @@ class ScenarioTests(unittest.TestCase):
         self.assertEqual(vars["dst"], "Tel-Aviv Arlozorov 22")
         self.assertEqual(vars["to"], "yoni64@gmail.com")
 
+    def test_trigger_matches_a_natural_arrival_time_email_prompt(self):
+        vars = scenario.match_vars(
+            self.scenario,
+            'Find public transport route from "Haifa Duchifat 8" to '
+            '"Tel-Aviv Arlozorov 22". Send the an email message to '
+            "yoni64@gmail.com and indicate my arrivel time.")
+        self.assertIsNotNone(vars)
+        self.assertEqual(vars["src"], "Haifa Duchifat 8")
+        self.assertEqual(vars["dst"], "Tel-Aviv Arlozorov 22")
+        self.assertEqual(vars["to"], "yoni64@gmail.com")
+
     def test_trigger_rejects_a_route_without_the_send(self):
         self.assertIsNone(scenario.match_vars(
             self.scenario,
@@ -1138,18 +1149,21 @@ class ScenarioTests(unittest.TestCase):
     def test_result_values_flow_into_the_next_step(self):
         vars = scenario.match_vars(self.scenario, self.PROMPT)
         step = self.scenario["steps"][1]
-        collected = {"maps": {"eta": "1 hr 11 min", "departure": "7:14 AM"}}
+        collected = {"maps": {"eta": "1 hr 11 min",
+                              "departure": "7:14 AM \u2013 8:20 AM"}}
         mission = scenario.fill_step(step, vars, collected, "gmail")
         self.assertEqual(
             mission,
             "send an email to yoni64@gmail.com with subject "
-            "\"Public transport ETA\" saying \"1 hr 11 min\"")
+            "\"Public transport ETA\" saying \"1 hr 11 min. "
+            "Departure and arrival: 7:14 AM - 8:20 AM.\"")
 
     def test_a_missing_result_stays_visible_for_the_stop(self):
         vars = scenario.match_vars(self.scenario, self.PROMPT)
         step = self.scenario["steps"][1]
         mission = scenario.fill_step(step, vars, {}, "gmail")
         self.assertIn("<result:maps.eta>", mission)
+        self.assertIn("<result:maps.departure>", mission)
 
     def test_the_filled_missions_parse_against_the_anchor_apps(self):
         vars = scenario.match_vars(self.scenario, self.PROMPT)
@@ -1158,7 +1172,7 @@ class ScenarioTests(unittest.TestCase):
         self.assertEqual(status, "OK", reason)
         second = scenario.fill_step(
             self.scenario["steps"][1], vars,
-            {"maps": {"eta": "1 hr 11 min"}}, "gmail")
+            {"maps": {"eta": "1 hr 11 min", "departure": "7:14 AM"}}, "gmail")
         with open(os.path.join(HERE, "apps", "gmail", "app.json"),
                   encoding="utf-8") as handle:
             gmail_app = json.load(handle)

@@ -200,12 +200,12 @@ class ScenarioRunnerTest {
         },
     )
 
-    private fun chainDevice(): ScriptedDevice = ScriptedDevice(
+    private fun chainDevice(eta: String = "ETA: 42 min"): ScriptedDevice = ScriptedDevice(
         listOf(
             screen("com.android.launcher", button("b1", "GO"), ObservationNode(text = "START")),
             screen(TEST, button("b1", "GO"), ObservationNode(text = "START")),
             screen(TEST, button("b2", "DONE"), ObservationNode(text = "MID")),
-            screen(TEST, ObservationNode(text = "FINAL"), ObservationNode(text = "ETA: 42 min")),
+            screen(TEST, ObservationNode(text = "FINAL"), ObservationNode(text = eta)),
             screen(TEST2, button("c1", "GO"), ObservationNode(text = "START")),
             screen(TEST2, button("c2", "DONE"), ObservationNode(text = "MID")),
             screen(TEST2, ObservationNode(text = "FINAL")),
@@ -286,6 +286,30 @@ class ScenarioRunnerTest {
         assertEquals("SUCCESS", outcome.steps[1].status)
         assertEquals("ETA: 42 min", outcome.collected["eta"])
         assertTrue(outcome.answer.contains("ETA: 42 min"), outcome.answer)
+    }
+
+    @Test
+    fun `a collected time range is made typable for the next mission`() = runBlocking {
+        val anchors = listOf(miniApp("test", TEST, eta = true), miniApp("test2", TEST2, eta = false))
+        val harness = Harness(chainDevice("ETA: 7:14 AM \u2013 8:20 AM"), anchors)
+        val plan = MissionPlan(
+            goal = "value 42, then report it again",
+            steps = listOf(
+                MissionPlanStep(app = "test", kind = "value", mission = "value 42"),
+                MissionPlanStep(
+                    app = "test2",
+                    kind = "value",
+                    mission = "value <result:test.eta>",
+                    needs = listOf("test.eta"),
+                ),
+            ),
+        )
+
+        val outcome = harness.runner().run(harness.request(), plan)
+
+        assertTrue(outcome.error == null, "error=${outcome.error}")
+        assertEquals("SUCCESS", outcome.steps[1].status)
+        assertEquals("ETA: 7:14 AM \u2013 8:20 AM", outcome.collected["eta"])
     }
 
     @Test

@@ -30,6 +30,10 @@
 
 ## Unreleased - engine
 
+- The Maps→Gmail transit scenario accepts the natural "send an email ... and
+  indicate my arrival time" wording (not only "send the ETA"), includes the
+  departure/arrival range in the mail body, and converts screen-read dashes to
+  the ASCII form the typed mission contract accepts.
 - Decision anchors start from the actual screen, never from an assumed root:
   the replay driver (`anchor/anchor_replay.py`) identifies the current state
   before planning the first step, and a screen that matches no state in the

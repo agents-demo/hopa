@@ -279,7 +279,24 @@ class ScenarioRunner(
 
     private fun resolve(mission: String, results: List<MissionResult>): String = RESULT.replace(mission) { match ->
         val slot = match.groupValues[1]
-        slotValue(slot, results) ?: match.value
+        slotValue(slot, results)?.let(::typable) ?: match.value
+    }
+
+    /**
+     * A screen value can carry typographic dashes (Maps writes a time range
+     * with an en dash); the mission contract only accepts text the phone can
+     * type as ASCII, so make the dash plain before the next step parses it.
+     */
+    private fun typable(value: String): String = buildString(value.length) {
+        for (char in value) {
+            append(
+                when (char) {
+                    '\u2010', '\u2011', '\u2012', '\u2013', '\u2014', '\u2015', '\u2212' -> '-'
+                    '\u00a0' -> ' '
+                    else -> char
+                },
+            )
+        }
     }
 
     private fun slotValue(slot: String, results: List<MissionResult>): String? {

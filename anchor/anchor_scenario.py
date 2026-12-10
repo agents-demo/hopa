@@ -40,6 +40,21 @@ SPEC_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__
                         "spec", "scenarios")
 
 _RESULT = re.compile(r"<result:([A-Za-z0-9]+)\.([A-Za-z0-9_]+)>")
+_TYPABLE = str.maketrans({
+    "\u2010": "-",
+    "\u2011": "-",
+    "\u2012": "-",
+    "\u2013": "-",
+    "\u2014": "-",
+    "\u2015": "-",
+    "\u2212": "-",
+    "\u00a0": " ",
+})
+
+
+def typable(value):
+    """Make a screen value safe for the mission's ASCII-only text contract."""
+    return value.translate(_TYPABLE)
 
 
 def scenario_paths():
@@ -93,8 +108,12 @@ def fill_step(step, vars, collected, app):
     merged = dict(vars)
     merged.update(step.get("vars", {}))
     text = fill(step.get("mission", ""), merged)
-    return _RESULT.sub(
-        lambda m: collected.get(m.group(1), {}).get(m.group(2), m.group(0)), text)
+
+    def result_value(match):
+        value = collected.get(match.group(1), {}).get(match.group(2))
+        return typable(value) if value else match.group(0)
+
+    return _RESULT.sub(result_value, text)
 
 
 def run_scenario(scenario, vars, threshold, max_steps, approve):
