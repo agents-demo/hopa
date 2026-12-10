@@ -12,7 +12,7 @@
     <string name="overlay_stop">Stop</string>
     <string name="overlay_next">Next</string>
     <string name="overlay_skip">Skip</string>
-    <string name="overlay_step_counter">Step %1$d of %2$d</string>
+    <string name="overlay_step_counter">Step %1$d</string>
     <string name="overlay_allow">Allow</string>
     <string name="overlay_deny">Deny</string>
     <string name="overlay_close">×</string>
@@ -20,6 +20,7 @@
     <string name="overlay_mic">Microphone</string>
     <string name="overlay_mic_listening">Listening…</string>
     <string name="overlay_mic_listening_label">Stop listening</string>
+    <string name="overlay_mic_thinking">Thinking…</string>
     <string name="overlay_mic_stopped">Listening stopped. Type instead.</string>
     <string name="overlay_mic_disabled">Allow the microphone in HOPA\'s chat once.</string>
 
@@ -29,6 +30,10 @@
     <string name="overlay_ask_hint">What should I do here?</string>
     <string name="overlay_guide_hint">What should I guide you through?</string>
     <string name="overlay_send">Send</string>
+    <string name="overlay_brand">HOPA</string>
+    <string name="overlay_from_screen">From this screen</string>
+    <string name="overlay_working">Working on it</string>
+    <string name="overlay_needs_ok">Needs your OK</string>
 
     <!-- Menu fan circles: separate entries so card copy can change on its own. -->
     <string name="overlay_menu_ask">Ask</string>

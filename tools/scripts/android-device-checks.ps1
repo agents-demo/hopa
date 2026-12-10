@@ -14,9 +14,10 @@
 
 param(
     [switch]$InstallOnly,
-    # Writes the accessibility settings for HOPA. A reinstall clears them on a
-    # Samsung, and a device test without them skips every screen case.
-    [switch]$EnableAccessibility
+    # A reinstall clears HOPA's accessibility grant on a Samsung. The script now
+    # restores it after every install; -SkipAccessibility keeps the old
+    # behaviour for a device that must stay untouched.
+    [switch]$SkipAccessibility
 )
 
 $ErrorActionPreference = "Continue"
@@ -26,7 +27,7 @@ $adb = Join-Path $sdk "platform-tools\adb.exe"
 $apk = Join-Path $root "apps\android\app\build\outputs\apk\debug\app-debug.apk"
 $package = "com.hopa.android"
 $component = "com.hopa.android/com.hopa.app.MainActivity"
-$service = "com.hopa.android/com.hopa.capabilities.accessibility.HopaAccessibilityService"
+$service = "com.hopa.android/com.hopa.capabilities.accessibility.state.HopaAccessibilityService"
 $deviceApk = "/data/local/tmp/hopa.apk"
 $deviceScript = "/data/local/tmp/hopa_run.sh"
 
@@ -91,11 +92,12 @@ function Install-Apk {
     if (-not (($result -join " ") -match "Success")) { throw "the phone did not confirm the install" }
 }
 
-Write-Host "1/4 installing" -ForegroundColor Cyan
-Install-Apk
-$version = (& $adb shell dumpsys package $package 2>&1 | Select-String "versionName" | Select-Object -First 1).ToString().Trim()
-Write-Host "   $version" -ForegroundColor Green
-if ($EnableAccessibility) {
+<#
+    A reinstall revokes HOPA's accessibility service on a Samsung. The floating
+    button lives inside that service, so the grant is restored after every
+    install unless the caller asked to leave the device alone.
+#>
+function Enable-ScreenAccess {
     & $adb shell appops set $package ACCESS_RESTRICTED_SETTINGS allow 2>&1 | Out-Null
     & $adb shell settings put secure enabled_accessibility_services $service 2>&1 | Out-Null
     & $adb shell settings put secure accessibility_enabled 1 2>&1 | Out-Null
@@ -106,6 +108,14 @@ if ($EnableAccessibility) {
     } else {
         Write-Host "   screen access: could not be enabled from adb" -ForegroundColor Yellow
     }
+}
+
+Write-Host "1/4 installing" -ForegroundColor Cyan
+Install-Apk
+$version = (& $adb shell dumpsys package $package 2>&1 | Select-String "versionName" | Select-Object -First 1).ToString().Trim()
+Write-Host "   $version" -ForegroundColor Green
+if (-not $SkipAccessibility) {
+    Enable-ScreenAccess
 }
 & $adb shell am start -n $component 2>&1 | Out-Null
 if ($InstallOnly) {

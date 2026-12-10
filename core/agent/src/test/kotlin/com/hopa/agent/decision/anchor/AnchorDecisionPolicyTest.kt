@@ -113,8 +113,9 @@ class AnchorDecisionPolicyTest {
         assertEquals("d1", (p.on(send, inbox()) as Decision.Act).action.ref)
         assertEquals("d1", (p.on(send, drawerScreen()) as Decision.Act).action.ref)
         // the folder list is already the results screen: look again, then read
-        assertEquals("ui.observe", (p.on(send, folderScreen(row("r1", "me", "Old mail", "8:00"))) as Decision.Act).action.kind)
-        assertEquals("ui.back", (p.on(send, folderScreen(row("r1", "me", "Old mail", "8:00"))) as Decision.Act).action.kind)
+        val sentFolder = folderScreen(row("r1", "me", "Old mail", "8:00"))
+        assertEquals("ui.observe", (p.on(send, sentFolder) as Decision.Act).action.kind)
+        assertEquals("ui.back", (p.on(send, sentFolder) as Decision.Act).action.kind)
         assertEquals("ui.back", (p.on(send, drawerScreen()) as Decision.Act).action.kind)
         assertEquals("e2", (p.on(send, inbox()) as Decision.Act).action.ref)
     }

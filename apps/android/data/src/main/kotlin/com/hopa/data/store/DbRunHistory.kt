@@ -13,6 +13,7 @@ class DbRunHistory(private val dao: RunHistoryDao) {
         steps: Int,
         tokens: Int,
         conversationId: String,
+        runId: String = "",
     ) {
         dao.insert(
             RunHistoryEntity(
@@ -23,6 +24,7 @@ class DbRunHistory(private val dao: RunHistoryDao) {
                 steps = steps,
                 tokens = tokens,
                 conversationId = conversationId,
+                runId = runId,
             ),
         )
         dao.prune()

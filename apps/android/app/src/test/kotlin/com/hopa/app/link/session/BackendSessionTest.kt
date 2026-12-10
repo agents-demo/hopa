@@ -415,10 +415,15 @@ class BackendSessionTest {
             // returns when a link exists), and it keeps this test independent of
             // how fast the settings collector subscribes on a loaded runner.
             withTimeout(WAIT_MS) {
-                while (links.isEmpty() || !links.first().started) {
+                // Nudge until a link exists, then only wait: each
+                // onForeground() starts a connect, and a second one while the
+                // first link is still opening creates a duplicate the
+                // assertion below would rightly reject.
+                while (links.isEmpty()) {
                     session.onForeground()
                     delay(20)
                 }
+                while (!links.first().started) delay(20)
             }
             assertEquals(1, links.size)
             assertTrue(links.first().started)

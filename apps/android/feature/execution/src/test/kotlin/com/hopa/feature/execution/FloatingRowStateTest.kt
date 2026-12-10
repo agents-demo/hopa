@@ -2,6 +2,7 @@ package com.hopa.feature.execution
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -11,6 +12,7 @@ class FloatingRowStateTest {
         val row = FloatingRowState.of(phoneAccess = true, hidden = false)
 
         assertTrue(row.enabled)
+        assertNull(row.action)
         assertEquals("Show HOPA's button over other apps.", row.subtitle)
     }
 
@@ -23,11 +25,12 @@ class FloatingRowStateTest {
     }
 
     @Test
-    fun shown_without_screen_access_says_why_it_is_missing() {
+    fun shown_without_screen_access_offers_the_system_toggle() {
         val row = FloatingRowState.of(phoneAccess = false, hidden = false)
 
         assertFalse(row.enabled)
-        assertEquals("On. Turn on screen access to see it.", row.subtitle)
+        assertEquals("On, but Android needs HOPA's accessibility service.", row.subtitle)
+        assertEquals("Turn on", row.action)
     }
 
     @Test
@@ -35,6 +38,7 @@ class FloatingRowStateTest {
         val row = FloatingRowState.of(phoneAccess = false, hidden = true)
 
         assertFalse(row.enabled)
-        assertEquals("Hidden. Screen access is off.", row.subtitle)
+        assertEquals("Off. Android needs HOPA's accessibility service.", row.subtitle)
+        assertEquals("Turn on", row.action)
     }
 }

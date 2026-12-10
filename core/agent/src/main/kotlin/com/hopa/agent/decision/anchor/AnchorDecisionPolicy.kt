@@ -83,6 +83,7 @@ class AnchorDecisionPolicy(
     private val calls = ArrayList<String>()
     private var current: String? = null
     private var launched = false
+
     /** Re-observations spent waiting for the launched app to come to the front. */
     private var launchWaits = 0
 
@@ -95,6 +96,7 @@ class AnchorDecisionPolicy(
     /** The home prelude (home_via): the mission starts only from the home state. */
     private var homeReached = false
     private var afterHomeRow = false
+
     /** How many backs tried to leave a screen the app restored (no home_via apps). */
     private var backHomeRounds = 0
 
@@ -249,7 +251,7 @@ class AnchorDecisionPolicy(
             } else if (nowMillis - stateAtMillis >= STATE_TIMEOUT_MS) {
                 return fail(
                     "the screen stayed at ${actual ?: "an unknown screen"} for " +
-                        "${STATE_TIMEOUT_MS / 1000} seconds; I stopped instead of waiting"
+                        "${STATE_TIMEOUT_MS / 1000} seconds; I stopped instead of waiting",
                 )
             }
         } else {
@@ -279,7 +281,7 @@ class AnchorDecisionPolicy(
             if (count >= 2) {
                 return fail(
                     "the same step failed twice: ${move.from} -> ${move.to} " +
-                        "(${move.action}) never moved the screen; I stopped instead of repeating it"
+                        "(${move.action}) never moved the screen; I stopped instead of repeating it",
                 )
             }
         }
@@ -1052,6 +1054,7 @@ class AnchorDecisionPolicy(
     private var snapshotRows: List<String> = emptyList()
     private var sentBefore: List<String>? = null
     private var proofBefore: List<String>? = null
+
     /** A plan-approved Send ran in an app that has no Sent proof declared. */
     private var unprovenSend = false
 }

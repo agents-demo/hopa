@@ -11,4 +11,42 @@
             android:data="hopa://ask" />
         <categories android:name="android.shortcut.conversation" />
     </shortcut>
+    <!-- One tap from the launcher lands straight in the mic, the way Grok's
+         "Start dictation" shortcut does. -->
+    <shortcut
+        android:shortcutId="ask_voice"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_ask_voice"
+        android:shortcutLongLabel="@string/shortcut_ask_voice">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="hopa://voice" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+    <!-- Assistant: "Hey Google, open HOPA voice" lands in the mic;
+         "...open HOPA new space" lands on Spaces. The inline inventory keeps
+         the phrases finite, so nothing invented gets routed. -->
+    <capability android:name="actions.intent.OPEN_APP_FEATURE">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.hopa.android"
+            android:targetClass="com.hopa.app.MainActivity">
+            <url-template>hopa://{feature}</url-template>
+            <parameter
+                android:name="feature"
+                android:key="feature"
+                android:required="true">
+                <entity-set-reference entitySetId="hopaFeatures" />
+            </parameter>
+        </intent>
+        <entity-set entitySetId="hopaFeatures">
+            <entity
+                android:name="voice"
+                android:identifier="voice" />
+            <entity
+                android:name="new space"
+                android:identifier="space" />
+        </entity-set>
+    </capability>
 </shortcuts>

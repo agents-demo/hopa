@@ -5,8 +5,8 @@ import android.graphics.Typeface
 import android.graphics.drawable.InsetDrawable
 import android.text.TextUtils
 import android.view.Gravity
-import android.view.View
 import android.view.KeyEvent
+import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
@@ -15,9 +15,20 @@ import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.TextView
 import com.hopa.capabilities.R
 import com.hopa.contracts.a2ui.ApprovalSurfaces
+import com.hopa.decision.classifier.VoiceLane
+import com.hopa.decision.classifier.VoiceLaneRules
+import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * The card that replaces the icon whenever a prompt or a run is on screen.
@@ -26,86 +37,143 @@ import com.hopa.contracts.a2ui.ApprovalSurfaces
  * and every tap here calls back into the [EntryController], never into
  * [EntryActions]. The window owns the WindowManager placement; this view only
  * lays out the card's contents.
+ *
+ * Every state starts with the same header — mascot, HOPA wordmark, one line of
+ * context — so the card always reads as HOPA and never as a system panel.
  */
 class EntryPanelView(
     context: Context,
     private val controller: EntryController,
+    private val laneAdvisor: LaneAdvisor? = null,
 ) : LinearLayout(context) {
     private var input: EditText? = null
     private var micCaption: TextView? = null
     private var listening = false
     private val speech = SpeechInput(context)
+    private val rules = VoiceLaneRules()
+    private val chooser = VoiceLaneChooser(rules, laneAdvisor)
+    private val tickets = ListenTicket()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var resolving: Job? = null
+    private var send: ImageButton? = null
+
+    /** Set by the window so a long answer scrolls instead of hiding its footer. */
+    var answerMaxHeightPx: Int = Int.MAX_VALUE
+
+    /** The window hooks this to re-run IME-follow when a field gains focus on tap. */
+    var onFieldFocused: (() -> Unit)? = null
 
     init {
         orientation = VERTICAL
         setBackgroundResource(R.drawable.hopa_card_bg)
-        val pad = context.dp(20)
-        setPadding(pad, pad, pad, pad)
+        val pad = context.dp(18)
+        setPadding(pad, context.dp(16), pad, pad)
     }
 
     fun render(state: EntryState) {
         removeAllViews()
         input = null
-        // The panel is the only state with a mic; leaving it ends the listen.
-        if (state !is EntryState.Input && listening) {
-            speech.stop()
-            listening = false
+        send = null
+        resolving?.cancel()
+        resolving = null
+        // The panel is the only state with a mic; leaving it ends the listen and
+        // drops the ticket, so a late lane answer never routes into another card.
+        if (state !is EntryState.Input) {
+            tickets.cancel()
+            if (listening) {
+                speech.stop()
+                listening = false
+            }
         }
         when (state) {
             is EntryState.Input -> renderInput(state)
             is EntryState.Running -> renderRunning(state.text)
             is EntryState.GuideStep -> renderGuide(state)
             is EntryState.Approval -> renderApproval(state)
-            is EntryState.Result -> renderResult(state.text)
+            is EntryState.Result -> renderResult(state)
             EntryState.Hidden, EntryState.Icon, EntryState.Menu -> Unit
         }
     }
 
     /**
-     * The compact input card: a header row (mode label + close), the field with
-     * a circular send button, and, in voice mode, a listening/disabled caption.
+     * The compact input card: the brand header, the field with a circular send
+     * button, and, in voice mode, a listening/disabled caption.
      */
     private fun renderInput(state: EntryState.Input) {
         val micEnabled = SpeechInput.micEnabled(speech.available(), speech.permissionGranted())
         micCaption = null
-        addView(headerRow(state.mode), matchWrap())
-        addView(fieldRow(state.mode), matchWrap().apply { topMargin = context.dp(12) })
+        val mode = context.getString(
+            when (state.mode) {
+                InputMode.ASK -> R.string.overlay_input_ask
+                InputMode.GUIDE -> R.string.overlay_input_guide
+            },
+        )
+        addView(headerRow(mode) { controller.onInputDismissed() }, matchWrap())
+        addView(fieldRow(state.mode), matchWrap().apply { topMargin = context.dp(14) })
         val captionView = caption("").apply {
             micCaption = this
             visibility = View.GONE
         }
         addView(captionView, matchWrap().apply { topMargin = context.dp(8) })
+        setTypingEnabled(!state.voice)
         if (state.voice) {
             if (micEnabled) {
                 startVoiceListen()
             } else {
                 captionView.text = context.getString(R.string.overlay_mic_disabled)
                 captionView.visibility = View.VISIBLE
+                // No mic to use: the field comes straight back for typing.
+                enableTyping()
             }
         }
     }
 
-    private fun headerRow(mode: InputMode): LinearLayout = LinearLayout(context).apply {
-        orientation = HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        addView(modeLabel(mode), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        addView(
-            closeAffordance { controller.onInputDismissed() },
-            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT),
-        )
-    }
+    /**
+     * Mascot + wordmark + the one line that says what this card is about.
+     * [close] is null for states that are dismissed by their own buttons.
+     */
+    private fun brandHeader(tagline: String, close: (() -> Unit)?): LinearLayout =
+        LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(
+                ImageView(context).apply {
+                    setImageResource(R.drawable.hopa_mascot)
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                },
+                LayoutParams(context.dp(MASCOT_DP), context.dp(MASCOT_DP)),
+            )
+            addView(
+                LinearLayout(context).apply {
+                    orientation = VERTICAL
+                    addView(
+                        TextView(context).apply {
+                            text = context.getString(R.string.overlay_brand)
+                            textSize = 12f
+                            letterSpacing = 0.14f
+                            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                            setTextColor(context.color(R.color.hopa_accent))
+                        },
+                    )
+                    addView(
+                        TextView(context).apply {
+                            text = tagline
+                            textSize = 11f
+                            setTextColor(context.color(R.color.hopa_text_secondary))
+                            maxLines = 1
+                            ellipsize = TextUtils.TruncateAt.END
+                        },
+                        LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+                            .apply { topMargin = context.dp(1) },
+                    )
+                },
+                LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = context.dp(8) },
+            )
+            if (close != null) addView(closeAffordance(close))
+        }
 
-    private fun modeLabel(mode: InputMode): TextView = TextView(context).apply {
-        text = context.getString(
-            when (mode) {
-                InputMode.ASK -> R.string.overlay_input_ask
-                InputMode.GUIDE -> R.string.overlay_input_guide
-            },
-        )
-        textSize = 11f
-        setTextColor(context.color(R.color.hopa_text_secondary))
-        letterSpacing = 0.08f
-    }
+    private fun headerRow(mode: String, onClose: () -> Unit): LinearLayout =
+        brandHeader(mode, onClose)
 
     private fun fieldRow(mode: InputMode): LinearLayout = LinearLayout(context).apply {
         orientation = HORIZONTAL
@@ -128,8 +196,13 @@ class EntryPanelView(
         isSingleLine = true
         imeOptions = EditorInfo.IME_ACTION_SEND
         isFocusableInTouchMode = true
+        textSize = 15f
         setTextColor(context.color(R.color.hopa_text))
         setHintTextColor(context.color(R.color.hopa_text_secondary))
+        setBackgroundResource(R.drawable.hopa_field_bg)
+        val pad = context.dp(14)
+        val padV = context.dp(10)
+        setPadding(pad, padV, pad, padV)
         setOnEditorActionListener { _, actionId, event ->
             val send = actionId == EditorInfo.IME_ACTION_SEND ||
                 event?.keyCode == KeyEvent.KEYCODE_ENTER
@@ -139,6 +212,7 @@ class EntryPanelView(
             }
             send
         }
+        setOnFocusChangeListener { _, hasFocus -> if (hasFocus) onFieldFocused?.invoke() }
         input = this
     }
 
@@ -154,27 +228,42 @@ class EntryPanelView(
         setPadding(context.dp(12), context.dp(12), context.dp(12), context.dp(12))
         contentDescription = context.getString(R.string.overlay_send)
         setOnClickListener { submit(mode) }
+        send = this
     }
 
     private fun submit(mode: InputMode) {
+        if (controller.state.value is EntryState.Result) {
+            val text = inputText()
+            if (text.isNotBlank()) {
+                controller.onResultReply(text)
+                hideKeyboard()
+            }
+            return
+        }
         when (mode) {
             InputMode.ASK -> controller.onSubmitAsk(inputText())
             InputMode.GUIDE -> controller.onSubmitGuide(inputText())
         }
     }
 
-    /** Voice mode: start the single-shot recognizer once; text appends, never auto-submits. */
+    /** Voice mode: start the single-shot recognizer once; text routes, never auto-submits. */
     private fun startVoiceListen() {
         if (listening) return
+        val ticket = tickets.begin()
         val started = speech.start(
+            language = SpeechLanguages.recognizerLanguage(Locale.getDefault().language),
             onText = { text ->
                 listening = false
-                onSpeechText(text)
+                resolveLane(text, ticket)
             },
             onError = { message ->
                 listening = false
-                clearCaptionAction()
-                showCaption(message)
+                if (tickets.isCurrent(ticket)) {
+                    clearCaptionAction()
+                    showCaption(message)
+                    // The listen failed, so typing must work again.
+                    enableTyping()
+                }
             },
         )
         if (started) {
@@ -185,27 +274,77 @@ class EntryPanelView(
                 contentDescription = context.getString(R.string.overlay_mic_listening_label)
                 setOnClickListener { stopVoiceListen() }
             }
+        } else {
+            // The recognizer refused to start; the field stays available to type.
+            enableTyping()
         }
     }
 
-    /** The listening caption is the Stop control; the field stays available to type. */
+    /** The listening caption is the Stop control; stopping hands the card back to typing. */
     private fun stopVoiceListen() {
         speech.stop()
         listening = false
         clearCaptionAction()
         showCaption(context.getString(R.string.overlay_mic_stopped))
+        enableTyping()
     }
 
+    /**
+     * A finished transcript starts exactly one lane: the phrase book answers
+     * what it can, and only a miss asks the advisor. A late answer is dropped
+     * when the ticket has moved on, and a surprise from the advisor becomes an
+     * act rather than a crash into the window.
+     */
+    private fun resolveLane(text: String, ticket: Int) {
+        if (!tickets.isCurrent(ticket)) return
+        val known = rules.classify(text)
+        if (known != null) {
+            controller.onVoiceText(text, known)
+            return
+        }
+        showCaption(context.getString(R.string.overlay_mic_thinking))
+        resolving = scope.launch {
+            val lane = try {
+                chooser.choose(text)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                VoiceLane.ACT
+            }
+            if (tickets.isCurrent(ticket)) controller.onVoiceText(text, lane)
+        }
+    }
+
+    /** The field and send circle stay locked while the mic owns the card. */
+    private fun setTypingEnabled(enabled: Boolean) {
+        input?.isEnabled = enabled
+        send?.isEnabled = enabled
+        send?.alpha = if (enabled) 1f else DISABLED_ALPHA
+    }
+
+    private fun enableTyping() = setTypingEnabled(true)
+
+    /**
+     * A run in flight: the question that started it, a moving bar and one way
+     * out. The bar is the only motion, so the card reads as alive without a
+     * spinner fighting the text.
+     */
     private fun renderRunning(text: String) {
         addView(
-            TextView(context).apply {
-                setBackgroundResource(R.drawable.hopa_chip_bg)
-                this.text = text
-                textSize = 15f
-                setTextColor(context.color(R.color.hopa_text))
-                setPadding(context.dp(16), context.dp(10), context.dp(16), context.dp(10))
-            },
+            brandHeader(context.getString(R.string.overlay_working), null),
             matchWrap(),
+        )
+        addView(
+            ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+                isIndeterminate = true
+                indeterminateTintList =
+                    android.content.res.ColorStateList.valueOf(context.color(R.color.hopa_accent))
+            },
+            matchWrap().apply { topMargin = context.dp(14) },
+        )
+        addView(
+            body(text).apply { textSize = 15f },
+            matchWrap().apply { topMargin = context.dp(10) },
         )
         addView(
             button(context.getString(R.string.overlay_stop), primary = false) {
@@ -216,8 +355,15 @@ class EntryPanelView(
     }
 
     private fun renderGuide(step: EntryState.GuideStep) {
-        addView(stepCounter(step))
-        addView(body(step.text), matchWrap().apply { topMargin = context.dp(4) })
+        val counter = context.getString(R.string.overlay_step_counter, step.index)
+        addView(brandHeader(counter, null), matchWrap())
+        addView(
+            body(step.text).apply {
+                textSize = 17f
+                setPadding(0, context.dp(12), 0, 0)
+            },
+            matchWrap(),
+        )
         addView(
             LinearLayout(context).apply {
                 orientation = HORIZONTAL
@@ -234,7 +380,7 @@ class EntryPanelView(
                     LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = context.dp(8) },
                 )
             },
-            matchWrap().apply { topMargin = context.dp(12) },
+            matchWrap().apply { topMargin = context.dp(14) },
         )
         addView(
             button(context.getString(R.string.overlay_stop), primary = false) {
@@ -246,8 +392,12 @@ class EntryPanelView(
 
     private fun renderApproval(approval: EntryState.Approval) {
         val logic = ApprovalCardLogic(approval.isPayment)
-        addView(title(approval.title))
-        addView(detail(approval.detail), matchWrap().apply { topMargin = context.dp(8) })
+        addView(
+            brandHeader(context.getString(R.string.overlay_needs_ok), null),
+            matchWrap(),
+        )
+        addView(title(approval.title), matchWrap().apply { topMargin = context.dp(12) })
+        addView(detail(approval.detail), matchWrap().apply { topMargin = context.dp(6) })
 
         val allow = button(context.getString(R.string.overlay_allow), primary = true) {
             if (logic.allowEnabled) controller.onApprovalAllow()
@@ -294,22 +444,34 @@ class EntryPanelView(
         allow.alpha = if (enabled) 1f else DISABLED_ALPHA
     }
 
-    private fun renderResult(text: String) {
+    /**
+     * What the run answered, and the next step in place: the close X, the answer
+     * (scrolling inside the card so a long reply never hides the footer), and
+     * the same Ask input line the Ask card uses, so the next request starts
+     * from this card instead of the full app.
+     */
+    private fun renderResult(state: EntryState.Result) {
         addView(
-            closeAffordance { controller.onResultDismissed() },
-            LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { gravity = Gravity.END },
+            brandHeader(
+                context.getString(R.string.overlay_from_screen),
+                close = { controller.onResultDismissed() },
+            ),
+            matchWrap(),
         )
-        addView(body(text))
-    }
-
-    /** Speech appends to what is already typed, separated by a space, and never auto-submits. */
-    private fun onSpeechText(text: String) {
-        val field = input ?: return
-        val current = field.text?.toString().orEmpty()
-        val merged = if (current.isBlank()) text else "$current $text"
-        field.setText(merged)
-        field.setSelection(merged.length)
-        clearCaption()
+        val answer = body(state.text).apply {
+            textSize = 15.5f
+            setLineSpacing(context.dp(4).toFloat(), 1f)
+        }
+        addView(
+            CappedScrollView(context).apply {
+                maxHeightPx = answerMaxHeightPx
+                isVerticalScrollBarEnabled = false
+                overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+                addView(answer, matchWrap())
+            },
+            matchWrap().apply { topMargin = context.dp(12) },
+        )
+        addView(fieldRow(InputMode.ASK), matchWrap().apply { topMargin = context.dp(12) })
     }
 
     private fun showCaption(message: String) {
@@ -317,11 +479,6 @@ class EntryPanelView(
             text = message
             visibility = View.VISIBLE
         }
-    }
-
-    private fun clearCaption() {
-        micCaption?.visibility = View.GONE
-        clearCaptionAction()
     }
 
     private fun clearCaptionAction() {
@@ -332,16 +489,19 @@ class EntryPanelView(
         }
     }
 
-    /** Stop any in-flight listen when the panel is torn down. */
+    /** Stop any in-flight listen and drop its lane answer when the panel is torn down. */
     fun release() {
+        resolving?.cancel()
+        resolving = null
+        tickets.cancel()
         speech.stop()
         listening = false
     }
 
     private fun closeAffordance(onClose: () -> Unit): TextView = TextView(context).apply {
-        text = context.getString(R.string.overlay_close)
+        text = "\u00D7"
         contentDescription = context.getString(R.string.overlay_close_label)
-        textSize = 24f
+        textSize = 22f
         setTextColor(context.color(R.color.hopa_text_secondary))
         gravity = Gravity.CENTER
         minimumWidth = context.dp(TouchTargets.MIN_DP)
@@ -357,6 +517,7 @@ class EntryPanelView(
             isAllCaps = false
             stateListAnimator = null
             textSize = 14f
+            minHeight = context.dp(44)
             setTextColor(context.color(if (primary) R.color.hopa_on_icon else R.color.hopa_text))
             setBackgroundResource(
                 if (primary) R.drawable.hopa_button_primary_bg else R.drawable.hopa_button_bg,
@@ -367,20 +528,14 @@ class EntryPanelView(
     private fun title(text: String): TextView = TextView(context).apply {
         this.text = text
         textSize = 18f
-        typeface = Typeface.DEFAULT_BOLD
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         setTextColor(context.color(R.color.hopa_text))
-    }
-
-    private fun stepCounter(step: EntryState.GuideStep): TextView = TextView(context).apply {
-        text = context.getString(R.string.overlay_step_counter, step.index, step.total)
-        textSize = 12f
-        typeface = Typeface.DEFAULT_BOLD
-        setTextColor(context.color(R.color.hopa_text_secondary))
     }
 
     private fun body(text: String): TextView = TextView(context).apply {
         this.text = text
         textSize = 16f
+        setLineSpacing(context.dp(3).toFloat(), 1f)
         setTextColor(context.color(R.color.hopa_text))
     }
 
@@ -430,6 +585,20 @@ class EntryPanelView(
         const val DISABLED_ALPHA = 0.4f
         const val IME_RETRY_MS = 180L
         const val SEND_CIRCLE_DP = 36
+        const val MASCOT_DP = 30
+    }
+}
+
+/** A ScrollView that never grows past the space the card can spare. */
+private class CappedScrollView(context: Context) : ScrollView(context) {
+    var maxHeightPx: Int = Int.MAX_VALUE
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val capped = MeasureSpec.makeMeasureSpec(
+            maxHeightPx.coerceAtLeast(0),
+            MeasureSpec.AT_MOST,
+        )
+        super.onMeasure(widthMeasureSpec, capped)
     }
 }
 

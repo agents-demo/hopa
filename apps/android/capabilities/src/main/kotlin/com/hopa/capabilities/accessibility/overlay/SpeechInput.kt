@@ -34,6 +34,9 @@ class SpeechInput(context: Context) {
     private var activeOnDevice = false
     private var retriedPlain = false
 
+    /** The recognizer language for the live session; the retry inherits it. */
+    private var language = "en-US"
+
     /**
      * Whether the on-device recognizer is both present and creatable on this
      * platform (API 31+, where createOnDeviceSpeechRecognizer exists).
@@ -56,14 +59,16 @@ class SpeechInput(context: Context) {
      * already running; otherwise the recognizer is created and started on the
      * main thread and true is returned. On the first non-empty result [onText]
      * is called; on an error or an empty result [onError] is called with
-     * [DID_NOT_CATCH].
+     * [DID_NOT_CATCH]. [language] is the recognition language tag (e.g.
+     * "zh-CN"), not the raw system locale.
      */
-    fun start(onText: (String) -> Unit, onError: (String) -> Unit): Boolean {
+    fun start(language: String, onText: (String) -> Unit, onError: (String) -> Unit): Boolean {
         if (!canUse(available(), permissionGranted()) || started) {
             return false
         }
         started = true
         retriedPlain = false
+        this.language = language
         this.onText = onText
         this.onError = onError
         main.post { startOnMain() }
@@ -107,6 +112,7 @@ class SpeechInput(context: Context) {
         recognizer = created
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
             // The plain recognizer may need the provider's language packs; only
             // the on-device session is asked to stay offline.
             if (useOnDevice) putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)

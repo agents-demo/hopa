@@ -24,4 +24,13 @@ object ForegroundPick {
             ?: apps.firstOrNull()?.packageName
             ?: ""
     }
+
+    /**
+     * True when HOPA's own activity is the app in front. The floating icon is
+     * drawn by HOPA, so over HOPA's own screen it only covers content the app
+     * already shows; the overlay window is not an application window and does
+     * not count, so HOPA behind a floating card still reads as "not in front".
+     */
+    fun ownAppActive(windows: List<Window>): Boolean =
+        windows.any { it.own && it.application && it.active }
 }

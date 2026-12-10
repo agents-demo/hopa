@@ -121,7 +121,9 @@ class MainActivity : ComponentActivity() {
         }
         callbackFrom(intent, container)
         oauthFrom(intent, container)
-        val goal = goalFrom(intent)
+        voiceFrom(intent, container)
+        spaceFrom(intent, container)
+        val goal = if (isSpaceShare(intent)) "" else goalFrom(intent)
         setContent {
             HopaApp(container = container, initialGoal = goal)
         }
@@ -150,40 +152,84 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** A shared file waits in the composer; its bytes are copied first. */
-    private fun intakeFrom(intent: Intent, container: AppContainer) {
-        if (intent.action != Intent.ACTION_SEND) {
-            return
+    /** `hopa://voice` opens the chat with the microphone already listening. */
+    private fun voiceFrom(intent: Intent?, container: AppContainer) {
+        val data = intent?.data ?: return
+        if (intent.action == Intent.ACTION_VIEW && data.scheme == "hopa" && data.host == "voice") {
+            container.pendingVoice.value = true
         }
-        val uri = streamFrom(intent) ?: return
+    }
+
+    /** A shared file waits in the composer; its bytes are copied first. */    private fun intakeFrom(intent: Intent, container: AppContainer) {
+        val uris = streamsFrom(intent) ?: return
         if (intent.type?.startsWith("text/") == true) {
             return
         }
+        val first = uris.firstOrNull() ?: return
         lifecycleScope.launch {
             val previous = container.pendingAttachment.value
-            val result = container.intake.accept(uri, hint = intent.type)
+            val result = container.intake.accept(first, hint = intent.type)
             if (previous != null && previous.path != result.attachment?.path) {
                 container.deleteAttachment(previous)
             }
+            // One attachment per message, so say how many were left out
+            // instead of dropping them silently.
+            val extra = uris.size - 1
             container.pendingNotice.value = result.notice
+                ?: if (extra > 0) "Attached the first of ${uris.size} files" else null
             container.pendingAttachment.value = result.attachment
         }
     }
 
     @Suppress("DEPRECATION")
+    private fun streamsFrom(intent: Intent): List<Uri>? = when (intent.action) {
+        Intent.ACTION_SEND -> listOfNotNull(intent.getParcelableExtra(Intent.EXTRA_STREAM))
+        Intent.ACTION_SEND_MULTIPLE ->
+            intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)?.filterNotNull().orEmpty()
+        else -> null
+    }
+
+    @Suppress("DEPRECATION")
     private fun streamFrom(intent: Intent): Uri? = intent.getParcelableExtra(Intent.EXTRA_STREAM)
+
+    /** True when the share came through the "HOPA Space" alias. */
+    private fun isSpaceShare(intent: Intent?): Boolean =
+        intent?.component?.className == SPACE_ALIAS
+
+    /**
+     * The second share target: the words become a Space prompt instead of a
+     * chat draft, because the person picked "HOPA Space" on purpose.
+     */
+    private fun spaceFrom(intent: Intent?, container: AppContainer) {
+        if (intent == null) return
+        // Assistant's "open HOPA new space" is a plain VIEW deep link.
+        if (intent.action == Intent.ACTION_VIEW && intent.data?.scheme == "hopa" && intent.data?.host == "space") {
+            container.pendingSpacePrompt.value =
+                intent.data?.getQueryParameter("prompt").orEmpty().trim()
+            return
+        }
+        if (intent.action != Intent.ACTION_SEND || !isSpaceShare(intent)) {
+            return
+        }
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty().trim()
+        if (text.isNotBlank()) {
+            container.pendingSpacePrompt.value = text
+        }
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         val container = (application as HopaApplication).container
         applyLaunchConfig(intent, container)
-        if (streamFrom(intent) == null) {
-            val goal = goalFrom(intent)
+        if (streamsFrom(intent).isNullOrEmpty()) {
+            val goal = if (isSpaceShare(intent)) "" else goalFrom(intent)
             if (goal.isNotBlank()) {
                 container.pendingGoals.trySend(goal)
             }
         }
+        voiceFrom(intent, container)
+        spaceFrom(intent, container)
         intakeFrom(intent, container)
         callbackFrom(intent, container)
         oauthFrom(intent, container)
@@ -284,6 +330,9 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_BACKEND_URL = "hopa.backendUrl"
         const val EXTRA_BACKEND_PAIR = "hopa.backendPair"
         const val EXTRA_BACKEND_NAME = "hopa.backendName"
+
+        /** The alias the share sheet shows as "HOPA Space". */
+        const val SPACE_ALIAS = "com.hopa.app.SpaceShareActivity"
 
         /** When the last blank-window rebuild happened, so a failure cannot loop. */
         var lastEmptyWindowHeal = 0L

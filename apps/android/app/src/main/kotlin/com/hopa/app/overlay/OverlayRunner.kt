@@ -43,6 +43,14 @@ class OverlayRunner(
         deps.resolveApproval(allow)
     }
 
+    /**
+     * The result card's way back into the chat. The id is persisted before the
+     * activity starts, so a cold start still lands on the same thread.
+     */
+    fun openChat(conversationId: String, onOpened: (Boolean) -> Unit) {
+        scope.launch { onOpened(deps.openChat(conversationId)) }
+    }
+
     private suspend fun runAsk(goal: String) {
         val target = deps.targetPackage().trim()
         val pinned = EntryTarget.isPinned(target, deps.ownPackage, deps.homePackage())
@@ -188,6 +196,7 @@ class OverlayRunner(
                 steps.size,
                 outcome.usage.totalTokens,
                 conversation.id,
+                outcome.runId,
             )
             // A stop tapped mid-run is the person's last word: keep the
             // conversation and history, but leave the card on "Stopped." and
@@ -200,7 +209,7 @@ class OverlayRunner(
                 deps.isCancelled() -> controller.onResult(EntryController.STOPPED_TEXT)
                 else -> {
                     Speakable.of(answer)?.let { text -> deps.speak(text) }
-                    controller.onResult(answer)
+                    controller.onResult(answer, conversation.id)
                 }
             }
         } finally {

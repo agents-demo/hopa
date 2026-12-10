@@ -10,20 +10,28 @@ class ModelFactory(
     private val rules: ProviderChoiceRules = ProviderChoiceRules(),
     private val localEngine: LocalEngine? = null,
 ) {
-    fun create(provider: String, endpoint: String, apiKey: String, modelName: String): ModelPort =
-        when (rules.choose(provider, endpoint, apiKey)) {
-            ProviderChoice.DEMO -> DemoModelClient()
-            ProviderChoice.ON_DEVICE -> LocalModel(
-                localEngine ?: loopbackEngine(endpoint, modelName),
-            )
-            ProviderChoice.CLOUD, ProviderChoice.LAN -> OpenAiClient(
-                endpoint = endpoint,
-                apiKey = apiKey,
-                modelName = modelName,
-                // A loopback CPU model can take minutes for a long screen.
-                readTimeoutSeconds = if (modelName.equals("local", ignoreCase = true)) 600 else 60,
-            )
-        }
+    fun create(
+        provider: String,
+        endpoint: String,
+        apiKey: String,
+        modelName: String,
+        readTimeoutSeconds: Long? = null,
+    ): ModelPort = when (rules.choose(provider, endpoint, apiKey)) {
+        ProviderChoice.DEMO -> DemoModelClient()
+        ProviderChoice.ON_DEVICE -> LocalModel(
+            localEngine ?: loopbackEngine(endpoint, modelName),
+        )
+        ProviderChoice.CLOUD, ProviderChoice.LAN -> OpenAiClient(
+            endpoint = endpoint,
+            apiKey = apiKey,
+            modelName = modelName,
+            // A loopback CPU model can take minutes for a long screen, and a
+            // whole generated page is one long answer: without a stream the
+            // socket stays quiet until the model is done.
+            readTimeoutSeconds = readTimeoutSeconds
+                ?: if (modelName.equals("local", ignoreCase = true)) 600 else 60,
+        )
+    }
 
     /**
      * Windows keeps llama.cpp in its own process, so the sidecar finds it on

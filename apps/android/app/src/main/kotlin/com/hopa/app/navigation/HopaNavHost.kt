@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -51,6 +52,8 @@ import com.hopa.app.feature.settings.SelfCheckRoute
 import com.hopa.app.feature.settings.SettingsRoute
 import com.hopa.app.feature.shell.HomeShell
 import com.hopa.feature.skills.SkillsRoute
+import com.hopa.feature.spaces.SpaceRunnerRoute
+import com.hopa.feature.spaces.SpacesRoute
 import com.hopa.feature.usage.UsageRoute
 
 /** The launch decision plus the resolved gateway URL it was computed from. */
@@ -62,6 +65,25 @@ private data class ResolvedLaunch(
 @Composable
 fun HopaNavHost(container: AppContainer, initialGoal: String = "") {
     val navController = rememberNavController()
+    // A share through the "HOPA Space" alias or an Assistant link opens the
+    // create sheet, with the words already in it when there are any.
+    LaunchedEffect(Unit) {
+        // NavHost installs its graph during the first composition; steering it
+        // earlier throws "You must call setGraph() first".
+        while (navController.currentDestination == null) {
+            kotlinx.coroutines.delay(50)
+        }
+        container.pendingSpacePrompt.collect { text ->
+            if (text == null) return@collect
+            container.pendingSpacePrompt.value = null
+            // One frame: a navigate in the same frame the graph appeared is
+            // dropped by the host before it had a chance to lay out.
+            kotlinx.coroutines.delay(150)
+            navController.navigate(HopaDestination.Spaces(text)) {
+                launchSingleTop = true
+            }
+        }
+    }
     val launch by produceState<ResolvedLaunch?>(initialValue = null) {
         var lastUrl: String? = null
         var lastDeviceId: String? = null
@@ -102,6 +124,16 @@ fun HopaNavHost(container: AppContainer, initialGoal: String = "") {
     } else {
         HopaDestination.Chat
     }
+    // The floating card's "Open chat": show the conversation, from wherever
+    // HOPA was left. A signed-out phone stays on its sign-in screen.
+    val openChat by container.openChatRequest.collectAsStateWithLifecycle()
+    LaunchedEffect(openChat) {
+        if (openChat != null && resolved.decision.mode != LaunchMode.SignIn) {
+            navController.navigate(HopaDestination.Chat) {
+                launchSingleTop = true
+            }
+        }
+    }
     NavHost(navController = navController, startDestination = startDestination) {
         composable<HopaDestination.Chat> {
             HomeShell(
@@ -116,6 +148,7 @@ fun HopaNavHost(container: AppContainer, initialGoal: String = "") {
                 onOpenRunningApps = { navController.navigate(HopaDestination.RunningApps) },
                 onOpenActMode = { navController.navigate(HopaDestination.ActMode) },
                 onOpenBrowser = { navController.navigate(HopaDestination.Browser()) },
+                onOpenSpaces = { navController.navigate(HopaDestination.Spaces()) },
                 onOpenAccount = { navController.navigate(HopaDestination.SignIn) },
                 onOpenAppCapabilities = {
                     navController.navigate(HopaDestination.AppCapabilities)
@@ -132,6 +165,22 @@ fun HopaNavHost(container: AppContainer, initialGoal: String = "") {
                 initialGoal = initialGoal,
                 banner = resolved.decision.banner,
             )
+        }
+        composable<HopaDestination.Spaces> { entry ->
+            val route = entry.toRoute<HopaDestination.Spaces>()
+            SpacesRoute(
+                onBack = { navController.popBackStack() },
+                onOpen = { id ->
+                    navController.navigate(HopaDestination.SpaceRunner(id))
+                },
+                onOpenVersion = { id, version ->
+                    navController.navigate(HopaDestination.SpaceRunner(id, version))
+                },
+                initialPrompt = route.prompt,
+            )
+        }
+        composable<HopaDestination.SpaceRunner> {
+            SpaceRunnerRoute(onBack = { navController.popBackStack() })
         }
         composable<HopaDestination.SignIn> {
             SignInRoute(

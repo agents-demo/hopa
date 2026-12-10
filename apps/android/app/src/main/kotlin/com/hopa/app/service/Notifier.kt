@@ -15,6 +15,7 @@ object Notifier {
     private const val CHANNEL = "hopa_test"
     private const val ID = 2001
     private const val ANSWER_CHANNEL = "hopa_answers"
+    private const val ANSWER_QUIET_CHANNEL = "hopa_answers_quiet"
     private const val ANSWER_ID = 2002
     private const val WAKE_CHANNEL = "hopa_backend"
     private const val WAKE_ID = 2003
@@ -28,24 +29,36 @@ object Notifier {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
 
+    /** Quiet answers get their own channel: importance is fixed at creation. */
+    private fun answerChannel(quiet: Boolean): String =
+        if (quiet) ANSWER_QUIET_CHANNEL else ANSWER_CHANNEL
+
     /** "Your answer is ready", with the answer itself as the text. */
     fun postAnswer(context: Context, text: String): Boolean {
         if (!permissionGranted(context) || text.isBlank()) {
             return false
         }
         val manager = context.getSystemService(NotificationManager::class.java)
+        // A workout keeps the answer but drops the buzz: the person is busy,
+        // not unreachable, and the card is still in the shade afterwards.
+        val quiet = WatchVitals.training()
+        val channel = answerChannel(quiet)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (manager.getNotificationChannel(ANSWER_CHANNEL) == null) {
+            if (manager.getNotificationChannel(channel) == null) {
                 manager.createNotificationChannel(
                     NotificationChannel(
-                        ANSWER_CHANNEL,
-                        "Answers",
-                        NotificationManager.IMPORTANCE_DEFAULT,
+                        channel,
+                        if (quiet) "Answers (quiet)" else "Answers",
+                        if (quiet) {
+                            NotificationManager.IMPORTANCE_LOW
+                        } else {
+                            NotificationManager.IMPORTANCE_DEFAULT
+                        },
                     ).apply { description = "Shown when a run finishes in another app" },
                 )
             }
         }
-        val notification = NotificationCompat.Builder(context, ANSWER_CHANNEL)
+        val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(android.R.drawable.stat_notify_chat)
             .setContentTitle("HOPA has an answer")
             .setContentText(text.replace('\n', ' ').take(120))
@@ -120,22 +133,34 @@ object Notifier {
                 )
             }
         }
+        val open = android.app.PendingIntent.getActivity(
+            context,
+            5,
+            android.content.Intent(context, MainActivity::class.java)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            android.app.PendingIntent.FLAG_IMMUTABLE,
+        )
         val notification = NotificationCompat.Builder(context, APPROVAL_CHANNEL)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setContentTitle("HOPA needs your OK")
             .setContentText("A task is waiting for you to approve a step.")
+            .setContentIntent(open)
             .setAutoCancel(true)
-            .setContentIntent(
-                android.app.PendingIntent.getActivity(
-                    context,
-                    5,
-                    android.content.Intent(context, MainActivity::class.java)
-                        .addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP),
-                    android.app.PendingIntent.FLAG_IMMUTABLE,
-                ),
-            )
+            // Shown on a paired watch too; approving stays on the phone.
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .addAction(0, "Open", open)
             .build()
         manager.notify(APPROVAL_ID, notification)
+        // The watch shows the same sentence and one way out: open the phone.
+        WatchStatus.publish(
+            context,
+            WatchStatus.payload(
+                state = WatchStatus.NEEDS,
+                line = "HOPA needs your OK",
+                detail = "A task is waiting for you to approve a step.",
+            ),
+        )
         return true
     }
 

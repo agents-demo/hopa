@@ -358,11 +358,21 @@ fun HowHopaActsScreen(
                             color = HopaColor.TextHint,
                         )
                     }
-                    Switch(
-                        checked = !floatingHidden,
-                        onCheckedChange = { shown -> onFloatingHiddenChange(!shown) },
-                        enabled = floatingRow.enabled,
-                    )
+                    if (floatingRow.enabled) {
+                        Switch(
+                            checked = !floatingHidden,
+                            onCheckedChange = { shown -> onFloatingHiddenChange(!shown) },
+                            enabled = true,
+                        )
+                    } else {
+                        TextButton(onClick = onOpenScreenAccess) {
+                            Text(
+                                floatingRow.action ?: "Turn on",
+                                fontSize = 12.sp,
+                                color = HopaColor.Primary,
+                            )
+                        }
+                    }
                 }
                 if (state.settings.stepSource != "model" && state.graphPaths.isNotEmpty()) {
                     Text(

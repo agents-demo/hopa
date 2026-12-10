@@ -40,7 +40,26 @@ class ChatViewModel @Inject constructor(
     val settings: StateFlow<AppSettings> = container.settings.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
 
+    /**
+     * Set when the app was opened through "Ask by voice"; the screen opens the
+     * microphone once and then clears it.
+     */
+    private val _autoVoice = MutableStateFlow(false)
+    val autoVoice: StateFlow<Boolean> = _autoVoice.asStateFlow()
+
+    fun consumeAutoVoice() {
+        _autoVoice.value = false
+    }
+
     init {
+        viewModelScope.launch {
+            container.pendingVoice.collect { wanted ->
+                if (wanted) {
+                    container.pendingVoice.value = false
+                    _autoVoice.value = true
+                }
+            }
+        }
         viewModelScope.launch {
             container.localTokens.collect { piece ->
                 if (_state.value.busy) {
@@ -57,6 +76,15 @@ class ChatViewModel @Inject constructor(
             }
         }
         viewModelScope.launch { load() }
+        // Dictation from the watch is a turn, not a draft: the person is on the
+        // other side of the room and cannot press send.
+        viewModelScope.launch {
+            for (say in container.pendingSays) {
+                if (say.isNotBlank()) {
+                    sendQuick(say)
+                }
+            }
+        }
         viewModelScope.launch {
             container.pendingApproval.collect { request ->
                 _state.update { it.copy(pendingApproval = request) }
@@ -272,12 +300,17 @@ class ChatViewModel @Inject constructor(
         sendText(text, attachment = attachment)
     }
 
-    /** Drop the shared file before it is sent, and remove its bytes. */
     /** A finished task leaves the chip row. */
     fun dismissTask(id: String) {
         container.dismissTask(id)
     }
 
+    /** A photo from the picker or the camera; the same intake as a share. */
+    fun attach(uri: android.net.Uri, hint: String?) {
+        viewModelScope.launch { container.intakeAttachment(uri, hint) }
+    }
+
+    /** Drop the shared file before it is sent, and remove its bytes. */
     fun discardAttachment() {
         val attachment = _state.value.attachment
         container.pendingAttachment.value = null
@@ -481,7 +514,10 @@ class ChatViewModel @Inject constructor(
                 history = history,
                 runId = "run-$now",
                 traceId = UUID.randomUUID().toString(),
-                onProgress = { line -> _state.update { it.copy(liveStep = line) } },
+                onProgress = { line ->
+                    _state.update { it.copy(liveStep = line) }
+                    container.updateRun(line)
+                },
                 appPlan = plan,
             )
             val outcome = try {
@@ -625,6 +661,7 @@ class ChatViewModel @Inject constructor(
                 steps = replayed,
                 tokens = outcome.usage.totalTokens,
                 conversationId = conversationId,
+                runId = outcome.runId,
             )
         }
         val shown = container.conversations.all()
@@ -760,6 +797,7 @@ class ChatViewModel @Inject constructor(
                 steps = steps.size,
                 tokens = proof.tokens,
                 conversationId = conversationId,
+                runId = result.runId,
             )
         }
         com.hopa.privacy.TurnLog.add(
@@ -783,6 +821,7 @@ class ChatViewModel @Inject constructor(
             )
         }
         answerOutsideApp(answer)
+        container.publishWatchResult(answer)
     }
 
     // ── Misc helpers ──────────────────────────────────────────────────────────

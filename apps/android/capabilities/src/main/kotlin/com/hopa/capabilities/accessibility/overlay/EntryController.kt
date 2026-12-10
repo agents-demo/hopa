@@ -1,5 +1,6 @@
 package com.hopa.capabilities.accessibility.overlay
 
+import com.hopa.decision.classifier.VoiceLane
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,6 +29,15 @@ class EntryController(
 
     private var connected = false
     private var lastProgress: String? = null
+    /** The result whose chat is being opened, so a second tap does not ask twice. */
+    private var opening: EntryState.Result? = null
+
+    /**
+     * True while a run is in flight. The installer reads it before a disconnect
+     * stops the run, so the next connect can say what happened instead of
+     * dropping back to the icon in silence.
+     */
+    val running: Boolean get() = isRunActive(_state.value)
 
     fun onServiceConnected(connected: Boolean) {
         this.connected = connected
@@ -68,9 +78,42 @@ class EntryController(
         }
     }
 
+    /** The mascot's long press: straight into voice, from the icon only. */
+    fun onVoiceChosenFromIcon() {
+        if (_state.value == EntryState.Icon) {
+            _state.value = EntryState.Input(InputMode.ASK, voice = true)
+        }
+    }
+
     fun onInputDismissed() {
         if (_state.value is EntryState.Input) {
             _state.value = EntryState.Icon
+        }
+    }
+
+    /**
+     * A finished voice transcript starts exactly one lane. Only the voice card
+     * routes: typed text keeps the submit path, and a blank transcript means
+     * the person said nothing, so the card falls back to the icon.
+     */
+    fun onVoiceText(text: String, lane: VoiceLane) {
+        val state = _state.value
+        if (state !is EntryState.Input || !state.voice) return
+        if (text.isBlank()) {
+            _state.value = EntryState.Icon
+            return
+        }
+        when (lane) {
+            VoiceLane.ACT -> {
+                val line = askLine(text)
+                enterRunning(line)
+                actions.ask(text)
+            }
+            VoiceLane.GUIDE -> {
+                val line = guideLine(text)
+                enterRunning(line)
+                actions.guide(text)
+            }
         }
     }
 
@@ -122,8 +165,37 @@ class EntryController(
         }
     }
 
-    fun onResult(text: String) {
-        _state.value = EntryState.Result(text)
+    fun onResult(text: String, conversationId: String? = null) {
+        _state.value = EntryState.Result(text, conversationId)
+    }
+
+    /** The result card's reply line: the next ask, from the card that just answered. */
+    fun onResultReply(text: String) {
+        if (_state.value !is EntryState.Result) return
+        if (text.isBlank()) return
+        enterRunning(ASK_RUNNING_TEXT)
+        actions.ask(text)
+    }
+
+    /**
+     * The result card's "Open chat": only a result that carries a conversation
+     * can open one, a second tap while that jump is still pending is ignored,
+     * and the card closes only once the app has accepted the jump for that same
+     * result, so a newer card survives a late answer.
+     */
+    fun onOpenChat() {
+        val current = _state.value as? EntryState.Result ?: return
+        val id = current.conversationId ?: return
+        if (opening === current) return
+        opening = current
+        actions.openChat(id) { opened ->
+            if (opening === current) {
+                opening = null
+            }
+            if (opened && _state.value === current) {
+                _state.value = EntryState.Icon
+            }
+        }
     }
 
     fun onResultDismissed() {
@@ -166,5 +238,15 @@ class EntryController(
         const val ASK_RUNNING_TEXT = "Thinking…"
         const val GUIDE_RUNNING_TEXT = "Reading the screen…"
         const val STOPPED_TEXT = "Stopped."
+        /** Said when a service reconnect stopped a run the person was watching. */
+        const val SCREEN_RESET_TEXT = "Screen access was reset, so I stopped."
+
+        const val ASK_PREFIX = "Running: "
+        const val GUIDE_PREFIX = "Guiding: "
+        const val MAX_GOAL_CHARS = 80
+
+        fun askLine(goal: String): String = ASK_PREFIX + goal.take(MAX_GOAL_CHARS)
+
+        fun guideLine(goal: String): String = GUIDE_PREFIX + goal.take(MAX_GOAL_CHARS)
     }
 }

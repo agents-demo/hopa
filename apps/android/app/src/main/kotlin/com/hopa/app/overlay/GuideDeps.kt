@@ -10,6 +10,7 @@ import com.hopa.contracts.chat.Conversation
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.ports.InstalledApp
 import com.hopa.runlog.record.RunRecordDraft
+import com.hopa.runlog.trail.DecisionTrail
 import com.hopa.runtime.RunSource
 import kotlinx.coroutines.flow.first
 
@@ -32,6 +33,8 @@ class GuideDeps(
     val appendRecord: suspend (draft: RunRecordDraft) -> Unit,
     val createConversation: suspend () -> Conversation,
     val appendMessage: suspend (conversationId: String, message: ChatMessage) -> Unit,
+    /** Where each guide decision goes, so its Run history card can show them. */
+    val trail: DecisionTrail,
     val recordHistory: suspend (
         at: Long,
         goal: String,
@@ -39,6 +42,7 @@ class GuideDeps(
         steps: Int,
         tokens: Int,
         conversationId: String,
+        runId: String,
     ) -> Unit,
 ) {
     companion object {
@@ -65,7 +69,8 @@ class GuideDeps(
             appendRecord = { draft -> container.recorder.append(draft) },
             createConversation = { container.conversations.create() },
             appendMessage = { id, message -> container.conversations.append(id, message) },
-            recordHistory = { at, goal, path, steps, tokens, conversationId ->
+            trail = container.decisionTrail,
+            recordHistory = { at, goal, path, steps, tokens, conversationId, runId ->
                 container.runHistory.record(
                     at = at,
                     goal = goal,
@@ -73,6 +78,7 @@ class GuideDeps(
                     steps = steps,
                     tokens = tokens,
                     conversationId = conversationId,
+                    runId = runId,
                 )
             },
         )

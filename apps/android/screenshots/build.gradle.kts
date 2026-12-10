@@ -42,6 +42,7 @@ dependencies {
     implementation(project(":feature:history"))
     implementation(project(":feature:runs"))
     implementation(project(":feature:chat"))
+    implementation(project(":feature:spaces"))
 
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.junit4)

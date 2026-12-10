@@ -2,6 +2,30 @@
 
 ## Unreleased - app
 
+- Voice picks its own lane. A long press on the mascot opens the voice card, and
+  the words decide: "show me how" starts a guide, everything else runs an act,
+  so speaking costs one gesture instead of three taps. The clear phrases are
+  matched on device in English and Chinese; anything vague gets one model call
+  capped at 1.2 s, and an unmatched phrase is an act. The card shows the words
+  it ran with, so a misheard phrase is visible and **Stop** is beside it.
+  Phones listen in Chinese only when the system locale is Chinese, and in
+  English everywhere else.
+- Run history cards have a collapsible **Decisions taken (n)** section. It lists
+  every decision the turn made, in order: how the turn was answered (recipe,
+  graph, command, ranker or model), each proposed step and who proposed it, a
+  decision layer that held a step, a rewrite that replaced the proposed action,
+  a loop rule that skipped or stopped a step (already open, repeated three
+  times, no web surface, budget, stop), an approval, and how the turn ended.
+  Each line says why in one sentence and lists what was passed over. The trail
+  is written by `core/runlog`'s new `DecisionTrail` port into the
+  `decision_trail` table (migration 9 to 10, which also adds `runId` to
+  `run_history`) and stays on the phone.
+- Guide turns appear in Run history too. The guide now stores its run id and
+  writes one decision per step it points at, plus the line that ended it (the
+  person's answer, a question back, leaving the app, three skips in a row, the
+  step limit, no path, or a decision that failed), so a "show me how" turn is
+  no longer a card with no decisions. The guide still never taps.
+- The guide card now moves out of the way of the highlighted step instead of covering it.
 - The mascot has two looks, chosen in Settings next to Tone and length: the
   framed badge the app shipped (the default) and a cut-out plush standing on the
   page. The cut-out assets are produced by `tools/scripts/cutout-mascot.py`,
@@ -13,6 +37,29 @@
   the switch is disabled and reads "On. Turn on screen access to see it.", and
   tapping the row opens the Screen access page. The saved choice is kept, so
   turning access back on brings the mascot back without toggling again.
+- The floating mascot is not drawn while HOPA's own screen is in front: it only
+  repeated the app's entry and covered content. Window changes re-check the
+  front, so it returns as soon as another app takes over. A running card stays,
+  because it carries the progress the user started.
+- The guide highlight now lands on the row it names. Its window can start below
+  the status bar, so a full-screen overlay canvas is offset from the screen; the
+  view subtracts its own screen position before drawing, and the window is laid
+  out without limits so low targets are not clipped.
+- The floating result card now offers **Open chat** next to the close X. It opens
+  the conversation the run belongs to, so a question in the answer ("want me to…?")
+  can be answered there; the run's goal and answer are already in that thread.
+  Results with no conversation (a stop, a leave, a busy gate) still show only the X.
+- A screen-access reconnect no longer drops a live run in silence. The reconnect
+  stops the run (the screen can no longer be read, and the run gate is freed), and
+  the card that comes back says "Screen access was reset, so I stopped." instead
+  of resetting to the icon with no explanation.
+- The Activity page no longer counts guide steps as actions. A guided step is
+  recorded with `executed=false` and classification `guided`, so the header and
+  Week counts leave them out, and the last-run card, the recent-actions list and
+  the week share say "Guided · not run" instead of "Tapped the screen". The run
+  itself still appears with its goal.
+- The result card carries the same input line as Ask, so the next request stays
+  in the floating card; a result no longer jumps into the full app.
 
 ## Unreleased - build
 
@@ -111,6 +158,17 @@
 - A tap on a pinned accessibility node refreshes it and uses its current
   bounds; a route that recomputes can move the mode tab under the old
   rectangle, and the stale tap opened the leave-time dialog instead.
+- A refusal now ends the turn. `AgentLoop` carried on after a denied action, so
+  on a checkout screen every next tap or scroll was payment-classified and asked
+  again; one ynet run put the same amount back on screen four times. The refused
+  step still lands in the receipt with `approved=false`, the turn answers
+  "I did not run that." with no further step, and a turn that ends on a refusal
+  is kept out of the recipe store so a replay cannot re-ask it.
+- A denied grant renewal is a refusal too. When a step needed an app whose grant
+  was revoked or expired, a no came back as `E_DEVICE`, so the loop treated it as
+  a device failure, carried on and could ask again. It is now recorded
+  `E_REFUSED`, which ends the turn and keeps the refused step out of the recipe
+  store.
 
 - `packages/engine` is five modules: `routing`, `observation`, `records`,
   `prompt` and `execution`, with packages named after them. The split makes the

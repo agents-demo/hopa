@@ -189,3 +189,25 @@ is its own change rather than part of a version sweep.
 tree and a screenshot needs a one-time MediaProjection consent held by a
 foreground service; API 30+ uses `AccessibilityService.takeScreenshot()` and no
 extra grant.
+## Camera studio (creative capture)
+
+A separate activity (com.hopa.app.studio.CameraStudioActivity) reached from the
+chat top bar, and only on an empty chat: a tool for starting something new does
+not belong inside a conversation in progress.
+
+- **Offline by design.** The subject is cut out on the device with ML Kit subject
+  segmentation (via Google Play services; the model is downloaded once). No photo
+  is uploaded. NOTICE names the SDK; the UI says "On this phone".
+- **Pipeline:** decode + EXIF rotation -> optional colour fix (grey-world white
+  balance and exposure, clamped to +-8% / +-1 EV) -> matte -> keep the most
+  central blob -> feather -> trim -> plate with a contact shadow shaped like the
+  subject -> PNG.
+- **Code:** capabilities/.../creative (CreativeEngine, PlateComposer,
+  ColourFix, MattePolish, AlphaMask, FrameCoach, Recipe). The camera
+  preview, coaching hints and the shutter live in the studio screen; the pure
+  maths is host-tested.
+- **Result:** saved to Pictures/HOPA automatically (one entry per shot: a
+  style change replaces the previous render) and handed back to the chat with
+  RESULT_OK so it lands in the composer.
+- **Recipes** are versioned JSON next to the untouched original; a render is
+  reproducible from original + recipe.

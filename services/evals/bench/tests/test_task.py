@@ -11,9 +11,9 @@ TASKS_DIR = Path(__file__).resolve().parents[1] / "tasks"
 
 def test_loads_all_example_tasks() -> None:
     tasks = load_tasks(TASKS_DIR)
-    assert len(tasks) == 20
+    assert len(tasks) == 22
     ids = {task.id for task in tasks}
-    assert len(ids) == 20
+    assert len(ids) == 22
     assert {
         "settings-wlan",
         "clock-open-alarm",

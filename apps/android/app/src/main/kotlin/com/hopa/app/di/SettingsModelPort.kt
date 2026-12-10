@@ -14,6 +14,8 @@ class SettingsModelPort(
     private val settings: SettingsRepository,
     private val factory: ModelFactory,
     private val rules: ProviderChoiceRules = ProviderChoiceRules(),
+    /** Long generations (a whole generated page) need more than the default minute. */
+    private val readTimeoutSeconds: Long? = null,
 ) : ModelPort {
     private var cachedKey: String = ""
     private var cached: ModelPort? = null
@@ -29,7 +31,13 @@ class SettingsModelPort(
         val model = if (signature == cachedKey && cached != null) {
             cached!!
         } else {
-            factory.create(current.provider, current.endpoint, key, current.model).also {
+            factory.create(
+                provider = current.provider,
+                endpoint = current.endpoint,
+                apiKey = key,
+                modelName = current.model,
+                readTimeoutSeconds = readTimeoutSeconds,
+            ).also {
                 cached = it
                 cachedKey = signature
             }

@@ -8,8 +8,11 @@ import com.hopa.contracts.chat.Conversation
 import com.hopa.contracts.model.ModelMessage
 import com.hopa.contracts.turn.TurnContext
 import com.hopa.runlog.record.RunRecordDraft
+import com.hopa.runlog.trail.DecisionEntry
+import com.hopa.runlog.trail.DecisionPoint
 import com.hopa.runtime.RunSource
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -82,6 +85,18 @@ class GuideSession(
             deps.appendMessage(conversation.id, message("user", goal))
 
             val runId = "guide-" + UUID.randomUUID().toString().take(8)
+            note(
+                DecisionEntry.of(
+                    runId = runId,
+                    step = DecisionEntry.TURN_LEVEL,
+                    point = DecisionPoint.SOURCE,
+                    by = "guide",
+                    chosen = "guide",
+                    reason = "source_guide",
+                    why = "You asked to be shown the steps, so the guide points at each one " +
+                        "and never taps.",
+                ),
+            )
             val notes = mutableListOf<ModelMessage>()
             val guided = mutableListOf<String>()
             var tokens = 0
@@ -93,7 +108,16 @@ class GuideSession(
                 val observation = device.observe()
                 val foreground = device.foreground()
                 if (!target.equals(foreground, ignoreCase = true)) {
-                    finish(conversation, guided, tokens, goal, "You left $targetLabel, so I stopped.")
+                    finish(
+                        conversation,
+                        runId,
+                        guided,
+                        tokens,
+                        goal,
+                        "You left $targetLabel, so I stopped.",
+                        "guide_stopped",
+                        "You left $targetLabel, so the guide stopped.",
+                    )
                     return
                 }
                 val outcome = policy.decide(DecisionInput(context, observation, step, notes))
@@ -135,6 +159,18 @@ class GuideSession(
                                 ),
                             )
                         }
+                        note(
+                            DecisionEntry.of(
+                                runId = runId,
+                                step = step,
+                                point = DecisionPoint.PROPOSE,
+                                by = outcome.policy ?: policy.name,
+                                chosen = text,
+                                reason = "proposed",
+                                why = outcome.why.orEmpty(),
+                                alternatives = outcome.passed.map { "$it: no path on this screen" },
+                            ),
+                        )
                         guided += text
                         try {
                             when (signal.await()) {
@@ -146,7 +182,16 @@ class GuideSession(
                                     notes += ModelMessage("assistant", "The person skipped this step.")
                                     skips++
                                     if (skips >= SKIP_LIMIT) {
-                                        finish(conversation, guided, tokens, goal, SKIP_TEXT)
+                                        finish(
+                                            conversation,
+                                            runId,
+                                            guided,
+                                            tokens,
+                                            goal,
+                                            SKIP_TEXT,
+                                            "guide_skipped_out",
+                                            "Three steps in a row were skipped, so the guide stopped.",
+                                        )
                                         return
                                     }
                                 }
@@ -158,25 +203,71 @@ class GuideSession(
                         }
                     }
                     is Decision.Say -> {
-                        finish(conversation, guided, tokens, goal, decision.answer)
+                        finish(
+                            conversation,
+                            runId,
+                            guided,
+                            tokens,
+                            goal,
+                            decision.answer,
+                            if (decision.error == null) "answered" else "missing_input",
+                            outcome.why ?: decision.answer,
+                        )
                         return
                     }
                     is Decision.Ask -> {
-                        finish(conversation, guided, tokens, goal, decision.answer)
+                        finish(
+                            conversation,
+                            runId,
+                            guided,
+                            tokens,
+                            goal,
+                            decision.answer,
+                            "asked_user",
+                            decision.answer,
+                            decision.options.map { "option: $it" },
+                        )
                         return
                     }
                     Decision.NoPath -> {
-                        finish(conversation, guided, tokens, goal, NOT_SURE_TEXT)
+                        finish(
+                            conversation,
+                            runId,
+                            guided,
+                            tokens,
+                            goal,
+                            NOT_SURE_TEXT,
+                            "no_path",
+                            "No rung knew a safe next step on this screen.",
+                        )
                         return
                     }
                     is Decision.Failed -> {
-                        finish(conversation, guided, tokens, goal, NOT_SURE_TEXT)
+                        finish(
+                            conversation,
+                            runId,
+                            guided,
+                            tokens,
+                            goal,
+                            NOT_SURE_TEXT,
+                            "decision_failed",
+                            "No next step could be decided: ${decision.error.message}",
+                        )
                         return
                     }
                 }
                 step++
             }
-            finish(conversation, guided, tokens, goal, NOT_SURE_TEXT)
+            finish(
+                conversation,
+                runId,
+                guided,
+                tokens,
+                goal,
+                NOT_SURE_TEXT,
+                "guide_step_limit",
+                "The guide reached its step limit.",
+            )
         } finally {
             stepSignal = null
             deps.finishGate()
@@ -185,11 +276,31 @@ class GuideSession(
 
     private suspend fun finish(
         conversation: Conversation,
+        runId: String,
         guided: List<String>,
         tokens: Int,
         goal: String,
         result: String,
+        endReason: String,
+        endWhy: String,
+        endAlternatives: List<String> = emptyList(),
     ) {
+        note(
+            DecisionEntry.of(
+                runId = runId,
+                step = DecisionEntry.TURN_LEVEL,
+                point = DecisionPoint.END,
+                by = "guide",
+                chosen = when (endReason) {
+                    "answered" -> "answer"
+                    "asked_user" -> "ask you"
+                    else -> "stop"
+                },
+                reason = endReason,
+                why = endWhy,
+                alternatives = endAlternatives,
+            ),
+        )
         safely {
             if (guided.isNotEmpty()) {
                 deps.appendMessage(
@@ -206,9 +317,21 @@ class GuideSession(
                 guided.size,
                 tokens,
                 conversation.id,
+                runId,
             )
         }
         controller.onResult(result)
+    }
+
+    /** A decision is data about the guide, never the guide itself. */
+    private suspend fun note(entry: DecisionEntry) {
+        try {
+            deps.trail.note(entry)
+        } catch (cancelled: CancellationException) {
+            // A stopped guide must stop, even mid-write (see AgentLoop).
+            throw cancelled
+        } catch (_: Throwable) {
+        }
     }
 
     /** Persistence is best-effort: a storage failure must never deny the result. */

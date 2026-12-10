@@ -5,9 +5,12 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import com.hopa.agent.turn.TurnOutcome
 import com.hopa.agent.turn.TurnRequest
+import com.hopa.app.MainActivity
 import com.hopa.app.di.AppContainer
+import com.hopa.app.di.SettingsModelPort
 import com.hopa.app.service.RunService
 import com.hopa.approval.ApprovalQuestion
+import com.hopa.capabilities.accessibility.overlay.LaneAdvisor
 import com.hopa.capabilities.accessibility.state.HopaAccessibilityService
 import com.hopa.contracts.chat.ChatMessage
 import com.hopa.contracts.chat.Conversation
@@ -59,7 +62,10 @@ class OverlayDeps(
         steps: Int,
         tokens: Int,
         conversationId: String,
+        runId: String,
     ) -> Unit,
+    /** Select [conversationId] and bring HOPA's chat forward; false if it would not start. */
+    val openChat: suspend (conversationId: String) -> Boolean,
     val speak: suspend (text: String) -> Boolean,
     val onDeviceModelName: suspend () -> String,
     val device: () -> DevicePort,
@@ -67,6 +73,8 @@ class OverlayDeps(
     val appLabel: suspend (packageName: String) -> String,
     val homePackage: () -> String,
     val ownPackage: String,
+    /** Answers the guide-or-act question; null until [from] wires the real model. */
+    val laneAdvisor: LaneAdvisor? = null,
 ) {
     companion object {
         fun from(container: AppContainer): OverlayDeps {
@@ -104,7 +112,7 @@ class OverlayDeps(
                 runTurn = { request, isCancelled -> container.runs.run(request, isCancelled) },
                 approvalQuestion = container.approval.question,
                 resolveApproval = { allow -> container.approval.resolve(allow) },
-                recordHistory = { at, goal, path, steps, tokens, conversationId ->
+                recordHistory = { at, goal, path, steps, tokens, conversationId, runId ->
                     container.runHistory.record(
                         at = at,
                         goal = goal,
@@ -112,7 +120,25 @@ class OverlayDeps(
                         steps = steps,
                         tokens = tokens,
                         conversationId = conversationId,
+                        runId = runId,
                     )
+                },
+                openChat = { id ->
+                    // ChatViewModel.load prefers the saved id, so persist before
+                    // the activity starts: a cold start then opens this thread.
+                    container.settings.update { it.copy(selectedConversation = id) }
+                    container.selectedConversation.value = id
+                    // The shells and the nav host react to this id. Opening the
+                    // chat must not restart the task: a chat turn runs in the
+                    // screen's scope, so a restart would cancel it mid-answer.
+                    container.openChatRequest.value = id
+                    val intent = Intent(container.context, MainActivity::class.java)
+                        .addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                                Intent.FLAG_ACTIVITY_REORDER_TO_FRONT,
+                        )
+                    runCatching { container.context.startActivity(intent) }.isSuccess
                 },
                 speak = { text -> container.speak(text) },
                 onDeviceModelName = { container.onDeviceModelName() },
@@ -126,6 +152,15 @@ class OverlayDeps(
                 },
                 homePackage = { home.value },
                 ownPackage = container.context.packageName,
+                laneAdvisor = OverlayLaneAdvisor(
+                    model = SettingsModelPort(
+                        settings = container.settings,
+                        factory = container.modelFactory,
+                        readTimeoutSeconds = 2,
+                    ),
+                    settings = { container.settings.settings.first() },
+                    modelKey = { container.settings.modelKey() },
+                ),
             )
         }
 

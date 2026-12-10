@@ -17,6 +17,7 @@ import com.hopa.feature.settings.PairingDependencies
 import com.hopa.feature.settings.SettingsDependencies
 import com.hopa.feature.settings.SurfaceDependencies
 import com.hopa.feature.skills.SkillsDependencies
+import com.hopa.feature.spaces.SpacesDependencies
 import com.hopa.feature.usage.UsageDependencies
 import dagger.Binds
 import dagger.Module
@@ -99,6 +100,10 @@ abstract class ContainerBindings {
     @Binds
     @Singleton
     abstract fun execution(container: AppContainer): ExecutionDependencies
+
+    @Binds
+    @Singleton
+    abstract fun spaces(container: AppContainer): SpacesDependencies
 
     @Binds
     @Singleton

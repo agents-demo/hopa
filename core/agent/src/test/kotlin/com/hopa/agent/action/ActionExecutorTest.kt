@@ -1,5 +1,7 @@
 package com.hopa.agent.action
 
+import com.hopa.catalog.registry.GrantStore
+import com.hopa.catalog.registry.Grants
 import com.hopa.contracts.error.ErrorCodes
 import com.hopa.contracts.ports.SystemPort
 import com.hopa.contracts.testing.FakeApproval
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.File
 
 class ActionExecutorTest {
     @Test
@@ -198,6 +201,30 @@ class ActionExecutorTest {
     }
 
     @Test
+    fun a_denied_grant_renewal_is_recorded_as_refused() = runBlocking {
+        val store = GrantStore(File.createTempFile("grants", ".json").apply { delete() })
+        store.grant("com.example.app", listOf("act"))
+        store.revoke("com.example.app")
+        Grants.store = store
+        try {
+            // Trusted, so the gate does not ask; the only question is the renewal.
+            val harness = Harness(allow = false, trusted = setOf("com.example.app"))
+
+            val result = harness.execute(
+                Action(kind = "app.function", app = "com.example.app", ref = "doIt", text = "{}"),
+            )
+
+            assertEquals(1, harness.approval.asked)
+            assertFalse(result.record.executed)
+            assertEquals(ErrorCodes.REFUSED, result.record.error)
+            assertEquals(false, result.record.approved)
+            assertEquals("I did not run that.", result.text)
+        } finally {
+            Grants.store = null
+        }
+    }
+
+    @Test
     fun a_read_api_call_does_not_ask_for_approval() = runBlocking {
         val providers = FakeProviders()
         val harness = Harness(allow = false, providers = providers)
@@ -290,6 +317,7 @@ class ActionExecutorTest {
         allow: Boolean,
         changingTap: Boolean = false,
         providers: ProviderCallPort? = null,
+        trusted: Set<String> = emptySet(),
     ) {
         val approval = FakeApproval(allow)
         private val clock = FakeClock()
@@ -307,7 +335,7 @@ class ActionExecutorTest {
             browser = null,
             system = system,
             sandbox = null,
-            policy = { ApprovalPolicy() },
+            policy = { ApprovalPolicy(trustedApps = trusted) },
             approval = approval,
             recorder = recorder,
             factory = RunRecordFactory(clock),

@@ -1,6 +1,8 @@
 package com.hopa.capabilities.accessibility.overlay
 
+import com.hopa.decision.classifier.VoiceLane
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -151,6 +153,96 @@ class EntryControllerTest {
     }
 
     @Test
+    fun `a long press on the icon opens voice input`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onVoiceChosenFromIcon()
+        assertEquals(EntryState.Input(InputMode.ASK, voice = true), controller.state.value)
+    }
+
+    @Test
+    fun `a long press while the fan is open does nothing`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onIconTapped()
+        controller.onVoiceChosenFromIcon()
+        assertEquals(EntryState.Menu, controller.state.value)
+    }
+
+    @Test
+    fun `a voice act starts one ask and shows the words`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onVoiceChosenFromIcon()
+        controller.onVoiceText("open Chrome", VoiceLane.ACT)
+        assertEquals(listOf("ask:open Chrome"), actions.calls)
+        assertEquals(EntryState.Running("Running: open Chrome"), controller.state.value)
+    }
+
+    @Test
+    fun `a voice guide starts one guide and shows the words`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onVoiceChosenFromIcon()
+        controller.onVoiceText("show me how to turn on Wi-Fi", VoiceLane.GUIDE)
+        assertEquals(listOf("guide:show me how to turn on Wi-Fi"), actions.calls)
+        assertEquals(
+            EntryState.Running("Guiding: show me how to turn on Wi-Fi"),
+            controller.state.value,
+        )
+    }
+
+    @Test
+    fun `a second transcript while running is ignored`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onVoiceChosenFromIcon()
+        controller.onVoiceText("open Chrome", VoiceLane.ACT)
+        controller.onVoiceText("open Settings", VoiceLane.ACT)
+        assertEquals(listOf("ask:open Chrome"), actions.calls)
+    }
+
+    @Test
+    fun `a blank transcript returns to the icon`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onVoiceChosenFromIcon()
+        controller.onVoiceText("   ", VoiceLane.ACT)
+        assertEquals(EntryState.Icon, controller.state.value)
+        assertTrue(actions.calls.isEmpty())
+    }
+
+    @Test
+    fun `the running line keeps a long transcript to 80 characters`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onVoiceChosenFromIcon()
+        val long = "a".repeat(200)
+        controller.onVoiceText(long, VoiceLane.ACT)
+        assertEquals(EntryState.Running("Running: " + "a".repeat(80)), controller.state.value)
+    }
+
+    @Test
+    fun `a transcript outside the voice card is ignored`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onVoiceText("open Chrome", VoiceLane.ACT)
+        assertEquals(EntryState.Icon, controller.state.value)
+        assertTrue(actions.calls.isEmpty())
+    }
+
+    @Test
+    fun `a transcript from a typed input is ignored`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onIconTapped()
+        controller.onAskChosen()
+        controller.onVoiceText("open Chrome", VoiceLane.ACT)
+        assertEquals(EntryState.Input(InputMode.ASK, voice = false), controller.state.value)
+        assertTrue(actions.calls.isEmpty())
+    }
+
+    @Test
     fun `a submit from the menu does nothing`() {
         val controller = controller()
         controller.onServiceConnected(true)
@@ -167,6 +259,142 @@ class EntryControllerTest {
         controller.onIconTapped()
         controller.onServiceConnected(false)
         assertEquals(EntryState.Hidden, controller.state.value)
+    }
+
+    @Test
+    fun `a finished result opens the conversation it belongs to`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onResult("I turned on dark theme. Want me to schedule it?", "conv-1")
+
+        controller.onOpenChat()
+
+        assertEquals(listOf("openChat:conv-1"), actions.calls)
+        assertEquals(EntryState.Icon, controller.state.value)
+    }
+
+    @Test
+    fun `a result with no conversation only closes`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onResult(EntryController.STOPPED_TEXT)
+
+        controller.onOpenChat()
+
+        assertTrue(actions.calls.isEmpty())
+        assertEquals(EntryState.Result(EntryController.STOPPED_TEXT), controller.state.value)
+    }
+
+    @Test
+    fun `a refused chat jump leaves the card up`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        actions.openResult = false
+        controller.onResult("Done.", "conv-1")
+
+        controller.onOpenChat()
+
+        assertEquals(EntryState.Result("Done.", "conv-1"), controller.state.value)
+    }
+
+    @Test
+    fun `a late chat jump does not close a newer card`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        actions.openResult = false
+        actions.deferOpen = true
+        controller.onResult("Done.", "conv-1")
+        controller.onOpenChat()
+
+        controller.onResult("Stopped.")
+        actions.finishOpen(true)
+
+        assertEquals(EntryState.Result("Stopped."), controller.state.value)
+    }
+
+    @Test
+    fun `a second tap while the chat is opening does not ask twice`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        actions.deferOpen = true
+        controller.onResult("Done.", "conv-1")
+
+        controller.onOpenChat()
+        controller.onOpenChat()
+
+        assertEquals(listOf("openChat:conv-1"), actions.calls)
+    }
+
+    @Test
+    fun `opening the chat from anywhere but a result does nothing`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onIconTapped()
+
+        controller.onOpenChat()
+
+        assertTrue(actions.calls.isEmpty())
+        assertEquals(EntryState.Menu, controller.state.value)
+    }
+
+    @Test
+    fun `a run is reported while it is on screen`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        assertFalse(controller.running)
+
+        controller.onIconTapped()
+        controller.onAskChosen()
+        controller.onSubmitAsk("a goal")
+        assertTrue(controller.running)
+
+        controller.onResult("Done.")
+        assertFalse(controller.running)
+    }
+
+    @Test
+    fun `a reply on the result card starts an ask`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onResult("Done.")
+
+        controller.onResultReply("open Chrome")
+
+        assertEquals(listOf("ask:open Chrome"), actions.calls)
+        assertEquals(EntryState.Running("Thinking…"), controller.state.value)
+    }
+
+    @Test
+    fun `a blank reply on the result card does nothing`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+        controller.onResult("Done.")
+
+        controller.onResultReply("   ")
+
+        assertEquals(EntryState.Result("Done."), controller.state.value)
+        assertTrue(actions.calls.isEmpty())
+    }
+
+    @Test
+    fun `a reply outside the result card is ignored`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+
+        controller.onResultReply("open Chrome")
+
+        assertEquals(EntryState.Icon, controller.state.value)
+        assertTrue(actions.calls.isEmpty())
+    }
+
+    @Test
+    fun `a guide step counts as a run in flight`() {
+        val controller = controller()
+        controller.onServiceConnected(true)
+
+        controller.onGuideStep(1, 5, "Tap Wi-Fi", null)
+
+        assertTrue(controller.running)
     }
 
     private class FakePersistence(
@@ -189,6 +417,20 @@ class EntryControllerTest {
 
     private class FakeActions : EntryActions {
         val calls = mutableListOf<String>()
+        var openResult = true
+        var deferOpen = false
+        private var pendingOpen: ((Boolean) -> Unit)? = null
+
+        override fun openChat(conversationId: String, onOpened: (Boolean) -> Unit) {
+            calls += "openChat:$conversationId"
+            if (deferOpen) pendingOpen = onOpened else onOpened(openResult)
+        }
+
+        fun finishOpen(opened: Boolean) {
+            val callback = pendingOpen ?: return
+            pendingOpen = null
+            callback(opened)
+        }
 
         override fun ask(goal: String) {
             calls += "ask:$goal"

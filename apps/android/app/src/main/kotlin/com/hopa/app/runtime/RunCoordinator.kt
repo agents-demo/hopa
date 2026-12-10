@@ -18,6 +18,8 @@ import com.hopa.agent.turn.TurnOutcome
 import com.hopa.agent.turn.TurnRequest
 import com.hopa.agent.turn.TurnRunner
 import com.hopa.agent.turn.TurnSource
+import com.hopa.runlog.trail.DecisionEntry
+import com.hopa.runlog.trail.DecisionPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -57,6 +59,7 @@ class RunCoordinator(
             enabled = { container.settings.settings.first().treeRanker },
             onOutcome = { line -> android.util.Log.i("HopaTree", line) },
         ),
+        trail = container.decisionTrail,
     ).also { runner = it }
 
     /**
@@ -126,6 +129,16 @@ class RunCoordinator(
         budgetMillis: Long? = null,
     ): TurnRequest = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val facts = runCatching { container.memory.promptText() }.getOrDefault("")
+            .let { text ->
+                // A watch that just answered a question can say how hard the
+                // body is working: one sentence, dropped when it is stale.
+                val vitals = com.hopa.app.service.WatchVitals.promptText()
+                when {
+                    vitals.isEmpty() -> text
+                    text.isEmpty() -> vitals
+                    else -> "$text\n$vitals"
+                }
+            }
         val choices = runCatching { container.usage.promptText() }.getOrDefault("")
         val clock = java.time.ZonedDateTime.now()
             .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm z"))
@@ -212,7 +225,28 @@ class RunCoordinator(
                 answer = gate.reason,
                 error = HopaError(ErrorCodes.BUDGET, gate.reason),
                 surfaceName = request.surfaceName,
-            )
+                runId = request.runId,
+            ).also { refused ->
+                // The turn never reaches the runner, so its one decision is
+                // noted here: "why did nothing happen?" is exactly the
+                // question this card has to answer.
+                try {
+                    container.decisionTrail.note(
+                        DecisionEntry.of(
+                            runId = request.runId,
+                            step = DecisionEntry.TURN_LEVEL,
+                            point = DecisionPoint.END,
+                            by = "turn",
+                            chosen = "stop",
+                            reason = "daily_budget",
+                            why = "The daily token budget is used, so the turn did not start.",
+                        ),
+                    )
+                } catch (ignored: Exception) {
+                    // A trail entry is data about the turn, never the turn.
+                }
+                refused
+            }
         }
         val budgeted = if (request.maxTokensPerTurn > 0) {
             request

@@ -30,7 +30,24 @@ interface ChatDependencies {
     val selectedConversation: MutableStateFlow<String?>
     val pendingAttachment: MutableStateFlow<Attachment?>
     val pendingNotice: MutableStateFlow<String?>
+    /**
+     * True when the app was opened by the "Ask by voice" shortcut; the chat
+     * consumes it and opens the microphone instead of the keyboard.
+     */
+    val pendingVoice: MutableStateFlow<Boolean>
     val pendingGoals: Channel<String>
+
+    /**
+     * Words dictated on the watch. Unlike [pendingGoals] these are sent as a
+     * turn, not parked in the composer: the person is not holding the phone.
+     */
+    val pendingSays: Channel<String>
+
+    /**
+     * The one-line answer for a watch that was watching the run. A host with
+     * no watch does nothing.
+     */
+    fun publishWatchResult(text: String) = Unit
     val runHistory: DbRunHistory
     val skills: SkillStore
     /** A client with no memory still gets an empty one instead of a crash. */
@@ -69,6 +86,9 @@ interface ChatDependencies {
     fun dismissTask(id: String)
 
     suspend fun deleteAttachment(attachment: Attachment)
+
+    /** Copy a picked or captured file into the composer, replacing the old one. */
+    suspend fun intakeAttachment(uri: android.net.Uri, hint: String?) = Unit
 
     fun planRequest(goal: String, runId: String, traceId: String): TurnRequest
 
@@ -114,4 +134,7 @@ interface ChatDependencies {
     fun startRunService()
 
     fun stopRunService()
+
+    /** Refresh the ongoing run notification while the turn moves on. */
+    fun updateRun(text: String) = Unit
 }

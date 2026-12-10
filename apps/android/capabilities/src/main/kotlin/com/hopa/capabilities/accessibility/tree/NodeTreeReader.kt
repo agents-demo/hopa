@@ -32,9 +32,16 @@ class NodeTreeReader(
         texts.clear()
         val roots = when {
             rootOverride != null -> listOf(rootOverride)
-            displayId >= 0 -> service.windows
-                .filter { it.displayId == displayId }
-                .mapNotNull { window -> window.root }
+            displayId >= 0 -> runCatching {
+                service.windows.filter { it.displayId == displayId }
+            }.getOrDefault(emptyList()).let { windows ->
+                // A display can hold HOPA's own scrim and card as well; the app
+                // window is the page a person is looking at, so prefer it.
+                val application = windows
+                    .filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }
+                    .mapNotNull { window -> window.root }
+                application.ifEmpty { windows.mapNotNull { window -> window.root } }
+            }
             else -> applicationRoots()
         }
         // A screen can span several application windows: Gmail's PeopleKit
@@ -48,6 +55,11 @@ class NodeTreeReader(
             children = roots.map { convert(it) },
         )
         val root = roots.firstOrNull()
+        android.util.Log.i(
+            "HopaTree",
+            "display=$displayId root=${root?.packageName} window=${root?.windowId} " +
+                "nodes=$counter texts=${texts.size}",
+        )
         val display = runCatching {
             val manager = service.getSystemService(DisplayManager::class.java)
             val target = if (displayId >= 0) displayId else Display.DEFAULT_DISPLAY

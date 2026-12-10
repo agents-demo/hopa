@@ -35,12 +35,15 @@ class FloatingEntryWindow(
     private val service: AccessibilityService,
     private val controller: EntryController,
     private val persistence: EntryPersistence,
+    private val laneAdvisor: LaneAdvisor? = null,
 ) {
     private val windowManager = service.getSystemService(WindowManager::class.java)
 
     private var scope: CoroutineScope? = null
     private var currentView: View? = null
+    private var currentParams: WindowManager.LayoutParams? = null
     private var currentHighlight: View? = null
+    private var scrimView: View? = null
     private var iconView: ImageView? = null
     private var panelView: EntryPanelView? = null
     private var highlightView: GuideHighlightView? = null
@@ -68,6 +71,13 @@ class FloatingEntryWindow(
     private var dragging = false
 
     /**
+     * HOPA's own activity is in front, so the icon (and its fan) would duplicate
+     * the app's entry. Cards stay: they belong to a run the user started and
+     * carry its progress even when the run's own app is HOPA.
+     */
+    private var ownAppInFront = false
+
+    /**
      * Start collecting the controller's state and render it now. Returns whether
      * the current state is actually on screen: true when the window holds the
      * requested view, or when the state is [EntryState.Hidden] and there is
@@ -93,6 +103,25 @@ class FloatingEntryWindow(
         menu.hide(animated = false)
         removeView()
         removeHighlight()
+        // The service is going away: drop the dim now, not after an animation.
+        scrimView?.let { scrim -> runCatching { windowManager.removeView(scrim) } }
+        scrimView = null
+    }
+
+    /**
+     * HOPA's own activity came to the front ([inFront]) or lost it. Only the
+     * icon and its fan are affected, so re-render just those and leave any
+     * running card alone.
+     */
+    fun setOwnAppInFront(inFront: Boolean) {
+        if (ownAppInFront == inFront) return
+        ownAppInFront = inFront
+        // Not attached yet: [attach] renders with the flag already set.
+        if (scope == null) return
+        when (val state = controller.state.value) {
+            EntryState.Icon, EntryState.Menu -> render(state)
+            else -> Unit
+        }
     }
 
     private fun render(state: EntryState): Boolean {
@@ -100,6 +129,13 @@ class FloatingEntryWindow(
         // stop any in-flight listen before it can outlive the button.
         if (state !is EntryState.Input) {
             panelView?.release()
+        }
+        // A card over a busy app needs air: dim whatever is underneath from the
+        // moment the fan opens until the answer is dismissed. The icon and the
+        // fan are re-raised above the scrim so they stay at full contrast.
+        when (state) {
+            EntryState.Hidden, EntryState.Icon -> hideScrim()
+            else -> showScrim()
         }
         return when (state) {
             EntryState.Hidden -> {
@@ -113,26 +149,39 @@ class FloatingEntryWindow(
                 // Only the user's own tap collapses the fan with the animation;
                 // every other exit already closed it without one.
                 menu.hide(animated = true)
-                showIcon()
+                if (ownAppInFront) {
+                    removeView()
+                    true
+                } else {
+                    showIcon()
+                }
             }
             EntryState.Menu -> {
                 removeHighlight()
-                val iconShown = showIcon()
-                if (iconShown) {
-                    // The system can offset the icon window below the status
-                    // bar, so the fan must anchor to where the mascot actually
-                    // is on screen, not to the saved layout params.
+                if (ownAppInFront) {
+                    // HOPA's own screen: no icon, so no fan either.
+                    menu.hide(animated = false)
+                    removeView()
+                    true
+                } else {
+                    // Read the anchor before any window is re-ordered: a view
+                    // that was just re-added still reports its previous
+                    // position until the next layout pass, which is how the fan
+                    // ended up in the wrong corner.
                     val location = IntArray(2)
-                    val icon = iconView
-                    if (icon != null) {
-                        icon.getLocationOnScreen(location)
+                    val iconBefore = iconView
+                    if (iconBefore != null && currentView === iconBefore) {
+                        iconBefore.getLocationOnScreen(location)
                     } else {
                         location[0] = iconParams.x
                         location[1] = iconParams.y
                     }
-                    menu.show(location[0], location[1], dp(ICON_SIZE_DP), screen)
+                    val iconShown = showIcon()
+                    if (iconShown) {
+                        menu.show(location[0], location[1], dp(ICON_SIZE_DP), screen)
+                    }
+                    iconShown
                 }
-                iconShown
             }
             is EntryState.GuideStep -> {
                 menu.hide(animated = false)
@@ -148,21 +197,27 @@ class FloatingEntryWindow(
 
     private fun showIcon(): Boolean {
         val view = iconView ?: buildIcon().also { iconView = it }
+        // The scrim is added above the icon that is already on screen; re-adding
+        // the icon afterwards keeps the mascot out of the dim.
+        if (scrimView != null && currentView === view) {
+            runCatching { windowManager.removeView(view) }
+            currentView = null
+        }
         return show(view, iconParams)
     }
 
     private fun showGuide(step: EntryState.GuideStep): Boolean {
-        val added = showPanel(step)
+        val added = showPanel(step, step.bounds)
         if (added) showHighlight(step.bounds) else removeHighlight()
         return added
     }
 
-    private fun showPanel(state: EntryState): Boolean {
-        val view = panelView ?: EntryPanelView(service, controller).also { panelView = it }
+    private fun showPanel(state: EntryState, avoidBounds: List<Int>? = null): Boolean {
+        val view = panelView ?: EntryPanelView(service, controller, laneAdvisor).also { panelView = it }
         view.render(state)
         // Every card opens next to the icon: the icon is gone while a card is
         // up, so a card pinned to the screen's top edge loses that connection.
-        val typing = state is EntryState.Input
+        val typing = state is EntryState.Input || state is EntryState.Result
         // Voice opens the card already listening; a keyboard would cover it and
         // compete with the recognizer, so only typed Ask/Guide raise it.
         val keyboard = (state as? EntryState.Input)?.wantsKeyboard == true
@@ -184,8 +239,30 @@ class FloatingEntryWindow(
             typing,
             keyboard,
             widthDp,
+            avoidBounds,
         )
+        currentParams = params
+        // A typed field raises the keyboard on tap, so re-run the IME follow when
+        // one gains focus; cards with no field (Running, Guide, Approval) get none.
+        view.onFieldFocused = if (state is EntryState.Input || state is EntryState.Result) {
+            { if (currentView === view) followIme(view, params) }
+        } else {
+            null
+        }
         val added = show(view, params)
+        if (added) {
+            // The card lands with a short rise instead of a hard switch.
+            view.animate().cancel()
+            view.alpha = 0f
+            view.scaleX = 0.96f
+            view.scaleY = 0.96f
+            view.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(CARD_IN_MS)
+                .start()
+        }
         if (keyboard) {
             // The keyboard covers the lower screen, so the card has to move up
             // to stay whole; ADJUST_RESIZE would instead shrink the window and
@@ -211,10 +288,14 @@ class FloatingEntryWindow(
     }
 
     private fun moveAboveIme(view: View, params: WindowManager.LayoutParams) {
-        // A submit inside the ~1.1s IME-check window swaps the shared panel to a
-        // Running/Result card; the delayed callback must not re-apply the Input
-        // params (260dp, focusable) to the card that replaced it.
-        if (controller.state.value !is EntryState.Input || currentView !== view) return
+        // A delayed IME-check from a typed Input card must not re-apply that
+        // Input's params (260dp, focusable) to the card that replaced it after a
+        // fast submit; the identity check on view and params is what enforces
+        // that. Result is allowed here only for its own params, so its reply
+        // field can move above the keyboard it opened on tap.
+        if (currentView !== view || currentParams !== params) return
+        val state = controller.state.value
+        if (state !is EntryState.Input && state !is EntryState.Result) return
         val ime = service.windows.firstOrNull {
             it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD
         } ?: return
@@ -272,6 +353,50 @@ class FloatingEntryWindow(
         currentView = null
     }
 
+    /**
+     * A full-screen, tap-through dim under the card. It is added before the card
+     * so the window order keeps HOPA above it, and it never takes a touch: the
+     * app underneath stays visible, just quieter.
+     */
+    private fun showScrim() {
+        if (scrimView != null) return
+        val scrim = View(service).apply {
+            setBackgroundColor(SCRIM_COLOR)
+            // The dim is decoration: it must never be read as the screen.
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            isFocusable = false
+        }
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT,
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = 0
+            y = 0
+        }
+        val added = runCatching { windowManager.addView(scrim, params) }.isSuccess
+        if (!added) return
+        scrimView = scrim
+        scrim.alpha = 0f
+        scrim.animate().alpha(1f).setDuration(SCRIM_MS).start()
+    }
+
+    private fun hideScrim() {
+        val scrim = scrimView ?: return
+        scrimView = null
+        scrim.animate().cancel()
+        scrim.animate()
+            .alpha(0f)
+            .setDuration(SCRIM_MS)
+            .withEndAction { runCatching { windowManager.removeView(scrim) } }
+            .start()
+    }
+
     private fun removeHighlight() {
         currentHighlight?.let { view -> runCatching { windowManager.removeView(view) } }
         currentHighlight = null
@@ -318,18 +443,16 @@ class FloatingEntryWindow(
                 return true
             }
             MotionEvent.ACTION_UP -> {
-                // A quick stationary press toggles; a drag saves the position, and
-                // a hold past the long-press timeout does nothing. No timer needed:
-                // the duration check here already makes the hold a no-op.
-                val tapped = EntryGestures.isTap(
-                    dragging = dragging,
-                    pressDurationMs = event.eventTime - event.downTime,
-                    longPressTimeoutMs = longPressTimeout.toLong(),
-                )
-                if (tapped) {
-                    controller.onIconTapped()
-                } else if (dragging) {
-                    persistence.savePosition(iconParams.x, iconParams.y)
+                // A quick stationary press toggles, a hold past the long-press
+                // timeout opens voice, and a drag saves the position, in that
+                // order. No timer needed: the duration check here already tells
+                // the hold apart from a tap.
+                val duration = event.eventTime - event.downTime
+                when {
+                    EntryGestures.isTap(dragging, duration, longPressTimeout.toLong()) -> controller.onIconTapped()
+                    EntryGestures.isLongPress(dragging, duration, longPressTimeout.toLong()) ->
+                        controller.onVoiceChosenFromIcon()
+                    dragging -> persistence.savePosition(iconParams.x, iconParams.y)
                 }
                 return true
             }
@@ -362,23 +485,45 @@ class FloatingEntryWindow(
         typing: Boolean,
         keyboard: Boolean,
         widthDp: Int,
+        avoidBounds: List<Int>? = null,
     ): WindowManager.LayoutParams = baseLayoutParams(flags).apply {
         gravity = Gravity.TOP or Gravity.START
         val panelWidth = dp(widthDp)
         width = panelWidth
+        // A long answer must not run under the navigation bar: cap the card and
+        // let its body scroll instead of clipping the way forward.
+        val maxHeight = (screen.y - dp(TOP_MARGIN_DP) - dp(BOTTOM_MARGIN_DP))
+            .coerceAtLeast(dp(MIN_CARD_DP))
+        // Header, footer and paddings live inside the card; the answer gets the
+        // rest so a long reply never pushes "Open chat" under the nav bar.
+        (view as? EntryPanelView)?.answerMaxHeightPx =
+            (maxHeight - dp(ANSWER_CHROME_DP)).coerceAtLeast(dp(120))
         view.measure(
             View.MeasureSpec.makeMeasureSpec(panelWidth, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+            View.MeasureSpec.makeMeasureSpec(maxHeight, View.MeasureSpec.AT_MOST),
         )
-        val cardHeight = view.measuredHeight
+        val cardHeight = minOf(view.measuredHeight, maxHeight)
         val gap = dp(GUIDE_GAP_DP)
         val iconSize = dp(ICON_SIZE_DP)
         x = (iconParams.x + iconSize / 2 - panelWidth / 2)
             .coerceIn(0, (screen.x - panelWidth).coerceAtLeast(0))
         val above = iconParams.y - cardHeight - gap
         val below = iconParams.y + iconSize + gap
-        y = (if (above >= 0) above else below)
-            .coerceIn(0, (screen.y - cardHeight).coerceAtLeast(0))
+        y = (if (above >= dp(TOP_MARGIN_DP)) above else below)
+            .coerceIn(
+                dp(TOP_MARGIN_DP),
+                (screen.y - cardHeight - dp(BOTTOM_MARGIN_DP)).coerceAtLeast(dp(TOP_MARGIN_DP)),
+            )
+        // A guide step's highlight frames the target on screen, and the icon's
+        // saved spot can sit exactly over it; nudge the card off the target so
+        // the step the person must tap stays visible.
+        if (avoidBounds?.size == 4) {
+            y = GuideCardPlacement.y(y, cardHeight, avoidBounds[1], avoidBounds[3], screen.y, gap)
+                .coerceIn(
+                    dp(TOP_MARGIN_DP),
+                    (screen.y - cardHeight - dp(BOTTOM_MARGIN_DP)).coerceAtLeast(dp(TOP_MARGIN_DP)),
+                )
+        }
         if (typing) {
             // No resize and no pan: the insets listener moves the card itself,
             // which keeps every button on screen instead of clipping the last.
@@ -443,6 +588,16 @@ class FloatingEntryWindow(
         const val GUIDE_WIDTH_DP = 260
         const val RUNNING_WIDTH_DP = 200
         const val GUIDE_GAP_DP = 8
+        const val TOP_MARGIN_DP = 12
+        /** Clears gesture navigation plus a little air under the card. */
+        const val BOTTOM_MARGIN_DP = 72
+        const val MIN_CARD_DP = 160
+        /** Space the header, footer and paddings need inside the card. */
+        const val ANSWER_CHROME_DP = 170
+        const val CARD_IN_MS = 180L
+        const val SCRIM_MS = 160L
+        /** Every pixel of the app underneath loses about a third of its light. */
+        const val SCRIM_COLOR = 0x59000000
         // The keyboard animates in; check a few times rather than once.
         val IME_CHECKS_MS = longArrayOf(250, 600, 1100)
         const val ICON_FLAGS =
@@ -452,9 +607,13 @@ class FloatingEntryWindow(
         const val PANEL_FLAGS = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
         const val CARD_FLAGS = ICON_FLAGS
         // The highlight must never intercept a tap meant for the app underneath.
+        // NO_LIMITS lets the window cover the whole display instead of starting
+        // below the status bar, so absolute screen bounds are not clipped at the
+        // bottom; the view also corrects for any inset it still gets.
         const val HIGHLIGHT_FLAGS =
             WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
     }
 }

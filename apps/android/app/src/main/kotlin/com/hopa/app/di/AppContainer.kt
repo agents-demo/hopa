@@ -78,6 +78,7 @@ import com.hopa.feature.runs.RunsDependencies
 import com.hopa.feature.settings.PairingDependencies
 import com.hopa.feature.settings.SettingsDependencies
 import com.hopa.feature.settings.SurfaceDependencies
+import com.hopa.feature.spaces.SpacesDependencies
 import com.hopa.feature.execution.ExecutionDependencies
 import com.hopa.feature.skills.SkillsDependencies
 import com.hopa.feature.usage.UsageDependencies
@@ -103,7 +104,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     SettingsDependencies, PairingDependencies, SurfaceDependencies, ProfilesDependencies,
     HistoryDependencies, RecipesDependencies, RunsDependencies,
     EasyDependencies, PowerDependencies, LaunchpadDependencies, CapabilitiesDependencies,
-    ExecutionDependencies, LocalModelHost {
+    ExecutionDependencies, SpacesDependencies, LocalModelHost {
     override val context: Context = context.applicationContext
 
     /** The floating button's one installer: window, controller and hidden flag. */
@@ -321,6 +322,12 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     val knowledgeSource: com.hopa.catalog.store.CatalogSource = knowledgeStore
     override val knowledge: com.hopa.catalog.store.CatalogSnapshot get() = knowledgeSource.current()
     override val selectedConversation = MutableStateFlow<String?>(null)
+    /**
+     * A conversation the floating card asked to open. The shells and the nav
+     * host watch it: a new id means "show this chat", not "select the thread
+     * quietly". The last id is kept, so a late cold start still lands on it.
+     */
+    val openChatRequest = MutableStateFlow<String?>(null)
     override val runGate = com.hopa.runtime.RunGate()
     /** The last wireless-pairing answer, shown on the Act page. */
     override val pairingStatus = MutableStateFlow<String?>(null)
@@ -332,9 +339,30 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     override val pendingGoals = kotlinx.coroutines.channels.Channel<String>(
         kotlinx.coroutines.channels.Channel.UNLIMITED,
     )
+    /** Watch dictation: sent as a turn, never parked in the composer. */
+    override val pendingSays = kotlinx.coroutines.channels.Channel<String>(
+        kotlinx.coroutines.channels.Channel.CONFLATED,
+    )
+
+    /** The receipt line the watch shows when a run ends. */
+    override fun publishWatchResult(text: String) {
+        val clean = text.trim().replace('\n', ' ').take(120)
+        if (clean.isEmpty()) return
+        com.hopa.app.service.WatchStatus.publish(
+            context,
+            com.hopa.app.service.WatchStatus.payload(
+                com.hopa.app.service.WatchStatus.IDLE,
+                clean,
+            ),
+        )
+    }
     /** A file shared into the app, waiting in the composer. */
     override val pendingAttachment = MutableStateFlow<com.hopa.contracts.chat.Attachment?>(null)
     override val pendingNotice = MutableStateFlow<String?>(null)
+    override val pendingVoice = MutableStateFlow(false)
+
+    /** Text shared straight into a new Space; the Spaces screen picks it up. */
+    val pendingSpacePrompt = MutableStateFlow<String?>(null)
     /** The last answer an app sent to `hopa://callback`; shown, not acted on. */
     val linkCallbacks = com.hopa.app.link.callback.LinkCallbackStore()
     /** Work that must outlive an Activity, such as a one-shot launch pairing. */
@@ -352,6 +380,11 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     }
     override val recorder = DbRunRecorder(database.runRecordDao())
     override val runHistory = com.hopa.data.store.DbRunHistory(database.runHistoryDao())
+
+    /** Every decision of a turn, shown under its Run history card. Stays on this phone. */
+    override val decisionTrail: com.hopa.data.store.DbDecisionTrail by lazy {
+        com.hopa.data.store.DbDecisionTrail(database.decisionTrailDao(), clock)
+    }
     val pendingApprovals = com.hopa.data.store.DbPendingApprovalStore(
         database.pendingApprovalDao(),
     )
@@ -816,6 +849,27 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     override val localTokens: kotlinx.coroutines.flow.Flow<String> = localEngine.tokens
 
     val model = SettingsModelPort(settings, modelFactory, ProviderChoiceRules())
+
+    override val spaces: com.hopa.spaces.SpaceStore by lazy {
+        com.hopa.spaces.SpaceStore(java.io.File(context.filesDir, "spaces"))
+    }
+
+    override val spaceGenerator: com.hopa.spaces.SpaceGenerator by lazy {
+        com.hopa.spaces.TemplateSpaceGenerator(
+            fallback = com.hopa.spaces.ModelSpaceGenerator(spacesModel),
+        )
+    }
+
+    /**
+     * One Space is a whole page in a single non-streamed answer, so the socket
+     * stays quiet for minutes; the default chat timeout is too short for it.
+     */
+    private val spacesModel: ModelPort = SettingsModelPort(
+        settings = settings,
+        factory = modelFactory,
+        rules = ProviderChoiceRules(),
+        readTimeoutSeconds = 300,
+    )
     /** The last rung: the API model, used only when the turn allows it. */
     val cloudModel: ModelPort = CloudModelPort(settings, modelFactory)
     /** Shared by the settings screen's "Test the model" button. */
@@ -1034,6 +1088,16 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         intake.delete(attachment)
     }
 
+    override suspend fun intakeAttachment(uri: android.net.Uri, hint: String?) {
+        val previous = pendingAttachment.value
+        val result = intake.accept(uri, hint = hint)
+        if (previous != null && previous.path != result.attachment?.path) {
+            deleteAttachment(previous)
+        }
+        pendingNotice.value = result.notice
+        pendingAttachment.value = result.attachment
+    }
+
     override fun planRequest(
         goal: String,
         runId: String,
@@ -1077,6 +1141,8 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     }
 
     override fun startRunService() = startRunServiceInternal()
+
+    override fun updateRun(text: String) = com.hopa.app.service.RunService.update(context, text)
 
     override fun stopRunService() = stopRunServiceInternal()
 

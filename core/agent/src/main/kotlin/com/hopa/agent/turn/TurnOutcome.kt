@@ -13,6 +13,8 @@ import com.hopa.contracts.wire.RunRecord
  */
 data class TurnOutcome(
     val source: TurnSource,
+    /** The run this turn wrote its records and decision trail under. */
+    val runId: String = "",
     val answer: String = "",
     val records: List<RunRecord> = emptyList(),
     val narration: List<String> = emptyList(),

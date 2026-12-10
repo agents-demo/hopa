@@ -21,14 +21,24 @@ class ChainDecisionPolicy(
         var last: DecisionOutcome? = null
         // Why each rung passed, so the step that runs says who gave up before it.
         val passed = mutableListOf<String>()
+        val handoffs = mutableListOf<String>()
         for (policy in policies) {
             val outcome = policy.decide(input)
             if (outcome.decision !is Decision.NoPath) {
-                return if (passed.isEmpty()) outcome else outcome.copy(handoffs = passed + outcome.handoffs)
+                // The trail names the rungs that had nothing, so "why the model"
+                // reads "the graph and the command had no path" instead of nothing.
+                return outcome.copy(
+                    passed = passed + outcome.passed,
+                    handoffs = handoffs + outcome.handoffs,
+                )
             }
-            passed += outcome.handoffs
+            passed += policy.name
+            handoffs += outcome.handoffs
             last = outcome
         }
-        return (last ?: DecisionOutcome(Decision.NoPath)).copy(handoffs = passed)
+        return (last ?: DecisionOutcome(Decision.NoPath)).copy(
+            passed = passed.toList(),
+            handoffs = handoffs,
+        )
     }
 }

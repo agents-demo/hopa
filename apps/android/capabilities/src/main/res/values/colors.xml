@@ -14,4 +14,9 @@
     <color name="hopa_highlight_fill">#332E6BE6</color>
     <!-- The menu fan circle: the mascot's ink, so the cream glyph pops. -->
     <color name="hopa_menu_circle">#17181A</color>
+    <!-- The card's hairline: warm enough to sit on paper, quiet on white apps. -->
+    <color name="hopa_card_line">#EDE7DB</color>
+    <!-- A single accent for the brand dot and the focus ring. -->
+    <color name="hopa_accent">#E86A2A</color>
+    <color name="hopa_accent_soft">#FFF1E8</color>
 </resources>
