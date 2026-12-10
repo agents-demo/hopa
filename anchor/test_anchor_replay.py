@@ -1098,7 +1098,7 @@ class ScenarioTests(unittest.TestCase):
     filling, result handoff and the missing-value stop (no adb)."""
 
     PROMPT = ("Find public transport route from 'Haifa Duchifat 8' to "
-              "'Tel-Aviv Arlozorov 22'. Send the ETA to yoni64@gmail.com")
+              "'Tel-Aviv Arlozorov 22'. Send the ETA to recipient@example.com")
 
     @classmethod
     def setUpClass(cls):
@@ -1109,18 +1109,18 @@ class ScenarioTests(unittest.TestCase):
         self.assertIsNotNone(vars)
         self.assertEqual(vars["src"], "Haifa Duchifat 8")
         self.assertEqual(vars["dst"], "Tel-Aviv Arlozorov 22")
-        self.assertEqual(vars["to"], "yoni64@gmail.com")
+        self.assertEqual(vars["to"], "recipient@example.com")
 
     def test_trigger_matches_a_natural_arrival_time_email_prompt(self):
         vars = scenario.match_vars(
             self.scenario,
             'Find public transport route from "Haifa Duchifat 8" to '
             '"Tel-Aviv Arlozorov 22". Send the an email message to '
-            "yoni64@gmail.com and indicate my arrivel time.")
+            "recipient@example.com and indicate my arrivel time.")
         self.assertIsNotNone(vars)
         self.assertEqual(vars["src"], "Haifa Duchifat 8")
         self.assertEqual(vars["dst"], "Tel-Aviv Arlozorov 22")
-        self.assertEqual(vars["to"], "yoni64@gmail.com")
+        self.assertEqual(vars["to"], "recipient@example.com")
 
     def test_trigger_rejects_a_route_without_the_send(self):
         self.assertIsNone(scenario.match_vars(
@@ -1132,11 +1132,11 @@ class ScenarioTests(unittest.TestCase):
             self.scenario,
             '7. As a test case try "Find public transport route from '
             '"Haifa Duchifat 8" to "Tel-Aviv Arlozorov 22". '
-            'Send the ETA to yoni64@gmail.com"')
+            'Send the ETA to recipient@example.com"')
         self.assertIsNotNone(vars)
         self.assertEqual(vars["src"], "Haifa Duchifat 8")
         self.assertEqual(vars["dst"], "Tel-Aviv Arlozorov 22")
-        self.assertEqual(vars["to"], "yoni64@gmail.com")
+        self.assertEqual(vars["to"], "recipient@example.com")
 
     def test_step_missions_fill_from_the_trigger(self):
         vars = scenario.match_vars(self.scenario, self.PROMPT)
@@ -1154,7 +1154,7 @@ class ScenarioTests(unittest.TestCase):
         mission = scenario.fill_step(step, vars, collected, "gmail")
         self.assertEqual(
             mission,
-            "send an email to yoni64@gmail.com with subject "
+            "send an email to recipient@example.com with subject "
             "\"Public transport ETA\" saying \"1 hr 11 min. "
             "Departure and arrival: 7:14 AM - 8:20 AM.\"")
 

@@ -824,7 +824,7 @@ class TurnRunnerTest {
     }
 
     private fun scenarioGoal(): String = "Find public transport route from 'Haifa Duchifat 8' to " +
-        "'Tel-Aviv Arlozorov 22'. Send the ETA to yoni64@gmail.com"
+        "'Tel-Aviv Arlozorov 22'. Send the ETA to recipient@example.com"
 
     @Test
     fun a_scenario_that_sends_asks_for_the_plan_first() = runBlocking {

@@ -21,7 +21,7 @@ Usage:
     python anchor_scenario.py --list
     python anchor_scenario.py --scenario maps-transit-to-gmail-eta \
         --prompt "Find public transport route from 'Haifa Duchifat 8' to \
-'Tel-Aviv Arlozorov 22'. Send the ETA to yoni64@gmail.com" \
+'Tel-Aviv Arlozorov 22'. Send the ETA to recipient@example.com" \
         --approve
 
 Exit codes match `anchor_replay.py`: 0 SUCCESS, 1 FAILED, 3 NEEDS_MODEL,
@@ -175,7 +175,7 @@ def main():
     parser.add_argument("--list", action="store_true", help="list the scenarios")
     parser.add_argument("--prompt", help="the natural-language prompt the scenario trigger matches")
     parser.add_argument("--var", action="append", default=[], metavar="K=V",
-                        help="one trigger variable, e.g. --var to=yoni64@gmail.com")
+                        help="one trigger variable, e.g. --var to=recipient@example.com")
     parser.add_argument("--approve", action="store_true",
                         help="consent for outward steps (sends); nothing sends without it")
     parser.add_argument("--threshold", type=float, default=0.2)

@@ -19,12 +19,12 @@ class ScenarioTemplatesTest {
 
     private val prompt =
         "Find public transport route from 'Haifa Duchifat 8' to " +
-            "'Tel-Aviv Arlozorov 22'. Send the ETA to yoni64@gmail.com"
+            "'Tel-Aviv Arlozorov 22'. Send the ETA to recipient@example.com"
 
     /** The plan document's own test-case line, with its quotes. */
     private val quotedPrompt =
         "7. As a test case try \"Find public transport route from \"Haifa Duchifat 8\" to " +
-            "\"Tel-Aviv Arlozorov 22\". Send the ETA to yoni64@gmail.com\""
+            "\"Tel-Aviv Arlozorov 22\". Send the ETA to recipient@example.com\""
 
     @Test
     fun `the test prompt matches the shipped scenario`() {
@@ -39,7 +39,7 @@ class ScenarioTemplatesTest {
         )
         assertEquals("gmail", plan.steps[1].app)
         assertEquals(
-            "send an email to yoni64@gmail.com with subject " +
+            "send an email to recipient@example.com with subject " +
                 "\"Public transport ETA\" saying " +
                 "\"<result:maps.eta>. Departure and arrival: <result:maps.departure>.\"",
             plan.steps[1].mission,
@@ -56,7 +56,7 @@ class ScenarioTemplatesTest {
             anchors,
             "Find public transport route from \"Haifa Duchifat 8\" to " +
                 "\"Tel-Aviv Arlozorov 22\". Send the an email message to " +
-                "yoni64@gmail.com and indicate my arrivel time.",
+                "recipient@example.com and indicate my arrivel time.",
         )
 
         assertNotNull(plan)
@@ -65,7 +65,7 @@ class ScenarioTemplatesTest {
             plan!!.steps[0].mission,
         )
         assertEquals(
-            "send an email to yoni64@gmail.com with subject " +
+            "send an email to recipient@example.com with subject " +
                 "\"Public transport ETA\" saying " +
                 "\"<result:maps.eta>. Departure and arrival: <result:maps.departure>.\"",
             plan.steps[1].mission,
@@ -90,7 +90,7 @@ class ScenarioTemplatesTest {
             ScenarioTemplates.match(
                 templates,
                 anchors,
-                "Send the ETA from A to B to yoni64@gmail.com",
+                "Send the ETA from A to B to recipient@example.com",
             ),
         )
     }
@@ -101,7 +101,7 @@ class ScenarioTemplatesTest {
             templates,
             anchors,
             "Find public transport route from \"Haifa Duchifat 8\" to " +
-                "\"Tel-Aviv Arlozorov 22\". Send the ETA to yoni64@gmail.com",
+                "\"Tel-Aviv Arlozorov 22\". Send the ETA to recipient@example.com",
         )
 
         assertNotNull(plan)
@@ -117,7 +117,7 @@ class ScenarioTemplatesTest {
             templates,
             anchors,
             "Find public transport route from Haifa Duchifat 8 to Tel-Aviv Arlozorov 22. " +
-                "Send the ETA to yoni64@gmail.com",
+                "Send the ETA to recipient@example.com",
         )
 
         assertNotNull(plan)
@@ -133,7 +133,7 @@ class ScenarioTemplatesTest {
             templates,
             anchors,
             "Find public transport route from Haifa Duchifat 8 to Tel-Aviv Arlozorov 22." +
-                "Send the ETA to yoni64@gmail.com",
+                "Send the ETA to recipient@example.com",
         )
 
         assertNotNull(plan)
@@ -142,7 +142,7 @@ class ScenarioTemplatesTest {
             plan!!.steps[0].mission,
         )
         assertEquals(
-            "send an email to yoni64@gmail.com with subject " +
+            "send an email to recipient@example.com with subject " +
                 "\"Public transport ETA\" saying " +
                 "\"<result:maps.eta>. Departure and arrival: <result:maps.departure>.\"",
             plan.steps[1].mission,
@@ -159,7 +159,7 @@ class ScenarioTemplatesTest {
             plan!!.steps[0].mission,
         )
         assertEquals(
-            "send an email to yoni64@gmail.com with subject " +
+            "send an email to recipient@example.com with subject " +
                 "\"Public transport ETA\" saying " +
                 "\"<result:maps.eta>. Departure and arrival: <result:maps.departure>.\"",
             plan.steps[1].mission,

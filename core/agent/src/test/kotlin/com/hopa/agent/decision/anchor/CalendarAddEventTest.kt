@@ -112,7 +112,7 @@ class CalendarAddEventTest {
     )
 
     private fun saved() = home(
-        ObservationNode(description = "my birthday, 9:00 AM - 10:00 AM, avatar240@gmail.com"),
+        ObservationNode(description = "my birthday, 9:00 AM - 10:00 AM, user@example.com"),
         ObservationNode(description = "Sunday 07 February 2027, Open Schedule View"),
     )
 
