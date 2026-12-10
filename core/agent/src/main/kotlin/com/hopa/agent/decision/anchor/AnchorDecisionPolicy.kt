@@ -329,6 +329,16 @@ class AnchorDecisionPolicy(
                 launchWaits++
                 return act(Action(kind = "ui.observe"))
             }
+            // The app restored an UNKNOWN screen (Gmail's draft conversation,
+            // Maps' remembered route): back out of it, the same bounded reset
+            // as a known non-home screen below. Without this, the mission stops
+            // on the first unknown screen even though two Backs reach home.
+            if (launched && chosen.homeVia == null && backHomeRounds < HOME_BACK_ROUNDS) {
+                backHomeRounds++
+                current = null
+                settleOnce()
+                return act(Action(kind = "ui.back"))
+            }
             // The home row keeps the last-viewed month, so the grid after it can
             // show a month no state matches: Jump to Today pins the current one.
             val via = chosen.homeVia

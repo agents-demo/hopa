@@ -443,6 +443,28 @@ class AnchorDecisionPolicyTest {
     }
 
     @Test
+    fun `an unknown restored screen after launch is backed out too`() {
+        // Gmail restores a draft conversation, which matches no state in the
+        // graph. The anchor launched the app itself, so it must back out of the
+        // unknown screen instead of passing the step on at the first look.
+        val app = syntheticApp()
+        val p = AnchorDecisionPolicy("go", listOf(app))
+        val launcher = screen("com.android.launcher", ObservationNode(ref = "l", text = "Launcher"))
+        val unknown = screen("com.synthetic", node("u", text = "Something else"))
+        val startScreen = screen("com.synthetic", node("z", text = "Z"), node("g", text = "go", clickable = true))
+        assertEquals("ui.launch", (p.on("go", launcher) as Decision.Act).action.kind)
+        // a cold launch gets a few re-observations before the unknown screen is
+        // treated as a restored screen
+        repeat(4) {
+            assertEquals("ui.observe", (p.on("go", unknown) as Decision.Act).action.kind)
+        }
+        assertEquals("ui.back", (p.on("go", unknown) as Decision.Act).action.kind)
+        // one settle re-observation, then the mission starts from the home state
+        assertEquals("ui.observe", (p.on("go", startScreen) as Decision.Act).action.kind)
+        assertEquals("ui.tap", (p.on("go", startScreen) as Decision.Act).action.kind)
+    }
+
+    @Test
     fun `an app already in front starts from the screen it shows`() {
         // a resumed approval (or the person leaving the app mid-flow): the
         // anchor never backs out of a screen it did not open itself.
