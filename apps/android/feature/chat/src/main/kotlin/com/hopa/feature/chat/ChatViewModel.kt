@@ -531,13 +531,28 @@ class ChatViewModel @Inject constructor(
                 }
             }
             when (outcome.source) {
-                TurnSource.PLAN -> Unit // handled above; a plan never reaches here
+                TurnSource.PLAN -> {
+                    // The scenario gate (ADR-0037) asks for approval of a
+                    // multi-app plan even without plan-first; the plan-first
+                    // block above only handles its own setting. Show the same
+                    // plan card here, so an outward scenario never runs
+                    // unapproved - and never vanishes into a no-op.
+                    if (outcome.pendingPlan.isNotEmpty()) {
+                        pendingGoal = body
+                        pendingAppPlan = outcome.appPlan
+                        _state.update {
+                            it.copy(busy = false, pendingPlan = outcome.pendingPlan)
+                        }
+                    }
+                }
                 TurnSource.UNAVAILABLE ->
                     handleNoDevice(outcome.surfaceError, preferred, conversation.id)
                 TurnSource.BUDGET -> handleBudget(outcome, conversation.id)
                 TurnSource.RECIPE ->
                     recordReplay(outcome, body, conversation.id, now, preferred)
-                TurnSource.MODEL, TurnSource.COMMAND, TurnSource.GRAPH, TurnSource.TREE ->
+                TurnSource.MODEL, TurnSource.COMMAND, TurnSource.GRAPH, TurnSource.TREE,
+                TurnSource.SCENARIO,
+                ->
                     recordTurn(outcome, body, conversation.id, now, preferred, history)
             }
         }.invokeOnCompletion { container.runGate.finish() }
@@ -687,6 +702,22 @@ class ChatViewModel @Inject constructor(
         }
     }
 
+    /** " · Anchors" or " · Model (anchors: unknown screen)": who chose this step, and who passed it on. */
+    private fun whoDecided(result: TurnOutcome, step: Int): String {
+        val source = result.stepSources[step] ?: return ""
+        val label = source.replaceFirstChar { it.uppercase() }
+        val passed = result.handoffs[step].orEmpty()
+        return " · $label" + if (passed.isEmpty()) "" else " (${passed.joinToString("; ")})"
+    }
+
+    /** The decision that ended the turn without a step (an answer, a question, a stop), when a rung passed it on. */
+    private fun endedBy(result: TurnOutcome): List<String> {
+        val acted = result.records.map { it.step }.toSet()
+        return result.handoffs.keys.filter { it !in acted }.sorted().map { step ->
+            "End" + whoDecided(result, step).ifEmpty { " (${result.handoffs.getValue(step).joinToString("; ")})" }
+        }
+    }
+
     /** Remember which app this task used, so the next turn can prefer it. */
     private suspend fun recordUsage(result: TurnOutcome, goal: String) {
         val task = com.hopa.catalog.routing.TaskClass.of(goal) ?: return
@@ -719,8 +750,9 @@ class ChatViewModel @Inject constructor(
                 ?: record.action.url
                 ?: record.action.text?.take(40)
                 ?: ""
-            "${record.step}. ${record.action.kind}${if (target.isBlank()) "" else " $target"}"
-        }
+            "${record.step}. ${record.action.kind}${if (target.isBlank()) "" else " $target"}" +
+                whoDecided(result, record.step)
+        } + endedBy(result)
         recordUsage(result, body)
         val proof = com.hopa.contracts.chat.MessageProof(
             path = result.surfaceName,

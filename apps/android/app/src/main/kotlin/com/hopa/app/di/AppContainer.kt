@@ -54,6 +54,9 @@ import com.hopa.decision.DecisionRegistry
 import com.hopa.decision.DecisionSelector
 import com.hopa.decision.LayerMetadata
 import com.hopa.decision.classifier.IntentClassifier
+import com.hopa.decision.anchor.AnchorApp
+import com.hopa.decision.anchor.AnchorCatalog
+import com.hopa.decision.anchor.ScenarioCatalog
 import com.hopa.decision.graph.GraphCatalog
 import com.hopa.decision.graph.GraphStepSource
 import com.hopa.decision.graph.HandGraphSource
@@ -86,6 +89,7 @@ import com.hopa.runlog.record.RunRecordFactory
 import com.hopa.stores.AppSettings
 import com.hopa.stores.ConversationStore
 import com.hopa.stores.SettingsRepository
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.Flow
@@ -109,6 +113,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
             context,
             { OverlayDeps.from(this) },
             { com.hopa.app.overlay.GuideDeps.from(this) },
+            runGate,
         )
     }
 
@@ -476,13 +481,46 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     /** Hand-written graphs for a few known apps; a miss goes to the model. */
     val graphs: GraphStepSource = HandGraphSource(GraphCatalog.load())
 
+    /**
+     * Decision anchors (Maps, Gmail, Calendar, Agoda): the graph slot, the
+     * model below 20% (ADR-0037). Parsed once on the IO pool, kicked off at
+     * construction, so no thread ever parses the graphs inline. The turn path
+     * awaits the result ([anchorsReady]) inside its own IO context; the UI
+     * snapshot below never blocks - it is empty only for the instants before
+     * the warm-up lands.
+     */
+    private val anchorsDeferred = appScope.async {
+        AnchorCatalog.load().also { anchorsLoaded = it }
+    }
+    @Volatile
+    private var anchorsLoaded: List<AnchorApp>? = null
+    val anchors: List<AnchorApp>
+        get() = anchorsLoaded.orEmpty()
+    suspend fun anchorsReady(): List<AnchorApp> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { anchorsDeferred.await() }
+
+    /**
+     * The known multi-app anchor chains (ADR-0037): the same warm-up shape as
+     * the anchors, loaded once on the IO pool. A goal a chain covers runs its
+     * missions back to back; a chain that sends something out asks for the
+     * plan first.
+     */
+    private val scenariosDeferred = appScope.async {
+        ScenarioCatalog.load().also { scenariosLoaded = it }
+    }
+    @Volatile
+    private var scenariosLoaded: List<com.hopa.decision.anchor.ScenarioTemplate>? = null
+    suspend fun scenariosReady(): List<com.hopa.decision.anchor.ScenarioTemplate> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { scenariosDeferred.await() }
+
     override val decisionLayers: List<LayerMetadata>
         get() = decisionRegistry.all().map { it.metadata }
 
     override val graphPaths: List<String>
-        get() = GraphCatalog.summary()
+        get() = GraphCatalog.summary() + anchors.map { "${it.name} (anchors)" }
 
-    override fun graphTarget(goal: String): com.hopa.decision.graph.GraphTarget? = graphs.target(goal)
+    override fun graphTarget(goal: String): com.hopa.decision.graph.GraphTarget? =
+        graphs.target(goal) ?: AnchorCatalog.target(anchors, goal)
 
     override fun activeDecision(actionClass: ActionClass): String =
         DecisionSelector(decisionRegistry).select(decisionMode, actionClass).layer?.metadata?.id

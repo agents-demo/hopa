@@ -151,7 +151,11 @@ saved recipe is the one turn-level shortcut left. The **tree ranker** is
 available on Android as an optional download (How HOPA acts → Steps → Tree
 ranker); it scores the visible controls for at most three steps after the first,
 then hands over. Windows does not ship it yet, and the receipt names the path
-from the policies that actually answered.
+from the policies that actually answered. A known **scenario chain** (ADR-0037,
+`spec/scenarios/`) runs its anchor missions back to back before the loop: Maps
+finishes its route, the ETA is read off the route screen, and Gmail receives it
+as the body of the email - a chain that sends asks for the plan first, and every
+action still goes through the gate.
 
 **The decision at a node.** The graph policy reads the visible screen, matches
 the node by its labels and looks for an edge whose words fit the goal. The

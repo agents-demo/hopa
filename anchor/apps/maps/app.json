@@ -1,0 +1,228 @@
+{
+  "name": "Google Maps",
+  "package": "com.google.android.apps.maps",
+  "home_state": "s1",
+  "strip_app_suffix": [
+    "on google maps",
+    "in google maps",
+    "on maps"
+  ],
+  "mask_vars": [
+    "src",
+    "dst"
+  ],
+  "task_mask": true,
+  "time_words": [
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "sunday",
+    "mon",
+    "tue",
+    "wed",
+    "thu",
+    "fri",
+    "sat",
+    "sun",
+    "weekend",
+    "today",
+    "tomorrow",
+    "tonight",
+    "morning",
+    "afternoon",
+    "evening",
+    "noon",
+    "midnight"
+  ],
+  "missions": [
+    {
+      "kind": "navigate",
+      "pattern": "^.*?\\bfrom (?P<src>.+?) to (?P<dst>.+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$"
+    },
+    {
+      "kind": "search",
+      "pattern": "^.*?\\bsearch for (?P<query>.+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$",
+      "fill": {
+        "src": "query",
+        "dst": "query"
+      },
+      "engine_task": "search for ${query}"
+    },
+    {
+      "kind": "search",
+      "pattern": "^.*?\\bfind (?:me )?(?P<query>.+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$",
+      "fill": {
+        "src": "query",
+        "dst": "query"
+      },
+      "engine_task": "search for ${query}"
+    },
+    {
+      "kind": "search",
+      "pattern": "^.*?\\b(?:what'?s|what is|where'?s|where is|show me|recommend(?: me)?|suggest(?: me)?|looking for)\\s+(?P<query>.+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$",
+      "fill": {
+        "src": "query",
+        "dst": "query"
+      },
+      "engine_task": "search for ${query}"
+    }
+  ],
+  "mode_cues": {
+    "car": [
+      "car",
+      "drive",
+      "driving"
+    ],
+    "walk": [
+      "walk",
+      "walking",
+      "foot"
+    ],
+    "transit": [
+      "train",
+      "bus",
+      "transit",
+      "public",
+      "transportation",
+      "metro"
+    ],
+    "bicycle": [
+      "bicycle",
+      "bicycling",
+      "bike",
+      "cycling"
+    ]
+  },
+  "mode_terminals": {
+    "car": [
+      "s9",
+      "s65",
+      "s67"
+    ],
+    "transit": [
+      "s10",
+      "s49",
+      "s66"
+    ],
+    "walk": [
+      "s11",
+      "s67"
+    ],
+    "bicycle": [
+      "s50",
+      "s67"
+    ],
+    "default": [
+      "s9",
+      "s10",
+      "s11",
+      "s49",
+      "s50",
+      "s65",
+      "s66",
+      "s67"
+    ]
+  },
+  "requires_typed": {
+    "navigate": "s8"
+  },
+  "require_final_kinds": [
+    "search"
+  ],
+  "label_cues": {
+    "car": [
+      "car",
+      "drive",
+      "driving"
+    ],
+    "walk": [
+      "walk",
+      "walking",
+      "foot"
+    ],
+    "transit": [
+      "train",
+      "bus",
+      "transit",
+      "public",
+      "transportation",
+      "metro"
+    ],
+    "bicycle": [
+      "bicycle",
+      "bicycling",
+      "bike",
+      "cycling"
+    ],
+    "search": [
+      "search",
+      "find",
+      "what",
+      "where",
+      "show",
+      "recommend",
+      "suggest",
+      "looking"
+    ]
+  },
+  "out_of_scope_vars": {
+    "time": "departure time is not applied yet; the route is planned without it"
+  },
+  "finish_states": [
+    "s9",
+    "s10",
+    "s11",
+    "s49",
+    "s50",
+    "s65",
+    "s66",
+    "s67"
+  ],
+  "collect_value": {
+    "states": [
+      "s10",
+      "s49",
+      "s66"
+    ],
+    "fields": {
+      "eta": [
+        {
+          "by": "resource-id",
+          "value": "com.google.android.apps.maps:id/trip_card_primary_detail",
+          "child_index": 0
+        },
+        {
+          "by": "desc",
+          "value": "Duration ",
+          "match": "prefix",
+          "child_index": 0
+        }
+      ],
+      "departure": [
+        {
+          "by": "resource-id",
+          "value": "com.google.android.apps.maps:id/trip_card_trip_summary",
+          "child_index": 0
+        },
+        {
+          "by": "resource-id",
+          "value": "com.google.android.apps.maps:id/consistent_trip_card_eta_summary",
+          "child_index": 0
+        },
+        {
+          "by": "desc",
+          "value": "Scheduled at ",
+          "match": "prefix",
+          "child_index": 0
+        }
+      ]
+    }
+  },
+  "error_texts": [
+    "Something went wrong"
+  ],
+  "evidence_prefix": "route"
+}

@@ -7,6 +7,7 @@ import com.hopa.capabilities.accessibility.overlay.FloatingEntryBridge
 import com.hopa.capabilities.accessibility.overlay.FloatingEntryWindow
 import com.hopa.capabilities.accessibility.overlay.SharedPrefsEntryPersistence
 import com.hopa.capabilities.accessibility.state.HopaAccessibilityService
+import com.hopa.runtime.RunGate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -14,6 +15,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -32,12 +35,15 @@ class FloatingEntryInstaller(
     context: Context,
     private val deps: () -> OverlayDeps,
     private val guideDeps: () -> GuideDeps,
+    /** The one run owner: its busy flag hides the floating icon while HOPA works. */
+    private val runGate: RunGate,
 ) {
     private val persistence = SharedPrefsEntryPersistence(context)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private var window: FloatingEntryWindow? = null
     private var hiddenJob: Job? = null
+    private var busyJob: Job? = null
     /** A disconnect stopped a run; the next connect says so instead of the icon. */
     private var interruptedRun = false
 
@@ -92,8 +98,20 @@ class FloatingEntryInstaller(
         // A reconnect can happen while HOPA's own screen is up (the service
         // restarts with the app), so seed the front check before the first render.
         window.setOwnAppInFront((service as? HopaAccessibilityService)?.ownAppInFront() == true)
+        // A reconnect during a run (or a service that starts mid-run) must not
+        // put the icon back over the app being driven.
+        window.setSuppressed(runGate.state.value.busy)
         if (window.attach()) {
             this.window = window
+            // Follow the busy flag, not the overlay's own EntryState: a chat or
+            // scenario run never moves the controller out of Icon, yet the icon
+            // would sit on top of the target app (Gmail's Send, Maps' tabs).
+            busyJob = scope.launch {
+                runGate.state
+                    .map { it.busy }
+                    .distinctUntilChanged()
+                    .collect { busy -> window.setSuppressed(busy) }
+            }
             // A reconnect stops a live run because the screen can no longer be
             // read. Say so on the rebuilt card; dropping to the icon in silence
             // looks like HOPA forgot what the person was doing.
@@ -109,6 +127,8 @@ class FloatingEntryInstaller(
             this.controller = null
             hiddenJob?.cancel()
             hiddenJob = null
+            busyJob?.cancel()
+            busyJob = null
         }
     }
 
@@ -124,5 +144,7 @@ class FloatingEntryInstaller(
         controller = null
         hiddenJob?.cancel()
         hiddenJob = null
+        busyJob?.cancel()
+        busyJob = null
     }
 }

@@ -30,24 +30,31 @@ class NodeTreeReader(
         truncated = false
         focusedRef = ""
         texts.clear()
-        val root = rootOverride ?: if (displayId >= 0) {
-            // A display can hold HOPA's own scrim and card as well; the app
-            // window is the page a person is looking at, so prefer it.
-            val onDisplay = runCatching {
+        val roots = when {
+            rootOverride != null -> listOf(rootOverride)
+            displayId >= 0 -> runCatching {
                 service.windows.filter { it.displayId == displayId }
-            }.getOrDefault(emptyList())
-            onDisplay
-                .filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }
-                .firstNotNullOfOrNull { it.root }
-                ?: onDisplay.firstNotNullOfOrNull { window -> window.root }
-        } else {
-            service.activeRoot()
+            }.getOrDefault(emptyList()).let { windows ->
+                // A display can hold HOPA's own scrim and card as well; the app
+                // window is the page a person is looking at, so prefer it.
+                val application = windows
+                    .filter { it.type == android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION }
+                    .mapNotNull { window -> window.root }
+                application.ifEmpty { windows.mapNotNull { window -> window.root } }
+            }
+            else -> applicationRoots()
         }
-        val tree = if (root == null) {
-            ObservationNode(type = "root")
-        } else {
-            convert(root)
-        }
+        // A screen can span several application windows: Gmail's PeopleKit
+        // recipient suggestions live in a popup window of their own, and an
+        // app dialog is a second window too. The uiautomator dump merges them,
+        // so the accessibility tree must as well or the anchor sees an empty
+        // editor and repeats the same type step. Higher layers come first, so
+        // a popup's control wins over the window underneath.
+        val tree = ObservationNode(
+            type = "root",
+            children = roots.map { convert(it) },
+        )
+        val root = roots.firstOrNull()
         android.util.Log.i(
             "HopaTree",
             "display=$displayId root=${root?.packageName} window=${root?.windowId} " +
@@ -76,6 +83,30 @@ class NodeTreeReader(
             truncated = truncated,
         )
         return observation.copy(hash = ObservationHasher.hash(observation))
+    }
+
+    /**
+     * Every visible application window except HOPA's own overlay and the
+     * input method: the main app, its popups/dialogs, and the launcher when
+     * the app is behind it. Ordered by layer, top first.
+     */
+    private fun applicationRoots(): List<AccessibilityNodeInfo> {
+        val own = service.packageName
+        val roots = service.windows
+            .asSequence()
+            .filter { it.type != android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+            .sortedByDescending { it.layer }
+            .mapNotNull { window ->
+                val root = window.root ?: return@mapNotNull null
+                val pkg = root.packageName?.toString().orEmpty()
+                if (pkg == own || pkg == "com.android.systemui" || pkg.isEmpty()) {
+                    null
+                } else {
+                    root
+                }
+            }
+            .toList()
+        return roots.ifEmpty { listOfNotNull(service.activeRoot()) }
     }
 
     private fun convert(info: AccessibilityNodeInfo): ObservationNode {

@@ -1,6 +1,8 @@
 package com.hopa.capabilities.display.client
 
 import android.accessibilityservice.AccessibilityService
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
@@ -158,7 +160,28 @@ class ShellDisplayDevice(
                 text,
             )
         }
-        if (!node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)) {
+        // Custom editors (Gmail's PeopleKit recipient field) report
+        // ACTION_SET_TEXT as done while ignoring it; other fields apply it but
+        // leave the pinned node's text stale for a moment. Refresh before the
+        // trust check and clear the field before pasting, so the value can
+        // never end up twice and make the loop repeat the same step.
+        val setText = node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)
+        delay(200)
+        node.refresh()
+        if (setText && node.text?.toString()?.contains(text) == true) {
+            return
+        }
+        val clear = android.os.Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "")
+        }
+        node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, clear)
+        delay(100)
+        val clipboard = context.getSystemService(ClipboardManager::class.java)
+        val previous = clipboard.primaryClip
+        clipboard.setPrimaryClip(ClipData.newPlainText("HOPA", text))
+        val pasted = runCatching { node.performAction(AccessibilityNodeInfo.ACTION_PASTE) }.getOrDefault(false)
+        previous?.let { runCatching { clipboard.setPrimaryClip(it) } }
+        if (!pasted) {
             throw IllegalStateException("the field refused the text")
         }
         delay(200)

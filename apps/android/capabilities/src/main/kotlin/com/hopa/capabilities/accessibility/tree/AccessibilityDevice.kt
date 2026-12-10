@@ -126,6 +126,10 @@ class AccessibilityDevice(
         val dispatcher = GestureDispatcher(service)
         if (ref != null) {
             val node = refs[ref] ?: throw IllegalArgumentException("stale ref $ref")
+            // The tree can move under a control while a route recomputes; the
+            // pinned node must report its current bounds before a coordinate
+            // tap, or the tap lands on whatever moved into the old rectangle.
+            runCatching { node.refresh() }
             if (node.isClickable && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
                 delay(250)
                 return
@@ -167,17 +171,46 @@ class AccessibilityDevice(
                 text,
             )
         }
-        if (target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) {
+        // Gmail's PeopleKit recipient field (and some custom editors) report
+        // ACTION_SET_TEXT as done while ignoring it. The inverse also happens:
+        // Maps' search field applies it while the pinned AccessibilityNodeInfo
+        // still returns the old hint. Check a fresh focus before deciding, and
+        // clear the field before pasting, so a stale read can never leave the
+        // value twice ("Haifa Duchifat 8Haifa Duchifat 8") and trigger a loop.
+        val setText = target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+        if (setText && fieldCarries(target, text)) {
             delay(200)
             return
         }
+        val clear = Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "")
+        }
+        target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, clear)
+        delay(100)
         val clipboard = context.getSystemService(ClipboardManager::class.java)
+        val previous = clipboard.primaryClip
         clipboard.setPrimaryClip(ClipData.newPlainText("HOPA", text))
-        if (target.performAction(AccessibilityNodeInfo.ACTION_PASTE)) {
+        val pasted = runCatching { target.performAction(AccessibilityNodeInfo.ACTION_PASTE) }.getOrDefault(false)
+        previous?.let { runCatching { clipboard.setPrimaryClip(it) } }
+        if (pasted) {
             delay(200)
             return
         }
         throw IllegalStateException("the field refused the text")
+    }
+
+    /**
+     * Does the field now carry [text]? The pinned node is refreshed first; if
+     * its text is stale, the focused node is read from a fresh active root.
+     * The delay lets the IME and the app commit the value before the check.
+     */
+    private suspend fun fieldCarries(target: AccessibilityNodeInfo, text: String): Boolean {
+        delay(200)
+        target.refresh()
+        if (target.text?.toString()?.contains(text) == true) return true
+        val root = runCatching { awaitService(ACTION_WAIT_MS).activeRoot() }.getOrNull()
+        val focused = runCatching { root?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }.getOrNull()
+        return focused?.text?.toString()?.contains(text) == true
     }
 
     private suspend fun typingTarget(ref: String?): AccessibilityNodeInfo {

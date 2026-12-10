@@ -37,6 +37,8 @@ data class TurnOutcome(
     val functionResults: List<com.hopa.contracts.turn.AppFunctionResult> = emptyList(),
     /** True when this turn's steps were stored as a recipe for next time. */
     val recipeSaved: Boolean = false,
+    /** The values the finished screens carried (a scenario's ETA); empty elsewhere. */
+    val collected: Map<String, String> = emptyMap(),
     /**
      * The knowledge bundle this turn routed with. Two runs are only comparable
      * when both name it, so the receipt carries it. Empty when nothing acted.
@@ -50,6 +52,10 @@ data class TurnOutcome(
      */
     val modelInput: String = "",
     val millis: Long = 0,
+    /** Step index -> the policy that decided it ("anchors", "model", ...). */
+    val stepSources: Map<Int, String> = emptyMap(),
+    /** Step index -> why earlier rungs passed it on ("anchors: unknown screen"). */
+    val handoffs: Map<Int, List<String>> = emptyMap(),
 ) {
     val executed: Int get() = records.count { it.executed }
 

@@ -37,6 +37,10 @@ data class TurnRequest(
     val onProgress: ((String) -> Unit)? = null,
     /** The approved app-scoped plan, when the person approved one. */
     val appPlan: com.hopa.agent.plan.AppPlan? = null,
+    /** An approved anchor-mission plan (ADR-0037); runs the scenario path. */
+    val scenarioPlan: com.hopa.agent.plan.MissionPlan? = null,
+    /** Known multi-app anchor chains may answer the goal (ADR-0037). */
+    val scenarioPlans: Boolean = true,
     /** App choices the person made before; they only break a task tie. */
     val routePreferences: List<RoutePreference> = emptyList(),
     /** Whether this client has a browser surface for `web.*` actions. */

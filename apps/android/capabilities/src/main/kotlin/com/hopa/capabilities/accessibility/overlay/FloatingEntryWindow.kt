@@ -45,6 +45,7 @@ class FloatingEntryWindow(
     private var currentHighlight: View? = null
     private var scrimView: View? = null
     private var iconView: ImageView? = null
+    private var shieldView: View? = null
     private var panelView: EntryPanelView? = null
     private var highlightView: GuideHighlightView? = null
 
@@ -76,6 +77,14 @@ class FloatingEntryWindow(
      * carry its progress even when the run's own app is HOPA.
      */
     private var ownAppInFront = false
+
+    /**
+     * A run is busy (a chat prompt, a scenario or an overlay ask). The icon and
+     * its fan are hidden while the target app is being driven: the icon floats
+     * over the screen and can sit exactly on a top-right action such as Gmail's
+     * Send. The running/result cards stay, because they carry the progress.
+     */
+    private var suppressed = false
 
     /**
      * Start collecting the controller's state and render it now. Returns whether
@@ -124,6 +133,22 @@ class FloatingEntryWindow(
         }
     }
 
+    /**
+     * A run started or ended: drop/return only the icon and its fan. A running,
+     * approval or result card is part of the run and stays on screen; [render]
+     * ignores this flag for those states.
+     */
+    fun setSuppressed(suppressed: Boolean) {
+        if (this.suppressed == suppressed) return
+        this.suppressed = suppressed
+        // Not attached yet: [attach] renders with the flag already set.
+        if (scope == null) return
+        when (val state = controller.state.value) {
+            EntryState.Icon, EntryState.Menu -> render(state)
+            else -> Unit
+        }
+    }
+
     private fun render(state: EntryState): Boolean {
         // Anything other than the input panel means the mic is off-screen, so
         // stop any in-flight listen before it can outlive the button.
@@ -149,7 +174,14 @@ class FloatingEntryWindow(
                 // Only the user's own tap collapses the fan with the animation;
                 // every other exit already closed it without one.
                 menu.hide(animated = true)
-                if (ownAppInFront) {
+                if (suppressed) {
+                    // The icon is visually closed, but a HOPA window must stay
+                    // on screen: MIUI (and Android's background-activity-start
+                    // guard) denies the next ui.launch when the app has no
+                    // visible window. The 1x1 shield is transparent and never
+                    // takes a touch.
+                    showShield()
+                } else if (ownAppInFront) {
                     removeView()
                     true
                 } else {
@@ -158,7 +190,10 @@ class FloatingEntryWindow(
             }
             EntryState.Menu -> {
                 removeHighlight()
-                if (ownAppInFront) {
+                if (suppressed) {
+                    menu.hide(animated = false)
+                    showShield()
+                } else if (ownAppInFront) {
                     // HOPA's own screen: no icon, so no fan either.
                     menu.hide(animated = false)
                     removeView()
@@ -204,6 +239,27 @@ class FloatingEntryWindow(
             currentView = null
         }
         return show(view, iconParams)
+    }
+
+    /**
+     * A 1x1, transparent, tap-through HOPA window kept only while the icon is
+     * closed during a run. Removing the last visible HOPA window makes the next
+     * `ui.launch` a background activity start; MIUI denies it with
+     * "MIUILOG- Permission Denied Activity" even though HOPA holds the
+     * accessibility service. This shield is invisible, never takes a touch, and
+     * keeps the app's window visible to the system until the run ends.
+     */
+    private fun showShield(): Boolean {
+        val view = shieldView ?: View(service).also { shieldView = it }
+        val params = baseLayoutParams(ICON_FLAGS or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE).apply {
+            gravity = Gravity.TOP or Gravity.START
+            width = 1
+            height = 1
+            x = 0
+            y = screen.y / 2
+            alpha = SHIELD_ALPHA
+        }
+        return show(view, params)
     }
 
     private fun showGuide(step: EntryState.GuideStep): Boolean {
@@ -349,7 +405,10 @@ class FloatingEntryWindow(
     }
 
     private fun removeView() {
-        currentView?.let { view -> runCatching { windowManager.removeView(view) } }
+        currentView?.let { view ->
+            runCatching { windowManager.removeView(view) }
+            if (view === shieldView) shieldView = null
+        }
         currentView = null
     }
 
@@ -581,6 +640,8 @@ class FloatingEntryWindow(
 
     private companion object {
         const val ICON_SIZE_DP = 56
+        /** The shield is a single pixel at 1% opacity: present, never seen. */
+        const val SHIELD_ALPHA = 0.01f
         const val ICON_ART_INSET_DP = 5
         const val ICON_MARGIN_DP = 16
         const val PANEL_WIDTH_DP = 300

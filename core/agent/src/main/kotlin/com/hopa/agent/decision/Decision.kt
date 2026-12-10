@@ -72,6 +72,11 @@ data class DecisionOutcome(
     /** Which policy spoke, so the receipt can name the path that ran. */
     val policy: String? = null,
     /**
+     * Why earlier rungs passed this step on, as "policy: reason" (for example
+     * "anchors: unknown screen"). The receipt shows it next to the step.
+     */
+    val handoffs: List<String> = emptyList(),
+    /**
      * One sentence on why this answer, for the decision trail: the model's own
      * line next to its action, a router reason, or a graph edge trace. Never
      * chain-of-thought.

@@ -1,0 +1,968 @@
+{
+  "name": "Google Maps navigation - next-state cases",
+  "provenance": "Case inputs follow the command templates 'navigate from ${src} to ${dst} by ...' and 'search for ${something}' / 'find ${something}'. Navigation modes are car, public transportation (bus/train), walking, bicycle - the modes the graph in map_tree.json can reach; any other method is represented by the single ${method} template (c16 at the route screen, c17 at the transit screen) with expected 'ask_model'. Query tasks use the generic ${something} placeholder: the rules match the 'search'/'find' intent word, never the query text, so any query behaves identically. The captured source and destination addresses are templated as ${src} / ${dst}, matching map_tree.json; substitute real addresses to replay a concrete route. 'calls' is the UI operation history; its last element is the current state id from map_tree.json. 'options' is the set of next states the agent is choosing between at that step, taken from the map_tree.json transitions of the current state (s9 cases consider only the mode tabs plus the synthetic 'finish'). 'expected' is the outcome the loaded rules must produce: a next state, or 'ask_model' when the engine must fall back to the model. These cases are illustrative, NOT held-out evaluation data.",
+  "cases": [
+    {
+      "id": "c01-home",
+      "task": "navigate from ${src} to ${dst} by car",
+      "question": "Where would you like to go?",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c02-focus-search",
+      "task": "navigate from ${src} to ${dst} by car",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c03-origin-typed",
+      "task": "navigate from ${src} to ${dst} by car",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s4"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c04-destination-place",
+      "task": "navigate from ${src} to ${dst} by car",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "options": [
+        "s68",
+        "s5"
+      ],
+      "expected": "s68"
+    },
+    {
+      "id": "c05-directions-form-start",
+      "task": "navigate from ${src} to ${dst} by car",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "options": [
+        "s68",
+        "s6"
+      ],
+      "expected": "s68"
+    },
+    {
+      "id": "c06-start-filled",
+      "task": "navigate from ${src} to ${dst} by car",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6"
+      ],
+      "options": [
+        "s63"
+      ],
+      "expected": "s63"
+    },
+    {
+      "id": "c07-destination-picker",
+      "task": "navigate from ${src} to ${dst} by car",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s63"
+      ],
+      "options": [
+        "s3"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c08-destination-focus",
+      "task": "navigate from ${src} to ${dst} by car",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7"
+      ],
+      "options": [
+        "s8"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c09-destination-typed",
+      "task": "navigate from ${src} to ${dst} by car",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8"
+      ],
+      "options": [
+        "s9"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c10-route-car",
+      "task": "navigate from ${src} to ${dst} by car",
+      "question": "Which travel mode?",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "s11",
+        "s50",
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c11-route-walk",
+      "task": "navigate from ${src} to ${dst} by walking",
+      "question": "Which travel mode?",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "s11",
+        "s50",
+        "finish"
+      ],
+      "expected": "s11"
+    },
+    {
+      "id": "c12-route-transit",
+      "task": "navigate from ${src} to ${dst} by public transportation",
+      "question": "Which travel mode?",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "s11",
+        "s50",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c13-route-on-foot",
+      "task": "navigate from ${src} to ${dst} on foot",
+      "question": "Which travel mode?",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "s11",
+        "s50",
+        "finish"
+      ],
+      "expected": "s11"
+    },
+    {
+      "id": "c14-route-no-mode",
+      "task": "navigate from ${src} to ${dst}",
+      "question": "Which travel mode?",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "s11",
+        "s50",
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c15-route-bicycle",
+      "task": "navigate from ${src} to ${dst} by bicycle",
+      "question": "Which travel mode?",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "s11",
+        "s50",
+        "finish"
+      ],
+      "expected": "s50"
+    },
+    {
+      "id": "c16-route-invalid-method",
+      "task": "navigate from ${src} to ${dst} by ${method}",
+      "question": "Which travel mode?",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "s11",
+        "s50",
+        "finish"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c17-route-invalid-method-transit",
+      "task": "navigate from ${src} to ${dst} by ${method}",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s10"
+      ],
+      "options": [
+        "s9",
+        "s49",
+        "finish"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c18-bicycle-arrived",
+      "task": "navigate from ${src} to ${dst} by bicycle",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s63",
+        "s8",
+        "s9",
+        "s50"
+      ],
+      "options": [
+        "s9",
+        "s10",
+        "s11",
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c19-route-car-blocked",
+      "task": "navigate from ${src} to ${dst} by car",
+      "question": "Which travel mode?",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "s11",
+        "s50"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c20-transit-card",
+      "task": "navigate from ${src} to ${dst} by public transportation",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9",
+        "s10"
+      ],
+      "options": [
+        "s49"
+      ],
+      "expected": "s49"
+    },
+    {
+      "id": "c21-walk-arrived",
+      "task": "navigate from ${src} to ${dst} by walking",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9",
+        "s11"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c22-route-question-transit",
+      "task": "navigate from ${src} to ${dst}",
+      "question": "Prefer the bus?",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "s11",
+        "s50",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c23-home-unrelated",
+      "task": "play some music",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c24-no-suggestion",
+      "task": "navigate from ${src} to ${dst} by car",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s62"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c25-transit-memory-car",
+      "task": "navigate from ${src} to ${dst} by car",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s63",
+        "s8",
+        "s10"
+      ],
+      "options": [
+        "s9",
+        "s49"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c26-train-prompt-home",
+      "task": "plan a train ride from ${src} to ${dst} at monday morning",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c27-train-prompt-route",
+      "task": "plan a train ride from ${src} to ${dst} at monday morning",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s63",
+        "s8",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "s11",
+        "s50",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c28-transit-no-mode",
+      "task": "navigate from ${src} to ${dst}",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s63",
+        "s8",
+        "s10"
+      ],
+      "options": [
+        "s9",
+        "s49",
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c29-search-open",
+      "task": "search for ${something}",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c30-search-typed",
+      "task": "search for ${something}",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c31-search-results",
+      "task": "search for ${something}",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s4",
+        "s64"
+      ],
+      "expected": "s64"
+    },
+    {
+      "id": "c32-search-arrived",
+      "task": "search for ${something}",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s64"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c33-find-open",
+      "task": "find ${something}",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c34-find-typed",
+      "task": "find ${something}",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c35-find-results",
+      "task": "find ${something}",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s4",
+        "s64"
+      ],
+      "expected": "s64"
+    },
+    {
+      "id": "c36-find-arrived",
+      "task": "find ${something}",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s64"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c37-transit-to-walk",
+      "task": "navigate from ${src} to ${dst} by walking",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s63",
+        "s8",
+        "s10"
+      ],
+      "options": [
+        "s9",
+        "s11",
+        "s50",
+        "s49",
+        "finish"
+      ],
+      "expected": "s11"
+    },
+    {
+      "id": "c38-transit-to-bicycle",
+      "task": "navigate from ${src} to ${dst} by bicycle",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s63",
+        "s8",
+        "s10"
+      ],
+      "options": [
+        "s9",
+        "s11",
+        "s50",
+        "s49",
+        "finish"
+      ],
+      "expected": "s50"
+    },
+    {
+      "id": "c39-walk-to-car",
+      "task": "navigate from ${src} to ${dst} by car",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s63",
+        "s8",
+        "s9",
+        "s11"
+      ],
+      "options": [
+        "s9",
+        "s10",
+        "s50",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c40-walk-to-transit",
+      "task": "navigate from ${src} to ${dst} by bus",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s63",
+        "s8",
+        "s9",
+        "s11"
+      ],
+      "options": [
+        "s9",
+        "s10",
+        "s50",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c41-walk-to-bicycle",
+      "task": "navigate from ${src} to ${dst} by bicycle",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s63",
+        "s8",
+        "s9",
+        "s11"
+      ],
+      "options": [
+        "s9",
+        "s10",
+        "s50",
+        "finish"
+      ],
+      "expected": "s50"
+    },
+    {
+      "id": "c42-walk-no-mode",
+      "task": "navigate from ${src} to ${dst}",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s63",
+        "s8",
+        "s9",
+        "s11"
+      ],
+      "options": [
+        "s9",
+        "s10",
+        "s50",
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c43-bicycle-no-mode",
+      "task": "navigate from ${src} to ${dst}",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s63",
+        "s8",
+        "s9",
+        "s50"
+      ],
+      "options": [
+        "s9",
+        "s10",
+        "s11",
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c44-start-picker",
+      "task": "navigate from ${src} to ${dst} by public transport",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s68"
+      ],
+      "options": [
+        "s8"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c45-start-typed",
+      "task": "navigate from ${src} to ${dst} by public transport",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s68",
+        "s8"
+      ],
+      "options": [
+        "s9",
+        "s67"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c46-transit-route",
+      "task": "navigate from ${src} to ${dst} by public transport",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s68",
+        "s8",
+        "s65"
+      ],
+      "options": [
+        "s66"
+      ],
+      "expected": "s66"
+    },
+    {
+      "id": "c47-transit-options",
+      "task": "navigate from ${src} to ${dst} by public transport",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s68",
+        "s8",
+        "s65",
+        "s66"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c48-car-route",
+      "task": "navigate from ${src} to ${dst} by car",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s68",
+        "s8",
+        "s65"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c49-walk-route",
+      "task": "navigate from ${src} to ${dst} by walk",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s68",
+        "s8",
+        "s65"
+      ],
+      "options": [
+        "s11"
+      ],
+      "expected": "s11"
+    },
+    {
+      "id": "c50-bicycle-route",
+      "task": "navigate from ${src} to ${dst} by bicycle",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s68",
+        "s8",
+        "s65"
+      ],
+      "options": [
+        "s50"
+      ],
+      "expected": "s50"
+    },
+    {
+      "id": "c51-trip-card-car",
+      "task": "navigate from ${src} to ${dst} by car",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s68",
+        "s8",
+        "s67"
+      ],
+      "options": [
+        "finish",
+        "s66"
+      ],
+      "expected": "finish"
+    }
+  ]
+}
