@@ -99,7 +99,8 @@
   "mode_terminals": {
     "car": [
       "s9",
-      "s65"
+      "s65",
+      "s67"
     ],
     "transit": [
       "s10",
@@ -107,10 +108,12 @@
       "s66"
     ],
     "walk": [
-      "s11"
+      "s11",
+      "s67"
     ],
     "bicycle": [
-      "s50"
+      "s50",
+      "s67"
     ],
     "default": [
       "s9",
@@ -119,7 +122,8 @@
       "s49",
       "s50",
       "s65",
-      "s66"
+      "s66",
+      "s67"
     ]
   },
   "requires_typed": {
@@ -172,7 +176,10 @@
     "s10",
     "s11",
     "s49",
-    "s50"
+    "s50",
+    "s65",
+    "s66",
+    "s67"
   ],
   "collect_value": {
     "states": [
@@ -181,16 +188,37 @@
       "s66"
     ],
     "fields": {
-      "eta": {
-        "by": "resource-id",
-        "value": "com.google.android.apps.maps:id/trip_card_primary_detail",
-        "child_index": 0
-      },
-      "departure": {
-        "by": "resource-id",
-        "value": "com.google.android.apps.maps:id/trip_card_trip_summary",
-        "child_index": 0
-      }
+      "eta": [
+        {
+          "by": "resource-id",
+          "value": "com.google.android.apps.maps:id/trip_card_primary_detail",
+          "child_index": 0
+        },
+        {
+          "by": "desc",
+          "value": "Duration ",
+          "match": "prefix",
+          "child_index": 0
+        }
+      ],
+      "departure": [
+        {
+          "by": "resource-id",
+          "value": "com.google.android.apps.maps:id/trip_card_trip_summary",
+          "child_index": 0
+        },
+        {
+          "by": "resource-id",
+          "value": "com.google.android.apps.maps:id/consistent_trip_card_eta_summary",
+          "child_index": 0
+        },
+        {
+          "by": "desc",
+          "value": "Scheduled at ",
+          "match": "prefix",
+          "child_index": 0
+        }
+      ]
     }
   },
   "error_texts": [

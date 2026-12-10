@@ -121,7 +121,8 @@
           "op": "set_text",
           "action": "ui.setText('${to}')",
           "target": "To field (focused on open)",
-          "text": "${to}"
+          "text": "${to}",
+          "wait_ms": 5000
         }
       ],
       "explored": []
@@ -138,8 +139,8 @@
             "value": "com.google.android.gm:id/send"
           },
           {
-            "kind": "text",
-            "value": "${to}"
+            "kind": "has_id",
+            "value": "com.google.android.gm:id/peoplekit_autocomplete_results_recyclerview"
           },
           {
             "kind": "has_id",
@@ -185,10 +186,6 @@
             "value": "com.google.android.gm:id/peoplekit_chip"
           },
           {
-            "kind": "desc_has_address",
-            "value": "${to_address}"
-          },
-          {
             "kind": "text",
             "value": "Subject"
           },
@@ -232,10 +229,6 @@
             "value": "com.google.android.gm:id/peoplekit_chip"
           },
           {
-            "kind": "desc_has_address",
-            "value": "${to_address}"
-          },
-          {
             "kind": "focused_id",
             "value": "com.google.android.gm:id/subject"
           },
@@ -259,7 +252,8 @@
           "op": "set_text",
           "action": "ui.setText('${subject}')",
           "target": "Subject field (focused)",
-          "text": "${subject}"
+          "text": "${subject}",
+          "wait_ms": 2000
         }
       ],
       "explored": []
@@ -274,10 +268,6 @@
           {
             "kind": "has_id",
             "value": "com.google.android.gm:id/peoplekit_chip"
-          },
-          {
-            "kind": "desc_has_address",
-            "value": "${to_address}"
           },
           {
             "kind": "text",
@@ -329,10 +319,6 @@
             "value": "com.google.android.gm:id/peoplekit_chip"
           },
           {
-            "kind": "desc_has_address",
-            "value": "${to_address}"
-          },
-          {
             "kind": "text",
             "value": "${subject}",
             "id": "com.google.android.gm:id/subject"
@@ -361,7 +347,8 @@
           "op": "set_text",
           "action": "ui.setText('${body}')",
           "target": "message body (focused)",
-          "text": "${body}"
+          "text": "${body}",
+          "wait_ms": 2000
         }
       ],
       "explored": []
@@ -380,10 +367,6 @@
           {
             "kind": "exactly_one_id",
             "value": "com.google.android.gm:id/peoplekit_chip"
-          },
-          {
-            "kind": "desc_has_address",
-            "value": "${to_address}"
           },
           {
             "kind": "text",
@@ -530,7 +513,11 @@
         "conditions": [
           {
             "kind": "text",
-            "value": "Search results showing"
+            "value": "From"
+          },
+          {
+            "kind": "text",
+            "value": "Date"
           },
           {
             "kind": "text_squashed",
@@ -698,7 +685,11 @@
           },
           {
             "kind": "has_id",
-            "value": "com.google.android.gm:id/subject"
+            "value": "com.google.android.gm:id/filtering_chip_group"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.gm:id/content_pane"
           },
           {
             "kind": "has_id",

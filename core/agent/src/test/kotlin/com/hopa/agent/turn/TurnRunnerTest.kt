@@ -813,11 +813,11 @@ class TurnRunnerTest {
         val outcome = harness.runner.run(harness.request(scenarioGoal(), planApproved = true))
 
         assertEquals(TurnSource.SCENARIO, outcome.source)
-        // The fake screens never show Maps, so the first step hands over and
-        // the scenario stops honestly: no action ran outside the gate and no
-        // model was asked behind the anchor.
+        // The first step launches Maps through the gate; the fake screen never
+        // becomes Maps, so the step stops honestly. No action ran outside the
+        // gate and no model was asked behind the anchor.
         assertNotNull(outcome.error)
-        assertEquals(0, harness.device.launches.size)
+        assertEquals(1, harness.device.launches.size)
         assertEquals(0, harness.policy.calls)
     }
 

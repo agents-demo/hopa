@@ -168,12 +168,19 @@ object ScreenMatcher {
      */
     fun collectValues(spec: ValueSpec, nodes: List<FlatNode>, variables: Map<String, String>): Map<String, String> {
         val out = LinkedHashMap<String, String>()
-        for ((name, find) in spec.fields) {
-            val hit = resolve(find, nodes, variables).first ?: continue
-            val value = if (find.by == "desc") {
-                hit.node.description
-            } else {
-                textWithDescendants(hit, nodes)
+        for ((name, selectors) in spec.fields) {
+            // The first selector that resolves wins; the others cover other
+            // interface generations of the same app. A missing or blank
+            // value is absent, never guessed.
+            var value = ""
+            for (find in selectors) {
+                val hit = resolve(find, nodes, variables).first ?: continue
+                value = if (find.by == "desc") {
+                    hit.node.description
+                } else {
+                    textWithDescendants(hit, nodes)
+                }
+                if (value.isNotBlank()) break
             }
             if (value.isNotBlank()) out[name] = value.trim()
         }
@@ -203,19 +210,35 @@ object ScreenMatcher {
     }
 
     /**
-     * Fingerprint of the Sent rows whose subject is exactly [rowText], as the
-     * whole text of their clickable row. Gmail groups same-subject mails into
-     * one conversation, so a new send may update a row instead of adding one:
-     * the rows' whole text is compared, not their number. Same semantics as
-     * `sent_rows` in `anchor/anchor_replay.py`.
+     * Fingerprint of the Sent rows that match the proof spec, as the whole
+     * text of their clickable row.
+     *
+     * Two shapes of the same list are supported: older Gmail builds carry a
+     * subject node with its own resource id ([rowTextId] + [rowText]); current
+     * builds merge recipient, subject, snippet and date into one text on the
+     * clickable conversation row and expose no subject id, so [rowTextContains]
+     * matches a substring of that merged row. Gmail groups same-subject mails
+     * into one conversation, so a new send may update a row instead of adding
+     * one: the rows' whole text is compared, not their number. Same semantics
+     * as `sent_rows` in `anchor/anchor_replay.py`.
      */
-    fun sentRows(nodes: List<FlatNode>, rowTextId: String, rowText: String): List<String> {
-        val rows = ArrayList<String>()
+    fun sentRows(
+        nodes: List<FlatNode>,
+        rowTextId: String?,
+        rowText: String,
+        rowTextContains: String? = null,
+    ): List<String> {
+        val rows = LinkedHashSet<String>()
+        val wanted = rowTextContains?.lowercase()?.takeIf { it.isNotBlank() }
         for (flat in nodes) {
-            if (!flat.node.id.endsWith(rowTextId) || flat.node.text != rowText) continue
+            val byId = rowTextId != null && flat.node.id.endsWith(rowTextId) && flat.node.text == rowText
+            val byContains = wanted != null && flat.node.text.lowercase().contains(wanted)
+            if (!byId && !byContains) continue
             var index = flat.parent
             while (index != -1 && !nodes[index].node.clickable) index = nodes[index].parent
-            if (index != -1) rows += nodes[index].node.text.ifBlank { nodes[index].node.description }
+            val row = if (index != -1) nodes[index] else flat
+            val value = row.node.text.ifBlank { row.node.description }
+            if (value.isNotBlank()) rows += value
         }
         return rows.sorted()
     }
@@ -230,10 +253,11 @@ object ScreenMatcher {
         val hits = ArrayList<Pair<FlatNode, String>>()
         for (method in nodes) {
             if (!method.node.id.endsWith("peoplekit_listview_contact_method")) continue
-            val name = nodes.firstOrNull {
+            val nameNode = nodes.firstOrNull {
                 it.parent == method.parent && it.node.id.endsWith("peoplekit_listview_contact_name")
-            }?.node?.text.orEmpty()
-            val addr = method.node.text.trim()
+            }?.node
+            val name = nameNode?.text?.ifBlank { nameNode.description }.orEmpty()
+            val addr = method.node.text.ifBlank { method.node.description }.trim()
             val ok = if (byEmail) {
                 addr.equals(wanted, ignoreCase = true)
             } else {
@@ -241,6 +265,20 @@ object ScreenMatcher {
                     MissionParser.EMAIL.matches(addr)
             }
             if (ok) hits += method to addr
+        }
+        if (hits.isEmpty() && byEmail) {
+            // The observation tree is redacted ([email]) before the anchor
+            // sees it, so the row's text cannot prove the exact address. One
+            // suggestion row for the typed address is still unambiguous.
+            val rows = nodes.filter { method ->
+                method.node.id.endsWith("peoplekit_listview_contact_method") &&
+                    nodes.none { sibling ->
+                        sibling.parent == method.parent &&
+                            sibling.node.id.endsWith("peoplekit_listview_contact_name") &&
+                            (sibling.node.text.ifBlank { sibling.node.description }).trim() == ADD_RECIPIENT
+                    }
+            }
+            if (rows.size == 1) return Triple(rows[0], wanted, null)
         }
         val distinct = hits.map { it.second.lowercase() }.toSortedSet()
         return when {

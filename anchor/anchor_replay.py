@@ -88,7 +88,32 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REMOTE_DUMP = "/sdcard/anchor_ui.xml"
 LOCAL_DUMP = os.path.join(os.environ.get("TEMP", "/tmp"), "anchor_ui.xml")
 WAIT_AFTER = {"click": 4.0, "set_text": 2.0, "press": 3.0}
+# The screen may stay on one identified state this long before the step ends
+# honestly. An app that never reacts (the Enter key was never pressed, a busy
+# spinner, a lost window) must not hang the replay: the same 60 s budget as
+# AnchorDecisionPolicy.STATE_TIMEOUT_MS in the app.
+STATE_TIMEOUT_SECONDS = 60.0
 KEYCODES = {"ENTER": "66", "BACK": "4", "TAB": "61"}
+# The signature fallback in identify() only names a state whose captured
+# resource-ids overlap the live dump at least this much (Jaccard). Below it
+# the screen is UNKNOWN, not the best guess: planning from a guessed state
+# means tapping controls that are not there, forever.
+SIGNATURE_FLOOR = 0.4
+# Tap candidates inside a node's bounds, best first: the centre, then the
+# lower/upper/right/left halves, then the corners. A control whose centre
+# sits under a transparent sibling (Google Maps' swap button under the
+# search box's clear button) is tapped where the tap actually lands.
+_TAP_CANDIDATES = (
+    (0.5, 0.5),
+    (0.5, 0.75),
+    (0.5, 0.25),
+    (0.75, 0.5),
+    (0.25, 0.5),
+    (0.75, 0.75),
+    (0.25, 0.75),
+    (0.75, 0.25),
+    (0.25, 0.25),
+)
 _VAR = re.compile(r"\$\{(\w+)\}")
 _WEEKDAYS = (
     "Monday",
@@ -338,9 +363,20 @@ def adb(args, timeout=60):
 def dump_nodes():
     last = ""
     for attempt in range(6):
+        # `uiautomator dump` waits for an idle window. A real phone with a
+        # moving map or a floating overlay never reports idle ("could not get
+        # idle state"), while `--compressed` does not wait and still carries
+        # every text, description and resource id the anchors use. Try the
+        # normal dump first (it is richer); switch to compressed after two
+        # failures so the replay does not die on a busy phone.
+        compressed = attempt >= 2
+        command = ["adb", "shell", "uiautomator", "dump"]
+        if compressed:
+            command.append("--compressed")
+        command.append(REMOTE_DUMP)
         try:
             res = subprocess.run(
-                ["adb", "shell", "uiautomator", "dump", REMOTE_DUMP],
+                command,
                 capture_output=True,
                 text=True,
                 timeout=20,
@@ -421,6 +457,78 @@ def center(bounds):
     if not m:
         return None
     x1, y1, x2, y2 = (int(v) for v in m.groups())
+    return (x1 + x2) // 2, (y1 + y2) // 2
+
+
+def tap_point(target, nodes, find=None):
+    """A point inside `target`'s bounds where the tap actually lands.
+
+    When the selector declares `tap_point: [fx, fy]`, the tap lands at that
+    fraction of the node's size (Google Maps' swap button: the centre sits
+    under an invisible touch consumer, the lower half reacts).
+
+    Otherwise the dump lists nodes in draw order, so a LATER clickable node is
+    drawn above an earlier one. Tapping the centre of a control whose top half
+    sits under a transparent sibling (Google Maps' swap button under the
+    search box's clear button) hits the overlay and does nothing. The
+    candidates are probed best-first and the first point no later clickable
+    node outside the target's own subtree covers wins; the centre is the
+    last resort (a node not from this dump, e.g. a fixed point, taps at its
+    centre as before).
+    """
+    m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", target["bounds"])
+    if not m:
+        return None
+    x1, y1, x2, y2 = (int(v) for v in m.groups())
+    if find and find.get("tap_point"):
+        fx, fy = find["tap_point"]
+        return x1 + int((x2 - x1) * fx), y1 + int((y2 - y1) * fy)
+    idx = next((i for i, n in enumerate(nodes) if n is target), -1)
+    if idx == -1:
+        return (x1 + x2) // 2, (y1 + y2) // 2
+
+    def in_family(i):
+        """The target itself, its ancestors and its descendants."""
+        if i == idx:
+            return True
+        cur = nodes[i].get("parent", -1)
+        while cur != -1:
+            if cur == idx:  # i is a descendant of the target
+                return True
+            cur = nodes[cur].get("parent", -1)
+        cur = nodes[idx].get("parent", -1)
+        while cur != -1:
+            if cur == i:  # i is an ancestor of the target
+                return True
+            cur = nodes[cur].get("parent", -1)
+        return False
+
+    covering = [
+        node
+        for i, node in enumerate(nodes)
+        if i > idx
+        and node is not target
+        and node["clickable"]
+        and not in_family(i)
+    ]
+
+    def covered(x, y):
+        for n in covering:
+            b = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", n["bounds"])
+            if not b:
+                continue
+            nx1, ny1, nx2, ny2 = (int(v) for v in b.groups())
+            if nx1 <= x <= nx2 and ny1 <= y <= ny2:
+                return True
+        return False
+
+    width, height = x2 - x1, y2 - y1
+    if width <= 0 or height <= 0:
+        return None
+    for fx, fy in _TAP_CANDIDATES:
+        x, y = x1 + int(width * fx), y1 + int(height * fy)
+        if not covered(x, y):
+            return (x, y)
     return (x1 + x2) // 2, (y1 + y2) // 2
 
 
@@ -564,8 +672,8 @@ def resolve_recipient(nodes, wanted):
             ),
             None,
         )
-        name_text = name["text"] if name else ""
-        address = method["text"].strip()
+        name_text = (name["text"] or name["desc"]) if name else ""
+        address = (method["text"] or method["desc"]).strip()
         if by_email:
             if address.lower() == wanted.lower():
                 hits.append((method, address))
@@ -575,6 +683,25 @@ def resolve_recipient(nodes, wanted):
             and _EMAIL.match(address)
         ):
             hits.append((method, address))
+    if not hits and by_email:
+        # The app redacts email addresses in the screen tree it hands to the
+        # anchor ([email]), so the row's visible text can no longer prove the
+        # exact address. With exactly one suggestion row for the typed address
+        # the tap is still unambiguous: the person's own recipient is the one
+        # row the app offered.
+        rows = [
+            method
+            for method in nodes
+            if method["id"].endswith("peoplekit_listview_contact_method")
+            and not any(
+                n["parent"] == method["parent"]
+                and n["id"].endswith("peoplekit_listview_contact_name")
+                and (n["text"] or n["desc"]).strip() == ADD_RECIPIENT
+                for n in nodes
+            )
+        ]
+        if len(rows) == 1:
+            return rows[0], wanted, None
     distinct = sorted({a.lower() for _, a in hits})
     if not hits:
         return None, None, "no suggestion is exactly {!r}".format(wanted)
@@ -672,7 +799,13 @@ def landmarks_hold(identify, nodes, variables):
 
 def identify(nodes, graph, variables):
     """Identify the ACTUAL state: priority-ordered graph landmarks, then
-    signature overlap as fallback."""
+    signature overlap as fallback.
+
+    The fallback only names a state when its captured resource-ids overlap
+    the live dump substantially (SIGNATURE_FLOOR); below that the screen is
+    unknown and None is returned, so the caller can fail instead of
+    planning from a guessed state.
+    """
     candidates = sorted(
         [
             (st.identify_priority, sid)
@@ -689,6 +822,8 @@ def identify(nodes, graph, variables):
         r = signature_ratio(sid, nodes, graph)
         if r > ratio:
             best, ratio = sid, r
+    if ratio < SIGNATURE_FLOOR:
+        return None
     return best
 
 
@@ -858,7 +993,7 @@ def _tap(tr, el, nodes, variables):
                 target = anc
                 break
             idx = anc.get("parent", -1)
-    point = center(target["bounds"])
+    point = tap_point(target, nodes, tr.find)
     if point is None:
         raise SystemExit(
             "FAIL: node bounds {!r} cannot be parsed; cannot tap".format(
@@ -1008,7 +1143,7 @@ def execute(tr, node, nodes, variables):
                     target = anc
                     break
                 idx = anc.get("parent", -1)
-        point = center(target["bounds"])
+        point = tap_point(target, nodes, tr.find)
         if point is None:
             raise SystemExit(
                 "FAIL: node bounds {!r} cannot be parsed; cannot tap".format(
@@ -1431,21 +1566,40 @@ def approval_allowed(checkpoint, current_state):
 # ---------------------------------------------------------------------------
 
 
-def sent_rows(nodes, row_text_id, row_text):
-    """Fingerprint of the result rows whose subject is exactly `row_text`.
+def sent_rows(nodes, spec, variables):
+    """Fingerprint of the Sent rows that match the proof spec.
+
+    Two shapes of the same list are supported:
+
+    - `row_text_id` + `row_text`: older Gmail builds have a subject node with
+      its own resource id;
+    - `row_text_contains`: current Gmail builds merge the recipient, subject,
+      snippet and date into ONE text on the clickable conversation row and
+      expose no subject id.
 
     Gmail groups same-subject mails into one conversation, so a new send may
     update a row (time, snippet, count) instead of adding one: compare the
     rows' whole text, not their number.
     """
+    row_text = fill(spec.get("row_text", ""), variables)
+    contains = fill(spec.get("row_text_contains", ""), variables).lower()
+    row_text_id = spec.get("row_text_id")
     rows = []
     for n in nodes:
-        if n["id"].endswith(row_text_id) and n["text"] == row_text:
-            idx = n["parent"]
-            while idx != -1 and not nodes[idx]["clickable"]:
-                idx = nodes[idx]["parent"]
-            if idx != -1:
-                rows.append(nodes[idx]["text"] or nodes[idx]["desc"])
+        matches_id = bool(row_text_id) and n["id"].endswith(row_text_id) and n["text"] == row_text
+        matches_contains = bool(contains) and contains in (n["text"] or "").lower()
+        if not (matches_id or matches_contains):
+            continue
+        idx = n["parent"]
+        while idx != -1 and not nodes[idx]["clickable"]:
+            idx = nodes[idx]["parent"]
+        row = idx if idx != -1 else next(
+            (i for i, other in enumerate(nodes) if other is n), -1
+        )
+        if row != -1:
+            value = nodes[row]["text"] or nodes[row]["desc"]
+            if value and value not in rows:
+                rows.append(value)
     return sorted(rows)
 
 
@@ -1454,12 +1608,19 @@ def send_proven(before, after):
 
 
 def search_snapshot(app, graph, spec, variables):
-    """From the inbox: search Sent, read the matching rows, go back. None on failure."""
-    query = fill(spec["query"], variables)
-    local = dict(variables, query=query)
-    path = spec.get("path", ["s1", "s10", "s11"])
-    results_state = spec.get("results", "s12")
-    empty_state = spec.get("empty", "s14")
+    """From the inbox: read the proof rows in Sent, go back. None on failure.
+
+    Two button flows, chosen by the spec: a `query` (inbox -> search box ->
+    typed query -> results) or a `folder` (inbox -> drawer -> the folder row;
+    the folder list itself is the results screen, so the last path step is
+    skipped when it equals the results state).
+    """
+    folder = spec.get("folder")
+    query = fill(spec.get("query", ""), variables)
+    local = dict(variables, folder=fill(folder, variables) if folder else None)
+    path = spec.get("path") or (["s1", "s15", "s16"] if folder else ["s1", "s10", "s11"])
+    results_state = spec.get("results") or ("s16" if folder else "s12")
+    empty_state = spec.get("empty") or ("s17" if folder else "s14")
     nodes = dump_nodes()
     if identify(nodes, graph, local) != path[0]:
         adb(["shell", "input", "keyevent", "4"])
@@ -1467,7 +1628,11 @@ def search_snapshot(app, graph, spec, variables):
         nodes = dump_nodes()
         if identify(nodes, graph, local) != path[0]:
             return None
-    for here, there in zip(path, path[1:] + [results_state]):
+    moves = list(zip(path, path[1:] + [results_state]))
+    for here, there in moves:
+        if here == there:
+            # the folder flow: the last step IS the results screen
+            continue
         candidates = [t for t in graph.states[here].transitions if t.to == there]
         tr, el = None, None
         for cand in candidates:
@@ -1493,13 +1658,9 @@ def search_snapshot(app, graph, spec, variables):
         nodes = dump_nodes()
         found = identify(nodes, graph, local)
     if found not in (results_state, empty_state):
-        print("  [verify] search ended on {}, not results".format(found))
+        print("  [verify] snapshot ended on {}, not results".format(found))
         return None
-    rows = (
-        sent_rows(nodes, spec["row_text_id"], fill(spec["row_text"], variables))
-        if found == results_state
-        else []
-    )
+    rows = sent_rows(nodes, spec, local) if found == results_state else []
     back_to(app, graph, path[0], local)
     return rows
 
@@ -1604,33 +1765,39 @@ def collect_list(spec, nodes):
 
 def collect_values(spec, nodes, variables):
     """The scalar values a finished screen carries (maps' ETA): slot name ->
-    the matched node's text, or its description for a desc selector. When the
-    matched node's own text is blank, the first non-blank text among its
-    descendants is the value (the trip card's id sits on a container). Missing
-    slots are absent, never guessed. Same semantics as the Kotlin port in
-    core/decision (ScreenMatcher.collectValues)."""
+    the matched node's text, or its description for a desc selector. A slot's
+    selector may be a LIST: the first that resolves wins (the same slot reads
+    both interface generations of an app - maps' ETA on the new trip cards and
+    the old trip list). When the matched node's own text is blank, the first
+    non-blank text among its descendants is the value (the trip card's id
+    sits on a container). Missing slots are absent, never guessed. Same
+    semantics as the Kotlin port in core/decision
+    (ScreenMatcher.collectValues)."""
     out = {}
     for name, find in spec.get("fields", {}).items():
-        el, err = resolve(find, nodes, variables)
-        if el is None:
-            print("  collect '{}': {}".format(name, err))
-            continue
-        el_idx = next((i for i, n in enumerate(nodes) if n is el), -1)
-        if find.get("by") == "desc":
-            value = el["desc"]
-        else:
-            value = el["text"]
-            if not value.strip():
-                # the id may sit on a container: the value is in a descendant
-                for other in nodes:
-                    up = other.get("parent", -1)
-                    while up != -1 and up != el_idx:
-                        up = nodes[up].get("parent", -1)
-                    if up == el_idx and other["text"].strip():
-                        value = other["text"]
-                        break
-        if value and value.strip():
-            out[name] = value.strip()
+        selectors = find if isinstance(find, list) else [find]
+        for one in selectors:
+            el, err = resolve(one, nodes, variables)
+            if el is None:
+                print("  collect '{}': {}".format(name, err))
+                continue
+            el_idx = next((i for i, n in enumerate(nodes) if n is el), -1)
+            if one.get("by") == "desc":
+                value = el["desc"]
+            else:
+                value = el["text"]
+                if not value.strip():
+                    # the id may sit on a container: the value is in a descendant
+                    for other in nodes:
+                        up = other.get("parent", -1)
+                        while up != -1 and up != el_idx:
+                            up = nodes[up].get("parent", -1)
+                        if up == el_idx and other["text"].strip():
+                            value = other["text"]
+                            break
+            if value and value.strip():
+                out[name] = value.strip()
+                break
     return out
 
 
@@ -1722,10 +1889,27 @@ def run_mission(app_name, mission, threshold, max_steps, resume, approve):
             return result("FAILED", "could not read the Sent search before composing")
         print("  {} matching row(s) in Sent now".format(len(before)))
         nodes = dump_nodes()
+    # The mission starts from the ACTUAL screen, never from an assumed root:
+    # identify the current state before planning the first step. An unknown
+    # screen (one matching no state in the graph) fails the run outright --
+    # planning from a guessed state only re-taps controls that are not there.
     current = identify(nodes, graph, variables)
+    if current is None:
+        raise SystemExit(
+            "[setup] FAIL: the current screen matches no state in the {} "
+            "graph; the mission cannot start (reset the app or capture the "
+            "screen first)".format(app["name"])
+        )
+    print(
+        "[setup] starting from state {} ({})".format(
+            current, graph.states[current].label
+        )
+    )
     calls = [current]
     actions = 0
     repeats = {}  # (from, to, action) -> times it did not lead where expected
+    state_seen = None
+    state_since = time.time()
 
     def reached(state, how):
         outcome = app.get("outcomes", {}).get(state)
@@ -1819,7 +2003,32 @@ def run_mission(app_name, mission, threshold, max_steps, resume, approve):
             current = actual
             calls.append(actual)
         if current not in graph.states:
-            return delegated(current)
+            raise SystemExit(
+                "[step {}] FAIL: the screen matches no state in the {} graph "
+                "(identified {}); the anchors must not plan from an unknown "
+                "screen; discuss".format(step, app["name"], current)
+            )
+        # One state may not stay on screen forever. A control that was never
+        # pressed (Enter), a spinner, or a window that never appeared would
+        # otherwise sit here until the step budget runs out. The clock starts
+        # when the state is first seen and resets as soon as it changes.
+        if current != state_seen:
+            state_seen = current
+            state_since = time.time()
+        elif time.time() - state_since >= STATE_TIMEOUT_SECONDS:
+            screenshot(
+                os.path.join(evidence, "timeout_step{}_{}.png".format(step, label))
+            )
+            raise SystemExit(
+                "[step {}] FAIL: state {} ({}) stayed on screen for {:.0f} "
+                "seconds with no progress; the anchor stopped instead of "
+                "waiting. Look at the screenshot and the screen: a control "
+                "that needs Enter (or a different action) was probably never "
+                "pressed".format(
+                    step, current, graph.states[current].label,
+                    STATE_TIMEOUT_SECONDS,
+                )
+            )
         options = {t.to for t in graph.states[current].transitions} | {FINISH}
         case = DecisionCase(
             task=task,
@@ -1888,6 +2097,10 @@ def run_mission(app_name, mission, threshold, max_steps, resume, approve):
                     return delegated(current, "recipient is ambiguous: {}".format(err))
                 variables["to_address"] = address
                 print("  recipient resolved to {}".format(address))
+            elif cand.op == "set_text" and not cand.find:
+                # the field is focused on open (Gmail's To/Subject/Body): type
+                # into it directly, no selector to resolve
+                el = None
             elif cand.op in ("click", "set_text"):
                 el, err = resolve(cand.find, nodes, variables)
                 if el is None:
@@ -1922,6 +2135,9 @@ def run_mission(app_name, mission, threshold, max_steps, resume, approve):
                         if el is None:
                             continue
                         variables["to_address"] = address
+                    elif cand.op == "set_text" and not cand.find:
+                        # the field is focused on open: type into it directly
+                        el = None
                     elif cand.op in ("click", "set_text"):
                         el, err = resolve(cand.find, nodes, variables)
                         if el is None:

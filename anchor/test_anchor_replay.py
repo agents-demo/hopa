@@ -293,25 +293,39 @@ class StateResolutionTests(unittest.TestCase):
         # a route screen (priority 90) matches the swap-form landmarks of
         # s5 (priority 70); the driver must follow the more specific state
         # instead of pretending it is still on the swap form
-        nodes = (self._nodes(desc="Swap start and destination", clickable=True)
-                 + self._nodes(desc="Drive", clickable=True))
+        nodes = (
+            self._nodes(desc="Swap start and destination", clickable=True)
+            + self._nodes(text="Choose start location")
+            + self._nodes(
+                id="com.google.android.apps.maps:id/directions_mode_tabs")
+            + self._nodes(desc="Driving mode: 1 hour 20 minutes")
+        )
         self.assertEqual(ar.resolve_actual(nodes, MAPS_GRAPH, "s5",
                                            {"src": "A", "dst": "B"}), "s9")
 
     def test_equal_priority_keeps_tracked_state(self):
-        # the destination search (s63) and the origin search (s2) share the
-        # same landmarks and priority; the plan disambiguates them
-        nodes = self._nodes(
+        # the empty search page and the destination picker share the edit
+        # field; the focused text disambiguates them, and the plan keeps
+        # the tracked state while its own landmarks hold
+        search = self._nodes(
             id="com.google.android.apps.maps:id/search_omnibox_edit_text",
-            focused=True)
-        self.assertEqual(ar.resolve_actual(nodes, MAPS_GRAPH, "s2",
+            text="Search here", focused=True)
+        self.assertEqual(ar.resolve_actual(search, MAPS_GRAPH, "s2",
                                            {"src": "A", "dst": "B"}), "s2")
-        self.assertEqual(ar.resolve_actual(nodes, MAPS_GRAPH, "s63",
+        picker = self._nodes(
+            id="com.google.android.apps.maps:id/search_omnibox_edit_text",
+            text="Choose destination", focused=True)
+        self.assertEqual(ar.resolve_actual(picker, MAPS_GRAPH, "s63",
                                            {"src": "A", "dst": "B"}), "s63")
 
     def test_tracked_state_wins_while_its_landmarks_hold(self):
-        # s9's own landmarks hold on a car route screen
-        nodes = self._nodes(desc="Drive", clickable=True)
+        # s9's own landmarks hold on a car route screen (the current UI
+        # names the mode tab by description, not by a "Drive" text)
+        nodes = (
+            self._nodes(
+                id="com.google.android.apps.maps:id/directions_mode_tabs")
+            + self._nodes(desc="Driving mode: 1 hour 20 minutes")
+        )
         self.assertEqual(ar.resolve_actual(nodes, MAPS_GRAPH, "s9",
                                            {"src": "A", "dst": "B"}), "s9")
 
@@ -334,6 +348,65 @@ class StateResolutionTests(unittest.TestCase):
                  + self._nodes(text="A"))
         self.assertNotEqual(ar.identify(nodes, MAPS_GRAPH,
                                         {"src": "A", "dst": "A"}), "s62")
+
+    def test_identify_is_none_below_the_signature_floor(self):
+        # a screen sharing nothing with any captured state is UNKNOWN, not
+        # the best Jaccard guess: the driver must fail instead of planning
+        # from a guessed state and re-tapping controls that are not there
+        nodes = self._nodes(id="some.other.app:id/thing")
+        self.assertIsNone(ar.identify(nodes, MAPS_GRAPH,
+                                      {"src": "A", "dst": "B"}))
+
+    def test_identify_falls_back_to_a_strong_signature(self):
+        # s1 captured 36 resource ids; a screen carrying all of them still
+        # identifies as s1 even when no landmark state matched
+        sig = MAPS_GRAPH.states["s1"].resource_ids
+        nodes = [self._nodes(id=sid)[0] for sid in sig]
+        self.assertEqual(ar.identify(nodes, MAPS_GRAPH,
+                                     {"src": "A", "dst": "B"}), "s1")
+
+
+class TapPointTests(unittest.TestCase):
+    def _node(self, **fields):
+        node = {"id": "", "text": "", "desc": "", "bounds": "[0,0][10,10]",
+                "class": "", "clickable": False, "focused": False, "parent": -1}
+        node.update(fields)
+        return node
+
+    def test_center_wins_when_nothing_covers_it(self):
+        target = self._node(bounds="[100,100][200,200]", clickable=True)
+        self.assertEqual(ar.tap_point(target, [target]), (150, 150))
+
+    def test_covered_center_moves_to_a_reachable_point_inside_the_node(self):
+        # Google Maps' swap button: its centre sits under a LATER clickable
+        # sibling (the search box's clear button), so a centre tap hits the
+        # overlay and the screen does not react
+        target = self._node(bounds="[902,147][1028,273]", clickable=True)
+        overlay = self._node(bounds="[923,84][1049,210]", clickable=True)
+        x, y = ar.tap_point(target, [target, overlay])
+        self.assertEqual((x, y), (965, 241))
+        self.assertTrue(902 <= x <= 1028 and 147 <= y <= 273)
+
+    def test_own_subtree_does_not_count_as_covering(self):
+        # a clickable row around the target is part of the same control;
+        # its centre stays the tap point even though the row covers it
+        row = self._node(bounds="[0,0][300,300]", clickable=True)
+        target = self._node(bounds="[100,100][200,200]", clickable=True,
+                            parent=0)
+        self.assertEqual(ar.tap_point(target, [row, target]), (150, 150))
+
+    def test_node_not_in_the_dump_taps_its_centre(self):
+        # a fixed "point" selector synthesizes a node outside the list
+        target = self._node(bounds="[90,100][110,120]")
+        self.assertEqual(ar.tap_point(target, [self._node()]), (100, 110))
+
+    def test_tap_point_fraction_overrides_the_centre(self):
+        # the graph's "tap_point": [fx, fy] taps at a fraction of the node's
+        # bounds (Google Maps' swap button: the centre is dead, the lower
+        # half reacts) even when no covering node exists in the dump
+        target = self._node(bounds="[902,147][1028,273]", clickable=True)
+        find = {"tap_point": [0.5, 0.75]}
+        self.assertEqual(ar.tap_point(target, [target], find), (965, 241))
 
 
 def node(id_="", text="", desc="", parent=-1, clickable=False, focused=False):
@@ -392,6 +465,21 @@ class Recipient(unittest.TestCase):
         el, address, err = ar.resolve_recipient(nodes, "a@b.com")
         self.assertIsNone(err)
         self.assertEqual(address, "a@b.com")
+
+    def test_redacted_single_row_is_still_unambiguous(self):
+        # The app redacts addresses in the tree the anchor sees. One suggestion
+        # row for the typed address is still the recipient.
+        nodes = suggestion_rows([("[email]", "[email]")])
+        el, address, err = ar.resolve_recipient(nodes, "a@b.com")
+        self.assertIsNotNone(el)
+        self.assertIsNone(err)
+        self.assertEqual(address, "a@b.com")
+
+    def test_redacted_two_rows_are_ambiguous(self):
+        nodes = suggestion_rows([("[email]", "[email]"), ("[email]", "[email]")])
+        el, _, err = ar.resolve_recipient(nodes, "a@b.com")
+        self.assertIsNone(el)
+        self.assertIn("no suggestion", err)
 
     def test_pick_by_exact_contact_name(self):
         nodes = suggestion_rows([("Dana Cohen", "dana@b.com"), ("Dana Levi", "levi@b.com")])
@@ -468,7 +556,23 @@ class SendProof(unittest.TestCase):
         for text in texts:
             nodes.append(node("", text, parent=0, clickable=True))
             nodes.append(node(G + "subject", "Anchor test", parent=len(nodes) - 1))
-        return ar.sent_rows(nodes, G + "subject", "Anchor test")
+        return ar.sent_rows(
+            nodes,
+            {"row_text_id": G + "subject", "row_text": "Anchor test"},
+            {},
+        )
+
+    def merged_rows(self, *texts):
+        # Current Gmail: one merged text on the clickable conversation row and
+        # no subject resource id.
+        nodes = [node("root")]
+        for text in texts:
+            nodes.append(node("", text, parent=0, clickable=True))
+        return ar.sent_rows(
+            nodes,
+            {"row_text_contains": "Anchor test"},
+            {},
+        )
 
     def test_new_row_is_proof(self):
         self.assertTrue(ar.send_proven([], self.rows("me, Anchor test, hi, 9:01")))
@@ -477,6 +581,12 @@ class SendProof(unittest.TestCase):
         before = self.rows("me, Anchor test, hi, 8:40")
         after = self.rows("me (2), Anchor test, hi, 9:01")
         self.assertTrue(ar.send_proven(before, after))
+
+    def test_merged_conversation_row_is_proof(self):
+        before = self.merged_rows("To: , me, Anchor test, hi, 8:40")
+        after = self.merged_rows("To: , me, Anchor test, hi, 9:01")
+        self.assertTrue(ar.send_proven(before, after))
+        self.assertFalse(ar.send_proven(before, list(before)))
 
     def test_nothing_changed_is_not_proof(self):
         before = self.rows("me, Anchor test, hi, 8:40")
@@ -969,6 +1079,18 @@ class CollectValueTests(unittest.TestCase):
             {"id": "com.google.android.apps.maps:id/trip_card_primary_detail",
              "text": "  ", "bounds": "[0,0][100,50]"})
         self.assertEqual(ar.collect_values(spec, nodes, {}), {})
+
+    def test_a_slot_falls_back_to_its_next_selector(self):
+        # the old-UI trip list carries the ETA as the first trip row's
+        # "Duration ..." description, not as the new trip card id
+        spec = MAPS_APP["collect_value"]
+        nodes = self._nodes(
+            {"id": "com.google.android.apps.maps:id/consistent_trip_card_eta_summary",
+             "text": "2:31 PM \u2013 4:28 PM", "bounds": "[0,60][200,110]"},
+            {"desc": "Duration 1 hr 57 min", "bounds": "[0,0][100,50]"})
+        values = ar.collect_values(spec, nodes, {})
+        self.assertEqual(values["eta"], "Duration 1 hr 57 min")
+        self.assertEqual(values["departure"], "2:31 PM \u2013 4:28 PM")
 
 
 class ScenarioTests(unittest.TestCase):

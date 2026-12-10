@@ -22,6 +22,9 @@ class CollectValuesTest {
         assertEquals(setOf("s10", "s49", "s66"), spec.states)
         assertTrue("eta" in spec.fields)
         assertTrue("departure" in spec.fields)
+        // each slot may carry several selectors: the first that resolves wins,
+        // the others cover other interface generations of the app
+        assertTrue(spec.fields.getValue("eta").size >= 2)
     }
 
     @Test
@@ -43,6 +46,28 @@ class CollectValuesTest {
 
         assertEquals("1 hr 11 min", values["eta"])
         assertEquals("3:43 PM \u2013 5:51 PM", values["departure"])
+    }
+
+    @Test
+    fun `a slot falls back to its next selector when the first misses`() {
+        // the old-UI trip list carries the ETA as the first trip row's
+        // "Duration ..." description, not as the new trip card id
+        val flat = nodes(
+            ObservationNode(
+                id = "com.google.android.apps.maps:id/consistent_trip_card_eta_summary",
+                text = "2:31 PM \u2013 4:28 PM",
+                bounds = listOf(0, 60, 200, 110),
+            ),
+            ObservationNode(
+                description = "Duration 1 hr 57 min",
+                bounds = listOf(0, 0, 100, 50),
+            ),
+        )
+
+        val values = ScreenMatcher.collectValues(spec, flat, emptyMap())
+
+        assertEquals("Duration 1 hr 57 min", values["eta"])
+        assertEquals("2:31 PM \u2013 4:28 PM", values["departure"])
     }
 
     @Test

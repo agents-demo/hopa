@@ -27,11 +27,19 @@ dependencies {
 // spec/anchors/<app>/. The app gets the graph, rules and app description; the
 // tests read all of spec/ below, so they also get the shared cases and prompts.
 // Scenario chains (ADR-0037) ride the same path from spec/scenarios/.
+// Each copy spec carries its OWN into() (relative to the root destination);
+// a second task-level into() would override the first and copy both sources
+// into one folder.
 val anchorData = tasks.register<Sync>("anchorData") {
-    from(file("../../spec/anchors")) { include("*/app.json", "*/graph.json", "*/rules.json") }
-    into(layout.buildDirectory.dir("anchor-data/main/anchors"))
-    from(file("../../spec/scenarios")) { include("*.json") }
-    into(layout.buildDirectory.dir("anchor-data/main/scenarios"))
+    into(layout.buildDirectory.dir("anchor-data/main"))
+    from(file("../../spec/anchors")) {
+        include("*/app.json", "*/graph.json", "*/rules.json")
+        into("anchors")
+    }
+    from(file("../../spec/scenarios")) {
+        include("*.json")
+        into("scenarios")
+    }
 }
 
 // The conformance and comparison tests read the shared corpus.

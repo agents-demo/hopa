@@ -193,7 +193,7 @@ class ScenarioRunnerTest {
         collectValue = if (eta) {
             ValueSpec(
                 states = setOf("final"),
-                fields = mapOf("eta" to Selector(by = "text", value = "ETA:", match = "prefix")),
+                fields = mapOf("eta" to listOf(Selector(by = "text", value = "ETA:", match = "prefix"))),
             )
         } else {
             null
@@ -336,47 +336,13 @@ class ScenarioRunnerTest {
     }
 
     @Test
-    fun `an unanswered send question stops the scenario without executing`() = runBlocking {
-        // The real Gmail anchor without its Sent proof reaches the draft and
-        // asks before the Send transition; a null answer must stop the step.
+    fun `the plan approval sends once without a second draft question`() = runBlocking {
+        // A scenario step the person approved in the plan card carries the
+        // exact recipient, subject and body. The Send runs through the anchor
+        // once; the Sent snapshot, not a second chat question, proves it.
         val gmail = AnchorCatalog.load(listOf("gmail")).single().copy(verifySend = null)
         val device = ScriptedDevice(
-            listOf(
-                draft(gmail.packageName, app = ""),
-                draft(gmail.packageName, app = gmail.packageName),
-            ),
-        )
-        val harness = Harness(device, listOf(gmail))
-
-        val outcome = harness.runner { _, _ -> null }.run(
-            harness.request(),
-            MissionPlan(
-                goal = "send",
-                steps = listOf(
-                    MissionPlanStep(
-                        app = gmail.id,
-                        kind = "send",
-                        mission = "send an email to a@b.com with subject Lunch saying see you at 1",
-                        outward = true,
-                    ),
-                ),
-            ),
-        )
-
-        assertNotNull(outcome.error)
-        assertEquals("NEEDS_USER", outcome.steps[0].status)
-        assertFalse(device.taps.any { it == "send" })
-        assertTrue(outcome.answer.contains("without an answer nothing was done"), outcome.answer)
-    }
-
-    @Test
-    fun `a Yes answer sends exactly once through the anchor store`() = runBlocking {
-        val gmail = AnchorCatalog.load(listOf("gmail")).single().copy(verifySend = null)
-        val device = ScriptedDevice(
-            listOf(
-                draft(gmail.packageName, app = ""),
-                draft(gmail.packageName, app = gmail.packageName),
-            ),
+            listOf(draft(gmail.packageName, app = gmail.packageName)),
         )
         val harness = Harness(device, listOf(gmail))
         val asked = mutableListOf<String>()
@@ -399,8 +365,7 @@ class ScenarioRunnerTest {
             ),
         )
 
-        assertEquals(1, asked.size)
-        assertTrue(asked[0].contains("Send the email to a@b.com"), asked[0])
+        assertTrue(asked.isEmpty(), asked.joinToString())
         // The approved Send tap ran exactly once; without the Sent proof the
         // step stays honest (never claimed sent).
         assertEquals(listOf("send"), device.taps)

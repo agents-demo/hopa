@@ -110,12 +110,6 @@ data class ListSpec(
     val maxScrolls: Int = 10,
 )
 
-/** Scalar values of a finished screen: slot name -> selector; the matched node's text is the value. */
-data class ValueSpec(
-    val states: Set<String>,
-    val fields: Map<String, Selector>,
-)
-
 /** One prompt shape: a pattern with named groups, and how each field is checked. */
 data class MissionSpec(
     val kind: String,
@@ -210,6 +204,12 @@ data class Selector(
     val maxY: Int? = null,
     /** A fixed tap point for controls the tree cannot see at all (Agoda's WebView field). */
     val point: Pair<Int, Int>? = null,
+    /**
+     * The tap lands at this fraction of the resolved node's bounds instead of
+     * its centre (Google Maps' swap button: the centre sits under an invisible
+     * touch consumer, the lower half reacts). [fx, fy] in 0..1.
+     */
+    val tapPoint: Pair<Float, Float>? = null,
 )
 
 data class AnchorPrediction(

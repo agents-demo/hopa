@@ -72,14 +72,20 @@ object AnchorLoader {
             maskVars = app.array("mask_vars").map { it.text() },
             dates = (app["dates"] as? JsonObject)?.let { DatesSpec(fields = it.array("fields").map { f -> f.text() }) },
             verifySend = (app["verify_send"] as? JsonObject)?.let { verify ->
+                val folder = verify["folder"]?.text()?.takeIf { it.isNotBlank() }
                 SendVerify(
-                    query = verify.string("query"),
-                    rowTextId = verify.string("row_text_id"),
-                    rowText = verify.string("row_text"),
+                    query = verify["query"]?.text()?.takeIf { it.isNotBlank() },
+                    folder = folder,
+                    rowTextId = verify["row_text_id"]?.text()?.takeIf { it.isNotBlank() },
+                    rowText = verify.string("row_text", ""),
+                    rowTextContains = verify["row_text_contains"]?.text()?.takeIf { it.isNotBlank() },
                     timeoutS = (verify["timeout_s"] as? JsonPrimitive)?.intOrNull ?: 30,
-                    path = verify.array("path").map { it.text() }.ifEmpty { listOf("s1", "s10", "s11") },
-                    results = verify.string("results", "s12"),
-                    empty = verify.string("empty", "s14"),
+                    // The folder flow walks drawer -> folder row; the folder
+                    // list itself is the results screen.
+                    path = verify.array("path").map { it.text() }
+                        .ifEmpty { if (folder != null) listOf("s1", "s15", "s16") else listOf("s1", "s10", "s11") },
+                    results = verify.string("results", if (folder != null) "s16" else "s12"),
+                    empty = verify.string("empty", if (folder != null) "s17" else "s14"),
                 )
             },
         )
@@ -96,8 +102,20 @@ object AnchorLoader {
     private fun valueSpec(obj: JsonObject): ValueSpec = ValueSpec(
         states = obj.array("states").map { it.text() }.toSet(),
         fields = obj.obj("fields").mapValues { (name, v) ->
-            selector(v as? JsonObject)
-                ?: error("anchor data: bad collect_value selector for '$name'")
+            // One selector or a list of them (tried in order, the first that
+            // resolves wins): the same slot can read both interface
+            // generations of an app.
+            val selectors = when (v) {
+                is JsonArray -> v.map { element ->
+                    selector(element as? JsonObject)
+                        ?: error("anchor data: bad collect_value selector for '$name'")
+                }
+                else -> listOf(
+                    selector(v as? JsonObject)
+                        ?: error("anchor data: bad collect_value selector for '$name'"),
+                )
+            }
+            selectors
         },
     )
 
@@ -145,6 +163,12 @@ object AnchorLoader {
         val point = (valueElement as? JsonArray)?.takeIf { a -> a.size == 2 }?.let { a ->
             Pair((a[0] as? JsonPrimitive)?.intOrNull ?: 0, (a[1] as? JsonPrimitive)?.intOrNull ?: 0)
         }
+        val tapPoint = (it["tap_point"] as? JsonArray)?.takeIf { a -> a.size == 2 }?.let { a ->
+            Pair(
+                (a[0] as? JsonPrimitive)?.doubleOrNull?.toFloat() ?: 0.5f,
+                (a[1] as? JsonPrimitive)?.doubleOrNull?.toFloat() ?: 0.5f,
+            )
+        }
         Selector(
             by = it.string("by"),
             value = value,
@@ -157,6 +181,7 @@ object AnchorLoader {
             minY = (it["min_y"] as? JsonPrimitive)?.intOrNull,
             maxY = (it["max_y"] as? JsonPrimitive)?.intOrNull,
             point = point,
+            tapPoint = tapPoint,
         )
     }
 

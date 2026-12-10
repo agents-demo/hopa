@@ -13,10 +13,17 @@ import com.hopa.contracts.wire.ActionKind
  * rejects an incomplete step and the executor refuses to guess.
  */
 object ActionKindRules {
-    /** Reading the screen again is not a loop; acting on it twice is. */
+    /**
+     * Reading the screen again is not a loop; acting on it twice is. Backing
+     * out is bounded navigation, not a repeating tap: the home prelude of an
+     * anchor mission presses it a few times to leave the screen an app
+     * restored (keyboard dismissal, then the screen itself), and the loop's
+     * step limit is what caps a run that never lands.
+     */
     val READ_ONLY: Set<ActionKind> = setOf(
         ActionKind.UI_OBSERVE,
         ActionKind.UI_WAIT,
+        ActionKind.UI_BACK,
         ActionKind.WEB_READ,
     )
 

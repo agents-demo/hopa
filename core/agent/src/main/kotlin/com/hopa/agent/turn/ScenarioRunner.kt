@@ -20,23 +20,6 @@ import com.hopa.runlog.store.RunRecorder
 import java.time.LocalDate
 
 /**
- * What a whole scenario run produced (ADR-0037): the merged records and
- * step notes of every anchor mission, plus the values the finished screens
- * carried (e.g. maps' ETA).
- */
-data class ScenarioOutcome(
-    val answer: String,
-    val records: List<RunRecord> = emptyList(),
-    val narration: List<String> = emptyList(),
-    val error: HopaError? = null,
-    /** The values every finished screen carried, merged across steps. */
-    val collected: Map<String, String> = emptyMap(),
-    val steps: List<MissionResult> = emptyList(),
-    val stepSources: Map<Int, String> = emptyMap(),
-    val handoffs: Map<Int, List<String>> = emptyMap(),
-)
-
-/**
  * Runs an approved [MissionPlan]: one anchor mission per step, with the
  * step's filled mission string as the goal. The values a finished screen
  * carried (`collect_value`, e.g. maps' ETA) fill the next step's
@@ -165,6 +148,9 @@ class ScenarioRunner(
                     now = now,
                     approvals = approvals,
                     mission = if (goal == mission) parsed else null,
+                    // The scenario's plan card named this exact send and the
+                    // person approved it; the Sent snapshot still proves it.
+                    sendApproved = true,
                 )
                 // The anchors are the step's ONLY decider: the model plans,
                 // it never drives. An abstaining anchor ends the step with an

@@ -169,8 +169,12 @@ class TurnRunner(
                     request.goal,
                     anchors,
                     // The calendar's selectors are relative to the DEVICE date, not
-                    // the host's: the clock reads the phone.
-                    now = LocalDate.ofInstant(Instant.ofEpochMilli(clock.nowMillis()), ZoneId.systemDefault()),
+                    // the host's: the clock reads the phone. atZone().toLocalDate()
+                    // works from API 26; LocalDate.ofInstant needs API 34 and
+                    // crashed the turn on Android 12 devices.
+                    now = Instant.ofEpochMilli(clock.nowMillis())
+                        .atZone(ZoneId.systemDefault())
+                        .toLocalDate(),
                     approvals = anchorApprovals,
                 )
             } else {
@@ -287,7 +291,9 @@ class TurnRunner(
             recorder = recorder,
             clock = clock,
             knowledge = { tables },
-            now = LocalDate.ofInstant(Instant.ofEpochMilli(clock.nowMillis()), ZoneId.systemDefault()),
+            now = Instant.ofEpochMilli(clock.nowMillis())
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate(),
             ask = ask,
         )
         // The scenario gets the same one deadline as a normal turn: a hung
@@ -329,6 +335,16 @@ class TurnRunner(
         graphInChain: Boolean = false,
         beforeStep: suspend () -> StepGate = { StepGate.Proceed },
     ): TurnOutcome {
+        // An anchor mission spans a launch, the settle re-observations and a
+        // whole app flow (maps: home -> search -> place -> route); the
+        // single-app loop's 14 steps run out right after the destination
+        // commit. The scenario runner already gives its steps 28; the
+        // graph/anchor chain gets the same budget here.
+        val config = if (graphInChain) {
+            com.hopa.agent.loop.LoopConfig(maxSteps = 28)
+        } else {
+            com.hopa.agent.loop.LoopConfig()
+        }
         val loop = AgentLoop(
             policy = policy,
             device = request.device,
@@ -340,6 +356,7 @@ class TurnRunner(
             knowledge = tables,
             decisions = decisions,
             maxTokensPerTurn = request.maxTokensPerTurn,
+            config = config,
         )
         val result = withTimeoutOrNull(request.timeoutMillis) {
             loop.run(

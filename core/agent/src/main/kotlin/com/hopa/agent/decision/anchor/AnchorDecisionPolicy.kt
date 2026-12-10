@@ -4,6 +4,8 @@ import com.hopa.agent.decision.Decision
 import com.hopa.agent.decision.DecisionInput
 import com.hopa.agent.decision.DecisionOutcome
 import com.hopa.agent.decision.DecisionPolicy
+import com.hopa.contracts.error.ErrorCodes
+import com.hopa.contracts.error.HopaError
 import com.hopa.contracts.wire.Action
 import com.hopa.decision.anchor.AnchorApp
 import com.hopa.decision.anchor.AnchorDates
@@ -60,6 +62,13 @@ class AnchorDecisionPolicy(
      * apps list is expected to hold exactly the app of the mission.
      */
     private val mission: ParsedMission? = null,
+    /**
+     * True only for a scenario step the person approved in the plan card. The
+     * plan already names the exact send (recipient, subject, body), so its
+     * approval covers the outward step; the Sent snapshot still proves it.
+     * Single-app sends keep the reviewed-draft question.
+     */
+    private val sendApproved: Boolean = false,
 ) : DecisionPolicy {
     /** The graph slot's name: the receipt turns it into TurnSource.GRAPH ("Anchors"). */
     override val name: String = "anchors"
@@ -86,6 +95,8 @@ class AnchorDecisionPolicy(
     /** The home prelude (home_via): the mission starts only from the home state. */
     private var homeReached = false
     private var afterHomeRow = false
+    /** How many backs tried to leave a screen the app restored (no home_via apps). */
+    private var backHomeRounds = 0
 
     /** The approval this turn resumes, when the goal answers a pending question. */
     private var pending: AnchorApproval? = null
@@ -102,10 +113,40 @@ class AnchorDecisionPolicy(
     private var settleRounds = 0
     private var settleBudget = 0
 
+    /**
+     * How long the screen has shown the same identified state. A screen that
+     * stays the same for [STATE_TIMEOUT_MS] ends the step honestly: the
+     * anchor never waits on one state forever (a stuck app or a control that
+     * does not react must not hang the turn).
+     */
+    private var stateAtMillis = 0L
+    private var stateAtActual: String? = null
+
+    /**
+     * Wall-clock end of a transition's settle window (`wait_ms`): the next
+     * decisions return `ui.wait` until it passes, so a route that is still
+     * "Loading" is not tapped at stale coordinates. The Python driver polls
+     * the expected state for the same window.
+     */
+    private var waitUntilMillis = 0L
+
     /** The list read so far at the end, across scrolls. */
     private val listed = ArrayList<Map<String, String>>()
     private val listedKeys = HashSet<List<String>>()
     private var listPages = 0
+
+    /**
+     * The last graph move that was executed: the state it started from, the
+     * state it expected to reach and the action's signature. When the next
+     * screen is not the expected state the move is counted in [repeats]; the
+     * same move failing twice fails the step with an honest reason instead of
+     * tapping the same control forever. Same semantics as the `repeats`
+     * counter in `anchor/anchor_replay.py`.
+     */
+    private data class MoveKey(val from: String, val to: String, val action: String)
+
+    private var lastMove: MoveKey? = null
+    private val repeats = HashMap<MoveKey, Int>()
 
     /** The scalar values the finished screen carried (collect_value, maps' ETA). */
     private val collected = LinkedHashMap<String, String>()
@@ -136,7 +177,11 @@ class AnchorDecisionPolicy(
             return pass("step limit: the model sums up")
         }
         val observation = input.observation ?: return pass("no screen")
-        if (observation.app.isNotEmpty() && !observation.app.equals(chosen.packageName, ignoreCase = true)) {
+        // The plan card or the floating overlay can leave the root package
+        // empty (or HOPA's own) even though the target app is not in front.
+        // Launching on "not the chosen package" covers that; the launched
+        // flag still bounds the wait.
+        if (!observation.app.equals(chosen.packageName, ignoreCase = true)) {
             if (launched) {
                 // A cold launch can take a few seconds (gms init, the first
                 // frame): re-observe a bounded number of times before giving
@@ -170,6 +215,17 @@ class AnchorDecisionPolicy(
         } else {
             ScreenMatcher.identify(chosen.graph, nodes, variables)
         }
+        // A route that is still computing shows the mode tabs before their
+        // durations (and before the layout settles). Waiting the transition's
+        // window prevents a tap at the old bounds from landing on the time
+        // chip that moved under it.
+        if (waitUntilMillis > 0L) {
+            val remaining = waitUntilMillis - System.currentTimeMillis()
+            if (remaining > 0L) {
+                return act(Action(kind = "ui.wait", timeoutMs = minOf(remaining, 2_000L).toInt()))
+            }
+            waitUntilMillis = 0L
+        }
         // The screen did not reach the state the last act expected: look again
         // instead of re-tapping a control that is still moving, up to the
         // transition's settling budget.
@@ -181,6 +237,51 @@ class AnchorDecisionPolicy(
                 }
             }
             settle = false
+        }
+        // A screen that stays the same for STATE_TIMEOUT_MS ends the step
+        // honestly: the anchor never waits on one state forever (a stuck app
+        // or a control that does not react must not hang the turn).
+        val nowMillis = System.currentTimeMillis()
+        if (actual == stateAtActual) {
+            if (stateAtMillis == 0L) {
+                // the first look at this state starts its clock
+                stateAtMillis = nowMillis
+            } else if (nowMillis - stateAtMillis >= STATE_TIMEOUT_MS) {
+                return fail(
+                    "the screen stayed at ${actual ?: "an unknown screen"} for " +
+                        "${STATE_TIMEOUT_MS / 1000} seconds; I stopped instead of waiting"
+                )
+            }
+        } else {
+            stateAtActual = actual
+            stateAtMillis = nowMillis
+        }
+        if (unprovenSend) {
+            unprovenSend = false
+            return DecisionOutcome(
+                Decision.Say(
+                    "The Send tap ran, but this app has no proof check; look in Sent before trusting it.",
+                    error = HopaError(ErrorCodes.BLOCKED, "the send has no proof check"),
+                ),
+                policy = name,
+            )
+        }
+        // The screen did not reach the state the last graph move expected (after
+        // the settling budget): that move failed. The SAME move failing twice is
+        // a loop, not progress - fail the step with an honest reason instead of
+        // tapping the same control until the loop budget runs out. Same
+        // semantics as the `repeats` counter in anchor/anchor_replay.py.
+        val move = lastMove
+        lastMove = null
+        if (move != null && actual != move.to) {
+            val count = (repeats[move] ?: 0) + 1
+            repeats[move] = count
+            if (count >= 2) {
+                return fail(
+                    "the same step failed twice: ${move.from} -> ${move.to} " +
+                        "(${move.action}) never moved the screen; I stopped instead of repeating it"
+                )
+            }
         }
         // The person answered a pending question: the reviewed screen must
         // still be on screen, and the approved step runs exactly once. take()
@@ -201,6 +302,7 @@ class AnchorDecisionPolicy(
             }
             val tr = taken.transition
             val action = transition(tr, nodes) ?: return pass("the approved control is not on screen; nothing was done")
+            expect(tr)
             if (tr.outward) {
                 proofBefore = taken.sentBefore
                 sentPhase = AFTER
@@ -210,7 +312,9 @@ class AnchorDecisionPolicy(
             return act(action, tr.then)
         }
         // The Sent snapshot for a send mission: read the matching rows before
-        // composing, and again after the send, to prove it.
+        // composing, and again after the send, to prove it. It runs AFTER the
+        // home prelude, so the snapshot always starts from the inbox whatever
+        // screen the app restored.
         if (sentPhase != NONE) {
             sentSnapshot(chosen, actual, nodes)?.let { return it }
         }
@@ -247,7 +351,7 @@ class AnchorDecisionPolicy(
                     return act(drawer)
                 }
             }
-            return pass("unknown screen")
+            return pass("unknown screen: the screen matches no state in the graph")
         }
         if (actual != current) {
             current = actual
@@ -262,10 +366,43 @@ class AnchorDecisionPolicy(
         if (state.final && finishAccepted(chosen, state)) return finished(chosen, state, nodes)
         // The calendar may open on whatever view the person left it on: drive it
         // to its home state first, the same way the Python replay's home_via does.
-        if (!homeReached && chosen.homeVia != null && actual != chosen.homeState) {
-            return homeStep(chosen, actual, nodes)
+        // An app WITHOUT a home_via path (maps, gmail) gets the same prelude when
+        // the anchor itself launched it: back out of the screen the app restored
+        // (a remembered route or draft), the same bounded reset the Python
+        // driver's ensure_home does. A screen that never reaches the home state
+        // ends the step honestly. When the app was already in front (the person
+        // left it mid-flow, or a resumed approval), the mission starts from the
+        // identified state as before.
+        if (!homeReached && actual != chosen.homeState) {
+            if (chosen.homeVia != null) {
+                return homeStep(chosen, actual, nodes)
+            }
+            // A send mission must start its Sent snapshot from the inbox, even
+            // when Gmail was already in front (a restored Sent folder would
+            // otherwise fail the snapshot before composing). Other missions
+            // keep the old behavior: an app already in front is driven from
+            // the screen the person left it on.
+            if (launched || sentPhase != NONE) {
+                if (backHomeRounds < HOME_BACK_ROUNDS) {
+                    backHomeRounds++
+                    current = null
+                    settleOnce()
+                    return act(Action(kind = "ui.back"))
+                }
+                return pass(
+                    "the app opened at $actual (${chosen.graph.states[actual]?.label ?: "?"}), not its home " +
+                        "state ${chosen.homeState}; I cannot drive it home, so the mission does not start",
+                )
+            }
         }
         homeReached = true
+        // The Sent snapshot for a send mission: read the matching rows before
+        // composing, and again after the send, to prove it. It runs AFTER the
+        // home prelude, so the snapshot always starts from the inbox whatever
+        // screen the app restored.
+        if (sentPhase != NONE) {
+            sentSnapshot(chosen, actual, nodes)?.let { return it }
+        }
         val options = state.transitions.map { it.to }.toSet() + AnchorEngine.FINISH
         val prediction = AnchorEngine.predict(chosen.rules, task, calls, options, threshold, kind = kind)
         if (prediction.askModel) return pass("rules abstain at $actual")
@@ -277,8 +414,27 @@ class AnchorDecisionPolicy(
         // else press Enter): the first one HOPA can do on this screen wins.
         lastReason = ""
         for (tr in state.transitions.filter { it.to == next }) {
-            if (tr.approval || tr.outward) return ask(chosen, state, tr)
-            transition(tr, nodes)?.let { return act(it, tr.then) }
+            if (tr.approval) return ask(chosen, state, tr)
+            if (tr.outward && !sendApproved) return ask(chosen, state, tr)
+            val action = transition(tr, nodes)
+            if (action != null) {
+                if (tr.outward) {
+                    // The plan already approved this send. Start the after-send
+                    // Sent proof now, exactly as the reviewed-draft answer does;
+                    // an app without a proof check stops honestly after the tap.
+                    if (chosen.verifySend == null) {
+                        unprovenSend = true
+                    } else {
+                        proofBefore = sentBefore
+                        sentPhase = AFTER
+                        sentStep = SEARCH
+                        sentBacks = 0
+                    }
+                }
+                expect(tr)
+                lastMove = MoveKey(actual, tr.to, signature(action))
+                return act(action, tr.then)
+            }
             if (lastReason.isNotEmpty()) break
         }
         return pass(lastReason.ifBlank { "cannot reach $next from $actual on this screen" })
@@ -366,16 +522,24 @@ class AnchorDecisionPolicy(
         task = parsed.spec?.engineTask?.let { ScreenMatcher.fill(it, variables) }
             ?: maskTask(candidate, goal)
         // A send mission snapshots the matching rows in Sent before
-        // composing, so the send can be proven afterwards.
+        // composing, so the send can be proven afterwards. The proof reads
+        // the rows either through the sent search (query) or through the
+        // drawer -> Sent folder (folder): both are button flows.
         if (kind == SEND_KIND && candidate.verifySend != null) {
             val verify = candidate.verifySend!!
-            variables["query"] = ScreenMatcher.fill(verify.query, variables)
+            val folder = verify.folder
+            if (folder != null) {
+                variables["folder"] = ScreenMatcher.fill(folder, variables)
+            } else {
+                variables["query"] = ScreenMatcher.fill(verify.query.orEmpty(), variables)
+            }
             sentPhase = BEFORE
             sentStep = SEARCH
             sentBacks = 0
         }
-        // An app without a home_via path starts its mission wherever it opens.
-        homeReached = candidate.homeVia == null
+        // An app without a home_via path still starts its mission from the home
+        // state: the decide() prelude backs out of whatever screen it restored.
+        homeReached = false
     }
 
     /**
@@ -504,7 +668,17 @@ class AnchorDecisionPolicy(
         val verify = chosen.verifySend ?: return pass("no send proof declared")
         return when (sentStep) {
             SEARCH -> {
-                if (actual == null) return pass("unknown screen")
+                if (actual == null) {
+                    // Right after a launch the app can be in front but still
+                    // drawing its first screen: re-observe a bounded number
+                    // of times, the same budget the main flow's unknown-screen
+                    // branch uses.
+                    if (launched && launchWaits < LAUNCH_WAIT_ROUNDS) {
+                        launchWaits++
+                        return act(Action(kind = "ui.observe"))
+                    }
+                    return pass("unknown screen")
+                }
                 if (actual != verify.path.first()) {
                     return pass("the Sent snapshot starts from ${verify.path.first()}, not $actual")
                 }
@@ -523,7 +697,13 @@ class AnchorDecisionPolicy(
                     return pass("the Sent snapshot lost its place (on ${actual ?: "unknown"})")
                 }
                 sentStep = READ
-                moveTo(chosen, actual!!, verify.results, nodes)
+                if (actual == verify.results) {
+                    // The folder flow: the last path step IS the results
+                    // screen (the folder list). Nothing more to tap; the next
+                    // round reads the rows.
+                    return act(Action(kind = "ui.observe"))
+                }
+                moveTo(chosen, actual, verify.results, nodes)
             }
             READ -> {
                 if (actual == verify.results || actual == verify.empty) {
@@ -531,6 +711,7 @@ class AnchorDecisionPolicy(
                         nodes,
                         verify.rowTextId,
                         ScreenMatcher.fill(verify.rowText, variables),
+                        verify.rowTextContains?.let { ScreenMatcher.fill(it, variables) },
                     )
                     sentStep = BACK
                     sentBacks = 0
@@ -574,14 +755,26 @@ class AnchorDecisionPolicy(
         }
     }
 
-    /** The first transition from -> to, executed like any graph step. */
+    /** The first transition from -> to that this screen can take, executed like any graph step. */
     private fun moveTo(chosen: AnchorApp, from: String, to: String, nodes: List<FlatNode>): DecisionOutcome {
         val state = chosen.graph.states.getValue(from)
-        val tr = state.transitions.firstOrNull { it.to == to }
-            ?: return pass("no $from -> $to transition for the Sent snapshot")
-        // transition() already records the expected state via expect(): the
-        // snapshot keeps one bookkeeping path.
-        transition(tr, nodes)?.let { return act(it) }
+        val candidates = state.transitions.filter { it.to == to }
+        if (candidates.isEmpty()) {
+            return pass("no $from -> $to transition for the Sent snapshot")
+        }
+        // Several transitions may lead to the same state (the folder row with
+        // mails, the empty folder): take the first whose control is on screen,
+        // the same rule the mission loop uses.
+        for (tr in candidates) {
+            val action = transition(tr, nodes)
+            if (action != null) {
+                // expect() records the expected state (the snapshot keeps one
+                // bookkeeping path); the move itself is not a repeat-guarded
+                // graph step, so lastMove stays untouched.
+                expect(tr)
+                return act(action)
+            }
+        }
         return pass(lastReason.ifBlank { "cannot take the $from -> $to step on this screen" })
     }
 
@@ -603,7 +796,6 @@ class AnchorDecisionPolicy(
                 val find = tr.find ?: return null
                 if (find.point != null) {
                     // a fixed tap point for a control the tree cannot see
-                    expect(tr)
                     Action(kind = "ui.tap", x = find.point!!.first, y = find.point!!.second)
                 } else if (find.by == "recipient") {
                     val wanted = ScreenMatcher.fill(find.value, variables)
@@ -612,22 +804,31 @@ class AnchorDecisionPolicy(
                         lastReason = "recipient: $error"
                         return null
                     }
-                    variables["to_address"] = address!!
+                    address?.let { variables["to_address"] = it }
                     val target = ScreenMatcher.tapTarget(row, nodes, find.tapAncestor || find.by == "recipient")
                     if (target.node.ref.isBlank()) return null
-                    expect(tr)
                     Action(kind = "ui.tap", ref = target.node.ref)
                 } else {
                     val hit = ScreenMatcher.resolve(find, nodes, variables).first ?: return null
                     val target = ScreenMatcher.tapTarget(hit, nodes, find.tapAncestor)
-                    if (target.node.ref.isBlank()) return null
-                    expect(tr)
-                    Action(kind = "ui.tap", ref = target.node.ref)
+                    val tapPoint = find.tapPoint
+                    if (tapPoint != null) {
+                        // The control's centre sits under an invisible touch
+                        // consumer (Google Maps' swap button): tap at the
+                        // declared fraction of the target's bounds instead.
+                        val bounds = target.node.bounds
+                        if (bounds == null || bounds.size < 4) return null
+                        val x = bounds[0] + ((bounds[2] - bounds[0]) * tapPoint.first).toInt()
+                        val y = bounds[1] + ((bounds[3] - bounds[1]) * tapPoint.second).toInt()
+                        Action(kind = "ui.tap", x = x, y = y)
+                    } else {
+                        if (target.node.ref.isBlank()) return null
+                        Action(kind = "ui.tap", ref = target.node.ref)
+                    }
                 }
             }
             "set_text" -> {
                 val focused = nodes.firstOrNull { it.node.focused && it.node.type.endsWith("EditText") }
-                expect(tr)
                 Action(
                     kind = "ui.type",
                     text = ScreenMatcher.fill(tr.text.orEmpty(), variables),
@@ -635,7 +836,6 @@ class AnchorDecisionPolicy(
                 )
             }
             "press" -> if (tr.key == "BACK") {
-                expect(tr)
                 Action(kind = "ui.back")
             } else {
                 null // HOPA has no Enter action yet: the next rung submits this step
@@ -654,7 +854,6 @@ class AnchorDecisionPolicy(
                         listOf(cx, cy, cx + move.deltaX, cy + move.deltaY)
                     }
                 }
-                expect(tr)
                 Action(kind = "ui.swipe", x = x, y = y, toX = toX, toY = toY)
             }
             else -> null
@@ -674,6 +873,9 @@ class AnchorDecisionPolicy(
         settle = true
         settleBudget = if (tr.waitMs > 0) minOf(MAX_SETTLE_ROUNDS, 1 + tr.waitMs / SETTLE_ROUND_MS) else 1
         settleRounds = 0
+        if (tr.waitMs > 0) {
+            waitUntilMillis = System.currentTimeMillis() + tr.waitMs
+        }
     }
 
     /** One re-observation for a step that sets no expected state (the home prelude). */
@@ -763,12 +965,56 @@ class AnchorDecisionPolicy(
 
     private fun pass(why: String): DecisionOutcome {
         lastReason = why
+        println("[HopaAnchor] pass: $why")
         return DecisionOutcome(Decision.NoPath, policy = name, handoffs = listOf("$name: $why"))
+    }
+
+    /**
+     * A hard failure the anchor observed itself (the screen did not react to
+     * the same step twice): the turn ends with an honest answer instead of
+     * tapping the same control forever. Same behavior as the Python driver's
+     * SystemExit for a repeated step.
+     */
+    private fun fail(why: String): DecisionOutcome {
+        lastReason = why
+        return DecisionOutcome(
+            Decision.Say(
+                "The screen did not react the way I expected, so I stopped: $why.",
+                error = HopaError(ErrorCodes.BLOCKED, why),
+            ),
+            policy = name,
+            handoffs = listOf("$name: $why"),
+        )
+    }
+
+    /**
+     * The action's identity for the repeat guard. A `ui.type` is identified by
+     * its text, not the ref: the focused field's ref changes between looks and
+     * would hide a loop that keeps typing into the same field.
+     */
+    private fun signature(action: Action): String = buildString {
+        append(action.kind)
+        if (action.kind != "ui.type") {
+            append('|').append(action.ref.orEmpty())
+            append('|').append(action.x ?: "")
+            append(',').append(action.y ?: "")
+        }
+        append('|').append(action.text.orEmpty())
     }
 
     private companion object {
         /** How many re-observations may wait for the launched app to appear. */
         const val LAUNCH_WAIT_ROUNDS = 4
+
+        /** The screen may stay on one state this long before the step fails. */
+        const val STATE_TIMEOUT_MS = 60_000L
+
+        /**
+         * How many backs may leave a screen the app restored before the
+         * mission starts (apps without a home_via path). The Python driver's
+         * ensure_home allows six; the turn's step budget keeps this smaller.
+         */
+        const val HOME_BACK_ROUNDS = 4
 
         /** A turn has 14 steps (LoopConfig); the scrolls must leave room for the path to the list. */
         const val MAX_LIST_SCROLLS = 5
@@ -806,4 +1052,6 @@ class AnchorDecisionPolicy(
     private var snapshotRows: List<String> = emptyList()
     private var sentBefore: List<String>? = null
     private var proofBefore: List<String>? = null
+    /** A plan-approved Send ran in an app that has no Sent proof declared. */
+    private var unprovenSend = false
 }

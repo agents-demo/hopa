@@ -5,10 +5,10 @@
     "device": "medium_phone (emulator-5554)",
     "screen": "1080x2400",
     "sdk": "36",
-    "states": "66",
+    "states": "68",
     "transitions": "72",
     "task": "Navigate from ${src} to ${dst} [by car | walk | public transport, optional; no mode = Google Maps' default] or Search for ${query} (the query fills both address slots)",
-    "note": "Origin = ${src}; destination = ${dst}. Addresses are templated: replace the placeholders with real addresses before replaying. The search results state s64 is live-discovered (2026-11-23).",
+    "note": "Origin = ${src}; destination = ${dst}. Addresses are templated: replace the placeholders with real addresses before replaying. The search results state s64 is live-discovered (2026-11-23). Destination-first path (2026-12-10): the current Directions button opens the start-location picker s68, so the destination place page s4 is searched first and the start is typed in s8.",
     "generated_from": "capture.xml",
     "capture_task": "Route from \"${src}\" to \"${dst}\"",
     "templating": "${src} = origin, ${dst} = destination; substitute real addresses before replaying",
@@ -106,11 +106,23 @@
           },
           {
             "kind": "none_text",
-            "value": "${src}"
+            "value": "${src}",
+            "id": "search_omnibox_edit_text"
           },
           {
             "kind": "none_text",
-            "value": "${dst}"
+            "value": "${dst}",
+            "id": "search_omnibox_edit_text"
+          },
+          {
+            "kind": "none_text",
+            "value": "Choose start location",
+            "id": "search_omnibox_edit_text"
+          },
+          {
+            "kind": "none_text",
+            "value": "Choose destination",
+            "id": "search_omnibox_edit_text"
           }
         ]
       },
@@ -143,7 +155,7 @@
           "op": "set_text",
           "action": "ui.setText('${src}')",
           "target": "search box (id=search_omnibox_edit_text, focused)",
-          "text": "${src}",
+          "text": "${dst}",
           "find": {
             "by": "resource-id",
             "value": "com.google.android.apps.maps:id/search_omnibox_edit_text",
@@ -155,7 +167,7 @@
     },
     {
       "id": "s3",
-      "label": "Search page - origin typed, suggestion listed",
+      "label": "Search page - destination typed, suggestion listed",
       "final": false,
       "identify": {
         "priority": 50,
@@ -165,8 +177,8 @@
             "value": "search_omnibox_edit_text"
           },
           {
-            "kind": "text",
-            "value": "${src}"
+            "kind": "focused_text",
+            "value": "${dst}"
           },
           {
             "kind": "desc_prefix",
@@ -203,21 +215,8 @@
         {
           "to": "s4",
           "op": "click",
-          "action": "ui.click(first suggestion '${src}')",
-          "target": "top suggestion row for '${src}'",
-          "find": {
-            "by": "desc",
-            "value": "Activate to enter suggestion",
-            "match": "prefix",
-            "child_index": 0,
-            "tap": "clickable_ancestor"
-          }
-        },
-        {
-          "to": "s64",
-          "op": "click",
-          "action": "ui.click(first suggestion '${src}')",
-          "target": "top suggestion row for '${src}' (search results)",
+          "action": "ui.click(top suggestion for '${dst}')",
+          "target": "top suggestion row for '${dst}'",
           "find": {
             "by": "desc",
             "value": "Activate to enter suggestion",
@@ -225,14 +224,29 @@
             "child_index": 0,
             "tap": "clickable_ancestor"
           },
-          "live_discovered": true
+          "wait_ms": 6000
+        },
+        {
+          "to": "s64",
+          "op": "click",
+          "action": "ui.click(top suggestion for '${dst}')",
+          "target": "top suggestion row for '${dst}'",
+          "find": {
+            "by": "desc",
+            "value": "Activate to enter suggestion",
+            "match": "prefix",
+            "child_index": 0,
+            "tap": "clickable_ancestor"
+          },
+          "live_discovered": true,
+          "wait_ms": 6000
         }
       ],
       "explored": []
     },
     {
       "id": "s4",
-      "label": "Place page - ${src}",
+      "label": "Place page - ${dst}",
       "final": false,
       "identify": {
         "priority": 80,
@@ -282,10 +296,22 @@
       },
       "transitions": [
         {
+          "to": "s68",
+          "op": "click",
+          "action": "ui.click(Directions button, desc='Directions to ${dst}')",
+          "target": "Directions button (opens the start-location picker, live-discovered 2026-12-10)",
+          "find": {
+            "by": "desc",
+            "value": "Directions to",
+            "match": "prefix"
+          },
+          "wait_ms": 6000
+        },
+        {
           "to": "s5",
           "op": "click",
-          "action": "ui.click(Directions button, desc='Directions to ${src}')",
-          "target": "Directions button",
+          "action": "ui.click(Directions button, desc='Directions to ${dst}')",
+          "target": "Directions button (the old two-field form variant)",
           "find": {
             "by": "desc",
             "value": "Directions to",
@@ -297,7 +323,7 @@
     },
     {
       "id": "s5",
-      "label": "Directions form - ${src} filled as destination, start empty",
+      "label": "Directions form - ${dst} filled as destination, start empty",
       "final": false,
       "identify": {
         "priority": 70,
@@ -343,14 +369,30 @@
       },
       "transitions": [
         {
+          "to": "s68",
+          "op": "click",
+          "action": "ui.click(start field 'Choose start location')",
+          "target": "start field 'Choose start location'",
+          "find": {
+            "by": "text",
+            "value": "Choose start location",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
           "to": "s6",
           "op": "click",
           "action": "ui.click(desc='Swap start and destination')",
-          "target": "swap start/destination button",
+          "target": "swap start/destination button (old form)",
           "find": {
             "by": "desc",
             "value": "Swap start and destination",
-            "match": "exact"
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.75
+            ]
           }
         }
       ],
@@ -358,7 +400,7 @@
     },
     {
       "id": "s6",
-      "label": "Directions form - start = ${src}, destination empty",
+      "label": "Directions form - start = ${dst}, destination empty",
       "final": false,
       "identify": {
         "priority": 70,
@@ -415,7 +457,7 @@
     },
     {
       "id": "s7",
-      "label": "Directions form - destination field focused",
+      "label": "Directions form - start field focused",
       "final": false,
       "identify": {
         "priority": 60,
@@ -457,7 +499,7 @@
           "op": "set_text",
           "action": "ui.setText('${dst}')",
           "target": "destination field (id=search_omnibox_edit_text, focused)",
-          "text": "${dst}",
+          "text": "${src}",
           "find": {
             "by": "resource-id",
             "value": "com.google.android.apps.maps:id/search_omnibox_edit_text",
@@ -469,7 +511,7 @@
     },
     {
       "id": "s8",
-      "label": "Search page - destination typed, suggestion listed",
+      "label": "Search page - start location typed, suggestion listed",
       "final": false,
       "identify": {
         "priority": 50,
@@ -479,8 +521,8 @@
             "value": "search_omnibox_edit_text"
           },
           {
-            "kind": "text",
-            "value": "${dst}"
+            "kind": "focused_text",
+            "value": "${src}"
           },
           {
             "kind": "desc_prefix",
@@ -511,8 +553,8 @@
         {
           "to": "s9",
           "op": "click",
-          "action": "ui.click(suggestion '${dst}')",
-          "target": "suggestion row '${dst}'",
+          "action": "ui.click(suggestion for '${src}')",
+          "target": "suggestion row '${src}'",
           "find": {
             "by": "desc",
             "value": "Activate to enter suggestion",
@@ -520,7 +562,21 @@
             "child_index": 0,
             "tap": "clickable_ancestor"
           },
-          "wait_ms": 25000
+          "wait_ms": 8000
+        },
+        {
+          "to": "s67",
+          "op": "click",
+          "action": "ui.click(suggestion for '${src}')",
+          "target": "suggestion row '${src}'",
+          "find": {
+            "by": "desc",
+            "value": "Activate to enter suggestion",
+            "match": "prefix",
+            "child_index": 0,
+            "tap": "clickable_ancestor"
+          },
+          "wait_ms": 8000
         }
       ],
       "explored": []
@@ -533,8 +589,12 @@
         "priority": 90,
         "conditions": [
           {
-            "kind": "clickable_desc",
-            "value": "Drive"
+            "kind": "has_id",
+            "value": "com.google.android.apps.maps:id/directions_mode_tabs"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "Driving mode"
           }
         ]
       },
@@ -582,7 +642,8 @@
           "find": {
             "by": "desc",
             "value": "Transit mode",
-            "match": "prefix"
+            "match": "prefix",
+            "tap": "clickable_ancestor"
           }
         },
         {
@@ -593,7 +654,8 @@
           "find": {
             "by": "desc",
             "value": "Walking mode",
-            "match": "prefix"
+            "match": "prefix",
+            "tap": "clickable_ancestor"
           }
         },
         {
@@ -604,7 +666,8 @@
           "find": {
             "by": "desc",
             "value": "Bicycling mode",
-            "match": "prefix"
+            "match": "prefix",
+            "tap": "clickable_ancestor"
           }
         },
         {
@@ -770,7 +833,8 @@
           "find": {
             "by": "desc",
             "value": "Driving mode",
-            "match": "prefix"
+            "match": "prefix",
+            "tap": "clickable_ancestor"
           },
           "live_discovered": true
         },
@@ -782,7 +846,8 @@
           "find": {
             "by": "desc",
             "value": "Walking mode",
-            "match": "prefix"
+            "match": "prefix",
+            "tap": "clickable_ancestor"
           },
           "live_discovered": true
         },
@@ -794,7 +859,8 @@
           "find": {
             "by": "desc",
             "value": "Bicycling mode",
-            "match": "prefix"
+            "match": "prefix",
+            "tap": "clickable_ancestor"
           },
           "live_discovered": true
         }
@@ -812,8 +878,12 @@
         "priority": 90,
         "conditions": [
           {
-            "kind": "clickable_desc",
-            "value": "Walk"
+            "kind": "has_id",
+            "value": "com.google.android.apps.maps:id/directions_mode_tabs"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "Walking mode"
           }
         ]
       },
@@ -856,7 +926,8 @@
           "find": {
             "by": "desc",
             "value": "Driving mode",
-            "match": "prefix"
+            "match": "prefix",
+            "tap": "clickable_ancestor"
           },
           "live_discovered": true
         },
@@ -868,7 +939,8 @@
           "find": {
             "by": "desc",
             "value": "Transit mode",
-            "match": "prefix"
+            "match": "prefix",
+            "tap": "clickable_ancestor"
           },
           "live_discovered": true
         },
@@ -880,7 +952,8 @@
           "find": {
             "by": "desc",
             "value": "Bicycling mode",
-            "match": "prefix"
+            "match": "prefix",
+            "tap": "clickable_ancestor"
           },
           "live_discovered": true
         }
@@ -2479,8 +2552,12 @@
         "priority": 90,
         "conditions": [
           {
-            "kind": "clickable_desc",
-            "value": "Bicycle"
+            "kind": "has_id",
+            "value": "com.google.android.apps.maps:id/directions_mode_tabs"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "Bicycling mode"
           }
         ]
       },
@@ -2523,7 +2600,8 @@
           "find": {
             "by": "desc",
             "value": "Driving mode",
-            "match": "prefix"
+            "match": "prefix",
+            "tap": "clickable_ancestor"
           },
           "live_discovered": true
         },
@@ -2535,7 +2613,8 @@
           "find": {
             "by": "desc",
             "value": "Transit mode",
-            "match": "prefix"
+            "match": "prefix",
+            "tap": "clickable_ancestor"
           },
           "live_discovered": true
         },
@@ -2547,7 +2626,8 @@
           "find": {
             "by": "desc",
             "value": "Walking mode",
-            "match": "prefix"
+            "match": "prefix",
+            "tap": "clickable_ancestor"
           },
           "live_discovered": true
         }
@@ -3118,7 +3198,32 @@
       "signature": {
         "resource_ids": []
       },
-      "transitions": [],
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "click",
+          "action": "ui.click('Search for ...' row)",
+          "target": "the 'Search for ...' row (a button, not a suggestion)",
+          "find": {
+            "by": "text",
+            "value": "Search for",
+            "match": "prefix",
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s64",
+          "op": "click",
+          "action": "ui.click('Search for ...' row)",
+          "target": "the 'Search for ...' row (a button, not a suggestion)",
+          "find": {
+            "by": "text",
+            "value": "Search for",
+            "match": "prefix",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
       "explored": [
         "nothing to tap; the engine abstains and the model is asked"
       ]
@@ -3136,12 +3241,8 @@
             "value": "search_omnibox_edit_text"
           },
           {
-            "kind": "none_text",
-            "value": "${src}"
-          },
-          {
-            "kind": "none_text",
-            "value": "${dst}"
+            "kind": "focused_text",
+            "value": "Choose destination"
           }
         ]
       },
@@ -3150,7 +3251,7 @@
       },
       "transitions": [
         {
-          "to": "s8",
+          "to": "s3",
           "op": "set_text",
           "action": "ui.setText('${dst}')",
           "target": "destination search box (id=search_omnibox_edit_text, focused)",
@@ -3246,8 +3347,32 @@
           "action": "ui.tap(transit tab)",
           "target": "the transit mode tab",
           "find": {
-            "by": "text",
+            "by": "desc",
             "value": "Transit mode",
+            "match": "prefix",
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s11",
+          "op": "click",
+          "action": "ui.click(Walking mode tab)",
+          "target": "walking mode tab",
+          "find": {
+            "by": "desc",
+            "value": "Walking mode",
+            "match": "prefix",
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s50",
+          "op": "click",
+          "action": "ui.click(Bicycling mode tab)",
+          "target": "bicycling mode tab",
+          "find": {
+            "by": "desc",
+            "value": "Bicycling mode",
             "match": "prefix",
             "tap": "clickable_ancestor"
           }
@@ -3265,11 +3390,15 @@
         "conditions": [
           {
             "kind": "has_id",
-            "value": "com.google.android.apps.maps:id/trip_card_main_header"
+            "value": "com.google.android.apps.maps:id/directions_mode_tabs"
           },
           {
             "kind": "text",
             "value": "Public transport"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "Duration "
           }
         ]
       },
@@ -3277,6 +3406,84 @@
         "resource_ids": []
       },
       "transitions": [],
+      "explored": []
+    },
+    {
+      "id": "s67",
+      "label": "Route screen - trip cards, any mode (live-discovered 2026-12-09)",
+      "final": false,
+      "live_discovered": true,
+      "identify": {
+        "priority": 84,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.apps.maps:id/directions_mode_tabs"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "Duration "
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.apps.maps:id/trip_details_summary_header"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s66",
+          "op": "click",
+          "action": "ui.click(Transit mode tab)",
+          "target": "the transit mode tab",
+          "find": {
+            "by": "desc",
+            "value": "Transit mode",
+            "match": "prefix",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s68",
+      "label": "Directions - choose start location (live-discovered 2026-12-10)",
+      "final": false,
+      "live_discovered": true,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "focused_id",
+            "value": "search_omnibox_edit_text"
+          },
+          {
+            "kind": "focused_text",
+            "value": "Choose start location"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s8",
+          "op": "set_text",
+          "action": "ui.setText('${src}')",
+          "target": "start location search box (focused)",
+          "text": "${src}",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.apps.maps:id/search_omnibox_edit_text",
+            "match": "exact"
+          }
+        }
+      ],
       "explored": []
     }
   ]

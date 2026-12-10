@@ -6,7 +6,14 @@
       "id": "r01-open-search",
       "decision": "s2",
       "intent_kind": "task_word",
-      "intent_value": ["navigate", "route", "directions", "plan", "ride", "trip"],
+      "intent_value": [
+        "navigate",
+        "route",
+        "directions",
+        "plan",
+        "ride",
+        "trip"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s1",
       "probability": 0.95,
@@ -16,11 +23,18 @@
       "id": "r02-type-origin",
       "decision": "s3",
       "intent_kind": "task_word",
-      "intent_value": ["navigate", "route", "directions", "plan", "ride", "trip"],
+      "intent_value": [
+        "navigate",
+        "route",
+        "directions",
+        "plan",
+        "ride",
+        "trip"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s2",
       "probability": 0.9,
-      "description": "search box focused -> type the origin"
+      "description": "search box focused -> type the DESTINATION (the place page is the anchor for Directions; the start is typed after Directions opens the picker)"
     },
     {
       "id": "r03-commit-origin",
@@ -30,27 +44,30 @@
       "progress_kind": "last_call",
       "progress_value": "s3",
       "probability": 0.85,
-      "description": "origin typed ('from A') -> tap the top suggestion to open the place page"
+      "description": "destination typed ('to B') -> tap the top suggestion to open the place page"
     },
     {
       "id": "r04-open-directions-form",
-      "decision": "s5",
+      "decision": "s68",
       "intent_kind": "task_word",
-      "intent_value": ["to", "navigate"],
+      "intent_value": [
+        "to",
+        "navigate"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s4",
       "probability": 0.9,
-      "description": "origin place page + destination requested ('to B') -> tap Directions"
+      "description": "destination place page -> tap Directions; the current UI opens the start-location picker s68 (the old two-field form is the divergence fallback)"
     },
     {
       "id": "r05-swap-to-start",
-      "decision": "s6",
+      "decision": "s68",
       "intent_kind": "task_word",
       "intent_value": "from",
       "progress_kind": "last_call",
       "progress_value": "s5",
       "probability": 0.85,
-      "description": "origin parked as destination ('from A') -> swap start/destination"
+      "description": "old directions form with the destination filled -> tap the start field; the current UI opens the same start-location picker"
     },
     {
       "id": "r06-focus-destination",
@@ -64,19 +81,26 @@
     },
     {
       "id": "r18-destination-search",
-      "decision": "s8",
+      "decision": "s3",
       "intent_kind": "task_word",
-      "intent_value": ["to", "navigate"],
+      "intent_value": [
+        "to",
+        "navigate"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s63",
       "probability": 0.9,
-      "description": "destination search open -> type the destination (live-discovered)"
+      "description": "old destination picker -> type the destination (the new UI uses s68 -> s8 for the start instead)"
     },
     {
       "id": "r19-back-to-car",
       "decision": "s9",
       "intent_kind": "task_word",
-      "intent_value": ["car", "drive", "driving"],
+      "intent_value": [
+        "car",
+        "drive",
+        "driving"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s10",
       "probability": 0.9,
@@ -86,9 +110,49 @@
       "id": "r20-transit-default",
       "decision": "finish",
       "intent_kind": "task_word",
-      "intent_value": ["navigate", "route", "plan", "ride", "trip"],
-      "intent_none": ["car", "drive", "driving", "walk", "walking", "foot", "train", "bus", "transit", "public", "transportation", "metro", "bicycle", "bicycling", "bike", "cycling"],
-      "intent_none_by": ["car", "drive", "driving", "walk", "walking", "foot", "train", "bus", "transit", "public", "transportation", "metro", "bicycle", "bicycling", "bike", "cycling"],
+      "intent_value": [
+        "navigate",
+        "route",
+        "plan",
+        "ride",
+        "trip"
+      ],
+      "intent_none": [
+        "car",
+        "drive",
+        "driving",
+        "walk",
+        "walking",
+        "foot",
+        "train",
+        "bus",
+        "transit",
+        "public",
+        "transportation",
+        "metro",
+        "bicycle",
+        "bicycling",
+        "bike",
+        "cycling"
+      ],
+      "intent_none_by": [
+        "car",
+        "drive",
+        "driving",
+        "walk",
+        "walking",
+        "foot",
+        "train",
+        "bus",
+        "transit",
+        "public",
+        "transportation",
+        "metro",
+        "bicycle",
+        "bicycling",
+        "bike",
+        "cycling"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s10",
       "probability": 0.8,
@@ -98,7 +162,12 @@
       "id": "r21-mode-bicycle",
       "decision": "s50",
       "intent_kind": "task_word",
-      "intent_value": ["bicycle", "bicycling", "bike", "cycling"],
+      "intent_value": [
+        "bicycle",
+        "bicycling",
+        "bike",
+        "cycling"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s9",
       "probability": 0.85,
@@ -108,7 +177,11 @@
       "id": "r22-bicycle-to-car",
       "decision": "s9",
       "intent_kind": "task_word",
-      "intent_value": ["car", "drive", "driving"],
+      "intent_value": [
+        "car",
+        "drive",
+        "driving"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s50",
       "probability": 0.9,
@@ -118,7 +191,14 @@
       "id": "r23-bicycle-to-transit",
       "decision": "s10",
       "intent_kind": "task_word",
-      "intent_value": ["train", "bus", "transit", "public", "transportation", "metro"],
+      "intent_value": [
+        "train",
+        "bus",
+        "transit",
+        "public",
+        "transportation",
+        "metro"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s50",
       "probability": 0.88,
@@ -128,7 +208,11 @@
       "id": "r24-bicycle-to-walk",
       "decision": "s11",
       "intent_kind": "task_word",
-      "intent_value": ["walk", "walking", "foot"],
+      "intent_value": [
+        "walk",
+        "walking",
+        "foot"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s50",
       "probability": 0.9,
@@ -138,7 +222,12 @@
       "id": "r25-bicycle-arrived",
       "decision": "finish",
       "intent_kind": "task_word",
-      "intent_value": ["bicycle", "bicycling", "bike", "cycling"],
+      "intent_value": [
+        "bicycle",
+        "bicycling",
+        "bike",
+        "cycling"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s50",
       "probability": 0.9,
@@ -152,23 +241,30 @@
       "progress_kind": "last_call",
       "progress_value": "s7",
       "probability": 0.9,
-      "description": "destination field focused -> type the destination"
+      "description": "start field focused -> type the start location"
     },
     {
       "id": "r08-commit-destination",
       "decision": "s9",
       "intent_kind": "task_word",
-      "intent_value": ["to", "navigate"],
+      "intent_value": [
+        "to",
+        "navigate"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s8",
       "probability": 0.9,
-      "description": "destination typed -> tap the suggestion, route shown (car default)"
+      "description": "start location typed -> tap the suggestion, route shown (car default; the trip-card route screen s67/s66/s65 is reached through the divergence fallback)"
     },
     {
       "id": "r09-mode-car",
       "decision": "finish",
       "intent_kind": "task_word",
-      "intent_value": ["car", "drive", "driving"],
+      "intent_value": [
+        "car",
+        "drive",
+        "driving"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s9",
       "probability": 0.92,
@@ -178,7 +274,11 @@
       "id": "r10-mode-walk",
       "decision": "s11",
       "intent_kind": "task_word",
-      "intent_value": ["walk", "walking", "foot"],
+      "intent_value": [
+        "walk",
+        "walking",
+        "foot"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s9",
       "probability": 0.9,
@@ -188,29 +288,203 @@
       "id": "r12-mode-transit",
       "decision": "s10",
       "intent_kind": "task_word",
-      "intent_value": ["transit", "public", "transportation", "bus", "train", "metro"],
+      "intent_value": [
+        "transit",
+        "public",
+        "transportation",
+        "bus",
+        "train",
+        "metro"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s9",
       "probability": 0.88,
       "description": "'by public transportation' at the route screen -> tap the Transit mode tab"
     },
     {
+      "id": "r12b-mode-transit-new-ui",
+      "decision": "s66",
+      "intent_kind": "task_word",
+      "intent_value": [
+        "transit",
+        "public",
+        "transportation",
+        "bus",
+        "train",
+        "metro"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s67",
+      "probability": 0.88,
+      "description": "'by public transportation' at the new-UI route screen -> tap the Transit mode tab (live-discovered 2026-12-09)"
+    },
+    {
       "id": "r13-mode-unspecified",
       "decision": "finish",
       "intent_kind": "task_word",
-      "intent_value": ["navigate", "route", "plan", "ride", "trip"],
-      "intent_none": ["car", "drive", "driving", "walk", "walking", "foot", "train", "bus", "transit", "public", "transportation", "metro", "bicycle", "bicycling", "bike", "cycling"],
-      "intent_none_by": ["car", "drive", "driving", "walk", "walking", "foot", "train", "bus", "transit", "public", "transportation", "metro", "bicycle", "bicycling", "bike", "cycling"],
+      "intent_value": [
+        "navigate",
+        "route",
+        "plan",
+        "ride",
+        "trip"
+      ],
+      "intent_none": [
+        "car",
+        "drive",
+        "driving",
+        "walk",
+        "walking",
+        "foot",
+        "train",
+        "bus",
+        "transit",
+        "public",
+        "transportation",
+        "metro",
+        "bicycle",
+        "bicycling",
+        "bike",
+        "cycling"
+      ],
+      "intent_none_by": [
+        "car",
+        "drive",
+        "driving",
+        "walk",
+        "walking",
+        "foot",
+        "train",
+        "bus",
+        "transit",
+        "public",
+        "transportation",
+        "metro",
+        "bicycle",
+        "bicycling",
+        "bike",
+        "cycling"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s9",
       "probability": 0.8,
       "description": "no travel mode mentioned at the route screen -> accept Google Maps' default mode (goal reached); ANY 'by/on <method>' whose method is not a valid mode goes to the model"
     },
     {
+      "id": "r13b-mode-unspecified-new-ui",
+      "decision": "finish",
+      "intent_kind": "task_word",
+      "intent_value": [
+        "navigate",
+        "route",
+        "plan",
+        "ride",
+        "trip"
+      ],
+      "intent_none": [
+        "car",
+        "drive",
+        "driving",
+        "walk",
+        "walking",
+        "foot",
+        "train",
+        "bus",
+        "transit",
+        "public",
+        "transportation",
+        "metro",
+        "bicycle",
+        "bicycling",
+        "bike",
+        "cycling"
+      ],
+      "intent_none_by": [
+        "car",
+        "drive",
+        "driving",
+        "walk",
+        "walking",
+        "foot",
+        "train",
+        "bus",
+        "transit",
+        "public",
+        "transportation",
+        "metro",
+        "bicycle",
+        "bicycling",
+        "bike",
+        "cycling"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s67",
+      "probability": 0.8,
+      "description": "no travel mode mentioned at the new-UI route screen -> accept Google Maps' default mode (goal reached) (live-discovered 2026-12-09)"
+    },
+    {
+      "id": "r38-transit-arrived",
+      "decision": "finish",
+      "intent_kind": "task_word",
+      "intent_value": [
+        "transit",
+        "public",
+        "transportation",
+        "bus",
+        "train",
+        "metro"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10",
+      "probability": 0.95,
+      "description": "transit trip list shown -> goal reached, the ETA is read off the list (the destination was typed: the finish gate checks s8 in the call history)"
+    },
+    {
+      "id": "r38b-transit-arrived-card",
+      "decision": "finish",
+      "intent_kind": "task_word",
+      "intent_value": [
+        "transit",
+        "public",
+        "transportation",
+        "bus",
+        "train",
+        "metro"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s49",
+      "probability": 0.9,
+      "description": "transit trip card expanded -> goal reached (the destination was typed: the finish gate checks s8 in the call history)"
+    },
+    {
+      "id": "r39-transit-arrived-new-ui",
+      "decision": "finish",
+      "intent_kind": "task_word",
+      "intent_value": [
+        "transit",
+        "public",
+        "transportation",
+        "bus",
+        "train",
+        "metro"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s66",
+      "probability": 0.9,
+      "description": "new-UI transit options with trip cards -> goal reached (live-discovered 2026-12-09)"
+    },
+    {
       "id": "r14-mode-question",
       "decision": "s10",
       "intent_kind": "question_word",
-      "intent_value": ["transit", "public", "bus", "train", "metro", "transportation"],
+      "intent_value": [
+        "transit",
+        "public",
+        "bus",
+        "train",
+        "metro",
+        "transportation"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s9",
       "probability": 0.85,
@@ -220,7 +494,14 @@
       "id": "r15-transit-card",
       "decision": "s49",
       "intent_kind": "task_word",
-      "intent_value": ["transit", "public", "bus", "train", "metro", "transportation"],
+      "intent_value": [
+        "transit",
+        "public",
+        "bus",
+        "train",
+        "metro",
+        "transportation"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s10",
       "probability": 0.85,
@@ -230,7 +511,11 @@
       "id": "r16-walk-arrived",
       "decision": "finish",
       "intent_kind": "task_word",
-      "intent_value": ["walk", "walking", "foot"],
+      "intent_value": [
+        "walk",
+        "walking",
+        "foot"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s11",
       "probability": 0.9,
@@ -240,7 +525,10 @@
       "id": "r26-search-open",
       "decision": "s2",
       "intent_kind": "task_word",
-      "intent_value": ["search", "find"],
+      "intent_value": [
+        "search",
+        "find"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s1",
       "probability": 0.9,
@@ -250,7 +538,10 @@
       "id": "r27-search-type",
       "decision": "s3",
       "intent_kind": "task_word",
-      "intent_value": ["search", "find"],
+      "intent_value": [
+        "search",
+        "find"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s2",
       "probability": 0.9,
@@ -260,7 +551,10 @@
       "id": "r28-search-results",
       "decision": "s64",
       "intent_kind": "task_word",
-      "intent_value": ["search", "find"],
+      "intent_value": [
+        "search",
+        "find"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s3",
       "probability": 0.85,
@@ -270,7 +564,10 @@
       "id": "r29-search-arrived",
       "decision": "finish",
       "intent_kind": "task_word",
-      "intent_value": ["search", "find"],
+      "intent_value": [
+        "search",
+        "find"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s64",
       "probability": 0.9,
@@ -280,7 +577,11 @@
       "id": "r30-transit-to-walk",
       "decision": "s11",
       "intent_kind": "task_word",
-      "intent_value": ["walk", "walking", "foot"],
+      "intent_value": [
+        "walk",
+        "walking",
+        "foot"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s10",
       "probability": 0.9,
@@ -290,7 +591,12 @@
       "id": "r31-transit-to-bicycle",
       "decision": "s50",
       "intent_kind": "task_word",
-      "intent_value": ["bicycle", "bicycling", "bike", "cycling"],
+      "intent_value": [
+        "bicycle",
+        "bicycling",
+        "bike",
+        "cycling"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s10",
       "probability": 0.85,
@@ -300,7 +606,11 @@
       "id": "r32-walk-to-car",
       "decision": "s9",
       "intent_kind": "task_word",
-      "intent_value": ["car", "drive", "driving"],
+      "intent_value": [
+        "car",
+        "drive",
+        "driving"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s11",
       "probability": 0.9,
@@ -310,7 +620,14 @@
       "id": "r33-walk-to-transit",
       "decision": "s10",
       "intent_kind": "task_word",
-      "intent_value": ["transit", "public", "transportation", "bus", "train", "metro"],
+      "intent_value": [
+        "transit",
+        "public",
+        "transportation",
+        "bus",
+        "train",
+        "metro"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s11",
       "probability": 0.88,
@@ -320,7 +637,12 @@
       "id": "r34-walk-to-bicycle",
       "decision": "s50",
       "intent_kind": "task_word",
-      "intent_value": ["bicycle", "bicycling", "bike", "cycling"],
+      "intent_value": [
+        "bicycle",
+        "bicycling",
+        "bike",
+        "cycling"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s11",
       "probability": 0.85,
@@ -330,9 +652,49 @@
       "id": "r35-walk-default",
       "decision": "finish",
       "intent_kind": "task_word",
-      "intent_value": ["navigate", "route", "plan", "ride", "trip"],
-      "intent_none": ["car", "drive", "driving", "walk", "walking", "foot", "train", "bus", "transit", "public", "transportation", "metro", "bicycle", "bicycling", "bike", "cycling"],
-      "intent_none_by": ["car", "drive", "driving", "walk", "walking", "foot", "train", "bus", "transit", "public", "transportation", "metro", "bicycle", "bicycling", "bike", "cycling"],
+      "intent_value": [
+        "navigate",
+        "route",
+        "plan",
+        "ride",
+        "trip"
+      ],
+      "intent_none": [
+        "car",
+        "drive",
+        "driving",
+        "walk",
+        "walking",
+        "foot",
+        "train",
+        "bus",
+        "transit",
+        "public",
+        "transportation",
+        "metro",
+        "bicycle",
+        "bicycling",
+        "bike",
+        "cycling"
+      ],
+      "intent_none_by": [
+        "car",
+        "drive",
+        "driving",
+        "walk",
+        "walking",
+        "foot",
+        "train",
+        "bus",
+        "transit",
+        "public",
+        "transportation",
+        "metro",
+        "bicycle",
+        "bicycling",
+        "bike",
+        "cycling"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s11",
       "probability": 0.8,
@@ -342,9 +704,49 @@
       "id": "r36-bicycle-default",
       "decision": "finish",
       "intent_kind": "task_word",
-      "intent_value": ["navigate", "route", "plan", "ride", "trip"],
-      "intent_none": ["car", "drive", "driving", "walk", "walking", "foot", "train", "bus", "transit", "public", "transportation", "metro", "bicycle", "bicycling", "bike", "cycling"],
-      "intent_none_by": ["car", "drive", "driving", "walk", "walking", "foot", "train", "bus", "transit", "public", "transportation", "metro", "bicycle", "bicycling", "bike", "cycling"],
+      "intent_value": [
+        "navigate",
+        "route",
+        "plan",
+        "ride",
+        "trip"
+      ],
+      "intent_none": [
+        "car",
+        "drive",
+        "driving",
+        "walk",
+        "walking",
+        "foot",
+        "train",
+        "bus",
+        "transit",
+        "public",
+        "transportation",
+        "metro",
+        "bicycle",
+        "bicycling",
+        "bike",
+        "cycling"
+      ],
+      "intent_none_by": [
+        "car",
+        "drive",
+        "driving",
+        "walk",
+        "walking",
+        "foot",
+        "train",
+        "bus",
+        "transit",
+        "public",
+        "transportation",
+        "metro",
+        "bicycle",
+        "bicycling",
+        "bike",
+        "cycling"
+      ],
       "progress_kind": "last_call",
       "progress_value": "s50",
       "probability": 0.8,
@@ -382,6 +784,62 @@
       "progress_value": "s65",
       "probability": 0.85,
       "description": "a driving route asked on the current route screen -> the shown route is the result (live-discovered 2026-12-08)"
+    },
+    {
+      "id": "r18b-start-search",
+      "decision": "s8",
+      "intent_kind": "task_word",
+      "intent_value": [
+        "to",
+        "navigate"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s68",
+      "probability": 0.9,
+      "description": "start-location picker open -> type the start (live-discovered 2026-12-10)"
+    },
+    {
+      "id": "r23b-walk-current",
+      "decision": "s11",
+      "intent_kind": "task_word",
+      "intent_value": [
+        "walk",
+        "walking",
+        "foot"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s65",
+      "probability": 0.85,
+      "description": "walk asked on the current car route screen -> open the walking tab"
+    },
+    {
+      "id": "r23c-bicycle-current",
+      "decision": "s50",
+      "intent_kind": "task_word",
+      "intent_value": [
+        "bicycle",
+        "bicycling",
+        "bike",
+        "cycling"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s65",
+      "probability": 0.85,
+      "description": "bicycle asked on the current car route screen -> open the bicycling tab"
+    },
+    {
+      "id": "r24b-mode-car-new-ui",
+      "decision": "finish",
+      "intent_kind": "task_word",
+      "intent_value": [
+        "car",
+        "drive",
+        "driving"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s67",
+      "probability": 0.85,
+      "description": "car asked on a trip-card route screen -> the shown car route is the result"
     }
   ]
 }

@@ -30,6 +30,84 @@
 
 ## Unreleased - engine
 
+- Decision anchors start from the actual screen, never from an assumed root:
+  the replay driver (`anchor/anchor_replay.py`) identifies the current state
+  before planning the first step, and a screen that matches no state in the
+  graph ends the run with an explicit `FAIL` instead of a `NEEDS_MODEL`
+  hand-off. The signature fallback that names the best Jaccard match now has a
+  floor (`SIGNATURE_FLOOR`): below it the screen is unknown, not a guess.
+- A tap lands where it actually lands: the replay driver picks a point inside
+  the tapped control that no later (drawn-above) clickable node covers, so a
+  control whose centre sits under a transparent sibling (Google Maps' swap
+  button under the search box's clear button) still reacts. A selector may
+  also declare `tap_point: [fx, fy]` to tap at a fraction of the node's
+  bounds (Maps' swap button: the centre is dead in the current UI, the lower
+  half reacts). The anchor policy (`AnchorDecisionPolicy`) mirrors the Python
+  `repeats` guard: a screen that does not react to the same planned step twice
+  stops the step honestly instead of tapping the same control until the
+  loop's repeat cap fires.
+- Google Maps' live navigation is destination-first: the search box types
+  `${dst}` (`s2 -> s3`), the destination place page's Directions button opens
+  the **start-location picker** (`s4 -> s68`, live-discovered 2026-12-10), and
+  the start is typed in `s8`. The old two-field form (`s5`, with the swap
+  button) stays as the fallback. The current car route is `s65`, the transit
+  trip-card screen is `s66`, and `s67` covers any-mode trip cards; the old
+  `s9`/`s10`/`s49` chain remains for the previous interface. Mode tabs are
+  content descriptions ("Transit mode: ...") and are tapped through their
+  clickable ancestor. `wait_ms` is a real wall-clock settle window: the route
+  computation is still "Loading" when its mode tabs first draw, and tapping
+  those old bounds opened the Leave/Arrive time picker. A `collect_value`
+  slot may list several selectors, tried in order, so the ETA reads both the
+  new trip card ("Duration 2 hr 1 min") and the old trip list.
+- The turn no longer crashes on Android 12/13 devices: the anchor policy's
+  device date came from `LocalDate.ofInstant` (API 34+); it now uses
+  `Instant.atZone(...).toLocalDate()` (API 26+).
+- An anchor mission gets the same 28-step loop budget the scenario steps use:
+  the single-app loop's 14 steps ran out right after the destination commit
+  on a maps navigation. `ui.back` no longer counts toward the loop's repeat
+  guard: the home prelude backs out of restored screens on purpose, and the
+  step limit (not the repeat cap) bounds a run that never lands.
+
+- The Gmail send proof now reads the Sent rows through the drawer -> Sent
+  folder (a pure button flow) instead of the sent search: the search box
+  cannot be submitted on current Gmail builds from the app (no Enter action,
+  no suggestion row), and the folder list is the results screen itself. The
+  current Sent list merges recipient, subject, snippet and date into one
+  clickable row and exposes no subject id, so `verify_send` also accepts a
+  `row_text_contains` selector; the subject is the stable part of the row.
+  The search-results landmark (`Search results showing`) is gone from current
+  Gmail; the filter row (`From`/`Date`) identifies it now.
+- The Gmail recipient suggestions live in a PeopleKit popup that is part of
+  the Gmail application window. The accessibility observation now merges every
+  visible application window (main app + popups/dialogs, never the input
+  method, HOPA's own overlay, or the system bars), so the anchor sees the
+  same screen the uiautomator dump does. The typed address is redacted to
+  `[email]` before the anchor sees it; when exactly one suggestion row is on
+  screen, that row is the unambiguous recipient for the typed address.
+  `AccessibilityDevice.type` also refreshes the pinned node and clears the
+  field before a clipboard paste: Maps applied `ACTION_SET_TEXT` while its
+  node still returned the old hint, and the paste appended a second copy
+  ("Haifa Duchifat 8Haifa Duchifat 8"), which made the state repeat.
+- An anchor step never waits on one screen forever: a state that stays the
+  same for 60 seconds fails the step honestly, from the app (`STATE_TIMEOUT_MS`)
+  and from the Python replay (`STATE_TIMEOUT_SECONDS`; it also saves a
+  timeout screenshot). On a physical phone `uiautomator dump` can answer
+  "could not get idle state" while the map or a floating overlay is moving;
+  the replay retries with `--compressed`, which does not wait for idle.
+- An approved scenario's plan card is the send approval: the plan already
+  names the exact recipient, subject and body, so the anchor runs that
+  outward step once and still proves it from the Sent rows. A single-app send
+  keeps the reviewed-draft question. The old double question ended the turn on
+  the chat screen; the Gmail draft was then in Drafts and the answer could no
+  longer find the reviewed compose screen.
+- A scenario started from the plan card now launches its app even when the
+  observation carries an empty package or HOPA's own overlay (the plan card is
+  a HOPA window). The target guard had required a non-empty, foreign package,
+  so the first step passed "unknown screen" before Maps was opened.
+- A tap on a pinned accessibility node refreshes it and uses its current
+  bounds; a route that recomputes can move the mode tab under the old
+  rectangle, and the stale tap opened the leave-time dialog instead.
+
 - `packages/engine` is five modules: `routing`, `observation`, `records`,
   `prompt` and `execution`, with packages named after them. The split makes the
   one-way dependencies a build fact: `routing` and `records` depend on nothing

@@ -135,10 +135,11 @@
     "s17": "NOT_FOUND"
   },
   "verify_send": {
-    "query": "in:sent subject:\"${subject}\"",
+    "folder": "Sent",
     "row_text_id": "com.google.android.gm:id/subject",
     "row_text": "${subject}",
-    "timeout_s": 30
+    "timeout_s": 30,
+    "row_text_contains": "${subject}"
   },
   "error_texts": [
     "Couldn't send message",

@@ -52,6 +52,7 @@ class AnchorDecisionPolicyTest {
 
     private fun inbox(vararg rows: ObservationNode) = screen(
         gmail,
+        ObservationNode(ref = "d1", type = BUTTON, description = "Open navigation drawer", clickable = true),
         ObservationNode(ref = "e1", type = EDIT, id = g + "open_search", text = "Search in mail"),
         *rows,
         ObservationNode(ref = "e2", type = BUTTON, id = g + "compose_button", text = "Compose", clickable = true),
@@ -79,6 +80,8 @@ class AnchorDecisionPolicyTest {
         gmail,
         ObservationNode(ref = "e1", type = EDIT, id = g + "open_search", text = query, clickable = true),
         ObservationNode(text = "Search results showing"),
+        ObservationNode(text = "From"),
+        ObservationNode(text = "Date"),
         *rows,
         ObservationNode(ref = "e2", type = BUTTON, id = g + "compose_button", text = "Compose", clickable = true),
     )
@@ -93,43 +96,42 @@ class AnchorDecisionPolicyTest {
     @Test
     fun `a send mission snapshots Sent before composing`() {
         val p = policy(send)
-        // The first step of a send is the Sent snapshot: open the search box.
+        // The first step of a send is the Sent snapshot: open the drawer on
+        // the way to the Sent folder.
         val decision = p.on(send, inbox())
         assertTrue(decision is Decision.Act, "reason=${p.lastReason}")
         val act = decision as Decision.Act
         assertEquals("ui.tap", act.action.kind)
-        assertEquals("e1", act.action.ref)
+        assertEquals("d1", act.action.ref)
     }
 
     @Test
-    fun `the snapshot drives back to the inbox and then taps Compose`() {
+    fun `the snapshot drives to the Sent folder, back to the inbox and then taps Compose`() {
         val p = policy(send)
-        // inbox -> search box (s10), type the query (s11), submit (s12), read, back
-        assertEquals("e1", (p.on(send, inbox()) as Decision.Act).action.ref)
-        assertEquals("ui.type", (p.on(send, searchBox()) as Decision.Act).action.kind)
-        assertEquals("ui.tap", (p.on(send, typed()) as Decision.Act).action.kind)
-        val rows = p.on(send, results("in:sent subject:\"Lunch\"", row("r1", "me", "Lunch", "9:00")))
-        assertEquals("ui.back", (rows as Decision.Act).action.kind)
-        assertEquals("ui.back", (p.on(send, results("in:sent subject:\"Lunch\"")) as Decision.Act).action.kind)
-        assertEquals("ui.back", (p.on(send, typed()) as Decision.Act).action.kind)
+        // inbox -> drawer (s15) -> the Sent row (s16, the results screen
+        // itself) -> read the rows -> back to the inbox -> Compose
+        assertEquals("d1", (p.on(send, inbox()) as Decision.Act).action.ref)
+        assertEquals("d1", (p.on(send, drawerScreen()) as Decision.Act).action.ref)
+        // the folder list is already the results screen: look again, then read
+        assertEquals("ui.observe", (p.on(send, folderScreen(row("r1", "me", "Old mail", "8:00"))) as Decision.Act).action.kind)
+        assertEquals("ui.back", (p.on(send, folderScreen(row("r1", "me", "Old mail", "8:00"))) as Decision.Act).action.kind)
+        assertEquals("ui.back", (p.on(send, drawerScreen()) as Decision.Act).action.kind)
         assertEquals("e2", (p.on(send, inbox()) as Decision.Act).action.ref)
     }
 
-    private fun searchBox() = screen(
+    private fun drawerScreen() = screen(
         gmail,
-        ObservationNode(ref = "e1", type = EDIT, id = g + "open_search_view_edit_text", focused = true),
+        ObservationNode(ref = "d1", id = g + "hub_drawer_label_title", text = "Sent", clickable = true),
+        ObservationNode(id = g + "hub_drawer_label_container"),
     )
 
-    private fun typed() = screen(
+    private fun folderScreen(vararg rows: ObservationNode) = screen(
         gmail,
-        ObservationNode(
-            ref = "e1",
-            type = EDIT,
-            id = g + "open_search_view_edit_text",
-            text = "in:sent subject:\"Lunch\"",
-            focused = true,
-        ),
-        ObservationNode(ref = "e2", description = "Suggestion: in:sent subject:\"Lunch\"", clickable = true),
+        ObservationNode(text = "Sent"),
+        ObservationNode(id = g + "filtering_chip_group"),
+        ObservationNode(id = g + "content_pane"),
+        *rows,
+        ObservationNode(ref = "e2", type = BUTTON, id = g + "compose_button", text = "Compose", clickable = true),
     )
 
     /** The shipped app without the Sent proof, so a test can reach the draft directly. */
@@ -261,6 +263,11 @@ class AnchorDecisionPolicyTest {
     fun `an unknown screen is NoPath`() {
         val other = screen(gmail, ObservationNode(ref = "e9", text = "Something else"))
         assertEquals(Decision.NoPath, policy(send).on(send, other))
+        // the mission loop (not the Sent snapshot) says why: the screen
+        // matches no state in the graph, so nothing is planned from a guess
+        val plain = AnchorDecisionPolicy(send, listOf(noProof))
+        assertEquals(Decision.NoPath, plain.on(send, other))
+        assertTrue(plain.lastReason.startsWith("unknown screen"), plain.lastReason)
     }
 
     @Test
@@ -416,6 +423,78 @@ class AnchorDecisionPolicyTest {
     )
 
     @Test
+    fun `an app the anchor launched off its home state is backed home first`() {
+        // maps restores its last route screen: the anchor must not plan the
+        // mission from it. When the anchor itself launched the app, it backs
+        // out of the restored screen until the home state shows (the Python
+        // driver's ensure_home, without the force-stop).
+        val app = syntheticApp()
+        val p = AnchorDecisionPolicy("go", listOf(app))
+        val launcher = screen("com.android.launcher", ObservationNode(ref = "l", text = "Launcher"))
+        val midScreen = screen("com.synthetic", node("m", text = "X"), node("n", text = "next", clickable = true))
+        val startScreen = screen("com.synthetic", node("z", text = "Z"), node("g", text = "go", clickable = true))
+        assertEquals("ui.launch", (p.on("go", launcher) as Decision.Act).action.kind)
+        // the app restored a non-home screen: back out of it before the mission
+        assertEquals("ui.back", (p.on("go", midScreen) as Decision.Act).action.kind)
+        // one settle re-observation, then the mission starts from the home state
+        assertEquals("ui.observe", (p.on("go", startScreen) as Decision.Act).action.kind)
+        assertEquals("ui.tap", (p.on("go", startScreen) as Decision.Act).action.kind)
+    }
+
+    @Test
+    fun `an app already in front starts from the screen it shows`() {
+        // a resumed approval (or the person leaving the app mid-flow): the
+        // anchor never backs out of a screen it did not open itself.
+        val app = syntheticApp()
+        val p = AnchorDecisionPolicy("go", listOf(app))
+        val midScreen = screen("com.synthetic", node("m", text = "X"), node("n", text = "next", clickable = true))
+        val first = p.on("go", midScreen) as Decision.Act
+        assertEquals("ui.tap", first.action.kind)
+        assertEquals("n", first.action.ref)
+    }
+
+    @Test
+    fun `a selector with tap_point taps at the fraction of the node bounds`() {
+        // Google Maps' swap button: the centre is covered by an invisible
+        // touch consumer, so the graph declares tap_point [0.5, 0.75] and the
+        // anchor taps at that fraction of the resolved node's bounds.
+        val app = syntheticApp().copy(
+            graph = AnchorGraph(
+                states = mapOf(
+                    "start" to state("start", "start", "Z", 1).copy(
+                        transitions = listOf(
+                            AnchorTransition(
+                                to = "mid",
+                                op = "click",
+                                target = "go",
+                                find = Selector(by = "text", value = "go", tapPoint = 0.5f to 0.75f),
+                                text = null,
+                                key = null,
+                                approval = false,
+                            ),
+                        ),
+                    ),
+                    "mid" to state("mid", "mid", "X", 5).copy(transitions = listOf(tap("end", "next"))),
+                    "end" to state("end", "end", "E", 1, final = true),
+                ),
+            ),
+        )
+        val p = AnchorDecisionPolicy("go", listOf(app))
+        val startScreen = screen(
+            "com.synthetic",
+            ObservationNode(ref = "z", text = "Z"),
+            ObservationNode(ref = "g", text = "go", clickable = true, bounds = listOf(902, 147, 1028, 273)),
+        )
+        val act = p.on("go", startScreen) as Decision.Act
+        assertEquals("ui.tap", act.action.kind)
+        // [0.5, 0.75] of [902,147][1028,273] = (965, 241); a ref tap would have
+        // hit the dead centre (965, 210)
+        assertEquals(965, act.action.x)
+        assertEquals(241, act.action.y)
+        assertNull(act.action.ref)
+    }
+
+    @Test
     fun `a strictly higher-priority match overrides the tracked state`() {
         // low holds text X at priority 5; high holds X+Y at priority 9. A screen
         // with both must resolve to high, the resolve_actual rule in Python.
@@ -503,5 +582,42 @@ class AnchorDecisionPolicyTest {
         val decision = p.on(goal, screen("com.agoda.mobile.consumer", node("a", text = "Agoda")))
         assertEquals(Decision.NoPath, decision)
         assertTrue(p.lastReason.startsWith("unusable dates"), p.lastReason)
+    }
+
+    @Test
+    fun `a screen that does not react is not tapped forever`() {
+        // start -> mid is a single tap; the screen never leaves start. One
+        // re-plan (after the settle re-observation) is allowed, the second
+        // ineffective round ends the step honestly - the same guard the
+        // Python driver's `repeats` carries.
+        val app = syntheticApp()
+        val startScreen = screen("com.synthetic", node("z", text = "Z"), node("g", text = "go", clickable = true))
+        val p = AnchorDecisionPolicy("go", listOf(app))
+        assertEquals("ui.tap", (p.on("go", startScreen) as Decision.Act).action.kind)
+        // the settle round looks again before re-planning
+        assertEquals("ui.observe", (p.on("go", startScreen) as Decision.Act).action.kind)
+        // one re-plan is allowed (the screen may have been settling)
+        assertEquals("ui.tap", (p.on("go", startScreen) as Decision.Act).action.kind)
+        assertEquals("ui.observe", (p.on("go", startScreen) as Decision.Act).action.kind)
+        // still stuck: the step ends honestly with a visible answer - no third tap
+        val say = p.on("go", startScreen) as Decision.Say
+        assertNotNull(say.error)
+        assertTrue(say.answer.contains("did not react"), say.answer)
+        assertTrue(p.lastReason.startsWith("the same step failed twice"), p.lastReason)
+    }
+
+    @Test
+    fun `a step that lands clears the repeat guard`() {
+        val app = syntheticApp()
+        val startScreen = screen("com.synthetic", node("z", text = "Z"), node("g", text = "go", clickable = true))
+        val midScreen = screen("com.synthetic", node("m", text = "X"), node("n", text = "next", clickable = true))
+        val p = AnchorDecisionPolicy("go", listOf(app))
+        assertEquals("ui.tap", (p.on("go", startScreen) as Decision.Act).action.kind)
+        assertEquals("ui.observe", (p.on("go", startScreen) as Decision.Act).action.kind)
+        assertEquals("ui.tap", (p.on("go", startScreen) as Decision.Act).action.kind)
+        // the second tap finally lands on mid: the mission continues to end
+        val next = p.on("go", midScreen) as Decision.Act
+        assertEquals("ui.tap", next.action.kind)
+        assertEquals("n", next.action.ref)
     }
 }
