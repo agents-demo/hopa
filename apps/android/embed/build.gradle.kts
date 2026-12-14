@@ -1,9 +1,14 @@
 plugins {
     alias(libs.plugins.android.library)
     id("hopa.ktlint")
+    id("hopa.publish")
 }
 
 android {
+    publishing {
+        singleVariant("release")
+    }
+
     namespace = "com.hopa.embed"
     compileSdk = 37
     compileSdkMinor = 1
@@ -25,11 +30,13 @@ android {
 dependencies {
     // The shared turn wiring; no app types and none of the excluded modules
     // (bridge, backend, board, spaces, local models, Compose UI, FCM, Wear, Car).
-    implementation(project(":agent"))
-    implementation(project(":catalog"))
-    implementation(project(":contracts"))
-    implementation(project(":decision"))
-    implementation(project(":runlog"))
+    // EngineContainer is public (FR-007): its constructor and methods expose
+    // these five modules' types, so consumers need them at compile time.
+    api(project(":agent"))
+    api(project(":catalog"))
+    api(project(":contracts"))
+    api(project(":decision"))
+    api(project(":runlog"))
     implementation(project(":observation"))
     implementation(project(":runtime"))
     implementation(project(":inference"))

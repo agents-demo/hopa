@@ -2,6 +2,7 @@ plugins {
     id("hopa.kotlin-jvm")
     id("hopa.ktlint")
     alias(libs.plugins.kotlin.serialization)
+    id("hopa.publish")
 }
 
 // Vendored LAIX sources under dev/laix/ are copied verbatim from the pinned
