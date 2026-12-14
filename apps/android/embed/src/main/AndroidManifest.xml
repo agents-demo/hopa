@@ -28,6 +28,13 @@
             android:exported="false"
             android:foregroundServiceType="shortService" />
 
+        <!-- The native model settings screen (FR-005); never exported. -->
+        <activity
+            android:name="com.hopa.embed.ModelSettingsActivity"
+            android:exported="false"
+            android:label="Model settings"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+
     </application>
 
 </manifest>

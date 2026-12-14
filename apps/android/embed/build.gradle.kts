@@ -30,9 +30,18 @@ dependencies {
     implementation(project(":contracts"))
     implementation(project(":decision"))
     implementation(project(":runlog"))
+    implementation(project(":observation"))
+    implementation(project(":runtime"))
+    implementation(project(":inference"))
+    implementation(project(":stores"))
+    implementation(project(":data"))
+    implementation(project(":platform:approval"))
+    implementation(project(":capabilities"))
+    implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)
     testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.kotlinx.coroutines.core)
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(kotlin("reflect"))
 }

@@ -25,9 +25,8 @@ android {
 }
 
 dependencies {
-    // The client-side capabilities (bridge, model clients) are a plain JVM
-    // module in packages/; this module adds the Android-only ones.
-    api(project(":bridge"))
+    // Android-only capabilities; the embedded engine must not pull the PC
+    // bridge (FR-006), and nothing here imports it.
     api(project(":observation"))
     api(project(":contracts"))
     implementation(project(":catalog"))
