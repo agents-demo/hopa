@@ -7,7 +7,6 @@ import com.hopa.contracts.error.HopaError
 import com.hopa.contracts.model.ModelMessage
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.routing.RoutePreference
-import com.hopa.agent.decision.model.ModelStepPolicy
 import com.hopa.observation.source.ScreenSourceDevice
 import com.hopa.stores.AppSettings
 import com.hopa.stores.DiagnosticsLog
@@ -33,25 +32,9 @@ import kotlinx.coroutines.withContext
 class RunCoordinator(
     private val container: AppContainer,
 ) {
-    private val runner by lazy {
-        TurnRunner(
-            steps = ModelStepPolicy(container.model),
-            fallbackSteps = ModelStepPolicy(container.cloudModel),
-            executorFor = container::executorFor,
-            recorder = container.recorder,
-            clock = container.clock,
-            recipes = container.recipes,
+    private val runner: TurnRunner by lazy {
+        container.engine.runner(
             plans = ModelPlanSource(container.model) { planEnvironment() },
-            knowledge = { container.knowledge },
-            decisions = container.decisions,
-            commands = container.commands,
-            graphs = container.graphs,
-            tree = com.hopa.agent.decision.tree.TreeRankerDecisionPolicy(
-                scorer = { container.treeScorer() },
-                enabled = { container.settings.settings.first().treeRanker },
-                onOutcome = { line -> android.util.Log.i("HopaTree", line) },
-            ),
-            trail = container.decisionTrail,
         )
     }
 
@@ -145,16 +128,15 @@ class RunCoordinator(
         val memory = listOf(extraMemory, "Current time: $clock", choices, facts, character)
             .filter { it.isNotBlank() }
             .joinToString("\n\n")
-        TurnRequest(
+        container.engine.request(
             goal = goal,
             device = device,
             runId = runId,
             traceId = traceId,
             history = history,
+        ).copy(
             memory = memory,
             skills = runCatching { container.skills.promptText() }.getOrDefault(""),
-            installedApps = runCatching { container.packages.installed() }.getOrDefault(emptyList()),
-            platform = "android",
             vision = settings.vision,
             appFunctions = appFunctions ?: typedFunctions(device, goal),
             providers = runCatching { container.providerPrompt() }.getOrDefault(""),

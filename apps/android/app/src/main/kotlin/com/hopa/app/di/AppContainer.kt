@@ -27,6 +27,7 @@ import com.hopa.app.link.remote.RemoteTaskRunner
 import com.hopa.app.link.session.BackendSession
 import com.hopa.app.overlay.FloatingEntryInstaller
 import com.hopa.app.overlay.OverlayDeps
+import com.hopa.app.runtime.EngineContainer
 import com.hopa.app.runtime.RemoteRuns
 import com.hopa.app.service.AppVisibility
 import com.hopa.app.service.Notifier
@@ -1142,20 +1143,35 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
             "Connected apps before a call):\n" + lines.joinToString("\n")
     }
 
+    /** The wiring one turn needs; the app and the embedded engine share it. */
+    val engine: EngineContainer by lazy {
+        EngineContainer(
+            model = model,
+            fallbackModel = cloudModel,
+            browser = browser,
+            system = AndroidSystemPort(context),
+            comparisons = comparisonPort,
+            policy = { gatePolicy },
+            approval = approval,
+            recorder = recorder,
+            factory = factory,
+            clock = clock,
+            providerCalls = providerCalls,
+            recipes = recipes,
+            knowledge = { knowledge },
+            decisions = decisions,
+            commands = commands,
+            graphs = graphs,
+            treeScorer = { treeScorer() },
+            treeRankerEnabled = { settings.settings.first().treeRanker },
+            onTreeOutcome = { line -> android.util.Log.i("HopaTree", line) },
+            trail = decisionTrail,
+            installedApps = { packages.installed() },
+        )
+    }
+
     /** One executor per device path, sharing the gate snapshot, approval and recorder. */
-    fun executorFor(device: DevicePort): ActionExecutor = ActionExecutor(
-        device = device,
-        browser = browser,
-        system = AndroidSystemPort(context),
-        sandbox = null,
-        comparisons = comparisonPort,
-        policy = { gatePolicy },
-        approval = approval,
-        recorder = recorder,
-        factory = factory,
-        clock = clock,
-        providerCalls = providerCalls,
-    )
+    fun executorFor(device: DevicePort): ActionExecutor = engine.executorFor(device)
 
     /** Recipes that were replayed before; a matching goal runs without the model. */
     override val recipes by lazy { com.hopa.agent.recipe.RecipeStore(java.io.File(context.filesDir, "recipes.txt")) }
