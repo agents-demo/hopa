@@ -27,7 +27,7 @@ import com.hopa.app.link.remote.RemoteTaskRunner
 import com.hopa.app.link.session.BackendSession
 import com.hopa.app.overlay.FloatingEntryInstaller
 import com.hopa.app.overlay.OverlayDeps
-import com.hopa.app.runtime.EngineContainer
+import com.hopa.embed.EngineContainer
 import com.hopa.app.runtime.RemoteRuns
 import com.hopa.app.service.AppVisibility
 import com.hopa.app.service.Notifier

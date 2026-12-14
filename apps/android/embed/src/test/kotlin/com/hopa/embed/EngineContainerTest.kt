@@ -1,4 +1,4 @@
-package com.hopa.app.runtime
+package com.hopa.embed
 
 import com.hopa.agent.action.ApprovalPolicy
 import com.hopa.agent.turn.TurnSource
@@ -6,6 +6,7 @@ import com.hopa.catalog.data.ApprovalPolicyData
 import com.hopa.catalog.store.CatalogSnapshot
 import com.hopa.contracts.approval.ApprovalGateway
 import com.hopa.contracts.approval.ApprovalRequest
+import com.hopa.contracts.error.ErrorCodes
 import com.hopa.contracts.model.ModelMessage
 import com.hopa.contracts.model.ModelPort
 import com.hopa.contracts.model.ModelReply
@@ -22,9 +23,11 @@ import com.hopa.runlog.store.InMemoryRunRecorder
 import com.hopa.runlog.trail.InMemoryDecisionTrail
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.reflect.full.primaryConstructor
 
 class EngineContainerTest {
     private class FakeClock : Clock {
@@ -45,6 +48,10 @@ class EngineContainerTest {
 
     private object AllowAll : ApprovalGateway {
         override suspend fun approve(request: ApprovalRequest): Boolean = true
+    }
+
+    private object DenyAll : ApprovalGateway {
+        override suspend fun approve(request: ApprovalRequest): Boolean = false
     }
 
     private class FakeDevice(private val screens: List<Observation>) : DevicePort {
@@ -89,13 +96,15 @@ class EngineContainerTest {
         model: ModelPort = ScriptedModel(listOf("""{"say":"done","done":true}""")),
         trail: InMemoryDecisionTrail = InMemoryDecisionTrail(),
         installedApps: suspend () -> List<InstalledApp> = { emptyList() },
+        approval: ApprovalGateway = AllowAll,
+        policy: () -> ApprovalPolicy = { ApprovalPolicy() },
     ): Pair<EngineContainer, InMemoryRunRecorder> {
         val clock = FakeClock()
         val recorder = InMemoryRunRecorder()
         return EngineContainer(
             model = model,
-            policy = { ApprovalPolicy() },
-            approval = AllowAll,
+            policy = policy,
+            approval = approval,
             recorder = recorder,
             factory = RunRecordFactory(clock),
             clock = clock,
@@ -173,6 +182,45 @@ class EngineContainerTest {
         assertEquals(listOf("e1"), device.taps)
         assertTrue(trail.of("run-1").isNotEmpty())
         assertTrue(recorder.all().isNotEmpty())
+    }
+
+    @Test
+    fun `the approval policy is a required constructor parameter`() {
+        val policy = EngineContainer::class.primaryConstructor!!
+            .parameters
+            .single { it.name == "policy" }
+
+        assertFalse(
+            policy.isOptional,
+            "policy must be supplied so a caller cannot silently drop autonomy and trusted apps",
+        )
+    }
+
+    @Test
+    fun `a denied approval blocks the step and records it as refused`() = runBlocking {
+        val device = FakeDevice(listOf(labelled("Wi-Fi")))
+        val model = ScriptedModel(
+            listOf(
+                """{"kind":"payment.checkout","ref":"e1"}""",
+                """{"say":"I did not run that.","done":true,"needUser":false}""",
+            ),
+        )
+        val (engine, recorder) = container(model = model, approval = DenyAll)
+        val request = engine.request(
+            goal = "Buy the item",
+            device = device,
+            runId = "run-denied",
+            traceId = "trace-denied",
+        ).copy(surfaceName = "accessibility")
+
+        val outcome = engine.runner().run(request)
+
+        assertTrue(device.taps.isEmpty())
+        assertEquals(0, outcome.executed)
+        val record = recorder.all().single()
+        assertFalse(record.executed)
+        assertEquals(false, record.approved)
+        assertEquals(ErrorCodes.REFUSED, record.error)
     }
 
     private fun labelled(text: String): Observation = Observation(

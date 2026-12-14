@@ -1,4 +1,4 @@
-package com.hopa.app.runtime
+package com.hopa.embed
 
 import com.hopa.agent.action.ActionExecutor
 import com.hopa.agent.action.ApprovalPolicy
@@ -41,7 +41,7 @@ class EngineContainer(
     private val browser: BrowserPort? = null,
     private val system: SystemPort? = null,
     private val comparisons: ComparisonPort? = null,
-    private val policy: () -> ApprovalPolicy = { ApprovalPolicy() },
+    private val policy: () -> ApprovalPolicy,
     private val approval: ApprovalGateway,
     private val recorder: RunRecorder,
     private val factory: RunRecordFactory,
