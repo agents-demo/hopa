@@ -72,8 +72,10 @@ class ApprovalPolicy(
     }
 
     fun request(action: Action, observation: Observation? = null): ApprovalRequest {
-        val payment = classifier.extractPaymentContext(observation)
         val isPayment = isPayment(action, observation)
+        // Payment details only belong on payment approvals; a sensitive link or message send
+        // must not inherit the payment warning just because the screen mentions an amount.
+        val payment = if (isPayment) classifier.extractPaymentContext(observation) else PaymentContext()
         val title = if (isPayment) "Confirm payment" else "Allow this action?"
         val body = if (isPayment) {
             "Money may leave your account. HOPA cannot undo a payment."
