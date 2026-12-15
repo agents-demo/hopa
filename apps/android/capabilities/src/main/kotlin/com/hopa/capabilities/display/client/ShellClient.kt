@@ -30,7 +30,7 @@ class ShellClient(
     val connected: Boolean
         get() = socket?.isConnected == true
 
-    fun connect(): Boolean {
+    fun connect(readTimeoutMs: Int = READ_TIMEOUT_MS): Boolean {
         if (connected) {
             // A socket can look connected after the helper died; one round trip
             // tells the truth, and a stale client then reconnects instead of
@@ -46,7 +46,7 @@ class ShellClient(
                 InetSocketAddress(InetAddress.getLoopbackAddress(), DisplayProtocol.PORT),
                 CONNECT_TIMEOUT_MS,
             )
-            created.soTimeout = READ_TIMEOUT_MS
+            created.soTimeout = readTimeoutMs
             socket = created
             input = created.getInputStream()
             output = created.getOutputStream()

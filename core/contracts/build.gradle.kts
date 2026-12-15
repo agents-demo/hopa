@@ -3,6 +3,7 @@ plugins {
     id("hopa.ktlint")
     alias(libs.plugins.kotlin.serialization)
     `java-test-fixtures`
+    id("hopa.publish")
 }
 
 sourceSets {

@@ -3,9 +3,14 @@ plugins {
     id("hopa.ktlint")
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
+    id("hopa.publish")
 }
 
 android {
+    publishing {
+        singleVariant("release")
+    }
+
     namespace = "com.hopa.data"
     compileSdk = 37
     compileSdkMinor = 1

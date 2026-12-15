@@ -1,0 +1,100 @@
+package com.hopa.embed
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+
+/**
+ * The embeddable HOPA facade (contract `hopa-engine-facade.md`).
+ *
+ * One engine per process. Every action still goes through ActionExecutor via
+ * the shared [EngineContainer]; this class exposes no action method.
+ */
+class HopaEngine private constructor(
+    private val host: EmbeddedTurnHost,
+    private val statusSource: EngineStatusSource,
+    private val serviceStarter: () -> Unit,
+) {
+    /** Synchronous and network-free; hiddenScreen answers a health ping only. */
+    fun status(): EngineStatus = EngineStatus(
+        model = statusSource.model(),
+        screenAccess = statusSource.screenAccess(),
+        hiddenScreen = statusSource.hiddenScreen(),
+        busy = host.isBusy,
+    )
+
+    /** Starts a turn or queues it behind the current one; errors arrive as onDone. */
+    fun startTurn(turnId: String, goal: String, listener: TurnListener) {
+        host.startTurn(turnId, goal, listener)
+        if (host.isBusy) {
+            runCatching { serviceStarter() }
+        }
+    }
+
+    /** Stops before the next step. Idempotent; an unknown id is ignored. */
+    fun stop(turnId: String) {
+        host.stop(turnId)
+    }
+
+    /**
+     * Answers an open approval; an unknown or expired id is ignored. `remember`
+     * is ignored when the view's `allowRemember` is false (always for payment)
+     * and has no persisted trusted-app effect in feature 002.
+     */
+    fun answerApproval(requestId: String, allow: Boolean, remember: Boolean = false) {
+        host.answerApproval(requestId, allow, remember)
+    }
+
+    /** Re-sends this turn's events so far, then keeps the listener attached. */
+    fun replay(turnId: String, listener: TurnListener) {
+        host.replay(turnId, listener)
+    }
+
+    /** Opens the native model settings screen; the key never returns here. */
+    fun showModelSettings(activity: Activity) {
+        runCatching {
+            activity.startActivity(Intent(activity, ModelSettingsActivity::class.java))
+        }
+    }
+
+    /** Opens Android's accessibility settings for the screen-access switch. */
+    fun openScreenAccessSettings(activity: Activity) {
+        runCatching {
+            activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
+    }
+
+    companion object {
+        @Volatile
+        private var instance: HopaEngine? = null
+
+        /**
+         * One engine per process. Safe to call again: the same instance is
+         * returned and the first call's [config] wins.
+         */
+        fun get(context: Context, config: EngineConfig = EngineConfig()): HopaEngine {
+            instance?.let { return it }
+            return synchronized(this) {
+                instance ?: build(context.applicationContext ?: context, config)
+                    .also { instance = it }
+            }
+        }
+
+        private fun build(context: Context, config: EngineConfig): HopaEngine {
+            val runtime = AndroidEngineRuntime(context, config)
+            EmbeddedRunService.activeHost = runtime.host
+            return HopaEngine(
+                host = runtime.host,
+                statusSource = runtime.statusSource,
+                serviceStarter = { EmbeddedRunService.start(context) },
+            )
+        }
+
+        internal fun create(
+            statusSource: EngineStatusSource,
+            host: EmbeddedTurnHost,
+            serviceStarter: () -> Unit = {},
+        ): HopaEngine = HopaEngine(host, statusSource, serviceStarter)
+    }
+}

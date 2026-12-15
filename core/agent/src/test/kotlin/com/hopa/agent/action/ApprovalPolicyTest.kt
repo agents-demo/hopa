@@ -1,5 +1,6 @@
 package com.hopa.agent.action
 
+import com.hopa.catalog.data.ApprovalPolicyData
 import com.hopa.contracts.approval.RiskLevel
 import com.hopa.contracts.wire.Action
 import com.hopa.contracts.wire.Observation
@@ -292,5 +293,30 @@ class ApprovalPolicyTest {
         )
         assertEquals("\$4.50", context.amount)
         assertEquals("Blue Cafe", context.merchant)
+    }
+
+    @Test
+    fun non_payment_approval_has_no_payment_consequence() {
+        val request = policy.request(
+            Action(kind = "system.openLink", url = "sms:+972501234567"),
+            screen("Messages"),
+        )
+        assertFalse(request.isPayment)
+        assertEquals("Allow this action?", request.title)
+        assertEquals("HOPA wants to system openLink on this phone.", request.body)
+        assertEquals("", request.amount)
+        assertEquals("", request.merchant)
+        assertEquals("", request.consequence)
+    }
+
+    @Test
+    fun payment_approval_keeps_payment_details() {
+        val request = policy.request(
+            Action(kind = "payment.checkout", ref = "e1"),
+            screen("Checkout\nTotal \$25\nPay now"),
+        )
+        assertTrue(request.isPayment)
+        assertEquals("Confirm payment", request.title)
+        assertEquals(ApprovalPolicyData.PAYMENT_CONSEQUENCE, request.consequence)
     }
 }

@@ -2,9 +2,14 @@ plugins {
     alias(libs.plugins.android.library)
     id("hopa.ktlint")
     alias(libs.plugins.kotlin.serialization)
+    id("hopa.publish")
 }
 
 android {
+    publishing {
+        singleVariant("release")
+    }
+
     namespace = "com.hopa.capabilities"
     compileSdk = 37
     compileSdkMinor = 1
@@ -25,9 +30,8 @@ android {
 }
 
 dependencies {
-    // The client-side capabilities (bridge, model clients) are a plain JVM
-    // module in packages/; this module adds the Android-only ones.
-    api(project(":bridge"))
+    // Android-only capabilities; the embedded engine must not pull the PC
+    // bridge (FR-006), and nothing here imports it.
     api(project(":observation"))
     api(project(":contracts"))
     implementation(project(":catalog"))

@@ -129,6 +129,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":embed"))
     implementation(project(":agent"))
     implementation(project(":decision"))
     implementation(project(":observation"))

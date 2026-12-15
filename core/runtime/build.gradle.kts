@@ -1,6 +1,7 @@
 plugins {
     id("hopa.kotlin-jvm")
     id("hopa.ktlint")
+    id("hopa.publish")
 }
 
 dependencies {
