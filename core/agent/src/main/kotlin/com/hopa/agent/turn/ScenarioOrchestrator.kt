@@ -1,6 +1,7 @@
 package com.hopa.agent.turn
 
 import com.hopa.agent.action.ActionExecutor
+import com.hopa.agent.decision.DecisionPolicy
 import com.hopa.agent.decision.anchor.AnchorApprovalStore
 import com.hopa.agent.decision.anchor.AnchorDecisionPolicy
 import com.hopa.agent.loop.AgentLoop
@@ -35,10 +36,13 @@ import java.time.LocalDate
  *     anything runs.
  *  2. An anchor-supported app runs through the normal step loop with the
  *     anchor as the step's ONLY decider ([AnchorDecisionPolicy] →
- *     [ActionExecutor]). The gate is unchanged - anchors stay deciders, never
- *     executors. An outward step (Gmail Send) always asks through the
- *     [AnchorApprovalStore] / [Decision.Ask] and is proven by the Sent
- *     snapshot; an unproven send is never reported as sent.
+ *     [ActionExecutor]), unless the client wraps it with the decision-model
+ *     fallback ([fallbackFor]): then an anchor error, timeout or ASK_MODEL
+ *     hands that step and the rest of the step to the mmBert tree ranker.
+ *     The gate is unchanged - anchors stay deciders, never executors. An
+ *     outward step (Gmail Send) always asks through the [AnchorApprovalStore]
+ *     / [Decision.Ask] and is proven by the Sent snapshot; an unproven send is
+ *     never reported as sent.
  *  3. The anchor's result (the values a finished screen carried, e.g. maps'
  *     ETA) flows back: the planner formalizes the next app's mission from it,
  *     or a template's `<result:<app>.<slot>>` placeholders are filled from it.
@@ -67,6 +71,12 @@ class ScenarioOrchestrator(
     private val planner: StepPlanner? = null,
     /** The general loop for an app the anchors do not cover; null fails the step honestly. */
     private val modelStep: ModelStepRunner? = null,
+    /**
+     * Wraps an anchor step's policy with the on-device decision-model fallback
+     * (anchor error, timeout or ASK_MODEL latches to the tree ranker); the
+     * identity keeps the anchor as the step's only decider, as before.
+     */
+    private val fallbackFor: (AnchorDecisionPolicy) -> DecisionPolicy = { policy -> policy },
 ) {
     /** The tokens the planner calls spent; one orchestrator instance serves one run. */
     private var usage = com.hopa.contracts.model.ModelUsage()
@@ -365,7 +375,7 @@ class ScenarioOrchestrator(
                 mission = parsed,
             )
             val loop = AgentLoop(
-                policy = anchorPolicy,
+                policy = fallbackFor(anchorPolicy),
                 device = request.device,
                 executor = executorFor(request.device),
                 recorder = recorder,

@@ -50,7 +50,8 @@ import java.time.LocalDate
  * - A list at the end (inbox, folder, search results) is read whole, scrolling
  *   until no new row shows.
  * - Unknown screen, abstaining rules, a control that is not on screen, or a key
- *   HOPA cannot press (Enter): NoPath.
+ *   HOPA cannot press (Enter): NoPath. [lastFailure] marks the handoffs a
+ *   fallback policy may take over (error, timeout, ASK_MODEL).
  *
  * One instance serves one turn: [goal] is the turn's goal. [now] is the device
  * date (the calendar's "today"): its selectors are relative to it.
@@ -67,6 +68,8 @@ class AnchorDecisionPolicy(
      * apps list is expected to hold exactly the app of the mission.
      */
     private val mission: ParsedMission? = null,
+    /** Wall clock in milliseconds for the state timeout and settle windows; tests advance it. */
+    private val clock: () -> Long = { System.currentTimeMillis() },
 ) : DecisionPolicy {
     /** The graph slot's name: the receipt turns it into TurnSource.GRAPH ("Anchors"). */
     override val name: String = "anchors"
@@ -178,7 +181,23 @@ class AnchorDecisionPolicy(
     var lastReason: String = ""
         private set
 
+    /**
+     * Why the last step failed or handed on in a way a fallback policy may take
+     * over: an anchor error (the repeat guard), a state timeout, or the rules
+     * abstaining (ASK_MODEL). Null for every other outcome.
+     */
+    var lastFailure: Failure? = null
+        private set
+
+    /** The fallback trigger kinds; [wire] names them in logs and handoffs. */
+    enum class Failure(val wire: String) {
+        ERROR("anchor_error"),
+        TIMEOUT("anchor_timeout"),
+        ASK_MODEL("ask_model"),
+    }
+
     override suspend fun decide(input: DecisionInput): DecisionOutcome {
+        lastFailure = null
         if (!started) {
             started = true
             frontAtStart = input.observation?.app
@@ -256,7 +275,7 @@ class AnchorDecisionPolicy(
         // window prevents a tap at the old bounds from landing on the time
         // chip that moved under it.
         if (waitUntilMillis > 0L) {
-            val remaining = waitUntilMillis - System.currentTimeMillis()
+            val remaining = waitUntilMillis - clock()
             if (remaining > 0L) {
                 return act(Action(kind = "ui.wait", timeoutMs = minOf(remaining, 2_000L).toInt()))
             }
@@ -277,20 +296,21 @@ class AnchorDecisionPolicy(
         // A screen that stays the same for STATE_TIMEOUT_MS ends the step
         // honestly: the anchor never waits on one state forever (a stuck app
         // or a control that does not react must not hang the turn).
-        val nowMillis = System.currentTimeMillis()
+        val nowMs = clock()
         if (actual == stateAtActual) {
             if (stateAtMillis == 0L) {
                 // the first look at this state starts its clock
-                stateAtMillis = nowMillis
-            } else if (nowMillis - stateAtMillis >= STATE_TIMEOUT_MS) {
+                stateAtMillis = nowMs
+            } else if (nowMs - stateAtMillis >= STATE_TIMEOUT_MS) {
                 return fail(
                     "the screen stayed at ${actual ?: "an unknown screen"} for " +
                         "${STATE_TIMEOUT_MS / 1000} seconds; I stopped instead of waiting",
+                    Failure.TIMEOUT,
                 )
             }
         } else {
             stateAtActual = actual
-            stateAtMillis = nowMillis
+            stateAtMillis = nowMs
         }
         if (unprovenSend) {
             unprovenSend = false
@@ -481,7 +501,10 @@ class AnchorDecisionPolicy(
         }
         val options = state.transitions.map { it.to }.toSet() + AnchorEngine.FINISH
         val prediction = AnchorEngine.predict(chosen.rules, task, calls, options, threshold, kind = kind)
-        if (prediction.askModel) return pass("rules abstain at $actual")
+        if (prediction.askModel) {
+            lastFailure = Failure.ASK_MODEL
+            return pass("rules abstain at $actual")
+        }
         val next = prediction.chosen!!
         if (next == AnchorEngine.FINISH) {
             return if (finishAccepted(chosen, state)) finished(chosen, state, nodes) else pass("finish at $actual")
@@ -1012,7 +1035,7 @@ class AnchorDecisionPolicy(
         settleBudget = if (tr.waitMs > 0) minOf(MAX_SETTLE_ROUNDS, 1 + tr.waitMs / SETTLE_ROUND_MS) else 1
         settleRounds = 0
         if (tr.waitMs > 0) {
-            waitUntilMillis = System.currentTimeMillis() + tr.waitMs
+            waitUntilMillis = clock() + tr.waitMs
         }
     }
 
@@ -1141,8 +1164,9 @@ class AnchorDecisionPolicy(
      * tapping the same control forever. Same behavior as the Python driver's
      * SystemExit for a repeated step.
      */
-    private fun fail(why: String): DecisionOutcome {
+    private fun fail(why: String, failure: Failure = Failure.ERROR): DecisionOutcome {
         lastReason = why
+        lastFailure = failure
         return DecisionOutcome(
             Decision.Say(
                 "The screen did not react the way I expected, so I stopped: $why.",

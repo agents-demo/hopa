@@ -2,6 +2,16 @@
 
 ## Unreleased - app
 
+- An anchor that fails stops handing the turn to the model and keeps it: when
+  the anchor hits an error state (the same step failed twice), a state timeout,
+  or its rules abstain (ASK_MODEL), the on-device decision model (the mmBert
+  tree ranker) decides that step and every later step of the turn. The fallback
+  latches for the rest of the turn, each fallback step runs under its own time
+  budget and a capped step count, and a step the decision model cannot answer
+  ends the turn with an honest error instead of falling through to the cloud
+  model. With the tree ranker switched off (or its weights missing) the anchor
+  behaves exactly as before. Works in the classic ladder and in a planned
+  scenario step.
 - Multi-app goals now run through a planner-orchestrated flow. The model reads
   the goal, picks the next app, and — when the app is anchor-supported — writes
   the app's mission in the app's own shape from the catalogue; the anchor then

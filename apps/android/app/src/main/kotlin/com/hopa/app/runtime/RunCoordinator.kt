@@ -72,6 +72,23 @@ class RunCoordinator(
             enabled = { container.settings.settings.first().treeRanker },
             onOutcome = { line -> android.util.Log.i("HopaTree", line) },
         ),
+        // A failing anchor (error, timeout or ASK_MODEL) hands the turn to the
+        // on-device decision model and stays there; the same download toggle
+        // enables both the standalone tree rung and the anchor fallback.
+        anchorFallback = { anchor ->
+            com.hopa.agent.decision.anchor.AnchorWithTreeFallbackPolicy(
+                anchor = anchor,
+                fallback = com.hopa.agent.decision.tree.TreeRankerDecisionPolicy(
+                    scorer = { container.treeScorer() },
+                    enabled = { container.settings.settings.first().treeRanker },
+                    firstStep = 0,
+                    lastStep = Int.MAX_VALUE,
+                    onOutcome = { line -> android.util.Log.i("HopaAnchorFallback", line) },
+                ),
+                enabled = { container.settings.settings.first().treeRanker },
+                onRoute = { line -> android.util.Log.i("HopaAnchorFallback", line) },
+            )
+        },
         trail = container.decisionTrail,
     ).also { runner = it }
 

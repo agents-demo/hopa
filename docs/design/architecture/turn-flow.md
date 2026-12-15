@@ -150,7 +150,10 @@ turn asks the graph first, then a canonical command, then the model
 saved recipe is the one turn-level shortcut left. The **tree ranker** is
 available on Android as an optional download (How HOPA acts → Steps → Tree
 ranker); it scores the visible controls for at most three steps after the first,
-then hands over. Windows does not ship it yet, and the receipt names the path
+then hands over. It is also the **anchor fallback**: when an anchor hits an
+error, a state timeout or abstains (ASK_MODEL), the tree ranker decides that
+step and latches for the rest of the turn; a latched step never falls through
+to the model, and a miss declares an honest error. Windows does not ship it yet, and the receipt names the path
 from the policies that actually answered. A known **scenario chain** (ADR-0037,
 `spec/scenarios/`) runs its anchor missions back to back before the loop: Maps
 finishes its route, the ETA is read off the route screen, and Gmail receives it

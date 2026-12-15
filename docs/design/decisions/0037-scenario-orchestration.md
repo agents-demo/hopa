@@ -1,6 +1,6 @@
 # 0037 — Scenario orchestration: multi-app anchor chains
 
-**Status:** accepted (2026-12-08), revised (2026-12-14)
+**Status:** accepted (2026-12-08), revised (2026-12-14), revised (2026-12-15)
 
 ## Context
 
@@ -59,6 +59,18 @@ runner:
    once — through the shared approval store.
 6. **Stop on failure.** A failed or handed-over step stops the scenario with
    an honest report; the orchestrator never guesses its way into the next app.
+
+7. **Anchor fallback to the on-device decision model** (2026-12-15 revision,
+   Decisions 2 and 6 above): when an anchor step hits an error state, a state
+   timeout, or ASK_MODEL (rules abstain), the mmBert tree ranker decides that
+   step and every later step of the turn (a per-turn latch). A latched outcome
+   never falls through to the standalone tree/model/cloud rungs: a step the
+   decision model cannot answer ends with an honest error. The fallback is
+   optional (the same tree-ranker toggle as the standalone rung); with it off
+   or its weights missing the anchor is the step's only decider and a failure
+   stops the scenario, exactly as before. See
+   `AnchorWithTreeFallbackPolicy` in `core/agent/decision/anchor` and
+   `anchor/fallback-to-decision.md`.
 
 Where it lives: `core/agent/plan` (the step planner, template matching),
 `core/agent/turn` (`ScenarioOrchestrator`, the `SCENARIO` turn source),

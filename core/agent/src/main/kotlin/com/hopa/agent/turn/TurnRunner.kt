@@ -81,6 +81,12 @@ class TurnRunner(
     private val anchors: List<AnchorApp> = emptyList(),
     /** The tree ranker rung, between commands and the model; null disables it. */
     private val tree: DecisionPolicy? = null,
+    /**
+     * Wraps an anchor rung with the on-device decision-model fallback (anchor
+     * error, timeout or ASK_MODEL latches to the tree ranker); null keeps the
+     * anchor alone, exactly as before.
+     */
+    private val anchorFallback: ((AnchorDecisionPolicy) -> DecisionPolicy)? = null,
     /** Known multi-app anchor chains (ADR-0037); empty disables the scenario path. */
     private val scenarios: List<ScenarioTemplate> = emptyList(),
     /**
@@ -290,6 +296,10 @@ class TurnRunner(
             } else {
                 null
             }
+        // The anchor keeps the step it is sure of; a trigger the fallback
+        // factory wrapped around it hands the failing step to the decision
+        // model and latches for the rest of the turn.
+        val anchorRung = anchor?.let { policy -> anchorFallback?.invoke(policy) ?: policy }
         val command = commands
             ?.takeIf { request.instantCommands }
             ?.let { CommandDecisionPolicy(it) }
@@ -355,7 +365,7 @@ class TurnRunner(
                     ),
                 ),
             )
-            else -> ChainDecisionPolicy(listOfNotNull(recipe, graph, anchor, command, tree, model, cloud))
+            else -> ChainDecisionPolicy(listOfNotNull(recipe, graph, anchorRung, command, tree, model, cloud))
         }
         return fromModel(request, started, isCancelled, tables, policy, graph != null || anchor != null, beforeStep)
     }
@@ -441,6 +451,7 @@ class TurnRunner(
             modelStep = ModelStepRunner { sub, goal, gate, cancelled ->
                 modelStep(sub, goal, tables, gate, cancelled)
             },
+            fallbackFor = anchorFallback ?: { policy -> policy },
         )
         // The scenario gets the same one deadline as a normal turn: a hung
         // observation or a wedged app must not hang the turn forever.

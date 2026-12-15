@@ -236,6 +236,10 @@ address in one tap.
 - Login, CAPTCHA and verification codes stay with you. Passwords and OTPs are
   never typed.
 - Some apps block automation; HOPA stops and hands over.
+- On Android, when a known-app anchor gets stuck, times out or cannot decide, the
+  optional on-device decision model (mmBert, downloaded once from Settings)
+  takes over the rest of the turn; if it cannot decide either, HOPA stops
+  honestly instead of escalating.
 - The bridge is for a trusted network, and pairing one device means it may act
   on the others in the pool.
 - The mascot shows thinking, waiting, success and failure — and celebrates only
