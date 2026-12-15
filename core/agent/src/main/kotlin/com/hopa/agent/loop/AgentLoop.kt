@@ -378,7 +378,11 @@ class AgentLoop(
 
             if (action.kind == "ui.launch") {
                 val app = action.app.orEmpty()
-                if (app.isNotEmpty() && !launched.add(app)) {
+                val foreground = observation?.app.orEmpty()
+                // Only skip a repeat launch while that app still owns the screen. After Home or
+                // another app takes over, launching it again is the way back to the task.
+                val stillInFront = foreground.isEmpty() || foreground.equals(app, ignoreCase = true)
+                if (app.isNotEmpty() && !launched.add(app) && stillInFront) {
                     note(
                         step,
                         DecisionPoint.GUARD,

@@ -225,6 +225,19 @@ class AgentLoopTest {
     }
 
     @Test
+    fun a_launch_runs_again_when_another_app_is_in_front() {
+        val device = FakeDevice(FakeDevice.sample().copy(app = "com.android.launcher"))
+        val harness = Harness(replies = listOf(LAUNCH, LAUNCH, "Done."), device = device)
+        val result = runBlocking {
+            harness.loop.run("run-relaunch", "trace-relaunch", TurnContext("open bilibili")) { false }
+        }
+
+        assertEquals(2, harness.device.launches)
+        assertEquals(2, result.records.size)
+        assertEquals("Done.", result.answer)
+    }
+
+    @Test
     fun cancel_stops_before_the_next_action() {
         val device = FakeDevice()
         val harness = Harness(replies = listOf(TAP, TAP), device = device)
