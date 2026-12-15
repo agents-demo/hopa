@@ -7,6 +7,7 @@ import com.hopa.agent.action.MapsLink
 import com.hopa.agent.classify.ActionKindRules
 import com.hopa.agent.decision.Decision
 import com.hopa.agent.decision.DecisionInput
+import com.hopa.agent.decision.DecisionOutcome
 import com.hopa.agent.decision.DecisionPolicy
 import com.hopa.agent.decision.DecisionRuntime
 import com.hopa.agent.prompt.ScreenRenderer
@@ -93,7 +94,15 @@ class AgentLoop(
         val notes = mutableListOf<ModelMessage>()
         // Which policies answered a step: the receipt names the path from this.
         val used = mutableSetOf<String>()
+        // Per step: who decided it, and why earlier rungs passed it on.
+        val stepSources = mutableMapOf<Int, String>()
+        val handoffs = mutableMapOf<Int, List<String>>()
         var usage = ModelUsage()
+
+        fun note(step: Int, outcome: DecisionOutcome) {
+            outcome.policy?.let { stepSources[step] = it }
+            if (outcome.handoffs.isNotEmpty()) handoffs[step] = outcome.handoffs
+        }
 
         fun finish(answer: String, options: List<String> = emptyList(), error: HopaError? = null): TurnResult {
             return TurnResult(
@@ -104,6 +113,8 @@ class AgentLoop(
                 error = error,
                 usage = usage,
                 sources = used.toSet(),
+                stepSources = stepSources.toMap(),
+                handoffs = handoffs.toMap(),
                 functionResults = functionResults,
             )
         }
@@ -190,6 +201,7 @@ class AgentLoop(
                 )
             }
             outcome.policy?.let { used += it }
+            note(step, outcome)
             outcome.raw?.let { notes += ModelMessage("assistant", it) }
 
             val by = outcome.policy ?: policy.name
@@ -584,6 +596,7 @@ class AgentLoop(
         )
         usage = usage.plus(final.usage)
         final.policy?.let { used += it }
+        note(config.maxSteps, final)
         note(
             config.maxSteps,
             DecisionPoint.GUARD,

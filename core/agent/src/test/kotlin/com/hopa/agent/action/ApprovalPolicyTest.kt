@@ -37,11 +37,183 @@ class ApprovalPolicyTest {
     }
 
     @Test
+    fun a_tap_on_another_row_of_a_screen_with_an_amount_elsewhere_does_not_ask() {
+        // An inbox where one email mentions a $300 bill: a tap on the Compose
+        // button is not a payment, even though the whole screen has the amount.
+        val action = Action(kind = "ui.tap", ref = "compose")
+        val observation = Observation(
+            id = "obs-test",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(ref = "compose", type = "Button", text = "Compose", clickable = true),
+                    ObservationNode(
+                        ref = "mail1",
+                        type = "View",
+                        clickable = true,
+                        children = listOf(
+                            ObservationNode(text = "Your bill"),
+                            ObservationNode(text = "Pay \$300 now"),
+                        ),
+                    ),
+                ),
+            ),
+        )
+        assertEquals(RiskLevel.READ, policy.classify(action, observation))
+        assertFalse(policy.requiresApproval(action, observation))
+    }
+
+    @Test
+    fun a_tap_on_the_paying_row_still_asks() {
+        val action = Action(kind = "ui.tap", ref = "pay")
+        val observation = Observation(
+            id = "obs-test",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(
+                        ref = "mail1",
+                        type = "View",
+                        clickable = true,
+                        children = listOf(
+                            ObservationNode(text = "Your bill"),
+                            ObservationNode(ref = "pay", type = "Button", text = "Pay \$300 now"),
+                        ),
+                    ),
+                ),
+            ),
+        )
+        assertEquals(RiskLevel.PAYMENT, policy.classify(action, observation))
+        assertTrue(policy.requiresApproval(action, observation))
+    }
+
+    @Test
+    fun a_tap_on_a_text_row_inside_the_paying_row_asks() {
+        // The ref may sit on a non-clickable text node inside the row: the
+        // nearest clickable ancestor still carries the amount.
+        val action = Action(kind = "ui.tap", ref = "bill")
+        val observation = Observation(
+            id = "obs-test",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(
+                        ref = "mail1",
+                        type = "View",
+                        clickable = true,
+                        children = listOf(
+                            ObservationNode(ref = "bill", text = "Your bill"),
+                            ObservationNode(text = "Pay \$300 now"),
+                        ),
+                    ),
+                ),
+            ),
+        )
+        assertEquals(RiskLevel.PAYMENT, policy.classify(action, observation))
+    }
+
+    @Test
+    fun typing_on_a_payment_screen_still_asks_wherever_the_amount_is() {
+        // Typing keeps the whole-screen check: a card field on a checkout page
+        // must stay gated even when the amount and the pay button sit in other
+        // rows.
+        val action = Action(kind = "ui.type", ref = "card", text = "4242")
+        val observation = Observation(
+            id = "obs-test",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(ref = "card", type = "EditText", text = "Card number"),
+                    ObservationNode(
+                        ref = "total",
+                        type = "View",
+                        clickable = true,
+                        children = listOf(ObservationNode(text = "Total \$300")),
+                    ),
+                    ObservationNode(ref = "pay", type = "Button", text = "Pay now"),
+                ),
+            ),
+        )
+        assertEquals(RiskLevel.PAYMENT, policy.classify(action, observation))
+    }
+
+    @Test
+    fun a_tap_without_a_ref_keeps_the_whole_screen_check() {
+        val action = Action(kind = "ui.tap", x = 500, y = 500)
+        val observation = screen("Checkout\nTotal \$19.99\nPay now")
+        assertEquals(RiskLevel.PAYMENT, policy.classify(action, observation))
+    }
+
+    @Test
     fun a_read_action_on_a_payment_screen_does_not_ask() {
         val action = Action(kind = "web.navigate", url = "https://example.com")
         val observation = screen("Checkout\nTotal Â¥19.99\nPay now")
         assertEquals(RiskLevel.READ, policy.classify(action, observation))
         assertFalse(policy.requiresApproval(action, observation))
+    }
+
+    @Test
+    fun a_generic_confirm_button_on_a_checkout_screen_asks() {
+        // The amount and the payment words sit in a sibling summary card, not
+        // inside the submit button's subtree: the tap is still a payment.
+        val action = Action(kind = "ui.tap", ref = "confirm")
+        val observation = Observation(
+            id = "obs-test",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(
+                        ref = "summary",
+                        type = "View",
+                        children = listOf(
+                            ObservationNode(text = "Order total"),
+                            ObservationNode(text = "\$249.00"),
+                        ),
+                    ),
+                    ObservationNode(ref = "confirm", type = "Button", text = "Confirm", clickable = true),
+                ),
+            ),
+        )
+        assertEquals(RiskLevel.PAYMENT, policy.classify(action, observation))
+        assertTrue(policy.requiresApproval(action, observation))
+    }
+
+    @Test
+    fun a_complete_booking_button_on_a_checkout_screen_asks() {
+        // "Complete booking" is not one of the exact payment action phrases;
+        // the amount and the word "order" elsewhere still gate the tap.
+        val action = Action(kind = "ui.tap", ref = "book")
+        val observation = Observation(
+            id = "obs-test",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(
+                        ref = "summary",
+                        type = "View",
+                        children = listOf(
+                            ObservationNode(text = "Your order"),
+                            ObservationNode(text = "Total \$199.00"),
+                        ),
+                    ),
+                    ObservationNode(ref = "book", type = "Button", text = "Complete booking", clickable = true),
+                ),
+            ),
+        )
+        assertEquals(RiskLevel.PAYMENT, policy.classify(action, observation))
+        assertTrue(policy.requiresApproval(action, observation))
     }
 
     @Test

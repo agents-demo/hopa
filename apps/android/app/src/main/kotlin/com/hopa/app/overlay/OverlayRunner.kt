@@ -147,7 +147,15 @@ class OverlayRunner(
                 return
             }
 
-            val answer = outcome.answer
+            // A plan the person must approve (an outward scenario chain) cannot
+            // be approved on the floating card: point to the chat instead of
+            // showing an empty answer. Nothing ran.
+            val planPending = outcome.source == com.hopa.agent.turn.TurnSource.PLAN
+            val answer = if (planPending) {
+                PLAN_NEEDS_APPROVAL_TEXT
+            } else {
+                outcome.answer
+            }
             val steps = outcome.replaySteps.ifEmpty {
                 outcome.records.map { record ->
                     val target = record.action.app
@@ -248,6 +256,8 @@ class OverlayRunner(
         const val DEFAULT_APPROVAL_TIMEOUT_MILLIS = 120_000L
         const val BUSY_TEXT = "HOPA is busy right now. Finish the other task first."
         const val FAILED_TEXT = "Something went wrong. Try again."
+        const val PLAN_NEEDS_APPROVAL_TEXT =
+            "This plan needs your approval before anything runs. Open the chat to review it."
         val PAYMENT_KINDS = setOf(
             "payment.pay",
             "payment.confirm",

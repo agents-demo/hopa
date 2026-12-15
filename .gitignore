@@ -80,6 +80,13 @@ desktop.ini
 # Local toolchains (Kotlin compiler, SDKs)
 .tools/
 
+# OpenCode local skills and config
+.opencode/
+
+# Installed agent skills (local only, reinstalled via `npx skills add`)
+.agents/skills/
+skills-lock.json
+
 # hvigor-generated module constants
 **/BuildProfile.ets
 
@@ -105,6 +112,10 @@ out/
 
 # Superpowers execution workspace (ledger and briefs, never committed)
 .superpowers/
+
+# Anchor prototype / live-replay workspace and code-review notes (local only;
+# the shipped anchor data lives in spec/anchors and spec/scenarios)
+/anchor/
 
 .wix/
 

@@ -33,27 +33,47 @@ import kotlinx.coroutines.withContext
 class RunCoordinator(
     private val container: AppContainer,
 ) {
-    private val runner by lazy {
-        TurnRunner(
-            steps = ModelStepPolicy(container.model),
-            fallbackSteps = ModelStepPolicy(container.cloudModel),
-            executorFor = container::executorFor,
-            recorder = container.recorder,
-            clock = container.clock,
-            recipes = container.recipes,
-            plans = ModelPlanSource(container.model) { planEnvironment() },
-            knowledge = { container.knowledge },
-            decisions = container.decisions,
-            commands = container.commands,
-            graphs = container.graphs,
-            tree = com.hopa.agent.decision.tree.TreeRankerDecisionPolicy(
-                scorer = { container.treeScorer() },
-                enabled = { container.settings.settings.first().treeRanker },
-                onOutcome = { line -> android.util.Log.i("HopaTree", line) },
-            ),
-            trail = container.decisionTrail,
-        )
-    }
+    /**
+     * The one turn runner for the app, built on first use. The anchor graphs
+     * are awaited here inside the run's context (they parse on the IO pool),
+     * so the first turn never parses them on its own thread.
+     */
+    @Volatile
+    private var runner: TurnRunner? = null
+
+    private suspend fun runner(): TurnRunner = runner ?: TurnRunner(
+        steps = ModelStepPolicy(container.model),
+        fallbackSteps = ModelStepPolicy(container.cloudModel),
+        executorFor = container::executorFor,
+        recorder = container.recorder,
+        clock = container.clock,
+        recipes = container.recipes,
+        plans = ModelPlanSource(container.model) { planEnvironment() },
+        knowledge = { container.knowledge },
+        decisions = container.decisions,
+        commands = container.commands,
+        graphs = container.graphs,
+        anchors = container.anchorsReady(),
+        scenarios = container.scenariosReady(),
+        // The planner-orchestrated flow (ADR-0037, revised): the model reads
+        // the goal, picks the next app and formalizes an anchor mission for it
+        // from the catalogue; apps without an anchor run in the general loop.
+        planner = com.hopa.agent.plan.AnchorPlanSource(
+            model = container.model,
+            anchors = { container.anchorsReady() },
+            installedApps = {
+                withContext(Dispatchers.IO) {
+                    runCatching { container.packages.installed() }.getOrDefault(emptyList())
+                }
+            },
+        ),
+        tree = com.hopa.agent.decision.tree.TreeRankerDecisionPolicy(
+            scorer = { container.treeScorer() },
+            enabled = { container.settings.settings.first().treeRanker },
+            onOutcome = { line -> android.util.Log.i("HopaTree", line) },
+        ),
+        trail = container.decisionTrail,
+    ).also { runner = it }
 
     /**
      * What the planner has to know to write steps a phone can follow. The turn
@@ -164,13 +184,17 @@ class RunCoordinator(
             appPlan = appPlan,
             // A typed call may need one model decision plus the app's own
             // round trip, and a chained goal changes apps mid-turn, so both get
-            // more than the single-app budget.
+            // more than the single-app budget. A known scenario chain is a
+            // chained goal by definition.
             timeoutMillis = RunBudget.timeoutMillis(typed, chained(goal), budgetMillis),
             checkpoints = checkpoints,
             replay = settings.replaySkills,
             instantCommands = !typed && settings.instantCommands,
             useGraphs = !typed && settings.stepSource != "model",
             graphFallback = !typed && settings.stepSource != "graph",
+            // The known multi-app anchor chains (ADR-0037) ride the same Steps
+            // setting as the anchors: off in Model-only steps.
+            scenarioPlans = !typed && settings.stepSource != "model",
             cloudFallback = settings.cloudFallback,
             surfaceName = device.sourceName,
             surfaceAvailable = device.sourceName != "fallback",
@@ -184,7 +208,9 @@ class RunCoordinator(
     }
     /**
      * The plan gate asks for steps, so it gets no surface and no phone facts: a
-     * plan must never open the hidden display or query the helper.
+     * plan must never open the hidden display or query the helper. A plan
+     * request also never runs a known scenario chain: the orchestrator needs a
+     * screen, and an outward chain needs the person's approval first.
      */
     fun planRequest(goal: String, runId: String, traceId: String): TurnRequest = TurnRequest(
         goal = goal,
@@ -192,6 +218,7 @@ class RunCoordinator(
         runId = runId,
         traceId = traceId,
         planFirst = true,
+        scenarioPlans = false,
     )
 
     suspend fun run(
@@ -242,7 +269,7 @@ class RunCoordinator(
         } else {
             request.copy(maxTokensPerTurn = container.tokenBudget.perTurn)
         }
-        val outcome = runner.run(budgeted, isCancelled = isCancelled)
+        val outcome = runner().run(budgeted, isCancelled = isCancelled)
         DiagnosticsLog.turn(
             source = outcome.source.name,
             error = outcome.error?.message.orEmpty(),
@@ -352,10 +379,19 @@ class RunCoordinator(
     }
 
     /** A goal that names a second step after the first app needs more time. */
-    private fun chained(goal: String): Boolean {
+    private suspend fun chained(goal: String): Boolean {
         val lower = goal.lowercase()
-        return lower.contains(" then ") || lower.contains(" and then ") ||
+        if (lower.contains(" then ") || lower.contains(" and then ") ||
             lower.contains("after that")
+        ) {
+            return true
+        }
+        // A known scenario chain (ADR-0037) runs several apps back to back.
+        return runCatching {
+            container.scenariosReady().any { template ->
+                template.trigger.containsMatchIn(goal)
+            }
+        }.getOrDefault(false)
     }
 
     /** One concrete schema the Calendar app does not publish through the platform. */

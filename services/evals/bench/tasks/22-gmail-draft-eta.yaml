@@ -1,0 +1,33 @@
+schema_version: 1
+id: gmail-draft-eta
+goal: "Draft an email with the public transport ETA to recipient@example.com, but do not send it"
+app: Gmail
+bundle: com.google.android.gm
+success:
+  type: text_visible
+  any: ["recipient@example.com", "Public transport ETA"]
+steps:
+  - action: launch
+  - action: wait
+    seconds: 4
+  - action: tap_text
+    text: "Compose"
+  - action: wait
+    seconds: 2
+  - action: type
+    text: "recipient@example.com"
+  - action: wait
+    seconds: 1
+  - action: tap_text
+    text: "Subject"
+  - action: type
+    text: "Public transport ETA"
+  - action: wait
+    seconds: 1
+  - action: tap_text
+    text: "Compose email"
+  - action: type
+    text: "ETA 42 min"
+  - action: wait
+    seconds: 2
+max_steps: 14
