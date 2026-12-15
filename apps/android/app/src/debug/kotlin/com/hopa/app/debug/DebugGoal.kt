@@ -44,6 +44,9 @@ class DebugGoal : BroadcastReceiver() {
                     } else {
                         val installed = runCatching { container.packages.installed() }
                             .getOrDefault(emptyList())
+                        // The plan stays PROPOSED: only the person's approval
+                        // (the plan card) approves a plan. An outward chain
+                        // therefore asks honestly and never auto-sends.
                         AppPlan.of(goal, planLines, installed)
                     }
                     val request = container.request(
@@ -69,6 +72,7 @@ class DebugGoal : BroadcastReceiver() {
                         "done steps=${outcome.records.size} usage=${outcome.usage} " +
                             "answer=${outcome.answer.take(120)}",
                     )
+                    Log.i(TAG, "handoffs=${outcome.handoffs} steps=${outcome.stepSources}")
                 } finally {
                     container.releaseSurfaces()
                 }

@@ -1,8 +1,11 @@
 package com.hopa.capabilities.display.client
 
 import android.accessibilityservice.AccessibilityService
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Rect
+import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo
 import com.hopa.capabilities.accessibility.state.HopaAccessibilityService
 import com.hopa.capabilities.accessibility.tree.NodeTreeReader
@@ -152,16 +155,66 @@ class ShellDisplayDevice(
                 ?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
             ?: throw IllegalStateException("no text field is focused on the hidden screen")
         node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+        // Custom editors (Gmail's PeopleKit recipient field) report
+        // ACTION_SET_TEXT as done while ignoring it; other fields apply it but
+        // leave the pinned node's text stale for a moment. Poll for the value
+        // and retry once after re-focusing, then fall back to a verified paste
+        // (clear first, so the value can never end up twice).
+        if (setDisplayTextAndWait(node, text)) {
+            delay(150)
+            return
+        }
+        node.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+        delay(150)
+        if (setDisplayTextAndWait(node, text)) {
+            delay(150)
+            return
+        }
+        val clear = android.os.Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "")
+        }
+        node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, clear)
+        delay(100)
+        val clipboard = context.getSystemService(ClipboardManager::class.java)
+        val previous = clipboard.primaryClip
+        clipboard.setPrimaryClip(ClipData.newPlainText("HOPA", text))
+        runCatching { node.performAction(AccessibilityNodeInfo.ACTION_PASTE) }
+        val carried = waitForDisplayCarry(node, text)
+        runCatching {
+            if (previous != null) {
+                clipboard.setPrimaryClip(previous)
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                clipboard.clearPrimaryClip()
+            }
+        }
+        if (carried) {
+            delay(150)
+            return
+        }
+        throw IllegalStateException("the field refused the text")
+    }
+
+    private suspend fun setDisplayTextAndWait(node: AccessibilityNodeInfo, text: String): Boolean {
         val arguments = android.os.Bundle().apply {
             putCharSequence(
                 AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
                 text,
             )
         }
-        if (!node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)) {
-            throw IllegalStateException("the field refused the text")
+        val setText = node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)
+        return setText && waitForDisplayCarry(node, text)
+    }
+
+    private suspend fun waitForDisplayCarry(node: AccessibilityNodeInfo, text: String): Boolean {
+        repeat(CARRY_POLLS) {
+            node.refresh()
+            val value = node.text?.toString()
+            if (if (text.isEmpty()) value.isNullOrEmpty() else value?.contains(text) == true) {
+                return true
+            }
+            delay(CARRY_POLL_MS)
         }
-        delay(200)
+        return false
     }
 
     override suspend fun swipe(fromX: Int, fromY: Int, toX: Int, toY: Int, velocity: Int) {
@@ -327,5 +380,7 @@ class ShellDisplayDevice(
         const val TAP_SETTLE_MS = 700L
         const val KEYCODE_BACK = 4
         const val KEYCODE_HOME = 3
+        const val CARRY_POLLS = 8
+        const val CARRY_POLL_MS = 150L
     }
 }

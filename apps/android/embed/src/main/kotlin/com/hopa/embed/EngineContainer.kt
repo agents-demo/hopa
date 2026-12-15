@@ -5,7 +5,9 @@ import com.hopa.agent.action.ApprovalPolicy
 import com.hopa.agent.decision.DecisionRuntime
 import com.hopa.agent.decision.model.ModelStepPolicy
 import com.hopa.agent.decision.tree.TreeRankerDecisionPolicy
+import com.hopa.agent.plan.AnchorPlanSource
 import com.hopa.agent.plan.PlanSource
+import com.hopa.agent.plan.StepPlanner
 import com.hopa.agent.recipe.RecipeStore
 import com.hopa.agent.turn.TurnRequest
 import com.hopa.agent.turn.TurnRunner
@@ -21,6 +23,8 @@ import com.hopa.contracts.ports.InstalledApp
 import com.hopa.contracts.ports.SystemPort
 import com.hopa.contracts.turn.ComparisonPort
 import com.hopa.contracts.turn.ProviderCallPort
+import com.hopa.decision.anchor.AnchorApp
+import com.hopa.decision.anchor.ScenarioTemplate
 import com.hopa.decision.classifier.IntentClassifier
 import com.hopa.decision.graph.GraphStepSource
 import com.hopa.runlog.record.RunRecordFactory
@@ -57,12 +61,15 @@ class EngineContainer(
     private val onTreeOutcome: (String) -> Unit = {},
     private val trail: DecisionTrail = DecisionTrail.NONE,
     private val installedApps: suspend () -> List<InstalledApp> = { emptyList() },
+    private val anchors: suspend () -> List<AnchorApp> = { emptyList() },
+    private val scenarios: suspend () -> List<ScenarioTemplate> = { emptyList() },
+    private val planner: suspend () -> StepPlanner? = { null },
 ) {
     /**
      * One runner for a turn. [plans] stays the caller's because the plan prompt
      * carries client-specific facts about the device.
      */
-    fun runner(plans: PlanSource? = null): TurnRunner = TurnRunner(
+    suspend fun runner(plans: PlanSource? = null): TurnRunner = TurnRunner(
         steps = ModelStepPolicy(model),
         fallbackSteps = fallbackModel?.let { ModelStepPolicy(it) },
         executorFor = ::executorFor,
@@ -74,6 +81,9 @@ class EngineContainer(
         decisions = decisions,
         commands = commands,
         graphs = graphs,
+        anchors = anchors(),
+        scenarios = scenarios(),
+        planner = planner(),
         tree = TreeRankerDecisionPolicy(
             scorer = treeScorer,
             enabled = treeRankerEnabled,

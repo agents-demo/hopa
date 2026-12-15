@@ -1,0 +1,279 @@
+{
+  "name": "Agoda - next-state rules",
+  "provenance": "Rules hand-written for the Agoda hotel missions in app.json (book_hotel, list_hotels with optional sort criteria, list_reservations, cancel_reservation), anchored on graph.json (built from the live uiautomator state tree in capture.xml, emulator-5554, Agoda 14.45.0, device date 2026-12-02). Paths: search: s1 -> s2 (form) -> s3 -> s3t -> s3b (destination) -> s2 -> s4 -> s4a -> s4b (dates) -> s2 -> s5 (results); book continues s5 -> s8 (details) -> s9 (rooms) -> s10 (guest details) -> s11 (payment page), where the engine ABSTAINS: entering credit-card details is a payment action the anchors never perform, so the step goes to the model (anchor -> model -> person, ASK_MODEL); sorted list inserts s5 -> s6 (sort sheet) -> s5 -> finish; reservations: s1 -> s12 (My Trips) -> finish; cancel: s1 -> s12, then the engine abstains - the reservation cards and the cancel confirmation can only be captured with a live booking on the account (see LIVE_VERIFICATION.md). Every rule keys on the mission kind, never on free text. Probabilities are ILLUSTRATIVE: assigned by hand from the graph transition structure, not estimated from a held-out evaluation. 'finish' is the synthetic 'goal reached, stay' state.",
+  "rules": [
+    {
+      "id": "r01-form",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "book_hotel",
+        "list_hotels",
+        "list_hotels_sorted"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.9,
+      "description": "a hotel search/book request at home -> open the search form (Hotels tab)"
+    },
+    {
+      "id": "r02-my-trips-res",
+      "decision": "s12",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "list_reservations"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.9,
+      "description": "list my reservations at home -> open My Trips"
+    },
+    {
+      "id": "r03-my-trips-cancel",
+      "decision": "s12",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "cancel_reservation"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.9,
+      "description": "a cancel request at home -> open My Trips (the reservation list)"
+    },
+    {
+      "id": "r04-open-destination",
+      "decision": "s3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "book_hotel",
+        "list_hotels",
+        "list_hotels_sorted"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.8,
+      "description": "at the form, before any destination was typed -> open the destination picker"
+    },
+    {
+      "id": "r05-focus-destination",
+      "decision": "s3t",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "book_hotel",
+        "list_hotels",
+        "list_hotels_sorted"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3",
+      "probability": 0.85,
+      "description": "destination picker open -> tap the (invisible) webview search field to focus it"
+    },
+    {
+      "id": "r06-type-destination",
+      "decision": "s3b",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "book_hotel",
+        "list_hotels",
+        "list_hotels_sorted"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3t",
+      "probability": 0.85,
+      "description": "search field focused -> type the destination"
+    },
+    {
+      "id": "r07-pick-destination",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "book_hotel",
+        "list_hotels",
+        "list_hotels_sorted"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3b",
+      "probability": 0.85,
+      "description": "destination typed -> tap the first suggestion (the city itself)"
+    },
+    {
+      "id": "r08-open-dates",
+      "decision": "s4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "book_hotel",
+        "list_hotels",
+        "list_hotels_sorted"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "s3b",
+      "probability": 0.9,
+      "description": "destination set (typed), back at the form -> open the date picker"
+    },
+    {
+      "id": "r09-tap-start-day",
+      "decision": "s4a",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "book_hotel",
+        "list_hotels",
+        "list_hotels_sorted"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s4",
+      "probability": 0.9,
+      "description": "date picker open -> tap the start day in its month"
+    },
+    {
+      "id": "r10-tap-end-day",
+      "decision": "s4b",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "book_hotel",
+        "list_hotels",
+        "list_hotels_sorted"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s4a",
+      "probability": 0.9,
+      "description": "start day tapped -> tap the end day in its month"
+    },
+    {
+      "id": "r11-confirm-dates",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "book_hotel",
+        "list_hotels",
+        "list_hotels_sorted"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s4b",
+      "probability": 0.9,
+      "description": "the requested range is selected -> Confirm (N nights)"
+    },
+    {
+      "id": "r12-search",
+      "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "book_hotel",
+        "list_hotels",
+        "list_hotels_sorted"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "s4b",
+      "probability": 0.95,
+      "description": "dates confirmed, back at the form -> tap Search"
+    },
+    {
+      "id": "r13-list-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "list_hotels",
+        "list_hotels_sorted"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s5",
+      "probability": 0.8,
+      "description": "the results list is shown for a list request -> goal reached"
+    },
+    {
+      "id": "r14-open-sort",
+      "decision": "s6",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "list_hotels_sorted"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s5",
+      "probability": 0.9,
+      "description": "a sorted-list request at the results list -> open the sort sheet"
+    },
+    {
+      "id": "r15-pick-sort",
+      "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "list_hotels_sorted"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s6",
+      "probability": 0.96,
+      "description": "sort sheet open -> tap the row of the chosen criterion (outranks the sort-applied finish so the sheet never closes itself)"
+    },
+    {
+      "id": "r16b-sort-applied",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "list_hotels_sorted"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "s6",
+      "probability": 0.95,
+      "description": "the sort sheet ran and the list is shown again: the sort is applied -> goal reached (the sorted list is the results screen with a header the webview does not always expose, so the sort status lives in the plan history)"
+    },
+    {
+      "id": "r17-open-hotel",
+      "decision": "s8",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "book_hotel"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s5",
+      "probability": 0.85,
+      "description": "results shown for a book request -> tap the hotel named in the prompt"
+    },
+    {
+      "id": "r19-choose-room",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "book_hotel"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s8",
+      "probability": 0.9,
+      "description": "hotel details open -> tap Choose my room"
+    },
+    {
+      "id": "r20-book-room",
+      "decision": "s10",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "book_hotel"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s9",
+      "probability": 0.9,
+      "description": "room list open -> tap the Book button of the first available offer"
+    },
+    {
+      "id": "r21-final-step",
+      "decision": "s11",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "book_hotel"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10",
+      "probability": 0.9,
+      "description": "guest details open -> NEXT: FINAL STEP (the payment page)"
+    },
+    {
+      "id": "r23-reservations-shown",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "list_reservations"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s12",
+      "probability": 0.95,
+      "description": "My Trips shown -> goal reached: read the reservation list"
+    }
+  ]
+}

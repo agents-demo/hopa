@@ -1,0 +1,60 @@
+package com.hopa.decision.anchor
+
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Test
+
+/**
+ * Cross-app routing against the FULL shipped catalog: one anchor app may only
+ * claim a goal when no other anchor's pattern also matches it (the planner
+ * decides between them), and a goal no anchor covers is never claimed. A
+ * greedy pattern in catalog order must not hijack another app's goal or an
+ * everyday prompt.
+ */
+class AnchorCatalogTargetTest {
+    private val apps = AnchorCatalog.load()
+
+    @Test
+    fun `an unambiguous goal routes to its one anchor app`() {
+        assertEquals(
+            "Gmail",
+            AnchorCatalog.target(apps, "check my gmail inbox")?.name,
+        )
+        assertEquals(
+            "Google Calendar",
+            AnchorCatalog.target(apps, "What's on my calendar today?")?.name,
+        )
+        assertEquals(
+            "Gmail",
+            AnchorCatalog.target(apps, "find an email from alice@example.com")?.name,
+        )
+        assertEquals(
+            "Gmail",
+            AnchorCatalog.target(apps, "search for emails about Anchor test")?.name,
+        )
+        assertEquals(
+            "Google Maps",
+            AnchorCatalog.target(apps, "search for pizza near me")?.name,
+        )
+    }
+
+    @Test
+    fun `a booking goal is not a maps route`() {
+        // The date range "from X to Y" must not match the maps navigate
+        // pattern; Agoda owns this prompt.
+        assertNull(
+            AnchorCatalog.target(
+                apps,
+                "Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026",
+            )?.takeIf { it.name == "Google Maps" },
+        )
+    }
+
+    @Test
+    fun `an everyday prompt no anchor covers is never claimed`() {
+        assertNull(AnchorCatalog.target(apps, "what is the weather today"))
+        assertNull(AnchorCatalog.target(apps, "find my Bluetooth settings"))
+        assertNull(AnchorCatalog.target(apps, "recommend a good podcast"))
+        assertNull(AnchorCatalog.target(apps, "where is the download folder"))
+    }
+}

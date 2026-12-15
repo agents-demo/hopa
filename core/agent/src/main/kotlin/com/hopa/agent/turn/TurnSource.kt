@@ -17,6 +17,9 @@ enum class TurnSource {
     /** A hand-written graph for a known app ran the steps. */
     GRAPH,
 
+    /** A known multi-app anchor chain ran its missions (ADR-0037). */
+    SCENARIO,
+
     /** The on-device tree ranker chose at least one step. */
     TREE,
 
