@@ -647,6 +647,7 @@ def squash(text):
 
 
 ADD_RECIPIENT = "Add recipient"  # Gmail's row for "use what was typed"
+REDACTED_EMAIL = "[email]"  # what the observation producer shows for an address
 
 
 def resolve_recipient(nodes, wanted):
@@ -688,11 +689,14 @@ def resolve_recipient(nodes, wanted):
         # anchor ([email]), so the row's visible text can no longer prove the
         # exact address. With exactly one suggestion row for the typed address
         # the tap is still unambiguous: the person's own recipient is the one
-        # row the app offered.
+        # row the app offered. The row's method text must be the redaction
+        # placeholder itself: an unredacted tree showing one DIFFERENT address
+        # is never tapped and recorded as the wanted one.
         rows = [
             method
             for method in nodes
             if method["id"].endswith("peoplekit_listview_contact_method")
+            and (method["text"] or method["desc"]).strip() == REDACTED_EMAIL
             and not any(
                 n["parent"] == method["parent"]
                 and n["id"].endswith("peoplekit_listview_contact_name")
@@ -2178,7 +2182,28 @@ def run_mission(app_name, mission, threshold, max_steps, resume, approve):
                     ),
                 )
         if tr.outward:
-            # outward (e.g. Send): runs without asking, but must be proven
+            # outward (e.g. Send): never without a person's yes - the draft on
+            # screen is what the person reviews - and the send must be proven
+            # by the Sent snapshot afterwards (same as the Kotlin anchor).
+            screenshot(os.path.join(evidence, "send_ask_{}.png".format(label)))
+            if not ask_approval(tr, nodes, approve):
+                save_checkpoint(
+                    ckpt_path,
+                    {
+                        "app": app_name,
+                        "mission": mission,
+                        "state": current,
+                        "status": "awaiting_approval",
+                        "to_address": variables.get("to_address"),
+                        "sent_before": before,
+                    },
+                )
+                return result(
+                    "NEEDS_APPROVAL",
+                    "stopped at {} ({}); the send was not approved, nothing "
+                    "was sent. Look at the draft, then re-run with --resume "
+                    "--approve".format(current, graph.states[current].label),
+                )
             if verify and before is None:
                 return result(
                     "NEEDS_USER",

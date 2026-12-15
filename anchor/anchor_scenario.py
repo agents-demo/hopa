@@ -144,12 +144,12 @@ def run_scenario(scenario, vars, threshold, max_steps, approve):
         if status != "OK":
             return result("NEEDS_USER", "step {} ({}): the filled mission does "
                           "not parse ({}); nothing was done".format(index, app_name, reason))
-        if step.get("outward") and not approve:
-            return result("NEEDS_APPROVAL", "step {} ({}): the step sends "
-                          "something out. Check the draft on the screen, then "
-                          "re-run with --approve to let it send".format(index, app_name))
+        # An outward step asks at the Send transition itself (the draft is on
+        # the screen then, and the person reviews what would actually send):
+        # run_mission stops at the ask, the checkpoint keeps the state, and
+        # --resume --approve lets the reviewed draft send.
         code = run_mission(app_name, mission, threshold, max_steps,
-                           resume=False, approve=False)
+                           resume=False, approve=approve)
         if code != 0:
             return code
         collected[app_name] = dict(LAST_RUN.get("collected", {}))

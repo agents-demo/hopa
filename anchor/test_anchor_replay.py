@@ -481,6 +481,16 @@ class Recipient(unittest.TestCase):
         self.assertIsNone(el)
         self.assertIn("no suggestion", err)
 
+    def test_unredacted_mismatched_address_is_rejected(self):
+        # An unredacted tree showing one DIFFERENT address is never tapped and
+        # recorded as the wanted one: the fallback needs the redaction
+        # placeholder itself as proof that the address cannot be read.
+        nodes = suggestion_rows([("Bob Wrong", "bob@wrong.com")])
+        el, address, err = ar.resolve_recipient(nodes, "alice@example.com")
+        self.assertIsNone(el)
+        self.assertIsNone(address)
+        self.assertIn("no suggestion", err)
+
     def test_pick_by_exact_contact_name(self):
         nodes = suggestion_rows([("Dana Cohen", "dana@b.com"), ("Dana Levi", "levi@b.com")])
         _, address, err = ar.resolve_recipient(nodes, "dana cohen")

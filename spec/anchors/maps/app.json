@@ -40,11 +40,11 @@
   "missions": [
     {
       "kind": "navigate",
-      "pattern": "^.*?\\bfrom (?P<src>.+?) to (?P<dst>.+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$"
+      "pattern": "^.*?\\bfrom (?P<src>(?!\\d{1,2}[/\\-.]\\d{1,2}[/\\-.]\\d{2,4}).+?) to (?P<dst>(?!\\d{1,2}[/\\-.]\\d{1,2}[/\\-.]\\d{2,4}).+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$"
     },
     {
       "kind": "search",
-      "pattern": "^.*?\\bsearch for (?P<query>.+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$",
+      "pattern": "^.*?\\bsearch for (?!.*\\b(?:emails?|mails?|calendar|settings|bluetooth|wifi|battery|podcast|music|folder|file|download|week|month)\\b)(?!.*\\b(?:today|tonight|tomorrow|weekend)\\b$)(?P<query>.+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$",
       "fill": {
         "src": "query",
         "dst": "query"
@@ -53,7 +53,7 @@
     },
     {
       "kind": "search",
-      "pattern": "^.*?\\bfind (?:me )?(?P<query>.+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$",
+      "pattern": "^.*?\\bfind (?:me )?(?!.*\\b(?:emails?|mails?|calendar|settings|bluetooth|wifi|battery|podcast|music|folder|file|download|week|month)\\b)(?!.*\\b(?:today|tonight|tomorrow|weekend)\\b$)(?P<query>.+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$",
       "fill": {
         "src": "query",
         "dst": "query"
@@ -62,7 +62,7 @@
     },
     {
       "kind": "search",
-      "pattern": "^.*?\\b(?:what'?s|what is|where'?s|where is|show me|recommend(?: me)?|suggest(?: me)?|looking for)\\s+(?P<query>.+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$",
+      "pattern": "^.*?\\b(?:what'?s|what is|where'?s|where is|show me|recommend(?: me)?|suggest(?: me)?|looking for)\\s+(?!.*\\b(?:emails?|mails?|calendar|settings|bluetooth|wifi|battery|podcast|music|folder|file|download|week|month)\\b)(?!.*\\b(?:today|tonight|tomorrow|weekend)\\b$)(?P<query>.+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$",
       "fill": {
         "src": "query",
         "dst": "query"

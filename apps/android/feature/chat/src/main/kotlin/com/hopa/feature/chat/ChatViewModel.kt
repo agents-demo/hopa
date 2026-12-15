@@ -543,6 +543,15 @@ class ChatViewModel @Inject constructor(
                         _state.update {
                             it.copy(busy = false, pendingPlan = outcome.pendingPlan)
                         }
+                    } else {
+                        // No plan came back: the busy state must end here too,
+                        // or the composer stays stuck after the plan card.
+                        _state.update {
+                            it.copy(
+                                busy = false,
+                                error = outcome.error?.message ?: "No plan came back",
+                            )
+                        }
                     }
                 }
                 TurnSource.UNAVAILABLE ->

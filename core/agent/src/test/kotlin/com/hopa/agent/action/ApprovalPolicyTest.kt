@@ -161,6 +161,62 @@ class ApprovalPolicyTest {
     }
 
     @Test
+    fun a_generic_confirm_button_on_a_checkout_screen_asks() {
+        // The amount and the payment words sit in a sibling summary card, not
+        // inside the submit button's subtree: the tap is still a payment.
+        val action = Action(kind = "ui.tap", ref = "confirm")
+        val observation = Observation(
+            id = "obs-test",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(
+                        ref = "summary",
+                        type = "View",
+                        children = listOf(
+                            ObservationNode(text = "Order total"),
+                            ObservationNode(text = "\$249.00"),
+                        ),
+                    ),
+                    ObservationNode(ref = "confirm", type = "Button", text = "Confirm", clickable = true),
+                ),
+            ),
+        )
+        assertEquals(RiskLevel.PAYMENT, policy.classify(action, observation))
+        assertTrue(policy.requiresApproval(action, observation))
+    }
+
+    @Test
+    fun a_complete_booking_button_on_a_checkout_screen_asks() {
+        // "Complete booking" is not one of the exact payment action phrases;
+        // the amount and the word "order" elsewhere still gate the tap.
+        val action = Action(kind = "ui.tap", ref = "book")
+        val observation = Observation(
+            id = "obs-test",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(
+                        ref = "summary",
+                        type = "View",
+                        children = listOf(
+                            ObservationNode(text = "Your order"),
+                            ObservationNode(text = "Total \$199.00"),
+                        ),
+                    ),
+                    ObservationNode(ref = "book", type = "Button", text = "Complete booking", clickable = true),
+                ),
+            ),
+        )
+        assertEquals(RiskLevel.PAYMENT, policy.classify(action, observation))
+        assertTrue(policy.requiresApproval(action, observation))
+    }
+
+    @Test
     fun sensitive_and_unknown_actions_ask() {
         assertTrue(policy.requiresApproval(Action(kind = "system.delete")))
         assertTrue(policy.requiresApproval(Action(kind = "custom.unknown")))

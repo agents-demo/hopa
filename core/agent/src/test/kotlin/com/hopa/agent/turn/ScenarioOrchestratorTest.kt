@@ -1,0 +1,801 @@
+package com.hopa.agent.turn
+
+import com.hopa.agent.action.ActionExecutor
+import com.hopa.agent.action.ApprovalPolicy
+import com.hopa.agent.decision.anchor.AnchorApprovalStore
+import com.hopa.agent.plan.MissionPlan
+import com.hopa.agent.plan.MissionPlanStep
+import com.hopa.agent.plan.PlannedStep
+import com.hopa.agent.plan.StepPlanner
+import com.hopa.catalog.data.ApprovalPolicyData
+import com.hopa.catalog.store.CatalogSnapshot
+import com.hopa.contracts.approval.ApprovalGateway
+import com.hopa.contracts.approval.ApprovalRequest
+import com.hopa.contracts.ports.Clock
+import com.hopa.contracts.ports.DevicePort
+import com.hopa.contracts.ports.InstalledApp
+import com.hopa.contracts.turn.TurnResult
+import com.hopa.contracts.wire.Observation
+import com.hopa.contracts.wire.ObservationNode
+import com.hopa.contracts.wire.ScreenSize
+import com.hopa.decision.anchor.AnchorApp
+import com.hopa.decision.anchor.AnchorCatalog
+import com.hopa.decision.anchor.AnchorGraph
+import com.hopa.decision.anchor.AnchorRule
+import com.hopa.decision.anchor.AnchorState
+import com.hopa.decision.anchor.AnchorTransition
+import com.hopa.decision.anchor.Condition
+import com.hopa.decision.anchor.MissionSpec
+import com.hopa.decision.anchor.Selector
+import com.hopa.decision.anchor.ValueSpec
+import com.hopa.runlog.record.RunRecordFactory
+import com.hopa.runlog.store.InMemoryRunRecorder
+import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.time.LocalDate
+
+/**
+ * The scenario orchestrator (ADR-0037, revised): anchor missions chained by
+ * `<result:<app>.<slot>>` placeholders, apps without an anchor running in the
+ * general loop, the planner interleaving plan and execute, and a suspended
+ * question resuming with the person's answer.
+ */
+class ScenarioOrchestratorTest {
+    private companion object {
+        const val TEST = "com.hopa.test"
+        const val TEST2 = "com.hopa.test2"
+    }
+
+    private class FakeClock : Clock {
+        override fun nowMillis(): Long = 1_000L
+        override suspend fun sleep(millis: Long) = Unit
+    }
+
+    private object AlwaysApprove : ApprovalGateway {
+        override suspend fun approve(request: ApprovalRequest): Boolean = true
+    }
+
+    private class ScriptedDevice(private val screens: List<Observation>) : DevicePort {
+        private var index = 0
+        val launches = mutableListOf<String>()
+        val taps = mutableListOf<String>()
+
+        override suspend fun observe(): Observation = screens[index.coerceAtMost(screens.lastIndex)]
+
+        override suspend fun tap(ref: String?, x: Int?, y: Int?) {
+            taps += ref.orEmpty()
+            val screen = index
+            when {
+                ref == "b1" && screen == 1 -> index = 2
+                ref == "b2" && screen == 2 -> index = 3
+                ref == "c1" && screen == 4 -> index = 5
+                ref == "c2" && screen == 5 -> index = 6
+            }
+        }
+
+        override suspend fun type(text: String, ref: String?) = Unit
+        override suspend fun swipe(fromX: Int, fromY: Int, toX: Int, toY: Int, velocity: Int) = Unit
+        override suspend fun pressBack() = Unit
+        override suspend fun pressHome() = Unit
+
+        override suspend fun launch(packageName: String) {
+            launches += packageName
+            when (packageName) {
+                TEST -> index = 1
+                TEST2 -> index = 4
+            }
+        }
+
+        override suspend fun stop(packageName: String) = Unit
+        override suspend fun foreground(): String = screens[index.coerceAtMost(screens.lastIndex)].app
+        override suspend fun screenshot(): ByteArray? = null
+        override suspend fun apps(): List<InstalledApp> = emptyList()
+    }
+
+    private fun screen(app: String, vararg nodes: ObservationNode) = Observation(
+        id = "obs",
+        timestamp = 0,
+        screenSize = ScreenSize(1080, 2400),
+        app = app,
+        tree = ObservationNode(ref = "root", type = "root", children = nodes.toList()),
+    )
+
+    private fun button(ref: String, text: String) =
+        ObservationNode(ref = ref, type = "Button", text = text, clickable = true)
+
+    private fun miniApp(id: String, packageName: String, eta: Boolean) = AnchorApp(
+        id = id,
+        name = id,
+        packageName = packageName,
+        homeState = "start",
+        missions = listOf(
+            MissionSpec(
+                kind = "value",
+                pattern = Regex("^value (?<value>.+)$", RegexOption.IGNORE_CASE),
+                groups = listOf("value"),
+                uniqueWords = emptyList(),
+                fields = mapOf("value" to "text"),
+            ),
+        ),
+        finishStates = setOf("final"),
+        outcomes = emptyMap(),
+        labelCues = emptyMap(),
+        graph = AnchorGraph(
+            mapOf(
+                "start" to AnchorState(
+                    id = "start",
+                    label = "start",
+                    final = false,
+                    priority = 10,
+                    conditions = listOf(Condition(kind = "text", values = listOf("START"))),
+                    transitions = listOf(
+                        AnchorTransition(
+                            to = "mid",
+                            op = "click",
+                            target = "GO",
+                            find = Selector(by = "text", value = "GO"),
+                            text = null,
+                            key = null,
+                            approval = false,
+                        ),
+                    ),
+                ),
+                "mid" to AnchorState(
+                    id = "mid",
+                    label = "mid",
+                    final = false,
+                    priority = 20,
+                    conditions = listOf(Condition(kind = "text", values = listOf("MID"))),
+                    transitions = listOf(
+                        AnchorTransition(
+                            to = "final",
+                            op = "click",
+                            target = "DONE",
+                            find = Selector(by = "text", value = "DONE"),
+                            text = null,
+                            key = null,
+                            approval = false,
+                        ),
+                    ),
+                ),
+                "final" to AnchorState(
+                    id = "final",
+                    label = "final",
+                    final = true,
+                    priority = 30,
+                    conditions = listOf(Condition(kind = "text", values = listOf("FINAL"))),
+                    transitions = emptyList(),
+                ),
+            ),
+        ),
+        rules = listOf(
+            AnchorRule(
+                id = "r1",
+                decision = "mid",
+                intentKind = "task_word",
+                intentValues = listOf("value"),
+                progressKind = "last_call",
+                progressValue = "start",
+                probability = 0.9,
+                description = "start -> mid",
+            ),
+            AnchorRule(
+                id = "r2",
+                decision = "final",
+                intentKind = "task_word",
+                intentValues = listOf("value"),
+                progressKind = "last_call",
+                progressValue = "mid",
+                probability = 0.9,
+                description = "mid -> final",
+            ),
+        ),
+        collectValue = if (eta) {
+            ValueSpec(
+                states = setOf("final"),
+                fields = mapOf("eta" to listOf(Selector(by = "text", value = "ETA:", match = "prefix"))),
+            )
+        } else {
+            null
+        },
+    )
+
+    private fun chainDevice(eta: String = "ETA: 42 min"): ScriptedDevice = ScriptedDevice(
+        listOf(
+            screen("com.android.launcher", button("b1", "GO"), ObservationNode(text = "START")),
+            screen(TEST, button("b1", "GO"), ObservationNode(text = "START")),
+            screen(TEST, button("b2", "DONE"), ObservationNode(text = "MID")),
+            screen(TEST, ObservationNode(text = "FINAL"), ObservationNode(text = eta)),
+            screen(TEST2, button("c1", "GO"), ObservationNode(text = "START")),
+            screen(TEST2, button("c2", "DONE"), ObservationNode(text = "MID")),
+            screen(TEST2, ObservationNode(text = "FINAL")),
+        ),
+    )
+
+    private class Harness(
+        val device: ScriptedDevice,
+        val anchors: List<AnchorApp>,
+        val asker: suspend (String, List<String>) -> String? = { _, _ -> null },
+        val modelReplies: MutableMap<String, String> = mutableMapOf(),
+    ) {
+        val recorder = InMemoryRunRecorder()
+        val clock = FakeClock()
+        val approvals = AnchorApprovalStore()
+        val knowledge = CatalogSnapshot(
+            version = "test",
+            catalog = emptyList(),
+            sites = emptyList(),
+            approval = ApprovalPolicyData,
+            promptRules = emptyList(),
+        )
+        val executor = ActionExecutor(
+            device = device,
+            browser = null,
+            system = null,
+            sandbox = null,
+            policy = { ApprovalPolicy() },
+            approval = AlwaysApprove,
+            recorder = recorder,
+            factory = RunRecordFactory(clock),
+            clock = clock,
+        )
+        val modelGoals = mutableListOf<String>()
+
+        fun orchestrator(
+            ask: suspend (String, List<String>) -> String? = asker,
+            planner: StepPlanner? = null,
+        ): ScenarioOrchestrator = ScenarioOrchestrator(
+            anchors = anchors,
+            executorFor = { executor },
+            recorder = recorder,
+            clock = clock,
+            knowledge = { knowledge },
+            now = LocalDate.of(2026, 12, 8),
+            ask = ask,
+            approvals = approvals,
+            planner = planner,
+            modelStep = ModelStepRunner { _, goal, _, _ ->
+                modelGoals += goal
+                val reply = modelReplies[goal] ?: "the general loop ran \"$goal\""
+                TurnResult(answer = reply)
+            },
+        )
+
+        fun request(goal: String = "goal"): TurnRequest = TurnRequest(
+            goal = goal,
+            device = device,
+            runId = "run-1",
+            traceId = "trace-1",
+            installedApps = emptyList(),
+            platform = "android",
+            surfaceName = "accessibility",
+        )
+    }
+
+    @Test
+    fun `a scenario chains two apps and hands the collected ETA to the next step`() = runBlocking {
+        val anchors = listOf(miniApp("test", TEST, eta = true), miniApp("test2", TEST2, eta = false))
+        val harness = Harness(chainDevice(), anchors)
+        val plan = MissionPlan(
+            goal = "value 42, then report it again",
+            steps = listOf(
+                MissionPlanStep(app = "test", kind = "value", mission = "value 42"),
+                MissionPlanStep(
+                    app = "test2",
+                    kind = "value",
+                    mission = "value <result:test.eta>",
+                    needs = listOf("test.eta"),
+                ),
+            ),
+        )
+
+        val outcome = harness.orchestrator().run(harness.request(), plan)
+
+        assertNull(outcome.error)
+        assertEquals(listOf(TEST, TEST2), harness.device.launches)
+        assertEquals(listOf("b1", "b2", "c1", "c2"), harness.device.taps)
+        assertEquals(2, outcome.steps.size)
+        assertEquals("SUCCESS", outcome.steps[0].status)
+        assertEquals("SUCCESS", outcome.steps[1].status)
+        assertEquals("ETA: 42 min", outcome.collected["eta"])
+        assertTrue(outcome.answer.contains("ETA: 42 min"), outcome.answer)
+    }
+
+    @Test
+    fun `a collected time range is made typable for the next mission`() = runBlocking {
+        val anchors = listOf(miniApp("test", TEST, eta = true), miniApp("test2", TEST2, eta = false))
+        val harness = Harness(chainDevice("ETA: 7:14 AM \u2013 8:20 AM"), anchors)
+        val plan = MissionPlan(
+            goal = "value 42, then report it again",
+            steps = listOf(
+                MissionPlanStep(app = "test", kind = "value", mission = "value 42"),
+                MissionPlanStep(
+                    app = "test2",
+                    kind = "value",
+                    mission = "value <result:test.eta>",
+                    needs = listOf("test.eta"),
+                ),
+            ),
+        )
+
+        val outcome = harness.orchestrator().run(harness.request(), plan)
+
+        assertNull(outcome.error)
+        assertEquals("SUCCESS", outcome.steps[1].status)
+        assertEquals("ETA: 7:14 AM \u2013 8:20 AM", outcome.collected["eta"])
+    }
+
+    @Test
+    fun `a step whose required value never arrived stops the scenario`() = runBlocking {
+        val anchors = listOf(miniApp("test", TEST, eta = false), miniApp("test2", TEST2, eta = false))
+        val harness = Harness(chainDevice(), anchors)
+        val plan = MissionPlan(
+            goal = "value 42, then use an ETA that never came",
+            steps = listOf(
+                MissionPlanStep(app = "test", kind = "value", mission = "value 42"),
+                MissionPlanStep(
+                    app = "test2",
+                    kind = "value",
+                    mission = "value <result:test.eta>",
+                    needs = listOf("test.eta"),
+                ),
+            ),
+        )
+
+        val outcome = harness.orchestrator().run(harness.request(), plan)
+
+        assertNotNull(outcome.error)
+        assertEquals(2, outcome.steps.size)
+        assertEquals("SUCCESS", outcome.steps[0].status)
+        assertTrue(outcome.steps[1].answer.contains("never arrived"), outcome.steps[1].answer)
+        // The second app was never launched: nothing happened on its behalf.
+        assertEquals(listOf(TEST), harness.device.launches)
+        assertEquals(listOf("b1", "b2"), harness.device.taps)
+        assertTrue(outcome.answer.contains("nothing was done"), outcome.answer)
+    }
+
+    @Test
+    fun `an unparseable filled mission stops before any tap`() = runBlocking {
+        val anchors = listOf(miniApp("test", TEST, eta = true))
+        val harness = Harness(chainDevice(), anchors)
+        val plan = MissionPlan(
+            goal = "a mission the app has no pattern for",
+            steps = listOf(
+                MissionPlanStep(app = "test", kind = "value", mission = "fly to the moon on %monday"),
+            ),
+        )
+
+        val outcome = harness.orchestrator().run(harness.request(), plan)
+
+        assertNotNull(outcome.error)
+        assertTrue(harness.device.taps.isEmpty())
+        assertTrue(harness.device.launches.isEmpty())
+    }
+
+    @Test
+    fun `an app without an anchor runs completely in the general loop and the chain continues`() = runBlocking {
+        val anchors = listOf(miniApp("test", TEST, eta = true))
+        val harness = Harness(chainDevice(), anchors)
+        harness.modelReplies["book a table at Noma for two"] = "Table booked."
+        val plan = MissionPlan(
+            goal = "value 42, then book a table",
+            steps = listOf(
+                MissionPlanStep(app = "test", kind = "value", mission = "value 42"),
+                MissionPlanStep(app = "opentable", kind = "mission", mission = "book a table at Noma for two"),
+            ),
+        )
+
+        val outcome = harness.orchestrator().run(harness.request(), plan)
+
+        assertNull(outcome.error)
+        assertEquals(2, outcome.steps.size)
+        assertEquals("SUCCESS", outcome.steps[0].status)
+        // The non-anchor step ran in the general loop with the filled mission
+        // as its goal, and the scenario finished afterwards.
+        assertEquals(listOf("book a table at Noma for two"), harness.modelGoals)
+        assertEquals("SUCCESS", outcome.steps[1].status)
+        assertTrue(outcome.answer.contains("Table booked."), outcome.answer)
+    }
+
+    @Test
+    fun `the planner interleaves with the anchors and its results flow back`() = runBlocking {
+        val anchors = listOf(miniApp("test", TEST, eta = true))
+        val harness = Harness(chainDevice(), anchors)
+        val seen = mutableListOf<String>()
+        val planner = StepPlanner { _, results, collected ->
+            when (results.size) {
+                0 -> com.hopa.agent.plan.PlanDecision(PlannedStep.Anchor(app = "test", mission = "value 42"))
+                else -> {
+                    seen += collected["eta"].orEmpty()
+                    com.hopa.agent.plan.PlanDecision(
+                        PlannedStep.Done("the ETA was ${collected["eta"].orEmpty()}"),
+                    )
+                }
+            }
+        }
+
+        val outcome = harness.orchestrator(planner = planner).run(
+            harness.request(),
+            MissionPlan(goal = "value 42 and report the ETA", steps = emptyList()),
+        )
+
+        assertNull(outcome.error)
+        assertEquals(1, outcome.steps.size)
+        assertEquals("SUCCESS", outcome.steps[0].status)
+        // The planner saw the anchor's collected value and wrote the final
+        // answer from it: the agent loop waited for the anchor result.
+        assertEquals(listOf("ETA: 42 min"), seen)
+        assertTrue(outcome.answer.contains("the ETA was ETA: 42 min"), outcome.answer)
+    }
+
+    @Test
+    fun `a planner step for an app without an anchor runs in the general loop`() = runBlocking {
+        val anchors = listOf(miniApp("test", TEST, eta = false))
+        val harness = Harness(chainDevice(), anchors)
+        harness.modelReplies["open the gallery and show the latest photo"] = "Latest photo opened."
+        var calls = 0
+        val planner = StepPlanner { _, _, _ ->
+            calls++
+            com.hopa.agent.plan.PlanDecision(
+                if (calls == 1) {
+                    PlannedStep.Model("open the gallery and show the latest photo")
+                } else {
+                    PlannedStep.Done("done")
+                },
+            )
+        }
+
+        val outcome = harness.orchestrator(planner = planner).run(
+            harness.request(),
+            MissionPlan(goal = "show the latest photo", steps = emptyList()),
+        )
+
+        assertNull(outcome.error)
+        assertEquals(listOf("open the gallery and show the latest photo"), harness.modelGoals)
+        assertEquals("SUCCESS", outcome.steps[0].status)
+        assertTrue(outcome.answer.contains("Latest photo opened."), outcome.answer)
+    }
+
+    @Test
+    fun `the send step always asks, and the person's answer runs the send exactly once`() = runBlocking {
+        // The plan card approves the chain, but the anchor still asks at the
+        // Send transition: the draft with the resolved recipient, subject and
+        // body is what the person reviews. The Sent snapshot proves the send.
+        val gmail = AnchorCatalog.load(listOf("gmail")).single().copy(verifySend = null)
+        val device = ScriptedDevice(
+            listOf(draft(gmail.packageName, app = gmail.packageName)),
+        )
+        val harness = Harness(device, listOf(gmail))
+        val asked = mutableListOf<String>()
+
+        val outcome = harness.orchestrator(
+            ask = { question, options ->
+                asked += question
+                options.first()
+            },
+        ).run(
+            harness.request(),
+            MissionPlan(
+                goal = "send",
+                steps = listOf(
+                    MissionPlanStep(
+                        app = gmail.id,
+                        kind = "send",
+                        mission = "send an email to a@b.com with subject Lunch saying see you at 1",
+                        outward = true,
+                    ),
+                ),
+            ),
+        )
+
+        assertEquals(1, asked.size)
+        assertTrue(asked.first().contains("Send the email"), asked.first())
+        // The approved Send tap ran exactly once; without the Sent proof the
+        // step stays honest (never claimed sent).
+        assertEquals(listOf("send"), device.taps)
+        assertEquals("FAILED", outcome.steps[0].status)
+        assertFalse(outcome.answer.contains("is in Sent"), outcome.answer)
+    }
+
+    @Test
+    fun `a question nobody answered suspends the scenario and the answer resumes it`() = runBlocking {
+        val gmail = AnchorCatalog.load(listOf("gmail")).single().copy(verifySend = null)
+        val device = ScriptedDevice(
+            listOf(draft(gmail.packageName, app = gmail.packageName)),
+        )
+        val harness = Harness(device, listOf(gmail))
+        val plan = MissionPlan(
+            goal = "send",
+            steps = listOf(
+                MissionPlanStep(
+                    app = gmail.id,
+                    kind = "send",
+                    mission = "send an email to a@b.com with subject Lunch saying see you at 1",
+                    outward = true,
+                ),
+            ),
+        )
+
+        // Nobody answers in the turn: the question ends it, nothing was sent.
+        val asked = harness.orchestrator().run(harness.request(), plan)
+        assertTrue(asked.options.isNotEmpty(), "the question offers the options")
+        assertNotNull(asked.pending)
+        assertEquals("gmail", asked.pending?.app)
+        assertTrue(device.taps.isEmpty(), "nothing was tapped before the answer")
+
+        // The person's answer resumes the reviewed step through the same store.
+        val resumed = harness.orchestrator().run(
+            harness.request(goal = "Yes, send it"),
+            plan,
+            resume = asked.pending,
+        )
+        assertNotNull(resumed.error)
+        assertEquals(listOf("send"), device.taps)
+        assertFalse(resumed.answer.contains("is in Sent"), resumed.answer)
+    }
+
+    @Test
+    fun `a failed step is reported once, not duplicated`() = runBlocking {
+        val anchors = listOf(miniApp("test", TEST, eta = false), miniApp("test2", TEST2, eta = false))
+        val harness = Harness(chainDevice(), anchors)
+        val plan = MissionPlan(
+            goal = "value 42, then use an ETA that never came",
+            steps = listOf(
+                MissionPlanStep(app = "test", kind = "value", mission = "value 42"),
+                MissionPlanStep(
+                    app = "test2",
+                    kind = "value",
+                    mission = "value <result:test.eta>",
+                    needs = listOf("test.eta"),
+                ),
+            ),
+        )
+
+        val outcome = harness.orchestrator().run(harness.request(), plan)
+
+        // The failed step appears exactly once in the report.
+        assertEquals(2, outcome.steps.size)
+        val failed = outcome.steps.count { it.status != "SUCCESS" }
+        assertEquals(1, failed)
+        val named = Regex("Step 2 \\(test2\\):").findAll(outcome.answer).count()
+        assertEquals(1, named)
+    }
+
+    private fun draft(packageName: String, app: String) = screen(
+        app,
+        ObservationNode(
+            ref = "send",
+            type = "Button",
+            id = "com.google.android.gm:id/send",
+            description = "Send",
+            clickable = true,
+        ),
+        ObservationNode(
+            ref = "chip",
+            type = "Button",
+            id = "com.google.android.gm:id/peoplekit_chip",
+            description = "Shira, a@b.com",
+            clickable = true,
+        ),
+        ObservationNode(ref = "subject", type = "EditText", id = "com.google.android.gm:id/subject", text = "Lunch"),
+        ObservationNode(ref = "editor", type = "EditText", id = "editor", text = "see you at 1"),
+    )
+
+    private class FlowDevice(
+        private val screens: List<Observation>,
+        private val launchTo: Int = 0,
+    ) : DevicePort {
+        private var index = 0
+        val taps = mutableListOf<String>()
+        val launches = mutableListOf<String>()
+
+        override suspend fun observe(): Observation = screens[index.coerceAtMost(screens.lastIndex)]
+
+        override suspend fun tap(ref: String?, x: Int?, y: Int?) {
+            taps += ref.orEmpty()
+            if (index < screens.lastIndex) index++
+        }
+
+        override suspend fun type(text: String, ref: String?) = Unit
+        override suspend fun swipe(fromX: Int, fromY: Int, toX: Int, toY: Int, velocity: Int) = Unit
+        override suspend fun pressBack() = Unit
+        override suspend fun pressHome() = Unit
+
+        override suspend fun launch(packageName: String) {
+            launches += packageName
+            index = launchTo
+        }
+
+        override suspend fun stop(packageName: String) = Unit
+        override suspend fun foreground(): String = screens[index.coerceAtMost(screens.lastIndex)].app
+        override suspend fun screenshot(): ByteArray? = null
+        override suspend fun apps(): List<InstalledApp> = emptyList()
+    }
+
+    private fun outwardApp(): AnchorApp = AnchorApp(
+        id = "outward",
+        name = "outward",
+        packageName = TEST,
+        homeState = "start",
+        missions = listOf(
+            MissionSpec(
+                kind = "send",
+                pattern = Regex("^send (?<text>.+)$", RegexOption.IGNORE_CASE),
+                groups = listOf("text"),
+                uniqueWords = emptyList(),
+                fields = mapOf("text" to "text"),
+            ),
+        ),
+        finishStates = setOf("done"),
+        outcomes = emptyMap(),
+        labelCues = emptyMap(),
+        graph = AnchorGraph(
+            mapOf(
+                "start" to AnchorState(
+                    id = "start",
+                    label = "start",
+                    final = false,
+                    priority = 10,
+                    conditions = listOf(Condition(kind = "text", values = listOf("START"))),
+                    transitions = listOf(
+                        AnchorTransition(
+                            to = "ready",
+                            op = "click",
+                            target = "GO",
+                            find = Selector(by = "text", value = "GO"),
+                            text = null,
+                            key = null,
+                            approval = false,
+                        ),
+                    ),
+                ),
+                "ready" to AnchorState(
+                    id = "ready",
+                    label = "ready",
+                    final = false,
+                    priority = 20,
+                    conditions = listOf(Condition(kind = "text", values = listOf("READY"))),
+                    transitions = listOf(
+                        AnchorTransition(
+                            to = "done",
+                            op = "click",
+                            target = "SEND",
+                            find = Selector(by = "text", value = "SEND"),
+                            text = null,
+                            key = null,
+                            approval = false,
+                            outward = true,
+                        ),
+                    ),
+                ),
+                "done" to AnchorState(
+                    id = "done",
+                    label = "done",
+                    final = true,
+                    priority = 30,
+                    conditions = listOf(Condition(kind = "text", values = listOf("DONE"))),
+                    transitions = emptyList(),
+                ),
+            ),
+        ),
+        rules = listOf(
+            AnchorRule(
+                id = "r1",
+                decision = "ready",
+                intentKind = "task_word",
+                intentValues = listOf("hello"),
+                progressKind = "last_call",
+                progressValue = "start",
+                probability = 0.9,
+                description = "start -> ready",
+            ),
+            AnchorRule(
+                id = "r2",
+                decision = "done",
+                intentKind = "task_word",
+                intentValues = listOf("hello"),
+                progressKind = "last_call",
+                progressValue = "ready",
+                probability = 0.9,
+                description = "ready -> done",
+            ),
+        ),
+    )
+
+    private fun orchestratorFor(
+        device: DevicePort,
+        anchor: AnchorApp,
+        clock: FakeClock,
+        approvals: AnchorApprovalStore,
+    ): ScenarioOrchestrator {
+        val recorder = InMemoryRunRecorder()
+        val executor = ActionExecutor(
+            device = device,
+            browser = null,
+            system = null,
+            sandbox = null,
+            policy = { ApprovalPolicy() },
+            approval = AlwaysApprove,
+            recorder = recorder,
+            factory = RunRecordFactory(clock),
+            clock = clock,
+        )
+        val knowledge = CatalogSnapshot(
+            version = "test",
+            catalog = emptyList(),
+            sites = emptyList(),
+            approval = ApprovalPolicyData,
+            promptRules = emptyList(),
+        )
+        return ScenarioOrchestrator(
+            anchors = listOf(anchor),
+            executorFor = { executor },
+            recorder = recorder,
+            clock = clock,
+            knowledge = { knowledge },
+            now = LocalDate.of(2026, 12, 8),
+            approvals = approvals,
+        )
+    }
+
+    private fun requestFor(device: DevicePort, goal: String = "goal"): TurnRequest = TurnRequest(
+        goal = goal,
+        device = device,
+        runId = "run-1",
+        traceId = "trace-1",
+        installedApps = emptyList(),
+        platform = "android",
+        surfaceName = "accessibility",
+    )
+
+    @Test
+    fun `a yes answered after the app relaunched re-drives the mission and sends once`() = runBlocking {
+        val anchor = outwardApp()
+        val start = screen(TEST, button("go", "GO"), ObservationNode(text = "START"))
+        val ready = screen(TEST, button("send", "SEND"), ObservationNode(text = "READY"))
+        val done = screen(TEST, ObservationNode(text = "DONE"))
+        val clock = FakeClock()
+        val approvals = AnchorApprovalStore()
+        val plan = MissionPlan(
+            goal = "send hello",
+            steps = listOf(
+                MissionPlanStep(app = "outward", kind = "send", mission = "send hello", outward = true),
+            ),
+        )
+
+        // First run: the mission reaches the outward transition and asks; the
+        // turn ends with the question and the pending state.
+        val firstDevice = FlowDevice(
+            listOf(screen("com.android.launcher"), start, ready, done),
+            launchTo = 1,
+        )
+        val asked = orchestratorFor(firstDevice, anchor, clock, approvals).run(
+            requestFor(firstDevice),
+            plan,
+        )
+        assertTrue(asked.options.isNotEmpty())
+        assertNotNull(asked.pending)
+        assertEquals(listOf("go"), firstDevice.taps)
+
+        // The person answers "Yes, send it" in the chat; meanwhile the app was
+        // relaunched to its home screen, so the reviewed READY screen is gone.
+        // The identical mission is driven again and the stored yes releases
+        // the Send once - no second question, and no proof check on this mini
+        // app means the step stops honestly instead of claiming sent.
+        val secondDevice = FlowDevice(listOf(start, ready, done), launchTo = 0)
+        val resumed = orchestratorFor(secondDevice, anchor, clock, approvals).run(
+            requestFor(secondDevice, goal = "Yes, send it"),
+            plan,
+            resume = asked.pending,
+        )
+        assertEquals(listOf("go", "send"), secondDevice.taps)
+        assertTrue(resumed.options.isEmpty(), "the re-driven send asks nothing new")
+        assertNull(resumed.pending)
+        assertNotNull(resumed.error)
+    }
+}

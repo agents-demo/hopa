@@ -21,11 +21,17 @@ object AnchorCatalog {
 
     /**
      * The anchor app a goal would run in, for the chat's "Anchors · Gmail" line
-     * and the plan gate; null when no anchor app has a pattern for it.
+     * and the plan gate; null when no anchor app has a pattern for it, or when
+     * several do (the planner decides between them - a greedy pattern must
+     * never hijack another app's goal).
      */
-    fun target(apps: List<AnchorApp>, goal: String): GraphTarget? = apps.firstOrNull { app ->
-        runCatching { MissionParser.parse(app, goal).status == "OK" }.getOrDefault(false)
-    }?.let { app -> GraphTarget(app = app.packageName, name = app.name, completes = true) }
+    fun target(apps: List<AnchorApp>, goal: String): GraphTarget? {
+        val matches = apps.filter { app ->
+            runCatching { MissionParser.parse(app, goal).status == "OK" }.getOrDefault(false)
+        }
+        val app = matches.singleOrNull() ?: return null
+        return GraphTarget(app = app.packageName, name = app.name, completes = true)
+    }
 
     private fun read(app: String, file: String): String {
         val stream = AnchorCatalog::class.java.getResourceAsStream("/anchors/$app/$file")

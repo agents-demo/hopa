@@ -12,6 +12,9 @@ object ScreenMatcher {
     private val variable = Regex("""\$\{(\w+)\}""")
     const val ADD_RECIPIENT = "Add recipient"
 
+    /** What the observation producer shows for a redacted email address. */
+    const val REDACTED_EMAIL = "[email]"
+
     fun flatten(root: ObservationNode): List<FlatNode> {
         val out = ArrayList<FlatNode>()
         fun walk(node: ObservationNode, parent: Int) {
@@ -269,9 +272,13 @@ object ScreenMatcher {
         if (hits.isEmpty() && byEmail) {
             // The observation tree is redacted ([email]) before the anchor
             // sees it, so the row's text cannot prove the exact address. One
-            // suggestion row for the typed address is still unambiguous.
+            // suggestion row for the typed address is still unambiguous - but
+            // only when its method text is actually the redaction placeholder:
+            // an unredacted tree showing one different address must not be
+            // tapped and recorded as the wanted one.
             val rows = nodes.filter { method ->
                 method.node.id.endsWith("peoplekit_listview_contact_method") &&
+                    (method.node.text.ifBlank { method.node.description }).trim() == REDACTED_EMAIL &&
                     nodes.none { sibling ->
                         sibling.parent == method.parent &&
                             sibling.node.id.endsWith("peoplekit_listview_contact_name") &&

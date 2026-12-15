@@ -1,0 +1,244 @@
+package com.hopa.agent.plan
+
+import com.hopa.contracts.model.ModelPort
+import com.hopa.contracts.model.ModelReply
+import com.hopa.contracts.model.ModelRequest
+import com.hopa.contracts.model.ModelUsage
+import com.hopa.contracts.model.ModelWithGrammar
+import com.hopa.decision.anchor.AnchorCatalog
+import com.hopa.decision.anchor.MissionParser
+import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+/**
+ * The model-driven step planner (ADR-0037, revised): one reply line becomes
+ * the next step - an anchor mission (re-validated against the app's patterns),
+ * a general-loop goal, or the end. The planner never acts.
+ */
+class AnchorPlanSourceTest {
+    private class ScriptedModel(private val replies: List<String>) : ModelPort {
+        val requests = mutableListOf<ModelRequest>()
+
+        override suspend fun complete(request: ModelRequest): ModelReply {
+            requests += request
+            return ModelReply(replies[requests.size - 1], ModelUsage(totalTokens = 3))
+        }
+    }
+
+    private class ScriptedGrammarModel(private val reply: String) : ModelWithGrammar {
+        val grammars = mutableListOf<String>()
+
+        override suspend fun complete(request: ModelRequest, grammar: String): ModelReply {
+            grammars += grammar
+            return ModelReply(reply, ModelUsage(totalTokens = 3))
+        }
+
+        override suspend fun complete(request: ModelRequest): ModelReply = ModelReply("", ModelUsage())
+    }
+
+    private fun planner(model: ModelPort) = AnchorPlanSource(
+        model = model,
+        anchors = { AnchorCatalog.load() },
+    )
+
+    @Test
+    fun `a formalized anchor mission becomes the next anchor step`() = runBlocking {
+        val model = ScriptedModel(
+            listOf("gmail: send an email to a@b.com with subject Lunch saying see you at 1"),
+        )
+        val planner = planner(model)
+
+        val step = planner.next("email someone", emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("gmail", step.app)
+        assertEquals("send an email to a@b.com with subject Lunch saying see you at 1", step.mission)
+        // The prompt carries the catalogue: each app's mission shapes.
+        val system = model.requests.single().messages.first().content
+        assertTrue(system.contains("gmail"), system)
+        assertTrue(system.contains("maps"), system)
+        assertTrue(system.contains("calendar"), system)
+        assertTrue(system.contains("agoda"), system)
+    }
+
+    @Test
+    fun `a step no anchor covers routes to the general loop`() = runBlocking {
+        val model = ScriptedModel(listOf("model: open the gallery and show the latest photo"))
+        val planner = planner(model)
+
+        val step = planner.next("show my photos", emptyList(), emptyMap()).step as PlannedStep.Model
+
+        assertEquals("open the gallery and show the latest photo", step.goal)
+    }
+
+    @Test
+    fun `a done reply ends the goal with the model's answer`() = runBlocking {
+        val model = ScriptedModel(listOf("done: everything is done"))
+        val planner = planner(model)
+
+        val step = planner.next("anything", emptyList(), emptyMap()).step as PlannedStep.Done
+
+        assertEquals("everything is done", step.answer)
+    }
+
+    @Test
+    fun `a mission that does not parse falls back to the general loop, never the anchor`() = runBlocking {
+        val model = ScriptedModel(listOf("maps: fly to the moon on %monday"))
+        val planner = planner(model)
+
+        val step = planner.next("something weird", emptyList(), emptyMap()).step
+
+        assertTrue(step is PlannedStep.Model, "step=$step")
+        assertEquals("fly to the moon on %monday", (step as PlannedStep.Model).goal)
+    }
+
+    @Test
+    fun `an empty reply ends the turn instead of guessing`() = runBlocking {
+        val model = ScriptedModel(listOf(""))
+        val planner = planner(model)
+
+        val step = planner.next("anything", emptyList(), emptyMap()).step
+
+        assertEquals(PlannedStep.Done(), step)
+    }
+
+    @Test
+    fun `the results of earlier steps reach the planner`() = runBlocking {
+        val model = ScriptedModel(listOf("done: ok"))
+        val planner = planner(model)
+
+        planner.next(
+            "route and send",
+            listOf(
+                MissionResult(
+                    step = 1,
+                    app = "maps",
+                    status = "SUCCESS",
+                    answer = "The route is ready.",
+                    collected = mapOf("eta" to "42 min"),
+                ),
+            ),
+            mapOf("eta" to "42 min"),
+        )
+
+        val user = model.requests.single().messages.last().content
+        assertTrue(user.contains("GOAL: route and send"), user)
+        assertTrue(user.contains("step 1 (maps): SUCCESS"), user)
+        assertTrue(user.contains("eta=42 min"), user)
+    }
+
+    @Test
+    fun `an on-device model gets the sampler grammar`() = runBlocking {
+        val model = ScriptedGrammarModel("done: ok")
+        val planner = planner(model)
+
+        planner.next("anything", emptyList(), emptyMap())
+
+        val grammar = model.grammars.single()
+        assertTrue(grammar.contains("\"gmail\""), grammar)
+        assertTrue(grammar.contains("\"maps\""), grammar)
+        assertTrue(grammar.contains("\"model\""), grammar)
+        assertTrue(grammar.contains("\"done\""), grammar)
+    }
+
+    @Test
+    fun `the planner call's tokens are reported`() = runBlocking {
+        val model = ScriptedModel(listOf("done: ok"))
+        val planner = planner(model)
+
+        val decision = planner.next("anything", emptyList(), emptyMap())
+
+        assertEquals(3, decision.usage.totalTokens)
+    }
+
+    @Test
+    fun `no anchors shipped routes every step to the general loop`() = runBlocking {
+        val model = ScriptedModel(listOf("unused"))
+        val planner = AnchorPlanSource(model = model, anchors = { emptyList() })
+
+        val step = planner.next("open settings", emptyList(), emptyMap()).step
+
+        assertTrue(step is PlannedStep.Model, "step=$step")
+        assertEquals(0, model.requests.size, "no model call without a catalog")
+    }
+
+    @Test
+    fun `the model examines the goal and picks the app whose gate the mission matches`() = runBlocking {
+        // One goal at a time: the model reads the prompt, names the app, and
+        // formalizes the mission in the app's own shape. Each mission here is
+        // exactly the shape the app's gate (app.json missions[]) accepts.
+        val cases = listOf(
+            "Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026" to
+                "agoda: Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026",
+            "Find public transport route from Haifa to Tel Aviv" to
+                "maps: navigate from Haifa Duchifat 8 to Tel-Aviv Arlozorov 22 by public transport",
+            "Show me the second week of next month" to
+                "calendar: Show me the second week of next month",
+            "Email Shira about lunch" to
+                "gmail: send an email to a@b.com with subject Lunch saying see you at 1",
+            "What is the news today" to "model: open the news app and read the headlines",
+        )
+        for ((goal, reply) in cases) {
+            val model = ScriptedModel(listOf(reply))
+            val planner = planner(model)
+
+            val step = planner.next(goal, emptyList(), emptyMap()).step
+
+            // The model examined the prompt: the planner's request carried it.
+            val user = model.requests.single().messages.last().content
+            assertTrue(user.contains("GOAL: $goal"), "the goal reached the model: $user")
+
+            val expectedApp = reply.substringBefore(":")
+            val expectedMission = reply.substringAfter(": ")
+            if (expectedApp == "model") {
+                assertTrue(step is PlannedStep.Model, "$goal -> $step")
+                assertEquals(expectedMission, (step as PlannedStep.Model).goal)
+            } else {
+                assertTrue(step is PlannedStep.Anchor, "$goal -> $step")
+                val anchor = step as PlannedStep.Anchor
+                assertEquals(expectedApp, anchor.app)
+                assertEquals(expectedMission, anchor.mission)
+                // The formalized mission passes the anchor's own gate: it parses
+                // against the app's mission patterns before anything runs.
+                val app = AnchorCatalog.load(listOf(expectedApp)).single()
+                assertEquals("OK", MissionParser.parse(app, anchor.mission).status)
+            }
+        }
+    }
+
+    @Test
+    fun `a mission that does not match the anchor's gate never runs the anchor`() = runBlocking {
+        // The model named the maps anchor, but the text does not match any
+        // maps pattern: the anchor must not run it - the general loop takes
+        // the step instead (and the orchestrator would too).
+        val model = ScriptedModel(listOf("maps: book me a hotel for tonight"))
+        val planner = planner(model)
+
+        val step = planner.next("book me a hotel for tonight", emptyList(), emptyMap()).step
+
+        assertTrue(step is PlannedStep.Model, "step=$step")
+        assertEquals("book me a hotel for tonight", (step as PlannedStep.Model).goal)
+        // The maps gate itself rejects the text: nothing would run through it.
+        val maps = AnchorCatalog.load(listOf("maps")).single()
+        assertEquals("NEEDS_MODEL", MissionParser.parse(maps, "book me a hotel for tonight").status)
+    }
+
+    @Test
+    fun `the catalogue digest teaches the mission shapes the gate accepts`() = runBlocking {
+        val model = ScriptedModel(listOf("done: ok"))
+        val planner = planner(model)
+
+        planner.next("anything", emptyList(), emptyMap())
+
+        val system = model.requests.single().messages.first().content
+        // Every shipped anchor app and its mission kinds reach the model.
+        assertTrue(system.contains("- gmail — Gmail"), system)
+        assertTrue(system.contains("send:"), system)
+        assertTrue(system.contains("- maps — Google Maps"), system)
+        assertTrue(system.contains("navigate:"), system)
+        assertTrue(system.contains("- calendar"), system)
+        assertTrue(system.contains("- agoda"), system)
+        assertTrue(system.contains("book_hotel:"), system)
+    }
+}

@@ -18,6 +18,7 @@ import com.hopa.agent.loop.AgentLoop
 import com.hopa.agent.loop.StepGate
 import com.hopa.agent.plan.PlanSource
 import com.hopa.agent.plan.ScenarioTemplates
+import com.hopa.agent.plan.StepPlanner
 import com.hopa.agent.recipe.RecipeDecisionPolicy
 import com.hopa.agent.recipe.RecipeStore
 import com.hopa.catalog.store.CatalogSnapshot
@@ -82,6 +83,14 @@ class TurnRunner(
     private val tree: DecisionPolicy? = null,
     /** Known multi-app anchor chains (ADR-0037); empty disables the scenario path. */
     private val scenarios: List<ScenarioTemplate> = emptyList(),
+    /**
+     * The model-driven step planner (ADR-0037, revised): reads the goal and the
+     * steps already done, picks the next app and formalizes an anchor mission
+     * for it (or routes the step to the general loop). Null keeps the classic
+     * path: the step loop runs with the anchor rung, and scenarios come only
+     * from known templates or a carried plan.
+     */
+    private val planner: StepPlanner? = null,
     /** Ask the person a scenario question; null means the scenario stops honestly. */
     private val ask: suspend (String, List<String>) -> String? = { _, _ -> null },
     /** Where the turn's decisions are noted; the run history shows them per run. */
@@ -89,6 +98,9 @@ class TurnRunner(
 ) {
     /** Pending anchor questions and their answers, across turns (ADR-0037). */
     private val anchorApprovals = AnchorApprovalStore()
+
+    /** A scenario suspended on a question; the person's answer resumes it (ADR-0037). */
+    private val pendingScenario = java.util.concurrent.atomic.AtomicReference<PendingScenario?>()
 
     suspend fun run(
         request: TurnRequest,
@@ -179,6 +191,24 @@ class TurnRunner(
                 millis = clock.nowMillis() - started,
             )
         }
+        // The person answered a suspended scenario question (ADR-0037): the
+        // answer resumes the reviewed step through the shared approval store,
+        // then the remaining steps continue. The check comes first, before any
+        // template or pattern: the answer text ("Yes, send it") matches no goal.
+        val pending = pendingScenario.get()
+        if (pending != null && pending.approvals.peek(request.goal) != null) {
+            pendingScenario.set(null)
+            return scenario(
+                request,
+                pending.plan,
+                tables,
+                started,
+                beforeStep,
+                isCancelled,
+                resume = pending,
+                freePlanner = if (pending.planned) planner else null,
+            )
+        }
         // A known multi-app anchor chain (ADR-0037): the goal's steps are
         // written already. A plan that sends something out asks first - the
         // send is sensitive, so the plan is the question regardless of
@@ -235,8 +265,16 @@ class TurnRunner(
         // step to the next rung, so an unsure anchor never answers for the model.
         // A "Yes"/"No" answer to a pending anchor question resumes the reviewed
         // step through the store even though it matches no mission pattern.
+        // An anchor claims a goal only while its app is already in front:
+        // which app to launch is the model's decision (the loop's ui.launch),
+        // so a greedy pattern can never hijack another app's goal.
+        // With a planner the anchors are routed by the orchestrator instead, so
+        // the classic chain drops the anchor rung: the model never drives a
+        // step of an app the planner already handed to its anchor.
         val anchor =
-            if (request.useGraphs && (coveredByAnchors(request.goal) || anchorApprovals.peek(request.goal) != null)) {
+            if (planner == null && request.useGraphs &&
+                (coveredByAnchors(request.goal) || anchorApprovals.peek(request.goal) != null)
+            ) {
                 AnchorDecisionPolicy(
                     request.goal,
                     anchors,
@@ -285,6 +323,26 @@ class TurnRunner(
                 ?.let { RecipeDecisionPolicy(it) }
         } else {
             null
+        }
+        // The planner-orchestrated path (ADR-0037, revised): the model reads
+        // the goal, picks the next app and formalizes an anchor mission for it
+        // - or routes the step to the general loop when no anchor covers it.
+        // Commands, graphs and the plan gate ran ahead of it; the anchors do
+        // not double-route inside the loop (the planner is the only router).
+        if (planner != null && request.scenarioPlans && request.useGraphs && !graphOnly) {
+            return scenario(
+                request,
+                com.hopa.agent.plan.MissionPlan(
+                    goal = request.goal,
+                    steps = emptyList(),
+                    stopOnAppFailure = true,
+                ),
+                tables,
+                started,
+                beforeStep,
+                isCancelled,
+                freePlanner = planner,
+            )
         }
         val policy = when {
             graphOnly -> ChainDecisionPolicy(
@@ -348,7 +406,12 @@ class TurnRunner(
         )
     }
 
-    /** One approved scenario: its missions run back to back through the gate. */
+    /**
+     * One approved scenario through the orchestrator: its missions run one at
+     * a time - anchors execute their formalized missions, apps without an
+     * anchor run in the general loop, and a suspended question waits for the
+     * person's answer.
+     */
     private suspend fun scenario(
         request: TurnRequest,
         plan: com.hopa.agent.plan.MissionPlan,
@@ -356,8 +419,10 @@ class TurnRunner(
         started: Long,
         beforeStep: suspend () -> StepGate,
         isCancelled: () -> Boolean,
+        resume: PendingScenario? = null,
+        freePlanner: StepPlanner? = null,
     ): TurnOutcome {
-        val runner = ScenarioRunner(
+        val runner = ScenarioOrchestrator(
             anchors = anchors,
             executorFor = executorFor,
             recorder = recorder,
@@ -367,11 +432,20 @@ class TurnRunner(
                 .atZone(ZoneId.systemDefault())
                 .toLocalDate(),
             ask = ask,
+            // The turn's own store: a suspended question resumes in a later
+            // turn through the same instance, exactly once.
+            approvals = anchorApprovals,
+            planner = freePlanner,
+            // An app the anchors do not cover runs completely in the general
+            // loop: the model opens it and acts through the device interface.
+            modelStep = ModelStepRunner { sub, goal, gate, cancelled ->
+                modelStep(sub, goal, tables, gate, cancelled)
+            },
         )
         // The scenario gets the same one deadline as a normal turn: a hung
         // observation or a wedged app must not hang the turn forever.
         val result = withTimeoutOrNull(request.timeoutMillis) {
-            runner.run(request, plan, beforeStep, isCancelled)
+            runner.run(request, plan, resume, beforeStep, isCancelled)
         }
         if (result == null) {
             return TurnOutcome(
@@ -383,18 +457,108 @@ class TurnRunner(
                 millis = clock.nowMillis() - started,
             )
         }
+        // A step asked and nobody answered in the turn: the question ends the
+        // turn, and the person's answer resumes the reviewed step next turn.
+        if (result.pending != null) {
+            pendingScenario.set(result.pending)
+        }
         return TurnOutcome(
             source = TurnSource.SCENARIO,
             answer = result.answer,
             records = result.records,
             narration = result.narration,
+            options = result.options,
             error = result.error,
+            usage = result.usage,
             collected = result.collected,
             stepSources = result.stepSources,
             handoffs = result.handoffs,
             surfaceName = request.surfaceName,
             knowledgeVersion = tables.version,
             millis = clock.nowMillis() - started,
+        )
+    }
+
+    /**
+     * One general-loop step for an app the anchors do not cover: the same
+     * rungs as a normal turn (recipe, graph, command, tree, model, cloud),
+     * without the anchor rung - the orchestrator already routed the anchors.
+     */
+    private suspend fun modelStep(
+        request: TurnRequest,
+        goal: String,
+        tables: CatalogSnapshot,
+        beforeStep: suspend () -> StepGate,
+        isCancelled: () -> Boolean,
+    ): com.hopa.contracts.turn.TurnResult? {
+        val cloud = fallbackSteps
+            ?.takeIf { request.cloudFallback }
+            ?.let { ModelDecisionPolicy(steps = it, knowledge = { tables }) }
+        val model = FallbackDecisionPolicy(
+            primary = ModelDecisionPolicy(
+                steps = steps,
+                knowledge = { tables },
+                screenLimit = request.screenCharLimit,
+            ),
+            hasFallback = cloud != null,
+            primaryBudgetMillis = if (cloud != null) LOCAL_STEP_BUDGET_MS else 0,
+        )
+        val graph = if (request.useGraphs && graphs != null) {
+            HandGraphDecisionPolicy(graphs)
+        } else {
+            null
+        }
+        val command = commands
+            ?.takeIf { request.instantCommands }
+            ?.let { CommandDecisionPolicy(it) }
+        val recipe = if (request.replay) {
+            runCatching { recipes?.find(goal) }.getOrNull()
+                ?.takeIf { it.replayable }
+                ?.takeIf { it.supports(request.installedApps) }
+                ?.takeIf { stored ->
+                    stored.app.isBlank() ||
+                        request.installedApps.any { it.packageName.equals(stored.app, ignoreCase = true) }
+                }
+                ?.let { RecipeDecisionPolicy(it) }
+        } else {
+            null
+        }
+        val policy = ChainDecisionPolicy(listOfNotNull(recipe, graph, command, tree, model, cloud))
+        val loop = AgentLoop(
+            policy = policy,
+            device = request.device,
+            executor = executorFor(request.device),
+            recorder = recorder,
+            clock = clock,
+            webAvailable = request.webAvailable,
+            visibleWeb = request.visibleWeb,
+            knowledge = tables,
+            decisions = decisions,
+            maxTokensPerTurn = request.maxTokensPerTurn,
+            config = com.hopa.agent.loop.LoopConfig(),
+            trail = trail,
+        )
+        return loop.run(
+            runId = "${request.runId}-model",
+            traceId = request.traceId,
+            context = TurnContext(
+                goal = goal,
+                history = request.history,
+                memory = request.memory,
+                skills = request.skills,
+                installedApps = request.installedApps,
+                platform = request.platform,
+                vision = request.vision,
+                appFunctions = request.appFunctions,
+                providers = request.providers,
+                phoneAccess = request.phoneAccess,
+                routePreferences = request.routePreferences,
+                stopOnAppFailure = false,
+                planSteps = emptyList(),
+            ),
+            isCancelled = isCancelled,
+            onProgress = request.onProgress,
+            beforeStep = beforeStep,
         )
     }
 
@@ -579,6 +743,7 @@ class TurnRunner(
             TurnSource.PLAN to "Plan-first is on, so a plan was written first.",
             TurnSource.COMMAND to "This is a known command, so it ran without a model.",
             TurnSource.GRAPH to "A known path for this app ran the steps.",
+            TurnSource.SCENARIO to "A planned chain of anchor and app steps ran; each step reported what it did.",
             TurnSource.TREE to "The on-device ranker chose at least one step.",
             TurnSource.UNAVAILABLE to "No screen answered.",
             TurnSource.BUDGET to "The daily budget is used.",

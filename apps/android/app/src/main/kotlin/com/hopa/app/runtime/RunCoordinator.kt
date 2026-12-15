@@ -38,6 +38,7 @@ class RunCoordinator(
      * are awaited here inside the run's context (they parse on the IO pool),
      * so the first turn never parses them on its own thread.
      */
+    @Volatile
     private var runner: TurnRunner? = null
 
     private suspend fun runner(): TurnRunner = runner ?: TurnRunner(
@@ -54,6 +55,18 @@ class RunCoordinator(
         graphs = container.graphs,
         anchors = container.anchorsReady(),
         scenarios = container.scenariosReady(),
+        // The planner-orchestrated flow (ADR-0037, revised): the model reads
+        // the goal, picks the next app and formalizes an anchor mission for it
+        // from the catalogue; apps without an anchor run in the general loop.
+        planner = com.hopa.agent.plan.AnchorPlanSource(
+            model = container.model,
+            anchors = { container.anchorsReady() },
+            installedApps = {
+                withContext(Dispatchers.IO) {
+                    runCatching { container.packages.installed() }.getOrDefault(emptyList())
+                }
+            },
+        ),
         tree = com.hopa.agent.decision.tree.TreeRankerDecisionPolicy(
             scorer = { container.treeScorer() },
             enabled = { container.settings.settings.first().treeRanker },
@@ -195,7 +208,9 @@ class RunCoordinator(
     }
     /**
      * The plan gate asks for steps, so it gets no surface and no phone facts: a
-     * plan must never open the hidden display or query the helper.
+     * plan must never open the hidden display or query the helper. A plan
+     * request also never runs a known scenario chain: the orchestrator needs a
+     * screen, and an outward chain needs the person's approval first.
      */
     fun planRequest(goal: String, runId: String, traceId: String): TurnRequest = TurnRequest(
         goal = goal,
@@ -203,6 +218,7 @@ class RunCoordinator(
         runId = runId,
         traceId = traceId,
         planFirst = true,
+        scenarioPlans = false,
     )
 
     suspend fun run(

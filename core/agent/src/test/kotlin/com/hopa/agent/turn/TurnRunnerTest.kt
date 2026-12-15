@@ -6,6 +6,8 @@ import com.hopa.agent.decision.DecisionRuntime
 import com.hopa.agent.decision.StepPolicy
 import com.hopa.agent.goal.Checkpoint
 import com.hopa.agent.plan.PlanSource
+import com.hopa.agent.plan.PlannedStep
+import com.hopa.agent.plan.StepPlanner
 import com.hopa.agent.recipe.RecipeStore
 import com.hopa.catalog.data.ApprovalPolicyData
 import com.hopa.catalog.store.CatalogSnapshot
@@ -181,6 +183,7 @@ class TurnRunnerTest {
         slowModel: Boolean = false,
         approval: ApprovalGateway = AlwaysApprove,
         val trail: InMemoryDecisionTrail = InMemoryDecisionTrail(),
+        planner: StepPlanner? = null,
     ) {
         val device = FakeDevice(screens)
         val policy = ScriptedPolicy(replies)
@@ -225,6 +228,7 @@ class TurnRunnerTest {
             graphs = graphs,
             anchors = anchors,
             scenarios = scenarios,
+            planner = planner,
             trail = trail,
         )
 
@@ -905,6 +909,161 @@ class TurnRunnerTest {
 
         assertEquals(TurnSource.MODEL, outcome.source)
         assertEquals(1, harness.policy.calls)
+    }
+
+    // ── The planner-orchestrated path (ADR-0037, revised) ────────────────────
+
+    @Test
+    fun a_planner_route_an_anchor_step_and_a_model_step_and_ends_with_its_answer() = runBlocking {
+        val plannerCalls = mutableListOf<String>()
+        val planner = StepPlanner { _, results, _ ->
+            when (results.size) {
+                0 -> com.hopa.agent.plan.PlanDecision(
+                    PlannedStep.Model("turn on Wi-Fi").also { plannerCalls += "model" },
+                )
+                else -> com.hopa.agent.plan.PlanDecision(
+                    PlannedStep.Done("all done").also { plannerCalls += "done" },
+                )
+            }
+        }
+        val harness = Harness(
+            screens = listOf(labelled("Wi-Fi"), labelled("Wi-Fi on")),
+            replies = listOf(
+                """{"kind":"ui.tap","ref":"e1"}""",
+                """{"say":"Wi-Fi is on.","done":true,"needUser":false}""",
+            ),
+            planner = planner,
+        )
+
+        val outcome = harness.runner.run(harness.request("Turn on Wi-Fi"))
+
+        assertEquals(TurnSource.SCENARIO, outcome.source)
+        assertEquals(listOf("model", "done"), plannerCalls)
+        // The non-anchor goal ran in the general loop (the model answered it),
+        // and the planner's final answer closed the turn.
+        assertEquals(listOf("e1"), harness.device.taps)
+        assertTrue(outcome.answer.contains("Wi-Fi is on."), outcome.answer)
+        assertTrue(outcome.answer.contains("all done"), outcome.answer)
+        assertNull(outcome.error)
+    }
+
+    @Test
+    fun a_planner_route_an_anchor_mission_and_the_anchor_executes_it() = runBlocking {
+        val plannerCalls = mutableListOf<String>()
+        val planner = StepPlanner { _, results, _ ->
+            if (results.isEmpty()) {
+                plannerCalls += "anchor"
+                com.hopa.agent.plan.PlanDecision(
+                    PlannedStep.Anchor(
+                        app = "gmail",
+                        mission = "send an email to a@b.com with subject Lunch saying see you at 1",
+                    ),
+                )
+            } else {
+                plannerCalls += "done"
+                com.hopa.agent.plan.PlanDecision(PlannedStep.Done("the planner answered"))
+            }
+        }
+        val gmail = AnchorCatalog.load(listOf("gmail")).single().copy(verifySend = null)
+        val harness = Harness(
+            screens = listOf(draftScreen(gmail.packageName)),
+            anchors = listOf(gmail),
+            planner = planner,
+        )
+
+        val outcome = harness.runner.run(harness.request("send an email to a@b.com"))
+
+        // The planner's anchor step asked the person at the Send transition:
+        // the question ended the turn (nothing sent), and the second planner
+        // call never happened.
+        assertEquals(TurnSource.SCENARIO, outcome.source)
+        assertEquals(listOf("anchor"), plannerCalls)
+        assertEquals(listOf("Yes, send it", "No, don't send"), outcome.options)
+        assertTrue(harness.device.taps.isEmpty())
+    }
+
+    @Test
+    fun a_suspended_scenario_question_resumes_with_the_person_answer() = runBlocking {
+        val gmail = AnchorCatalog.load(listOf("gmail")).single().copy(verifySend = null)
+        val planner = StepPlanner { _, results, _ ->
+            if (results.isEmpty()) {
+                com.hopa.agent.plan.PlanDecision(
+                    PlannedStep.Anchor(
+                        app = "gmail",
+                        mission = "send an email to a@b.com with subject Lunch saying see you at 1",
+                    ),
+                )
+            } else {
+                com.hopa.agent.plan.PlanDecision(PlannedStep.Done("the planner answered"))
+            }
+        }
+        val harness = Harness(
+            screens = listOf(draftScreen(gmail.packageName)),
+            anchors = listOf(gmail),
+            planner = planner,
+        )
+
+        // The first turn ends with the question; the Send was never tapped.
+        val asked = harness.runner.run(harness.request("send an email to a@b.com"))
+        assertEquals(TurnSource.SCENARIO, asked.source)
+        assertEquals(listOf("Yes, send it", "No, don't send"), asked.options)
+        assertTrue(harness.device.taps.isEmpty())
+
+        // The answer resumes the reviewed step through the shared store: the
+        // Send runs exactly once, and without a Sent proof the step fails
+        // honestly instead of claiming the mail is in Sent.
+        val resumed = harness.runner.run(harness.request("Yes, send it"))
+        assertEquals(TurnSource.SCENARIO, resumed.source)
+        assertNotNull(resumed.error)
+        assertEquals(listOf("send"), harness.device.taps)
+        assertFalse(resumed.answer.contains("is in Sent"), resumed.answer)
+    }
+
+    private fun draftScreen(packageName: String): Observation = Observation(
+        id = "obs-draft",
+        timestamp = 1L,
+        screenSize = ScreenSize(width = 1080, height = 2400),
+        app = packageName,
+        tree = ObservationNode(
+            type = "root",
+            children = listOf(
+                ObservationNode(
+                    ref = "send",
+                    type = "Button",
+                    id = "com.google.android.gm:id/send",
+                    description = "Send",
+                    clickable = true,
+                ),
+                ObservationNode(
+                    ref = "chip",
+                    type = "Button",
+                    id = "com.google.android.gm:id/peoplekit_chip",
+                    description = "Shira, a@b.com",
+                    clickable = true,
+                ),
+                ObservationNode(
+                    ref = "subject",
+                    type = "EditText",
+                    id = "com.google.android.gm:id/subject",
+                    text = "Lunch",
+                ),
+                ObservationNode(ref = "editor", type = "EditText", id = "editor", text = "see you at 1"),
+            ),
+        ),
+    )
+
+    @Test
+    fun a_scenario_turn_notes_its_source_in_the_trail() = runBlocking {
+        val planner = StepPlanner { _, _, _ ->
+            com.hopa.agent.plan.PlanDecision(PlannedStep.Done("done by the planner"))
+        }
+        val harness = Harness(screens = listOf(labelled("Settings")), planner = planner)
+
+        harness.runner.run(harness.request("anything"))
+
+        val entry = harness.trail.of("run-1").single { it.point == DecisionPoint.SOURCE }
+        assertEquals("scenario", entry.chosen)
+        assertEquals("source_scenario", entry.reason)
     }
 
     // ── The decision trail ────────────────────────────────────────────────────

@@ -165,23 +165,24 @@ class AccessibilityDevice(
         // the first editable node, instead of failing and letting the loop repeat.
         val target = typingTarget(ref)
         target.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
-        val args = Bundle().apply {
-            putCharSequence(
-                AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,
-                text,
-            )
-        }
         // Gmail's PeopleKit recipient field (and some custom editors) report
         // ACTION_SET_TEXT as done while ignoring it. The inverse also happens:
         // Maps' search field applies it while the pinned AccessibilityNodeInfo
-        // still returns the old hint. Check a fresh focus before deciding, and
-        // clear the field before pasting, so a stale read can never leave the
-        // value twice ("Haifa Duchifat 8Haifa Duchifat 8") and trigger a loop.
-        val setText = target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
-        if (setText && fieldCarries(target, text)) {
-            delay(200)
+        // still returns the old hint, and apps commit the value asynchronously.
+        // So poll for the value instead of trusting one look, and retry once
+        // after re-focusing (a tap can land while the field is still settling).
+        if (setTextAndWait(target, text)) {
+            delay(150)
             return
         }
+        target.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+        delay(150)
+        if (setTextAndWait(target, text)) {
+            delay(150)
+            return
+        }
+        // Fallback for fields that ignore ACTION_SET_TEXT: clear, then paste
+        // from the clipboard and verify the field actually carries the text.
         val clear = Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "")
         }
@@ -190,28 +191,60 @@ class AccessibilityDevice(
         val clipboard = context.getSystemService(ClipboardManager::class.java)
         val previous = clipboard.primaryClip
         clipboard.setPrimaryClip(ClipData.newPlainText("HOPA", text))
-        val pasted = runCatching { target.performAction(AccessibilityNodeInfo.ACTION_PASTE) }.getOrDefault(false)
-        previous?.let { runCatching { clipboard.setPrimaryClip(it) } }
-        if (pasted) {
-            delay(200)
+        runCatching { target.performAction(AccessibilityNodeInfo.ACTION_PASTE) }
+        val carried = waitForCarry(target, text)
+        restoreClipboard(clipboard, previous)
+        if (carried) {
+            delay(150)
             return
         }
         throw IllegalStateException("the field refused the text")
     }
 
+    /** ACTION_SET_TEXT, then wait for the field to actually show the value. */
+    private suspend fun setTextAndWait(target: AccessibilityNodeInfo, text: String): Boolean {
+        val args = Bundle().apply {
+            putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
+        }
+        val setText = target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+        return setText && waitForCarry(target, text)
+    }
+
+    /** Leave no typed text on the system clipboard when there was none before. */
+    private fun restoreClipboard(clipboard: ClipboardManager, previous: ClipData?) {
+        runCatching {
+            if (previous != null) {
+                clipboard.setPrimaryClip(previous)
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                clipboard.clearPrimaryClip()
+            }
+        }
+    }
+
     /**
-     * Does the field now carry [text]? The pinned node is refreshed first; if
-     * its text is stale, the focused node is read from a fresh active root.
-     * The delay lets the IME and the app commit the value before the check.
+     * Poll until the field carries [text] (the IME and the app commit the value
+     * asynchronously). The pinned node is refreshed first; if its text is stale,
+     * the focused node is read from a fresh active root.
      */
     private suspend fun fieldCarries(target: AccessibilityNodeInfo, text: String): Boolean {
-        delay(200)
         target.refresh()
-        if (target.text?.toString()?.contains(text) == true) return true
+        if (carries(target.text?.toString(), text)) return true
         val root = runCatching { awaitService(ACTION_WAIT_MS).activeRoot() }.getOrNull()
         val focused = runCatching { root?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }.getOrNull()
-        return focused?.text?.toString()?.contains(text) == true
+        return carries(focused?.text?.toString(), text)
     }
+
+    private suspend fun waitForCarry(target: AccessibilityNodeInfo, text: String): Boolean {
+        repeat(CARRY_POLLS) {
+            if (fieldCarries(target, text)) return true
+            delay(CARRY_POLL_MS)
+        }
+        return false
+    }
+
+    /** An empty value (clearing a field) must be empty, not merely contain "". */
+    private fun carries(value: String?, text: String): Boolean =
+        if (text.isEmpty()) value.isNullOrEmpty() else value?.contains(text) == true
 
     private suspend fun typingTarget(ref: String?): AccessibilityNodeInfo {
         if (ref != null) {
@@ -370,5 +403,9 @@ class AccessibilityDevice(
     private companion object {
         const val READ_WAIT_MS = 2_500L
         const val ACTION_WAIT_MS = 1_000L
+
+        /** How long a typed value may take to show in the field (poll × delay). */
+        const val CARRY_POLLS = 8
+        const val CARRY_POLL_MS = 150L
     }
 }

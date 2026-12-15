@@ -31,7 +31,12 @@ import java.time.LocalDate
  * ambiguity, only the model does.
  *
  * - The prompt is read once ([MissionParser]); an unknown, invalid or ambiguous
- *   prompt is NoPath for the whole turn.
+ *   prompt is NoPath for the whole turn. A goal-derived mission is claimed only
+ *   while the anchor app is already in front: which app to launch is the
+ *   model's decision (anchor -> model -> person), never the anchor's, so a
+ *   greedy pattern cannot hijack another app's goal. A scenario step or a
+ *   resumed approval carries its app already decided outside the anchor (the
+ *   approved plan, the question), and may launch it itself.
  * - Each step identifies the screen, lets the rules pick the next state, and
  *   turns that transition into `ui.tap` / `ui.type` / `ui.back` / `ui.launch`
  *   / `ui.swipe`. Several transitions to one state are alternatives, tried in
@@ -62,13 +67,6 @@ class AnchorDecisionPolicy(
      * apps list is expected to hold exactly the app of the mission.
      */
     private val mission: ParsedMission? = null,
-    /**
-     * True only for a scenario step the person approved in the plan card. The
-     * plan already names the exact send (recipient, subject, body), so its
-     * approval covers the outward step; the Sent snapshot still proves it.
-     * Single-app sends keep the reviewed-draft question.
-     */
-    private val sendApproved: Boolean = false,
 ) : DecisionPolicy {
     /** The graph slot's name: the receipt turns it into TurnSource.GRAPH ("Anchors"). */
     override val name: String = "anchors"
@@ -87,6 +85,22 @@ class AnchorDecisionPolicy(
     /** Re-observations spent waiting for the launched app to come to the front. */
     private var launchWaits = 0
 
+    /**
+     * The package in front at the first decide: tells "the person left the app
+     * open" from "the model brought it in this turn", which decides whether the
+     * non-home prelude resets the screen the app restored.
+     */
+    private var frontAtStart: String? = null
+
+    /**
+     * True when this instance may emit `ui.launch` itself: a scenario step or a
+     * resumed approval, whose app was already decided outside the anchor (the
+     * approved plan, the question). A goal-derived mission never launches -
+     * which app to open is the model's decision - so it hands the step on until
+     * its app is in front.
+     */
+    private var launchAllowed = false
+
     /** The task the rules see: masked and canonicalized (same as engine_task in Python). */
     private var task: String = ""
 
@@ -102,6 +116,13 @@ class AnchorDecisionPolicy(
 
     /** The approval this turn resumes, when the goal answers a pending question. */
     private var pending: AnchorApproval? = null
+
+    /**
+     * The person's yes for an outward step answered after the reviewed screen
+     * was gone (the chat answer, a relaunch to the app's home): the mission is
+     * driven again and this approval releases the Send once at the transition.
+     */
+    private var sendApproval: AnchorApproval? = null
 
     /**
      * One re-observation after an act whose expected state did not show yet:
@@ -160,7 +181,13 @@ class AnchorDecisionPolicy(
     override suspend fun decide(input: DecisionInput): DecisionOutcome {
         if (!started) {
             started = true
-            choose()
+            frontAtStart = input.observation?.app
+            choose(frontAtStart)
+        } else if (app == null) {
+            // The claim depends on the app in front, which changes as the model
+            // launches apps: keep looking until an anchor app with a matching
+            // pattern is in front, or the turn ends.
+            choose(input.observation?.app)
         }
         val chosen = app ?: return pass(lastReason.ifBlank { "no anchor mission" })
         if (input.atStepLimit) {
@@ -184,6 +211,13 @@ class AnchorDecisionPolicy(
         // Launching on "not the chosen package" covers that; the launched
         // flag still bounds the wait.
         if (!observation.app.equals(chosen.packageName, ignoreCase = true)) {
+            // A goal-derived mission never launches: which app to open is the
+            // model's decision, so the step is handed on until the anchor app
+            // is in front. A scenario step or a resumed approval carries its
+            // app already decided, and may launch it itself.
+            if (!launchAllowed) {
+                return pass("${chosen.packageName} is not in front; the model decides which app to launch")
+            }
             if (launched) {
                 // A cold launch can take a few seconds (gms init, the first
                 // frame): re-observe a bounded number of times before giving
@@ -292,17 +326,44 @@ class AnchorDecisionPolicy(
         val approval = pending
         if (approval != null) {
             pending = null
+            val reviewed = approvals?.peek(goal)
+            if (reviewed == null) {
+                return pass("the question was already answered elsewhere")
+            }
+            if (goal.trim() == reviewed.no) {
+                approvals?.take(goal)
+                return pass("the person said no")
+            }
+            if (actual != reviewed.state) {
+                // The person answered from outside the reviewed screen (the
+                // chat answer, a relaunch to the app's home): an outward send
+                // can be driven again - the identical draft is composed from
+                // the same mission and the reviewed yes releases the Send
+                // once, with the Sent snapshot still proving it. Anything else
+                // (a delete) needs the exact reviewed screen.
+                if (reviewed.transition.outward) {
+                    val parsed = MissionParser.parse(chosen, reviewed.mission)
+                    if (parsed.status == "OK") {
+                        sendApproval = reviewed
+                        calls.clear()
+                        start(chosen, parsed, reviewed.mission)
+                        return decide(input)
+                    }
+                }
+                approvals?.take(goal)
+                return pass("the screen changed since the question (now ${actual ?: "unknown"}); nothing was done")
+            }
             val taken = approvals?.take(goal)
             if (taken == null) {
                 return pass("the question was already answered elsewhere")
             }
-            if (goal.trim() == taken.no) {
-                return pass("the person said no")
-            }
-            if (actual != taken.state) {
-                return pass("the screen changed since the question (now ${actual ?: "unknown"}); nothing was done")
-            }
             val tr = taken.transition
+            // The draft on screen is the draft the send sends: its recipient
+            // must still match the mission's. A draft edited (or restored)
+            // after the question never sends to a different address.
+            if (tr.outward && !draftRecipientMatches(chosen, nodes)) {
+                return pass("the draft's recipient changed since the question; nothing was done")
+            }
             val action = transition(tr, nodes) ?: return pass("the approved control is not on screen; nothing was done")
             expect(tr)
             if (tr.outward) {
@@ -316,8 +377,11 @@ class AnchorDecisionPolicy(
         // The Sent snapshot for a send mission: read the matching rows before
         // composing, and again after the send, to prove it. It runs AFTER the
         // home prelude, so the snapshot always starts from the inbox whatever
-        // screen the app restored.
-        if (sentPhase != NONE) {
+        // screen the app restored. Before the prelude (homeReached is false)
+        // the unknown-screen back-out and the home drive run first, so a
+        // restored draft or a non-inbox screen cannot fail the snapshot
+        // before the mission even starts.
+        if (sentPhase != NONE && homeReached) {
             sentSnapshot(chosen, actual, nodes)?.let { return it }
         }
         if (actual == null) {
@@ -427,13 +491,25 @@ class AnchorDecisionPolicy(
         lastReason = ""
         for (tr in state.transitions.filter { it.to == next }) {
             if (tr.approval) return ask(chosen, state, tr)
-            if (tr.outward && !sendApproved) return ask(chosen, state, tr)
+            // An outward step (Gmail Send) is always a question, even when the
+            // plan card was approved: the draft with the resolved recipient,
+            // subject and body is what the person reviews, and the Sent
+            // snapshot proves the send afterwards. The question is only asked
+            // for the draft that actually matches the mission: a draft left
+            // over for another recipient never sends. A resume turn whose
+            // person's yes carried over from the suspended question releases
+            // the Send here, once.
+            if (tr.outward) {
+                if (!draftRecipientMatches(chosen, nodes)) {
+                    return pass("the draft's recipient does not match the mission's")
+                }
+                if (!consumeSendApproval(tr)) return ask(chosen, state, tr)
+            }
             val action = transition(tr, nodes)
             if (action != null) {
                 if (tr.outward) {
-                    // The plan already approved this send. Start the after-send
-                    // Sent proof now, exactly as the reviewed-draft answer does;
-                    // an app without a proof check stops honestly after the tap.
+                    // Start the Sent proof now; an app without a proof check
+                    // stops honestly after the tap.
                     if (chosen.verifySend == null) {
                         unprovenSend = true
                     } else {
@@ -452,9 +528,29 @@ class AnchorDecisionPolicy(
         return pass(lastReason.ifBlank { "cannot reach $next from $actual on this screen" })
     }
 
-    private fun choose() {
+    /**
+     * True when this turn carries the person's yes for exactly this outward
+     * transition (answered after the reviewed screen was gone). Consumes the
+     * stored approval once, so a re-driven mission sends exactly once.
+     */
+    private fun consumeSendApproval(tr: AnchorTransition): Boolean {
+        val approved = sendApproval ?: return false
+        if (approved.transition != tr) {
+            return false
+        }
+        val taken = approvals?.take(goal) ?: return false
+        if (taken.transition != tr) {
+            return false
+        }
+        sendApproval = null
+        return true
+    }
+
+    private fun choose(front: String?) {
         // The person's answer to a pending question resumes the reviewed step;
         // "Yes"/"No" matches no mission pattern, so the store is checked first.
+        // The app was decided when the question was asked, so this path may
+        // launch it again.
         val resumed = approvals?.peek(goal)
         if (resumed != null) {
             val target = apps.firstOrNull { it.name == resumed.appName }
@@ -462,6 +558,7 @@ class AnchorDecisionPolicy(
                 lastReason = "the approved app is not available"
                 return
             }
+            launchAllowed = true
             app = target
             kind = resumed.kind
             task = maskTask(target, resumed.mission)
@@ -473,7 +570,8 @@ class AnchorDecisionPolicy(
             return
         }
         // A scenario step hands the anchor its filled mission (ADR-0037); the
-        // apps list holds exactly the app of that mission.
+        // apps list holds exactly the app of that mission, decided by the
+        // approved plan, so this path may launch it.
         if (mission != null) {
             if (mission.status != "OK") {
                 lastReason = "scenario mission did not parse: ${mission.reason}"
@@ -483,27 +581,45 @@ class AnchorDecisionPolicy(
                 lastReason = "the scenario app is not available"
                 return
             }
+            launchAllowed = true
             start(apps.first(), mission)
             return
         }
-        for (candidate in apps) {
-            val parsed = MissionParser.parse(candidate, goal)
-            when (parsed.status) {
-                "OK" -> {
-                    start(candidate, parsed)
-                    return
-                }
-                // anchor -> model -> person: an ambiguous prompt goes to the model
-                "NEEDS_USER" -> {
-                    lastReason = "ambiguous prompt: ${parsed.reason}"
-                    return
-                }
+        // A goal-derived mission claims only while its app is already in
+        // front. Which app to open is the model's decision (anchor -> model ->
+        // person): a pattern match alone never launches anything, so a greedy
+        // Maps pattern can no longer hijack an Agoda or Gmail goal.
+        val target = front?.let { packageName ->
+            apps.firstOrNull { it.packageName.equals(packageName, ignoreCase = true) }
+        }
+        if (target == null) {
+            lastReason = "no anchor app is in front; the model decides which app to launch"
+            return
+        }
+        val parsed = MissionParser.parse(target, goal)
+        when (parsed.status) {
+            "OK" -> {
+                launchAllowed = false
+                // The model brought the app in this turn (it was not in front
+                // when the turn started): the non-home prelude must reset the
+                // screen the app restored, exactly as when the anchor itself
+                // launched a scenario step.
+                launched = !target.packageName.equals(frontAtStart, ignoreCase = true)
+                start(target, parsed)
             }
+            // anchor -> model -> person: an ambiguous prompt goes to the model
+            "NEEDS_USER" -> lastReason = "ambiguous prompt: ${parsed.reason}"
+            else -> lastReason = "no anchor mission: the ${target.name} anchor has no pattern for this goal"
         }
     }
 
-    /** Use [parsed] as this turn's mission in [candidate]; sets [app] or the reason. */
-    private fun start(candidate: AnchorApp, parsed: ParsedMission) {
+    /**
+     * Use [parsed] as this turn's mission in [candidate]; sets [app] or the
+     * reason. [mission] is the mission text the rules and the mode see - the
+     * user's goal normally, or the re-driven reviewed mission after a yes
+     * answered the send question (the policy's [goal] is then the answer text).
+     */
+    private fun start(candidate: AnchorApp, parsed: ParsedMission, mission: String = goal) {
         app = candidate
         kind = parsed.kind.orEmpty()
         variables.putAll(parsed.variables)
@@ -530,9 +646,9 @@ class AnchorDecisionPolicy(
                 return
             }
         }
-        mode = deriveMode(candidate, goal, variables)
+        mode = deriveMode(candidate, mission, variables)
         task = parsed.spec?.engineTask?.let { ScreenMatcher.fill(it, variables) }
-            ?: maskTask(candidate, goal)
+            ?: maskTask(candidate, mission)
         // A send mission snapshots the matching rows in Sent before
         // composing, so the send can be proven afterwards. The proof reads
         // the rows either through the sent search (query) or through the
@@ -749,6 +865,16 @@ class AnchorDecisionPolicy(
                                     "I tapped Send, but Sent does not show the mail yet; " +
                                         "check the Outbox before trying again (nothing will be re-sent)."
                                 },
+                                // An unproven send is never reported as done: the
+                                // step fails honestly and the scenario stops.
+                                error = if (proven) {
+                                    null
+                                } else {
+                                    HopaError(
+                                        ErrorCodes.BLOCKED,
+                                        "the Sent snapshot does not show the mail yet",
+                                    )
+                                },
                             ),
                             policy = name,
                         )
@@ -897,6 +1023,35 @@ class AnchorDecisionPolicy(
         settleRounds = 0
     }
 
+    /**
+     * The draft on screen is what the send sends: its recipient chip must
+     * match the mission's recipient before a send question is asked or a
+     * reviewed send runs. A draft restored for another address (the person
+     * left one open) or edited after the question never sends to the wrong
+     * person. Without a chip the draft is not complete: nothing sends.
+     */
+    private fun draftRecipientMatches(chosen: AnchorApp, nodes: List<FlatNode>): Boolean {
+        val wanted = variables["to_address"] ?: variables["to"] ?: return true
+        if (wanted.isBlank()) return true
+        val chips = nodes.map { it.node }
+            .filter { it.id.orEmpty().endsWith("peoplekit_chip") }
+        if (chips.size != 1) {
+            return false
+        }
+        val chip = chips.single()
+        val labels = listOf(chip.text, chip.description).filter { it.isNotBlank() }
+        // The observation producer redacts email addresses to "[email]" before
+        // the anchor sees the tree, so a redacted chip cannot prove the address
+        // text - the anchor already verified the pick when it resolved the
+        // suggestion row (and the chip is the one the app offered). An
+        // unredacted chip must still show the mission's recipient.
+        if (labels.any { ScreenMatcher.REDACTED_EMAIL in it }) return true
+        // Whole-label comparison: "dana@b.com" must never match "a@b.com".
+        return labels.any { label ->
+            label.split(',').any { part -> part.trim().equals(wanted.trim(), ignoreCase = true) }
+        }
+    }
+
     /** A destructive or outward step is a question, never a silent tap. */
     private fun ask(chosen: AnchorApp, state: AnchorState, tr: AnchorTransition): DecisionOutcome {
         val what = when {
@@ -977,7 +1132,6 @@ class AnchorDecisionPolicy(
 
     private fun pass(why: String): DecisionOutcome {
         lastReason = why
-        println("[HopaAnchor] pass: $why")
         return DecisionOutcome(Decision.NoPath, policy = name, handoffs = listOf("$name: $why"))
     }
 

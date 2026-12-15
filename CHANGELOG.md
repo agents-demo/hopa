@@ -2,6 +2,23 @@
 
 ## Unreleased - app
 
+- Multi-app goals now run through a planner-orchestrated flow. The model reads
+  the goal, picks the next app, and — when the app is anchor-supported — writes
+  the app's mission in the app's own shape from the catalogue; the anchor then
+  executes it alone and its result (e.g. the route's ETA) feeds the planning of
+  the next app. An app the anchors do not cover is driven completely by the
+  general loop through the device interface. A send always asks at the draft —
+  with the resolved recipient, subject and body on screen — and the draft's
+  recipient must match the mission's; an unproven send is never reported as
+  sent. A question nobody answered in the turn ends it with the options, and
+  the answer resumes the reviewed step exactly once. Anchors are only claimed
+  by the planner (or by the app already in front), so a greedy pattern can no
+  longer hijack another app's goal; Maps' patterns no longer claim booking,
+  calendar, mail or everyday prompts.
+- Checkout screens stay gated: a generic "Confirm", "Complete booking" or
+  "Submit order" button is a payment when the screen's summary card carries
+  the amount and payment words, while a tap next to a bill in an inbox still
+  runs without asking.
 - The floating mascot gets out of the way while HOPA is working: the entry icon
   is hidden for the length of a prompt, scenario or overlay run and returns when
   the run ends. A one-pixel, tap-through HOPA window stays behind the scenes so

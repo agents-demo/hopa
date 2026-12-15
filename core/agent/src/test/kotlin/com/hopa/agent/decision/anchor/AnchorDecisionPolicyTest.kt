@@ -201,13 +201,39 @@ class AnchorDecisionPolicyTest {
     }
 
     @Test
-    fun `the approved screen must be the reviewed draft`() {
+    fun `a yes answered after the app relaunched re-drives the mission instead of the old screen`() {
         val store = AnchorApprovalStore()
         AnchorDecisionPolicy(send, listOf(noProof), approvals = store)
             .on(send, draft("a@b.com", "Lunch", "see you at 1"))
-        // The person says yes, but the screen moved: nothing runs.
-        val resumed = AnchorDecisionPolicy("Yes, send it", listOf(app), approvals = store)
-        assertEquals(Decision.NoPath, resumed.on("Yes, send it", inbox()))
+        // The person says yes from the chat: the app is back on its inbox and
+        // the reviewed draft screen is gone. The same mission is driven again
+        // from the home screen; the yes stays pending until the Send
+        // transition consumes it (so the re-driven send asks nothing new and
+        // runs exactly once).
+        val resumed = AnchorDecisionPolicy("Yes, send it", listOf(noProof), approvals = store)
+        val decision = resumed.on("Yes, send it", inbox())
+        assertTrue(decision is Decision.Act, "decision=$decision reason=${resumed.lastReason}")
+        assertNotNull(store.peek("Yes, send it"))
+    }
+
+    @Test
+    fun `a delete still needs the exact reviewed screen`() {
+        val store = AnchorApprovalStore()
+        val states = app.graph.states.mapValues { (_, state) ->
+            state.copy(
+                transitions = state.transitions.map { tr ->
+                    tr.copy(approval = tr.outward, outward = false)
+                },
+            )
+        }
+        val guarded = app.copy(graph = app.graph.copy(states = states), verifySend = null)
+        AnchorDecisionPolicy(send, listOf(guarded), approvals = store)
+            .on(send, draft("a@b.com", "Lunch", "see you at 1"))
+        // The person says yes, but the screen moved: an approval (delete)
+        // transition is never re-driven - the exact screen is the authority.
+        val resumed = AnchorDecisionPolicy("Yes, go ahead", listOf(guarded), approvals = store)
+        assertEquals(Decision.NoPath, resumed.on("Yes, go ahead", inbox()))
+        assertTrue(resumed.lastReason.contains("screen changed"), resumed.lastReason)
     }
 
     @Test
@@ -235,15 +261,45 @@ class AnchorDecisionPolicyTest {
     }
 
     @Test
-    fun `a similar recipient is not the draft`() {
-        assertEquals(Decision.NoPath, policy(send).on(send, draft("dana@b.com", "Lunch", "see you at 1")))
+    fun `a redacted recipient chip is still the mission's draft`() {
+        // The observation producer redacts addresses to "[email]" before the
+        // anchor sees the tree: the chip the anchor resolved itself must not
+        // be rejected for being redacted - the Send question is asked as usual.
+        val p = AnchorDecisionPolicy(send, listOf(noProof))
+        val decision = p.on(send, draft("[email]", "Lunch", "see you at 1"))
+        assertTrue(decision is Decision.Ask, "decision=$decision reason=${p.lastReason}")
     }
 
     @Test
-    fun `another app in front is opened first`() {
-        val act = policy(send).on(send, screen("com.android.launcher")) as Decision.Act
-        assertEquals("ui.launch", act.action.kind)
-        assertEquals(gmail, act.action.app)
+    fun `an unredacted draft for another recipient is not asked about`() {
+        val p = AnchorDecisionPolicy(send, listOf(noProof))
+        val decision = p.on(send, draft("dana@b.com", "Lunch", "see you at 1"))
+        assertEquals(Decision.NoPath, decision)
+        assertTrue(p.lastReason.contains("recipient does not match"), p.lastReason)
+    }
+
+    @Test
+    fun `a similar recipient is not the draft`() {
+        // A draft restored for another address is backed out of first (the
+        // send mission starts from the inbox for its Sent snapshot): the send
+        // question is never asked for the wrong recipient's draft.
+        val decision = policy(send).on(send, draft("dana@b.com", "Lunch", "see you at 1"))
+        assertFalse(decision is Decision.Ask)
+        assertEquals("ui.back", (decision as Decision.Act).action.kind)
+    }
+
+    @Test
+    fun `the anchor never launches - the model decides which app to open`() {
+        val p = policy(send)
+        // Another app in front: the anchor has no claim. Which app to launch
+        // is the model's decision, made through the agent loop.
+        assertEquals(Decision.NoPath, p.on(send, screen("com.android.launcher")))
+        assertTrue(p.lastReason.contains("no anchor app is in front"), p.lastReason)
+        // Once Gmail is in front (the model launched it), the send mission
+        // claims the goal and starts with the Sent snapshot: the drawer tap.
+        val decision = p.on(send, inbox()) as Decision.Act
+        assertEquals("ui.tap", decision.action.kind)
+        assertEquals("d1", decision.action.ref)
     }
 
     @Test
@@ -287,7 +343,7 @@ class AnchorDecisionPolicyTest {
         val outcome = chain.decide(DecisionInput(context = TurnContext(goal = send), observation = other, step = 0))
 
         assertEquals("model", outcome.policy)
-        assertEquals(listOf("anchors: unknown screen"), outcome.handoffs)
+        assertEquals(listOf("anchors: unknown screen: the screen matches no state in the graph"), outcome.handoffs)
     }
 
     @Test
@@ -424,18 +480,20 @@ class AnchorDecisionPolicyTest {
     )
 
     @Test
-    fun `an app the anchor launched off its home state is backed home first`() {
-        // maps restores its last route screen: the anchor must not plan the
-        // mission from it. When the anchor itself launched the app, it backs
-        // out of the restored screen until the home state shows (the Python
-        // driver's ensure_home, without the force-stop).
+    fun `an app the model brought in off its home state is backed home first`() {
+        // The model launched the app (the anchor never launches a goal-derived
+        // mission): maps restores its last route screen, so the anchor must not
+        // plan the mission from it. When the app was not in front at the turn's
+        // start, it backs out of the restored screen until the home state shows
+        // (the Python driver's ensure_home, without the force-stop).
         val app = syntheticApp()
         val p = AnchorDecisionPolicy("go", listOf(app))
         val launcher = screen("com.android.launcher", ObservationNode(ref = "l", text = "Launcher"))
         val midScreen = screen("com.synthetic", node("m", text = "X"), node("n", text = "next", clickable = true))
         val startScreen = screen("com.synthetic", node("z", text = "Z"), node("g", text = "go", clickable = true))
-        assertEquals("ui.launch", (p.on("go", launcher) as Decision.Act).action.kind)
-        // the app restored a non-home screen: back out of it before the mission
+        // The launcher is in front: no claim, the model decides the launch.
+        assertEquals(Decision.NoPath, p.on("go", launcher))
+        // The app restored a non-home screen: back out of it before the mission
         assertEquals("ui.back", (p.on("go", midScreen) as Decision.Act).action.kind)
         // one settle re-observation, then the mission starts from the home state
         assertEquals("ui.observe", (p.on("go", startScreen) as Decision.Act).action.kind)
@@ -443,16 +501,16 @@ class AnchorDecisionPolicyTest {
     }
 
     @Test
-    fun `an unknown restored screen after launch is backed out too`() {
+    fun `an unknown restored screen is backed out too`() {
         // Gmail restores a draft conversation, which matches no state in the
-        // graph. The anchor launched the app itself, so it must back out of the
-        // unknown screen instead of passing the step on at the first look.
+        // graph. The model brought the app in, so the anchor must back out of
+        // the unknown screen instead of passing the step on at the first look.
         val app = syntheticApp()
         val p = AnchorDecisionPolicy("go", listOf(app))
         val launcher = screen("com.android.launcher", ObservationNode(ref = "l", text = "Launcher"))
         val unknown = screen("com.synthetic", node("u", text = "Something else"))
         val startScreen = screen("com.synthetic", node("z", text = "Z"), node("g", text = "go", clickable = true))
-        assertEquals("ui.launch", (p.on("go", launcher) as Decision.Act).action.kind)
+        assertEquals(Decision.NoPath, p.on("go", launcher))
         // a cold launch gets a few re-observations before the unknown screen is
         // treated as a restored screen
         repeat(4) {
@@ -462,6 +520,37 @@ class AnchorDecisionPolicyTest {
         // one settle re-observation, then the mission starts from the home state
         assertEquals("ui.observe", (p.on("go", startScreen) as Decision.Act).action.kind)
         assertEquals("ui.tap", (p.on("go", startScreen) as Decision.Act).action.kind)
+    }
+
+    @Test
+    fun `only the anchor app in front may claim - a greedy pattern never launches`() {
+        // Maps' greedy pattern matches a hotel-booking goal too, but the claim
+        // follows the app in front, never the catalog order: with the launcher
+        // in front nothing is claimed and nothing is launched.
+        val greedy = syntheticApp().copy(name = "maps", packageName = "com.maps")
+        val other = syntheticApp().copy(name = "agoda", packageName = "com.agoda")
+        val p = AnchorDecisionPolicy("go", listOf(greedy, other))
+        val launcher = screen("com.android.launcher", ObservationNode(ref = "l", text = "Launcher"))
+        assertEquals(Decision.NoPath, p.on("go", launcher))
+        assertTrue(p.lastReason.contains("no anchor app is in front"), p.lastReason)
+        // Agoda in front: Agoda claims even though Maps is first in the list.
+        // The claim is visible because the model brought the app in this turn,
+        // so the non-home prelude backs out of the restored screen first.
+        val restored = screen("com.agoda", node("m", text = "X"), node("n", text = "next", clickable = true))
+        assertEquals("ui.back", (p.on("go", restored) as Decision.Act).action.kind)
+        val startScreen = screen("com.agoda", node("z", text = "Z"), node("g", text = "go", clickable = true))
+        assertEquals("ui.observe", (p.on("go", startScreen) as Decision.Act).action.kind)
+        assertEquals("ui.tap", (p.on("go", startScreen) as Decision.Act).action.kind)
+    }
+
+    @Test
+    fun `a non-anchor goal in an anchor app is not claimed`() {
+        // "what is the weather today" matches Maps' greedy search pattern, but
+        // Gmail is in front and its patterns do not cover it: no claim, no
+        // launch - the model answers through the agent loop.
+        val p = AnchorDecisionPolicy("what is the weather today", AnchorCatalog.load())
+        assertEquals(Decision.NoPath, p.on("what is the weather today", inbox()))
+        assertTrue(p.lastReason.startsWith("no anchor mission"), p.lastReason)
     }
 
     @Test

@@ -130,10 +130,10 @@ class CalendarAddEventTest {
     fun `the add-event prompt runs the whole flow and saves`() {
         val p = AnchorDecisionPolicy(GOAL, listOf(app), now = NOW)
 
-        // Another app in front: launch the calendar first.
-        val launch = p.decide(screen("com.android.launcher")) as Decision.Act
-        assertEquals("ui.launch", launch.action.kind)
-        assertEquals(CAL, launch.action.app)
+        // Another app in front: no claim - which app to open is the model's
+        // decision. The calendar is in front on the next screen (the model
+        // launched it), and the mission claims the goal there.
+        assertEquals(Decision.NoPath, p.decide(screen("com.android.launcher")))
 
         // Home: the FAB opens the creation menu.
         val fab = p.decide(home()) as Decision.Act
@@ -186,8 +186,9 @@ class CalendarAddEventTest {
     fun `the calendar opening on another view is driven home first`() {
         val p = AnchorDecisionPolicy(GOAL, listOf(app), now = NOW)
 
-        // Another app in front: launch the calendar first.
-        assertEquals("ui.launch", (p.decide(screen("com.android.launcher")) as Decision.Act).action.kind)
+        // Another app in front: no claim - the model decides the launch. The
+        // week view the model brought in claims the goal.
+        assertEquals(Decision.NoPath, p.decide(screen("com.android.launcher")))
 
         // The week view: open the navigation drawer.
         val drawer = p.decide(weekView()) as Decision.Act
@@ -220,9 +221,10 @@ class CalendarAddEventTest {
     fun `the step limit with the saved event on screen still finishes the turn`() {
         val p = AnchorDecisionPolicy(GOAL, listOf(app), now = NOW)
 
-        // Walk to the save tap: launch, home, FAB, Event, title, chip, toggle,
-        // date, OK (each screen settles into the expected state).
-        assertEquals("ui.launch", (p.decide(screen("com.android.launcher")) as Decision.Act).action.kind)
+        // Walk to the save tap: the model launches the calendar, then home,
+        // FAB, Event, title, chip, toggle, date, OK (each screen settles into
+        // the expected state).
+        assertEquals(Decision.NoPath, p.decide(screen("com.android.launcher")))
         assertEquals("ui.tap", (p.decide(home()) as Decision.Act).action.kind)
         assertEquals("ui.tap", (p.decide(menu()) as Decision.Act).action.kind)
         assertEquals("ui.type", (p.decide(editor("Add title")) as Decision.Act).action.kind)
