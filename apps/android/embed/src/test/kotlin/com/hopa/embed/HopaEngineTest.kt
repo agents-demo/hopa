@@ -899,11 +899,40 @@ class HopaEngineTest {
         val done = listener.signalDone("t1")
 
         fixture.engine.startTurn("t1", "Slow goal", listener)
-        advanceTimeBy(120_001)
+        advanceTimeBy(180_001)
         runCurrent()
         val summary = done.await()
 
         assertEquals("TIMEOUT", summary.error?.code)
+        assertEquals(1, listener.done.size)
+    }
+
+    @Test
+    fun `an unanswered approval at the production timeout expires before the turn deadline`() = runTest {
+        val fixture = fixture(
+            screens = listOf(paymentScreen()),
+            gatewayTimeoutMillis = 120_000L,
+            replies = listOf(
+                """{"kind":"payment.checkout","ref":"e1"}""",
+                doneReply("I did not run that."),
+            ),
+        )
+        val listener = RecordingListener()
+        val approvalSignal = listener.signalApproval("t1")
+
+        fixture.engine.startTurn("t1", "Buy coffee", listener)
+        val approval = approvalSignal.await()
+        advanceTimeBy(120_001)
+        runCurrent()
+        val summary = listener.signalDone("t1").await()
+
+        assertTrue(fixture.device.taps.isEmpty())
+        assertEquals(Triple("t1", approval.requestId, "expired"), listener.closed.single())
+        assertNull(summary.error)
+        val record = fixture.recorder.records("t1").single()
+        assertFalse(record.executed)
+        assertEquals(false, record.approved)
+        assertEquals(ErrorCodes.REFUSED, record.error)
         assertEquals(1, listener.done.size)
     }
 

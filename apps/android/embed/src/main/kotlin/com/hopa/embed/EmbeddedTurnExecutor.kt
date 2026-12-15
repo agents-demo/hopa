@@ -46,6 +46,8 @@ internal class EmbeddedTurnExecutor(
     }
 
     private companion object {
-        const val TURN_TIMEOUT_MILLIS = 120_000L
+        // Longer than UiApprovalGateway's 120 s approval timeout so an unanswered approval
+        // expires (and the turn can finish) instead of the turn deadline cancelling it as denied.
+        const val TURN_TIMEOUT_MILLIS = 180_000L
     }
 }
