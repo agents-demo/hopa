@@ -2,10 +2,11 @@
 """The anchor workspace copy must match the shipped spec copy.
 
 `spec/anchors/<app>/` is the copy the Android build ships; `anchor/apps/<app>/`
-is the Python replay workspace. Both read the same files, so an edit that
-touches one must touch the other: for every app, each file the two copies
-share must be byte-identical, and no JSON may exist on one side only — except
-the workspace-only data below, which the shipped engine never reads.
+is the local-only Python replay workspace (gitignored). Both read the same
+files, so an edit that touches one must touch the other: for every app, each
+file the two copies share must be byte-identical, and no JSON may exist on one
+side only — except the workspace-only data below, which the shipped engine
+never reads. A checkout without the workspace skips the comparison.
 """
 
 from __future__ import annotations
@@ -28,6 +29,10 @@ def check() -> list[str]:
     if not SPEC.is_dir():
         problems.append("spec/anchors/ is missing")
         return problems
+    if not WORK.is_dir():
+        # The Python replay workspace is local-only (gitignored): a clean
+        # checkout ships only spec/anchors/, so there is nothing to compare.
+        return problems
     for app in sorted(path.name for path in SPEC.iterdir() if path.is_dir()):
         spec_dir = SPEC / app
         work_dir = WORK / app
@@ -49,6 +54,9 @@ def check() -> list[str]:
 
 
 def main() -> int:
+    if SPEC.is_dir() and not WORK.is_dir():
+        print("anchor workspace not present (local-only); skipped")
+        return 0
     problems = check()
     for problem in problems:
         print(f"FAIL  {problem}")

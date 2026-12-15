@@ -27,7 +27,7 @@ HOPA is a GUI-agent product. **Android is the active client; Windows is a .NET/W
 | `services/evals/` | `bench/` (device tasks) and `baseline/` (Python reference loop). Nothing in the product imports this. |
 | `services/wire/` | WebSocket/tunnel framing shared by bridge and relay. |
 | `spec/` | Shared contracts, fixtures, policy, catalog, anchors, scenarios. |
-| `anchor/` | Python live-replay workspace and scenario driver. |
+| `anchor/` | Local-only (gitignored) Python live-replay workspace and scenario driver; the product ships `spec/anchors` and `spec/scenarios` only. |
 | `apps/harmony/` | Frozen ArkTS client; no new features (ADR-0020). |
 
 ## Boundaries the checks enforce
@@ -98,8 +98,8 @@ python anchor_scenario.py --list                                    # device sce
 - Generated and committed: `spec/catalog/catalog.v1.json`, `core/catalog/src/main/kotlin/com/hopa/catalog/data/*.kt`, and the Harmony `AppCatalog.ets`/`PolicyData.ets`/`PromptRules.ets`. Never hand-edit; run the generator and commit both sides. Do not reformat generated files (`catalog` deliberately has no ktlint).
 - The three Kotlin copies are opt-in: pass `--kotlin <path>` to `build-app-catalog.py`, `build-policy-data.py` or `build-prompt-rules.py` when updating/checking them.
 - Checks: `python tools/scripts/build-app-catalog.py --check`, `build-policy-data.py --check`, `build-prompt-rules.py --check`, `build-knowledge-bundle.py --check`, `build-a2ui-fixtures.py --check`, `build-approval-signature-fixtures.py --check`.
-- `spec/anchors/<app>/` and `anchor/apps/<app>/` must stay byte-identical (`tools/checks/check-anchor-copies.py`).
-- `collect_value`/`ScenarioTemplate` are Python↔Kotlin parity surfaces: change `anchor/anchor_replay.py` and `core/decision/anchor` (plus their tests) together.
+- `spec/anchors/<app>/` and the local-only `anchor/apps/<app>/` workspace must stay byte-identical (`tools/checks/check-anchor-copies.py`, skipped when the workspace is absent).
+- `collect_value`/`ScenarioTemplate` are Python↔Kotlin parity surfaces: change the local `anchor/anchor_replay.py` workspace and `core/decision/anchor` (plus their tests) together.
 
 ## Working conventions
 
