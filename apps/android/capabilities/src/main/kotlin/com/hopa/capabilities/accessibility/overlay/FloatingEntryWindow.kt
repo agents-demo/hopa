@@ -216,7 +216,13 @@ class FloatingEntryWindow(
                     }
                     val iconShown = showIcon()
                     if (iconShown) {
-                        menu.show(location[0], location[1], dp(ICON_SIZE_DP), screen)
+                        menu.show(
+                            location[0],
+                            location[1],
+                            dp(ICON_SIZE_DP),
+                            screen,
+                            guideAvailable = controller.isGuideAvailable(),
+                        )
                     }
                     iconShown
                 }

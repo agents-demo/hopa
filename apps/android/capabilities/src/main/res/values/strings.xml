@@ -92,4 +92,15 @@
     <string name="overlay_service_channel_description">Shown while %1$s is working on a task.</string>
     <string name="overlay_service_title">%1$s is working</string>
     <string name="overlay_service_text">Working on your request</string>
+    <string name="overlay_model_settings">Model settings</string>
+    <string name="overlay_guide_unavailable">Guide needs HOPA on this phone</string>
+    <string name="overlay_no_foreground">I can\'t tell which app is in front, so I didn\'t run anything.</string>
+    <string name="overlay_server_asking">Asking %1$s</string>
+    <string name="overlay_server_answered">Answered by %1$s server — no taps</string>
+    <string name="overlay_server_setup_hint">To let %1$s tap for you, set up HOPA on this phone</string>
+    <string name="overlay_server_screen_sent">Sent with what\'s on your screen</string>
+    <string name="overlay_server_unreachable">%1$s server is not reachable.</string>
+    <string name="overlay_server_sign_in">Sign in to %1$s first.</string>
+    <string name="overlay_server_refused">%1$s server refused that question.</string>
+    <string name="overlay_server_needs_host">%1$s has a question for you</string>
 </resources>

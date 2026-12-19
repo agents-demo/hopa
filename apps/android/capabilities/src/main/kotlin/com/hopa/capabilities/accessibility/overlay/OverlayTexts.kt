@@ -63,6 +63,17 @@ class OverlayTexts(
     val serviceStop: String,
     val serviceTitle: String,
     val serviceText: String,
+    val modelSettings: String = "Model settings",
+    val guideUnavailable: String = "Guide needs HOPA on this phone",
+    val noForeground: String = "I can't tell which app is in front, so I didn't run anything.",
+    private val serverAskingFormat: String = "Asking %1\$s",
+    private val serverAnsweredFormat: String = "Answered by %1\$s server \u2014 no taps",
+    private val serverSetupHintFormat: String = "To let %1\$s tap for you, set up HOPA on this phone",
+    val serverScreenSent: String = "Sent with what's on your screen",
+    private val serverUnreachableFormat: String = "%1\$s server is not reachable.",
+    private val serverSignInFormat: String = "Sign in to %1\$s first.",
+    private val serverRefusedFormat: String = "%1\$s server refused that question.",
+    private val serverNeedsHostFormat: String = "%1\$s has a question for you",
 ) {
     fun askLine(goal: String): String = askPrefix.format(goal.take(MAX_GOAL_CHARS))
 
@@ -89,6 +100,20 @@ class OverlayTexts(
     fun openApp(app: String): String = openAppFormat.format(app)
 
     fun openLink(link: String): String = openLinkFormat.format(link)
+
+    fun askingServer(): String = serverAskingFormat.format(brand)
+
+    fun serverAnswered(): String = serverAnsweredFormat.format(brand)
+
+    fun serverSetupHint(): String = serverSetupHintFormat.format(brand)
+
+    fun serverUnreachable(): String = serverUnreachableFormat.format(brand)
+
+    fun serverSignIn(): String = serverSignInFormat.format(brand)
+
+    fun serverRefused(): String = serverRefusedFormat.format(brand)
+
+    fun serverNeedsHost(): String = serverNeedsHostFormat.format(brand)
 
     companion object {
         const val MAX_GOAL_CHARS = 80
@@ -151,6 +176,17 @@ class OverlayTexts(
             serviceStop = context.getString(R.string.overlay_stop),
             serviceTitle = context.getString(R.string.overlay_service_title, brand),
             serviceText = context.getString(R.string.overlay_service_text),
+            modelSettings = context.getString(R.string.overlay_model_settings),
+            guideUnavailable = context.getString(R.string.overlay_guide_unavailable),
+            noForeground = context.getString(R.string.overlay_no_foreground),
+            serverAskingFormat = context.getString(R.string.overlay_server_asking),
+            serverAnsweredFormat = context.getString(R.string.overlay_server_answered),
+            serverSetupHintFormat = context.getString(R.string.overlay_server_setup_hint),
+            serverScreenSent = context.getString(R.string.overlay_server_screen_sent),
+            serverUnreachableFormat = context.getString(R.string.overlay_server_unreachable),
+            serverSignInFormat = context.getString(R.string.overlay_server_sign_in),
+            serverRefusedFormat = context.getString(R.string.overlay_server_refused),
+            serverNeedsHostFormat = context.getString(R.string.overlay_server_needs_host),
         )
     }
 }

@@ -43,6 +43,14 @@ class GuideDeps(
         conversationId: String,
         runId: String,
     ) -> Unit,
+    val finishRun: suspend (
+        runId: String,
+        lane: RunLane,
+        appPackage: String?,
+        appLabel: String?,
+        engine: RunEngine,
+        outcome: RunOutcome,
+    ) -> Unit = { _, _, _, _, _, _ -> },
 ) {
     companion object {
         internal fun from(runtime: AndroidEngineRuntime, chatStore: FloatingChatStore): GuideDeps = GuideDeps(
@@ -79,6 +87,9 @@ class GuideDeps(
                     conversationId = conversationId,
                     runId = runId,
                 )
+            },
+            finishRun = { runId, lane, appPackage, appLabel, engine, outcome ->
+                chatStore.finishRun(runId, lane, appPackage, appLabel, engine, outcome)
             },
         )
     }

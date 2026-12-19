@@ -76,6 +76,42 @@ class FloatingChatStore internal constructor(
         }
     }
 
+    /** Marks a draft run finished with its lane, engine and outcome. */
+    fun finishRun(
+        runId: String,
+        lane: RunLane,
+        appPackage: String?,
+        appLabel: String?,
+        engine: RunEngine,
+        outcome: RunOutcome,
+        finishedAt: Long = nowMillis(),
+    ) {
+        synchronized(lock) {
+            val file = fileFor(runId) ?: return
+            val existing = if (file.isFile) parseFile(file) else null
+            val base = existing?.summary ?: FloatingRunSummary(
+                runId = runId,
+                startedAt = finishedAt,
+                goal = "",
+                lane = lane,
+                engine = engine,
+            )
+            val updated = FloatingRun(
+                summary = base.copy(
+                    lane = lane,
+                    appPackage = appPackage,
+                    appLabel = appLabel,
+                    engine = engine,
+                    outcome = outcome,
+                    finishedAt = finishedAt,
+                ),
+                messages = existing?.messages ?: emptyList(),
+            )
+            saveLocked(updated)
+            pruneLocked(nowMillis())
+        }
+    }
+
     /** The overlay's stand-in for its host conversation: one local run draft. */
     fun createConversation(): Conversation {
         val id = UUID.randomUUID().toString()

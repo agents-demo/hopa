@@ -3,6 +3,7 @@ package com.hopa.embed.overlay
 import com.hopa.agent.turn.TurnRequest
 import com.hopa.approval.UiApprovalGateway
 import com.hopa.capabilities.accessibility.overlay.EntryController
+import com.hopa.capabilities.accessibility.overlay.EntryState
 import com.hopa.capabilities.accessibility.overlay.OverlayTexts
 import com.hopa.capabilities.device.UnavailableDevicePort
 import com.hopa.contracts.approval.ApprovalRequest
@@ -15,6 +16,7 @@ import com.hopa.stores.AppSettings
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -34,11 +36,19 @@ class OverlayRunner(
     /** Set by the installer once the controller exists; the runner only reports through it. */
     lateinit var controller: EntryController
 
+    @Volatile
+    private var answerHandle: AnswerHandle? = null
+
+    @Volatile
+    private var serverResult: CompletableDeferred<ServerResult>? = null
+
     fun ask(goal: String) {
         scope.launch { runAsk(goal) }
     }
 
     fun stop() {
+        answerHandle?.stop()
+        serverResult?.complete(ServerResult.Stopped)
         deps.cancelGate()
     }
 
@@ -46,23 +56,37 @@ class OverlayRunner(
         deps.resolveApproval(allow)
     }
 
-    /**
-     * The result card's way back into the chat. The id is persisted before the
+    /** The result card's way back into the chat. The id is persisted before the
      * activity starts, so a cold start still lands on the same thread.
      */
     fun openChat(conversationId: String, onOpened: (Boolean) -> Unit) {
         scope.launch { onOpened(deps.openChat(conversationId)) }
     }
 
+    fun openModelSettings() = deps.openModelSettings()
+
     private suspend fun runAsk(goal: String) {
         val target = deps.targetPackage().trim()
+        if (target.isBlank()) {
+            // A blank or unreadable foreground runs nothing (FR-610, US2.6).
+            controller.onResult(texts.noForeground)
+            return
+        }
         val pinned = EntryTarget.isPinned(target, deps.ownPackage, deps.homePackage())
+        val route = deps.router?.ask() ?: EngineRoute.Phone
         if (!deps.claimGate(goal, RunSource.OVERLAY)) {
             controller.onResult(texts.busy)
             return
         }
         var collector: Job? = null
+        var serviceStarted = false
+        var timeoutRaised = false
         try {
+            if (route is EngineRoute.Host) {
+                val targetLabel = runCatching { deps.appLabel(target) }.getOrDefault(target)
+                runServerAsk(goal, target, targetLabel, pinned, route.port)
+                return
+            }
             val targetLabel = if (pinned) deps.appLabel(target) else ""
             val conversation = deps.createConversation()
             val settings = deps.settings()
@@ -71,7 +95,9 @@ class OverlayRunner(
             // A person reading an approval, or a slow local model, needs longer
             // than the two-minute default; the service must announce that.
             deps.setApprovalTimeout(approvalTimeoutMillis)
+            timeoutRaised = true
             deps.startRunService(WATCHDOG_MILLIS)
+            serviceStarted = true
 
             val started = System.currentTimeMillis()
             // The guard's throw is swallowed by the executor's runCatching, so a
@@ -140,12 +166,28 @@ class OverlayRunner(
                 deps.runTurn(request) { deps.isCancelled() }
             } catch (left: LeftTargetException) {
                 controller.onResult(texts.leftApp(targetLabel))
+                deps.finishRun(
+                    conversation.id,
+                    RunLane.ASK,
+                    if (pinned) target else null,
+                    targetLabel.takeIf { it.isNotBlank() },
+                    RunEngine.PHONE,
+                    RunOutcome.STOPPED,
+                )
                 return
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 controller.onResult(
                     error.message?.takeIf { it.isNotBlank() } ?: texts.failed,
+                )
+                deps.finishRun(
+                    conversation.id,
+                    RunLane.ASK,
+                    if (pinned) target else null,
+                    targetLabel.takeIf { it.isNotBlank() },
+                    RunEngine.PHONE,
+                    RunOutcome.FAILED,
                 )
                 return
             }
@@ -209,6 +251,20 @@ class OverlayRunner(
                 conversation.id,
                 outcome.runId,
             )
+            val runOutcome = when {
+                leftTarget.get() || deps.isCancelled() -> RunOutcome.STOPPED
+                outcome.error != null -> RunOutcome.FAILED
+                planPending -> RunOutcome.NEEDS_HOST
+                else -> RunOutcome.DONE
+            }
+            deps.finishRun(
+                conversation.id,
+                RunLane.ASK,
+                if (pinned) target else null,
+                targetLabel.takeIf { it.isNotBlank() },
+                RunEngine.PHONE,
+                runOutcome,
+            )
             // A stop tapped mid-run is the person's last word: keep the
             // conversation and history, but leave the card on "Stopped." and
             // stay silent instead of reading the turn's own answer over it.
@@ -224,14 +280,188 @@ class OverlayRunner(
                 }
             }
         } finally {
+            answerHandle = null
+            serverResult = null
             collector?.cancel()
-            deps.stopRunService()
+            if (serviceStarted) deps.stopRunService()
             // Restore the shared gateway deadline before the gate frees, so a
             // following run (chat or remote) never inherits the raised timeout.
-            deps.setApprovalTimeout(UiApprovalGateway.DEFAULT_TIMEOUT_MILLIS)
+            if (timeoutRaised) deps.setApprovalTimeout(UiApprovalGateway.DEFAULT_TIMEOUT_MILLIS)
             deps.finishGate()
             controller.onApprovalClosed()
         }
+    }
+
+    /**
+     * Runs an Ask on the host's server agent. No HOPA turn and no ActionExecutor
+     * are touched; Stop calls the answer handle. The run is stored with
+     * engine SERVER and never appended to a HOPA conversation.
+     */
+    private suspend fun runServerAsk(
+        goal: String,
+        target: String,
+        targetLabel: String,
+        pinned: Boolean,
+        port: HostAnswerPort,
+    ) {
+        val conversation = deps.createConversation()
+        val started = System.currentTimeMillis()
+        deps.appendMessage(
+            conversation.id,
+            ChatMessage(
+                id = "m-$started-" + UUID.randomUUID().toString().take(6),
+                role = "user",
+                text = goal,
+                timestamp = started,
+            ),
+        )
+        val result = CompletableDeferred<ServerResult>()
+        serverResult = result
+        val wantsScreenText = port.wantsScreenText()
+        val screenText = if (wantsScreenText) {
+            deps.screenTextReader?.read(targetLabel.takeIf { it.isNotBlank() })
+        } else {
+            null
+        }
+        val screenIncluded = wantsScreenText && screenText != null
+        val accumulated = StringBuilder()
+        controller.onProgress(texts.askingServer())
+        val sink = object : AnswerSink {
+            override fun onDelta(text: String) {
+                if (result.isCompleted) return
+                val current = accumulated.toString()
+                if (text.length >= current.length && text.startsWith(current)) {
+                    accumulated.setLength(0)
+                    accumulated.append(text)
+                } else {
+                    accumulated.append(text)
+                }
+                controller.onProgress(accumulated.toString().ifBlank { texts.askingServer() })
+            }
+
+            override fun onDone(fullText: String) {
+                if (result.isCompleted) return
+                result.complete(ServerResult.Done(fullText))
+            }
+
+            override fun onNeedsHost(reason: String) {
+                if (result.isCompleted) return
+                result.complete(ServerResult.NeedsHost(reason))
+            }
+
+            override fun onError(kind: AnswerError) {
+                if (result.isCompleted) return
+                result.complete(ServerResult.Error(kind))
+            }
+        }
+        val handle = port.ask(
+            question = goal,
+            appLabel = targetLabel.takeIf { it.isNotBlank() },
+            screenText = screenText,
+            sink = sink,
+        )
+        answerHandle = handle
+        val outcome = result.await()
+        answerHandle = null
+        val packageName = if (pinned) target else null
+        val label = targetLabel.takeIf { it.isNotBlank() }
+        when (outcome) {
+            is ServerResult.Done -> {
+                val answer = serverAnswer(outcome.text, screenIncluded, goal)
+                deps.appendMessage(
+                    conversation.id,
+                    ChatMessage(
+                        id = "m-${System.currentTimeMillis()}-" + UUID.randomUUID().toString().take(6),
+                        role = "assistant",
+                        text = answer,
+                        timestamp = System.currentTimeMillis(),
+                    ),
+                )
+                deps.finishRun(
+                    conversation.id,
+                    RunLane.ASK,
+                    packageName,
+                    label,
+                    RunEngine.SERVER,
+                    RunOutcome.DONE,
+                )
+                Speakable.of(answer, texts)?.let { text -> deps.speak(text) }
+                controller.onResult(answer, conversation.id)
+            }
+            is ServerResult.NeedsHost -> {
+                val answer = texts.serverNeedsHost()
+                deps.appendMessage(
+                    conversation.id,
+                    ChatMessage(
+                        id = "m-${System.currentTimeMillis()}-" + UUID.randomUUID().toString().take(6),
+                        role = "assistant",
+                        text = answer,
+                        timestamp = System.currentTimeMillis(),
+                    ),
+                )
+                deps.finishRun(
+                    conversation.id,
+                    RunLane.ASK,
+                    packageName,
+                    label,
+                    RunEngine.SERVER,
+                    RunOutcome.NEEDS_HOST,
+                )
+                controller.onResult(answer, conversation.id)
+            }
+            is ServerResult.Error -> {
+                val stopped = outcome.kind == AnswerError.STOPPED
+                deps.finishRun(
+                    conversation.id,
+                    RunLane.ASK,
+                    packageName,
+                    label,
+                    RunEngine.SERVER,
+                    if (stopped) RunOutcome.STOPPED else RunOutcome.FAILED,
+                )
+                if (stopped) {
+                    if (controller.state.value !is EntryState.Result) {
+                        controller.onResult(texts.stopped, conversation.id)
+                    }
+                } else {
+                    controller.onResult(serverErrorText(outcome.kind), conversation.id)
+                }
+            }
+            ServerResult.Stopped -> {
+                deps.finishRun(
+                    conversation.id,
+                    RunLane.ASK,
+                    packageName,
+                    label,
+                    RunEngine.SERVER,
+                    RunOutcome.STOPPED,
+                )
+                if (controller.state.value !is EntryState.Result) {
+                    controller.onResult(texts.stopped, conversation.id)
+                }
+            }
+        }
+    }
+
+    private fun serverAnswer(fullText: String, screenIncluded: Boolean, goal: String): String {
+        val parts = mutableListOf<String>()
+        fullText.trim().takeIf { it.isNotEmpty() }?.let { parts += it }
+        parts += texts.serverAnswered()
+        if (screenIncluded) parts += texts.serverScreenSent
+        if (asksForTaps(goal)) parts += texts.serverSetupHint()
+        return parts.joinToString("\n\n")
+    }
+
+    private fun serverErrorText(kind: AnswerError): String = when (kind) {
+        AnswerError.UNREACHABLE -> texts.serverUnreachable()
+        AnswerError.SIGN_IN_REQUIRED -> texts.serverSignIn()
+        AnswerError.REFUSED -> texts.serverRefused()
+        AnswerError.STOPPED -> texts.stopped
+    }
+
+    private fun asksForTaps(goal: String): Boolean {
+        val text = goal.lowercase()
+        return TAP_PHRASES.any { text.contains(it) }
     }
 
     private fun mapTitle(request: ApprovalRequest): String = request.title
@@ -252,6 +482,13 @@ class OverlayRunner(
             listOf(settings.provider, settings.model).filter { it.isNotBlank() }.joinToString("/")
         }
 
+    private sealed interface ServerResult {
+        data class Done(val text: String) : ServerResult
+        data class NeedsHost(val reason: String) : ServerResult
+        data class Error(val kind: AnswerError) : ServerResult
+        data object Stopped : ServerResult
+    }
+
     private companion object {
         const val BUDGET_MILLIS = 170_000L
         const val WATCHDOG_MILLIS = 175_000L
@@ -261,6 +498,26 @@ class OverlayRunner(
             "payment.checkout",
             "payment.enterCard",
             "payment.authorize",
+        )
+        val TAP_PHRASES = listOf(
+            "turn on",
+            "turn off",
+            "open ",
+            "set ",
+            "change ",
+            "enable",
+            "disable",
+            "tap",
+            "click",
+            "send",
+            "call",
+            "search for",
+            "install",
+            "uninstall",
+            "book ",
+            "order",
+            "buy",
+            "pay",
         )
     }
 }

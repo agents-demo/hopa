@@ -531,6 +531,14 @@ class EntryPanelView(
                 matchWrap().apply { topMargin = context.dp(12) },
             )
         }
+        if (state.showModelSettings) {
+            addView(
+                button(texts.modelSettings, primary = true) {
+                    controller.onOpenModelSettings()
+                },
+                matchWrap().apply { topMargin = context.dp(12) },
+            )
+        }
         addView(fieldRow(InputMode.ASK), matchWrap().apply { topMargin = context.dp(12) })
     }
 

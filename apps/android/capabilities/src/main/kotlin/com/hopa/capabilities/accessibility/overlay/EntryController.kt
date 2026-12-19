@@ -20,6 +20,9 @@ class EntryController(
     private val actions: EntryActions,
     private val texts: OverlayTexts,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val openModelSettings: () -> Unit = {},
+    private val guideAvailable: () -> Boolean = { true },
+    private val onHidden: () -> Unit = {},
 ) {
     private val _state = MutableStateFlow<EntryState>(EntryState.Hidden)
     val state: StateFlow<EntryState> = _state.asStateFlow()
@@ -69,8 +72,30 @@ class EntryController(
 
     fun onGuideChosen() {
         if (_state.value == EntryState.Menu) {
-            _state.value = EntryState.Input(InputMode.GUIDE)
+            _state.value = if (guideAvailable()) {
+                EntryState.Input(InputMode.GUIDE)
+            } else {
+                EntryState.Result(texts.guideUnavailable, showModelSettings = true)
+            }
         }
+    }
+
+    /** Whether Guide can run on this phone right now (HOPA ready). */
+    fun isGuideAvailable(): Boolean = guideAvailable()
+
+    /** Opens the host's Model settings screen from the guide-unavailable card. */
+    fun onOpenModelSettings() = openModelSettings()
+
+    /** Opened by an assistant session (FR-613): Talk immediately, even from Hidden. */
+    fun onSummonedVoice() {
+        if (!connected) return
+        _state.value = EntryState.Input(InputMode.ASK, voice = true)
+    }
+
+    /** Opened by an assistant session (FR-613): the fan, even from Hidden. */
+    fun onSummonedMenu() {
+        if (!connected) return
+        _state.value = EntryState.Menu
     }
 
     fun onVoiceChosen() {
@@ -88,7 +113,7 @@ class EntryController(
 
     fun onInputDismissed() {
         if (_state.value is EntryState.Input) {
-            _state.value = EntryState.Icon
+            _state.value = afterCardClose()
         }
     }
 
@@ -118,7 +143,10 @@ class EntryController(
         }
     }
 
-    fun onHideChosen() = setHidden(true)
+    fun onHideChosen() {
+        setHidden(true)
+        onHidden()
+    }
 
     fun onSubmitAsk(goal: String) {
         if (_state.value !is EntryState.Input) return
@@ -201,9 +229,13 @@ class EntryController(
 
     fun onResultDismissed() {
         if (_state.value is EntryState.Result) {
-            _state.value = EntryState.Icon
+            _state.value = afterCardClose()
         }
     }
+
+    /** A summoned card returns to Hidden when the icon's hidden flag is set. */
+    private fun afterCardClose(): EntryState =
+        if (connected && !_hidden.value) EntryState.Icon else EntryState.Hidden
 
     fun onStopTapped() {
         actions.stop()

@@ -14,6 +14,61 @@ class EntryControllerTest {
     private fun controller() = EntryController(persistence, actions, OverlayTestTexts.texts)
 
     @Test
+    fun `guide unavailable shows the reason card with model settings`() {
+        var opened = 0
+        val controller = EntryController(
+            persistence,
+            actions,
+            OverlayTestTexts.texts,
+            openModelSettings = { opened += 1 },
+            guideAvailable = { false },
+        )
+        controller.onServiceConnected(true)
+        controller.onIconTapped()
+
+        controller.onGuideChosen()
+
+        assertEquals(
+            EntryState.Result("Guide needs HOPA on this phone", showModelSettings = true),
+            controller.state.value,
+        )
+        controller.onOpenModelSettings()
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun `summoned talk opens listening from hidden and hides again on close`() {
+        persistence.saveHidden(true)
+        val controller = controller()
+        controller.onServiceConnected(true)
+        assertEquals(EntryState.Hidden, controller.state.value)
+
+        controller.onSummonedVoice()
+
+        assertEquals(EntryState.Input(InputMode.ASK, voice = true), controller.state.value)
+        controller.onInputDismissed()
+        assertEquals(EntryState.Hidden, controller.state.value)
+    }
+
+    @Test
+    fun `closing from the menu notifies the hidden callback`() {
+        var hiddenCalls = 0
+        val controller = EntryController(
+            persistence,
+            actions,
+            OverlayTestTexts.texts,
+            onHidden = { hiddenCalls += 1 },
+        )
+        controller.onServiceConnected(true)
+        controller.onIconTapped()
+
+        controller.onHideChosen()
+
+        assertEquals(1, hiddenCalls)
+        assertEquals(EntryState.Hidden, controller.state.value)
+    }
+
+    @Test
     fun `connected and not hidden shows the icon`() {
         val controller = controller()
 

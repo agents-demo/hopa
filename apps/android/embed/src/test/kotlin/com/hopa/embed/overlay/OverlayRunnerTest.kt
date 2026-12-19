@@ -38,15 +38,95 @@ import org.junit.jupiter.api.Test
 class OverlayRunnerTest {
 
     @Test
-    fun `a blank foreground runs like chat instead of refusing`() = runTest {
+    fun `a blank foreground is refused and runs nothing`() = runTest {
         val fixture = Fixture(this, target = "")
 
         fixture.runner.ask("search for Prague hotels")
         advanceUntilIdle()
 
-        assertEquals(1, fixture.turnRuns)
-        assertEquals(1, fixture.servicesStarted)
-        assertTrue(fixture.capturedMemory!!.contains("you may open the app"))
+        assertEquals(
+            EntryState.Result("I can't tell which app is in front, so I didn't run anything."),
+            fixture.controller.state.value,
+        )
+        assertEquals(0, fixture.turnRuns)
+        assertEquals(0, fixture.servicesStarted)
+        assertFalse(fixture.gate.state.value.busy)
+    }
+
+    @Test
+    fun `a server ask answers through the host port and never runs a HOPA turn`() = runTest {
+        var readerCalls = 0
+        val port = FakeHostAnswerPort(autoDone = "Use the Settings app.")
+        val fixture = Fixture(
+            this,
+            router = EngineRouter({ AgentRoute.SERVER }, { false }, { port }),
+            screenTextReader = ScreenTextReader {
+                readerCalls += 1
+                error("screen text must not be read when not wanted")
+            },
+        )
+
+        fixture.runner.ask("How do I turn on dark mode?")
+        advanceUntilIdle()
+
+        assertEquals(0, fixture.turnRuns)
+        assertEquals(0, fixture.servicesStarted)
+        assertEquals(0, fixture.history.size)
+        assertEquals(listOf("How do I turn on dark mode?"), port.questions)
+        assertEquals(listOf("Shop"), port.appLabels)
+        assertEquals(listOf(null), port.screenTexts)
+        assertEquals(0, readerCalls)
+        val state = fixture.controller.state.value as EntryState.Result
+        assertTrue(state.text.contains("Use the Settings app."))
+        assertTrue(state.text.contains("Answered by HOPA server"))
+        assertTrue(state.text.contains("set up HOPA on this phone"))
+        assertFalse(state.text.contains("Sent with what's on your screen"))
+        assertEquals(listOf("user", "assistant"), fixture.messages.map { it.role })
+        val finished = fixture.finishedRuns.single()
+        assertEquals(RunEngine.SERVER, finished.engine)
+        assertEquals(RunOutcome.DONE, finished.outcome)
+    }
+
+    @Test
+    fun `a server ask passes wanted screen text and marks it sent`() = runTest {
+        val port = FakeHostAnswerPort(wantsScreen = true, autoDone = "Dark mode is under Display.")
+        val fixture = Fixture(
+            this,
+            router = EngineRouter({ AgentRoute.SERVER }, { false }, { port }),
+            screenTextReader = ScreenTextReader {
+                listOf(ScreenTextNode(text = "Settings", description = "Open settings"))
+            },
+        )
+
+        fixture.runner.ask("Where is dark mode?")
+        advanceUntilIdle()
+
+        assertEquals(listOf("Shop\nSettings\nOpen settings"), port.screenTexts)
+        val state = fixture.controller.state.value as EntryState.Result
+        assertTrue(state.text.contains("Sent with what's on your screen"))
+        assertEquals(0, fixture.turnRuns)
+    }
+
+    @Test
+    fun `stopping a server ask calls the answer handle and finishes stopped`() = runTest {
+        val port = FakeHostAnswerPort()
+        val fixture = Fixture(
+            this,
+            router = EngineRouter({ AgentRoute.SERVER }, { false }, { port }),
+        )
+
+        fixture.runner.ask("Explain this screen")
+        advanceUntilIdle()
+        val handle = port.handles.single()
+        assertEquals(0, fixture.turnRuns)
+
+        fixture.runner.stop()
+        advanceUntilIdle()
+
+        assertEquals(1, handle.stops)
+        assertEquals(EntryState.Result("Stopped.", "conv-1"), fixture.controller.state.value)
+        assertEquals(RunOutcome.STOPPED, fixture.finishedRuns.single().outcome)
+        assertFalse(fixture.gate.state.value.busy)
     }
 
     @Test
@@ -381,6 +461,8 @@ class OverlayRunnerTest {
             TurnOutcome(source = TurnSource.MODEL, answer = "Done.")
         },
         private val foreground: () -> String = { target },
+        private val router: EngineRouter? = null,
+        private val screenTextReader: ScreenTextReader? = null,
     ) {
         val messages = mutableListOf<ChatMessage>()
         val history = mutableListOf<HistoryEntry>()
@@ -388,6 +470,7 @@ class OverlayRunnerTest {
         val resolved = mutableListOf<Boolean>()
         val openedChats = mutableListOf<String>()
         val approvalTimeouts = mutableListOf<Long>()
+        val finishedRuns = mutableListOf<FinishedRun>()
         var chatOpenResult = true
         var turnRuns = 0
         var servicesStarted = 0
@@ -444,6 +527,11 @@ class OverlayRunnerTest {
             appLabel = { label },
             homePackage = { homePackage },
             ownPackage = ownPackage,
+            finishRun = { runId, lane, appPackage, appLabel, engine, outcome ->
+                finishedRuns += FinishedRun(runId, lane, appPackage, appLabel, engine, outcome)
+            },
+            router = router,
+            screenTextReader = screenTextReader,
         )
 
         val runner = OverlayRunner(scope, deps, OverlayTestTexts.texts).also { it.controller = controller }
@@ -463,6 +551,56 @@ class OverlayRunnerTest {
         val tokens: Int,
         val conversationId: String,
     )
+
+    private data class FinishedRun(
+        val runId: String,
+        val lane: RunLane,
+        val appPackage: String?,
+        val appLabel: String?,
+        val engine: RunEngine,
+        val outcome: RunOutcome,
+    )
+
+    private class FakeHostAnswerPort(
+        private val wantsScreen: Boolean = false,
+        private val autoDone: String? = null,
+        private val autoError: AnswerError? = null,
+        private val autoNeedsHost: String? = null,
+    ) : HostAnswerPort {
+        val questions = mutableListOf<String>()
+        val appLabels = mutableListOf<String?>()
+        val screenTexts = mutableListOf<String?>()
+        val handles = mutableListOf<RecordingHandle>()
+        var sink: AnswerSink? = null
+
+        override fun wantsScreenText(): Boolean = wantsScreen
+
+        override fun ask(
+            question: String,
+            appLabel: String?,
+            screenText: String?,
+            sink: AnswerSink,
+        ): AnswerHandle {
+            questions += question
+            appLabels += appLabel
+            screenTexts += screenText
+            this.sink = sink
+            val handle = RecordingHandle()
+            handles += handle
+            if (autoDone != null) sink.onDone(autoDone)
+            if (autoError != null) sink.onError(autoError)
+            if (autoNeedsHost != null) sink.onNeedsHost(autoNeedsHost)
+            return handle
+        }
+    }
+
+    private class RecordingHandle : AnswerHandle {
+        var stops = 0
+
+        override fun stop() {
+            stops += 1
+        }
+    }
 
     private class FakePersistence : EntryPersistence {
         private var savedHidden = false

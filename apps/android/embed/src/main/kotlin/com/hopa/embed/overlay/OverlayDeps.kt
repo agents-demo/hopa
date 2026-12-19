@@ -13,6 +13,7 @@ import com.hopa.contracts.chat.Conversation
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.embed.AndroidEngineRuntime
 import com.hopa.embed.EmbeddedRunService
+import com.hopa.embed.ModelSettingsActivity
 import com.hopa.observation.source.ScreenSourceDevice
 import com.hopa.runtime.RunSource
 import com.hopa.stores.AppSettings
@@ -73,12 +74,29 @@ class OverlayDeps(
     val ownPackage: String,
     /** Answers the guide-or-act question; null until [from] wires the real model. */
     val laneAdvisor: LaneAdvisor? = null,
+    /** Records the finished floating run for the host's Recent runs and append. */
+    val finishRun: suspend (
+        runId: String,
+        lane: RunLane,
+        appPackage: String?,
+        appLabel: String?,
+        engine: RunEngine,
+        outcome: RunOutcome,
+    ) -> Unit = { _, _, _, _, _, _ -> },
+    /** v4 engine choice; null keeps the legacy HOPA-only path. */
+    val router: EngineRouter? = null,
+    /** v4 server screen context reader; null means none. */
+    val screenTextReader: ScreenTextReader? = null,
+    /** Opens HOPA's model settings screen from a reason card. */
+    val openModelSettings: () -> Unit = {},
 ) {
     companion object {
         internal fun from(
             runtime: AndroidEngineRuntime,
             ports: FloatingEntryPorts,
             chatStore: FloatingChatStore,
+            router: EngineRouter,
+            screenTextReader: ScreenTextReader = ScreenTextReader { AndroidScreenTextSource.read() },
         ): OverlayDeps {
             val context = runtime.context
             val home = lazy { resolveHomePackage(context) }
@@ -158,6 +176,19 @@ class OverlayDeps(
                     settings = { runtime.settings.settings.first() },
                     modelKey = { runtime.settings.modelKey() },
                 ),
+                finishRun = { runId, lane, appPackage, appLabel, engine, outcome ->
+                    chatStore.finishRun(runId, lane, appPackage, appLabel, engine, outcome)
+                },
+                router = router,
+                screenTextReader = screenTextReader,
+                openModelSettings = {
+                    runCatching {
+                        runtime.context.startActivity(
+                            Intent(runtime.context, ModelSettingsActivity::class.java)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                },
             )
         }
 

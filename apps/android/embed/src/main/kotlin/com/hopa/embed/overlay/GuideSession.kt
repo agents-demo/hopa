@@ -42,6 +42,9 @@ class GuideSession(
     @Volatile
     private var stepSignal: CompletableDeferred<Signal>? = null
 
+    private var currentTarget: String = ""
+    private var currentLabel: String = ""
+
     fun start(goal: String) {
         val current = job
         if (current != null && current.isActive) {
@@ -75,6 +78,8 @@ class GuideSession(
                 return
             }
             val targetLabel = deps.appLabel(target)
+            currentTarget = target
+            currentLabel = targetLabel
             val context = TurnContext(
                 goal = goal,
                 installedApps = deps.installedApps(),
@@ -319,6 +324,21 @@ class GuideSession(
                 tokens,
                 conversation.id,
                 runId,
+            )
+        }
+        val outcome = when (endReason) {
+            "decision_failed" -> RunOutcome.FAILED
+            "guide_stopped", "guide_skipped_out" -> RunOutcome.STOPPED
+            else -> RunOutcome.DONE
+        }
+        safely {
+            deps.finishRun(
+                conversation.id,
+                RunLane.GUIDE,
+                currentTarget.takeIf { it.isNotBlank() },
+                currentLabel.takeIf { it.isNotBlank() },
+                RunEngine.PHONE,
+                outcome,
             )
         }
         controller.onResult(result)
