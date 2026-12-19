@@ -4,7 +4,7 @@
     <string name="accessibility_description">HOPA reads the screen and performs taps, typing and scrolling when you ask it to. On the hidden screen it acts while you are in another app; every action is recorded, and the service can be turned off at any time.</string>
 
     <!-- Floating entry window copy. -->
-    <string name="overlay_icon_label">HOPA</string>
+    <string name="overlay_icon_label">%1$s</string>
     <string name="overlay_hint">What should I do here?</string>
     <string name="overlay_ask">Ask</string>
     <string name="overlay_guide">Guide me</string>
@@ -22,7 +22,7 @@
     <string name="overlay_mic_listening_label">Stop listening</string>
     <string name="overlay_mic_thinking">Thinking…</string>
     <string name="overlay_mic_stopped">Listening stopped. Type instead.</string>
-    <string name="overlay_mic_disabled">Allow the microphone in HOPA\'s chat once.</string>
+    <string name="overlay_mic_disabled">Allow the microphone in %1$s\'s chat once.</string>
 
     <!-- Input card copy: mode label, field hints and the send circle. -->
     <string name="overlay_input_ask">Ask</string>
@@ -40,4 +40,67 @@
     <string name="overlay_menu_guide">Guide me</string>
     <string name="overlay_menu_voice">Microphone</string>
     <string name="overlay_menu_hide">Hide</string>
+
+    <!-- Hard-coded overlay, runner, guide and service copy moved to resources. -->
+    <string name="overlay_close_glyph">×</string>
+    <string name="overlay_mic_error">I didn\'t catch that.</string>
+    <string name="overlay_mic_allow">Allow microphone</string>
+    <string name="overlay_mic_denied">Microphone is off. Type instead.</string>
+    <string name="overlay_running_ask">Thinking…</string>
+    <string name="overlay_running_guide">Reading the screen…</string>
+    <string name="overlay_stopped">Stopped.</string>
+    <string name="overlay_screen_reset">Screen access was reset, so I stopped.</string>
+    <string name="overlay_ask_prefix">Running: %1$s</string>
+    <string name="overlay_guide_prefix">Guiding: %1$s</string>
+    <string name="overlay_busy">%1$s is busy right now. Finish the other task first.</string>
+    <string name="overlay_failed">Something went wrong. Try again.</string>
+    <string name="overlay_plan_needs_approval">This plan needs your approval before anything runs. Open the chat to review it.</string>
+    <string name="overlay_left_app">You left %1$s, so I stopped.</string>
+    <string name="overlay_detail_separator">" · "</string>
+    <string name="overlay_speakable_pointer">The answer is in %1$s.</string>
+    <string name="overlay_guide_cant_see">I can\'t see the screen right now. Check %1$s\'s screen access.</string>
+    <string name="overlay_guide_not_sure">I\'m not sure what to tap here. Tell me again what you want.</string>
+    <string name="overlay_guide_skip_out">I\'m not finding the right step. Tell me what to do and I\'ll try again.</string>
+    <string name="overlay_guide_guided_line">guided: %1$s</string>
+    <string name="overlay_guide_source_why">You asked to be shown the steps, so the guide points at each one and never taps.</string>
+    <string name="overlay_guide_left_why">You left %1$s, so the guide stopped.</string>
+    <string name="overlay_guide_skip_why">Three steps in a row were skipped, so the guide stopped.</string>
+    <string name="overlay_guide_no_rung_why">No rung knew a safe next step on this screen.</string>
+    <string name="overlay_guide_failed_why">No next step could be decided: %1$s</string>
+    <string name="overlay_guide_step_limit_why">The guide reached its step limit.</string>
+    <string name="overlay_guide_no_path_suffix">%1$s: no path on this screen</string>
+    <string name="overlay_guide_option">option: %1$s</string>
+    <string name="overlay_guide_chosen_answer">answer</string>
+    <string name="overlay_guide_chosen_ask">ask you</string>
+    <string name="overlay_guide_chosen_stop">stop</string>
+    <string name="overlay_guide_payment_self">Finish the payment in the app yourself</string>
+    <string name="overlay_guide_tap_label">Tap “%1$s”</string>
+    <string name="overlay_guide_tap_spot">Tap the highlighted spot</string>
+    <string name="overlay_guide_type">Type “%1$s”</string>
+    <string name="overlay_guide_swipe">Swipe %1$s</string>
+    <string name="overlay_guide_swipe_up">up</string>
+    <string name="overlay_guide_swipe_down">down</string>
+    <string name="overlay_guide_swipe_left">left</string>
+    <string name="overlay_guide_swipe_right">right</string>
+    <string name="overlay_guide_back">Tap Back</string>
+    <string name="overlay_guide_home">Go to your home screen</string>
+    <string name="overlay_guide_open_app">Open %1$s</string>
+    <string name="overlay_guide_open_link">Open %1$s</string>
+    <string name="overlay_guide_open_link_generic">Open the link</string>
+    <string name="overlay_guide_follow">Follow the highlighted step</string>
+    <string name="overlay_service_channel_name">%1$s runs</string>
+    <string name="overlay_service_channel_description">Shown while %1$s is working on a task.</string>
+    <string name="overlay_service_title">%1$s is working</string>
+    <string name="overlay_service_text">Working on your request</string>
+    <string name="overlay_model_settings">Model settings</string>
+    <string name="overlay_guide_unavailable">Guide needs HOPA on this phone</string>
+    <string name="overlay_no_foreground">I can\'t tell which app is in front, so I didn\'t run anything.</string>
+    <string name="overlay_server_asking">Asking %1$s</string>
+    <string name="overlay_server_answered">Answered by %1$s server — no taps</string>
+    <string name="overlay_server_setup_hint">To let %1$s tap for you, set up HOPA on this phone</string>
+    <string name="overlay_server_screen_sent">Sent with what\'s on your screen</string>
+    <string name="overlay_server_unreachable">%1$s server is not reachable.</string>
+    <string name="overlay_server_sign_in">Sign in to %1$s first.</string>
+    <string name="overlay_server_refused">%1$s server refused that question.</string>
+    <string name="overlay_server_needs_host">%1$s has a question for you</string>
 </resources>

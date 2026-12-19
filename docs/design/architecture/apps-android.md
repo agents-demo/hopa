@@ -48,6 +48,24 @@ The eight core modules and the ports have no Android imports, so they are
 unit-testable on the JVM and reusable by the Windows sidecar. `capabilities` and
 `data` keep Android and Room behind their edges.
 
+## Embedded engine and floating entry
+
+`:embed` is the shared engine facade used inside other Android apps and by
+HOPA's own floating entry. `HopaEngine.floatingEntry()` returns the
+`FloatingEntry` facade; `install(skin, config, ports)` wires the overlay once
+per process, converts the int-only `FloatingSkin` to `EntrySkin` in `:embed`,
+and keeps the `enabled` key in the `floating_entry` preferences. The overlay's
+views and strings stay in `:capabilities`; its runner, guide session, approval
+timeout, engine router and `ScreenTextReader` live in `:embed/overlay`.
+
+`AndroidEngineRuntime` owns one `RunGate` shared by `EmbeddedTurnHost` chat
+turns and overlay runs. `FloatingChatStore` keeps one JSON file per run in
+`filesDir/floating/` with atomic writes, moves corrupt files aside, and retains
+30 days or 200 runs. The host reads `pendingRuns()` and calls `markAppended()`.
+An Ask routes to HOPA by default; on the host's `SERVER` route it stays on HOPA
+when HOPA is ready and otherwise asks the host's `HostAnswerPort`, which never
+taps. Guide is always HOPA and shows its reason card when HOPA is not ready.
+
 ## App packages
 
 | package | what lives there |

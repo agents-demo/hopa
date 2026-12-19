@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.library)
     id("hopa.ktlint")
+    alias(libs.plugins.kotlin.serialization)
     id("hopa.publish")
 }
 
@@ -18,7 +19,10 @@ android {
     }
 
     testOptions {
-        unitTests.all { it.useJUnitPlatform() }
+        unitTests {
+            isIncludeAndroidResources = true
+            all { it.useJUnitPlatform() }
+        }
     }
 
     compileOptions {
@@ -45,9 +49,14 @@ dependencies {
     implementation(project(":platform:approval"))
     implementation(project(":capabilities"))
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
+    testImplementation(libs.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
     testRuntimeOnly(libs.junit.platform.launcher)
+    testRuntimeOnly(libs.junitVintage)
     testImplementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(kotlin("reflect"))

@@ -1,12 +1,16 @@
 package com.hopa.embed
 
 import com.hopa.approval.UiApprovalGateway
+import com.hopa.runtime.RunGate
+import com.hopa.runtime.RunSource
 import java.util.Collections
 import java.util.WeakHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -24,6 +28,7 @@ internal class EmbeddedTurnHost(
     private val nowMillis: () -> Long,
     gateway: UiApprovalGateway,
     private val executor: EmbeddedTurnExecutor,
+    private val runGate: RunGate,
 ) {
     private sealed interface Event {
         data class Progress(val line: String) : Event
@@ -57,7 +62,9 @@ internal class EmbeddedTurnHost(
     private val queue = ArrayDeque<String>()
     private val idleListeners = mutableListOf<() -> Unit>()
     private var activeTurnId: String? = null
+    private var gateOwnerTurnId: String? = null
     private var workerRunning = false
+    private var idleNotified = true
 
     private val bridge = ApprovalBridge(
         gateway = gateway,
@@ -70,10 +77,16 @@ internal class EmbeddedTurnHost(
 
     init {
         bridge.start()
+        scope.launch {
+            runGate.state.collect { refreshBusy() }
+        }
     }
 
+    /** Busy while a turn is active or queued, or while an overlay/delivery holds the shared gate. */
     val isBusy: Boolean
-        get() = synchronized(lock) { activeTurnId != null || queue.isNotEmpty() }
+        get() = synchronized(lock) {
+            activeTurnId != null || queue.isNotEmpty()
+        } || runGate.state.value.busy
 
     fun addIdleListener(listener: () -> Unit) {
         synchronized(lock) {
@@ -103,6 +116,7 @@ internal class EmbeddedTurnHost(
                 }
                 ensureWorkerLocked()
             }
+            refreshBusy()
         } catch (_: Throwable) {
             val summary = TurnOutcomeMapper.failed(turnId)
             val record = synchronized(lock) { turns[turnId] }
@@ -184,29 +198,40 @@ internal class EmbeddedTurnHost(
     private suspend fun drain() {
         while (true) {
             var next: TurnRecord? = null
-            var idle: List<() -> Unit> = emptyList()
+            var waitForGate = false
             synchronized(lock) {
                 while (queue.isNotEmpty()) {
-                    val id = queue.removeFirst()
+                    val id = queue.first()
                     val record = turns[id]
-                    if (record != null && !record.done) {
+                    if (record == null || record.done) {
+                        queue.removeFirst()
+                        continue
+                    }
+                    if (runGate.claim(record.goal, RunSource.CHAT)) {
+                        queue.removeFirst()
                         activeTurnId = id
+                        gateOwnerTurnId = id
                         record.job = scope.launch(start = CoroutineStart.LAZY) {
                             runRecord(record)
                         }
                         next = record
-                        break
+                    } else {
+                        waitForGate = true
                     }
+                    break
                 }
-                if (next == null) {
+                if (next == null && !waitForGate) {
                     activeTurnId = null
                     workerRunning = false
-                    idle = idleListeners.toList()
                 }
             }
             val record = next
             if (record == null) {
-                idle.forEach { listener -> runCatching { listener() } }
+                if (waitForGate) {
+                    runGate.state.filter { !it.busy }.first()
+                    continue
+                }
+                refreshBusy()
                 return
             }
             val job = record.job
@@ -221,6 +246,23 @@ internal class EmbeddedTurnHost(
                 if (record.job === job) record.job = null
             }
         }
+    }
+
+    private fun refreshBusy() {
+        val idle: List<() -> Unit>
+        synchronized(lock) {
+            val busy = activeTurnId != null || queue.isNotEmpty() || runGate.state.value.busy
+            if (busy) {
+                idleNotified = false
+                idle = emptyList()
+            } else if (!idleNotified) {
+                idleNotified = true
+                idle = idleListeners.toList()
+            } else {
+                idle = emptyList()
+            }
+        }
+        idle.forEach { listener -> runCatching { listener() } }
     }
 
     private suspend fun runRecord(record: TurnRecord) {
@@ -278,10 +320,15 @@ internal class EmbeddedTurnHost(
     }
 
     private fun finishRecord(record: TurnRecord, summary: TurnSummary) {
+        var releaseGate = false
         synchronized(lock) {
             if (record.done) return
             record.done = true
             if (activeTurnId == record.turnId) activeTurnId = null
+            if (gateOwnerTurnId == record.turnId) {
+                gateOwnerTurnId = null
+                releaseGate = true
+            }
             val recipients = record.attachments.toList()
             recipients.forEach { record.doneListeners += it.listener }
             record.events += Event.Done(summary)
@@ -300,6 +347,8 @@ internal class EmbeddedTurnHost(
                 if (oldRecord != null && oldRecord.done) turns.remove(oldest)
             }
         }
+        if (releaseGate) runGate.finish()
+        refreshBusy()
     }
 
     private fun appendLocked(record: TurnRecord, event: Event) {

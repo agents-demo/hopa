@@ -20,6 +20,8 @@ import com.hopa.contracts.wire.ScreenSize
 import com.hopa.runlog.record.RunRecordFactory
 import com.hopa.runlog.store.InMemoryRunRecorder
 import com.hopa.runlog.trail.InMemoryDecisionTrail
+import com.hopa.runtime.RunGate
+import com.hopa.runtime.RunSource
 import com.hopa.stores.AppSettings
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
@@ -29,6 +31,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -224,6 +227,7 @@ class HopaEngineTest {
     private class Fixture(
         val engine: HopaEngine,
         val host: EmbeddedTurnHost,
+        val gate: RunGate,
         val device: FakeDevice,
         val recorder: InMemoryRunRecorder,
         val status: TestStatusSource,
@@ -297,6 +301,7 @@ class HopaEngineTest {
                 )
             },
         )
+        val gate = RunGate()
         val host = EmbeddedTurnHost(
             scope = backgroundScope,
             dispatch = { task -> task() },
@@ -305,12 +310,13 @@ class HopaEngineTest {
             nowMillis = { clock.nowMillis() },
             gateway = gateway,
             executor = executor,
+            runGate = gate,
         )
         val engine = HopaEngine.create(
             statusSource = status,
             host = host,
         )
-        return Fixture(engine, host, fakeDevice, recorder, status, gateway)
+        return Fixture(engine, host, gate, fakeDevice, recorder, status, gateway)
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -701,6 +707,68 @@ class HopaEngineTest {
         fixture.engine.stop("unknown")
         runCurrent()
         assertEquals(1, listener.done.size)
+    }
+
+    @Test
+    fun `overlay ask is refused while a chat turn holds the shared gate`() = runTest {
+        val model = GateModel()
+        val fixture = fixture(model = model)
+        val first = RecordingListener()
+        val firstDone = first.signalDone("t1")
+
+        fixture.engine.startTurn("t1", "first", first)
+        model.firstEntered.await()
+
+        assertTrue(fixture.gate.state.value.busy)
+        assertFalse(fixture.gate.claim("overlay ask", RunSource.OVERLAY))
+
+        model.releaseFirst.complete(Unit)
+        firstDone.await()
+
+        assertFalse(fixture.gate.state.value.busy)
+        assertTrue(fixture.gate.claim("overlay ask", RunSource.OVERLAY))
+    }
+
+    @Test
+    fun `a chat turn started during an overlay run queues then runs when the gate frees`() = runTest {
+        val model = ScriptedModel(listOf(doneReply("after overlay")))
+        val fixture = fixture(model = model)
+        val listener = RecordingListener()
+        assertTrue(fixture.gate.claim("overlay run", RunSource.OVERLAY))
+
+        fixture.engine.startTurn("t1", "hello", listener)
+        advanceUntilIdle()
+
+        assertEquals(0, model.calls)
+        assertTrue(listener.done.isEmpty())
+        assertTrue(fixture.engine.status().busy)
+
+        val done = listener.signalDone("t1")
+        fixture.gate.finish()
+        val summary = withTimeout(1_000) { done.await() }
+
+        assertEquals(1, model.calls)
+        assertEquals("after overlay", summary.answer)
+        assertFalse(fixture.gate.state.value.busy)
+    }
+
+    @Test
+    fun `the host stays busy while an overlay holds the gate and reports idle when it frees`() = runTest {
+        val fixture = fixture()
+        var idle = 0
+        fixture.host.addIdleListener { idle++ }
+
+        assertTrue(fixture.gate.claim("overlay run", RunSource.OVERLAY))
+        runCurrent()
+        assertTrue(fixture.host.isBusy)
+        assertTrue(fixture.engine.status().busy)
+
+        fixture.gate.finish()
+        runCurrent()
+
+        assertFalse(fixture.host.isBusy)
+        assertFalse(fixture.engine.status().busy)
+        assertEquals(1, idle)
     }
 
     @Test

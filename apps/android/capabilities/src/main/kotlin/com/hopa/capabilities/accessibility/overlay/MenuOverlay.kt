@@ -44,12 +44,22 @@ class MenuOverlay(
     /** True while an animated close is in flight, so a second [hide] is ignored. */
     private var closing = false
 
+    /** Guide's circle is greyed while HOPA is not ready on this phone. */
+    private var guideAvailable = true
+
     /** The circles currently on screen, in Ask, Guide, Voice, Hide order. */
     private val circles = mutableListOf<ImageButton>()
 
-    fun show(anchorX: Int, anchorY: Int, anchorSize: Int, screen: Point) {
+    fun show(
+        anchorX: Int,
+        anchorY: Int,
+        anchorSize: Int,
+        screen: Point,
+        guideAvailable: Boolean = true,
+    ) {
         // Clear any close still animating before it can race the new circles.
         hide(animated = false)
+        this.guideAvailable = guideAvailable
         generation++
         val corners = MenuFan.corners(
             anchorX = anchorX,
@@ -137,6 +147,7 @@ class MenuOverlay(
         val padding = dp(GLYPH_PADDING_DP)
         setPadding(padding, padding, padding, padding)
         contentDescription = service.getString(action.labelRes())
+        if (action == MenuAction.GUIDE && !guideAvailable) alpha = UNAVAILABLE_ALPHA
         setOnClickListener { onAction(action) }
     }
 
@@ -172,6 +183,7 @@ class MenuOverlay(
         const val OPEN_MS = 200L
         const val CLOSE_MS = 120L
         const val STAGGER_MS = 40L
+        const val UNAVAILABLE_ALPHA = 0.4f
         const val CIRCLE_FLAGS =
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN

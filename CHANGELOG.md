@@ -2,6 +2,18 @@
 
 ## Unreleased - app
 
+- The floating entry is now a facade on the embedded engine: `HopaEngine.floatingEntry()`
+  installs `FloatingSkin.HOPA` with `FloatingConfig(defaultEnabled = true,
+  approvalTimeoutMillis = 150_000)` from HOPA's `Application`, and owns the
+  overlay wiring in `:embed/overlay`. One `RunGate` in `AndroidEngineRuntime`
+  is shared by chat turns and overlay runs; finished runs are stored one JSON
+  file per run under `filesDir/floating/` and appended to HOPA's chats by the
+  host. A blank foreground is refused, approvals use the configured overlay
+  timeout and restore the gateway default afterwards, Guide shows its reason
+  card when HOPA is not ready, an Ask can route to a host server answer port
+  when the host chooses it and HOPA is not ready, screen text is bounded and
+  skips password/sensitive nodes, and `summon` opens Talk or Menu even when the
+  icon is off. Close turns the new `enabled` key off.
 - Multi-app goals now run through a planner-orchestrated flow. The model reads
   the goal, picks the next app, and — when the app is anchor-supported — writes
   the app's mission in the app's own shape from the catalogue; the anchor then
