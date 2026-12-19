@@ -39,6 +39,7 @@ import com.hopa.decision.rules.RulesDecisionLayer
 import com.hopa.inference.choice.ProviderChoiceRules
 import com.hopa.inference.client.ModelFactory
 import com.hopa.runlog.record.RunRecordFactory
+import com.hopa.runtime.RunGate
 import com.hopa.stores.AppSettings
 import com.hopa.stores.ComparisonStore
 import com.hopa.stores.SettingsRepository
@@ -150,6 +151,8 @@ internal class AndroidEngineRuntime(
         },
     )
 
+    internal val runGate = RunGate()
+
     val host = EmbeddedTurnHost(
         scope = EmbeddedRunService.turnScope,
         dispatch = { task -> mainHandler.post(task) },
@@ -158,6 +161,7 @@ internal class AndroidEngineRuntime(
         nowMillis = { clock.nowMillis() },
         gateway = gateway,
         executor = executor,
+        runGate = runGate,
     )
 
     private companion object {
