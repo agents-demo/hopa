@@ -20,7 +20,16 @@ android {
     }
 
     testOptions {
-        unitTests.all { it.useJUnitPlatform() }
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.useJUnitPlatform()
+                it.systemProperty(
+                    "overlay.snapshot.record",
+                    providers.gradleProperty("overlay.snapshot.record").orElse("false").get(),
+                )
+            }
+        }
     }
 
     compileOptions {
@@ -59,7 +68,11 @@ dependencies {
     implementation("org.conscrypt:conscrypt-android:2.9.0")
 
     testImplementation(libs.junit)
+    testImplementation(libs.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
     testRuntimeOnly(libs.junit.platform.launcher)
+    testRuntimeOnly(libs.junitVintage)
     testImplementation(libs.kotlinx.coroutines.core)
 
     // BackgroundDisplayTest drives the helper on a real phone from this module,
