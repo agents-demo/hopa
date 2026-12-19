@@ -1,22 +1,21 @@
-package com.hopa.app.overlay
+package com.hopa.embed.overlay
 
 import com.hopa.agent.decision.DecisionPolicy
 import com.hopa.agent.decision.model.ModelDecisionPolicy
 import com.hopa.agent.decision.model.ModelStepPolicy
-import com.hopa.app.di.AppContainer
 import com.hopa.capabilities.accessibility.state.HopaAccessibilityService
 import com.hopa.contracts.chat.ChatMessage
 import com.hopa.contracts.chat.Conversation
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.ports.InstalledApp
+import com.hopa.embed.AndroidEngineRuntime
 import com.hopa.runlog.record.RunRecordDraft
 import com.hopa.runlog.trail.DecisionTrail
 import com.hopa.runtime.RunSource
-import kotlinx.coroutines.flow.first
 
 /**
  * The narrow seam [GuideSession] runs against, so it stays host-testable: no
- * [AppContainer] and no Android. A guide never acts, so the seam carries no
+ * Android and no app container. A guide never acts, so the seam carries no
  * mutating device call; [device] is the raw port the session wraps in
  * [PinnedOnscreenDevice] for its read-only `observe()`/`foreground()`.
  */
@@ -46,32 +45,32 @@ class GuideDeps(
     ) -> Unit,
 ) {
     companion object {
-        fun from(container: AppContainer): GuideDeps = GuideDeps(
-            claimGate = { goal, source -> container.runGate.claim(goal, source) },
-            finishGate = { container.runGate.finish() },
-            isCancelled = { container.runGate.isCancelled() },
-            device = { container.device },
+        internal fun from(runtime: AndroidEngineRuntime, chatStore: FloatingChatStore): GuideDeps = GuideDeps(
+            claimGate = { goal, source -> runtime.runGate.claim(goal, source) },
+            finishGate = { runtime.runGate.finish() },
+            isCancelled = { runtime.runGate.isCancelled() },
+            device = { runtime.device() },
             targetPackage = { HopaAccessibilityService.foregroundPackage() },
             appLabel = { packageName ->
-                container.packages.installed()
+                runtime.packages.installed()
                     .firstOrNull { it.packageName == packageName }
                     ?.label
                     ?: packageName
             },
-            installedApps = { container.packages.installed() },
-            vision = { container.settings.settings.first().vision },
+            installedApps = { runtime.packages.installed() },
+            vision = { runtime.loadSettings().vision },
             policy = {
                 ModelDecisionPolicy(
-                    steps = ModelStepPolicy(container.model),
-                    knowledge = { container.knowledge },
+                    steps = ModelStepPolicy(runtime.model),
+                    knowledge = { runtime.knowledgeSource.current() },
                 )
             },
-            appendRecord = { draft -> container.recorder.append(draft) },
-            createConversation = { container.conversations.create() },
-            appendMessage = { id, message -> container.conversations.append(id, message) },
-            trail = container.decisionTrail,
+            appendRecord = { draft -> runtime.recorder.append(draft) },
+            createConversation = { chatStore.createConversation() },
+            appendMessage = { id, message -> chatStore.appendMessage(id, message) },
+            trail = runtime.decisionTrail,
             recordHistory = { at, goal, path, steps, tokens, conversationId, runId ->
-                container.runHistory.record(
+                runtime.runHistory.record(
                     at = at,
                     goal = goal,
                     path = path,

@@ -1,20 +1,18 @@
-package com.hopa.app.overlay
+package com.hopa.embed.overlay
 
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import com.hopa.agent.turn.TurnOutcome
 import com.hopa.agent.turn.TurnRequest
-import com.hopa.app.MainActivity
-import com.hopa.app.di.AppContainer
-import com.hopa.app.di.SettingsModelPort
-import com.hopa.app.service.RunService
 import com.hopa.approval.ApprovalQuestion
 import com.hopa.capabilities.accessibility.overlay.LaneAdvisor
 import com.hopa.capabilities.accessibility.state.HopaAccessibilityService
 import com.hopa.contracts.chat.ChatMessage
 import com.hopa.contracts.chat.Conversation
 import com.hopa.contracts.ports.DevicePort
+import com.hopa.embed.AndroidEngineRuntime
+import com.hopa.embed.EmbeddedRunService
 import com.hopa.observation.source.ScreenSourceDevice
 import com.hopa.runtime.RunSource
 import com.hopa.stores.AppSettings
@@ -23,8 +21,8 @@ import kotlinx.coroutines.flow.first
 
 /**
  * The narrow seam [OverlayRunner] runs against, so it stays host-testable: no
- * [AppContainer] and no Android. Everything the runner needs is one lambda or
- * flow; [from] is the real wiring, the tests hand the same shape fakes.
+ * Android and no app container. Everything the runner needs is one lambda or
+ * flow; [from] is the :embed wiring, the tests hand the same shape fakes.
  */
 class OverlayDeps(
     val claimGate: (goal: String, source: RunSource) -> Boolean,
@@ -36,7 +34,7 @@ class OverlayDeps(
     val settings: suspend () -> AppSettings,
     val useGate: (trustedApps: Collection<String>) -> Unit,
     val useDecisions: (mode: String, shadow: Boolean) -> Unit,
-    val startRunService: (watchdogMillis: Long, stopText: String) -> Unit,
+    val startRunService: (watchdogMillis: Long) -> Unit,
     val stopRunService: () -> Unit,
     val setApprovalTimeout: (millis: Long) -> Unit,
     val request: suspend (
@@ -77,43 +75,62 @@ class OverlayDeps(
     val laneAdvisor: LaneAdvisor? = null,
 ) {
     companion object {
-        fun from(container: AppContainer): OverlayDeps {
-            val home = lazy { resolveHomePackage(container.context) }
+        internal fun from(
+            runtime: AndroidEngineRuntime,
+            ports: FloatingEntryPorts,
+            chatStore: FloatingChatStore,
+        ): OverlayDeps {
+            val context = runtime.context
+            val home = lazy { resolveHomePackage(context) }
             return OverlayDeps(
-                claimGate = { goal, source -> container.runGate.claim(goal, source) },
-                cancelGate = { container.runGate.cancel() },
-                finishGate = { container.runGate.finish() },
-                isCancelled = { container.runGate.isCancelled() },
-                createConversation = { container.conversations.create() },
-                appendMessage = { id, message -> container.conversations.append(id, message) },
-                settings = { container.settings.settings.first() },
-                useGate = { trustedApps -> container.useGate(trustedApps) },
-                useDecisions = { mode, shadow -> container.useDecisions(mode, shadow) },
-                startRunService = { watchdogMillis, stopText ->
-                    RunService.start(container.context, watchdogMillis, stopText)
+                claimGate = { goal, source -> runtime.runGate.claim(goal, source) },
+                cancelGate = { runtime.runGate.cancel() },
+                finishGate = { runtime.runGate.finish() },
+                isCancelled = { runtime.runGate.isCancelled() },
+                createConversation = { chatStore.createConversation() },
+                appendMessage = { id, message -> chatStore.appendMessage(id, message) },
+                settings = { runtime.loadSettings() },
+                // Both are no-ops in :embed: the executor reads the saved
+                // trusted apps and decision mode on every step.
+                useGate = {},
+                useDecisions = { _, _ -> },
+                startRunService = { watchdogMillis ->
+                    EmbeddedRunService.start(context, watchdogMillis)
                 },
-                stopRunService = { RunService.stop(container.context) },
-                setApprovalTimeout = { millis -> container.approval.setTimeoutMillis(millis) },
+                stopRunService = { EmbeddedRunService.stop(context) },
+                setApprovalTimeout = { millis -> runtime.gateway.setTimeoutMillis(millis) },
                 request = { goal, device, settings, runId, traceId, extraMemory, phoneAccess, webAvailable, visibleWeb, budgetMillis, onProgress ->
-                    container.runs.request(
+                    runtime.container.request(
                         goal = goal,
                         device = device,
-                        settings = settings,
                         runId = runId,
                         traceId = traceId,
-                        extraMemory = extraMemory,
+                    ).copy(
+                        memory = extraMemory,
+                        vision = settings.vision,
                         phoneAccess = phoneAccess,
+                        onProgress = onProgress,
+                        replay = settings.replaySkills,
+                        instantCommands = settings.instantCommands,
+                        useGraphs = settings.stepSource != "model",
+                        graphFallback = settings.stepSource != "graph",
+                        scenarioPlans = settings.stepSource != "model",
+                        cloudFallback = runtime.config.cloudFallback,
+                        surfaceName = device.sourceName,
+                        surfaceAvailable = device.sourceName != "fallback",
+                        surfaceError = device.lastError,
                         webAvailable = webAvailable,
                         visibleWeb = visibleWeb,
-                        onProgress = onProgress,
-                        budgetMillis = budgetMillis,
+                        timeoutMillis = budgetMillis,
                     )
                 },
-                runTurn = { request, isCancelled -> container.runs.run(request, isCancelled) },
-                approvalQuestion = container.approval.question,
-                resolveApproval = { allow -> container.approval.resolve(allow) },
+                runTurn = { request, isCancelled ->
+                    runtime.container.runner().run(request, isCancelled = isCancelled)
+                },
+                approvalQuestion = runtime.gateway.question,
+                resolveApproval = { allow -> runtime.gateway.resolve(allow) },
                 recordHistory = { at, goal, path, steps, tokens, conversationId, runId ->
-                    container.runHistory.record(
+                    runtime.runHistory.record(
                         at = at,
                         goal = goal,
                         path = path,
@@ -123,43 +140,23 @@ class OverlayDeps(
                         runId = runId,
                     )
                 },
-                openChat = { id ->
-                    // ChatViewModel.load prefers the saved id, so persist before
-                    // the activity starts: a cold start then opens this thread.
-                    container.settings.update { it.copy(selectedConversation = id) }
-                    container.selectedConversation.value = id
-                    // The shells and the nav host react to this id. Opening the
-                    // chat must not restart the task: a chat turn runs in the
-                    // screen's scope, so a restart would cancel it mid-answer.
-                    container.openChatRequest.value = id
-                    val intent = Intent(container.context, MainActivity::class.java)
-                        .addFlags(
-                            Intent.FLAG_ACTIVITY_NEW_TASK or
-                                Intent.FLAG_ACTIVITY_SINGLE_TOP or
-                                Intent.FLAG_ACTIVITY_REORDER_TO_FRONT,
-                        )
-                    runCatching { container.context.startActivity(intent) }.isSuccess
-                },
-                speak = { text -> container.speak(text) },
-                onDeviceModelName = { container.onDeviceModelName() },
-                device = { container.device },
+                openChat = { id -> ports.openChat(id) },
+                speak = { text -> ports.speak(text) },
+                onDeviceModelName = { "on-device" },
+                device = { runtime.device() },
                 targetPackage = { HopaAccessibilityService.foregroundPackage() },
                 appLabel = { packageName ->
-                    container.packages.installed()
+                    runtime.packages.installed()
                         .firstOrNull { it.packageName == packageName }
                         ?.label
                         ?: packageName
                 },
                 homePackage = { home.value },
-                ownPackage = container.context.packageName,
+                ownPackage = context.packageName,
                 laneAdvisor = OverlayLaneAdvisor(
-                    model = SettingsModelPort(
-                        settings = container.settings,
-                        factory = container.modelFactory,
-                        readTimeoutSeconds = 2,
-                    ),
-                    settings = { container.settings.settings.first() },
-                    modelKey = { container.settings.modelKey() },
+                    model = runtime.cloudModel,
+                    settings = { runtime.settings.settings.first() },
+                    modelKey = { runtime.settings.modelKey() },
                 ),
             )
         }

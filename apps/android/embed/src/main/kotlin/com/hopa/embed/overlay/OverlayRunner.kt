@@ -1,7 +1,7 @@
-package com.hopa.app.overlay
+package com.hopa.embed.overlay
 
 import com.hopa.agent.turn.TurnRequest
-import com.hopa.app.service.RunStopText
+import com.hopa.approval.UiApprovalGateway
 import com.hopa.capabilities.accessibility.overlay.EntryController
 import com.hopa.capabilities.accessibility.overlay.OverlayTexts
 import com.hopa.capabilities.device.UnavailableDevicePort
@@ -29,6 +29,7 @@ class OverlayRunner(
     private val scope: CoroutineScope,
     private val deps: OverlayDeps,
     private val texts: OverlayTexts,
+    private val approvalTimeoutMillis: Long = FloatingConfig().approvalTimeoutMillis,
 ) {
     /** Set by the installer once the controller exists; the runner only reports through it. */
     lateinit var controller: EntryController
@@ -69,8 +70,8 @@ class OverlayRunner(
             deps.useDecisions(settings.decisionMode, settings.shadowDecisions)
             // A person reading an approval, or a slow local model, needs longer
             // than the two-minute default; the service must announce that.
-            deps.setApprovalTimeout(OVERLAY_APPROVAL_TIMEOUT_MILLIS)
-            deps.startRunService(WATCHDOG_MILLIS, RunStopText.forBudget(WATCHDOG_MILLIS))
+            deps.setApprovalTimeout(approvalTimeoutMillis)
+            deps.startRunService(WATCHDOG_MILLIS)
 
             val started = System.currentTimeMillis()
             // The guard's throw is swallowed by the executor's runCatching, so a
@@ -227,7 +228,7 @@ class OverlayRunner(
             deps.stopRunService()
             // Restore the shared gateway deadline before the gate frees, so a
             // following run (chat or remote) never inherits the raised timeout.
-            deps.setApprovalTimeout(DEFAULT_APPROVAL_TIMEOUT_MILLIS)
+            deps.setApprovalTimeout(UiApprovalGateway.DEFAULT_TIMEOUT_MILLIS)
             deps.finishGate()
             controller.onApprovalClosed()
         }
@@ -254,8 +255,6 @@ class OverlayRunner(
     private companion object {
         const val BUDGET_MILLIS = 170_000L
         const val WATCHDOG_MILLIS = 175_000L
-        const val OVERLAY_APPROVAL_TIMEOUT_MILLIS = 150_000L
-        const val DEFAULT_APPROVAL_TIMEOUT_MILLIS = 120_000L
         val PAYMENT_KINDS = setOf(
             "payment.pay",
             "payment.confirm",

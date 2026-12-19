@@ -1,4 +1,4 @@
-package com.hopa.app.overlay
+package com.hopa.embed.overlay
 
 /**
  * Thrown when an action names or faces an app that is not the pinned target.

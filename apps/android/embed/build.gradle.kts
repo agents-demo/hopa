@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.library)
     id("hopa.ktlint")
+    alias(libs.plugins.kotlin.serialization)
     id("hopa.publish")
 }
 
@@ -45,6 +46,7 @@ dependencies {
     implementation(project(":platform:approval"))
     implementation(project(":capabilities"))
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
     testRuntimeOnly(libs.junit.platform.launcher)

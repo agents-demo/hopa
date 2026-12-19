@@ -1,4 +1,4 @@
-package com.hopa.app.overlay
+package com.hopa.embed.overlay
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
@@ -6,6 +6,7 @@ import com.hopa.capabilities.accessibility.overlay.EntryController
 import com.hopa.capabilities.accessibility.overlay.EntrySkin
 import com.hopa.capabilities.accessibility.overlay.FloatingEntryBridge
 import com.hopa.capabilities.accessibility.overlay.FloatingEntryWindow
+import com.hopa.capabilities.accessibility.overlay.MicrophonePort
 import com.hopa.capabilities.accessibility.overlay.OverlayTexts
 import com.hopa.capabilities.accessibility.overlay.SharedPrefsEntryPersistence
 import com.hopa.capabilities.accessibility.state.HopaAccessibilityService
@@ -39,10 +40,11 @@ class FloatingEntryInstaller(
     private val guideDeps: () -> GuideDeps,
     /** The one run owner: its busy flag hides the floating icon while HOPA works. */
     private val runGate: RunGate,
+    private val skin: EntrySkin = EntrySkin.HOPA,
+    private val config: FloatingConfig = FloatingConfig(),
+    private val microphone: MicrophonePort? = null,
 ) {
-    private val skin = EntrySkin.HOPA
     private val texts = OverlayTexts.from(context, context.getString(skin.brand))
-    private val microphone = HopaMicrophonePort(context)
     private val persistence = SharedPrefsEntryPersistence(context)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -84,7 +86,7 @@ class FloatingEntryInstaller(
         // A repeated connect with a live window must not reset an active run.
         if (window != null) return
         val overlay = deps()
-        val runner = OverlayRunner(scope, overlay, texts)
+        val runner = OverlayRunner(scope, overlay, texts, config.approvalTimeoutMillis)
         val session = GuideSession(scope, guideDeps(), texts)
         val controller = EntryController(persistence, OverlayEntryActions(runner, session), texts)
         runner.controller = controller

@@ -1,4 +1,4 @@
-package com.hopa.app.overlay
+package com.hopa.embed.overlay
 
 import com.hopa.agent.turn.TurnOutcome
 import com.hopa.agent.turn.TurnRequest
@@ -47,6 +47,22 @@ class OverlayRunnerTest {
         assertEquals(1, fixture.turnRuns)
         assertEquals(1, fixture.servicesStarted)
         assertTrue(fixture.capturedMemory!!.contains("you may open the app"))
+    }
+
+    @Test
+    fun `the overlay applies its configured approval timeout and restores the gateway default`() = runTest {
+        val fixture = Fixture(this)
+        val runner = OverlayRunner(
+            this,
+            fixture.deps,
+            OverlayTestTexts.texts,
+            approvalTimeoutMillis = 42_000L,
+        ).also { it.controller = fixture.controller }
+
+        runner.ask("search for Prague hotels")
+        advanceUntilIdle()
+
+        assertEquals(listOf(42_000L, 120_000L), fixture.approvalTimeouts)
     }
 
     @Test
@@ -371,6 +387,7 @@ class OverlayRunnerTest {
         val spoken = mutableListOf<String>()
         val resolved = mutableListOf<Boolean>()
         val openedChats = mutableListOf<String>()
+        val approvalTimeouts = mutableListOf<Long>()
         var chatOpenResult = true
         var turnRuns = 0
         var servicesStarted = 0
@@ -398,9 +415,9 @@ class OverlayRunnerTest {
             settings = { appSettings },
             useGate = { _ -> },
             useDecisions = { _, _ -> },
-            startRunService = { _, _ -> servicesStarted += 1 },
+            startRunService = { _ -> servicesStarted += 1 },
             stopRunService = { servicesStopped += 1 },
-            setApprovalTimeout = { _ -> },
+            setApprovalTimeout = { millis -> approvalTimeouts += millis },
             request = { goal, device, settings, runId, traceId, extraMemory, phoneAccess, webAvailable, visibleWeb, budgetMillis, onProgress ->
                 capturedBudget = budgetMillis
                 capturedPhoneAccess = phoneAccess

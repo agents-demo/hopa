@@ -17,6 +17,7 @@ import com.hopa.capabilities.system.AndroidPackageCatalog
 import com.hopa.capabilities.system.AndroidSystemPort
 import com.hopa.catalog.store.CatalogSource
 import com.hopa.catalog.store.FileCatalogStore
+import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.turn.ComparisonPort
 import com.hopa.contracts.turn.ComparisonRow
 import com.hopa.data.catalog.AssetCatalogSource
@@ -25,6 +26,7 @@ import com.hopa.data.store.DataStoreSettingsRepository
 import com.hopa.data.store.DbDecisionTrail
 import com.hopa.data.store.DbDecisionVoteSink
 import com.hopa.data.store.DbPendingApprovalStore
+import com.hopa.data.store.DbRunHistory
 import com.hopa.data.store.DbRunRecorder
 import com.hopa.data.store.KeystoreSecretStore
 import com.hopa.decision.ActionClass
@@ -52,29 +54,30 @@ import kotlinx.coroutines.flow.first
  * HOPA's AppContainer/RunCoordinator, with no app types and no excluded modules.
  */
 internal class AndroidEngineRuntime(
-    private val context: Context,
-    config: EngineConfig,
+    internal val context: Context,
+    internal val config: EngineConfig,
 ) {
-    private val settings: SettingsRepository = DataStoreSettingsRepository(
+    internal val settings: SettingsRepository = DataStoreSettingsRepository(
         context = context,
         secrets = KeystoreSecretStore(context),
     )
-    private val database = HopaDatabase.build(context)
+    internal val database = HopaDatabase.build(context)
     private val clock = AndroidClock()
     private val mainHandler = Handler(Looper.getMainLooper())
 
     @Volatile
     private var currentSettings = AppSettings()
 
-    private val packages = AndroidPackageCatalog(context)
+    internal val packages = AndroidPackageCatalog(context)
+    internal val runHistory = DbRunHistory(database.runHistoryDao())
     private val pendingApprovals = DbPendingApprovalStore(database.pendingApprovalDao())
-    private val gateway = UiApprovalGateway(pendingApprovals)
-    private val recorder = DbRunRecorder(database.runRecordDao())
-    private val decisionTrail = DbDecisionTrail(database.decisionTrailDao(), clock)
+    internal val gateway = UiApprovalGateway(pendingApprovals)
+    internal val recorder = DbRunRecorder(database.runRecordDao())
+    internal val decisionTrail = DbDecisionTrail(database.decisionTrailDao(), clock)
     private val factory = RunRecordFactory(clock)
     private val modelFactory = ModelFactory()
-    private val model = EmbeddedModelPort(settings, modelFactory, ProviderChoiceRules())
-    private val cloudModel = EmbeddedCloudModelPort(settings, modelFactory)
+    internal val model = EmbeddedModelPort(settings, modelFactory, ProviderChoiceRules())
+    internal val cloudModel = EmbeddedCloudModelPort(settings, modelFactory)
     private val comparisons = ComparisonStore(File(context.filesDir, "comparisons.json"))
     private val comparisonPort = object : ComparisonPort {
         override fun show(rows: List<ComparisonRow>) {
@@ -82,7 +85,7 @@ internal class AndroidEngineRuntime(
         }
     }
     private val assetCatalog = AssetCatalogSource(context)
-    private val knowledgeSource: CatalogSource = FileCatalogStore(
+    internal val knowledgeSource: CatalogSource = FileCatalogStore(
         directory = File(context.filesDir, "knowledge"),
         fallback = assetCatalog.current(),
     )
@@ -90,7 +93,7 @@ internal class AndroidEngineRuntime(
     private val commands = IntentClassifier()
     private val graphs = HandGraphSource(GraphCatalog.load())
     private val mode: () -> DecisionMode = { DecisionMode.parse(currentSettings.decisionMode) }
-    private val decisions = DecisionRuntime(
+    internal val decisions = DecisionRuntime(
         coordinator = DecisionCoordinator(
             DecisionRegistry(listOf(RulesDecisionLayer(), LaixDecisionLayer())),
         ),
@@ -110,7 +113,7 @@ internal class AndroidEngineRuntime(
 
     val statusSource: EngineStatusSource = AndroidStatusSource(context, settings, health)
 
-    private val container = EngineContainer(
+    internal val container = EngineContainer(
         model = model,
         fallbackModel = cloudModel,
         browser = AndroidBrowser(context),
@@ -138,12 +141,11 @@ internal class AndroidEngineRuntime(
         container = container,
         config = config,
         context = {
-            val current = settings.settings.first()
-            currentSettings = current
+            val current = loadSettings()
             val screenAccess = runCatching { AccessibilityState.isEnabled(context) }
                 .getOrDefault(false) && current.accessibilityAllowed
             EmbeddedTurnContext(
-                device = AccessibilityDevice(context) { current.ocr },
+                device = deviceFor(current),
                 surfaceName = if (screenAccess) "accessibility" else "fallback",
                 screenAccess = screenAccess,
                 settings = current,
@@ -152,6 +154,17 @@ internal class AndroidEngineRuntime(
     )
 
     internal val runGate = RunGate()
+
+    internal suspend fun loadSettings(): AppSettings {
+        val current = settings.settings.first()
+        currentSettings = current
+        return current
+    }
+
+    internal fun deviceFor(current: AppSettings): DevicePort =
+        AccessibilityDevice(context) { current.ocr }
+
+    internal fun device(): DevicePort = deviceFor(currentSettings)
 
     val host = EmbeddedTurnHost(
         scope = EmbeddedRunService.turnScope,

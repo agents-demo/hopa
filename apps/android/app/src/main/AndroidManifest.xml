@@ -276,7 +276,7 @@
         </activity-alias>
 
         <activity
-            android:name=".overlay.MicrophonePermissionActivity"
+            android:name=".permission.MicrophonePermissionActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true"

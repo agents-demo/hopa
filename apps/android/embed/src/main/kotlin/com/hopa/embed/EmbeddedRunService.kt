@@ -26,7 +26,7 @@ import kotlinx.coroutines.SupervisorJob
  */
 class EmbeddedRunService : Service() {
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val foregroundBudget = RunForegroundBudget(WATCHDOG_MS)
+    private var foregroundBudget: RunForegroundBudget? = null
 
     private val idleListener: () -> Unit = {
         mainHandler.post {
@@ -59,8 +59,12 @@ class EmbeddedRunService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
+        val watchdogMillis = intent?.getLongExtra(EXTRA_WATCHDOG_MILLIS, WATCHDOG_MS) ?: WATCHDOG_MS
+        val budget = foregroundBudget ?: RunForegroundBudget(watchdogMillis).also {
+            foregroundBudget = it
+        }
         val now = SystemClock.elapsedRealtime()
-        if (foregroundBudget.begin(now)) {
+        if (budget.begin(now)) {
             ensureChannel(this)
             val notification = ongoing(this)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -73,7 +77,7 @@ class EmbeddedRunService : Service() {
                 startForeground(NOTIFICATION_ID, notification)
             }
             foregrounded = true
-            val remaining = foregroundBudget.remainingMillis(now) ?: WATCHDOG_MS
+            val remaining = budget.remainingMillis(now) ?: watchdogMillis
             mainHandler.removeCallbacks(watchdog)
             mainHandler.postDelayed(watchdog, remaining)
         }
@@ -116,6 +120,7 @@ class EmbeddedRunService : Service() {
         private const val CHANNEL = "hopa_embed_runs"
         private const val NOTIFICATION_ID = 2001
         private const val ACTION_STOP = "com.hopa.embed.STOP_RUN"
+        private const val EXTRA_WATCHDOG_MILLIS = "com.hopa.embed.EXTRA_WATCHDOG_MILLIS"
         private const val WATCHDOG_MS = 150_000L
 
         /** One process scope for turns and approval collection. */
@@ -124,11 +129,25 @@ class EmbeddedRunService : Service() {
         @Volatile
         internal var activeHost: EmbeddedTurnHost? = null
 
-        internal fun start(context: Context) {
+        internal fun start(context: Context, watchdogMillis: Long = WATCHDOG_MS) {
             val app = context.applicationContext ?: context
             runCatching {
-                app.startForegroundService(Intent(app, EmbeddedRunService::class.java))
+                app.startForegroundService(
+                    Intent(app, EmbeddedRunService::class.java)
+                        .putExtra(EXTRA_WATCHDOG_MILLIS, watchdogMillis),
+                )
             }
+        }
+
+        /**
+         * Stops only when nothing holds the gate; while an overlay or chat run is
+         * active the service's idle listener stops it once the gate frees.
+         */
+        internal fun stop(context: Context) {
+            val host = activeHost
+            if (host != null && host.isBusy) return
+            val app = context.applicationContext ?: context
+            runCatching { app.stopService(Intent(app, EmbeddedRunService::class.java)) }
         }
 
         private fun ensureChannel(context: Context) {

@@ -25,8 +25,9 @@ import com.hopa.app.link.remote.RemoteFileReceiver
 import com.hopa.app.link.remote.RemoteRunRequest
 import com.hopa.app.link.remote.RemoteTaskRunner
 import com.hopa.app.link.session.BackendSession
-import com.hopa.app.overlay.FloatingEntryInstaller
-import com.hopa.app.overlay.OverlayDeps
+import com.hopa.app.overlay.HopaFloatingPorts
+import com.hopa.embed.overlay.FloatingConfig
+import com.hopa.embed.overlay.FloatingEntryInstaller
 import com.hopa.embed.EngineContainer
 import com.hopa.app.runtime.RemoteRuns
 import com.hopa.app.service.AppVisibility
@@ -110,11 +111,14 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
 
     /** The floating button's one installer: window, controller and hidden flag. */
     val floatingEntry: FloatingEntryInstaller by lazy {
+        val ports = HopaFloatingPorts(this)
         FloatingEntryInstaller(
             context,
-            { OverlayDeps.from(this) },
-            { com.hopa.app.overlay.GuideDeps.from(this) },
+            { ports.overlayDeps() },
+            { ports.guideDeps() },
             runGate,
+            config = FloatingConfig(defaultEnabled = true, approvalTimeoutMillis = 150_000L),
+            microphone = ports,
         )
     }
 

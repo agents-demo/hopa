@@ -1,4 +1,4 @@
-package com.hopa.app.overlay
+package com.hopa.embed.overlay
 
 /**
  * Whether an overlay run is pinned to the app in front.

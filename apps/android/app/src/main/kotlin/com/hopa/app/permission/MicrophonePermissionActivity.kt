@@ -1,4 +1,4 @@
-package com.hopa.app.overlay
+package com.hopa.app.permission
 
 import android.Manifest
 import android.app.Activity

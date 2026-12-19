@@ -1,4 +1,4 @@
-package com.hopa.app.overlay
+package com.hopa.embed.overlay
 
 import com.hopa.capabilities.accessibility.overlay.OverlayTexts
 
