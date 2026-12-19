@@ -7,6 +7,8 @@ object OverlayTestTexts {
         micDisabled = "Allow the microphone in HOPA's chat once.",
         closeGlyph = "×",
         micError = "I didn't catch that.",
+        micAllow = "Allow microphone",
+        micDenied = "Microphone is off. Type instead.",
         runningAsk = "Thinking…",
         runningGuide = "Reading the screen…",
         stopped = "Stopped.",

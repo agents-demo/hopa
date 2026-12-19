@@ -276,6 +276,13 @@
         </activity-alias>
 
         <activity
+            android:name=".overlay.MicrophonePermissionActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <activity
             android:name=".studio.CameraStudioActivity"
             android:exported="false"
             android:label="Camera studio"

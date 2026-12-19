@@ -44,6 +44,8 @@
     <!-- Hard-coded overlay, runner, guide and service copy moved to resources. -->
     <string name="overlay_close_glyph">×</string>
     <string name="overlay_mic_error">I didn\'t catch that.</string>
+    <string name="overlay_mic_allow">Allow microphone</string>
+    <string name="overlay_mic_denied">Microphone is off. Type instead.</string>
     <string name="overlay_running_ask">Thinking…</string>
     <string name="overlay_running_guide">Reading the screen…</string>
     <string name="overlay_stopped">Stopped.</string>

@@ -23,7 +23,7 @@ import com.hopa.capabilities.R
  * recognizer that refuses to be created turns into [DID_NOT_CATCH] rather than
  * a crash into the window.
  */
-class SpeechInput(context: Context) {
+class SpeechInput(context: Context) : VoiceInput {
     private val appContext = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
 
@@ -47,11 +47,11 @@ class SpeechInput(context: Context) {
             runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext) }.getOrDefault(false)
 
     /** Whether any recognizer is present: on-device if available, else the default one. */
-    fun available(): Boolean =
+    override fun available(): Boolean =
         onDeviceAvailable() || runCatching { SpeechRecognizer.isRecognitionAvailable(appContext) }.getOrDefault(false)
 
     /** Whether the app currently holds the microphone permission. */
-    fun permissionGranted(): Boolean =
+    override fun permissionGranted(): Boolean =
         ContextCompat.checkSelfPermission(appContext, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
 
@@ -63,7 +63,7 @@ class SpeechInput(context: Context) {
      * [DID_NOT_CATCH]. [language] is the recognition language tag (e.g.
      * "zh-CN"), not the raw system locale.
      */
-    fun start(language: String, onText: (String) -> Unit, onError: (String) -> Unit): Boolean {
+    override fun start(language: String, onText: (String) -> Unit, onError: (String) -> Unit): Boolean {
         if (!canUse(available(), permissionGranted()) || started) {
             return false
         }
@@ -77,7 +77,7 @@ class SpeechInput(context: Context) {
     }
 
     /** Stop listening and release the recognizer; safe before [start] or twice. */
-    fun stop() {
+    override fun stop() {
         started = false
         onText = null
         onError = null

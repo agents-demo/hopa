@@ -42,6 +42,7 @@ class FloatingEntryInstaller(
 ) {
     private val skin = EntrySkin.HOPA
     private val texts = OverlayTexts.from(context, context.getString(skin.brand))
+    private val microphone = HopaMicrophonePort(context)
     private val persistence = SharedPrefsEntryPersistence(context)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -98,7 +99,7 @@ class FloatingEntryInstaller(
         // Connect before attaching so the window renders the icon (not Hidden)
         // and can honestly report whether the view was actually added.
         controller.onServiceConnected(true)
-        val window = FloatingEntryWindow(service, controller, persistence, overlay.laneAdvisor, texts, skin)
+        val window = FloatingEntryWindow(service, controller, persistence, overlay.laneAdvisor, texts, skin, microphone)
         // A reconnect can happen while HOPA's own screen is up (the service
         // restarts with the app), so seed the front check before the first render.
         window.setOwnAppInFront((service as? HopaAccessibilityService)?.ownAppInFront() == true)
