@@ -430,7 +430,7 @@ class GuideSessionTest {
         /** Set by a test to react to a draft being recorded, e.g. to tap early. */
         var onRecord: ((Int) -> Unit)? = null
 
-        val controller = EntryController(FakePersistence(), RecordingActions())
+        val controller = EntryController(FakePersistence(), RecordingActions(), OverlayTestTexts.texts)
 
         val session = GuideSession(
             scope,
@@ -466,6 +466,7 @@ class GuideSessionTest {
                     history += HistoryEntry(at, goal, path, steps, tokens, conversationId, runId)
                 },
             ),
+            OverlayTestTexts.texts,
         ).also { it.controller = controller }
     }
 

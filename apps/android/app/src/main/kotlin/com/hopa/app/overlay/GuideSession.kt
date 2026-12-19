@@ -3,6 +3,7 @@ package com.hopa.app.overlay
 import com.hopa.agent.decision.Decision
 import com.hopa.agent.decision.DecisionInput
 import com.hopa.capabilities.accessibility.overlay.EntryController
+import com.hopa.capabilities.accessibility.overlay.OverlayTexts
 import com.hopa.contracts.chat.ChatMessage
 import com.hopa.contracts.chat.Conversation
 import com.hopa.contracts.model.ModelMessage
@@ -29,6 +30,7 @@ import kotlinx.coroutines.launch
 class GuideSession(
     private val scope: CoroutineScope,
     private val deps: GuideDeps,
+    private val texts: OverlayTexts,
 ) {
     /** Set by the installer once the controller exists. */
     lateinit var controller: EntryController
@@ -43,7 +45,7 @@ class GuideSession(
     fun start(goal: String) {
         val current = job
         if (current != null && current.isActive) {
-            controller.onResult(BUSY_TEXT)
+            controller.onResult(texts.busy)
             return
         }
         job = scope.launch { run(goal) }
@@ -63,13 +65,13 @@ class GuideSession(
 
     private suspend fun run(goal: String) {
         if (!deps.claimGate(goal, RunSource.OVERLAY)) {
-            controller.onResult(BUSY_TEXT)
+            controller.onResult(texts.busy)
             return
         }
         try {
             val target = deps.targetPackage().trim()
             if (target.isBlank()) {
-                controller.onResult(CANT_SEE_TEXT)
+                controller.onResult(texts.guideCantSee)
                 return
             }
             val targetLabel = deps.appLabel(target)
@@ -93,8 +95,7 @@ class GuideSession(
                     by = "guide",
                     chosen = "guide",
                     reason = "source_guide",
-                    why = "You asked to be shown the steps, so the guide points at each one " +
-                        "and never taps.",
+                    why = texts.guideSourceWhy,
                 ),
             )
             val notes = mutableListOf<ModelMessage>()
@@ -114,9 +115,9 @@ class GuideSession(
                         guided,
                         tokens,
                         goal,
-                        "You left $targetLabel, so I stopped.",
+                        texts.leftApp(targetLabel),
                         "guide_stopped",
-                        "You left $targetLabel, so the guide stopped.",
+                        texts.leftGuide(targetLabel),
                     )
                     return
                 }
@@ -127,7 +128,7 @@ class GuideSession(
                     is Decision.Act -> {
                         val action = decision.action
                         val node = GuideTarget.find(action, observation)
-                        val text = GuideStepText.of(action, node)
+                        val text = GuideStepText.of(action, node, texts)
                         // A point-based step carries x/y and no ref, so find()
                         // returns null by design. Draw a 96dp box centred on the
                         // coordinates instead of a card pointing at nothing.
@@ -168,7 +169,7 @@ class GuideSession(
                                 chosen = text,
                                 reason = "proposed",
                                 why = outcome.why.orEmpty(),
-                                alternatives = outcome.passed.map { "$it: no path on this screen" },
+                                alternatives = outcome.passed.map { texts.noPath(it) },
                             ),
                         )
                         guided += text
@@ -188,9 +189,9 @@ class GuideSession(
                                             guided,
                                             tokens,
                                             goal,
-                                            SKIP_TEXT,
+                                            texts.guideSkipOut,
                                             "guide_skipped_out",
-                                            "Three steps in a row were skipped, so the guide stopped.",
+                                            texts.guideSkipWhy,
                                         )
                                         return
                                     }
@@ -225,7 +226,7 @@ class GuideSession(
                             decision.answer,
                             "asked_user",
                             decision.answer,
-                            decision.options.map { "option: $it" },
+                            decision.options.map { texts.option(it) },
                         )
                         return
                     }
@@ -236,9 +237,9 @@ class GuideSession(
                             guided,
                             tokens,
                             goal,
-                            NOT_SURE_TEXT,
+                            texts.guideNotSure,
                             "no_path",
-                            "No rung knew a safe next step on this screen.",
+                            texts.guideNoRungWhy,
                         )
                         return
                     }
@@ -249,9 +250,9 @@ class GuideSession(
                             guided,
                             tokens,
                             goal,
-                            NOT_SURE_TEXT,
+                            texts.guideNotSure,
                             "decision_failed",
-                            "No next step could be decided: ${decision.error.message}",
+                            texts.guideFailedWhy(decision.error.message),
                         )
                         return
                     }
@@ -264,9 +265,9 @@ class GuideSession(
                 guided,
                 tokens,
                 goal,
-                NOT_SURE_TEXT,
+                texts.guideNotSure,
                 "guide_step_limit",
-                "The guide reached its step limit.",
+                texts.guideStepLimitWhy,
             )
         } finally {
             stepSignal = null
@@ -292,9 +293,9 @@ class GuideSession(
                 point = DecisionPoint.END,
                 by = "guide",
                 chosen = when (endReason) {
-                    "answered" -> "answer"
-                    "asked_user" -> "ask you"
-                    else -> "stop"
+                    "answered" -> texts.guideChosenAnswer
+                    "asked_user" -> texts.guideChosenAsk
+                    else -> texts.guideChosenStop
                 },
                 reason = endReason,
                 why = endWhy,
@@ -305,7 +306,7 @@ class GuideSession(
             if (guided.isNotEmpty()) {
                 deps.appendMessage(
                     conversation.id,
-                    message("assistant", guided.joinToString("\n") { "guided: $it" }),
+                    message("assistant", guided.joinToString("\n") { texts.guidedLine(it) }),
                 )
             }
         }
@@ -357,9 +358,5 @@ class GuideSession(
     private companion object {
         const val MAX_STEPS = 20
         const val SKIP_LIMIT = 3
-        const val BUSY_TEXT = "HOPA is busy right now. Finish the other task first."
-        const val CANT_SEE_TEXT = "I can't see the screen right now. Check HOPA's screen access."
-        const val NOT_SURE_TEXT = "I'm not sure what to tap here. Tell me again what you want."
-        const val SKIP_TEXT = "I'm not finding the right step. Tell me what to do and I'll try again."
     }
 }

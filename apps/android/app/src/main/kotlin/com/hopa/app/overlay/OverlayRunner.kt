@@ -3,6 +3,7 @@ package com.hopa.app.overlay
 import com.hopa.agent.turn.TurnRequest
 import com.hopa.app.service.RunStopText
 import com.hopa.capabilities.accessibility.overlay.EntryController
+import com.hopa.capabilities.accessibility.overlay.OverlayTexts
 import com.hopa.capabilities.device.UnavailableDevicePort
 import com.hopa.contracts.approval.ApprovalRequest
 import com.hopa.contracts.chat.ChatMessage
@@ -27,6 +28,7 @@ import kotlinx.coroutines.launch
 class OverlayRunner(
     private val scope: CoroutineScope,
     private val deps: OverlayDeps,
+    private val texts: OverlayTexts,
 ) {
     /** Set by the installer once the controller exists; the runner only reports through it. */
     lateinit var controller: EntryController
@@ -55,7 +57,7 @@ class OverlayRunner(
         val target = deps.targetPackage().trim()
         val pinned = EntryTarget.isPinned(target, deps.ownPackage, deps.homePackage())
         if (!deps.claimGate(goal, RunSource.OVERLAY)) {
-            controller.onResult(BUSY_TEXT)
+            controller.onResult(texts.busy)
             return
         }
         var collector: Job? = null
@@ -136,13 +138,13 @@ class OverlayRunner(
             val outcome = try {
                 deps.runTurn(request) { deps.isCancelled() }
             } catch (left: LeftTargetException) {
-                controller.onResult("You left $targetLabel, so I stopped.")
+                controller.onResult(texts.leftApp(targetLabel))
                 return
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 controller.onResult(
-                    error.message?.takeIf { it.isNotBlank() } ?: FAILED_TEXT,
+                    error.message?.takeIf { it.isNotBlank() } ?: texts.failed,
                 )
                 return
             }
@@ -152,7 +154,7 @@ class OverlayRunner(
             // showing an empty answer. Nothing ran.
             val planPending = outcome.source == com.hopa.agent.turn.TurnSource.PLAN
             val answer = if (planPending) {
-                PLAN_NEEDS_APPROVAL_TEXT
+                texts.planNeedsApproval
             } else {
                 outcome.answer
             }
@@ -213,10 +215,10 @@ class OverlayRunner(
             // the gate, so the loop returned "Stopped." but the person needs the
             // real reason, still without a voice reading either sentence.
             when {
-                leftTarget.get() -> controller.onResult("You left $targetLabel, so I stopped.")
-                deps.isCancelled() -> controller.onResult(EntryController.STOPPED_TEXT)
+                leftTarget.get() -> controller.onResult(texts.leftApp(targetLabel))
+                deps.isCancelled() -> controller.onResult(texts.stopped)
                 else -> {
-                    Speakable.of(answer)?.let { text -> deps.speak(text) }
+                    Speakable.of(answer, texts)?.let { text -> deps.speak(text) }
                     controller.onResult(answer, conversation.id)
                 }
             }
@@ -236,7 +238,7 @@ class OverlayRunner(
     private fun mapDetail(request: ApprovalRequest): String =
         listOf(request.body, request.amount, request.merchant, request.consequence)
             .filter { it.isNotBlank() }
-            .joinToString(" · ")
+            .joinToString(texts.detailSeparator)
             .take(300)
 
     private fun isPayment(request: ApprovalRequest): Boolean =
@@ -254,10 +256,6 @@ class OverlayRunner(
         const val WATCHDOG_MILLIS = 175_000L
         const val OVERLAY_APPROVAL_TIMEOUT_MILLIS = 150_000L
         const val DEFAULT_APPROVAL_TIMEOUT_MILLIS = 120_000L
-        const val BUSY_TEXT = "HOPA is busy right now. Finish the other task first."
-        const val FAILED_TEXT = "Something went wrong. Try again."
-        const val PLAN_NEEDS_APPROVAL_TEXT =
-            "This plan needs your approval before anything runs. Open the chat to review it."
         val PAYMENT_KINDS = setOf(
             "payment.pay",
             "payment.confirm",

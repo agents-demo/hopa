@@ -47,12 +47,12 @@ class OverlaySnapshotTest {
             Settings.Global.ANIMATOR_DURATION_SCALE,
             0f,
         )
-        controller = EntryController(FakePersistence(), FakeActions())
+        controller = EntryController(FakePersistence(), FakeActions(), OverlayTestTexts.texts)
     }
 
     @Test
     fun icon_matches_baseline() {
-        val window = FloatingEntryWindow(service, controller, FakePersistence(), null)
+        val window = FloatingEntryWindow(service, controller, FakePersistence(), null, OverlayTestTexts.texts)
         val method = FloatingEntryWindow::class.java.getDeclaredMethod("buildIcon")
         method.isAccessible = true
         val icon = method.invoke(window) as ImageView
@@ -166,7 +166,7 @@ class OverlaySnapshotTest {
     }
 
     private fun renderPanel(state: EntryState): Bitmap {
-        val panel = EntryPanelView(service, controller, null)
+        val panel = EntryPanelView(service, controller, null, OverlayTestTexts.texts)
         panel.render(state)
         return render(panel, dp(280), null)
     }

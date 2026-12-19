@@ -12,6 +12,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.core.content.ContextCompat
+import com.hopa.capabilities.R
 
 /**
  * A single-shot speech recognizer for the floating panel's mic button.
@@ -106,7 +107,7 @@ class SpeechInput(context: Context) {
             recognizer
         }.getOrNull()
         if (created == null) {
-            fail(DID_NOT_CATCH)
+            fail(micError())
             return
         }
         recognizer = created
@@ -123,7 +124,7 @@ class SpeechInput(context: Context) {
         if (startedListening.isFailure) {
             android.util.Log.w("HopaSpeech", "start refused", startedListening.exceptionOrNull())
             teardown()
-            fail(DID_NOT_CATCH)
+            fail(micError())
         }
     }
 
@@ -134,7 +135,7 @@ class SpeechInput(context: Context) {
                 ?.firstOrNull()
             teardown()
             if (first.isNullOrBlank()) {
-                fail(DID_NOT_CATCH)
+                fail(micError())
             } else {
                 val callback = onText
                 clearCallbacks()
@@ -154,7 +155,7 @@ class SpeechInput(context: Context) {
                 return
             }
             teardown()
-            fail(DID_NOT_CATCH)
+            fail(micError())
         }
 
         override fun onReadyForSpeech(params: Bundle?) = Unit
@@ -194,9 +195,9 @@ class SpeechInput(context: Context) {
         onError = null
     }
 
-    companion object {
-        const val DID_NOT_CATCH = "I didn't catch that."
+    private fun micError(): String = appContext.getString(R.string.overlay_mic_error)
 
+    companion object {
         /** The single decision: a mic needs both a recognizer and permission. */
         fun canUse(recognizerAvailable: Boolean, permissionGranted: Boolean): Boolean =
             recognizerAvailable && permissionGranted

@@ -36,6 +36,7 @@ class FloatingEntryWindow(
     private val controller: EntryController,
     private val persistence: EntryPersistence,
     private val laneAdvisor: LaneAdvisor? = null,
+    private val texts: OverlayTexts = OverlayTexts.from(service),
 ) {
     private val windowManager = service.getSystemService(WindowManager::class.java)
 
@@ -269,7 +270,7 @@ class FloatingEntryWindow(
     }
 
     private fun showPanel(state: EntryState, avoidBounds: List<Int>? = null): Boolean {
-        val view = panelView ?: EntryPanelView(service, controller, laneAdvisor).also { panelView = it }
+        val view = panelView ?: EntryPanelView(service, controller, laneAdvisor, texts).also { panelView = it }
         view.render(state)
         // Every card opens next to the icon: the icon is gone while a card is
         // up, so a card pinned to the screen's top edge loses that connection.
@@ -467,7 +468,7 @@ class FloatingEntryWindow(
         scaleType = ImageView.ScaleType.CENTER_INSIDE
         val inset = dp(ICON_ART_INSET_DP)
         setPadding(inset, inset, inset, inset)
-        contentDescription = service.getString(R.string.overlay_icon_label)
+        contentDescription = texts.iconLabel
         setOnTouchListener { _, event -> onIconTouch(event) }
     }
 

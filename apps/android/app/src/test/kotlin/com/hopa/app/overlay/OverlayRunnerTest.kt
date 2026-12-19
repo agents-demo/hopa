@@ -383,7 +383,7 @@ class OverlayRunnerTest {
         var capturedWebAvailable: Boolean? = null
         var capturedVisibleWeb: Boolean? = null
 
-        val controller = EntryController(FakePersistence(), RecordingActions())
+        val controller = EntryController(FakePersistence(), RecordingActions(), OverlayTestTexts.texts)
 
         val deps = OverlayDeps(
             claimGate = { goal, source -> gate.claim(goal, source) },
@@ -429,7 +429,7 @@ class OverlayRunnerTest {
             ownPackage = ownPackage,
         )
 
-        val runner = OverlayRunner(scope, deps).also { it.controller = controller }
+        val runner = OverlayRunner(scope, deps, OverlayTestTexts.texts).also { it.controller = controller }
 
         init {
             if (alreadyClaimed) {

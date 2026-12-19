@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
 class EntryController(
     private val persistence: EntryPersistence,
     private val actions: EntryActions,
+    private val texts: OverlayTexts,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val _state = MutableStateFlow<EntryState>(EntryState.Hidden)
@@ -105,12 +106,12 @@ class EntryController(
         }
         when (lane) {
             VoiceLane.ACT -> {
-                val line = askLine(text)
+                val line = texts.askLine(text)
                 enterRunning(line)
                 actions.ask(text)
             }
             VoiceLane.GUIDE -> {
-                val line = guideLine(text)
+                val line = texts.guideLine(text)
                 enterRunning(line)
                 actions.guide(text)
             }
@@ -122,14 +123,14 @@ class EntryController(
     fun onSubmitAsk(goal: String) {
         if (_state.value !is EntryState.Input) return
         if (goal.isBlank()) return
-        enterRunning(ASK_RUNNING_TEXT)
+        enterRunning(texts.runningAsk)
         actions.ask(goal)
     }
 
     fun onSubmitGuide(goal: String) {
         if (_state.value !is EntryState.Input) return
         if (goal.isBlank()) return
-        enterRunning(GUIDE_RUNNING_TEXT)
+        enterRunning(texts.runningGuide)
         actions.guide(goal)
     }
 
@@ -161,7 +162,7 @@ class EntryController(
 
     fun onApprovalClosed() {
         if (_state.value is EntryState.Approval) {
-            _state.value = EntryState.Running(lastProgress ?: ASK_RUNNING_TEXT)
+            _state.value = EntryState.Running(lastProgress ?: texts.runningAsk)
         }
     }
 
@@ -173,7 +174,7 @@ class EntryController(
     fun onResultReply(text: String) {
         if (_state.value !is EntryState.Result) return
         if (text.isBlank()) return
-        enterRunning(ASK_RUNNING_TEXT)
+        enterRunning(texts.runningAsk)
         actions.ask(text)
     }
 
@@ -207,7 +208,7 @@ class EntryController(
     fun onStopTapped() {
         actions.stop()
         lastProgress = null
-        _state.value = EntryState.Result(STOPPED_TEXT)
+        _state.value = EntryState.Result(texts.stopped)
     }
 
     fun setHidden(hidden: Boolean) {
@@ -234,19 +235,4 @@ class EntryController(
         else -> false
     }
 
-    companion object {
-        const val ASK_RUNNING_TEXT = "Thinking…"
-        const val GUIDE_RUNNING_TEXT = "Reading the screen…"
-        const val STOPPED_TEXT = "Stopped."
-        /** Said when a service reconnect stopped a run the person was watching. */
-        const val SCREEN_RESET_TEXT = "Screen access was reset, so I stopped."
-
-        const val ASK_PREFIX = "Running: "
-        const val GUIDE_PREFIX = "Guiding: "
-        const val MAX_GOAL_CHARS = 80
-
-        fun askLine(goal: String): String = ASK_PREFIX + goal.take(MAX_GOAL_CHARS)
-
-        fun guideLine(goal: String): String = GUIDE_PREFIX + goal.take(MAX_GOAL_CHARS)
-    }
 }

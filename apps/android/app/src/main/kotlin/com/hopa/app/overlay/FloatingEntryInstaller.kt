@@ -5,6 +5,7 @@ import android.content.Context
 import com.hopa.capabilities.accessibility.overlay.EntryController
 import com.hopa.capabilities.accessibility.overlay.FloatingEntryBridge
 import com.hopa.capabilities.accessibility.overlay.FloatingEntryWindow
+import com.hopa.capabilities.accessibility.overlay.OverlayTexts
 import com.hopa.capabilities.accessibility.overlay.SharedPrefsEntryPersistence
 import com.hopa.capabilities.accessibility.state.HopaAccessibilityService
 import com.hopa.runtime.RunGate
@@ -38,6 +39,7 @@ class FloatingEntryInstaller(
     /** The one run owner: its busy flag hides the floating icon while HOPA works. */
     private val runGate: RunGate,
 ) {
+    private val texts = OverlayTexts.from(context)
     private val persistence = SharedPrefsEntryPersistence(context)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -79,9 +81,9 @@ class FloatingEntryInstaller(
         // A repeated connect with a live window must not reset an active run.
         if (window != null) return
         val overlay = deps()
-        val runner = OverlayRunner(scope, overlay)
-        val session = GuideSession(scope, guideDeps())
-        val controller = EntryController(persistence, OverlayEntryActions(runner, session))
+        val runner = OverlayRunner(scope, overlay, texts)
+        val session = GuideSession(scope, guideDeps(), texts)
+        val controller = EntryController(persistence, OverlayEntryActions(runner, session), texts)
         runner.controller = controller
         session.controller = controller
         this.controller = controller
@@ -94,7 +96,7 @@ class FloatingEntryInstaller(
         // Connect before attaching so the window renders the icon (not Hidden)
         // and can honestly report whether the view was actually added.
         controller.onServiceConnected(true)
-        val window = FloatingEntryWindow(service, controller, persistence, overlay.laneAdvisor)
+        val window = FloatingEntryWindow(service, controller, persistence, overlay.laneAdvisor, texts)
         // A reconnect can happen while HOPA's own screen is up (the service
         // restarts with the app), so seed the front check before the first render.
         window.setOwnAppInFront((service as? HopaAccessibilityService)?.ownAppInFront() == true)
@@ -117,7 +119,7 @@ class FloatingEntryInstaller(
             // looks like HOPA forgot what the person was doing.
             if (interruptedRun) {
                 interruptedRun = false
-                controller.onResult(EntryController.SCREEN_RESET_TEXT)
+                controller.onResult(texts.screenReset)
             }
         } else {
             // The overlay could not be added (for example no overlay permission):

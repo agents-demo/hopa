@@ -11,7 +11,7 @@ class EntryControllerTest {
     private val persistence = FakePersistence()
     private val actions = FakeActions()
 
-    private fun controller() = EntryController(persistence, actions)
+    private fun controller() = EntryController(persistence, actions, OverlayTestTexts.texts)
 
     @Test
     fun `connected and not hidden shows the icon`() {
@@ -277,12 +277,12 @@ class EntryControllerTest {
     fun `a result with no conversation only closes`() {
         val controller = controller()
         controller.onServiceConnected(true)
-        controller.onResult(EntryController.STOPPED_TEXT)
+        controller.onResult(OverlayTestTexts.texts.stopped)
 
         controller.onOpenChat()
 
         assertTrue(actions.calls.isEmpty())
-        assertEquals(EntryState.Result(EntryController.STOPPED_TEXT), controller.state.value)
+        assertEquals(EntryState.Result(OverlayTestTexts.texts.stopped), controller.state.value)
     }
 
     @Test

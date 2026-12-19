@@ -45,6 +45,7 @@ class EntryPanelView(
     context: Context,
     private val controller: EntryController,
     private val laneAdvisor: LaneAdvisor? = null,
+    private val texts: OverlayTexts = OverlayTexts.from(context),
 ) : LinearLayout(context) {
     private var input: EditText? = null
     private var micCaption: TextView? = null
@@ -120,7 +121,7 @@ class EntryPanelView(
             if (micEnabled) {
                 startVoiceListen()
             } else {
-                captionView.text = context.getString(R.string.overlay_mic_disabled)
+                captionView.text = texts.micDisabled
                 captionView.visibility = View.VISIBLE
                 // No mic to use: the field comes straight back for typing.
                 enableTyping()
@@ -148,7 +149,7 @@ class EntryPanelView(
                     orientation = VERTICAL
                     addView(
                         TextView(context).apply {
-                            text = context.getString(R.string.overlay_brand)
+                            text = texts.brand
                             textSize = 12f
                             letterSpacing = 0.14f
                             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -499,7 +500,7 @@ class EntryPanelView(
     }
 
     private fun closeAffordance(onClose: () -> Unit): TextView = TextView(context).apply {
-        text = "\u00D7"
+        text = texts.closeGlyph
         contentDescription = context.getString(R.string.overlay_close_label)
         textSize = 22f
         setTextColor(context.color(R.color.hopa_text_secondary))

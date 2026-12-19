@@ -1,46 +1,47 @@
 package com.hopa.app.overlay
 
+import com.hopa.capabilities.accessibility.overlay.OverlayTexts
 import com.hopa.contracts.wire.Action
 import com.hopa.contracts.wire.ActionKind
 import com.hopa.contracts.wire.ObservationNode
 
 /**
  * The sentence guide mode shows a person for one step, instead of acting for
- * them. Pure over the wire types, no Android imports, so it is unit-testable
- * on the host.
+ * them. Pure over the wire types, no Android imports, so it is unit-testable on
+ * the host.
  */
 object GuideStepText {
-    fun of(action: Action, node: ObservationNode?): String {
+    fun of(action: Action, node: ObservationNode?, texts: OverlayTexts): String {
         // Payment is checked before any specific kind, so a payment action can
-        // never read as a "Tap" even when it carries a ref or a labeled node.
+        // never read as a tap even when it carries a ref or a labeled node.
         if (action.kind.startsWith("payment.")) {
-            return "Finish the payment in the app yourself"
+            return texts.guidePaymentSelf
         }
         return when (ActionKind.fromWire(action.kind)) {
-            ActionKind.UI_TAP -> tapText(node)
-            ActionKind.UI_TYPE -> "Type \u201C${action.text.orEmpty()}\u201D"
-            ActionKind.UI_SWIPE -> swipeText(action)
-            ActionKind.UI_BACK -> "Tap Back"
-            ActionKind.UI_HOME -> "Go to your home screen"
-            ActionKind.UI_LAUNCH -> "Open ${action.app.orEmpty()}"
-            ActionKind.SYSTEM_OPEN_LINK -> linkText(action)
-            else -> "Follow the highlighted step"
+            ActionKind.UI_TAP -> tapText(node, texts)
+            ActionKind.UI_TYPE -> texts.type(action.text.orEmpty())
+            ActionKind.UI_SWIPE -> swipeText(action, texts)
+            ActionKind.UI_BACK -> texts.tapBack
+            ActionKind.UI_HOME -> texts.goHome
+            ActionKind.UI_LAUNCH -> texts.openApp(action.app.orEmpty())
+            ActionKind.SYSTEM_OPEN_LINK -> linkText(action, texts)
+            else -> texts.followStep
         }
     }
 
-    private fun tapText(node: ObservationNode?): String {
+    private fun tapText(node: ObservationNode?, texts: OverlayTexts): String {
         val label = label(node)
-        return if (label == null) "Tap the highlighted spot" else "Tap \u201C$label\u201D"
+        return if (label == null) texts.tapSpot else texts.tapLabel(label)
     }
 
     /**
      * The model may carry the address in `url` or in `text`; the executor
-     * accepts either. Without one, the old generic line is the honest answer.
+     * accepts either. Without one, the generic line is the honest answer.
      */
-    private fun linkText(action: Action): String {
+    private fun linkText(action: Action, texts: OverlayTexts): String {
         val link = action.url?.trim()?.takeIf { it.isNotEmpty() }
             ?: action.text?.trim()?.takeIf { it.isNotEmpty() }
-        return if (link == null) "Open the link" else "Open $link"
+        return if (link == null) texts.openLinkGeneric else texts.openLink(link)
     }
 
     /** Node text first, then description, else nothing. */
@@ -48,24 +49,18 @@ object GuideStepText {
         node?.text?.takeIf { it.isNotBlank() }
             ?: node?.description?.takeIf { it.isNotBlank() }
 
-    private fun swipeText(action: Action): String {
-        val direction = swipeDirection(action)
-        return if (direction == null) "Follow the highlighted step" else "Swipe $direction"
-    }
-
-    /**
-     * The swipe direction: an explicit [Action.direction] wins, then the
-     * coordinates (vertical first), then nothing. Returns null when the step
-     * cannot name a direction, so the caller falls back to the generic line.
-     */
-    private fun swipeDirection(action: Action): String? {
-        action.direction?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+    private fun swipeText(action: Action, texts: OverlayTexts): String {
+        action.direction?.trim()?.takeIf { it.isNotEmpty() }?.let { return texts.swipe(it) }
         val y = action.y
         val toY = action.toY
-        if (y != null && toY != null && toY != y) return if (toY < y) "up" else "down"
+        if (y != null && toY != null && toY != y) {
+            return texts.swipe(if (toY < y) texts.swipeUp else texts.swipeDown)
+        }
         val x = action.x
         val toX = action.toX
-        if (x != null && toX != null && toX != x) return if (toX < x) "left" else "right"
-        return null
+        if (x != null && toX != null && toX != x) {
+            return texts.swipe(if (toX < x) texts.swipeLeft else texts.swipeRight)
+        }
+        return texts.followStep
     }
 }

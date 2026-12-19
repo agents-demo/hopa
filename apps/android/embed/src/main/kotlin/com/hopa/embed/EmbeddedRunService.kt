@@ -14,6 +14,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import com.hopa.capabilities.accessibility.overlay.OverlayTexts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -133,15 +134,17 @@ class EmbeddedRunService : Service() {
         private fun ensureChannel(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
             if (manager.getNotificationChannel(CHANNEL) != null) return
+            val texts = OverlayTexts.from(context)
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL, "HOPA runs", NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "Shown while HOPA is working on a task."
+                NotificationChannel(CHANNEL, texts.serviceChannelName, NotificationManager.IMPORTANCE_LOW).apply {
+                    description = texts.serviceChannelDescription
                     setShowBadge(false)
                 },
             )
         }
 
         private fun ongoing(context: Context): Notification {
+            val texts = OverlayTexts.from(context)
             val stop = PendingIntent.getService(
                 context,
                 1,
@@ -150,13 +153,13 @@ class EmbeddedRunService : Service() {
             )
             val stopAction = Notification.Action.Builder(
                 Icon.createWithResource(context, android.R.drawable.ic_media_pause),
-                "Stop",
+                texts.serviceStop,
                 stop,
             ).build()
             return Notification.Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_notify_sync)
-                .setContentTitle("HOPA is working")
-                .setContentText("Working on your request")
+                .setContentTitle(texts.serviceTitle)
+                .setContentText(texts.serviceText)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .addAction(stopAction)
