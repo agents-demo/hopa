@@ -46,6 +46,7 @@ class EntryPanelView(
     private val controller: EntryController,
     private val laneAdvisor: LaneAdvisor? = null,
     private val texts: OverlayTexts = OverlayTexts.from(context),
+    private val skin: EntrySkin = EntrySkin.HOPA,
 ) : LinearLayout(context) {
     private var input: EditText? = null
     private var micCaption: TextView? = null
@@ -133,13 +134,17 @@ class EntryPanelView(
      * Mascot + wordmark + the one line that says what this card is about.
      * [close] is null for states that are dismissed by their own buttons.
      */
-    private fun brandHeader(tagline: String, close: (() -> Unit)?): LinearLayout =
+    private fun brandHeader(
+        tagline: String,
+        close: (() -> Unit)?,
+        mascot: Int = skin.mascot,
+    ): LinearLayout =
         LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             addView(
                 ImageView(context).apply {
-                    setImageResource(R.drawable.hopa_mascot)
+                    setImageResource(mascot)
                     scaleType = ImageView.ScaleType.FIT_CENTER
                 },
                 LayoutParams(context.dp(MASCOT_DP), context.dp(MASCOT_DP)),
@@ -149,11 +154,11 @@ class EntryPanelView(
                     orientation = VERTICAL
                     addView(
                         TextView(context).apply {
-                            text = texts.brand
+                            text = context.getString(skin.brand)
                             textSize = 12f
                             letterSpacing = 0.14f
                             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                            setTextColor(context.color(R.color.hopa_accent))
+                            setTextColor(skin.accent)
                         },
                     )
                     addView(
@@ -332,14 +337,18 @@ class EntryPanelView(
      */
     private fun renderRunning(text: String) {
         addView(
-            brandHeader(context.getString(R.string.overlay_working), null),
+            brandHeader(
+                context.getString(R.string.overlay_working),
+                null,
+                mascot = skin.mascotWorking,
+            ),
             matchWrap(),
         )
         addView(
             ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
                 isIndeterminate = true
                 indeterminateTintList =
-                    android.content.res.ColorStateList.valueOf(context.color(R.color.hopa_accent))
+                    android.content.res.ColorStateList.valueOf(skin.accent)
             },
             matchWrap().apply { topMargin = context.dp(14) },
         )
@@ -472,6 +481,15 @@ class EntryPanelView(
             },
             matchWrap().apply { topMargin = context.dp(12) },
         )
+        val openLabel = skin.openChatLabel
+        if (openLabel != null && state.conversationId != null) {
+            addView(
+                button(context.getString(openLabel), primary = true) {
+                    controller.onOpenChat()
+                },
+                matchWrap().apply { topMargin = context.dp(12) },
+            )
+        }
         addView(fieldRow(InputMode.ASK), matchWrap().apply { topMargin = context.dp(12) })
     }
 

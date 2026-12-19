@@ -36,6 +36,7 @@ class OverlaySnapshotTest {
 
     private lateinit var service: com.hopa.capabilities.accessibility.state.HopaAccessibilityService
     private lateinit var controller: EntryController
+    private lateinit var texts: OverlayTexts
 
     @Before
     fun setUp() {
@@ -47,12 +48,13 @@ class OverlaySnapshotTest {
             Settings.Global.ANIMATOR_DURATION_SCALE,
             0f,
         )
-        controller = EntryController(FakePersistence(), FakeActions(), OverlayTestTexts.texts)
+        texts = OverlayTexts.from(service, service.getString(EntrySkin.HOPA.brand))
+        controller = EntryController(FakePersistence(), FakeActions(), texts)
     }
 
     @Test
     fun icon_matches_baseline() {
-        val window = FloatingEntryWindow(service, controller, FakePersistence(), null, OverlayTestTexts.texts)
+        val window = FloatingEntryWindow(service, controller, FakePersistence(), null, texts, EntrySkin.HOPA)
         val method = FloatingEntryWindow::class.java.getDeclaredMethod("buildIcon")
         method.isAccessible = true
         val icon = method.invoke(window) as ImageView
@@ -166,7 +168,7 @@ class OverlaySnapshotTest {
     }
 
     private fun renderPanel(state: EntryState): Bitmap {
-        val panel = EntryPanelView(service, controller, null, OverlayTestTexts.texts)
+        val panel = EntryPanelView(service, controller, null, texts, EntrySkin.HOPA)
         panel.render(state)
         return render(panel, dp(280), null)
     }

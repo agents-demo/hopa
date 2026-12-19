@@ -3,6 +3,7 @@ package com.hopa.app.overlay
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import com.hopa.capabilities.accessibility.overlay.EntryController
+import com.hopa.capabilities.accessibility.overlay.EntrySkin
 import com.hopa.capabilities.accessibility.overlay.FloatingEntryBridge
 import com.hopa.capabilities.accessibility.overlay.FloatingEntryWindow
 import com.hopa.capabilities.accessibility.overlay.OverlayTexts
@@ -39,7 +40,8 @@ class FloatingEntryInstaller(
     /** The one run owner: its busy flag hides the floating icon while HOPA works. */
     private val runGate: RunGate,
 ) {
-    private val texts = OverlayTexts.from(context)
+    private val skin = EntrySkin.HOPA
+    private val texts = OverlayTexts.from(context, context.getString(skin.brand))
     private val persistence = SharedPrefsEntryPersistence(context)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -96,7 +98,7 @@ class FloatingEntryInstaller(
         // Connect before attaching so the window renders the icon (not Hidden)
         // and can honestly report whether the view was actually added.
         controller.onServiceConnected(true)
-        val window = FloatingEntryWindow(service, controller, persistence, overlay.laneAdvisor, texts)
+        val window = FloatingEntryWindow(service, controller, persistence, overlay.laneAdvisor, texts, skin)
         // A reconnect can happen while HOPA's own screen is up (the service
         // restarts with the app), so seed the front check before the first render.
         window.setOwnAppInFront((service as? HopaAccessibilityService)?.ownAppInFront() == true)
