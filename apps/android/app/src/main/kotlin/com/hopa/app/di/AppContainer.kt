@@ -25,9 +25,12 @@ import com.hopa.app.link.remote.RemoteFileReceiver
 import com.hopa.app.link.remote.RemoteRunRequest
 import com.hopa.app.link.remote.RemoteTaskRunner
 import com.hopa.app.link.session.BackendSession
-import com.hopa.app.overlay.FloatingEntryInstaller
-import com.hopa.app.overlay.OverlayDeps
+import com.hopa.app.overlay.HopaFloatingPorts
 import com.hopa.embed.EngineContainer
+import com.hopa.embed.HopaEngine
+import com.hopa.embed.overlay.FloatingConfig
+import com.hopa.embed.overlay.FloatingEntry
+import com.hopa.embed.overlay.FloatingSkin
 import com.hopa.app.runtime.RemoteRuns
 import com.hopa.app.service.AppVisibility
 import com.hopa.app.service.Notifier
@@ -108,21 +111,30 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     ExecutionDependencies, SpacesDependencies, LocalModelHost {
     override val context: Context = context.applicationContext
 
-    /** The floating button's one installer: window, controller and hidden flag. */
-    val floatingEntry: FloatingEntryInstaller by lazy {
-        FloatingEntryInstaller(
-            context,
-            { OverlayDeps.from(this) },
-            { com.hopa.app.overlay.GuideDeps.from(this) },
-            runGate,
+    /** The floating entry facade on the embedded HOPA engine. */
+    val floatingEntry: FloatingEntry by lazy { HopaEngine.get(context).floatingEntry() }
+
+    private val floatingHiddenState = MutableStateFlow(false)
+
+    private val floatingPorts: HopaFloatingPorts by lazy {
+        HopaFloatingPorts(this) { hidden -> floatingHiddenState.value = hidden }
+    }
+
+    /** Once per process, from Application.onCreate. */
+    fun installFloatingEntry() {
+        val entry = floatingEntry
+        entry.install(
+            FloatingSkin.HOPA,
+            FloatingConfig(defaultEnabled = true, approvalTimeoutMillis = 150_000L),
+            floatingPorts,
         )
     }
 
     override val floatingHidden: StateFlow<Boolean>
-        get() = floatingEntry.hidden
+        get() = floatingHiddenState
 
     override fun setFloatingHidden(hidden: Boolean) {
-        floatingEntry.setHidden(hidden)
+        floatingEntry.setEnabled(!hidden)
     }
 
     init {

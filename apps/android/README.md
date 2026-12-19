@@ -18,6 +18,23 @@ the Android plan; it is not parity with the Harmony app yet.
 - Structure check: one public declaration per file, package = folder, no Android
   imports in `core`.
 
+## Floating entry
+
+The floating overlay's views, controller, skin and strings live in
+`:capabilities/accessibility/overlay`; its wiring, run loop, chat store and
+facade live in `:embed/overlay`. A host installs it once from
+`Application.onCreate` through `HopaEngine.floatingEntry().install(skin,
+config, ports)`. `FloatingConfig` holds `defaultEnabled` and the overlay
+approval timeout; `FloatingEntryPorts` carries open-chat, speech, microphone,
+the host's `agentRoute()` and optional `HostAnswerPort` (used only for an Ask
+when the host chose `server` and HOPA is not ready; Guide always runs on HOPA).
+One `RunGate` in `AndroidEngineRuntime` is shared by chat turns and overlay
+runs. Finished runs are stored by `FloatingChatStore` as one JSON file per run
+in `filesDir/floating/` and appended by the host through `pendingRuns` and
+`markAppended`; corrupt files are moved to `floating/corrupt/`. `Close` turns
+the `enabled` key off; `summon(TALK|MENU)` opens the card even while the icon
+is disabled and hides it again when the card closes.
+
 ## Modules
 
 ```

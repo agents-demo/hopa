@@ -14,6 +14,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import com.hopa.capabilities.accessibility.overlay.OverlayTexts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,7 +26,7 @@ import kotlinx.coroutines.SupervisorJob
  */
 class EmbeddedRunService : Service() {
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val foregroundBudget = RunForegroundBudget(WATCHDOG_MS)
+    private var foregroundBudget: RunForegroundBudget? = null
 
     private val idleListener: () -> Unit = {
         mainHandler.post {
@@ -58,8 +59,12 @@ class EmbeddedRunService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
+        val watchdogMillis = intent?.getLongExtra(EXTRA_WATCHDOG_MILLIS, WATCHDOG_MS) ?: WATCHDOG_MS
+        val budget = foregroundBudget ?: RunForegroundBudget(watchdogMillis).also {
+            foregroundBudget = it
+        }
         val now = SystemClock.elapsedRealtime()
-        if (foregroundBudget.begin(now)) {
+        if (budget.begin(now)) {
             ensureChannel(this)
             val notification = ongoing(this)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -72,7 +77,7 @@ class EmbeddedRunService : Service() {
                 startForeground(NOTIFICATION_ID, notification)
             }
             foregrounded = true
-            val remaining = foregroundBudget.remainingMillis(now) ?: WATCHDOG_MS
+            val remaining = budget.remainingMillis(now) ?: watchdogMillis
             mainHandler.removeCallbacks(watchdog)
             mainHandler.postDelayed(watchdog, remaining)
         }
@@ -115,6 +120,7 @@ class EmbeddedRunService : Service() {
         private const val CHANNEL = "hopa_embed_runs"
         private const val NOTIFICATION_ID = 2001
         private const val ACTION_STOP = "com.hopa.embed.STOP_RUN"
+        private const val EXTRA_WATCHDOG_MILLIS = "com.hopa.embed.EXTRA_WATCHDOG_MILLIS"
         private const val WATCHDOG_MS = 150_000L
 
         /** One process scope for turns and approval collection. */
@@ -123,25 +129,41 @@ class EmbeddedRunService : Service() {
         @Volatile
         internal var activeHost: EmbeddedTurnHost? = null
 
-        internal fun start(context: Context) {
+        internal fun start(context: Context, watchdogMillis: Long = WATCHDOG_MS) {
             val app = context.applicationContext ?: context
             runCatching {
-                app.startForegroundService(Intent(app, EmbeddedRunService::class.java))
+                app.startForegroundService(
+                    Intent(app, EmbeddedRunService::class.java)
+                        .putExtra(EXTRA_WATCHDOG_MILLIS, watchdogMillis),
+                )
             }
+        }
+
+        /**
+         * Stops only when nothing holds the gate; while an overlay or chat run is
+         * active the service's idle listener stops it once the gate frees.
+         */
+        internal fun stop(context: Context) {
+            val host = activeHost
+            if (host != null && host.isBusy) return
+            val app = context.applicationContext ?: context
+            runCatching { app.stopService(Intent(app, EmbeddedRunService::class.java)) }
         }
 
         private fun ensureChannel(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
             if (manager.getNotificationChannel(CHANNEL) != null) return
+            val texts = OverlayTexts.from(context)
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL, "HOPA runs", NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "Shown while HOPA is working on a task."
+                NotificationChannel(CHANNEL, texts.serviceChannelName, NotificationManager.IMPORTANCE_LOW).apply {
+                    description = texts.serviceChannelDescription
                     setShowBadge(false)
                 },
             )
         }
 
         private fun ongoing(context: Context): Notification {
+            val texts = OverlayTexts.from(context)
             val stop = PendingIntent.getService(
                 context,
                 1,
@@ -150,13 +172,13 @@ class EmbeddedRunService : Service() {
             )
             val stopAction = Notification.Action.Builder(
                 Icon.createWithResource(context, android.R.drawable.ic_media_pause),
-                "Stop",
+                texts.serviceStop,
                 stop,
             ).build()
             return Notification.Builder(context, CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_notify_sync)
-                .setContentTitle("HOPA is working")
-                .setContentText("Working on your request")
+                .setContentTitle(texts.serviceTitle)
+                .setContentText(texts.serviceText)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .addAction(stopAction)

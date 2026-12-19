@@ -12,6 +12,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.core.content.ContextCompat
+import com.hopa.capabilities.R
 
 /**
  * A single-shot speech recognizer for the floating panel's mic button.
@@ -22,7 +23,7 @@ import androidx.core.content.ContextCompat
  * recognizer that refuses to be created turns into [DID_NOT_CATCH] rather than
  * a crash into the window.
  */
-class SpeechInput(context: Context) {
+class SpeechInput(context: Context) : VoiceInput {
     private val appContext = context.applicationContext
     private val main = Handler(Looper.getMainLooper())
 
@@ -46,11 +47,11 @@ class SpeechInput(context: Context) {
             runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext) }.getOrDefault(false)
 
     /** Whether any recognizer is present: on-device if available, else the default one. */
-    fun available(): Boolean =
+    override fun available(): Boolean =
         onDeviceAvailable() || runCatching { SpeechRecognizer.isRecognitionAvailable(appContext) }.getOrDefault(false)
 
     /** Whether the app currently holds the microphone permission. */
-    fun permissionGranted(): Boolean =
+    override fun permissionGranted(): Boolean =
         ContextCompat.checkSelfPermission(appContext, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
 
@@ -62,7 +63,7 @@ class SpeechInput(context: Context) {
      * [DID_NOT_CATCH]. [language] is the recognition language tag (e.g.
      * "zh-CN"), not the raw system locale.
      */
-    fun start(language: String, onText: (String) -> Unit, onError: (String) -> Unit): Boolean {
+    override fun start(language: String, onText: (String) -> Unit, onError: (String) -> Unit): Boolean {
         if (!canUse(available(), permissionGranted()) || started) {
             return false
         }
@@ -76,7 +77,7 @@ class SpeechInput(context: Context) {
     }
 
     /** Stop listening and release the recognizer; safe before [start] or twice. */
-    fun stop() {
+    override fun stop() {
         started = false
         onText = null
         onError = null
@@ -106,7 +107,7 @@ class SpeechInput(context: Context) {
             recognizer
         }.getOrNull()
         if (created == null) {
-            fail(DID_NOT_CATCH)
+            fail(micError())
             return
         }
         recognizer = created
@@ -123,7 +124,7 @@ class SpeechInput(context: Context) {
         if (startedListening.isFailure) {
             android.util.Log.w("HopaSpeech", "start refused", startedListening.exceptionOrNull())
             teardown()
-            fail(DID_NOT_CATCH)
+            fail(micError())
         }
     }
 
@@ -134,7 +135,7 @@ class SpeechInput(context: Context) {
                 ?.firstOrNull()
             teardown()
             if (first.isNullOrBlank()) {
-                fail(DID_NOT_CATCH)
+                fail(micError())
             } else {
                 val callback = onText
                 clearCallbacks()
@@ -154,7 +155,7 @@ class SpeechInput(context: Context) {
                 return
             }
             teardown()
-            fail(DID_NOT_CATCH)
+            fail(micError())
         }
 
         override fun onReadyForSpeech(params: Bundle?) = Unit
@@ -194,9 +195,9 @@ class SpeechInput(context: Context) {
         onError = null
     }
 
-    companion object {
-        const val DID_NOT_CATCH = "I didn't catch that."
+    private fun micError(): String = appContext.getString(R.string.overlay_mic_error)
 
+    companion object {
         /** The single decision: a mic needs both a recognizer and permission. */
         fun canUse(recognizerAvailable: Boolean, permissionGranted: Boolean): Boolean =
             recognizerAvailable && permissionGranted

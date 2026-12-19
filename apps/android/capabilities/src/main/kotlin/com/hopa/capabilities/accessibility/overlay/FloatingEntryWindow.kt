@@ -36,6 +36,9 @@ class FloatingEntryWindow(
     private val controller: EntryController,
     private val persistence: EntryPersistence,
     private val laneAdvisor: LaneAdvisor? = null,
+    private val texts: OverlayTexts = OverlayTexts.from(service),
+    private val skin: EntrySkin = EntrySkin.HOPA,
+    private val microphone: MicrophonePort? = null,
 ) {
     private val windowManager = service.getSystemService(WindowManager::class.java)
 
@@ -213,7 +216,13 @@ class FloatingEntryWindow(
                     }
                     val iconShown = showIcon()
                     if (iconShown) {
-                        menu.show(location[0], location[1], dp(ICON_SIZE_DP), screen)
+                        menu.show(
+                            location[0],
+                            location[1],
+                            dp(ICON_SIZE_DP),
+                            screen,
+                            guideAvailable = controller.isGuideAvailable(),
+                        )
                     }
                     iconShown
                 }
@@ -269,7 +278,7 @@ class FloatingEntryWindow(
     }
 
     private fun showPanel(state: EntryState, avoidBounds: List<Int>? = null): Boolean {
-        val view = panelView ?: EntryPanelView(service, controller, laneAdvisor).also { panelView = it }
+        val view = panelView ?: EntryPanelView(service, controller, laneAdvisor, texts, skin, microphone).also { panelView = it }
         view.render(state)
         // Every card opens next to the icon: the icon is gone while a card is
         // up, so a card pinned to the screen's top edge loses that connection.
@@ -463,11 +472,11 @@ class FloatingEntryWindow(
 
     private fun buildIcon(): ImageView = ImageView(service).apply {
         setBackgroundResource(R.drawable.hopa_icon_bg)
-        setImageResource(R.drawable.hopa_mascot)
+        setImageResource(skin.mascot)
         scaleType = ImageView.ScaleType.CENTER_INSIDE
         val inset = dp(ICON_ART_INSET_DP)
         setPadding(inset, inset, inset, inset)
-        contentDescription = service.getString(R.string.overlay_icon_label)
+        contentDescription = texts.iconLabel
         setOnTouchListener { _, event -> onIconTouch(event) }
     }
 

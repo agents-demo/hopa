@@ -4,6 +4,9 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import com.hopa.embed.overlay.FloatingChatStore
+import com.hopa.embed.overlay.FloatingEntry
+import java.io.File
 
 /**
  * The embeddable HOPA facade (contract `hopa-engine-facade.md`).
@@ -15,7 +18,11 @@ class HopaEngine private constructor(
     private val host: EmbeddedTurnHost,
     private val statusSource: EngineStatusSource,
     private val serviceStarter: () -> Unit,
+    private val floating: FloatingEntry?,
 ) {
+    /** The floating entry facade (v1 contract); one per process. */
+    fun floatingEntry(): FloatingEntry =
+        floating ?: error("floating entry is only available on the Android engine")
     /** Synchronous and network-free; hiddenScreen answers a health ping only. */
     fun status(): EngineStatus = EngineStatus(
         model = statusSource.model(),
@@ -84,10 +91,12 @@ class HopaEngine private constructor(
         private fun build(context: Context, config: EngineConfig): HopaEngine {
             val runtime = AndroidEngineRuntime(context, config)
             EmbeddedRunService.activeHost = runtime.host
+            val store = FloatingChatStore(File(context.filesDir, "floating"))
             return HopaEngine(
                 host = runtime.host,
                 statusSource = runtime.statusSource,
                 serviceStarter = { EmbeddedRunService.start(context) },
+                floating = FloatingEntry(runtime, store),
             )
         }
 
@@ -95,6 +104,7 @@ class HopaEngine private constructor(
             statusSource: EngineStatusSource,
             host: EmbeddedTurnHost,
             serviceStarter: () -> Unit = {},
-        ): HopaEngine = HopaEngine(host, statusSource, serviceStarter)
+            floating: FloatingEntry? = null,
+        ): HopaEngine = HopaEngine(host, statusSource, serviceStarter, floating)
     }
 }
