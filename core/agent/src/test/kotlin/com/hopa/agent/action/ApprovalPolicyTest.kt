@@ -319,4 +319,216 @@ class ApprovalPolicyTest {
         assertEquals("Confirm payment", request.title)
         assertEquals(ApprovalPolicyData.PAYMENT_CONSEQUENCE, request.consequence)
     }
+
+    private fun messagesConversation(): Observation = Observation(
+        id = "obs-test",
+        timestamp = 1,
+        screenSize = ScreenSize(1080, 2400),
+        app = "com.google.android.apps.messaging",
+        tree = ObservationNode(
+            type = "root",
+            bounds = listOf(0, 0, 1080, 2400),
+            children = listOf(
+                ObservationNode(
+                    ref = "e51",
+                    type = "Button",
+                    id = "com.google.android.apps.messaging:id/send_message_button_icon",
+                    description = "Send",
+                    bounds = listOf(900, 2000, 1050, 2150),
+                    clickable = true,
+                ),
+                ObservationNode(
+                    ref = "e38",
+                    type = "EditText",
+                    id = "com.google.android.apps.messaging:id/input_text",
+                    text = "Text message",
+                    bounds = listOf(100, 2000, 850, 2150),
+                    clickable = true,
+                    children = listOf(ObservationNode(text = "I'm running late")),
+                ),
+            ),
+        ),
+    )
+
+    @Test
+    fun a_send_button_tap_in_messages_asks_for_approval() {
+        val action = Action(
+            kind = "ui.tap",
+            ref = "e51",
+            app = "com.google.android.apps.messaging",
+        )
+        val observation = messagesConversation()
+        assertEquals(RiskLevel.SENSITIVE, policy.classify(action, observation))
+        assertTrue(policy.requiresApproval(action, observation))
+        val request = policy.request(action, observation)
+        assertEquals("Send this message?", request.title)
+        assertEquals(
+            "HOPA wants to send the message on this screen. Nothing is sent unless you allow.",
+            request.body,
+        )
+        assertFalse(request.isPayment)
+        assertEquals("", request.amount)
+        assertEquals("", request.merchant)
+        assertEquals("", request.consequence)
+        // A trusted app does not downgrade a plain UI tap on the Send control.
+        val trusted = ApprovalPolicy().withTrustedApps(listOf("com.google.android.apps.messaging"))
+        assertTrue(trusted.requiresApproval(action, observation))
+    }
+
+    @Test
+    fun a_tap_on_a_message_field_or_bubble_mentioning_send_is_still_read() {
+        val field = Action(kind = "ui.tap", ref = "field")
+        val bubble = Action(kind = "ui.tap", ref = "bubble")
+        val observation = Observation(
+            id = "obs-test",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(
+                        ref = "field",
+                        type = "EditText",
+                        text = "please send the address",
+                        clickable = true,
+                    ),
+                    ObservationNode(
+                        ref = "bubble",
+                        type = "View",
+                        clickable = true,
+                        children = listOf(ObservationNode(type = "TextView", text = "Can you send it?")),
+                    ),
+                    ObservationNode(
+                        ref = "send",
+                        type = "Button",
+                        id = "com.google.android.apps.messaging:id/send_message_button_icon",
+                        description = "Send",
+                        clickable = true,
+                    ),
+                ),
+            ),
+        )
+        assertEquals(RiskLevel.READ, policy.classify(field, observation))
+        assertFalse(policy.requiresApproval(field, observation))
+        assertEquals(RiskLevel.READ, policy.classify(bubble, observation))
+        assertFalse(policy.requiresApproval(bubble, observation))
+    }
+
+    @Test
+    fun a_tap_on_a_sender_row_is_read() {
+        val action = Action(kind = "ui.tap", ref = "sender")
+        val observation = Observation(
+            id = "obs-test",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(
+                        ref = "sender",
+                        type = "Button",
+                        id = "com.google.android.gm:id/senders",
+                        description = "Sender Dana",
+                        text = "Dana",
+                        clickable = true,
+                    ),
+                    ObservationNode(
+                        ref = "sent",
+                        type = "Button",
+                        id = "com.google.android.gm:id/sent_folder",
+                        description = "Sent",
+                        clickable = true,
+                    ),
+                ),
+            ),
+        )
+        assertEquals(RiskLevel.READ, policy.classify(action, observation))
+        assertFalse(policy.requiresApproval(action, observation))
+        val sent = Action(kind = "ui.tap", ref = "sent")
+        assertEquals(RiskLevel.READ, policy.classify(sent, observation))
+    }
+
+    @Test
+    fun a_coordinate_tap_inside_the_send_button_asks() {
+        val action = Action(kind = "ui.tap", x = 975, y = 2075)
+        val observation = messagesConversation()
+        assertEquals(RiskLevel.SENSITIVE, policy.classify(action, observation))
+        assertTrue(policy.requiresApproval(action, observation))
+        assertEquals("Send this message?", policy.request(action, observation).title)
+    }
+
+    @Test
+    fun a_tap_elsewhere_on_a_screen_with_a_send_button_is_read() {
+        val action = Action(kind = "ui.tap", x = 300, y = 2075)
+        val observation = messagesConversation()
+        assertEquals(RiskLevel.READ, policy.classify(action, observation))
+        assertFalse(policy.requiresApproval(action, observation))
+    }
+
+    @Test
+    fun a_send_control_labeled_in_chinese_asks() {
+        val observation = Observation(
+            id = "obs-test",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(ref = "send", type = "Button", text = "发送", clickable = true),
+                    ObservationNode(ref = "sendimage", type = "Button", description = "傳送", clickable = true),
+                    ObservationNode(ref = "other", type = "Button", text = "收件人", clickable = true),
+                ),
+            ),
+        )
+        assertEquals(
+            RiskLevel.SENSITIVE,
+            policy.classify(Action(kind = "ui.tap", ref = "send"), observation),
+        )
+        assertEquals(
+            RiskLevel.SENSITIVE,
+            policy.classify(Action(kind = "ui.tap", ref = "sendimage"), observation),
+        )
+        assertEquals(
+            RiskLevel.READ,
+            policy.classify(Action(kind = "ui.tap", ref = "other"), observation),
+        )
+    }
+
+    @Test
+    fun clickable_text_view_send_labels_without_an_id_ask() {
+        val observation = Observation(
+            id = "obs-test",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(ref = "send", type = "TextView", text = "Send", clickable = true),
+                    ObservationNode(ref = "sendmsg", type = "TextView", text = "Send message", clickable = true),
+                    ObservationNode(ref = "sendcn", type = "TextView", text = "发送", clickable = true),
+                    ObservationNode(ref = "bubble", type = "TextView", text = "Can you send it?", clickable = true),
+                    ObservationNode(ref = "plain", type = "TextView", text = "Send"),
+                ),
+            ),
+        )
+        val send = Action(kind = "ui.tap", ref = "send")
+        assertEquals(RiskLevel.SENSITIVE, policy.classify(send, observation))
+        assertTrue(policy.requiresApproval(send, observation))
+        assertEquals(
+            RiskLevel.SENSITIVE,
+            policy.classify(Action(kind = "ui.tap", ref = "sendmsg"), observation),
+        )
+        assertEquals(
+            RiskLevel.SENSITIVE,
+            policy.classify(Action(kind = "ui.tap", ref = "sendcn"), observation),
+        )
+        assertEquals(
+            RiskLevel.READ,
+            policy.classify(Action(kind = "ui.tap", ref = "bubble"), observation),
+        )
+        assertEquals(
+            RiskLevel.READ,
+            policy.classify(Action(kind = "ui.tap", ref = "plain"), observation),
+        )
+    }
 }

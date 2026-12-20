@@ -11,6 +11,7 @@ import com.hopa.catalog.data.ApprovalPolicyData
 import com.hopa.catalog.store.CatalogSnapshot
 import com.hopa.contracts.approval.ApprovalGateway
 import com.hopa.contracts.approval.ApprovalRequest
+import com.hopa.contracts.error.ErrorCodes
 import com.hopa.contracts.ports.Clock
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.ports.InstalledApp
@@ -58,6 +59,15 @@ class ScenarioOrchestratorTest {
 
     private object AlwaysApprove : ApprovalGateway {
         override suspend fun approve(request: ApprovalRequest): Boolean = true
+    }
+
+    private class RecordingDeny : ApprovalGateway {
+        val requests = mutableListOf<ApprovalRequest>()
+
+        override suspend fun approve(request: ApprovalRequest): Boolean {
+            requests += request
+            return false
+        }
     }
 
     private class ScriptedDevice(private val screens: List<Observation>) : DevicePort {
@@ -222,6 +232,7 @@ class ScenarioOrchestratorTest {
         val anchors: List<AnchorApp>,
         val asker: suspend (String, List<String>) -> String? = { _, _ -> null },
         val modelReplies: MutableMap<String, String> = mutableMapOf(),
+        val approval: ApprovalGateway = AlwaysApprove,
     ) {
         val recorder = InMemoryRunRecorder()
         val clock = FakeClock()
@@ -239,7 +250,7 @@ class ScenarioOrchestratorTest {
             system = null,
             sandbox = null,
             policy = { ApprovalPolicy() },
-            approval = AlwaysApprove,
+            approval = approval,
             recorder = recorder,
             factory = RunRecordFactory(clock),
             clock = clock,
@@ -537,6 +548,61 @@ class ScenarioOrchestratorTest {
         assertNotNull(resumed.error)
         assertEquals(listOf("send"), device.taps)
         assertFalse(resumed.answer.contains("is in Sent"), resumed.answer)
+    }
+
+    @Test
+    fun `a denied executor approval after Yes, send it refuses the Gmail send`() = runBlocking {
+        val gmail = AnchorCatalog.load(listOf("gmail")).single().copy(verifySend = null)
+        val device = ScriptedDevice(
+            listOf(draft(gmail.packageName, app = gmail.packageName)),
+        )
+        val gateway = RecordingDeny()
+        val harness = Harness(device, listOf(gmail), approval = gateway)
+        val plan = MissionPlan(
+            goal = "send",
+            steps = listOf(
+                MissionPlanStep(
+                    app = gmail.id,
+                    kind = "send",
+                    mission = "send an email to a@b.com with subject Lunch saying see you at 1",
+                    outward = true,
+                ),
+            ),
+        )
+
+        // The anchor asks its own draft question; nothing is tapped or gated yet.
+        val asked = harness.orchestrator().run(harness.request(), plan)
+        assertNotNull(asked.pending)
+        assertEquals(listOf("Yes, send it", "No, don't send"), asked.options)
+        assertTrue(device.taps.isEmpty())
+        assertTrue(gateway.requests.isEmpty())
+        assertNotNull(harness.approvals.peek("Yes, send it"))
+
+        // "Yes, send it" resumes the step, consumes the stored answer, and the
+        // Send tap reaches the executor's gate: one deny question, no tap.
+        val resumed = harness.orchestrator().run(
+            harness.request(goal = "Yes, send it"),
+            plan,
+            resume = asked.pending,
+        )
+        assertEquals(1, gateway.requests.size)
+        val request = gateway.requests.single()
+        assertEquals("Send this message?", request.title)
+        assertFalse(request.isPayment)
+        assertEquals("ui.tap", request.action.kind)
+        assertEquals("send", request.action.ref)
+        assertTrue(device.taps.isEmpty())
+        assertNull(harness.approvals.peek("Yes, send it"))
+
+        val record = resumed.records.single()
+        assertEquals("ui.tap", record.action.kind)
+        assertEquals("send", record.action.ref)
+        assertEquals("sensitive", record.classification)
+        assertEquals(false, record.approved)
+        assertFalse(record.executed)
+        assertEquals(ErrorCodes.REFUSED, record.error)
+        assertTrue(resumed.answer.contains("I did not run that"), resumed.answer)
+        assertEquals(resumed.records, harness.recorder.records("run-1-step1"))
     }
 
     @Test

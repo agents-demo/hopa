@@ -10,6 +10,7 @@ import com.hopa.capabilities.accessibility.overlay.FloatingEntryBridge
 import com.hopa.capabilities.accessibility.overlay.InputMode
 import com.hopa.capabilities.accessibility.state.HopaAccessibilityService
 import com.hopa.runtime.RunGate
+import com.hopa.runtime.RunSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -102,13 +103,18 @@ class FloatingEntryInstallerTest {
     private fun installer(
         config: FloatingConfig = FloatingConfig(),
         hostInFront: () -> Boolean = { false },
+        runGate: RunGate = RunGate(),
+        foregroundPackage: () -> String = { "" },
+        homePackage: () -> String = { "" },
     ) = FloatingEntryInstaller(
         context = app,
         deps = { fakeOverlayDeps() },
         guideDeps = { fakeGuideDeps() },
-        runGate = RunGate(),
+        runGate = runGate,
         config = config,
         hostInFront = hostInFront,
+        foregroundPackage = foregroundPackage,
+        homePackage = homePackage,
     )
 
     @Test
@@ -217,5 +223,98 @@ class FloatingEntryInstallerTest {
         installer.install()
 
         assertEquals(SummonResult.HOST_IN_FRONT, installer.summon(SummonMode.MENU))
+    }
+
+    @Test
+    fun `busy gate keeps the icon visible over home`() {
+        val gate = RunGate()
+        assertTrue(gate.claim("write a message", RunSource.CHAT))
+        connectService()
+        val installer = installer(
+            runGate = gate,
+            foregroundPackage = { "com.android.launcher3" },
+            homePackage = { "com.android.launcher3" },
+        )
+
+        installer.install()
+
+        assertTrue(installer.isAttached)
+        assertEquals(EntryState.Icon, installer.controller!!.state.value)
+        assertFalse(installer.isIconSuppressed)
+    }
+
+    @Test
+    fun `busy gate suppresses the icon over a driven app`() {
+        val gate = RunGate()
+        assertTrue(gate.claim("write a message", RunSource.CHAT))
+        connectService()
+        val installer = installer(
+            runGate = gate,
+            foregroundPackage = { "com.google.android.gm" },
+            homePackage = { "com.android.launcher3" },
+        )
+
+        installer.install()
+
+        assertTrue(installer.isAttached)
+        assertTrue(installer.isIconSuppressed)
+    }
+
+    @Test
+    fun `window change between home and another app reapplies suppression`() {
+        val gate = RunGate()
+        assertTrue(gate.claim("write a message", RunSource.CHAT))
+        var foreground = "com.google.android.gm"
+        connectService()
+        val installer = installer(
+            runGate = gate,
+            foregroundPackage = { foreground },
+            homePackage = { "com.android.launcher3" },
+        )
+        installer.install()
+        assertTrue(installer.isIconSuppressed)
+
+        foreground = "com.android.launcher3"
+        FloatingEntryBridge.ownAppChanged(false)
+        assertFalse(installer.isIconSuppressed)
+
+        foreground = "com.google.android.gm"
+        FloatingEntryBridge.ownAppChanged(false)
+        assertTrue(installer.isIconSuppressed)
+    }
+
+    @Test
+    fun `freeing the gate clears suppression over another app`() {
+        val gate = RunGate()
+        assertTrue(gate.claim("write a message", RunSource.CHAT))
+        connectService()
+        val installer = installer(
+            runGate = gate,
+            foregroundPackage = { "com.google.android.gm" },
+            homePackage = { "com.android.launcher3" },
+        )
+        installer.install()
+        assertTrue(installer.isIconSuppressed)
+
+        gate.finish()
+
+        assertFalse(installer.isIconSuppressed)
+    }
+
+    @Test
+    fun `blank foreground stays visible while busy`() {
+        val gate = RunGate()
+        assertTrue(gate.claim("write a message", RunSource.CHAT))
+        connectService()
+        val installer = installer(
+            runGate = gate,
+            foregroundPackage = { "" },
+            homePackage = { "com.android.launcher3" },
+        )
+
+        installer.install()
+
+        assertTrue(installer.isAttached)
+        assertFalse(installer.isIconSuppressed)
     }
 }

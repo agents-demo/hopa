@@ -36,7 +36,10 @@ class FloatingEntryInstaller(
     private val context: Context,
     private val deps: () -> OverlayDeps,
     private val guideDeps: () -> GuideDeps,
-    /** The one run owner: its busy flag hides the floating icon while HOPA works. */
+    /**
+     * The one run owner: its busy flag hides the floating icon over the app
+     * being driven while HOPA works, but leaves it reachable over Home.
+     */
     private val runGate: RunGate,
     private val skin: EntrySkin = EntrySkin.HOPA,
     private val config: FloatingConfig = FloatingConfig(),
@@ -48,6 +51,10 @@ class FloatingEntryInstaller(
     private val serviceConnected: () -> Boolean = {
         HopaAccessibilityService.instance != null
     },
+    private val foregroundPackage: () -> String = {
+        HopaAccessibilityService.foregroundPackage()
+    },
+    private val homePackage: () -> String = { "" },
 ) {
     private val enabledPrefs = context.applicationContext
         .getSharedPreferences(PREFS_FILE, Context.MODE_PRIVATE)
@@ -68,6 +75,7 @@ class FloatingEntryInstaller(
     private var interruptedRun = false
     private var installed = false
     private var syncingHidden = false
+    private var iconSuppressed = false
 
     var controller: EntryController? = null
         private set
@@ -89,6 +97,8 @@ class FloatingEntryInstaller(
 
     val isAttached: Boolean get() = window != null
 
+    internal val isIconSuppressed: Boolean get() = iconSuppressed
+
     val isRunning: Boolean get() = controller?.running == true
 
     val hiddenState: StateFlow<Boolean> get() = _hidden
@@ -99,7 +109,12 @@ class FloatingEntryInstaller(
         FloatingEntryBridge.install(
             attach = { service -> attach(service) },
             detach = { detach() },
-            ownAppInFront = { inFront -> window?.setOwnAppInFront(inFront) },
+            ownAppInFront = { inFront ->
+                window?.setOwnAppInFront(inFront)
+                // Moving between Home and another app changes the foreground
+                // package, so busy suppression has to be recomputed too.
+                applySuppression()
+            },
         )
         // A process started by the service already has an instance by the time
         // the app's own code runs; attach now instead of waiting for a re-bind.
@@ -230,8 +245,8 @@ class FloatingEntryInstaller(
         // restarts with the app), so seed the front check before the first render.
         window.setOwnAppInFront((service as? HopaAccessibilityService)?.ownAppInFront() == true)
         // A reconnect during a run (or a service that starts mid-run) must not
-        // put the icon back over the app being driven.
-        window.setSuppressed(runGate.state.value.busy)
+        // put the icon back over the app being driven, but Home stays tappable.
+        applySuppression(window)
         if (window.attach()) {
             this.window = window
             // Follow the busy flag, not the overlay's own EntryState: a chat or
@@ -241,7 +256,7 @@ class FloatingEntryInstaller(
                 runGate.state
                     .map { it.busy }
                     .distinctUntilChanged()
-                    .collect { busy -> window.setSuppressed(busy) }
+                    .collect { applySuppression(window) }
             }
             stateJob = scope.launch {
                 controller.state.collect { notifyChanged() }
@@ -267,6 +282,15 @@ class FloatingEntryInstaller(
             stateJob = null
         }
         notifyChanged()
+    }
+
+    private fun applySuppression(target: FloatingEntryWindow? = window) {
+        val foreground = foregroundPackage()
+        val suppressed = runGate.state.value.busy &&
+            foreground.isNotBlank() &&
+            foreground != homePackage()
+        iconSuppressed = suppressed
+        target?.setSuppressed(suppressed)
     }
 
     private fun detach() {
