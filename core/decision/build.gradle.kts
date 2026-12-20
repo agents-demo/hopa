@@ -40,6 +40,12 @@ val anchorData = tasks.register<Sync>("anchorData") {
         include("*.json")
         into("scenarios")
     }
+    // Single-app task catalog (ADR-0037): the one JSON file the one-app tool
+    // reads for deeplinks, intents and internal APIs before the anchor fallback.
+    from(file("../../spec/app-tasks")) {
+        include("*.json")
+        into("app-tasks")
+    }
 }
 
 // The conformance and comparison tests read the shared corpus.

@@ -15,6 +15,14 @@ data class DatesSpec(val fields: List<String>)
  * Same defaults as `search_snapshot` in `anchor/anchor_replay.py`.
  */
 data class SendVerify(
+    /**
+     * "list" (default): Gmail's Sent search/folder snapshot before and after
+     * the send; "state": the outward action must land on [state], the screen
+     * that proves it (WhatsApp's sent bubble or posted status).
+     */
+    val mode: String = "list",
+    /** The proof state for mode "state". */
+    val state: String? = null,
     val query: String? = null,
     val folder: String? = null,
     /**

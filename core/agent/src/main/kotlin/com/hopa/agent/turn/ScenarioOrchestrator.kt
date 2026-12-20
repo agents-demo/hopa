@@ -20,7 +20,10 @@ import com.hopa.contracts.turn.TurnContext
 import com.hopa.contracts.turn.TurnResult
 import com.hopa.contracts.wire.RunRecord
 import com.hopa.decision.anchor.AnchorApp
+import com.hopa.decision.anchor.AnchorIntents
 import com.hopa.decision.anchor.MissionParser
+import com.hopa.decision.anchor.ParsedMission
+import com.hopa.decision.task.AppTaskTool
 import com.hopa.runlog.store.RunRecorder
 import java.time.LocalDate
 
@@ -77,6 +80,8 @@ class ScenarioOrchestrator(
      * identity keeps the anchor as the step's only decider, as before.
      */
     private val fallbackFor: (AnchorDecisionPolicy) -> DecisionPolicy = { policy -> policy },
+    /** The one-app expert tool: resolves each step's deeplink/intent/api channels from the catalog. */
+    private val taskTool: AppTaskTool? = null,
 ) {
     /** The tokens the planner calls spent; one orchestrator instance serves one run. */
     private var usage = com.hopa.contracts.model.ModelUsage()
@@ -373,6 +378,19 @@ class ScenarioOrchestrator(
                 now = now,
                 approvals = approvals,
                 mission = parsed,
+                entriesFor = { candidate, mission, vars, mode, date ->
+                    taskTool?.resolveForAnchor(
+                        anchorId = candidate.id.ifBlank { candidate.name },
+                        kind = mission.kind.orEmpty(),
+                        variables = vars,
+                        mode = mode,
+                        now = date,
+                    )?.channels ?: if (taskTool == null) {
+                        AnchorIntents.allForMission(candidate, mission.kind.orEmpty(), vars, mode, date)
+                    } else {
+                        emptyList()
+                    }
+                },
             )
             val loop = AgentLoop(
                 policy = fallbackFor(anchorPolicy),

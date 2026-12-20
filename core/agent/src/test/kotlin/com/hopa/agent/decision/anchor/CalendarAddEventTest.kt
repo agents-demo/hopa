@@ -135,51 +135,53 @@ class CalendarAddEventTest {
         // launched it), and the mission claims the goal there.
         assertEquals(Decision.NoPath, p.decide(screen("com.android.launcher")))
 
-        // Home: the FAB opens the creation menu.
-        val fab = p.decide(home()) as Decision.Act
-        assertEquals("ui.tap", fab.action.kind)
-        assertEquals("h2", fab.action.ref)
+        // Home: the calendar event template deep link opens the prefilled editor.
+        val intent = p.decide(home()) as Decision.Act
+        assertEquals("system.openLink", intent.action.kind)
+        assertEquals(
+            "https://calendar.google.com/calendar/event?action=TEMPLATE" +
+                "&text=my%20birthday&dates=20270207T090000/20270207T100000",
+            intent.action.url,
+        )
 
-        // Creation menu: tap Event.
-        val event = p.decide(menu()) as Decision.Act
-        assertEquals("ui.tap", event.action.kind)
-        assertEquals("m1", event.action.ref)
-
-        // Editor with an empty title: type it.
-        val title = p.decide(editor("Add title")) as Decision.Act
-        assertEquals("ui.type", title.action.kind)
-        assertEquals("my birthday", title.action.text)
-
-        // Title entered: open the start-date chip.
-        val chip = p.decide(editor("my birthday")) as Decision.Act
-        assertEquals("ui.tap", chip.action.kind)
-        assertEquals("e3", chip.action.ref)
-
-        // Date picker, calendar mode: switch to the text input.
-        val toggle = p.decide(pickerCalendarMode()) as Decision.Act
-        assertEquals("ui.tap", toggle.action.kind)
-        assertEquals("p2", toggle.action.ref)
-
-        // Text mode with today's date: type the wanted date.
-        val typed = p.decide(pickerTextMode("12/01/2026, Date")) as Decision.Act
-        assertEquals("ui.type", typed.action.kind)
-        assertEquals("02/07/2027", typed.action.text)
-
-        // Date entered: OK back to the editor.
-        val ok = p.decide(pickerTextMode("02/07/2027, Date")) as Decision.Act
-        assertEquals("ui.tap", ok.action.kind)
-        assertEquals("p4", ok.action.ref)
-
-        // The editor again, but the picker ran: Save, and the save finishes the
-        // turn (the screen the app lands on afterwards is not reliable).
+        // The deep link landed on the editor with the title and date
+        // prefilled (a3 + a6 progress): Save is the only remaining UI step.
         val save = p.decide(editor("my birthday")) as Decision.Act
         assertEquals("ui.tap", save.action.kind)
         assertEquals("e1", save.action.ref)
         assertTrue(save.then.orEmpty().contains("Month view - event saved"), save.then.orEmpty())
+        assertTrue(p.intentUsed)
 
         // The saved event chip on the month view still finishes the turn on its own.
         val say = p.decide(saved()) as Decision.Say
         assertTrue(say.answer.contains("Month view - event saved"), say.answer)
+    }
+
+    @Test
+    fun `a deep link that misses tries the internal API and then falls back to the UI flow`() {
+        val p = AnchorDecisionPolicy(GOAL, listOf(app), now = NOW)
+        assertEquals(Decision.NoPath, p.decide(screen("com.android.launcher")))
+        val intent = p.decide(home()) as Decision.Act
+        assertEquals("system.openLink", intent.action.kind)
+
+        // The app stayed on home: three settle waits let a cold app draw,
+        // then the tool tries the catalog's internal API channel before the UI.
+        repeat(3) {
+            assertEquals("ui.wait", (p.decide(home()) as Decision.Act).action.kind)
+        }
+        val api = p.decide(home()) as Decision.Act
+        assertEquals("system.addEvent", api.action.kind)
+        assertEquals("my birthday|2027-02-07T09:00", api.action.text)
+
+        // The API channel missed too: three more settles, then the UI anchor's FAB.
+        repeat(3) {
+            assertEquals("ui.wait", (p.decide(home()) as Decision.Act).action.kind)
+        }
+        val fab = p.decide(home()) as Decision.Act
+        assertEquals("ui.tap", fab.action.kind)
+        assertEquals("h2", fab.action.ref)
+        assertTrue(p.intentFellBack)
+        assertTrue(!p.intentUsed)
     }
 
     @Test
@@ -211,27 +213,20 @@ class CalendarAddEventTest {
         // The grid is still paging: re-observe before acting.
         assertEquals("ui.observe", (p.decide(home()) as Decision.Act).action.kind)
 
-        // Home: the mission starts with the creation menu.
-        val fab = p.decide(home()) as Decision.Act
-        assertEquals("ui.tap", fab.action.kind)
-        assertEquals("h2", fab.action.ref)
+        // Home: the mission opens its deep link instead of tapping the FAB.
+        val intent = p.decide(home()) as Decision.Act
+        assertEquals("system.openLink", intent.action.kind)
+        assertTrue(intent.action.url.orEmpty().contains("calendar.google.com/calendar/event?"))
     }
 
     @Test
     fun `the step limit with the saved event on screen still finishes the turn`() {
         val p = AnchorDecisionPolicy(GOAL, listOf(app), now = NOW)
 
-        // Walk to the save tap: the model launches the calendar, then home,
-        // FAB, Event, title, chip, toggle, date, OK (each screen settles into
-        // the expected state).
+        // Walk to the save tap: the model launches the calendar, home emits
+        // the event-template deep link (title and date prefilled), then Save.
         assertEquals(Decision.NoPath, p.decide(screen("com.android.launcher")))
-        assertEquals("ui.tap", (p.decide(home()) as Decision.Act).action.kind)
-        assertEquals("ui.tap", (p.decide(menu()) as Decision.Act).action.kind)
-        assertEquals("ui.type", (p.decide(editor("Add title")) as Decision.Act).action.kind)
-        assertEquals("ui.tap", (p.decide(editor("my birthday")) as Decision.Act).action.kind)
-        assertEquals("ui.tap", (p.decide(pickerCalendarMode()) as Decision.Act).action.kind)
-        assertEquals("ui.type", (p.decide(pickerTextMode("12/01/2026, Date")) as Decision.Act).action.kind)
-        assertEquals("ui.tap", (p.decide(pickerTextMode("02/07/2027, Date")) as Decision.Act).action.kind)
+        assertEquals("system.openLink", (p.decide(home()) as Decision.Act).action.kind)
 
         // The save tap (the limit would cut off the settle step after it).
         assertEquals("ui.tap", (p.decide(editor("my birthday")) as Decision.Act).action.kind)

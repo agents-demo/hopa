@@ -1,0 +1,1431 @@
+{
+  "name": "WhatsApp - next-state cases",
+  "provenance": "Case inputs follow the WhatsApp mission templates in app.json (anchor/wa_prompts.md). 'calls' is the UI history (last element = current state); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must produce, or 'ask_model' when the engine must fall back to the model. The rules key on mission kind and progress, never on the concrete phone/message/contact/link text, so any valid values behave identically. Outward sends/posts are approval-gated and proven from the sent screen; account changes are approval-gated. Media share/Share-to-Status prompts need a typed capability HOPA does not have and abstain; archive/pin have no UI path on the empty test account and abstain. Illustrative, NOT held-out evaluation data.",
+  "cases": [
+    {
+      "id": "c01-search_query-r01-home-open-search",
+      "task": "Search WhatsApp for ${query}",
+      "question": "",
+      "kind": "search_query",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c02-read_latest-r01-home-open-search",
+      "task": "Read the latest message from ${contact} on WhatsApp",
+      "question": "",
+      "kind": "read_latest",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c03-unread-r01-home-open-search",
+      "task": "Show unread WhatsApp messages",
+      "question": "",
+      "kind": "unread",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c04-send_contact-r01-home-open-search",
+      "task": "Send ${message} to ${contact} on WhatsApp",
+      "question": "",
+      "kind": "send_contact",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c05-reply-r01-home-open-search",
+      "task": "Reply to ${contact} with ${message}",
+      "question": "",
+      "kind": "reply",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c06-mute_chat-r01-home-open-search",
+      "task": "Mute the WhatsApp chat with ${contact} for 8 hours",
+      "question": "",
+      "kind": "mute_chat",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c07-call-r01-home-open-search",
+      "task": "Call ${contact} on WhatsApp",
+      "question": "",
+      "kind": "call",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c08-video_call-r01-home-open-search",
+      "task": "Start a video call with ${contact} on WhatsApp",
+      "question": "",
+      "kind": "video_call",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c09-create_group-r02-home-open-chat",
+      "task": "Create a WhatsApp group called ${name} with ${contacts}",
+      "question": "",
+      "kind": "create_group",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "s12"
+    },
+    {
+      "id": "c10-save_contact-r02-home-open-chat",
+      "task": "Save ${number} as ${name} in WhatsApp",
+      "question": "",
+      "kind": "save_contact",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "s12"
+    },
+    {
+      "id": "c11-post_status_text-r03-home-updates",
+      "task": "Post a WhatsApp Status saying ${text}",
+      "question": "",
+      "kind": "post_status_text",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c12-view_status-r03-home-updates",
+      "task": "Show me the latest WhatsApp Status from ${contact}",
+      "question": "",
+      "kind": "view_status",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c13-change_setting-r04-home-menu",
+      "task": "Turn off WhatsApp read receipts",
+      "question": "",
+      "kind": "change_setting",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "s20"
+    },
+    {
+      "id": "c14-open_call_link-r05-call-link-done",
+      "task": "Open the WhatsApp call link ${link}",
+      "question": "",
+      "kind": "open_call_link",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c15-search_query-r10-search-type-query",
+      "task": "Search WhatsApp for ${query}",
+      "question": "",
+      "kind": "search_query",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "finish",
+        "s3",
+        "s5"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c16-read_latest-r10-search-type-query",
+      "task": "Read the latest message from ${contact} on WhatsApp",
+      "question": "",
+      "kind": "read_latest",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "finish",
+        "s3",
+        "s5"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c17-send_contact-r10-search-type-query",
+      "task": "Send ${message} to ${contact} on WhatsApp",
+      "question": "",
+      "kind": "send_contact",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "finish",
+        "s3",
+        "s5"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c18-reply-r10-search-type-query",
+      "task": "Reply to ${contact} with ${message}",
+      "question": "",
+      "kind": "reply",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "finish",
+        "s3",
+        "s5"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c19-mute_chat-r10-search-type-query",
+      "task": "Mute the WhatsApp chat with ${contact} for 8 hours",
+      "question": "",
+      "kind": "mute_chat",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "finish",
+        "s3",
+        "s5"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c20-call-r10-search-type-query",
+      "task": "Call ${contact} on WhatsApp",
+      "question": "",
+      "kind": "call",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "finish",
+        "s3",
+        "s5"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c21-video_call-r10-search-type-query",
+      "task": "Start a video call with ${contact} on WhatsApp",
+      "question": "",
+      "kind": "video_call",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "finish",
+        "s3",
+        "s5"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c22-unread-r11-search-unread",
+      "task": "Show unread WhatsApp messages",
+      "question": "",
+      "kind": "unread",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "finish",
+        "s3",
+        "s5"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c23-search_query-r12-search-results-done",
+      "task": "Search WhatsApp for ${query}",
+      "question": "",
+      "kind": "search_query",
+      "calls": [
+        "s3"
+      ],
+      "options": [
+        "finish",
+        "s31"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c24-read_latest-r13-search-open-contact",
+      "task": "Read the latest message from ${contact} on WhatsApp",
+      "question": "",
+      "kind": "read_latest",
+      "calls": [
+        "s3"
+      ],
+      "options": [
+        "finish",
+        "s31"
+      ],
+      "expected": "s31"
+    },
+    {
+      "id": "c25-send_contact-r13-search-open-contact",
+      "task": "Send ${message} to ${contact} on WhatsApp",
+      "question": "",
+      "kind": "send_contact",
+      "calls": [
+        "s3"
+      ],
+      "options": [
+        "finish",
+        "s31"
+      ],
+      "expected": "s31"
+    },
+    {
+      "id": "c26-reply-r13-search-open-contact",
+      "task": "Reply to ${contact} with ${message}",
+      "question": "",
+      "kind": "reply",
+      "calls": [
+        "s3"
+      ],
+      "options": [
+        "finish",
+        "s31"
+      ],
+      "expected": "s31"
+    },
+    {
+      "id": "c27-mute_chat-r13-search-open-contact",
+      "task": "Mute the WhatsApp chat with ${contact} for 8 hours",
+      "question": "",
+      "kind": "mute_chat",
+      "calls": [
+        "s3"
+      ],
+      "options": [
+        "finish",
+        "s31"
+      ],
+      "expected": "s31"
+    },
+    {
+      "id": "c28-call-r13-search-open-contact",
+      "task": "Call ${contact} on WhatsApp",
+      "question": "",
+      "kind": "call",
+      "calls": [
+        "s3"
+      ],
+      "options": [
+        "finish",
+        "s31"
+      ],
+      "expected": "s31"
+    },
+    {
+      "id": "c29-video_call-r13-search-open-contact",
+      "task": "Start a video call with ${contact} on WhatsApp",
+      "question": "",
+      "kind": "video_call",
+      "calls": [
+        "s3"
+      ],
+      "options": [
+        "finish",
+        "s31"
+      ],
+      "expected": "s31"
+    },
+    {
+      "id": "c30-search_query-r14-search-no-matches",
+      "task": "Search WhatsApp for ${query}",
+      "question": "",
+      "kind": "search_query",
+      "calls": [
+        "s4"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c31-read_latest-r14-search-no-matches",
+      "task": "Read the latest message from ${contact} on WhatsApp",
+      "question": "",
+      "kind": "read_latest",
+      "calls": [
+        "s4"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c32-send_contact-r14-search-no-matches",
+      "task": "Send ${message} to ${contact} on WhatsApp",
+      "question": "",
+      "kind": "send_contact",
+      "calls": [
+        "s4"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c33-reply-r14-search-no-matches",
+      "task": "Reply to ${contact} with ${message}",
+      "question": "",
+      "kind": "reply",
+      "calls": [
+        "s4"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c34-mute_chat-r14-search-no-matches",
+      "task": "Mute the WhatsApp chat with ${contact} for 8 hours",
+      "question": "",
+      "kind": "mute_chat",
+      "calls": [
+        "s4"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c35-call-r14-search-no-matches",
+      "task": "Call ${contact} on WhatsApp",
+      "question": "",
+      "kind": "call",
+      "calls": [
+        "s4"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c36-video_call-r14-search-no-matches",
+      "task": "Start a video call with ${contact} on WhatsApp",
+      "question": "",
+      "kind": "video_call",
+      "calls": [
+        "s4"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c37-unread-r15-unread-done",
+      "task": "Show unread WhatsApp messages",
+      "question": "",
+      "kind": "unread",
+      "calls": [
+        "s5"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c38-read_latest-r20-chat-read-done",
+      "task": "Read the latest message from ${contact} on WhatsApp",
+      "question": "",
+      "kind": "read_latest",
+      "calls": [
+        "s31"
+      ],
+      "options": [
+        "finish",
+        "s32",
+        "s35",
+        "s44",
+        "s45"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c39-read_latest-r20b-chat-focused-read-done",
+      "task": "Read the latest message from ${contact} on WhatsApp",
+      "question": "",
+      "kind": "read_latest",
+      "calls": [
+        "s32"
+      ],
+      "options": [
+        "finish",
+        "s33",
+        "s35",
+        "s44",
+        "s45"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c40-open_chat-r21-chat-open-done",
+      "task": "Open a WhatsApp chat with ${number}",
+      "question": "",
+      "kind": "open_chat",
+      "calls": [
+        "s31"
+      ],
+      "options": [
+        "finish",
+        "s32",
+        "s35",
+        "s44",
+        "s45"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c41-open_chat-r21b-chat-focused-open-done",
+      "task": "Open a WhatsApp chat with ${number}",
+      "question": "",
+      "kind": "open_chat",
+      "calls": [
+        "s32"
+      ],
+      "options": [
+        "finish",
+        "s33",
+        "s35",
+        "s44",
+        "s45"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c42-send_contact-r22-chat-focus-input",
+      "task": "Send ${message} to ${contact} on WhatsApp",
+      "question": "",
+      "kind": "send_contact",
+      "calls": [
+        "s31"
+      ],
+      "options": [
+        "finish",
+        "s32",
+        "s35",
+        "s44",
+        "s45"
+      ],
+      "expected": "s32"
+    },
+    {
+      "id": "c43-reply-r22-chat-focus-input",
+      "task": "Reply to ${contact} with ${message}",
+      "question": "",
+      "kind": "reply",
+      "calls": [
+        "s31"
+      ],
+      "options": [
+        "finish",
+        "s32",
+        "s35",
+        "s44",
+        "s45"
+      ],
+      "expected": "s32"
+    },
+    {
+      "id": "c44-mute_chat-r23-chat-open-menu",
+      "task": "Mute the WhatsApp chat with ${contact} for 8 hours",
+      "question": "",
+      "kind": "mute_chat",
+      "calls": [
+        "s31"
+      ],
+      "options": [
+        "finish",
+        "s32",
+        "s35",
+        "s44",
+        "s45"
+      ],
+      "expected": "s35"
+    },
+    {
+      "id": "c45-mute_chat-r23b-chat-focused-open-menu",
+      "task": "Mute the WhatsApp chat with ${contact} for 8 hours",
+      "question": "",
+      "kind": "mute_chat",
+      "calls": [
+        "s32"
+      ],
+      "options": [
+        "finish",
+        "s33",
+        "s35",
+        "s44",
+        "s45"
+      ],
+      "expected": "s35"
+    },
+    {
+      "id": "c46-call-r24-chat-voice-call",
+      "task": "Call ${contact} on WhatsApp",
+      "question": "",
+      "kind": "call",
+      "calls": [
+        "s31"
+      ],
+      "options": [
+        "finish",
+        "s32",
+        "s35",
+        "s44",
+        "s45"
+      ],
+      "expected": "s44"
+    },
+    {
+      "id": "c47-call-r24b-chat-focused-voice-call",
+      "task": "Call ${contact} on WhatsApp",
+      "question": "",
+      "kind": "call",
+      "calls": [
+        "s32"
+      ],
+      "options": [
+        "finish",
+        "s33",
+        "s35",
+        "s44",
+        "s45"
+      ],
+      "expected": "s44"
+    },
+    {
+      "id": "c48-video_call-r25-chat-video-call",
+      "task": "Start a video call with ${contact} on WhatsApp",
+      "question": "",
+      "kind": "video_call",
+      "calls": [
+        "s31"
+      ],
+      "options": [
+        "finish",
+        "s32",
+        "s35",
+        "s44",
+        "s45"
+      ],
+      "expected": "s45"
+    },
+    {
+      "id": "c49-video_call-r25b-chat-focused-video-call",
+      "task": "Start a video call with ${contact} on WhatsApp",
+      "question": "",
+      "kind": "video_call",
+      "calls": [
+        "s32"
+      ],
+      "options": [
+        "finish",
+        "s33",
+        "s35",
+        "s44",
+        "s45"
+      ],
+      "expected": "s45"
+    },
+    {
+      "id": "c50-send_contact-r26-chat-type-message",
+      "task": "Send ${message} to ${contact} on WhatsApp",
+      "question": "",
+      "kind": "send_contact",
+      "calls": [
+        "s32"
+      ],
+      "options": [
+        "finish",
+        "s33",
+        "s35",
+        "s44",
+        "s45"
+      ],
+      "expected": "s33"
+    },
+    {
+      "id": "c51-reply-r26-chat-type-message",
+      "task": "Reply to ${contact} with ${message}",
+      "question": "",
+      "kind": "reply",
+      "calls": [
+        "s32"
+      ],
+      "options": [
+        "finish",
+        "s33",
+        "s35",
+        "s44",
+        "s45"
+      ],
+      "expected": "s33"
+    },
+    {
+      "id": "c52-send_contact-r27-chat-send-message",
+      "task": "Send ${message} to ${contact} on WhatsApp",
+      "question": "",
+      "kind": "send_contact",
+      "calls": [
+        "s33"
+      ],
+      "options": [
+        "finish",
+        "s34"
+      ],
+      "expected": "s34"
+    },
+    {
+      "id": "c53-reply-r27-chat-send-message",
+      "task": "Reply to ${contact} with ${message}",
+      "question": "",
+      "kind": "reply",
+      "calls": [
+        "s33"
+      ],
+      "options": [
+        "finish",
+        "s34"
+      ],
+      "expected": "s34"
+    },
+    {
+      "id": "c54-send_message-r27-chat-send-message",
+      "task": "Send a WhatsApp message to ${number} saying ${message}",
+      "question": "",
+      "kind": "send_message",
+      "calls": [
+        "s33"
+      ],
+      "options": [
+        "finish",
+        "s34"
+      ],
+      "expected": "s34"
+    },
+    {
+      "id": "c55-send_message-r28-chat-draft-done",
+      "task": "Send a WhatsApp message to ${number} saying ${message}",
+      "question": "",
+      "kind": "send_message",
+      "calls": [
+        "s34"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c56-send_contact-r28-chat-draft-done",
+      "task": "Send ${message} to ${contact} on WhatsApp",
+      "question": "",
+      "kind": "send_contact",
+      "calls": [
+        "s34"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c57-reply-r28-chat-draft-done",
+      "task": "Reply to ${contact} with ${message}",
+      "question": "",
+      "kind": "reply",
+      "calls": [
+        "s34"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c58-mute_chat-r30-chat-menu-mute",
+      "task": "Mute the WhatsApp chat with ${contact} for 8 hours",
+      "question": "",
+      "kind": "mute_chat",
+      "calls": [
+        "s35"
+      ],
+      "options": [
+        "finish",
+        "s36"
+      ],
+      "expected": "s36"
+    },
+    {
+      "id": "c59-mute_chat-r31-mute-confirm",
+      "task": "Mute the WhatsApp chat with ${contact} for 8 hours",
+      "question": "",
+      "kind": "mute_chat",
+      "calls": [
+        "s36"
+      ],
+      "options": [
+        "finish",
+        "s36"
+      ],
+      "expected": "s36"
+    },
+    {
+      "id": "c60-post_status_text-r40-updates-compose",
+      "task": "Post a WhatsApp Status saying ${text}",
+      "question": "",
+      "kind": "post_status_text",
+      "calls": [
+        "s6"
+      ],
+      "options": [
+        "finish",
+        "s1",
+        "s10",
+        "s7"
+      ],
+      "expected": "s7"
+    },
+    {
+      "id": "c61-post_status_text-r41-compose-focus",
+      "task": "Post a WhatsApp Status saying ${text}",
+      "question": "",
+      "kind": "post_status_text",
+      "calls": [
+        "s7"
+      ],
+      "options": [
+        "finish",
+        "s6",
+        "s8"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c62-post_status_text-r42-compose-type",
+      "task": "Post a WhatsApp Status saying ${text}",
+      "question": "",
+      "kind": "post_status_text",
+      "calls": [
+        "s8"
+      ],
+      "options": [
+        "finish",
+        "s9"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c63-post_status_text-r43-compose-send",
+      "task": "Post a WhatsApp Status saying ${text}",
+      "question": "",
+      "kind": "post_status_text",
+      "calls": [
+        "s9"
+      ],
+      "options": [
+        "finish",
+        "s6"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c64-view_status-r44-view-status-done",
+      "task": "Show me the latest WhatsApp Status from ${contact}",
+      "question": "",
+      "kind": "view_status",
+      "calls": [
+        "s6"
+      ],
+      "options": [
+        "finish",
+        "s1",
+        "s10",
+        "s7"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c65-share_text-r50-picker-done",
+      "task": "Share ${message} on WhatsApp",
+      "question": "",
+      "kind": "share_text",
+      "calls": [
+        "s30"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c66-open_prefilled-r50-picker-done",
+      "task": "Open WhatsApp with ${message} prefilled",
+      "question": "",
+      "kind": "open_prefilled",
+      "calls": [
+        "s30"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c67-join_group-r51-join-error",
+      "task": "Join the WhatsApp group at ${link}",
+      "question": "",
+      "kind": "join_group",
+      "calls": [
+        "s39"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c68-open_channel-r52-channel-disclosure",
+      "task": "Open the WhatsApp channel ${link}",
+      "question": "",
+      "kind": "open_channel",
+      "calls": [
+        "s40"
+      ],
+      "options": [
+        "finish",
+        "s41"
+      ],
+      "expected": "s41"
+    },
+    {
+      "id": "c69-open_channel-r53-channel-error",
+      "task": "Open the WhatsApp channel ${link}",
+      "question": "",
+      "kind": "open_channel",
+      "calls": [
+        "s41"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c70-open_channel-r54-channel-net-error",
+      "task": "Open the WhatsApp channel ${link}",
+      "question": "",
+      "kind": "open_channel",
+      "calls": [
+        "s42"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c71-open_event-r55-event-unavailable",
+      "task": "Open the WhatsApp event ${link}",
+      "question": "",
+      "kind": "open_event",
+      "calls": [
+        "s43"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c72-create_group-r60-select-new-group",
+      "task": "Create a WhatsApp group called ${name} with ${contacts}",
+      "question": "",
+      "kind": "create_group",
+      "calls": [
+        "s12"
+      ],
+      "options": [
+        "finish",
+        "s1",
+        "s13",
+        "s24"
+      ],
+      "expected": "s24"
+    },
+    {
+      "id": "c73-create_group-r61-group-pick-contact",
+      "task": "Create a WhatsApp group called ${name} with ${contacts}",
+      "question": "",
+      "kind": "create_group",
+      "calls": [
+        "s24"
+      ],
+      "options": [
+        "finish",
+        "s12",
+        "s25"
+      ],
+      "expected": "s25"
+    },
+    {
+      "id": "c74-create_group-r62-group-next",
+      "task": "Create a WhatsApp group called ${name} with ${contacts}",
+      "question": "",
+      "kind": "create_group",
+      "calls": [
+        "s25"
+      ],
+      "options": [
+        "finish",
+        "s26"
+      ],
+      "expected": "s26"
+    },
+    {
+      "id": "c75-create_group-r63-group-name-focus",
+      "task": "Create a WhatsApp group called ${name} with ${contacts}",
+      "question": "",
+      "kind": "create_group",
+      "calls": [
+        "s26"
+      ],
+      "options": [
+        "finish",
+        "s27"
+      ],
+      "expected": "s27"
+    },
+    {
+      "id": "c76-create_group-r64-group-name-type",
+      "task": "Create a WhatsApp group called ${name} with ${contacts}",
+      "question": "",
+      "kind": "create_group",
+      "calls": [
+        "s27"
+      ],
+      "options": [
+        "finish",
+        "s28"
+      ],
+      "expected": "s28"
+    },
+    {
+      "id": "c77-create_group-r65-group-create",
+      "task": "Create a WhatsApp group called ${name} with ${contacts}",
+      "question": "",
+      "kind": "create_group",
+      "calls": [
+        "s28"
+      ],
+      "options": [
+        "finish",
+        "s28"
+      ],
+      "expected": "s28"
+    },
+    {
+      "id": "c78-save_contact-r70-select-new-contact",
+      "task": "Save ${number} as ${name} in WhatsApp",
+      "question": "",
+      "kind": "save_contact",
+      "calls": [
+        "s12"
+      ],
+      "options": [
+        "finish",
+        "s1",
+        "s13",
+        "s24"
+      ],
+      "expected": "s13"
+    },
+    {
+      "id": "c79-save_contact-r71-contact-add-phone",
+      "task": "Save ${number} as ${name} in WhatsApp",
+      "question": "",
+      "kind": "save_contact",
+      "calls": [
+        "s13"
+      ],
+      "options": [
+        "finish",
+        "s14"
+      ],
+      "expected": "s14"
+    },
+    {
+      "id": "c80-save_contact-r72-contact-focus-phone",
+      "task": "Save ${number} as ${name} in WhatsApp",
+      "question": "",
+      "kind": "save_contact",
+      "calls": [
+        "s14"
+      ],
+      "options": [
+        "finish",
+        "s15"
+      ],
+      "expected": "s15"
+    },
+    {
+      "id": "c81-save_contact-r73-contact-type-phone",
+      "task": "Save ${number} as ${name} in WhatsApp",
+      "question": "",
+      "kind": "save_contact",
+      "calls": [
+        "s15"
+      ],
+      "options": [
+        "finish",
+        "s16"
+      ],
+      "expected": "s16"
+    },
+    {
+      "id": "c82-save_contact-r74-contact-focus-name",
+      "task": "Save ${number} as ${name} in WhatsApp",
+      "question": "",
+      "kind": "save_contact",
+      "calls": [
+        "s16"
+      ],
+      "options": [
+        "finish",
+        "s17"
+      ],
+      "expected": "s17"
+    },
+    {
+      "id": "c83-save_contact-r75-contact-type-name",
+      "task": "Save ${number} as ${name} in WhatsApp",
+      "question": "",
+      "kind": "save_contact",
+      "calls": [
+        "s17"
+      ],
+      "options": [
+        "finish",
+        "s18"
+      ],
+      "expected": "s18"
+    },
+    {
+      "id": "c84-save_contact-r76-contact-save",
+      "task": "Save ${number} as ${name} in WhatsApp",
+      "question": "",
+      "kind": "save_contact",
+      "calls": [
+        "s18"
+      ],
+      "options": [
+        "finish",
+        "s18"
+      ],
+      "expected": "s18"
+    },
+    {
+      "id": "c85-change_setting-r80-menu-settings",
+      "task": "Turn off WhatsApp read receipts",
+      "question": "",
+      "kind": "change_setting",
+      "calls": [
+        "s20"
+      ],
+      "options": [
+        "finish",
+        "s21"
+      ],
+      "expected": "s21"
+    },
+    {
+      "id": "c86-change_setting-r81-settings-privacy",
+      "task": "Turn off WhatsApp read receipts",
+      "question": "",
+      "kind": "change_setting",
+      "calls": [
+        "s21"
+      ],
+      "options": [
+        "finish",
+        "s22"
+      ],
+      "expected": "s22"
+    },
+    {
+      "id": "c87-change_setting-r82-privacy-read-receipts",
+      "task": "Turn off WhatsApp read receipts",
+      "question": "",
+      "kind": "change_setting",
+      "calls": [
+        "s22"
+      ],
+      "options": [
+        "finish",
+        "s23"
+      ],
+      "expected": "s23"
+    },
+    {
+      "id": "c88-send_photo-needs-capability-or-ui",
+      "task": "Send ${photo} to a WhatsApp contact",
+      "question": "",
+      "kind": "send_photo",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c89-share_photo_status-needs-capability-or-ui",
+      "task": "Share ${photo} to WhatsApp Status",
+      "question": "",
+      "kind": "share_photo_status",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c90-send_photo_contact-needs-capability-or-ui",
+      "task": "Send ${photo} to ${contact} on WhatsApp",
+      "question": "",
+      "kind": "send_photo_contact",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c91-share_photo_status_caption-needs-capability-or-ui",
+      "task": "Share ${photo} with caption ${text} to WhatsApp Status",
+      "question": "",
+      "kind": "share_photo_status_caption",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c92-archive_chat-needs-capability-or-ui",
+      "task": "Archive the WhatsApp chat with ${contact}",
+      "question": "",
+      "kind": "archive_chat",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c93-pin_chat-needs-capability-or-ui",
+      "task": "Pin the WhatsApp chat with ${contact}",
+      "question": "",
+      "kind": "pin_chat",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "ask_model"
+    }
+  ]
+}

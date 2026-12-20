@@ -1192,6 +1192,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         recorder = recorder,
         factory = factory,
         clock = clock,
+        selector = AndroidPathSelector(),
         providerCalls = providerCalls,
     )
 

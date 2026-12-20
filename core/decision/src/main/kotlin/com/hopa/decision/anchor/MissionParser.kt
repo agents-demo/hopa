@@ -10,6 +10,9 @@ package com.hopa.decision.anchor
 object MissionParser {
     val EMAIL = Regex("""^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$""")
     private val name = Regex("""^[A-Za-z][A-Za-z .'-]{0,59}$""")
+    private val username = Regex("""^[A-Za-z0-9._]{1,30}$""")
+    private val phone = Regex("""^[0-9]{7,15}$""")
+    private val url = Regex("""^https://[A-Za-z0-9.-]+(/[^\s]*)?$""")
     private val typable = Regex("""^[ -~]*$""")
     private val quoted = Regex("\"[^\"]*\"")
 
@@ -22,8 +25,17 @@ object MissionParser {
         if (kind == "recipient" && "@" !in value && !name.matches(value)) {
             return "$field '$value' is neither an email address nor a contact name"
         }
+        if (kind == "username" && !username.matches(value)) {
+            return "$field '$value' is not an Instagram username"
+        }
+        if (kind == "phone" && !phone.matches(value)) {
+            return "$field '$value' is not digits-only international format"
+        }
+        if (kind == "url" && !url.matches(value)) {
+            return "$field '$value' is not an https URL"
+        }
         if ('"' in value) return "$field contains a double quote"
-        if (kind in setOf("text", "email", "recipient")) {
+        if (kind in setOf("text", "email", "recipient", "username")) {
             if (!typable.matches(value)) return "$field has characters that cannot be typed (English text only)"
             if ('%' in value) return "$field contains '%', which typing changes"
             if (value.length > 500) return "$field is longer than 500 characters"

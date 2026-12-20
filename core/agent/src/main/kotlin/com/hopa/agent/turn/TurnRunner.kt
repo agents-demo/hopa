@@ -16,8 +16,11 @@ import com.hopa.agent.goal.GoalVerification
 import com.hopa.agent.goal.GoalVerifier
 import com.hopa.agent.loop.AgentLoop
 import com.hopa.agent.loop.StepGate
+import com.hopa.agent.plan.MissionPlan
+import com.hopa.agent.plan.MissionPlanStep
 import com.hopa.agent.plan.PlanSource
 import com.hopa.agent.plan.ScenarioTemplates
+import com.hopa.agent.plan.SingleAppTaskBreaker
 import com.hopa.agent.plan.StepPlanner
 import com.hopa.agent.recipe.RecipeDecisionPolicy
 import com.hopa.agent.recipe.RecipeStore
@@ -34,6 +37,7 @@ import com.hopa.decision.anchor.MissionParser
 import com.hopa.decision.anchor.ScenarioTemplate
 import com.hopa.decision.classifier.IntentClassifier
 import com.hopa.decision.graph.GraphStepSource
+import com.hopa.decision.task.AppTaskTool
 import com.hopa.runlog.store.RunRecorder
 import com.hopa.runlog.trail.DecisionEntry
 import com.hopa.runlog.trail.DecisionPoint
@@ -97,6 +101,14 @@ class TurnRunner(
      * from known templates or a carried plan.
      */
     private val planner: StepPlanner? = null,
+    /**
+     * The model break prompt and the one-app expert tool (ADR-0037, revised):
+     * a single-app request becomes `{app, task, arguments}` and is handed to
+     * [taskTool], which tries deeplink/intent/internal API then the app's
+     * anchor. Multi-app goals answer `multi` and continue through [planner].
+     */
+    private val taskBreaker: SingleAppTaskBreaker? = null,
+    private val taskTool: AppTaskTool? = null,
     /** Ask the person a scenario question; null means the scenario stops honestly. */
     private val ask: suspend (String, List<String>) -> String? = { _, _ -> null },
     /** Where the turn's decisions are noted; the run history shows them per run. */
@@ -334,15 +346,59 @@ class TurnRunner(
         } else {
             null
         }
+        var preUsage = com.hopa.contracts.model.ModelUsage()
+        // Single-app tasks (ADR-0037, revised): the model break prompt turns the
+        // request into `{app, task, arguments}`; the one-app expert tool reads
+        // the task catalog, tries deeplink/intent/internal API and falls back
+        // to the app's anchor. A multi-app request answers `multi` and goes to
+        // the model orchestrator below.
+        if (taskBreaker != null && taskTool != null && request.scenarioPlans && request.useGraphs && !graphOnly) {
+            val now = Instant.ofEpochMilli(clock.nowMillis())
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate()
+            val broken = taskBreaker.breakTask(request.goal)
+            preUsage = broken.usage
+            val appTask = broken.task
+            if (appTask != null) {
+                val resolved = taskTool.resolve(appTask, now)
+                val anchor = resolved?.let { result ->
+                    anchors.firstOrNull { candidate ->
+                        candidate.id.equals(result.app.anchor, ignoreCase = true) ||
+                            candidate.name.equals(result.app.name, ignoreCase = true)
+                    }
+                }
+                val missionText = resolved?.anchorMission.orEmpty()
+                val parsed = if (anchor != null && missionText.isNotBlank()) {
+                    MissionParser.parse(anchor, missionText)
+                } else {
+                    null
+                }
+                if (resolved != null && resolved.ok && anchor != null && parsed?.status == "OK") {
+                    val plan = MissionPlan(
+                        goal = request.goal,
+                        steps = listOf(
+                            MissionPlanStep(
+                                app = anchor.id.ifBlank { anchor.name },
+                                kind = resolved.anchorKind.ifBlank { parsed.kind.orEmpty() },
+                                mission = missionText,
+                                outward = resolved.anchorKind == "send",
+                            ),
+                        ),
+                    )
+                    val outcome = scenario(request, plan, tables, started, beforeStep, isCancelled)
+                    return outcome.copy(usage = outcome.usage.plus(preUsage))
+                }
+            }
+        }
         // The planner-orchestrated path (ADR-0037, revised): the model reads
         // the goal, picks the next app and formalizes an anchor mission for it
         // - or routes the step to the general loop when no anchor covers it.
         // Commands, graphs and the plan gate ran ahead of it; the anchors do
         // not double-route inside the loop (the planner is the only router).
         if (planner != null && request.scenarioPlans && request.useGraphs && !graphOnly) {
-            return scenario(
+            val outcome = scenario(
                 request,
-                com.hopa.agent.plan.MissionPlan(
+                MissionPlan(
                     goal = request.goal,
                     steps = emptyList(),
                     stopOnAppFailure = true,
@@ -353,6 +409,7 @@ class TurnRunner(
                 isCancelled,
                 freePlanner = planner,
             )
+            return outcome.copy(usage = outcome.usage.plus(preUsage))
         }
         val policy = when {
             graphOnly -> ChainDecisionPolicy(
@@ -367,7 +424,16 @@ class TurnRunner(
             )
             else -> ChainDecisionPolicy(listOfNotNull(recipe, graph, anchorRung, command, tree, model, cloud))
         }
-        return fromModel(request, started, isCancelled, tables, policy, graph != null || anchor != null, beforeStep)
+        val outcome = fromModel(
+            request,
+            started,
+            isCancelled,
+            tables,
+            policy,
+            graph != null || anchor != null,
+            beforeStep,
+        )
+        return outcome.copy(usage = outcome.usage.plus(preUsage))
     }
 
     /** True when some anchor app has a pattern this goal fully matches. */
@@ -452,6 +518,7 @@ class TurnRunner(
                 modelStep(sub, goal, tables, gate, cancelled)
             },
             fallbackFor = anchorFallback ?: { policy -> policy },
+            taskTool = taskTool,
         )
         // The scenario gets the same one deadline as a normal turn: a hung
         // observation or a wedged app must not hang the turn forever.

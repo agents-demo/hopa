@@ -28,6 +28,10 @@ object AppLinks {
         "whatsapp" to "com.whatsapp",
         "wa.me" to "com.whatsapp",
         "api.whatsapp.com" to "com.whatsapp",
+        "whatsapp.com" to "com.whatsapp",
+        "chat.whatsapp.com" to "com.whatsapp",
+        "call.whatsapp.com" to "com.whatsapp",
+        "event.whatsapp.com" to "com.whatsapp",
         "tg" to "org.telegram.messenger",
         "t.me" to "org.telegram.messenger",
         "telegram.me" to "org.telegram.messenger",
@@ -39,6 +43,16 @@ object AppLinks {
         "lyft" to "me.lyft.android",
         "lyft.com" to "me.lyft.android",
         "market" to "com.android.vending",
+        // The four anchor apps and Instagram (anchor/external_api.md):
+        // explicit packages keep a browser/chooser from stealing the link.
+        "mailto" to "com.google.android.gm",
+        "mail.google.com" to "com.google.android.gm",
+        "calendar.google.com" to "com.google.android.calendar",
+        "agoda.com" to "com.agoda.mobile.consumer",
+        "instagram.com" to "com.instagram.android",
+        "ig.me" to "com.instagram.android",
+        "instagr.am" to "com.instagram.android",
+        "geo" to "com.google.android.apps.maps",
     )
 
     /** True when [url] has an allowed scheme and no whitespace tricks. */

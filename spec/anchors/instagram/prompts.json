@@ -1,0 +1,299 @@
+{
+  "name": "Instagram - prompt parsing cases",
+  "provenance": "Prompts, templates and concrete examples from anchor/session-ed9312f6-3111-4035-9294-1538ef60d461.md (Instagram deeplink/intent prompt templates), checked offline by test_anchor_replay.py (PromptCases) and Kotlin AnchorFixturesTest. status: OK (kind + vars must match), NEEDS_USER (ambiguous or invalid: ask the person), NEEDS_MODEL (no pattern covers it). Media-share rows from §1b are parsed but need a typed media-share capability before they can run; observed instagram:///ig:// routes from §1c use the UI anchor because those schemes are not in AppLinks.",
+  "prompts": [
+    {
+      "prompt": "Open the Instagram profile of instagram",
+      "status": "OK",
+      "kind": "open_profile",
+      "vars": {
+        "username": "instagram"
+      }
+    },
+    {
+      "prompt": "Open post C8xQh2JpV3a on Instagram",
+      "status": "OK",
+      "kind": "open_post",
+      "vars": {
+        "media": "C8xQh2JpV3a"
+      }
+    },
+    {
+      "prompt": "Show Instagram hashtag coffee",
+      "status": "OK",
+      "kind": "open_hashtag",
+      "vars": {
+        "tag": "coffee"
+      }
+    },
+    {
+      "prompt": "Open Instagram location 213385402",
+      "status": "OK",
+      "kind": "open_location",
+      "vars": {
+        "loc": "213385402"
+      }
+    },
+    {
+      "prompt": "Open the Instagram story camera",
+      "status": "OK",
+      "kind": "open_story_camera",
+      "vars": {}
+    },
+    {
+      "prompt": "Open Instagram",
+      "status": "OK",
+      "kind": "open_home",
+      "vars": {}
+    },
+    {
+      "prompt": "Open the Instagram home feed",
+      "status": "OK",
+      "kind": "open_home",
+      "vars": {}
+    },
+    {
+      "prompt": "Open the Instagram Reels camera",
+      "status": "OK",
+      "kind": "open_reels_camera",
+      "vars": {}
+    },
+    {
+      "prompt": "Open my Instagram Direct inbox",
+      "status": "OK",
+      "kind": "open_direct_inbox",
+      "vars": {}
+    },
+    {
+      "prompt": "Open my Instagram direct messages",
+      "status": "OK",
+      "kind": "open_direct_inbox",
+      "vars": {}
+    },
+    {
+      "prompt": "Open instagram profile via Instagram app scheme",
+      "status": "OK",
+      "kind": "open_profile",
+      "vars": {
+        "username": "instagram"
+      }
+    },
+    {
+      "prompt": "Share Meet me at 7pm to Instagram Direct",
+      "status": "OK",
+      "kind": "share_text_direct",
+      "vars": {
+        "text": "Meet me at 7pm"
+      }
+    },
+    {
+      "prompt": "Post C:\\tmp\\photo.jpg to my Instagram feed",
+      "status": "OK",
+      "kind": "post_feed",
+      "vars": {
+        "image": "C:\\tmp\\photo.jpg"
+      }
+    },
+    {
+      "prompt": "Post these 3 photos to my Instagram feed as a carousel",
+      "status": "OK",
+      "kind": "post_carousel",
+      "vars": {
+        "images": "these 3 photos"
+      }
+    },
+    {
+      "prompt": "Share C:\\tmp\\photo.jpg to my Instagram Story",
+      "status": "OK",
+      "kind": "share_story",
+      "vars": {
+        "image": "C:\\tmp\\photo.jpg"
+      }
+    },
+    {
+      "prompt": "Share C:\\tmp\\clip.mp4 as an Instagram Reel",
+      "status": "OK",
+      "kind": "share_reel",
+      "vars": {
+        "video": "C:\\tmp\\clip.mp4"
+      }
+    },
+    {
+      "prompt": "Send C:\\tmp\\photo.jpg to alice on Instagram Direct",
+      "status": "OK",
+      "kind": "send_media_direct",
+      "vars": {
+        "image": "C:\\tmp\\photo.jpg",
+        "recipient": "alice"
+      }
+    },
+    {
+      "prompt": "Open Instagram media 123",
+      "status": "OK",
+      "kind": "open_post",
+      "vars": {
+        "media": "123"
+      }
+    },
+    {
+      "prompt": "Open Instagram location 123",
+      "status": "OK",
+      "kind": "open_location",
+      "vars": {
+        "loc": "123"
+      }
+    },
+    {
+      "prompt": "Open Instagram share",
+      "status": "OK",
+      "kind": "open_share_sheet",
+      "vars": {}
+    },
+    {
+      "prompt": "Open Instagram create post",
+      "status": "OK",
+      "kind": "open_create_post",
+      "vars": {}
+    },
+    {
+      "prompt": "Search for coffee shops in Tel Aviv on Instagram",
+      "status": "OK",
+      "kind": "search_query",
+      "vars": {
+        "query": "coffee shops in Tel Aviv"
+      }
+    },
+    {
+      "prompt": "Find accounts related to sourdough baking on Instagram",
+      "status": "OK",
+      "kind": "search_query",
+      "vars": {
+        "query": "accounts related to sourdough baking"
+      }
+    },
+    {
+      "prompt": "Show me the latest posts in my Instagram feed",
+      "status": "OK",
+      "kind": "feed_latest",
+      "vars": {}
+    },
+    {
+      "prompt": "Summarize the top 3 posts on my feed",
+      "status": "OK",
+      "kind": "summarize_feed",
+      "vars": {
+        "n": "3"
+      }
+    },
+    {
+      "prompt": "Read my latest Instagram Direct message from alice",
+      "status": "OK",
+      "kind": "read_dm",
+      "vars": {
+        "user": "alice"
+      }
+    },
+    {
+      "prompt": "Reply to alice's Instagram message saying On my way",
+      "status": "OK",
+      "kind": "reply_dm",
+      "vars": {
+        "user": "alice",
+        "text": "On my way"
+      }
+    },
+    {
+      "prompt": "Like instagram's latest Instagram post",
+      "status": "OK",
+      "kind": "like_post",
+      "vars": {
+        "user": "instagram"
+      }
+    },
+    {
+      "prompt": "Comment Great shot! on instagram's latest post",
+      "status": "OK",
+      "kind": "comment_post",
+      "vars": {
+        "text": "Great shot!",
+        "user": "instagram"
+      }
+    },
+    {
+      "prompt": "Follow natgeo on Instagram",
+      "status": "OK",
+      "kind": "follow_user",
+      "vars": {
+        "username": "natgeo"
+      }
+    },
+    {
+      "prompt": "Unfollow natgeo on Instagram",
+      "status": "OK",
+      "kind": "unfollow_user",
+      "vars": {
+        "username": "natgeo"
+      }
+    },
+    {
+      "prompt": "How many followers does natgeo have?",
+      "status": "OK",
+      "kind": "followers",
+      "vars": {
+        "username": "natgeo"
+      }
+    },
+    {
+      "prompt": "Publish C:\\tmp\\photo.jpg to Instagram now",
+      "status": "OK",
+      "kind": "publish_silent",
+      "vars": {
+        "image": "C:\\tmp\\photo.jpg"
+      }
+    },
+    {
+      "prompt": "Delete my post from yesterday",
+      "status": "OK",
+      "kind": "delete_post",
+      "vars": {
+        "date": "yesterday"
+      }
+    },
+    {
+      "prompt": "Show my Instagram insights for this week",
+      "status": "OK",
+      "kind": "insights",
+      "vars": {}
+    },
+    {
+      "prompt": "Edit my Instagram bio to Coffee lover",
+      "status": "OK",
+      "kind": "edit_bio",
+      "vars": {
+        "text": "Coffee lover"
+      }
+    },
+    {
+      "prompt": "Show my saved Instagram posts",
+      "status": "OK",
+      "kind": "saved_posts",
+      "vars": {}
+    },
+    {
+      "prompt": "Open saved posts",
+      "status": "OK",
+      "kind": "saved_posts",
+      "vars": {}
+    },
+    {
+      "prompt": "Play some music",
+      "status": "NEEDS_MODEL",
+      "reason": "the prompt matches none of the Instagram patterns"
+    },
+    {
+      "prompt": "Open Instagram and play some music",
+      "status": "NEEDS_MODEL",
+      "reason": "the prompt matches none of the Instagram patterns"
+    }
+  ]
+}

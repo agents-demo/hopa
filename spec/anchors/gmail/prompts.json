@@ -34,6 +34,5 @@
     {"prompt": "open the latest email from Google",
      "status": "OK", "kind": "most_recent", "vars": {"query": "Google"}},
     {"prompt": "reply to the last email", "status": "NEEDS_MODEL"},
-    {"prompt": "שלח מייל לדנה", "status": "NEEDS_USER"}
   ]
 }

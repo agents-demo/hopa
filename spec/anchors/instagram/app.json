@@ -1,0 +1,411 @@
+{
+  "name": "Instagram",
+  "package": "com.instagram.android",
+  "home_state": "s1",
+  "strip_app_prefix": [
+    "open instagram and",
+    "open the instagram app and",
+    "launch instagram and",
+    "launch instagram to"
+  ],
+  "missions": [
+    {
+      "kind": "open_profile",
+      "pattern": "^(?:please\\s+)?(?:open|show|view)\\s+(?:the\\s+)?instagram\\s+profile\\s+(?:of\\s+|for\\s+)?@?(?P<username>[A-Za-z0-9._]{1,30})(?:\\s+on\\s+instagram)?$",
+      "fields": {
+        "username": "username"
+      }
+    },
+    {
+      "kind": "open_profile",
+      "pattern": "^(?:please\\s+)?open\\s+@?(?P<username>[A-Za-z0-9._]{1,30})\\s+profile\\s+via\\s+(?:the\\s+)?instagram(?:\\s+app)?\\s+scheme$",
+      "fields": {
+        "username": "username"
+      }
+    },
+    {
+      "kind": "open_post",
+      "pattern": "^(?:please\\s+)?(?:open|show|view)\\s+(?:the\\s+)?(?:instagram\\s+)?post\\s+@?(?P<media>[A-Za-z0-9_-]{1,40})(?:\\s+on\\s+instagram)?$",
+      "fields": {
+        "media": "text"
+      }
+    },
+    {
+      "kind": "open_post",
+      "pattern": "^(?:please\\s+)?open\\s+instagram\\s+media\\s+(?P<media>[A-Za-z0-9_-]{1,40})$",
+      "fields": {
+        "media": "text"
+      }
+    },
+    {
+      "kind": "open_hashtag",
+      "pattern": "^(?:please\\s+)?(?:show|open|view)\\s+(?:me\\s+)?(?:the\\s+)?(?:instagram\\s+)?(?:hashtag|tag)\\s+#?(?P<tag>[A-Za-z0-9_]{1,50})(?:\\s+on\\s+instagram)?$",
+      "fields": {
+        "tag": "text"
+      }
+    },
+    {
+      "kind": "open_location",
+      "pattern": "^(?:please\\s+)?(?:open|show|view)\\s+(?:the\\s+)?instagram\\s+location\\s+(?:by\\s+id\\s+|id\\s+)?(?P<loc>[0-9]+)(?:\\s+on\\s+instagram)?$",
+      "fields": {
+        "loc": "text"
+      }
+    },
+    {
+      "kind": "open_story_camera",
+      "pattern": "^(?:please\\s+)?(?:open|launch|go\\s+to)\\s+(?:the\\s+)?instagram\\s+story\\s+camera(?:\\s+on\\s+instagram)?$",
+      "fields": {}
+    },
+    {
+      "kind": "open_home",
+      "pattern": "^(?:please\\s+)?(?:open|launch)\\s+(?:the\\s+)?instagram(?:\\s+(?:app|home\\s+feed))?$",
+      "fields": {}
+    },
+    {
+      "kind": "feed_latest",
+      "pattern": "^(?:please\\s+)?show\\s+(?:me\\s+)?(?:the\\s+)?latest\\s+posts?\\s+(?:in|on)\\s+my\\s+(?:instagram\\s+)?feed$",
+      "fields": {}
+    },
+    {
+      "kind": "summarize_feed",
+      "pattern": "^(?:please\\s+)?summari[sz]e\\s+the\\s+top\\s+(?P<n>\\d+)\\s+posts?\\s+on\\s+my\\s+(?:instagram\\s+)?feed$",
+      "fields": {
+        "n": "text"
+      }
+    },
+    {
+      "kind": "open_reels_camera",
+      "pattern": "^(?:please\\s+)?(?:open|launch|go\\s+to)\\s+(?:the\\s+)?instagram\\s+reels?\\s+camera(?:\\s+on\\s+instagram)?$",
+      "fields": {}
+    },
+    {
+      "kind": "open_direct_inbox",
+      "pattern": "^(?:please\\s+)?open\\s+(?:my\\s+)?instagram\\s+direct(?:\\s+(?:inbox|messages))?$",
+      "fields": {}
+    },
+    {
+      "kind": "open_create_post",
+      "pattern": "^(?:please\\s+)?open\\s+(?:the\\s+)?instagram\\s+(?:create\\s+post|post\\s+composer)$",
+      "fields": {}
+    },
+    {
+      "kind": "open_share_sheet",
+      "pattern": "^(?:please\\s+)?open\\s+(?:the\\s+)?instagram\\s+share(?:\\s+sheet)?$",
+      "fields": {}
+    },
+    {
+      "kind": "share_text_direct",
+      "pattern": "^(?:please\\s+)?share\\s+(?P<text>.+?)\\s+to\\s+instagram\\s+direct$",
+      "fields": {
+        "text": "text"
+      }
+    },
+    {
+      "kind": "post_carousel",
+      "pattern": "^(?:please\\s+)?post\\s+(?P<images>.+?)\\s+to\\s+my\\s+instagram\\s+feed\\s+as\\s+a\\s+carousel$",
+      "fields": {
+        "images": "text"
+      }
+    },
+    {
+      "kind": "post_feed",
+      "pattern": "^(?:please\\s+)?post\\s+(?P<image>.+?)\\s+to\\s+my\\s+instagram\\s+feed$",
+      "fields": {
+        "image": "text"
+      }
+    },
+    {
+      "kind": "share_story",
+      "pattern": "^(?:please\\s+)?share\\s+(?P<image>.+?)\\s+to\\s+(?:my\\s+)?instagram\\s+story$",
+      "fields": {
+        "image": "text"
+      }
+    },
+    {
+      "kind": "share_reel",
+      "pattern": "^(?:please\\s+)?share\\s+(?P<video>.+?)\\s+as\\s+an?\\s+instagram\\s+reel$",
+      "fields": {
+        "video": "text"
+      }
+    },
+    {
+      "kind": "send_media_direct",
+      "pattern": "^(?:please\\s+)?send\\s+(?P<image>.+?)\\s+to\\s+(?P<recipient>[A-Za-z0-9._]{1,30})\\s+on\\s+instagram\\s+direct$",
+      "fields": {
+        "image": "text",
+        "recipient": "username"
+      }
+    },
+    {
+      "kind": "publish_silent",
+      "pattern": "^(?:please\\s+)?publish\\s+(?P<image>.+?)\\s+to\\s+instagram\\s+(?:now|without\\s+confirmation)$",
+      "fields": {
+        "image": "text"
+      }
+    },
+    {
+      "kind": "search_query",
+      "pattern": "^(?:please\\s+)?search\\s+for\\s+(?P<query>.+?)\\s+on\\s+instagram$",
+      "fields": {
+        "query": "text"
+      },
+      "engine_task": "search for ${query}"
+    },
+    {
+      "kind": "search_query",
+      "pattern": "^(?:please\\s+)?find\\s+(?P<query>.+?)\\s+on\\s+instagram$",
+      "fields": {
+        "query": "text"
+      },
+      "engine_task": "search for ${query}"
+    },
+    {
+      "kind": "read_dm",
+      "pattern": "^(?:please\\s+)?read\\s+(?:my\\s+)?(?:latest\\s+)?(?:instagram\\s+)?direct\\s+message\\s+from\\s+@?(?P<user>[A-Za-z0-9._]{1,30})(?:\\s+on\\s+instagram)?$",
+      "fields": {
+        "user": "username"
+      }
+    },
+    {
+      "kind": "reply_dm",
+      "pattern": "^(?:please\\s+)?reply\\s+to\\s+@?(?P<user>[A-Za-z0-9._]{1,30})(?:'s|s')\\s+(?:instagram\\s+)?(?:direct\\s+)?message\\s+saying\\s+(?P<text>.+)$",
+      "fields": {
+        "user": "username",
+        "text": "text"
+      },
+      "engine_task": "reply to ${user} saying ${text}"
+    },
+    {
+      "kind": "like_post",
+      "pattern": "^(?:please\\s+)?like\\s+@?(?P<user>[A-Za-z0-9._]{1,30})(?:'s|s')\\s+(?:latest\\s+)?(?:instagram\\s+)?post(?:\\s+on\\s+instagram)?$",
+      "fields": {
+        "user": "username"
+      }
+    },
+    {
+      "kind": "comment_post",
+      "pattern": "^(?:please\\s+)?comment\\s+(?P<text>.+?)\\s+on\\s+@?(?P<user>[A-Za-z0-9._]{1,30})(?:'s|s')\\s+(?:latest\\s+)?(?:instagram\\s+)?post(?:\\s+on\\s+instagram)?$",
+      "fields": {
+        "text": "text",
+        "user": "username"
+      },
+      "engine_task": "comment ${text} on ${user}"
+    },
+    {
+      "kind": "follow_user",
+      "pattern": "^(?:please\\s+)?follow\\s+@?(?P<username>[A-Za-z0-9._]{1,30})(?:\\s+on\\s+instagram)?$",
+      "fields": {
+        "username": "username"
+      }
+    },
+    {
+      "kind": "unfollow_user",
+      "pattern": "^(?:please\\s+)?unfollow\\s+@?(?P<username>[A-Za-z0-9._]{1,30})(?:\\s+on\\s+instagram)?$",
+      "fields": {
+        "username": "username"
+      }
+    },
+    {
+      "kind": "followers",
+      "pattern": "^(?:please\\s+)?how\\s+many\\s+followers\\s+does\\s+@?(?P<username>[A-Za-z0-9._]{1,30})\\s+have\\s*\\??$",
+      "fields": {
+        "username": "username"
+      }
+    },
+    {
+      "kind": "delete_post",
+      "pattern": "^(?:please\\s+)?(?:delete|archive)\\s+my\\s+(?:instagram\\s+)?post\\s+from\\s+(?P<date>.+)$",
+      "fields": {
+        "date": "text"
+      }
+    },
+    {
+      "kind": "insights",
+      "pattern": "^(?:please\\s+)?(?:show|view|open)\\s+(?:me\\s+)?my\\s+instagram\\s+(?:insights?|analytics)(?:\\s+and\\s+(?:analytics|insights?))?(?:\\s+for\\s+.+)?$",
+      "fields": {}
+    },
+    {
+      "kind": "edit_bio",
+      "pattern": "^(?:please\\s+)?edit\\s+my\\s+instagram\\s+bio\\s+to\\s+(?P<text>.+)$",
+      "fields": {
+        "text": "text"
+      }
+    },
+    {
+      "kind": "saved_posts",
+      "pattern": "^(?:please\\s+)?(?:open|show|view)\\s+(?:me\\s+)?(?:my\\s+)?saved\\s+(?:instagram\\s+)?posts?(?:\\s+on\\s+instagram)?$",
+      "fields": {}
+    }
+  ],
+  "label_cues": {
+    "profile": [
+      "profile"
+    ],
+    "hashtag": [
+      "hashtag",
+      "tag"
+    ],
+    "location": [
+      "location"
+    ],
+    "story": [
+      "story",
+      "stories"
+    ],
+    "home": [
+      "home",
+      "feed"
+    ],
+    "reels": [
+      "reels",
+      "reel"
+    ],
+    "direct": [
+      "direct"
+    ],
+    "create": [
+      "create",
+      "share"
+    ],
+    "post": [
+      "post",
+      "media"
+    ],
+    "search": [
+      "search",
+      "find"
+    ],
+    "followers": [
+      "followers"
+    ],
+    "like": [
+      "like"
+    ],
+    "comment": [
+      "comment"
+    ],
+    "saved": [
+      "saved"
+    ],
+    "bio": [
+      "bio"
+    ]
+  },
+  "kind_terminals": {
+    "open_profile": [
+      "s2",
+      "s14"
+    ],
+    "open_post": [
+      "s8"
+    ],
+    "open_hashtag": [
+      "s30"
+    ],
+    "open_location": [
+      "s31"
+    ],
+    "open_story_camera": [
+      "s18"
+    ],
+    "open_home": [
+      "s1"
+    ],
+    "feed_latest": [
+      "s1"
+    ],
+    "summarize_feed": [
+      "s1"
+    ],
+    "open_reels_camera": [
+      "s20"
+    ],
+    "open_direct_inbox": [
+      "s21"
+    ],
+    "open_create_post": [
+      "s17"
+    ],
+    "open_share_sheet": [
+      "s17"
+    ],
+    "share_text_direct": [
+      "s25"
+    ],
+    "search_query": [
+      "s29"
+    ],
+    "read_dm": [
+      "s22"
+    ],
+    "reply_dm": [
+      "s22"
+    ],
+    "like_post": [
+      "s9"
+    ],
+    "comment_post": [
+      "s10"
+    ],
+    "follow_user": [
+      "s14"
+    ],
+    "unfollow_user": [
+      "s2"
+    ],
+    "followers": [
+      "s2",
+      "s14"
+    ],
+    "edit_bio": [
+      "s3"
+    ],
+    "saved_posts": [
+      "s32"
+    ]
+  },
+  "finish_states": [
+    "s1",
+    "s2",
+    "s3",
+    "s8",
+    "s9",
+    "s10",
+    "s14",
+    "s17",
+    "s18",
+    "s20",
+    "s21",
+    "s22",
+    "s25",
+    "s29",
+    "s30",
+    "s31",
+    "s32"
+  ],
+  "out_of_scope_vars": {
+    "n": "the anchor opens the feed; summarizing the posts is left to the model",
+    "image": "media sharing needs a typed media-share capability (anchor/external_api.md §6.3); the path is parsed but the anchor abstains",
+    "images": "carousel sharing needs a typed media-share capability; the anchor abstains",
+    "video": "video/reel sharing needs a typed media-share capability; the anchor abstains",
+    "date": "relative post dates are not mapped to a specific post; the anchor cannot select the post to delete/archive on this account"
+  },
+  "collect_value": {
+    "states": [
+      "s2",
+      "s14"
+    ],
+    "fields": {
+      "followers": {
+        "by": "resource-id",
+        "value": "com.instagram.android:id/profile_header_familiar_followers_value",
+        "child_index": 0
+      }
+    }
+  },
+  "error_texts": [
+    "Something went wrong",
+    "Sorry, something went wrong"
+  ],
+  "evidence_prefix": "ig"
+}

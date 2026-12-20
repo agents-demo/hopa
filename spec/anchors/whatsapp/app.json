@@ -1,0 +1,437 @@
+{
+  "name": "WhatsApp",
+  "package": "com.whatsapp",
+  "home_state": "s1",
+  "strip_app_prefix": [
+    "open whatsapp and",
+    "open the whatsapp app and",
+    "launch whatsapp and",
+    "launch the whatsapp app and"
+  ],
+  "missions": [
+    {
+      "kind": "send_message",
+      "pattern": "^(?:please\\s+)?send\\s+(?:a\\s+)?whatsapp\\s+message\\s+to\\s+\"?(?P<number>[0-9]{7,15})\"?\\s+saying\\s+\"(?P<message>[^\"]+)\"$",
+      "fields": {
+        "number": "phone",
+        "message": "text"
+      },
+      "engine_task": "send message"
+    },
+    {
+      "kind": "send_message",
+      "pattern": "^(?:please\\s+)?message\\s+(?P<number>[0-9]{7,15})\\s+on\\s+whatsapp\\s+saying\\s+\"(?P<message>[^\"]+)\"$",
+      "fields": {
+        "number": "phone",
+        "message": "text"
+      },
+      "engine_task": "send message"
+    },
+    {
+      "kind": "open_chat",
+      "pattern": "^(?:please\\s+)?open\\s+(?:a\\s+)?whatsapp\\s+chat\\s+with\\s+\"?(?P<number>[0-9]{7,15})\"?$",
+      "fields": {
+        "number": "phone"
+      }
+    },
+    {
+      "kind": "share_text",
+      "pattern": "^(?:please\\s+)?share\\s+\"(?P<message>[^\"]+)\"\\s+on\\s+whatsapp$",
+      "fields": {
+        "message": "text"
+      }
+    },
+    {
+      "kind": "open_prefilled",
+      "pattern": "^(?:please\\s+)?open\\s+whatsapp\\s+with\\s+\"(?P<message>[^\"]+)\"\\s+prefilled$",
+      "fields": {
+        "message": "text"
+      }
+    },
+    {
+      "kind": "join_group",
+      "pattern": "^(?:please\\s+)?join\\s+(?:the\\s+)?whatsapp\\s+group\\s+at\\s+(?P<link>https://\\S+)$",
+      "fields": {
+        "link": "url"
+      }
+    },
+    {
+      "kind": "open_channel",
+      "pattern": "^(?:please\\s+)?open\\s+(?:the\\s+)?whatsapp\\s+channel\\s+(?P<link>https://\\S+)$",
+      "fields": {
+        "link": "url"
+      }
+    },
+    {
+      "kind": "open_event",
+      "pattern": "^(?:please\\s+)?open\\s+(?:the\\s+)?whatsapp\\s+event\\s+(?P<link>https://\\S+)$",
+      "fields": {
+        "link": "url"
+      }
+    },
+    {
+      "kind": "open_call_link",
+      "pattern": "^(?:please\\s+)?open\\s+(?:the\\s+)?whatsapp\\s+call\\s+link\\s+(?P<link>https://\\S+)$",
+      "fields": {
+        "link": "url"
+      }
+    },
+    {
+      "kind": "send_photo",
+      "pattern": "^(?:please\\s+)?send\\s+(?P<photo>\\S+)\\s+to\\s+a\\s+whatsapp\\s+contact$",
+      "fields": {
+        "photo": "text"
+      }
+    },
+    {
+      "kind": "share_photo_status",
+      "pattern": "^(?:please\\s+)?share\\s+(?P<photo>\\S+)\\s+to\\s+whatsapp\\s+status$",
+      "fields": {
+        "photo": "text"
+      }
+    },
+    {
+      "kind": "send_photo_contact",
+      "pattern": "^(?:please\\s+)?send\\s+(?P<photo>\\S+)\\s+to\\s+(?P<contact>[A-Za-z][A-Za-z .'-]{0,59})\\s+on\\s+whatsapp$",
+      "fields": {
+        "photo": "text",
+        "contact": "text"
+      },
+      "fill": {
+        "query": "contact"
+      }
+    },
+    {
+      "kind": "share_photo_status_caption",
+      "pattern": "^(?:please\\s+)?share\\s+(?P<photo>\\S+)\\s+with\\s+caption\\s+\"(?P<text>[^\"]+)\"\\s+to\\s+whatsapp\\s+status$",
+      "fields": {
+        "photo": "text",
+        "text": "text"
+      }
+    },
+    {
+      "kind": "search_query",
+      "pattern": "^(?:please\\s+)?search\\s+whatsapp\\s+for\\s+\"?(?P<query>[^\"]+?)\"?$",
+      "fields": {
+        "query": "text"
+      },
+      "engine_task": "search whatsapp for ${query}"
+    },
+    {
+      "kind": "search_query",
+      "pattern": "^(?:please\\s+)?find\\s+\"?(?P<query>[^\"]+?)\"?\\s+on\\s+whatsapp$",
+      "fields": {
+        "query": "text"
+      },
+      "engine_task": "search whatsapp for ${query}"
+    },
+    {
+      "kind": "read_latest",
+      "pattern": "^(?:please\\s+)?read\\s+(?:the\\s+)?latest\\s+message\\s+from\\s+\"?(?P<contact>[^\"]+?)\"?\\s+on\\s+whatsapp$",
+      "fields": {
+        "contact": "text"
+      },
+      "fill": {
+        "query": "contact"
+      },
+      "engine_task": "read latest message"
+    },
+    {
+      "kind": "unread",
+      "pattern": "^(?:please\\s+)?show\\s+(?:me\\s+)?(?:my\\s+)?unread\\s+whatsapp\\s+messages$",
+      "fields": {}
+    },
+    {
+      "kind": "send_contact",
+      "pattern": "^(?:please\\s+)?send\\s+\"(?P<message>[^\"]+)\"\\s+to\\s+(?P<contact>[A-Za-z][A-Za-z .'-]{0,59})\\s+on\\s+whatsapp$",
+      "fields": {
+        "message": "text",
+        "contact": "text"
+      },
+      "fill": {
+        "query": "contact"
+      },
+      "engine_task": "send message to contact"
+    },
+    {
+      "kind": "reply",
+      "pattern": "^(?:please\\s+)?reply\\s+to\\s+(?P<contact>[A-Za-z][A-Za-z .'-]{0,59})\\s+with\\s+\"(?P<message>[^\"]+)\"(?:\\s+on\\s+whatsapp)?$",
+      "fields": {
+        "contact": "text",
+        "message": "text"
+      },
+      "fill": {
+        "query": "contact"
+      },
+      "engine_task": "reply to contact"
+    },
+    {
+      "kind": "post_status_text",
+      "pattern": "^(?:please\\s+)?post\\s+(?:a\\s+)?whatsapp\\s+status\\s+saying\\s+\"(?P<text>[^\"]+)\"$",
+      "fields": {
+        "text": "text"
+      }
+    },
+    {
+      "kind": "view_status",
+      "pattern": "^(?:please\\s+)?show\\s+(?:me\\s+)?(?:the\\s+)?latest\\s+whatsapp\\s+status\\s+from\\s+(?P<contact>[A-Za-z][A-Za-z .'-]{0,59})$",
+      "fields": {
+        "contact": "text"
+      }
+    },
+    {
+      "kind": "view_status",
+      "pattern": "^(?:please\\s+)?view\\s+whatsapp\\s+status\\s+(?:updates?\\s+)?from\\s+(?P<contact>[A-Za-z][A-Za-z .'-]{0,59})$",
+      "fields": {
+        "contact": "text"
+      }
+    },
+    {
+      "kind": "create_group",
+      "pattern": "^(?:please\\s+)?create\\s+(?:a\\s+)?whatsapp\\s+group\\s+called\\s+\"(?P<name>[^\"]+)\"\\s+with\\s+(?P<contacts>.+?)$",
+      "fields": {
+        "name": "text",
+        "contacts": "text"
+      }
+    },
+    {
+      "kind": "call",
+      "pattern": "^(?:please\\s+)?call\\s+(?P<contact>[A-Za-z][A-Za-z .'-]{0,59})\\s+on\\s+whatsapp$",
+      "fields": {
+        "contact": "text"
+      },
+      "fill": {
+        "query": "contact"
+      }
+    },
+    {
+      "kind": "video_call",
+      "pattern": "^(?:please\\s+)?start\\s+(?:a\\s+)?video\\s+call\\s+with\\s+(?P<contact>[A-Za-z][A-Za-z .'-]{0,59}?)(?:\\s+on\\s+whatsapp)?$",
+      "fields": {
+        "contact": "text"
+      },
+      "fill": {
+        "query": "contact"
+      }
+    },
+    {
+      "kind": "mute_chat",
+      "pattern": "^(?:please\\s+)?mute\\s+(?:the\\s+)?(?:whatsapp\\s+)?chat\\s+with\\s+(?P<contact>[A-Za-z][A-Za-z .'-]{0,59})(?:\\s+for\\s+8\\s+hours)?$",
+      "fields": {
+        "contact": "text"
+      },
+      "fill": {
+        "query": "contact"
+      }
+    },
+    {
+      "kind": "archive_chat",
+      "pattern": "^(?:please\\s+)?archive\\s+(?:the\\s+)?(?:whatsapp\\s+)?chat\\s+with\\s+(?P<contact>[A-Za-z][A-Za-z .'-]{0,59})$",
+      "fields": {
+        "contact": "text"
+      },
+      "fill": {
+        "query": "contact"
+      }
+    },
+    {
+      "kind": "pin_chat",
+      "pattern": "^(?:please\\s+)?pin\\s+(?:the\\s+)?(?:whatsapp\\s+)?chat\\s+with\\s+(?P<contact>[A-Za-z][A-Za-z .'-]{0,59})$",
+      "fields": {
+        "contact": "text"
+      },
+      "fill": {
+        "query": "contact"
+      }
+    },
+    {
+      "kind": "save_contact",
+      "pattern": "^(?:please\\s+)?save\\s+(?P<number>[0-9]{7,15})\\s+as\\s+\"(?P<name>[^\"]+)\"\\s+in\\s+whatsapp$",
+      "fields": {
+        "number": "phone",
+        "name": "text"
+      }
+    },
+    {
+      "kind": "change_setting",
+      "pattern": "^(?:please\\s+)?turn\\s+off\\s+whatsapp\\s+(?P<setting>.+)$",
+      "fields": {
+        "setting": "choice"
+      },
+      "choices": {
+        "setting": {
+          "read receipts": "read receipts"
+        }
+      }
+    },
+    {
+      "kind": "change_setting",
+      "pattern": "^(?:please\\s+)?change\\s+whatsapp\\s+(?P<setting>.+)$",
+      "fields": {
+        "setting": "choice"
+      },
+      "choices": {
+        "setting": {
+          "read receipts": "read receipts"
+        }
+      }
+    }
+  ],
+  "label_cues": {
+    "message": [
+      "message",
+      "saying",
+      "reply"
+    ],
+    "share": [
+      "share"
+    ],
+    "status": [
+      "status"
+    ],
+    "search": [
+      "search",
+      "find"
+    ],
+    "unread": [
+      "unread"
+    ],
+    "chat": [
+      "chat"
+    ],
+    "group": [
+      "group"
+    ],
+    "channel": [
+      "channel"
+    ],
+    "event": [
+      "event"
+    ],
+    "call": [
+      "call"
+    ],
+    "contact": [
+      "contact"
+    ],
+    "mute": [
+      "mute"
+    ],
+    "save": [
+      "save"
+    ],
+    "setting": [
+      "setting",
+      "receipts"
+    ]
+  },
+  "kind_terminals": {
+    "send_message": [
+      "s34"
+    ],
+    "open_chat": [
+      "s31",
+      "s32"
+    ],
+    "share_text": [
+      "s30"
+    ],
+    "open_prefilled": [
+      "s30"
+    ],
+    "join_group": [
+      "s39"
+    ],
+    "open_channel": [
+      "s41",
+      "s42"
+    ],
+    "open_event": [
+      "s43"
+    ],
+    "open_call_link": [
+      "s1"
+    ],
+    "search_query": [
+      "s3",
+      "s4"
+    ],
+    "read_latest": [
+      "s31",
+      "s32",
+      "s4"
+    ],
+    "unread": [
+      "s5"
+    ],
+    "send_contact": [
+      "s34",
+      "s4"
+    ],
+    "reply": [
+      "s34",
+      "s4"
+    ],
+    "post_status_text": [
+      "s6"
+    ],
+    "view_status": [
+      "s6"
+    ],
+    "create_group": [
+      "s28"
+    ],
+    "call": [
+      "s44",
+      "s4"
+    ],
+    "video_call": [
+      "s45",
+      "s4"
+    ],
+    "mute_chat": [
+      "s36",
+      "s4"
+    ],
+    "save_contact": [
+      "s18"
+    ],
+    "change_setting": [
+      "s23"
+    ]
+  },
+  "finish_states": [
+    "s1",
+    "s3",
+    "s4",
+    "s5",
+    "s6",
+    "s23",
+    "s30",
+    "s31",
+    "s34",
+    "s39",
+    "s41",
+    "s42",
+    "s43"
+  ],
+  "out_of_scope_vars": {
+    "photo": "sending/sharing a photo needs a typed media-share capability (anchor/external_api.md §7.3); the path is parsed but the anchor abstains"
+  },
+  "outcomes": {
+    "s4": "NOT_FOUND",
+    "s39": "NOT_FOUND",
+    "s41": "NOT_FOUND",
+    "s42": "NOT_FOUND",
+    "s43": "NOT_FOUND"
+  },
+  "verify_send": {
+    "mode": "state",
+    "state": "s34",
+    "timeout_s": 30
+  },
+  "error_texts": [
+    "Message not sent"
+  ],
+  "evidence_prefix": "wa"
+}

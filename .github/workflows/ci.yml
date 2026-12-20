@@ -122,6 +122,8 @@ jobs:
         run: python tools/checks/check-tree.py
       - name: Anchor spec copies match
         run: python tools/checks/check-anchor-copies.py
+      - name: Single-app task catalog is consistent
+        run: python tools/checks/check-app-tasks.py
       - name: Render blueprint
         run: python services/tools/checks/check-render.py
       - name: Documentation links

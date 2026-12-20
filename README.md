@@ -240,6 +240,10 @@ address in one tap.
   optional on-device decision model (mmBert, downloaded once from Settings)
   takes over the rest of the turn; if it cannot decide either, HOPA stops
   honestly instead of escalating.
+- Single-app tasks use one shared task catalog (`spec/app-tasks/app-tasks.v1.json`)
+  read by a one-app tool: it tries the app's documented deep link, intent and
+  existing internal API before falling back to the UI anchor. The model breaks
+  the request into the task and only orchestrates multi-app scenarios.
 - The bridge is for a trusted network, and pairing one device means it may act
   on the others in the pool.
 - The mascot shows thinking, waiting, success and failure — and celebrates only

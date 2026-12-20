@@ -1,6 +1,6 @@
 # 0037 — Scenario orchestration: multi-app anchor chains
 
-**Status:** accepted (2026-12-08), revised (2026-12-14), revised (2026-12-15)
+**Status:** accepted (2026-12-08), revised (2026-12-14), revised (2026-12-15), revised (2026-12-17)
 
 ## Context
 
@@ -72,11 +72,49 @@ runner:
    `AnchorWithTreeFallbackPolicy` in `core/agent/decision/anchor` and
    `anchor/fallback-to-decision.md`.
 
-Where it lives: `core/agent/plan` (the step planner, template matching),
-`core/agent/turn` (`ScenarioOrchestrator`, the `SCENARIO` turn source),
-`core/decision/anchor` (`collect_value` reading, the `ScenarioTemplate`
-catalog), `spec/scenarios/` (template data), `anchor/anchor_scenario.py`
-(the device-replay twin for the same data).
+8. **One-app tool with a single JSON catalog: deep link -> intent ->
+   internal API -> anchor UI** (2026-12-17 revision): the model's job is the
+   cross-app sequence; the inside of one app is handled by a one-app expert
+   tool (`AppTaskTool` in `core/decision/task`). For a single-app request the
+   multi-app orchestrator calls a **model break prompt** (`SingleAppTaskBreaker`
+   in `core/agent/plan`) that turns the request into the tool's structured
+   contract `{app, task, arguments}` using the catalog digest. The model never
+   writes URLs, intents or API payloads. The tool reads one file,
+   `spec/app-tasks/app-tasks.v1.json` (checked by
+   `tools/checks/check-app-tasks.py`), validates the arguments, and resolves
+   the ordered channels: deeplink, intent, then an existing internal HOPA API
+   (`system.addEvent`, or `api.call` / `app.function` only when the host
+   declares it available), and finally the app's anchor UI fallback. The same
+   tool resolves each app step planned by the multi-app model orchestrator
+   (`AnchorPlanSource` / `ScenarioOrchestrator`) and the anchor's pending
+   question resume; no link or intent is hardcoded in Kotlin.
+   The catalog's channels currently cover Gmail's prefill-only `ACTION_SENDTO`
+   / `mailto:` compose and the `mail.google.com` App Link inbox; Maps URLs for
+   search and directions carrying origin, destination and travel mode;
+   Calendar day-view App Links for today/tomorrow, the event-template link and
+   the internal `system.addEvent` editor fallback; Instagram App Links for
+   profile, post, hashtag, location, story camera and home plus the text
+   `ACTION_SEND` share to Direct (prefill only); WhatsApp `wa.me` links,
+   `whatsapp://send?text=`, text `ACTION_SEND` and verified group-invite,
+   channel, event and call-link App Links (prefill/navigation only); Agoda
+   and the UI-only tasks fall through to the anchor with no fabricated
+   channel. Each channel is a normal action through `ActionExecutor` and the
+   gate; the policy accepts a channel only when the observed screen is in its
+   expected landing states, otherwise it tries the next channel and then the
+   anchor's normal UI operations (home prelude and graph rules). A deep link
+   is navigation, not a result: a send still asks at the draft and is proven
+   in Sent (or from the sent bubble/Status screen state declared by
+   `verify_send.mode = "state"`), an unsupported Maps mode gets no link, and
+   the action's path tier is `intent`. The generic `anchor` task carries the
+   raw request for the app's mission parser; `anchor/anchor_replay.py` remains
+   the local-only Python replay twin.
+
+Where it lives: `spec/app-tasks/` (the one task catalog), `core/decision/task`
+(the catalog loader, `AppTaskTool`), `core/agent/plan` (the multi-app planner
+and the single-app break prompt), `core/agent/turn` (`ScenarioOrchestrator`,
+the `SCENARIO` turn source), `core/decision/anchor` (`collect_value` reading
+and the anchor decision policy), `spec/scenarios/` (template data),
+`anchor/anchor_scenario.py` (the device-replay twin for the same data).
 
 ## Consequences
 

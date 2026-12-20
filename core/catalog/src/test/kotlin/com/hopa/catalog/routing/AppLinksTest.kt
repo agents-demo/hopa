@@ -58,13 +58,51 @@ class AppLinksTest {
             AppLinks.targetPackage("https://maps.google.com/?q=coffee"),
         )
         assertEquals(null, AppLinks.targetPackage("https://www.google.com/search?q=maps"))
+        assertEquals("com.google.android.apps.maps", AppLinks.targetPackage("geo:32.08,34.78"))
+    }
+
+    @Test
+    fun anchor_apps_and_instagram_links_target_their_packages() {
+        assertEquals("com.google.android.gm", AppLinks.targetPackage("mailto:help@example.com"))
+        assertEquals(
+            "com.google.android.gm",
+            AppLinks.targetPackage("https://mail.google.com/mail/u/0/#inbox"),
+        )
+        assertEquals(
+            "com.google.android.calendar",
+            AppLinks.targetPackage("https://calendar.google.com/calendar/r/day/2026/12/17"),
+        )
+        assertEquals(
+            "com.agoda.mobile.consumer",
+            AppLinks.targetPackage("https://www.agoda.com/city/tel-aviv.html"),
+        )
+        assertEquals(
+            "com.instagram.android",
+            AppLinks.targetPackage("https://www.instagram.com/instagram/"),
+        )
+        assertEquals("com.instagram.android", AppLinks.targetPackage("https://ig.me/m/foo"))
+        assertEquals(
+            "com.whatsapp",
+            AppLinks.targetPackage("https://chat.whatsapp.com/ABCDEF123456"),
+        )
+        assertEquals(
+            "com.whatsapp",
+            AppLinks.targetPackage("https://www.whatsapp.com/channel/0029Va1234567890"),
+        )
+        assertEquals(
+            "com.whatsapp",
+            AppLinks.targetPackage("https://event.whatsapp.com/v1/abc123"),
+        )
+        assertEquals(
+            "com.whatsapp",
+            AppLinks.targetPackage("https://call.whatsapp.com/voice/abc123"),
+        )
     }
 
     @Test
     fun unknown_links_use_the_system_chooser() {
         assertEquals(null, AppLinks.targetPackage("https://example.com/booking"))
         assertEquals(null, AppLinks.targetPackage("tel:+972501234567"))
-        assertEquals(null, AppLinks.targetPackage("geo:32.08,34.78"))
         assertEquals(null, AppLinks.targetPackage(""))
     }
 
@@ -74,6 +112,10 @@ class AppLinksTest {
         assertTrue(whatsapp.contains("whatsapp://\u2026"))
         assertTrue(whatsapp.contains("https://wa.me/\u2026"))
         assertTrue(whatsapp.contains("https://api.whatsapp.com/\u2026"))
+        assertTrue(whatsapp.contains("https://chat.whatsapp.com/\u2026"))
+        assertTrue(whatsapp.contains("https://call.whatsapp.com/\u2026"))
+        assertTrue(whatsapp.contains("https://event.whatsapp.com/\u2026"))
+        assertTrue(whatsapp.contains("https://whatsapp.com/\u2026"))
 
         val telegram = AppLinks.linksFor("org.telegram.messenger")
         assertTrue(telegram.contains("tg://\u2026"))

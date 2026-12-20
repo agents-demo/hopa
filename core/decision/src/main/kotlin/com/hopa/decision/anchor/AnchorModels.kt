@@ -185,6 +185,8 @@ data class AnchorTransition(
     val move: Move? = null,
     /** Extra settling budget for lazily-rendered screens (Agoda webviews), in ms. */
     val waitMs: Int = 0,
+    /** For an outward transition: the screen state that proves the send (`verify_send.mode == "state"`). */
+    val proofState: String? = null,
 )
 
 data class Selector(

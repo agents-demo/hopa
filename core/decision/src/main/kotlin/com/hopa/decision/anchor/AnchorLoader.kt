@@ -74,6 +74,8 @@ object AnchorLoader {
             verifySend = (app["verify_send"] as? JsonObject)?.let { verify ->
                 val folder = verify["folder"]?.text()?.takeIf { it.isNotBlank() }
                 SendVerify(
+                    mode = verify["mode"]?.text()?.takeIf { it.isNotBlank() } ?: "list",
+                    state = verify["state"]?.text()?.takeIf { it.isNotBlank() },
                     query = verify["query"]?.text()?.takeIf { it.isNotBlank() },
                     folder = folder,
                     rowTextId = verify["row_text_id"]?.text()?.takeIf { it.isNotBlank() },
@@ -199,6 +201,7 @@ object AnchorLoader {
             then = obj["then"]?.text(),
             move = (obj["move"] as? JsonObject)?.let { move(it) },
             waitMs = (obj["wait_ms"] as? JsonPrimitive)?.intOrNull ?: 0,
+            proofState = obj["proof"]?.text()?.takeIf { it.isNotBlank() },
         )
     }
 

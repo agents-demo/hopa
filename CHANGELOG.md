@@ -2,6 +2,36 @@
 
 ## Unreleased - app
 
+- Single-app tasks now go through a model break prompt (`{app, task, arguments}`)
+  and a one-app expert tool that reads one shared JSON catalog,
+  `spec/app-tasks/app-tasks.v1.json`, for every app task's deeplink, intent and
+  existing internal API (`system.addEvent`; provider `api.call`/`app.function`
+  entries are offered only when the host declares them). The tool tries the
+  channels in that order and falls back to the app's UI anchor; the model only
+  orchestrates the multi-app sequence. Anchor missions try the app's documented
+  deep link or intent before tapping through the UI graph. Gmail opens a
+  prefilled `mailto:` draft or the inbox App Link; Google Maps opens search or directions with the origin,
+  destination and travel mode in the Maps URL; Google Calendar opens the day
+  view for today/tomorrow or the event-template link with title and date
+  prefilled; Instagram opens profiles, posts, hashtags, locations, the story
+  camera and home through its App Links and shares text to Direct through
+  `ACTION_SEND` (prefill only), with a UI anchor for search, feed, Direct
+  inbox, saved posts, bio edit, like/comment/follow/unfollow and the observed
+  `instagram://`/`ig://` surfaces (those schemes stay out of `AppLinks`);
+  WhatsApp opens `wa.me` chats/text, `whatsapp://send?text=`, text `ACTION_SEND`
+  shares and its verified group-invite, channel, event and call-link App Links,
+  with a UI anchor for search, unread, chat send/reply, Status text, group
+  creation, calls, mute, contact save and privacy settings (media shares and
+  Share-to-Status parse but abstain until a typed media capability exists; the
+  send/status steps still ask for approval and are proven from the sent bubble
+  or Status screen); Agoda keeps its UI anchor (no documented mission deep
+  link). If a channel's landing screen is not one the anchor expects, the next
+  channel is tried and then the normal UI operations run as the fallback. Every
+  channel is still an action through `ActionExecutor` and the gate; sends stop
+  for approval at the draft and are proven in Sent, and an unsupported Maps
+  mode never gets a deep link. The channel is recorded as its path tier, and
+  the link allowlist maps the anchor apps' links (and Instagram's App Links) to
+  their packages so a browser or chooser cannot steal them.
 - An anchor that fails stops handing the turn to the model and keeps it: when
   the anchor hits an error state (the same step failed twice), a state timeout,
   or its rules abstain (ASK_MODEL), the on-device decision model (the mmBert

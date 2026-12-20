@@ -13,6 +13,7 @@ import com.hopa.stores.AppSettings
 import com.hopa.stores.DiagnosticsLog
 import com.hopa.agent.goal.Checkpoint
 import com.hopa.agent.plan.ModelPlanSource
+import com.hopa.agent.plan.SingleAppTaskBreaker
 import com.hopa.agent.recipe.ReplayAnswer
 import com.hopa.agent.turn.TurnOutcome
 import com.hopa.agent.turn.TurnRequest
@@ -41,6 +42,24 @@ class RunCoordinator(
     @Volatile
     private var runner: TurnRunner? = null
 
+    /** The single JSON catalog and the one-app tool that reads it for this app build. */
+    private val taskTool: com.hopa.decision.task.AppTaskTool by lazy {
+        com.hopa.decision.task.AppTaskTool(
+            catalog = com.hopa.decision.task.AppTaskCatalog.load(),
+            apiAvailable = { entry ->
+                entry.channelType != "api" || when (entry.actionKind) {
+                    "system.setTimer", "system.setAlarm", "system.addEvent",
+                    "system.openLink", "system.share", "system.sendMessage" -> true
+                    "api.call" -> container.oauthProviders.byId(entry.app.orEmpty())
+                        ?.operations
+                        ?.any { it.id.equals(entry.ref.orEmpty(), ignoreCase = true) } == true
+                    "app.function" -> true
+                    else -> false
+                }
+            },
+        )
+    }
+
     private suspend fun runner(): TurnRunner = runner ?: TurnRunner(
         steps = ModelStepPolicy(container.model),
         fallbackSteps = ModelStepPolicy(container.cloudModel),
@@ -67,6 +86,10 @@ class RunCoordinator(
                 }
             },
         ),
+        // Single-app tasks: the model break prompt selects `{app, task, arguments}` and
+        // hands it to the one-app tool; multi-app goals continue through the planner.
+        taskBreaker = SingleAppTaskBreaker(model = container.model, tool = taskTool),
+        taskTool = taskTool,
         tree = com.hopa.agent.decision.tree.TreeRankerDecisionPolicy(
             scorer = { container.treeScorer() },
             enabled = { container.settings.settings.first().treeRanker },

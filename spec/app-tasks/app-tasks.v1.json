@@ -1,0 +1,1035 @@
+{
+  "schemaVersion": "1",
+  "apps": [
+    {
+      "id": "gmail",
+      "name": "Gmail",
+      "package": "com.google.android.gm",
+      "anchor": "gmail",
+      "tasks": [
+        {
+          "id": "send",
+          "description": "Send an email with a recipient, subject and body.",
+          "params": {
+            "to": {
+              "type": "recipient",
+              "required": true,
+              "description": "Recipient email address or contact name.",
+              "example": "a@b.com"
+            },
+            "subject": {
+              "type": "text",
+              "required": true,
+              "description": "Email subject.",
+              "example": "Lunch"
+            },
+            "body": {
+              "type": "text",
+              "required": true,
+              "description": "Email body.",
+              "example": "see you at 1"
+            }
+          },
+          "channels": [
+            {
+              "type": "intent",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.SENDTO",
+              "url": "mailto:{to}?subject={subject}&body={body}",
+              "landing": [
+                "s8"
+              ],
+              "requires": {
+                "to": "email"
+              }
+            }
+          ],
+          "anchor": {
+            "kind": "send",
+            "mission": "send an email to \"{to}\" with subject \"{subject}\" saying \"{body}\""
+          }
+        },
+        {
+          "id": "inbox",
+          "description": "Open Gmail's inbox.",
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://mail.google.com/mail/u/0/#inbox",
+              "landing": [
+                "s1"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "inbox",
+            "mission": "check my gmail inbox"
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "maps",
+      "name": "Google Maps",
+      "package": "com.google.android.apps.maps",
+      "anchor": "maps",
+      "tasks": [
+        {
+          "id": "navigate",
+          "description": "Navigate between two places with a travel mode.",
+          "params": {
+            "src": {
+              "type": "text",
+              "required": true,
+              "description": "Starting place.",
+              "example": "Haifa"
+            },
+            "dst": {
+              "type": "text",
+              "required": true,
+              "description": "Destination place.",
+              "example": "Tel Aviv"
+            },
+            "mode": {
+              "type": "enum",
+              "required": false,
+              "values": [
+                "default",
+                "car",
+                "walk",
+                "transit",
+                "bicycle"
+              ],
+              "default": "default",
+              "description": "Travel mode.",
+              "example": "car"
+            }
+          },
+          "derived": {
+            "travelmode": {
+              "source": "mode",
+              "values": {
+                "default": "driving",
+                "car": "driving",
+                "walk": "walking",
+                "transit": "transit",
+                "bicycle": "bicycling"
+              }
+            },
+            "bymode": {
+              "source": "mode",
+              "values": {
+                "default": "",
+                "car": " by car",
+                "walk": " by walking",
+                "transit": " by bus",
+                "bicycle": " by bicycle"
+              }
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://www.google.com/maps/dir/?api=1&origin={src}&destination={dst}&travelmode={travelmode}",
+              "landing_by_mode": {
+                "default": [
+                  "s9",
+                  "s10",
+                  "s11",
+                  "s49",
+                  "s50",
+                  "s65",
+                  "s66",
+                  "s67"
+                ],
+                "car": [
+                  "s9",
+                  "s65",
+                  "s67"
+                ],
+                "transit": [
+                  "s10",
+                  "s49",
+                  "s66"
+                ],
+                "walk": [
+                  "s11",
+                  "s67"
+                ],
+                "bicycle": [
+                  "s50",
+                  "s67"
+                ]
+              },
+              "satisfies_typed": true
+            }
+          ],
+          "anchor": {
+            "kind": "navigate",
+            "mission": "navigate from {src} to {dst}{bymode}"
+          }
+        },
+        {
+          "id": "search",
+          "description": "Search Maps for a place or category.",
+          "params": {
+            "query": {
+              "type": "text",
+              "required": true,
+              "description": "Search query.",
+              "example": "coffee near me"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://www.google.com/maps/search/?api=1&query={query}",
+              "landing": [
+                "s64"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "search",
+            "mission": "search for {query}"
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "calendar",
+      "name": "Google Calendar",
+      "package": "com.google.android.calendar",
+      "anchor": "calendar",
+      "tasks": [
+        {
+          "id": "events_today",
+          "description": "Open today's calendar day view.",
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://calendar.google.com/calendar/r/day/{today_slash}",
+              "landing": [
+                "s4"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "events_today",
+            "mission": "Do I have any events today?"
+          }
+        },
+        {
+          "id": "events_tomorrow",
+          "description": "Open tomorrow's calendar day view.",
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://calendar.google.com/calendar/r/day/{tomorrow_slash}",
+              "landing": [
+                "s5"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "events_tomorrow",
+            "mission": "What's on my calendar tomorrow?"
+          }
+        },
+        {
+          "id": "add_event",
+          "description": "Create a calendar event with a title and date.",
+          "params": {
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Event title.",
+              "example": "my birthday"
+            },
+            "date": {
+              "type": "date",
+              "required": true,
+              "description": "Event date, e.g. 2/7/2027.",
+              "example": "2/7/2027"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://calendar.google.com/calendar/event?action=TEMPLATE&text={title}&dates={date_ymd}T090000/{date_ymd}T100000",
+              "landing": [
+                "a3"
+              ],
+              "progress": [
+                "a6"
+              ]
+            },
+            {
+              "type": "api",
+              "action": "system.addEvent",
+              "text": "{title}|{event_start}",
+              "landing": [
+                "a3"
+              ],
+              "progress": [
+                "a6"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "add_event",
+            "mission": "add {title} in {date}"
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "agoda",
+      "name": "Agoda",
+      "package": "com.agoda.mobile.consumer",
+      "anchor": "agoda",
+      "tasks": [
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "instagram",
+      "name": "Instagram",
+      "package": "com.instagram.android",
+      "anchor": "instagram",
+      "tasks": [
+        {
+          "id": "open_profile",
+          "description": "Open an Instagram profile.",
+          "params": {
+            "username": {
+              "type": "username",
+              "required": true,
+              "description": "Instagram username.",
+              "example": "natgeo"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://www.instagram.com/{username}/",
+              "landing": [
+                "s2",
+                "s14"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "open_profile",
+            "mission": "Open the Instagram profile of {username}"
+          }
+        },
+        {
+          "id": "open_post",
+          "description": "Open an Instagram post by its media id.",
+          "params": {
+            "media": {
+              "type": "text",
+              "required": true,
+              "description": "Instagram post/media id.",
+              "example": "C8xQh2JpV3a"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://www.instagram.com/p/{media}/",
+              "landing": [
+                "s8"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "open_post",
+            "mission": "Open post {media} on Instagram"
+          }
+        },
+        {
+          "id": "open_hashtag",
+          "description": "Open an Instagram hashtag.",
+          "params": {
+            "tag": {
+              "type": "text",
+              "required": true,
+              "description": "Hashtag without #.",
+              "example": "coffee"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://www.instagram.com/explore/tags/{tag}/",
+              "landing": [
+                "s30"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "open_hashtag",
+            "mission": "Show Instagram hashtag {tag}"
+          }
+        },
+        {
+          "id": "open_location",
+          "description": "Open an Instagram location feed.",
+          "params": {
+            "loc": {
+              "type": "text",
+              "required": true,
+              "description": "Instagram location id.",
+              "example": "213385402"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://www.instagram.com/explore/locations/{loc}/",
+              "landing": [
+                "s31"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "open_location",
+            "mission": "Open Instagram location {loc}"
+          }
+        },
+        {
+          "id": "open_story_camera",
+          "description": "Open the Instagram story camera.",
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://www.instagram.com/create/story",
+              "landing": [
+                "s18"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "open_story_camera",
+            "mission": "Open the Instagram story camera"
+          }
+        },
+        {
+          "id": "open_home",
+          "description": "Open the Instagram home feed.",
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://www.instagram.com/",
+              "landing": [
+                "s1"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "open_home",
+            "mission": "Open Instagram"
+          }
+        },
+        {
+          "id": "feed_latest",
+          "description": "Show the latest posts on the Instagram feed.",
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://www.instagram.com/",
+              "landing": [
+                "s1"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "feed_latest",
+            "mission": "Show me the latest posts in my Instagram feed"
+          }
+        },
+        {
+          "id": "summarize_feed",
+          "description": "Summarize the top posts on the Instagram feed.",
+          "params": {
+            "n": {
+              "type": "text",
+              "required": true,
+              "description": "Number of posts.",
+              "example": "3"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://www.instagram.com/",
+              "landing": [
+                "s1"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "summarize_feed",
+            "mission": "Summarize the top {n} posts on my feed"
+          }
+        },
+        {
+          "id": "share_text_direct",
+          "description": "Share text to Instagram Direct (prefill only).",
+          "params": {
+            "text": {
+              "type": "text",
+              "required": true,
+              "description": "Text to share.",
+              "example": "Meet me at 7pm"
+            }
+          },
+          "channels": [
+            {
+              "type": "intent",
+              "action": "system.share",
+              "android_action": "android.intent.action.SEND",
+              "text": "{text}",
+              "landing": [
+                "s25"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "share_text_direct",
+            "mission": "Share {text} to Instagram Direct"
+          }
+        },
+        {
+          "id": "like_post",
+          "description": "Open the user's latest post so it can be liked.",
+          "params": {
+            "user": {
+              "type": "username",
+              "required": true,
+              "description": "Username.",
+              "example": "natgeo"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://www.instagram.com/{user}/",
+              "landing": [
+                "s2",
+                "s14"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "like_post",
+            "mission": "Like {user}'s latest Instagram post"
+          }
+        },
+        {
+          "id": "comment_post",
+          "description": "Open the user's post to comment.",
+          "params": {
+            "text": {
+              "type": "text",
+              "required": true,
+              "description": "Comment text.",
+              "example": "Great shot!"
+            },
+            "user": {
+              "type": "username",
+              "required": true,
+              "description": "Username.",
+              "example": "natgeo"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://www.instagram.com/{user}/",
+              "landing": [
+                "s2",
+                "s14"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "comment_post",
+            "mission": "Comment {text} on {user}'s latest Instagram post"
+          }
+        },
+        {
+          "id": "follow_user",
+          "description": "Open a user's profile to follow.",
+          "params": {
+            "username": {
+              "type": "username",
+              "required": true,
+              "description": "Username.",
+              "example": "natgeo"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://www.instagram.com/{username}/",
+              "landing": [
+                "s2",
+                "s14"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "follow_user",
+            "mission": "Follow {username} on Instagram"
+          }
+        },
+        {
+          "id": "unfollow_user",
+          "description": "Open a user's profile to unfollow.",
+          "params": {
+            "username": {
+              "type": "username",
+              "required": true,
+              "description": "Username.",
+              "example": "natgeo"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://www.instagram.com/{username}/",
+              "landing": [
+                "s2",
+                "s14"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "unfollow_user",
+            "mission": "Unfollow {username} on Instagram"
+          }
+        },
+        {
+          "id": "followers",
+          "description": "Open a user's profile to read follower count.",
+          "params": {
+            "username": {
+              "type": "username",
+              "required": true,
+              "description": "Username.",
+              "example": "natgeo"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://www.instagram.com/{username}/",
+              "landing": [
+                "s2",
+                "s14"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "followers",
+            "mission": "How many followers does {username} have?"
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "whatsapp",
+      "name": "WhatsApp",
+      "package": "com.whatsapp",
+      "anchor": "whatsapp",
+      "tasks": [
+        {
+          "id": "send_message",
+          "description": "Open a WhatsApp chat with a prefilled message (send still asks).",
+          "params": {
+            "number": {
+              "type": "phone",
+              "required": true,
+              "description": "Digits-only international phone number.",
+              "example": "14155550100"
+            },
+            "message": {
+              "type": "text",
+              "required": true,
+              "description": "Message text.",
+              "example": "Running 10 minutes late"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://wa.me/{number}?text={message}",
+              "landing": [
+                "s33"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "send_message",
+            "mission": "Send a WhatsApp message to {number} saying \"{message}\""
+          }
+        },
+        {
+          "id": "open_chat",
+          "description": "Open a WhatsApp chat with a number.",
+          "params": {
+            "number": {
+              "type": "phone",
+              "required": true,
+              "description": "Digits-only international phone number.",
+              "example": "14155550100"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://wa.me/{number}",
+              "landing": [
+                "s31",
+                "s32"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "open_chat",
+            "mission": "Open a WhatsApp chat with {number}"
+          }
+        },
+        {
+          "id": "share_text",
+          "description": "Share text to WhatsApp through the share intent (prefill only).",
+          "params": {
+            "message": {
+              "type": "text",
+              "required": true,
+              "description": "Message text.",
+              "example": "Meeting moved to 3pm"
+            }
+          },
+          "channels": [
+            {
+              "type": "intent",
+              "action": "system.share",
+              "android_action": "android.intent.action.SEND",
+              "text": "{message}",
+              "landing": [
+                "s30"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "share_text",
+            "mission": "Share \"{message}\" on WhatsApp"
+          }
+        },
+        {
+          "id": "open_prefilled",
+          "description": "Open WhatsApp with a prefilled message.",
+          "params": {
+            "message": {
+              "type": "text",
+              "required": true,
+              "description": "Message text.",
+              "example": "I am outside"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "whatsapp://send?text={message}",
+              "landing": [
+                "s30"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "open_prefilled",
+            "mission": "Open WhatsApp with \"{message}\" prefilled"
+          }
+        },
+        {
+          "id": "join_group",
+          "description": "Open a WhatsApp group invite link.",
+          "params": {
+            "link": {
+              "type": "url",
+              "required": true,
+              "description": "Group invite URL.",
+              "example": "https://chat.whatsapp.com/ABCDEF123456"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "{link}",
+              "url_prefixes": [
+                "https://chat.whatsapp.com/"
+              ],
+              "landing": [
+                "s39"
+              ],
+              "raw_args": [
+                "link"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "join_group",
+            "mission": "Join the WhatsApp group at {link}"
+          }
+        },
+        {
+          "id": "open_channel",
+          "description": "Open a WhatsApp channel link.",
+          "params": {
+            "link": {
+              "type": "url",
+              "required": true,
+              "description": "Channel URL.",
+              "example": "https://www.whatsapp.com/channel/0029Va1234567890"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "{link}",
+              "url_prefixes": [
+                "https://www.whatsapp.com/channel/",
+                "https://whatsapp.com/channel/"
+              ],
+              "landing": [
+                "s40",
+                "s41",
+                "s42"
+              ],
+              "raw_args": [
+                "link"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "open_channel",
+            "mission": "Open the WhatsApp channel {link}"
+          }
+        },
+        {
+          "id": "open_event",
+          "description": "Open a WhatsApp event link.",
+          "params": {
+            "link": {
+              "type": "url",
+              "required": true,
+              "description": "Event URL.",
+              "example": "https://event.whatsapp.com/v1/abc123"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "{link}",
+              "url_prefixes": [
+                "https://event.whatsapp.com/"
+              ],
+              "landing": [
+                "s43"
+              ],
+              "raw_args": [
+                "link"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "open_event",
+            "mission": "Open the WhatsApp event {link}"
+          }
+        },
+        {
+          "id": "open_call_link",
+          "description": "Open a WhatsApp call link.",
+          "params": {
+            "link": {
+              "type": "url",
+              "required": true,
+              "description": "Call link URL.",
+              "example": "https://call.whatsapp.com/voice/abc123"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "{link}",
+              "url_prefixes": [
+                "https://call.whatsapp.com/"
+              ],
+              "landing": [
+                "s1"
+              ],
+              "raw_args": [
+                "link"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "open_call_link",
+            "mission": "Open the WhatsApp call link {link}"
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
+    }
+  ]
+}

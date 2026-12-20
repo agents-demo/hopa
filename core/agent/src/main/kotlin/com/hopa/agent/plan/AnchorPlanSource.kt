@@ -10,16 +10,14 @@ import com.hopa.decision.anchor.AnchorApp
 import com.hopa.decision.anchor.MissionParser
 
 /**
- * The model-driven step planner (ADR-0037, revised): the model reads the goal
- * and the steps already done, picks the next app, and - when the app is
- * anchor-supported - formalizes the prompt into the app's own mission shape
- * (the catalogue and spec: `spec/anchors/<app>/app.json → missions[]`). The
- * formalized mission is re-parsed with [MissionParser] before anything runs;
- * a fill that does not parse hands the sub-goal to the general loop instead of
- * guessing. When no anchor app covers the step the model routes it to the
- * general loop (`model: ...`), which opens the app and acts through the
- * device interface. One step per call: the orchestrator feeds the anchor's
- * result back and asks for the next step.
+ * The multi-app model orchestrator (ADR-0037, revised): the model reads the
+ * goal and the steps already done, picks the next app, and formalizes that
+ * single-app step in the app's mission shape (`spec/anchors/<app>/app.json →
+ * missions[]`). The orchestrator hands each step to the one-app task tool,
+ * which tries the catalog's deep links/intents/internal APIs and falls back to
+ * the anchor; an app without an anchor runs in the general loop (`model: ...`).
+ * The model's job is the cross-app sequence, not the inside of one app. One
+ * step per call: the orchestrator feeds the result back and asks for the next.
  */
 class AnchorPlanSource(
     private val model: ModelPort,
@@ -91,13 +89,14 @@ class AnchorPlanSource(
 
     private fun system(apps: List<AnchorApp>): String = buildString {
         append(
-            "You plan one app step at a time for HOPA, an agent acting on an Android phone. " +
-                "You never act and never tap: you only name the next step of the goal.\n",
+            "You orchestrate multi-app scenarios one app step at a time for HOPA, an agent acting " +
+                "on an Android phone. You never act and never tap: you only name the next single-app " +
+                "step of the goal; the one-app tool handles that step.\n",
         )
         append(
             "When one of the ANCHOR APPS below covers the next part of the goal, write its mission " +
-                "in the app's own shape with the values filled in. Prefer the anchor: it runs the whole " +
-                "app flow by itself, exactly and without tokens.\n",
+                "in the app's own shape with the values filled in. The tool tries the app's deep links, " +
+                "intents and internal APIs first, then the anchor: it runs the whole app flow by itself.\n",
         )
         append(
             "When no anchor app covers the next part, write \"model: <the step in plain words>\"; " +

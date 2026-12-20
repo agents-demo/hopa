@@ -1,0 +1,288 @@
+{
+  "name": "WhatsApp - prompt parsing cases",
+  "provenance": "Prompt templates and concrete examples from anchor/wa_prompts.md (date 2026-12-17, WhatsApp 2.26.49.80 on device 6d982a5), checked offline by test_anchor_replay.py (PromptCases) and Kotlin AnchorFixturesTest. Deep-link/intent rows from §1 and anchor-only UI rows from §3 are parsed; media-share/Share-to-Status rows parse but need a typed media capability before they can run (the rules abstain). Archive/pin are parsed but have no UI path on the empty test account, so they abstain; the concrete mute example is implemented. status: OK (kind + vars must match), NEEDS_MODEL (no pattern covers it).",
+  "prompts": [
+    {
+      "prompt": "Send a WhatsApp message to 14155550100 saying \"Running 10 minutes late\"",
+      "status": "OK",
+      "kind": "send_message",
+      "vars": {
+        "number": "14155550100",
+        "message": "Running 10 minutes late"
+      }
+    },
+    {
+      "prompt": "Message 14155550100 on WhatsApp saying \"Running 10 minutes late\"",
+      "status": "OK",
+      "kind": "send_message",
+      "vars": {
+        "number": "14155550100",
+        "message": "Running 10 minutes late"
+      }
+    },
+    {
+      "prompt": "Open a WhatsApp chat with 14155550100",
+      "status": "OK",
+      "kind": "open_chat",
+      "vars": {
+        "number": "14155550100"
+      }
+    },
+    {
+      "prompt": "Share \"Meeting moved to 3pm\" on WhatsApp",
+      "status": "OK",
+      "kind": "share_text",
+      "vars": {
+        "message": "Meeting moved to 3pm"
+      }
+    },
+    {
+      "prompt": "Open WhatsApp with \"I'm outside\" prefilled",
+      "status": "OK",
+      "kind": "open_prefilled",
+      "vars": {
+        "message": "I'm outside"
+      }
+    },
+    {
+      "prompt": "Join the WhatsApp group at https://chat.whatsapp.com/ABCDEF123456",
+      "status": "OK",
+      "kind": "join_group",
+      "vars": {
+        "link": "https://chat.whatsapp.com/ABCDEF123456"
+      }
+    },
+    {
+      "prompt": "Open the WhatsApp channel https://www.whatsapp.com/channel/0029Va1234567890",
+      "status": "OK",
+      "kind": "open_channel",
+      "vars": {
+        "link": "https://www.whatsapp.com/channel/0029Va1234567890"
+      }
+    },
+    {
+      "prompt": "Open the WhatsApp event https://event.whatsapp.com/v1/abc123",
+      "status": "OK",
+      "kind": "open_event",
+      "vars": {
+        "link": "https://event.whatsapp.com/v1/abc123"
+      }
+    },
+    {
+      "prompt": "Open the WhatsApp call link https://call.whatsapp.com/voice/abc123",
+      "status": "OK",
+      "kind": "open_call_link",
+      "vars": {
+        "link": "https://call.whatsapp.com/voice/abc123"
+      }
+    },
+    {
+      "prompt": "Send C:\\Users\\me\\Pictures\\beach.jpg to a WhatsApp contact",
+      "status": "OK",
+      "kind": "send_photo",
+      "vars": {
+        "photo": "C:\\Users\\me\\Pictures\\beach.jpg"
+      }
+    },
+    {
+      "prompt": "Share C:\\Users\\me\\Pictures\\beach.jpg to WhatsApp Status",
+      "status": "OK",
+      "kind": "share_photo_status",
+      "vars": {
+        "photo": "C:\\Users\\me\\Pictures\\beach.jpg"
+      }
+    },
+    {
+      "prompt": "Search WhatsApp for \"Alice\"",
+      "status": "OK",
+      "kind": "search_query",
+      "vars": {
+        "query": "Alice"
+      }
+    },
+    {
+      "prompt": "Search WhatsApp for \"invoice\"",
+      "status": "OK",
+      "kind": "search_query",
+      "vars": {
+        "query": "invoice"
+      }
+    },
+    {
+      "prompt": "Read the latest message from Alice on WhatsApp",
+      "status": "OK",
+      "kind": "read_latest",
+      "vars": {
+        "contact": "Alice",
+        "query": "Alice"
+      }
+    },
+    {
+      "prompt": "Show unread WhatsApp messages",
+      "status": "OK",
+      "kind": "unread",
+      "vars": {}
+    },
+    {
+      "prompt": "Send \"On my way\" to Alice on WhatsApp",
+      "status": "OK",
+      "kind": "send_contact",
+      "vars": {
+        "message": "On my way",
+        "contact": "Alice",
+        "query": "Alice"
+      }
+    },
+    {
+      "prompt": "Reply to Alice with \"See you at 6\"",
+      "status": "OK",
+      "kind": "reply",
+      "vars": {
+        "contact": "Alice",
+        "message": "See you at 6",
+        "query": "Alice"
+      }
+    },
+    {
+      "prompt": "Send beach.jpg to Alice on WhatsApp",
+      "status": "OK",
+      "kind": "send_photo_contact",
+      "vars": {
+        "photo": "beach.jpg",
+        "contact": "Alice",
+        "query": "Alice"
+      }
+    },
+    {
+      "prompt": "Post a WhatsApp Status saying \"Back in 10\"",
+      "status": "OK",
+      "kind": "post_status_text",
+      "vars": {
+        "text": "Back in 10"
+      }
+    },
+    {
+      "prompt": "Share beach.jpg with caption \"Weekend\" to WhatsApp Status",
+      "status": "OK",
+      "kind": "share_photo_status_caption",
+      "vars": {
+        "photo": "beach.jpg",
+        "text": "Weekend"
+      }
+    },
+    {
+      "prompt": "Show me the latest WhatsApp Status from Alice",
+      "status": "OK",
+      "kind": "view_status",
+      "vars": {
+        "contact": "Alice"
+      }
+    },
+    {
+      "prompt": "View WhatsApp Status updates from Alice",
+      "status": "OK",
+      "kind": "view_status",
+      "vars": {
+        "contact": "Alice"
+      }
+    },
+    {
+      "prompt": "Create a WhatsApp group called \"Trip 2026\" with Alice and Bob",
+      "status": "OK",
+      "kind": "create_group",
+      "vars": {
+        "name": "Trip 2026",
+        "contacts": "Alice and Bob"
+      }
+    },
+    {
+      "prompt": "Call Alice on WhatsApp",
+      "status": "OK",
+      "kind": "call",
+      "vars": {
+        "contact": "Alice",
+        "query": "Alice"
+      }
+    },
+    {
+      "prompt": "Start a video call with Alice on WhatsApp",
+      "status": "OK",
+      "kind": "video_call",
+      "vars": {
+        "contact": "Alice",
+        "query": "Alice"
+      }
+    },
+    {
+      "prompt": "Mute the WhatsApp chat with Alice for 8 hours",
+      "status": "OK",
+      "kind": "mute_chat",
+      "vars": {
+        "contact": "Alice",
+        "query": "Alice"
+      }
+    },
+    {
+      "prompt": "Mute the chat with Alice",
+      "status": "OK",
+      "kind": "mute_chat",
+      "vars": {
+        "contact": "Alice",
+        "query": "Alice"
+      }
+    },
+    {
+      "prompt": "Archive the WhatsApp chat with Alice",
+      "status": "OK",
+      "kind": "archive_chat",
+      "vars": {
+        "contact": "Alice",
+        "query": "Alice"
+      }
+    },
+    {
+      "prompt": "Pin the WhatsApp chat with Alice",
+      "status": "OK",
+      "kind": "pin_chat",
+      "vars": {
+        "contact": "Alice",
+        "query": "Alice"
+      }
+    },
+    {
+      "prompt": "Save 14155550100 as \"Delivery\" in WhatsApp",
+      "status": "OK",
+      "kind": "save_contact",
+      "vars": {
+        "number": "14155550100",
+        "name": "Delivery"
+      }
+    },
+    {
+      "prompt": "Turn off WhatsApp read receipts",
+      "status": "OK",
+      "kind": "change_setting",
+      "vars": {
+        "setting": "read receipts"
+      }
+    },
+    {
+      "prompt": "Change WhatsApp read receipts",
+      "status": "OK",
+      "kind": "change_setting",
+      "vars": {
+        "setting": "read receipts"
+      }
+    },
+    {
+      "prompt": "Play some music",
+      "status": "NEEDS_MODEL",
+      "reason": "the prompt matches none of the WhatsApp patterns"
+    },
+    {
+      "prompt": "Open WhatsApp and play some music",
+      "status": "NEEDS_MODEL",
+      "reason": "the prompt matches none of the WhatsApp patterns"
+    }
+  ]
+}

@@ -32,7 +32,10 @@ object ScreenMatcher {
 
     fun addresses(text: String): Set<String> = address.findAll(text).map { it.value.lowercase().trimEnd('.') }.toSet()
 
-    fun squash(text: String): String = text.replace(Regex("\\s+"), "").lowercase()
+    /** Gmail's prefilled body editor carries a trailing NBSP; compare trimmed text. */
+    fun normalize(text: String): String = text.replace('\u00a0', ' ').trim()
+
+    fun squash(text: String): String = normalize(text).replace(Regex("\\s+"), "").lowercase()
 
     fun holds(conditions: List<Condition>, nodes: List<FlatNode>, variables: Map<String, String>): Boolean =
         conditions.all { holds(it, nodes, variables) }
@@ -49,18 +52,20 @@ object ScreenMatcher {
                 values.any { it.isNotEmpty() && it.lowercase() in found }
             }
             "exactly_one_id" -> values.all { v -> all.count { it.node.id.endsWith(v) } == 1 }
-            "text", "text_any" -> nodes.any { n -> values.any { n.text == it } }
-            "text_prefix" -> nodes.any { n -> values.any { n.text.startsWith(it) } }
+            "text", "text_any" -> nodes.any { n -> values.any { normalize(n.text) == normalize(it) } }
+            "text_prefix" -> nodes.any { n -> values.any { normalize(n.text).startsWith(normalize(it)) } }
             "text_contains" -> nodes.any { n ->
-                values.any { it.isNotEmpty() && n.text.lowercase().contains(it.lowercase()) }
+                values.any { it.isNotEmpty() && normalize(n.text).lowercase().contains(normalize(it).lowercase()) }
             }
             "text_squashed" -> nodes.any { n -> values.any { it.isNotEmpty() && squash(n.text) == squash(it) } }
-            "focused_text" -> nodes.any { n -> n.focused && values.any { n.text == it } }
-            "none_text" -> nodes.none { n -> values.any { n.text == it } }
+            "focused_text" -> nodes.any { n -> n.focused && values.any { normalize(n.text) == normalize(it) } }
+            "none_text" -> nodes.none { n -> values.any { normalize(n.text) == normalize(it) } }
             "none_desc" -> nodes.none { n -> values.any { n.description == it } }
             "none_desc_prefix" -> nodes.none { n -> values.any { n.description.startsWith(it) } }
             "has_id" -> nodes.any { n -> values.any { n.id.endsWith(it) } }
             "none_id" -> nodes.none { n -> values.any { n.id.endsWith(it) } }
+            "checked_id" -> nodes.any { n -> n.checked && values.any { n.id.endsWith(it) } }
+            "unchecked_id" -> nodes.any { n -> !n.checked && values.any { n.id.endsWith(it) } }
             "focused_id" -> nodes.any { n -> n.focused && values.any { n.id.endsWith(it) } }
             "none_focused_id" -> nodes.none { n -> n.focused && values.any { n.id.endsWith(it) } }
             else -> false
@@ -234,8 +239,9 @@ object ScreenMatcher {
         val rows = LinkedHashSet<String>()
         val wanted = rowTextContains?.lowercase()?.takeIf { it.isNotBlank() }
         for (flat in nodes) {
-            val byId = rowTextId != null && flat.node.id.endsWith(rowTextId) && flat.node.text == rowText
-            val byContains = wanted != null && flat.node.text.lowercase().contains(wanted)
+            val text = normalize(flat.node.text)
+            val byId = rowTextId != null && flat.node.id.endsWith(rowTextId) && text == normalize(rowText)
+            val byContains = wanted != null && text.lowercase().contains(wanted.trim())
             if (!byId && !byContains) continue
             var index = flat.parent
             while (index != -1 && !nodes[index].node.clickable) index = nodes[index].parent

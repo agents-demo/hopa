@@ -106,10 +106,10 @@ class AnchorDecisionPolicyTest {
     }
 
     @Test
-    fun `the snapshot drives to the Sent folder, back to the inbox and then taps Compose`() {
+    fun `the snapshot drives to the Sent folder, back to the inbox and then opens mailto`() {
         val p = policy(send)
         // inbox -> drawer (s15) -> the Sent row (s16, the results screen
-        // itself) -> read the rows -> back to the inbox -> Compose
+        // itself) -> read the rows -> back to the inbox -> mailto compose intent
         assertEquals("d1", (p.on(send, inbox()) as Decision.Act).action.ref)
         assertEquals("d1", (p.on(send, drawerScreen()) as Decision.Act).action.ref)
         // the folder list is already the results screen: look again, then read
@@ -117,7 +117,28 @@ class AnchorDecisionPolicyTest {
         assertEquals("ui.observe", (p.on(send, sentFolder) as Decision.Act).action.kind)
         assertEquals("ui.back", (p.on(send, sentFolder) as Decision.Act).action.kind)
         assertEquals("ui.back", (p.on(send, drawerScreen()) as Decision.Act).action.kind)
-        assertEquals("e2", (p.on(send, inbox()) as Decision.Act).action.ref)
+        val compose = p.on(send, inbox()) as Decision.Act
+        assertEquals("system.openLink", compose.action.kind)
+        assertEquals(
+            "mailto:a%40b.com?subject=Lunch&body=see%20you%20at%201",
+            compose.action.url,
+        )
+        // The mailto intent lands on the complete draft; the outward Send is
+        // still a question (the approval invariant is untouched).
+        val ask = p.on(send, draft("a@b.com", "Lunch", "see you at 1")) as Decision.Ask
+        assertTrue(ask.answer.contains("Nothing was done"), ask.answer)
+        assertTrue(p.intentUsed)
+    }
+
+    @Test
+    fun `a contact name falls back to the UI compose flow`() {
+        // A contact name is not an RFC 6068 mailto recipient: no intent, the
+        // anchor's UI steps open Compose instead.
+        val goal = "send an email to Dana Cohen with subject Lunch saying see you at 1"
+        val p = AnchorDecisionPolicy(goal, listOf(noProof))
+        val decision = p.on(goal, inbox()) as Decision.Act
+        assertEquals("ui.tap", decision.action.kind)
+        assertEquals("e2", decision.action.ref)
     }
 
     private fun drawerScreen() = screen(
@@ -156,6 +177,55 @@ class AnchorDecisionPolicyTest {
         // The approved step is consumed: a second answer cannot resend the draft.
         val again = AnchorDecisionPolicy("Yes, send it", listOf(app), approvals = store)
         assertEquals(Decision.NoPath, again.on("Yes, send it", draft("a@b.com", "Lunch", "see you at 1")))
+    }
+
+    @Test
+    fun `whatsapp send opens the wa me deep link and proves the sent bubble`() {
+        val whatsapp = AnchorCatalog.load(listOf("whatsapp")).single()
+        val goal = "Send a WhatsApp message to 14155550100 saying \"Running 10 minutes late\""
+        val store = AnchorApprovalStore()
+        val home = screen(
+            "com.whatsapp",
+            ObservationNode(id = "com.whatsapp:id/search_bar_inner_layout", clickable = true),
+            ObservationNode(id = "com.whatsapp:id/fabText", text = "Send message", clickable = true),
+            ObservationNode(id = "com.whatsapp:id/menuitem_overflow", clickable = true),
+        )
+        val p = AnchorDecisionPolicy(goal, listOf(whatsapp), approvals = store)
+        val link = p.on(goal, home) as Decision.Act
+        assertEquals("system.openLink", link.action.kind)
+        assertEquals("https://wa.me/14155550100?text=Running%2010%20minutes%20late", link.action.url)
+        assertEquals("com.whatsapp", link.action.app)
+
+        val draft = screen(
+            "com.whatsapp",
+            ObservationNode(id = "com.whatsapp:id/conversation_contact_name", text = "+1 (415) 555-0100"),
+            ObservationNode(id = "com.whatsapp:id/entry", text = "Running 10 minutes late"),
+            ObservationNode(
+                ref = "send",
+                id = "com.whatsapp:id/send",
+                description = "Send",
+                clickable = true,
+            ),
+        )
+        val ask = p.on(goal, draft) as Decision.Ask
+        assertTrue(ask.answer.contains("The message is ready"), ask.answer)
+        assertEquals(listOf("Yes, send it", "No, don't send"), ask.options)
+
+        val yes = AnchorDecisionPolicy("Yes, send it", listOf(whatsapp), approvals = store)
+        val tap = yes.on("Yes, send it", draft) as Decision.Act
+        assertEquals("ui.tap", tap.action.kind)
+        assertEquals("send", tap.action.ref)
+
+        val sent = screen(
+            "com.whatsapp",
+            ObservationNode(id = "com.whatsapp:id/conversation_contact_name", text = "+1 (415) 555-0100"),
+            ObservationNode(text = "Running 10 minutes late"),
+            ObservationNode(id = "com.whatsapp:id/entry", text = "Message"),
+            ObservationNode(id = "com.whatsapp:id/voice_note_btn"),
+        )
+        val proof = yes.on("Yes, send it", sent) as Decision.Say
+        assertNull(proof.error)
+        assertTrue(proof.answer.contains("Sent"), proof.answer)
     }
 
     @Test

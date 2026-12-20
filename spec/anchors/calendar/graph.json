@@ -1340,6 +1340,10 @@
           {
             "kind": "desc_prefix",
             "value": "${title},"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.calendar:id/save"
           }
         ]
       },

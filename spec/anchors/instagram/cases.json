@@ -1,0 +1,1144 @@
+{
+  "name": "Instagram - next-state cases",
+  "provenance": "Case inputs follow the Instagram mission templates in app.json (the prompt list from anchor/session-ed9312f6-3111-4035-9294-1538ef60d461.md). 'calls' is the UI history (last element = current state); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must produce, or 'ask_model' when the engine must fall back to the model. The rules key on mission kind and progress, never on the concrete username/media/search text, so any values behave identically. The test account has 0 posts and an empty Direct inbox: delete_post, read_dm and reply_dm reach the right screen and then abstain; media sharing and silent publishing need capabilities HOPA does not have and abstain at home. All account-changing steps are approval-gated in the graph. Illustrative, NOT held-out evaluation data.",
+  "cases": [
+    {
+      "id": "c1-open_home-r01-home-finish",
+      "task": "Open Instagram",
+      "question": "",
+      "kind": "open_home",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s17",
+        "s19",
+        "s21",
+        "s26",
+        "s3"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c2-feed_latest-r01-home-finish",
+      "task": "Show me the latest posts in my Instagram feed",
+      "question": "",
+      "kind": "feed_latest",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s17",
+        "s19",
+        "s21",
+        "s26",
+        "s3"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c3-summarize_feed-r01-home-finish",
+      "task": "Summarize the top ${n} posts on my feed",
+      "question": "",
+      "kind": "summarize_feed",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s17",
+        "s19",
+        "s21",
+        "s26",
+        "s3"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c4-open_direct_inbox-r02-home-direct",
+      "task": "Open my Instagram Direct inbox",
+      "question": "",
+      "kind": "open_direct_inbox",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s17",
+        "s19",
+        "s21",
+        "s26",
+        "s3"
+      ],
+      "expected": "s21"
+    },
+    {
+      "id": "c5-read_dm-r02-home-direct",
+      "task": "Read my latest Instagram Direct message from ${user}",
+      "question": "",
+      "kind": "read_dm",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s17",
+        "s19",
+        "s21",
+        "s26",
+        "s3"
+      ],
+      "expected": "s21"
+    },
+    {
+      "id": "c6-reply_dm-r02-home-direct",
+      "task": "reply to ${user} saying ${text}",
+      "question": "",
+      "kind": "reply_dm",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s17",
+        "s19",
+        "s21",
+        "s26",
+        "s3"
+      ],
+      "expected": "s21"
+    },
+    {
+      "id": "c7-open_reels_camera-r03-home-reels",
+      "task": "Open the Instagram Reels camera",
+      "question": "",
+      "kind": "open_reels_camera",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s17",
+        "s19",
+        "s21",
+        "s26",
+        "s3"
+      ],
+      "expected": "s19"
+    },
+    {
+      "id": "c8-open_story_camera-r04-home-create",
+      "task": "Open the Instagram story camera",
+      "question": "",
+      "kind": "open_story_camera",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s17",
+        "s19",
+        "s21",
+        "s26",
+        "s3"
+      ],
+      "expected": "s17"
+    },
+    {
+      "id": "c9-open_create_post-r04-home-create",
+      "task": "Open Instagram create post",
+      "question": "",
+      "kind": "open_create_post",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s17",
+        "s19",
+        "s21",
+        "s26",
+        "s3"
+      ],
+      "expected": "s17"
+    },
+    {
+      "id": "c10-open_share_sheet-r04-home-create",
+      "task": "Open Instagram share",
+      "question": "",
+      "kind": "open_share_sheet",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s17",
+        "s19",
+        "s21",
+        "s26",
+        "s3"
+      ],
+      "expected": "s17"
+    },
+    {
+      "id": "c11-search_query-r05-home-search",
+      "task": "search for ${query}",
+      "question": "",
+      "kind": "search_query",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s17",
+        "s19",
+        "s21",
+        "s26",
+        "s3"
+      ],
+      "expected": "s26"
+    },
+    {
+      "id": "c12-saved_posts-r06-home-saved",
+      "task": "Show my saved Instagram posts",
+      "question": "",
+      "kind": "saved_posts",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s17",
+        "s19",
+        "s21",
+        "s26",
+        "s3"
+      ],
+      "expected": "s26"
+    },
+    {
+      "id": "c13-edit_bio-r07-home-own-profile",
+      "task": "Edit my Instagram bio to ${text}",
+      "question": "",
+      "kind": "edit_bio",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s17",
+        "s19",
+        "s21",
+        "s26",
+        "s3"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c14-insights-r07-home-own-profile",
+      "task": "Show my Instagram insights for this week",
+      "question": "",
+      "kind": "insights",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s17",
+        "s19",
+        "s21",
+        "s26",
+        "s3"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c15-delete_post-r07-home-own-profile",
+      "task": "Delete my post from ${date}",
+      "question": "",
+      "kind": "delete_post",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s17",
+        "s19",
+        "s21",
+        "s26",
+        "s3"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c16-open_profile-r10-profile-not-following-done",
+      "task": "Open the Instagram profile of ${username}",
+      "question": "",
+      "kind": "open_profile",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "finish",
+        "s14",
+        "s8"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c17-followers-r10-profile-not-following-done",
+      "task": "How many followers does ${username} have?",
+      "question": "",
+      "kind": "followers",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "finish",
+        "s14",
+        "s8"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c18-like_post-r11-profile-not-following-post",
+      "task": "Like ${user}'s latest Instagram post",
+      "question": "",
+      "kind": "like_post",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "finish",
+        "s14",
+        "s8"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c19-comment_post-r11-profile-not-following-post",
+      "task": "comment ${text} on ${user}",
+      "question": "",
+      "kind": "comment_post",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "finish",
+        "s14",
+        "s8"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c20-follow_user-r12-profile-not-following-follow",
+      "task": "Follow ${username} on Instagram",
+      "question": "",
+      "kind": "follow_user",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "finish",
+        "s14",
+        "s8"
+      ],
+      "expected": "s14"
+    },
+    {
+      "id": "c21-open_profile-r20-profile-following-done",
+      "task": "Open the Instagram profile of ${username}",
+      "question": "",
+      "kind": "open_profile",
+      "calls": [
+        "s14"
+      ],
+      "options": [
+        "finish",
+        "s15",
+        "s8"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c22-followers-r20-profile-following-done",
+      "task": "How many followers does ${username} have?",
+      "question": "",
+      "kind": "followers",
+      "calls": [
+        "s14"
+      ],
+      "options": [
+        "finish",
+        "s15",
+        "s8"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c23-like_post-r21-profile-following-post",
+      "task": "Like ${user}'s latest Instagram post",
+      "question": "",
+      "kind": "like_post",
+      "calls": [
+        "s14"
+      ],
+      "options": [
+        "finish",
+        "s15",
+        "s8"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c24-comment_post-r21-profile-following-post",
+      "task": "comment ${text} on ${user}",
+      "question": "",
+      "kind": "comment_post",
+      "calls": [
+        "s14"
+      ],
+      "options": [
+        "finish",
+        "s15",
+        "s8"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c25-unfollow_user-r22-profile-following-unfollow",
+      "task": "Unfollow ${username} on Instagram",
+      "question": "",
+      "kind": "unfollow_user",
+      "calls": [
+        "s14"
+      ],
+      "options": [
+        "finish",
+        "s15",
+        "s8"
+      ],
+      "expected": "s15"
+    },
+    {
+      "id": "c26-follow_user-r23-profile-following-already",
+      "task": "Follow ${username} on Instagram",
+      "question": "",
+      "kind": "follow_user",
+      "calls": [
+        "s14"
+      ],
+      "options": [
+        "finish",
+        "s15",
+        "s8"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c27-edit_bio-r30-own-edit-profile",
+      "task": "Edit my Instagram bio to ${text}",
+      "question": "",
+      "kind": "edit_bio",
+      "calls": [
+        "s3"
+      ],
+      "options": [
+        "finish",
+        "s4",
+        "s8"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c28-edit_bio-r31-own-edit-done",
+      "task": "Edit my Instagram bio to ${text}",
+      "question": "",
+      "kind": "edit_bio",
+      "calls": [
+        "s1",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s3"
+      ],
+      "options": [
+        "finish",
+        "s4",
+        "s8"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c29-delete_post-r32-own-delete-post",
+      "task": "Delete my post from ${date}",
+      "question": "",
+      "kind": "delete_post",
+      "calls": [
+        "s3"
+      ],
+      "options": [
+        "finish",
+        "s4",
+        "s8"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c30-edit_bio-r35-edit-profile-bio",
+      "task": "Edit my Instagram bio to ${text}",
+      "question": "",
+      "kind": "edit_bio",
+      "calls": [
+        "s4"
+      ],
+      "options": [
+        "finish",
+        "s5"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c31-edit_bio-r36-bio-type",
+      "task": "Edit my Instagram bio to ${text}",
+      "question": "",
+      "kind": "edit_bio",
+      "calls": [
+        "s5"
+      ],
+      "options": [
+        "finish",
+        "s6"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c32-edit_bio-r37-bio-done",
+      "task": "Edit my Instagram bio to ${text}",
+      "question": "",
+      "kind": "edit_bio",
+      "calls": [
+        "s6"
+      ],
+      "options": [
+        "finish",
+        "s3"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c33-open_post-r40-post-done",
+      "task": "Open post ${media} on Instagram",
+      "question": "",
+      "kind": "open_post",
+      "calls": [
+        "s8"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s9"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c34-like_post-r41-post-like",
+      "task": "Like ${user}'s latest Instagram post",
+      "question": "",
+      "kind": "like_post",
+      "calls": [
+        "s8"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s9"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c35-comment_post-r42-post-comment",
+      "task": "comment ${text} on ${user}",
+      "question": "",
+      "kind": "comment_post",
+      "calls": [
+        "s8"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s9"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c36-like_post-r43-post-liked-done",
+      "task": "Like ${user}'s latest Instagram post",
+      "question": "",
+      "kind": "like_post",
+      "calls": [
+        "s9"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c37-comment_post-r45-comments-focus",
+      "task": "comment ${text} on ${user}",
+      "question": "",
+      "kind": "comment_post",
+      "calls": [
+        "s10"
+      ],
+      "options": [
+        "finish",
+        "s11"
+      ],
+      "expected": "s11"
+    },
+    {
+      "id": "c38-comment_post-r46-comments-posted-done",
+      "task": "comment ${text} on ${user}",
+      "question": "",
+      "kind": "comment_post",
+      "calls": [
+        "s1",
+        "s2",
+        "s8",
+        "s10",
+        "s11",
+        "s12",
+        "s10"
+      ],
+      "options": [
+        "finish",
+        "s11"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c39-comment_post-r47-comments-type",
+      "task": "comment ${text} on ${user}",
+      "question": "",
+      "kind": "comment_post",
+      "calls": [
+        "s11"
+      ],
+      "options": [
+        "finish",
+        "s12"
+      ],
+      "expected": "s12"
+    },
+    {
+      "id": "c40-comment_post-r48-comment-post",
+      "task": "comment ${text} on ${user}",
+      "question": "",
+      "kind": "comment_post",
+      "calls": [
+        "s12"
+      ],
+      "options": [
+        "finish",
+        "s10"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c41-unfollow_user-r50-follow-sheet-unfollow",
+      "task": "Unfollow ${username} on Instagram",
+      "question": "",
+      "kind": "unfollow_user",
+      "calls": [
+        "s15"
+      ],
+      "options": [
+        "finish",
+        "s2"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c42-open_create_post-r52-create-done",
+      "task": "Open Instagram create post",
+      "question": "",
+      "kind": "open_create_post",
+      "calls": [
+        "s17"
+      ],
+      "options": [
+        "finish",
+        "s18"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c43-open_share_sheet-r52-create-done",
+      "task": "Open Instagram share",
+      "question": "",
+      "kind": "open_share_sheet",
+      "calls": [
+        "s17"
+      ],
+      "options": [
+        "finish",
+        "s18"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c44-open_story_camera-r53-create-story-camera",
+      "task": "Open the Instagram story camera",
+      "question": "",
+      "kind": "open_story_camera",
+      "calls": [
+        "s17"
+      ],
+      "options": [
+        "finish",
+        "s18"
+      ],
+      "expected": "s18"
+    },
+    {
+      "id": "c45-open_create_post-r52b-camera-gallery",
+      "task": "Open Instagram create post",
+      "question": "",
+      "kind": "open_create_post",
+      "calls": [
+        "s18"
+      ],
+      "options": [
+        "finish",
+        "s33"
+      ],
+      "expected": "s33"
+    },
+    {
+      "id": "c46-open_share_sheet-r52b-camera-gallery",
+      "task": "Open Instagram share",
+      "question": "",
+      "kind": "open_share_sheet",
+      "calls": [
+        "s18"
+      ],
+      "options": [
+        "finish",
+        "s33"
+      ],
+      "expected": "s33"
+    },
+    {
+      "id": "c47-open_create_post-r52c-gallery-post",
+      "task": "Open Instagram create post",
+      "question": "",
+      "kind": "open_create_post",
+      "calls": [
+        "s33"
+      ],
+      "options": [
+        "finish",
+        "s17"
+      ],
+      "expected": "s17"
+    },
+    {
+      "id": "c48-open_share_sheet-r52c-gallery-post",
+      "task": "Open Instagram share",
+      "question": "",
+      "kind": "open_share_sheet",
+      "calls": [
+        "s33"
+      ],
+      "options": [
+        "finish",
+        "s17"
+      ],
+      "expected": "s17"
+    },
+    {
+      "id": "c49-open_story_camera-r54-story-camera-done",
+      "task": "Open the Instagram story camera",
+      "question": "",
+      "kind": "open_story_camera",
+      "calls": [
+        "s18"
+      ],
+      "options": [
+        "finish",
+        "s33"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c50-open_reels_camera-r56-reels-create",
+      "task": "Open the Instagram Reels camera",
+      "question": "",
+      "kind": "open_reels_camera",
+      "calls": [
+        "s19"
+      ],
+      "options": [
+        "finish",
+        "s20"
+      ],
+      "expected": "s20"
+    },
+    {
+      "id": "c51-open_reels_camera-r57-reels-camera-done",
+      "task": "Open the Instagram Reels camera",
+      "question": "",
+      "kind": "open_reels_camera",
+      "calls": [
+        "s20"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c52-open_direct_inbox-r60-direct-inbox-done",
+      "task": "Open my Instagram Direct inbox",
+      "question": "",
+      "kind": "open_direct_inbox",
+      "calls": [
+        "s21"
+      ],
+      "options": [
+        "finish",
+        "s22"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c53-read_dm-r61-direct-open-thread",
+      "task": "Read my latest Instagram Direct message from ${user}",
+      "question": "",
+      "kind": "read_dm",
+      "calls": [
+        "s21"
+      ],
+      "options": [
+        "finish",
+        "s22"
+      ],
+      "expected": "s22"
+    },
+    {
+      "id": "c54-reply_dm-r61-direct-open-thread",
+      "task": "reply to ${user} saying ${text}",
+      "question": "",
+      "kind": "reply_dm",
+      "calls": [
+        "s21"
+      ],
+      "options": [
+        "finish",
+        "s22"
+      ],
+      "expected": "s22"
+    },
+    {
+      "id": "c55-read_dm-r62-thread-read-done",
+      "task": "Read my latest Instagram Direct message from ${user}",
+      "question": "",
+      "kind": "read_dm",
+      "calls": [
+        "s22"
+      ],
+      "options": [
+        "finish",
+        "s23"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c56-reply_dm-r63-thread-reply-focus",
+      "task": "reply to ${user} saying ${text}",
+      "question": "",
+      "kind": "reply_dm",
+      "calls": [
+        "s22"
+      ],
+      "options": [
+        "finish",
+        "s23"
+      ],
+      "expected": "s23"
+    },
+    {
+      "id": "c57-reply_dm-r64-thread-reply-done",
+      "task": "reply to ${user} saying ${text}",
+      "question": "",
+      "kind": "reply_dm",
+      "calls": [
+        "s1",
+        "s21",
+        "s22",
+        "s23",
+        "s24",
+        "s22"
+      ],
+      "options": [
+        "finish",
+        "s23"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c58-reply_dm-r65-thread-reply-type",
+      "task": "reply to ${user} saying ${text}",
+      "question": "",
+      "kind": "reply_dm",
+      "calls": [
+        "s23"
+      ],
+      "options": [
+        "finish",
+        "s24"
+      ],
+      "expected": "s24"
+    },
+    {
+      "id": "c59-reply_dm-r66-thread-reply-send",
+      "task": "reply to ${user} saying ${text}",
+      "question": "",
+      "kind": "reply_dm",
+      "calls": [
+        "s24"
+      ],
+      "options": [
+        "finish",
+        "s22"
+      ],
+      "expected": "s22"
+    },
+    {
+      "id": "c60-share_text_direct-r68-share-direct-done",
+      "task": "Share ${text} to Instagram Direct",
+      "question": "",
+      "kind": "share_text_direct",
+      "calls": [
+        "s25"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c61-search_query-r70-explore-search",
+      "task": "search for ${query}",
+      "question": "",
+      "kind": "search_query",
+      "calls": [
+        "s26"
+      ],
+      "options": [
+        "finish",
+        "s27",
+        "s32"
+      ],
+      "expected": "s27"
+    },
+    {
+      "id": "c62-saved_posts-r71-explore-saved",
+      "task": "Show my saved Instagram posts",
+      "question": "",
+      "kind": "saved_posts",
+      "calls": [
+        "s26"
+      ],
+      "options": [
+        "finish",
+        "s27",
+        "s32"
+      ],
+      "expected": "s32"
+    },
+    {
+      "id": "c63-search_query-r72-search-type",
+      "task": "search for ${query}",
+      "question": "",
+      "kind": "search_query",
+      "calls": [
+        "s27"
+      ],
+      "options": [
+        "finish",
+        "s28"
+      ],
+      "expected": "s28"
+    },
+    {
+      "id": "c64-search_query-r73-search-submit",
+      "task": "search for ${query}",
+      "question": "",
+      "kind": "search_query",
+      "calls": [
+        "s28"
+      ],
+      "options": [
+        "finish",
+        "s29"
+      ],
+      "expected": "s29"
+    },
+    {
+      "id": "c65-search_query-r74-search-results-done",
+      "task": "search for ${query}",
+      "question": "",
+      "kind": "search_query",
+      "calls": [
+        "s29"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c66-open_hashtag-r75-hashtag-done",
+      "task": "Show Instagram hashtag ${tag}",
+      "question": "",
+      "kind": "open_hashtag",
+      "calls": [
+        "s30"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c67-open_location-r76-location-done",
+      "task": "Open Instagram location ${loc}",
+      "question": "",
+      "kind": "open_location",
+      "calls": [
+        "s31"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c68-saved_posts-r77-saved-done",
+      "task": "Show my saved Instagram posts",
+      "question": "",
+      "kind": "saved_posts",
+      "calls": [
+        "s32"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c69-read_dm-empty-inbox-opens-thread",
+      "task": "Read my latest Instagram Direct message from ${user}",
+      "question": "",
+      "kind": "read_dm",
+      "calls": [
+        "s1",
+        "s21"
+      ],
+      "options": [
+        "finish",
+        "s22"
+      ],
+      "expected": "s22"
+    },
+    {
+      "id": "c70-reply_dm-empty-inbox-opens-thread",
+      "task": "reply to ${user} saying ${text}",
+      "question": "",
+      "kind": "reply_dm",
+      "calls": [
+        "s1",
+        "s21"
+      ],
+      "options": [
+        "finish",
+        "s22"
+      ],
+      "expected": "s22"
+    },
+    {
+      "id": "c71-delete_post-no-own-posts-opens-first-tile",
+      "task": "Delete my post from ${date}",
+      "question": "",
+      "kind": "delete_post",
+      "calls": [
+        "s1",
+        "s3"
+      ],
+      "options": [
+        "finish",
+        "s4",
+        "s8"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c72-insights-personal-account",
+      "task": "Show my Instagram insights for this week",
+      "question": "",
+      "kind": "insights",
+      "calls": [
+        "s1",
+        "s3"
+      ],
+      "options": [
+        "finish",
+        "s4",
+        "s8"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c73-post_feed-needs-media-capability",
+      "task": "Post ${image} to my Instagram feed",
+      "question": "",
+      "kind": "post_feed",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s17",
+        "s19",
+        "s21",
+        "s26",
+        "s3"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c74-publish_silent-no-silent-publish",
+      "task": "Publish ${image} to Instagram now",
+      "question": "",
+      "kind": "publish_silent",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "finish",
+        "s17",
+        "s19",
+        "s21",
+        "s26",
+        "s3"
+      ],
+      "expected": "ask_model"
+    }
+  ]
+}
