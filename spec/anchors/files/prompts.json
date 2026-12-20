@@ -1,0 +1,64 @@
+{
+  "name": "Files - prompt parsing cases",
+  "provenance": "Prompts and the result parse_mission must give, checked offline by test_anchor_replay.py and AnchorFixturesTest. The validate case is the shared scenario template: 'Delete the file {file_name} from the Android filesystem located in the {subfolder} folder' with the example values sample.pdf and Downloads. status: OK (kind + vars must match), NEEDS_USER (ambiguous or invalid: ask the person), NEEDS_MODEL (no pattern covers it).",
+  "prompts": [
+    {
+      "prompt": "Delete the file sample.pdf from the Android filesystem located in the Downloads folder",
+      "status": "OK",
+      "kind": "delete_file",
+      "vars": {
+        "filename": "sample.pdf",
+        "subfolder": "Downloads",
+        "file_name": "sample.pdf"
+      }
+    },
+    {
+      "prompt": "Delete the file report final.docx from the Android filesystem located in the Documents folder",
+      "status": "OK",
+      "kind": "delete_file",
+      "vars": {
+        "filename": "report final.docx",
+        "subfolder": "Documents",
+        "file_name": "report final.docx"
+      }
+    },
+    {
+      "prompt": "Delete the file \"my notes.txt\" from the Android filesystem located in the Documents folder",
+      "status": "OK",
+      "kind": "delete_file",
+      "vars": {
+        "filename": "my notes.txt",
+        "subfolder": "Documents",
+        "file_name": "my notes.txt"
+      }
+    },
+    {
+      "prompt": "please delete the file sample.pdf from the Android filesystem located in the Downloads folder",
+      "status": "OK",
+      "kind": "delete_file",
+      "vars": {
+        "filename": "sample.pdf",
+        "subfolder": "Downloads",
+        "file_name": "sample.pdf"
+      }
+    },
+    {
+      "prompt": "Delete the file sample.pdf from the Android filesystem located in the Downloads folder in the Files app",
+      "status": "OK",
+      "kind": "delete_file",
+      "vars": {
+        "filename": "sample.pdf",
+        "subfolder": "Downloads",
+        "file_name": "sample.pdf"
+      }
+    },
+    {
+      "prompt": "Delete the file sample.pdf from Android",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Open the Downloads folder",
+      "status": "NEEDS_MODEL"
+    }
+  ]
+}

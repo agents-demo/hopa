@@ -33,6 +33,7 @@ object AnchorLoader {
             name = app.string("name"),
             packageName = app.string("package"),
             homeState = app.string("home_state"),
+            homeStates = app.array("home_states").map { it.text() }.toSet(),
             missions = app.array("missions").map { mission(it.jsonObject) },
             finishStates = app.array("finish_states").map { it.text() }.toSet(),
             outcomes = app.obj("outcomes").mapValues { it.value.text() },
@@ -133,6 +134,7 @@ object AnchorLoader {
                 (v as? JsonObject).orEmpty().mapKeys { it.key.lowercase() }.mapValues { it.value.text() }
             },
             fill = obj.obj("fill").mapValues { it.value.text() },
+            defaults = obj.obj("defaults").mapValues { it.value.text() },
             engineTask = obj["engine_task"]?.text()?.takeIf { it.isNotBlank() },
         )
     }
@@ -189,6 +191,8 @@ object AnchorLoader {
 
     private fun transition(obj: JsonObject): AnchorTransition {
         val find = obj["find"] as? JsonObject
+        val rawWait = obj["wait_ms"] as? JsonPrimitive
+        val waitTemplate = rawWait?.contentOrNull?.takeIf { it.contains("\${") }
         return AnchorTransition(
             to = obj.string("to"),
             op = obj.string("op"),
@@ -200,7 +204,8 @@ object AnchorLoader {
             outward = obj.bool("outward"),
             then = obj["then"]?.text(),
             move = (obj["move"] as? JsonObject)?.let { move(it) },
-            waitMs = (obj["wait_ms"] as? JsonPrimitive)?.intOrNull ?: 0,
+            waitMs = if (waitTemplate == null) rawWait?.intOrNull ?: 0 else 0,
+            waitMsTemplate = waitTemplate,
             proofState = obj["proof"]?.text()?.takeIf { it.isNotBlank() },
         )
     }

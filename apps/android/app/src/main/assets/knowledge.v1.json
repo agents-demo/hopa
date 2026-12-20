@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "sha256:f3b76f1d3f63d446",
+  "version": "sha256:960b69e7fbc1c8ac",
   "catalog": [
     {
       "id": "alipay",
@@ -190,9 +190,9 @@
         "verified": true
       },
       "android": {
-        "id": "com.sec.android.app.camera",
+        "id": "com.android.camera",
         "detail": "",
-        "verified": false
+        "verified": true
       },
       "windows": {
         "id": "",

@@ -260,12 +260,12 @@
           "state": "verified"
         },
         "android": {
-          "id": "com.sec.android.app.camera",
+          "id": "com.android.camera",
           "detail": "",
           "confirmed": true,
-          "verified": false,
-          "device": "",
-          "state": "unconfirmed"
+          "verified": true,
+          "device": "MIUI Camera 4.3, 2026-12-20",
+          "state": "verified"
         },
         "windows": {
           "id": "",

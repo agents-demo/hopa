@@ -1,0 +1,425 @@
+{
+  "meta": {
+    "app": "Camera",
+    "package": "com.android.camera",
+    "device": "Xiaomi M2102J20SG (device 6d982a5, Android 12 / API 31)",
+    "screen": "1080x2400",
+    "sdk": "31",
+    "app_version": "4.3.002860.3",
+    "states": "5",
+    "transitions": "5",
+    "task": "Take one photo, or record a ${seconds} second video ('Take {N} seconds video') with the camera app",
+    "note": "Captured from live uiautomator dumps of the MIUI Camera app (com.android.camera 4.3.002860.3) on the connected test device. Mode strip order is Pro, Video, Photo, Portrait, More: a cold launch opens Photo (s2), a right-swipe on the mode strip opens Video (s4), the shutter starts recording (s5: recording timer and Pause visible), the start transition waits the prompt's ${seconds} seconds (wait_ms template \"${seconds}000\" with wait_full so the replay holds the whole recording), then the shutter stops the recording and saves the clip (s3). The captured terminal states s1 (photo saved) and s3 (video saved) share the idle camera landmarks with equal priority: the planner's tracked state selects them after the shutter action, while a fresh screen identifies the idle mode s2/s4 (same dump-identical state technique as the other anchors). Taking a photo or video is the user's requested capture, not an outward send; no approval transition is needed.",
+    "generated_from": "live uiautomator dumps of com.android.camera",
+    "templating": "take_photo: one photo through the shutter; take_video: ${seconds} second clip (the prompt template 'Take {N} seconds video' captures N in seconds; the start-recording transition's wait_ms template \"${seconds}000\" resolves to N*1000 ms before the stop step; a video prompt without a duration defaults to 30 seconds)",
+    "synthetic_states": [
+      "finish"
+    ]
+  },
+  "states": [
+    {
+      "id": "s2",
+      "label": "Photo mode (home: mode strip Photo, shutter button, thumbnail)",
+      "final": false,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.camera:id/preview_surface_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.android.camera:id/mode_select_view"
+          },
+          {
+            "kind": "desc",
+            "value": "Photo",
+            "id": "com.android.camera:id/mode_select_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.android.camera:id/shutter_button_horizontal"
+          },
+          {
+            "kind": "desc",
+            "value": "Shutter button",
+            "id": "com.android.camera:id/shutter_button_horizontal"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.android.camera:id/alert_recording_time_view"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.android.camera:id/v9_recording_pause_horizontal"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.camera:id/mode_select_view",
+          "com.android.camera:id/preview_surface_view",
+          "com.android.camera:id/shutter_button_horizontal",
+          "com.android.camera:id/top_alert",
+          "com.android.camera:id/top_config_00",
+          "com.android.camera:id/top_config_02",
+          "com.android.camera:id/top_config_05",
+          "com.android.camera:id/top_config_07",
+          "com.android.camera:id/top_config_10",
+          "com.android.camera:id/top_config_12",
+          "com.android.camera:id/v6_frame_layout",
+          "com.android.camera:id/v9_camera_picker_horizontal",
+          "com.android.camera:id/v9_capture_picker_layout_horizontal",
+          "com.android.camera:id/v9_thumbnail_image_horizontal",
+          "com.android.camera:id/v9_thumbnail_layout_horizontal",
+          "com.android.camera:id/zoom_ratio_toggle_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "swipe",
+          "action": "ui.swipe(mode strip, right to Video)",
+          "target": "Mode strip: swipe right to Video",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.camera:id/mode_select_view",
+            "match": "exact"
+          },
+          "move": {
+            "from": [
+              540,
+              1805
+            ],
+            "to": [
+              840,
+              1805
+            ],
+            "duration_ms": 800
+          },
+          "wait_ms": 1000
+        },
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(desc='Shutter button')",
+          "target": "Shutter button (take one photo)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.camera:id/shutter_button_horizontal",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          },
+          "wait_ms": 1500
+        }
+      ],
+      "explored": [
+        "Mode strip order is Pro, Video, Photo, Portrait, More"
+      ]
+    },
+    {
+      "id": "s1",
+      "label": "Photo captured - photo saved to the camera roll (Photo mode restored)",
+      "final": true,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.camera:id/preview_surface_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.android.camera:id/mode_select_view"
+          },
+          {
+            "kind": "desc",
+            "value": "Photo",
+            "id": "com.android.camera:id/mode_select_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.android.camera:id/shutter_button_horizontal"
+          },
+          {
+            "kind": "desc",
+            "value": "Shutter button",
+            "id": "com.android.camera:id/shutter_button_horizontal"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.android.camera:id/alert_recording_time_view"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.android.camera:id/v9_recording_pause_horizontal"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.camera:id/mode_select_view",
+          "com.android.camera:id/preview_surface_view",
+          "com.android.camera:id/shutter_button_horizontal",
+          "com.android.camera:id/top_alert",
+          "com.android.camera:id/top_config_00",
+          "com.android.camera:id/top_config_02",
+          "com.android.camera:id/top_config_05",
+          "com.android.camera:id/top_config_07",
+          "com.android.camera:id/top_config_10",
+          "com.android.camera:id/top_config_12",
+          "com.android.camera:id/v6_frame_layout",
+          "com.android.camera:id/v9_camera_picker_horizontal",
+          "com.android.camera:id/v9_capture_picker_layout_horizontal",
+          "com.android.camera:id/v9_thumbnail_image_horizontal",
+          "com.android.camera:id/v9_thumbnail_layout_horizontal",
+          "com.android.camera:id/zoom_ratio_toggle_button"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "Photo mode screen is unchanged after capture; the tracked plan selects this terminal state after the shutter action"
+      ]
+    },
+    {
+      "id": "s4",
+      "label": "Video mode (mode strip Video, shutter button, recording duration ready)",
+      "final": false,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.camera:id/preview_surface_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.android.camera:id/mode_select_view"
+          },
+          {
+            "kind": "desc",
+            "value": "Video",
+            "id": "com.android.camera:id/mode_select_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.android.camera:id/shutter_button_horizontal"
+          },
+          {
+            "kind": "desc",
+            "value": "Shutter button",
+            "id": "com.android.camera:id/shutter_button_horizontal"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.android.camera:id/alert_recording_time_view"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.android.camera:id/v9_recording_pause_horizontal"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.camera:id/mode_select_view",
+          "com.android.camera:id/preview_surface_view",
+          "com.android.camera:id/shutter_button_horizontal",
+          "com.android.camera:id/top_alert",
+          "com.android.camera:id/top_config_00",
+          "com.android.camera:id/top_config_03",
+          "com.android.camera:id/top_config_06",
+          "com.android.camera:id/top_config_09",
+          "com.android.camera:id/top_config_12",
+          "com.android.camera:id/v6_frame_layout",
+          "com.android.camera:id/v9_camera_picker_horizontal",
+          "com.android.camera:id/v9_capture_picker_layout_horizontal",
+          "com.android.camera:id/v9_thumbnail_image_horizontal",
+          "com.android.camera:id/v9_thumbnail_layout_horizontal",
+          "com.android.camera:id/voice_value_vertical",
+          "com.android.camera:id/zoom_ratio_toggle_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(desc='Shutter button')",
+          "target": "Shutter button (start recording for ${seconds} seconds)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.camera:id/shutter_button_horizontal",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          },
+          "wait_ms": "${seconds}000",
+          "wait_full": true
+        },
+        {
+          "to": "s2",
+          "op": "swipe",
+          "action": "ui.swipe(mode strip, left to Photo)",
+          "target": "Mode strip: swipe left back to Photo",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.camera:id/mode_select_view",
+            "match": "exact"
+          },
+          "move": {
+            "from": [
+              540,
+              1805
+            ],
+            "to": [
+              240,
+              1805
+            ],
+            "duration_ms": 800
+          },
+          "wait_ms": 1000
+        }
+      ],
+      "explored": [
+        "Tapping the thumbnail opens the gallery; the task does not use it"
+      ]
+    },
+    {
+      "id": "s3",
+      "label": "Video captured - clip saved to the camera roll (Video mode restored)",
+      "final": true,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.camera:id/preview_surface_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.android.camera:id/mode_select_view"
+          },
+          {
+            "kind": "desc",
+            "value": "Video",
+            "id": "com.android.camera:id/mode_select_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.android.camera:id/shutter_button_horizontal"
+          },
+          {
+            "kind": "desc",
+            "value": "Shutter button",
+            "id": "com.android.camera:id/shutter_button_horizontal"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.android.camera:id/alert_recording_time_view"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.android.camera:id/v9_recording_pause_horizontal"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.camera:id/mode_select_view",
+          "com.android.camera:id/preview_surface_view",
+          "com.android.camera:id/shutter_button_horizontal",
+          "com.android.camera:id/top_alert",
+          "com.android.camera:id/top_config_00",
+          "com.android.camera:id/top_config_03",
+          "com.android.camera:id/top_config_06",
+          "com.android.camera:id/top_config_09",
+          "com.android.camera:id/top_config_12",
+          "com.android.camera:id/v6_frame_layout",
+          "com.android.camera:id/v9_camera_picker_horizontal",
+          "com.android.camera:id/v9_capture_picker_layout_horizontal",
+          "com.android.camera:id/v9_thumbnail_image_horizontal",
+          "com.android.camera:id/v9_thumbnail_layout_horizontal",
+          "com.android.camera:id/voice_value_vertical",
+          "com.android.camera:id/zoom_ratio_toggle_button"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "Video mode screen is unchanged after stopping; the tracked plan selects this terminal state after the stop tap"
+      ]
+    },
+    {
+      "id": "s5",
+      "label": "Recording (recording timer visible, Pause button, shutter button stops)",
+      "final": false,
+      "identify": {
+        "priority": 90,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.camera:id/alert_recording_time_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.android.camera:id/ll_alert_recording_time_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.android.camera:id/v9_recording_pause_horizontal"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.android.camera:id/shutter_button_horizontal"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.android.camera:id/mode_select_view"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.camera:id/alert_recording_time_view",
+          "com.android.camera:id/ll_alert_recording_time_view",
+          "com.android.camera:id/preview_surface_view",
+          "com.android.camera:id/shutter_button_horizontal",
+          "com.android.camera:id/top_alert",
+          "com.android.camera:id/v6_frame_layout",
+          "com.android.camera:id/v9_camera_picker_horizontal",
+          "com.android.camera:id/v9_capture_picker_layout_horizontal",
+          "com.android.camera:id/v9_recording_pause_horizontal",
+          "com.android.camera:id/video_tag",
+          "com.android.camera:id/video_tag_layout",
+          "com.android.camera:id/voice_value_vertical"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3",
+          "op": "click",
+          "action": "ui.click(desc='Shutter button')",
+          "target": "Shutter button (stop recording and save the clip)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.camera:id/shutter_button_horizontal",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          },
+          "wait_ms": 2000
+        }
+      ],
+      "explored": [
+        "Pause button is available but the 30 second mission records continuously"
+      ]
+    }
+  ]
+}

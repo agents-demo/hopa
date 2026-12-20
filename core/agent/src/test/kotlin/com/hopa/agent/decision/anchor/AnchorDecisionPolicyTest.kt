@@ -189,6 +189,7 @@ class AnchorDecisionPolicyTest {
             ObservationNode(id = "com.whatsapp:id/search_bar_inner_layout", clickable = true),
             ObservationNode(id = "com.whatsapp:id/fabText", text = "Send message", clickable = true),
             ObservationNode(id = "com.whatsapp:id/menuitem_overflow", clickable = true),
+            ObservationNode(id = "com.whatsapp:id/navigation_bar_item_large_label_view", text = "Chats"),
         )
         val p = AnchorDecisionPolicy(goal, listOf(whatsapp), approvals = store)
         val link = p.on(goal, home) as Decision.Act
@@ -226,6 +227,29 @@ class AnchorDecisionPolicyTest {
         val proof = yes.on("Yes, send it", sent) as Decision.Say
         assertNull(proof.error)
         assertTrue(proof.answer.contains("Sent"), proof.answer)
+    }
+
+    @Test
+    fun `a launched whatsapp conversation-list home is accepted and opens search`() {
+        val whatsapp = AnchorCatalog.load(listOf("whatsapp")).single()
+        val goal = "Send \"On my way\" to Yoni on WhatsApp"
+        val parsed = MissionParser.parse(whatsapp, goal)
+        val policy = AnchorDecisionPolicy(goal, listOf(whatsapp), mission = parsed)
+        val launcher = screen("com.mi.android.globallauncher", ObservationNode(text = "Home"))
+        val launch = policy.on(goal, launcher) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        assertEquals("com.whatsapp", launch.action.app)
+        val home = screen(
+            "com.whatsapp",
+            ObservationNode(ref = "search", id = "com.whatsapp:id/search_bar_inner_layout", clickable = true),
+            ObservationNode(id = "com.whatsapp:id/conversations_row_contact_name", text = "Yoni"),
+            ObservationNode(id = "com.whatsapp:id/fab", description = "New chat", clickable = true),
+            ObservationNode(id = "com.whatsapp:id/menuitem_overflow", clickable = true),
+            ObservationNode(id = "com.whatsapp:id/navigation_bar_item_large_label_view", text = "Chats"),
+        )
+        val tap = policy.on(goal, home) as Decision.Act
+        assertEquals("ui.tap", tap.action.kind)
+        assertEquals("search", tap.action.ref)
     }
 
     @Test

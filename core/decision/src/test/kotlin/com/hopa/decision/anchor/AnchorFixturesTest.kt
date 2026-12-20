@@ -1,5 +1,6 @@
 package com.hopa.decision.anchor
 
+import com.hopa.contracts.wire.ObservationNode
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -65,6 +66,92 @@ class AnchorFixturesTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun `whatsapp home variants beat the hidden updates landmarks`() {
+        val whatsapp = AnchorCatalog.load(listOf("whatsapp")).single()
+        assertEquals(setOf("s1", "s46"), whatsapp.homeStates)
+        fun node(id: String, text: String = "", desc: String = "") =
+            ObservationNode(id = "com.whatsapp:id/$id", text = text, description = desc)
+        val activeChats = ObservationNode(
+            id = "com.whatsapp:id/navigation_bar_item_large_label_view",
+            text = "Chats",
+        )
+        // The Updates page stays in the accessibility tree as hidden children;
+        // its landmarks must not outrank either home variant.
+        val hiddenUpdates = listOf(
+            node("my_status_row_container"),
+            node("addon_button"),
+            node("extended_mini_fab"),
+        )
+        val hiddenChats = listOf(
+            node("search_bar_inner_layout"),
+            node("fabText", text = "Send message"),
+            node("conversations_row_contact_name", text = "Yoni"),
+            node("fab", desc = "New chat"),
+            node("menuitem_overflow"),
+        )
+        fun identify(children: List<ObservationNode>, variables: Map<String, String> = emptyMap()): String? =
+            ScreenMatcher.identify(
+                whatsapp.graph,
+                ScreenMatcher.flatten(ObservationNode(ref = "root", type = "root", children = children)),
+                variables,
+            )
+        assertEquals(
+            "s1",
+            identify(
+                listOf(
+                    node("search_bar_inner_layout"),
+                    node("fabText", text = "Send message"),
+                    node("menuitem_overflow"),
+                    activeChats,
+                ) + hiddenUpdates,
+            ),
+        )
+        assertEquals(
+            "s46",
+            identify(
+                listOf(
+                    node("search_bar_inner_layout"),
+                    node("conversations_row_contact_name", text = "Yoni"),
+                    node("fab", desc = "New chat"),
+                    node("menuitem_overflow"),
+                    activeChats,
+                ) + hiddenUpdates,
+            ),
+        )
+        val activeUpdates = ObservationNode(
+            id = "com.whatsapp:id/navigation_bar_item_large_label_view",
+            text = "Updates",
+        )
+        assertEquals(
+            "s6",
+            identify(hiddenChats + hiddenUpdates + activeUpdates),
+        )
+        assertEquals(
+            "s3",
+            identify(
+                listOf(
+                    node("search_clear_btn"),
+                    node("conversations_row_contact_name", text = "Yoni"),
+                    ObservationNode(text = "PEOPLE"),
+                    ObservationNode(text = "MESSAGES"),
+                ),
+            ),
+        )
+        assertEquals(
+            "s47",
+            identify(
+                listOf(
+                    node("search_clear_btn"),
+                    node("conversations_row_contact_name", text = "Yoni"),
+                    ObservationNode(text = "CHATS"),
+                    ObservationNode(text = "MESSAGES"),
+                    node("search_no_matches"),
+                ),
+            ),
+        )
     }
 
     @Test

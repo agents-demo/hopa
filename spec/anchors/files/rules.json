@@ -1,0 +1,66 @@
+{
+  "name": "Files - next-state rules",
+  "provenance": "Rules hand-written for the Files mission template 'Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder', anchored on graph.json captured from live uiautomator dumps of com.google.android.documentsui (Files 17) on an Android 12 device. Flow: s3 (requested folder with the file) -> s4 (long-press selects it) -> s5 (Delete opens the 'Delete forever?' dialog) -> s6 (OK, approval-gated, then done). A folder list of another folder s1 -> s2 (roots drawer) -> s3 (requested root). A missing file reaches s6 and the rules abstain (the model is asked). Probabilities are ILLUSTRATIVE: assigned by hand from the graph transition structure, not estimated from a held-out evaluation. 'finish' is the synthetic 'goal reached, stay' state.",
+  "rules": [
+    {
+      "id": "r01-open-roots",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_file"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "delete mission while a different folder is open -> tap Show roots"
+    },
+    {
+      "id": "r02-pick-folder",
+      "decision": "s3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_file"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.95,
+      "description": "roots drawer open -> tap the ${subfolder} root"
+    },
+    {
+      "id": "r03-select-file",
+      "decision": "s4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_file"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3",
+      "probability": 0.95,
+      "description": "requested folder lists the target file -> long-press the file row to select it"
+    },
+    {
+      "id": "r04-open-delete-dialog",
+      "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_file"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s4",
+      "probability": 0.95,
+      "description": "selection bar shows 1 selected -> tap Delete (opens the confirmation dialog; nothing is deleted yet)"
+    },
+    {
+      "id": "r05-confirm-delete",
+      "decision": "s6",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_file"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s5",
+      "probability": 0.97,
+      "description": "Delete forever? dialog -> tap OK (approval-gated; the dialog names the file; the transition finishes the mission)"
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "name": "Files",
+  "package": "com.google.android.documentsui",
+  "home_state": "s1",
+  "home_states": [
+    "s1",
+    "s3",
+    "s6"
+  ],
+  "strip_app_prefix": [
+    "open files and",
+    "open the files app and",
+    "launch files and",
+    "launch the files app and"
+  ],
+  "strip_app_suffix": [
+    "on files",
+    "in files",
+    "on the files app",
+    "in the files app",
+    "on file manager",
+    "in file manager"
+  ],
+  "missions": [
+    {
+      "kind": "delete_file",
+      "pattern": "^(?:please\\s+)?delete\\s+(?:the\\s+)?file\\s+\"(?P<filename>[^\"]+)\"\\s+from\\s+(?:the\\s+)?android\\s+filesystem\\s+located\\s+in\\s+(?:the\\s+)?(?P<subfolder>[^\"]+?)\\s+folder(?:\\s+(?:on|in)\\s+(?:the\\s+)?(?:files|file\\s+manager)(?:\\s+app)?)?$",
+      "fields": {
+        "filename": "text",
+        "subfolder": "text"
+      },
+      "fill": {
+        "file_name": "filename"
+      },
+      "engine_task": "delete file"
+    },
+    {
+      "kind": "delete_file",
+      "pattern": "^(?:please\\s+)?delete\\s+(?:the\\s+)?file\\s+(?P<filename>[^\"]+?)\\s+from\\s+(?:the\\s+)?android\\s+filesystem\\s+located\\s+in\\s+(?:the\\s+)?(?P<subfolder>[^\"]+?)\\s+folder(?:\\s+(?:on|in)\\s+(?:the\\s+)?(?:files|file\\s+manager)(?:\\s+app)?)?$",
+      "fields": {
+        "filename": "text",
+        "subfolder": "text"
+      },
+      "fill": {
+        "file_name": "filename"
+      },
+      "engine_task": "delete file"
+    }
+  ],
+  "mask_vars": [
+    "filename",
+    "subfolder"
+  ],
+  "task_mask": true,
+  "label_cues": {
+    "delete_file": [
+      "delete"
+    ]
+  },
+  "kind_terminals": {
+    "delete_file": [
+      "s6"
+    ]
+  },
+  "requires_typed": {
+    "delete_file": "s5"
+  },
+  "finish_states": [
+    "s6"
+  ],
+  "out_of_scope_vars": {},
+  "error_texts": [
+    "Couldn't delete",
+    "Something went wrong"
+  ],
+  "evidence_prefix": "files"
+}

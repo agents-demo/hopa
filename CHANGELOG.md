@@ -2,6 +2,38 @@
 
 ## Unreleased - app
 
+- The Camera anchor (`com.android.camera`, MIUI Camera 4.3) takes one photo or
+  records a video of N seconds from the template `Take {N} seconds video`: the
+  mode strip switches Photo/Video, the shutter captures, the recording screen
+  shows its timer and Pause control, and the start-recording transition waits
+  the prompt's N seconds before the shutter stops and saves the clip (a video
+  prompt with no duration defaults to 30 seconds). MIUI's shutter reports
+  clickable but ignores accessibility `ACTION_CLICK`, so the shutter
+  transitions use `tap_point` coordinate gestures to actually capture and save
+  the photo or clip. The single-app task catalog
+  exposes `camera.take_photo` and `camera.take_video` with an integer seconds
+  parameter. The hand-written Camera graph and app catalogue now launch the
+  device's `com.android.camera` package instead of Samsung's
+  `com.sec.android.app.camera`. With the planner wired, the hand-written
+  graphs are not consulted for planning or for a planner's `model:` step, so
+  the cloud planner decides the cross-app steps instead of `graphs.v1.json`.
+  When the planner is wired it owns every goal, so the single-app break prompt
+  cannot collapse a multi-action request (such as "take a photo and send it on
+  WhatsApp") into one app task.
+- The WhatsApp anchor now sends a photo to a contact: from the chat it opens
+  Attach, picks the newest photo from the recent-media grid, asks before
+  **Send media**, and proves the send from the photo bubble on screen. The
+  planner prompt routes "send picture to <contact> on whatsapp" to this anchor
+  mission, so the planner can chain the Camera anchor then the WhatsApp anchor
+  as tools instead of falling back to `graphs.v1.json` or the general loop.
+- WhatsApp's home changes after the first contact message: the empty
+  Start-chatting home (`s1`, Send message FAB) becomes the conversation-list
+  home (`s46`, New chat FAB, chat row and encryption footer); search results
+  for contacts also gain a `CHATS` section (`s47`) instead of `PEOPLE` (`s3`).
+  The WhatsApp anchor now recognizes both home and search-results variants,
+  accepts either home as a starting state when it launches the app, and uses
+  the active Chats tab landmark so the hidden Updates-tab nodes in the
+  accessibility tree can no longer make the home look like Updates (`s6`).
 - Single-app tasks now go through a model break prompt (`{app, task, arguments}`)
   and a one-app expert tool that reads one shared JSON catalog,
   `spec/app-tasks/app-tasks.v1.json`, for every app task's deeplink, intent and

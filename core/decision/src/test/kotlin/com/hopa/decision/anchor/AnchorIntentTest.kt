@@ -200,7 +200,7 @@ class AnchorIntentTest {
             intent(whatsapp, "Open the WhatsApp event https://event.whatsapp.com/v1/abc123")!!.landing,
         )
         assertEquals(
-            setOf("s1"),
+            setOf("s1", "s46"),
             intent(whatsapp, "Open the WhatsApp call link https://call.whatsapp.com/voice/abc123")!!.landing,
         )
     }

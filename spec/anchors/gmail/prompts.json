@@ -33,6 +33,6 @@
      "status": "OK", "kind": "search", "vars": {"query": "Anchor test"}},
     {"prompt": "open the latest email from Google",
      "status": "OK", "kind": "most_recent", "vars": {"query": "Google"}},
-    {"prompt": "reply to the last email", "status": "NEEDS_MODEL"},
+    {"prompt": "reply to the last email", "status": "NEEDS_MODEL"}
   ]
 }

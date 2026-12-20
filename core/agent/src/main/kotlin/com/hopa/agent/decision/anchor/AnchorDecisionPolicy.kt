@@ -321,7 +321,7 @@ class AnchorDecisionPolicy(
             } else if (
                 target != null &&
                 intentWaits < INTENT_WAIT_ROUNDS &&
-                (actual == null || actual == chosen.homeState)
+                (actual == null || chosen.isHomeState(actual))
             ) {
                 intentJustEmitted = true
                 intentWaits++
@@ -351,7 +351,7 @@ class AnchorDecisionPolicy(
         if (waitUntilMillis > 0L) {
             val remaining = waitUntilMillis - clock()
             if (remaining > 0L) {
-                return act(Action(kind = "ui.wait", timeoutMs = minOf(remaining, 2_000L).toInt()))
+                return act(Action(kind = "ui.wait", timeoutMs = minOf(remaining, Int.MAX_VALUE.toLong()).toInt()))
             }
             waitUntilMillis = 0L
         }
@@ -545,7 +545,7 @@ class AnchorDecisionPolicy(
         // ends the step honestly. When the app was already in front (the person
         // left it mid-flow, or a resumed approval), the mission starts from the
         // identified state as before.
-        if (!homeReached && actual != chosen.homeState) {
+        if (!homeReached && !chosen.isHomeState(actual)) {
             if (chosen.homeVia != null) {
                 return homeStep(chosen, actual, nodes)
             }
@@ -1114,6 +1114,13 @@ class AnchorDecisionPolicy(
                     }
                 }
             }
+            "long_press" -> {
+                val find = tr.find ?: return null
+                val hit = ScreenMatcher.resolve(find, nodes, variables).first ?: return null
+                val target = ScreenMatcher.tapTarget(hit, nodes, find.tapAncestor)
+                if (target.node.ref.isBlank()) return null
+                Action(kind = "ui.longPress", ref = target.node.ref)
+            }
             "set_text" -> {
                 val focused = nodes.firstOrNull { it.node.focused && it.node.type.endsWith("EditText") }
                 Action(
@@ -1157,12 +1164,24 @@ class AnchorDecisionPolicy(
         // MAX_SETTLE_ROUNDS even when wait_ms asks for more: a screen that
         // needs longer than that hands the step to the model instead of
         // spending the turn's step budget on observing.
+        val wait = waitMs(tr)
         settle = true
-        settleBudget = if (tr.waitMs > 0) minOf(MAX_SETTLE_ROUNDS, 1 + tr.waitMs / SETTLE_ROUND_MS) else 1
-        settleRounds = 0
-        if (tr.waitMs > 0) {
-            waitUntilMillis = clock() + tr.waitMs
+        settleBudget = if (wait > 0) {
+            minOf(MAX_SETTLE_ROUNDS.toLong(), 1L + wait / SETTLE_ROUND_MS).toInt()
+        } else {
+            1
         }
+        settleRounds = 0
+        if (wait > 0) {
+            waitUntilMillis = clock() + wait
+        }
+    }
+
+    /** The transition's wait: a templated wait_ms (camera seconds) wins when it resolves. */
+    private fun waitMs(tr: AnchorTransition): Long {
+        val template = tr.waitMsTemplate ?: return tr.waitMs.toLong()
+        val filled = ScreenMatcher.fill(template, variables)
+        return filled.trim().toLongOrNull()?.takeIf { it >= 0 } ?: tr.waitMs.toLong()
     }
 
     /** One re-observation for a step that sets no expected state (the home prelude). */

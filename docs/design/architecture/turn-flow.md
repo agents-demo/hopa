@@ -162,13 +162,17 @@ action still goes through the gate. A goal no template covers is planned one
 app at a time by the **planner**: the model picks the next app, formalizes an
 anchor mission for it from the catalogue (or routes the step to the general
 loop when no anchor covers the app), the one-app task tool runs that step, and
-its result feeds the next step. A single-app request goes through a model break
-prompt that returns `{app, task, arguments}` from one shared JSON catalog
-(`spec/app-tasks/app-tasks.v1.json`); the tool reads that file and tries the
-app's documented deep link, intent and existing internal API before falling
-back to the anchor UI. The model only orchestrates the cross-app sequence, not
-the inside of one app. An app without an anchor is driven completely by the
-model loop through the device interface.
+its result feeds the next step. When the planner is wired, the hand-written
+`graphs.v1.json` shortcut is not consulted: it cannot choose the route or
+hijack a planner `model:` step; the model plans and drives those steps. The
+planner also owns single-app goals, so a multi-action request cannot be
+collapsed by the single-app break prompt. A client without a planner can still
+use that model break prompt to return `{app, task, arguments}` from one shared
+JSON catalog (`spec/app-tasks/app-tasks.v1.json`); the one-app tool reads that
+file and tries the app's documented deep link, intent and existing internal API
+before falling back to the anchor UI. The model only orchestrates the
+cross-app sequence, not the inside of one app. An app without an anchor is
+driven completely by the model loop through the device interface.
 
 **The decision at a node.** The graph policy reads the visible screen, matches
 the node by its labels and looks for an edge whose words fit the goal. The

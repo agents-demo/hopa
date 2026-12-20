@@ -103,9 +103,11 @@ class TurnRunner(
     private val planner: StepPlanner? = null,
     /**
      * The model break prompt and the one-app expert tool (ADR-0037, revised):
-     * a single-app request becomes `{app, task, arguments}` and is handed to
-     * [taskTool], which tries deeplink/intent/internal API then the app's
-     * anchor. Multi-app goals answer `multi` and continue through [planner].
+     * on the classic path without a [planner], a single-app request becomes
+     * `{app, task, arguments}` and is handed to [taskTool], which tries
+     * deeplink/intent/internal API then the app's anchor. When a planner is
+     * wired it owns every goal instead, so a multi-app request can never be
+     * collapsed into one app task here.
      */
     private val taskBreaker: SingleAppTaskBreaker? = null,
     private val taskTool: AppTaskTool? = null,
@@ -251,12 +253,16 @@ class TurnRunner(
             }
             return scenario(request, scenarioPlan, tables, started, beforeStep, isCancelled)
         }
-        val known = if (request.useGraphs) {
+        val graphOnly = request.useGraphs && graphs != null && !request.graphFallback
+        // The planner-orchestrated path owns multi/single-app planning: the
+        // hand-written graphs are the classic loop's shortcut and must not
+        // choose the route or a model step when a planner is wired.
+        val plannerDriven = planner != null && request.scenarioPlans && request.useGraphs && !graphOnly
+        val known = if (request.useGraphs && !plannerDriven) {
             runCatching { graphs?.target(request.goal) }.getOrNull()
         } else {
             null
         }
-        val graphOnly = request.useGraphs && graphs != null && !request.graphFallback
 
         // The loop decides every step. These only choose which rungs it gets:
         // the graph, a canonical command, the model, and the API last when the
@@ -273,7 +279,7 @@ class TurnRunner(
             hasFallback = cloud != null,
             primaryBudgetMillis = if (cloud != null) LOCAL_STEP_BUDGET_MS else 0,
         )
-        val graph = if (request.useGraphs && graphs != null) {
+        val graph = if (!plannerDriven && request.useGraphs && graphs != null) {
             HandGraphDecisionPolicy(graphs)
         } else {
             null
@@ -352,7 +358,9 @@ class TurnRunner(
         // the task catalog, tries deeplink/intent/internal API and falls back
         // to the app's anchor. A multi-app request answers `multi` and goes to
         // the model orchestrator below.
-        if (taskBreaker != null && taskTool != null && request.scenarioPlans && request.useGraphs && !graphOnly) {
+        if (planner == null && taskBreaker != null && taskTool != null &&
+            request.scenarioPlans && request.useGraphs && !graphOnly
+        ) {
             val now = Instant.ofEpochMilli(clock.nowMillis())
                 .atZone(ZoneId.systemDefault())
                 .toLocalDate()
@@ -559,8 +567,9 @@ class TurnRunner(
 
     /**
      * One general-loop step for an app the anchors do not cover: the same
-     * rungs as a normal turn (recipe, graph, command, tree, model, cloud),
-     * without the anchor rung - the orchestrator already routed the anchors.
+     * rungs as a normal turn (recipe, command, tree, model, cloud), without
+     * the anchor rung and without the hand-written graph - the planner already
+     * chose the step, and graph_v1 must not re-plan or hijack it.
      */
     private suspend fun modelStep(
         request: TurnRequest,
@@ -581,11 +590,6 @@ class TurnRunner(
             hasFallback = cloud != null,
             primaryBudgetMillis = if (cloud != null) LOCAL_STEP_BUDGET_MS else 0,
         )
-        val graph = if (request.useGraphs && graphs != null) {
-            HandGraphDecisionPolicy(graphs)
-        } else {
-            null
-        }
         val command = commands
             ?.takeIf { request.instantCommands }
             ?.let { CommandDecisionPolicy(it) }
@@ -601,7 +605,7 @@ class TurnRunner(
         } else {
             null
         }
-        val policy = ChainDecisionPolicy(listOfNotNull(recipe, graph, command, tree, model, cloud))
+        val policy = ChainDecisionPolicy(listOfNotNull(recipe, command, tree, model, cloud))
         val loop = AgentLoop(
             policy = policy,
             device = request.device,

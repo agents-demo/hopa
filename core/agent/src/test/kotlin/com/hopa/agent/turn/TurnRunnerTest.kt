@@ -948,6 +948,46 @@ class TurnRunnerTest {
     }
 
     @Test
+    fun a_planner_model_step_is_not_hijacked_by_a_hand_written_graph() = runBlocking {
+        val graphStep = com.hopa.decision.graph.GraphStep(
+            graph = "Camera",
+            node = "start",
+            action = Action(kind = "ui.launch", app = "com.android.camera", timeoutMs = 8_000),
+            answer = "Opened Camera.",
+            done = true,
+        )
+        val plannerCalls = mutableListOf<String>()
+        val planner = StepPlanner { _, results, _ ->
+            if (results.isEmpty()) {
+                plannerCalls += "model"
+                com.hopa.agent.plan.PlanDecision(
+                    PlannedStep.Model("take a photo and send the picture on WhatsApp"),
+                )
+            } else {
+                plannerCalls += "done"
+                com.hopa.agent.plan.PlanDecision(PlannedStep.Done("all done"))
+            }
+        }
+        val harness = Harness(
+            screens = listOf(labelled("Home")),
+            replies = listOf("""{"say":"I will send the picture on WhatsApp.","done":true,"needUser":false}"""),
+            graphs = FakeGraph(
+                listOf(graphStep),
+                com.hopa.decision.graph.GraphTarget("com.android.camera", "Camera", completes = true),
+            ),
+            planner = planner,
+        )
+
+        val outcome = harness.runner.run(harness.request("make a photo and send picture to yoni"))
+
+        assertEquals(TurnSource.SCENARIO, outcome.source)
+        assertEquals(listOf("model", "done"), plannerCalls)
+        assertTrue(harness.device.launches.isEmpty(), "graph_v1 must not launch the camera for a planner block")
+        assertTrue(harness.policy.calls > 0, "the model must drive the planner's model step")
+        assertTrue(outcome.answer.contains("I will send the picture on WhatsApp."), outcome.answer)
+    }
+
+    @Test
     fun a_planner_route_an_anchor_mission_and_the_anchor_executes_it() = runBlocking {
         val plannerCalls = mutableListOf<String>()
         val planner = StepPlanner { _, results, _ ->

@@ -219,7 +219,7 @@ class HandGraphSourceTest {
         val step = source.next(screen("com.sec.android.app.launcher", "Home"), "open the camera")
 
         assertEquals("ui.launch", step?.action?.kind)
-        assertEquals("com.sec.android.app.camera", step?.action?.app)
+        assertEquals("com.android.camera", step?.action?.app)
         assertEquals(true, step?.done)
         assertEquals("Opened Camera.", step?.answer)
     }

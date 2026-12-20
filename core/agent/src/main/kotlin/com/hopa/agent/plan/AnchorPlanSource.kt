@@ -103,6 +103,12 @@ class AnchorPlanSource(
                 "the general loop opens the app and acts through the phone's screen.\n",
         )
         append(
+            "To send a photo or picture to a contact on WhatsApp, use the whatsapp anchor " +
+                "mission \"send picture to <contact> on whatsapp\" (for example " +
+                "\"send picture to Yoni on whatsapp\"); the anchor opens the chat, attaches the " +
+                "newest photo and asks before Send.\n",
+        )
+        append(
             "When the whole goal is already done, write \"done: <the answer the person reads>\".\n",
         )
         append("One step per reply. Use the results of the steps already done; never invent new values.\n")

@@ -2,6 +2,10 @@
   "name": "WhatsApp",
   "package": "com.whatsapp",
   "home_state": "s1",
+  "home_states": [
+    "s1",
+    "s46"
+  ],
   "strip_app_prefix": [
     "open whatsapp and",
     "open the whatsapp app and",
@@ -350,11 +354,13 @@
       "s43"
     ],
     "open_call_link": [
-      "s1"
+      "s1",
+      "s46"
     ],
     "search_query": [
       "s3",
-      "s4"
+      "s4",
+      "s47"
     ],
     "read_latest": [
       "s31",
@@ -402,7 +408,9 @@
   },
   "finish_states": [
     "s1",
+    "s46",
     "s3",
+    "s47",
     "s4",
     "s5",
     "s6",
@@ -415,9 +423,7 @@
     "s42",
     "s43"
   ],
-  "out_of_scope_vars": {
-    "photo": "sending/sharing a photo needs a typed media-share capability (anchor/external_api.md §7.3); the path is parsed but the anchor abstains"
-  },
+  "out_of_scope_vars": {},
   "outcomes": {
     "s4": "NOT_FOUND",
     "s39": "NOT_FOUND",

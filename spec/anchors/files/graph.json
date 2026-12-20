@@ -1,0 +1,392 @@
+{
+  "meta": {
+    "app": "Files",
+    "package": "com.google.android.documentsui",
+    "device": "Xiaomi M2102J20SG (Android 12, API 31)",
+    "screen": "1080x2179",
+    "states": "6",
+    "transitions": "5",
+    "task": "Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder",
+    "note": "Captured from live uiautomator dumps of the Android Files app (com.google.android.documentsui versionName 17) on the connected test device. Selectors only, no coordinates. The delete confirmation dialog names the file and its OK button is approval-gated: the anchor never deletes without a person's yes. A folder list for another folder opens the roots drawer and taps the requested root; a cold launch opens Downloads directly.",
+    "generated_from": "live uiautomator dumps of com.google.android.documentsui",
+    "templating": "${filename} = exact file name as shown in the folder (e.g. sample.pdf), ${subfolder} = exact root folder label in the roots drawer (e.g. Downloads, Documents)",
+    "synthetic_states": [
+      "finish"
+    ]
+  },
+  "states": [
+    {
+      "id": "s1",
+      "label": "Folder list - a folder other than the requested one (or its root is not open)",
+      "final": false,
+      "identify": {
+        "priority": 10,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/dir_list"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/breadcrumb_text"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/search_src_text"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/roots_list"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/action_mode_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "android:id/title",
+          "com.google.android.documentsui:id/action_bar_root",
+          "com.google.android.documentsui:id/breadcrumb_text",
+          "com.google.android.documentsui:id/coordinator_layout",
+          "com.google.android.documentsui:id/dir_list",
+          "com.google.android.documentsui:id/drawer_layout",
+          "com.google.android.documentsui:id/header_title",
+          "com.google.android.documentsui:id/item_root",
+          "com.google.android.documentsui:id/option_menu_search",
+          "com.google.android.documentsui:id/refresh_layout",
+          "com.google.android.documentsui:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(desc='Show roots')",
+          "target": "Show roots button",
+          "find": {
+            "by": "desc",
+            "value": "Show roots",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Search button opens the in-folder search box; the task does not use search",
+        "More options opens New window / New folder / Sort by / Select all / Get info / Show hidden files"
+      ]
+    },
+    {
+      "id": "s2",
+      "label": "Roots drawer open (Recent, Images, Videos, Audio, Documents, Downloads, device, cloud roots)",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/roots_list"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/drawer_roots"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "android:id/summary",
+          "android:id/title",
+          "com.google.android.documentsui:id/container_roots",
+          "com.google.android.documentsui:id/drawer_layout",
+          "com.google.android.documentsui:id/drawer_roots",
+          "com.google.android.documentsui:id/roots_list",
+          "com.google.android.documentsui:id/roots_toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3",
+          "op": "click",
+          "action": "ui.click(root '${subfolder}' in the roots drawer)",
+          "target": "root row '${subfolder}' in the roots drawer",
+          "find": {
+            "by": "text",
+            "value": "${subfolder}",
+            "match": "exact",
+            "min_y": 240,
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Tapping outside the drawer closes it and returns to the previous folder list"
+      ]
+    },
+    {
+      "id": "s3",
+      "label": "Requested folder list - ${subfolder} shown as the breadcrumb, target file '${filename}' visible",
+      "final": false,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/dir_list"
+          },
+          {
+            "kind": "text",
+            "value": "${subfolder}",
+            "id": "com.google.android.documentsui:id/breadcrumb_text"
+          },
+          {
+            "kind": "text",
+            "value": "${filename}",
+            "id": "android:id/title"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/search_src_text"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/roots_list"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/action_mode_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "android:id/title",
+          "com.google.android.documentsui:id/action_bar_root",
+          "com.google.android.documentsui:id/breadcrumb_text",
+          "com.google.android.documentsui:id/coordinator_layout",
+          "com.google.android.documentsui:id/date",
+          "com.google.android.documentsui:id/details",
+          "com.google.android.documentsui:id/dir_list",
+          "com.google.android.documentsui:id/drawer_layout",
+          "com.google.android.documentsui:id/header_title",
+          "com.google.android.documentsui:id/icon_mime_sm",
+          "com.google.android.documentsui:id/item_root",
+          "com.google.android.documentsui:id/nameplate",
+          "com.google.android.documentsui:id/option_menu_search",
+          "com.google.android.documentsui:id/refresh_layout",
+          "com.google.android.documentsui:id/thumbnail",
+          "com.google.android.documentsui:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "long_press",
+          "action": "ui.longPress(file '${filename}')",
+          "target": "file row '${filename}' (long-press enters selection mode)",
+          "find": {
+            "by": "text",
+            "value": "${filename}",
+            "match": "exact",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Tapping a file row opens it with the chosen viewer (PDF chooser appeared for sample.pdf)",
+        "Grid/list layout toggle changes item_root geometry but not the resource ids used here"
+      ]
+    },
+    {
+      "id": "s4",
+      "label": "Selection bar - 1 selected (file '${filename}' selected)",
+      "final": false,
+      "identify": {
+        "priority": 90,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/action_mode_bar"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/action_menu_delete"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/icon_check"
+          },
+          {
+            "kind": "text",
+            "value": "1 selected",
+            "id": "com.google.android.documentsui:id/action_bar_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "android:id/title",
+          "com.google.android.documentsui:id/action_bar_root",
+          "com.google.android.documentsui:id/action_bar_title",
+          "com.google.android.documentsui:id/action_menu_delete",
+          "com.google.android.documentsui:id/action_menu_share",
+          "com.google.android.documentsui:id/action_mode_bar",
+          "com.google.android.documentsui:id/action_mode_close_button",
+          "com.google.android.documentsui:id/breadcrumb_text",
+          "com.google.android.documentsui:id/dir_list",
+          "com.google.android.documentsui:id/icon_check",
+          "com.google.android.documentsui:id/item_root",
+          "com.google.android.documentsui:id/refresh_layout"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(desc='Delete')",
+          "target": "Delete button in the selection bar (opens the 'Delete forever?' dialog)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.documentsui:id/action_menu_delete",
+            "match": "exact"
+          },
+          "wait_ms": 500
+        }
+      ],
+      "explored": [
+        "Cancel (action_mode_close_button) leaves selection mode and returns to the folder list",
+        "Share opens the Android sharesheet",
+        "Selecting more than one file changes the title from '1 selected' and does not match this state"
+      ]
+    },
+    {
+      "id": "s5",
+      "label": "Delete confirmation dialog - 'Delete forever?' naming '${filename}'",
+      "final": false,
+      "identify": {
+        "priority": 100,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/alertTitle"
+          },
+          {
+            "kind": "text",
+            "value": "Delete forever?",
+            "id": "com.google.android.documentsui:id/alertTitle"
+          },
+          {
+            "kind": "text_contains",
+            "value": "will be deleted forever",
+            "id": "android:id/message"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button2"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/button1",
+          "android:id/button2",
+          "android:id/content",
+          "android:id/message",
+          "com.google.android.documentsui:id/action_bar_root",
+          "com.google.android.documentsui:id/alertTitle",
+          "com.google.android.documentsui:id/buttonPanel",
+          "com.google.android.documentsui:id/contentPanel",
+          "com.google.android.documentsui:id/parentPanel",
+          "com.google.android.documentsui:id/scrollView",
+          "com.google.android.documentsui:id/titleDividerNoCustom",
+          "com.google.android.documentsui:id/title_template",
+          "com.google.android.documentsui:id/topPanel"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "click",
+          "action": "ui.click(OK on 'Delete forever?')",
+          "target": "OK button of the 'Delete forever?' dialog (deletes '${filename}' permanently)",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          },
+          "approval": true,
+          "then": "Done: deleted the file."
+        }
+      ],
+      "explored": [
+        "CANCEL (android:id/button2) returns to the selection bar without deleting"
+      ]
+    },
+    {
+      "id": "s6",
+      "label": "Requested folder list after deletion - target file '${filename}' is no longer listed",
+      "final": true,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/dir_list"
+          },
+          {
+            "kind": "text",
+            "value": "${subfolder}",
+            "id": "com.google.android.documentsui:id/breadcrumb_text"
+          },
+          {
+            "kind": "none_text",
+            "value": "${filename}",
+            "id": "android:id/title"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/search_src_text"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/roots_list"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/action_mode_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "android:id/title",
+          "com.google.android.documentsui:id/action_bar_root",
+          "com.google.android.documentsui:id/breadcrumb_text",
+          "com.google.android.documentsui:id/coordinator_layout",
+          "com.google.android.documentsui:id/dir_list",
+          "com.google.android.documentsui:id/drawer_layout",
+          "com.google.android.documentsui:id/header_title",
+          "com.google.android.documentsui:id/item_root",
+          "com.google.android.documentsui:id/option_menu_search",
+          "com.google.android.documentsui:id/refresh_layout",
+          "com.google.android.documentsui:id/toolbar"
+        ]
+      },
+      "transitions": [],
+      "explored": []
+    }
+  ]
+}

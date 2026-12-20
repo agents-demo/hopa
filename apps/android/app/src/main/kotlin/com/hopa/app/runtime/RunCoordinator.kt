@@ -13,7 +13,6 @@ import com.hopa.stores.AppSettings
 import com.hopa.stores.DiagnosticsLog
 import com.hopa.agent.goal.Checkpoint
 import com.hopa.agent.plan.ModelPlanSource
-import com.hopa.agent.plan.SingleAppTaskBreaker
 import com.hopa.agent.recipe.ReplayAnswer
 import com.hopa.agent.turn.TurnOutcome
 import com.hopa.agent.turn.TurnRequest
@@ -86,9 +85,8 @@ class RunCoordinator(
                 }
             },
         ),
-        // Single-app tasks: the model break prompt selects `{app, task, arguments}` and
-        // hands it to the one-app tool; multi-app goals continue through the planner.
-        taskBreaker = SingleAppTaskBreaker(model = container.model, tool = taskTool),
+        // The planner owns every goal; the one-app task tool resolves each
+        // planned step's deep link / intent / internal API / anchor fallback.
         taskTool = taskTool,
         tree = com.hopa.agent.decision.tree.TreeRankerDecisionPolicy(
             scorer = { container.treeScorer() },

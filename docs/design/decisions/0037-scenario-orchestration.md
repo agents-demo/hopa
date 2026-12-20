@@ -78,7 +78,10 @@ runner:
    tool (`AppTaskTool` in `core/decision/task`). For a single-app request the
    multi-app orchestrator calls a **model break prompt** (`SingleAppTaskBreaker`
    in `core/agent/plan`) that turns the request into the tool's structured
-   contract `{app, task, arguments}` using the catalog digest. The model never
+   contract `{app, task, arguments}` using the catalog digest. That break
+   prompt is the classic no-planner route: when a multi-app planner is wired,
+   the planner owns every goal (including single-app ones), so a multi-action
+   request cannot be collapsed into one app task. The model never
    writes URLs, intents or API payloads. The tool reads one file,
    `spec/app-tasks/app-tasks.v1.json` (checked by
    `tools/checks/check-app-tasks.py`), validates the arguments, and resolves
@@ -120,8 +123,10 @@ and the anchor decision policy), `spec/scenarios/` (template data),
 
 - A client without a planner keeps the classic path: known templates and
   carried plans run scenarios, and the step loop keeps its anchor rung.
-- Commands, graphs and the plan gate run ahead of the orchestrator; the
-  orchestrator is the only anchor router when a planner is wired.
+- Commands and the plan gate run ahead of the orchestrator; the hand-written
+  graphs (`graphs.v1.json`) are the classic path's shortcut and are not
+  consulted when a planner is wired. The orchestrator is the only anchor
+  router when a planner is wired.
 - `collect_value` and `ScenarioTemplate` are Python↔Kotlin parity surfaces,
   like the anchor specs; `spec/anchors` byte-identity is unchanged.
 - Out of scope for now: Harmony (frozen, ADR-0020) and Windows (its own PC

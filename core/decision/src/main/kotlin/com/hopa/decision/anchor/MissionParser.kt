@@ -83,6 +83,9 @@ object MissionParser {
             for ((target, source) in spec.fill) {
                 variables[source]?.let { variables[target] = it }
             }
+            for ((field, value) in spec.defaults) {
+                if (variables[field].isNullOrBlank()) variables[field] = value
+            }
             val problems = spec.fields.mapNotNull { (field, kind) ->
                 checkField(field, variables[field].orEmpty(), kind)
             }.toMutableList()

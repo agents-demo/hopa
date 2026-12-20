@@ -1001,7 +1001,8 @@
                 "https://call.whatsapp.com/"
               ],
               "landing": [
-                "s1"
+                "s1",
+                "s46"
               ],
               "raw_args": [
                 "link"
@@ -1011,6 +1012,101 @@
           "anchor": {
             "kind": "open_call_link",
             "mission": "Open the WhatsApp call link {link}"
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "files",
+      "name": "Files",
+      "package": "com.google.android.documentsui",
+      "anchor": "files",
+      "tasks": [
+        {
+          "id": "delete_file",
+          "description": "Delete a file from a folder in the Android Files app (deletion asks for approval).",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "File name as shown in the folder.",
+              "example": "sample.pdf"
+            },
+            "subfolder": {
+              "type": "text",
+              "required": true,
+              "description": "Folder root shown in the Files app.",
+              "example": "Downloads"
+            }
+          },
+          "anchor": {
+            "kind": "delete_file",
+            "mission": "Delete the file {file_name} from the Android filesystem located in the {subfolder} folder"
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "camera",
+      "name": "Camera",
+      "package": "com.android.camera",
+      "anchor": "camera",
+      "tasks": [
+        {
+          "id": "take_photo",
+          "description": "Take one photo with the Camera app.",
+          "anchor": {
+            "kind": "take_photo",
+            "mission": "Take one photo"
+          }
+        },
+        {
+          "id": "take_video",
+          "description": "Take a video of N seconds with the Camera app (default 30 seconds).",
+          "params": {
+            "seconds": {
+              "type": "text",
+              "required": false,
+              "default": "30",
+              "description": "Clip length in seconds (any positive whole number, e.g. 10, 30, 60).",
+              "example": "30"
+            }
+          },
+          "anchor": {
+            "kind": "take_video",
+            "mission": "Take {seconds} seconds video"
           }
         },
         {

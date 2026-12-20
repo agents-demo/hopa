@@ -1356,7 +1356,7 @@
       "expected": "ask_model"
     },
     {
-      "id": "c90-send_photo_contact-needs-capability-or-ui",
+      "id": "c90-send_photo_contact-opens-search",
       "task": "Send ${photo} to ${contact} on WhatsApp",
       "question": "",
       "kind": "send_photo_contact",
@@ -1371,7 +1371,7 @@
         "s20",
         "s6"
       ],
-      "expected": "ask_model"
+      "expected": "s2"
     },
     {
       "id": "c91-share_photo_status_caption-needs-capability-or-ui",
@@ -1426,6 +1426,202 @@
         "s6"
       ],
       "expected": "ask_model"
+    },
+    {
+      "id": "c94-search_query-r06-home-list-open-search",
+      "task": "Search WhatsApp for ${query}",
+      "question": "",
+      "kind": "search_query",
+      "calls": [
+        "s46"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c95-send_contact-r06-home-list-open-search",
+      "task": "Send ${message} to ${contact} on WhatsApp",
+      "question": "",
+      "kind": "send_contact",
+      "calls": [
+        "s46"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c96-create_group-r07-home-list-open-chat",
+      "task": "Create a WhatsApp group called ${name} with ${contacts}",
+      "question": "",
+      "kind": "create_group",
+      "calls": [
+        "s46"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "s12"
+    },
+    {
+      "id": "c97-post_status_text-r08-home-list-updates",
+      "task": "Post a WhatsApp Status saying ${text}",
+      "question": "",
+      "kind": "post_status_text",
+      "calls": [
+        "s46"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c98-change_setting-r09-home-list-menu",
+      "task": "Turn off WhatsApp read receipts",
+      "question": "",
+      "kind": "change_setting",
+      "calls": [
+        "s46"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "s20"
+    },
+    {
+      "id": "c99-open_call_link-r09b-home-list-call-link-done",
+      "task": "Open the WhatsApp call link ${link}",
+      "question": "",
+      "kind": "open_call_link",
+      "calls": [
+        "s46"
+      ],
+      "options": [
+        "finish",
+        "s10",
+        "s12",
+        "s2",
+        "s20",
+        "s6"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c100-search_query-r12b-search-chats-done",
+      "task": "Search WhatsApp for ${query}",
+      "question": "",
+      "kind": "search_query",
+      "calls": [
+        "s47"
+      ],
+      "options": [
+        "finish",
+        "s31"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c101-read_latest-r13b-search-chats-open-contact",
+      "task": "Read the latest message from ${contact} on WhatsApp",
+      "question": "",
+      "kind": "read_latest",
+      "calls": [
+        "s47"
+      ],
+      "options": [
+        "finish",
+        "s31"
+      ],
+      "expected": "s31"
+    },
+    {
+      "id": "c102-send_contact-r13b-search-chats-open-contact",
+      "task": "Send ${message} to ${contact} on WhatsApp",
+      "question": "",
+      "kind": "send_contact",
+      "calls": [
+        "s47"
+      ],
+      "options": [
+        "finish",
+        "s31"
+      ],
+      "expected": "s31"
+    },
+    {
+      "id": "c90b-send_photo_contact-chat-attach",
+      "task": "Send ${photo} to ${contact} on WhatsApp",
+      "question": "",
+      "kind": "send_photo_contact",
+      "calls": [
+        "s31"
+      ],
+      "options": [
+        "finish",
+        "s32",
+        "s35",
+        "s44",
+        "s45",
+        "s48"
+      ],
+      "expected": "s48"
+    },
+    {
+      "id": "c90c-send_photo_contact-pick-photo",
+      "task": "Send ${photo} to ${contact} on WhatsApp",
+      "question": "",
+      "kind": "send_photo_contact",
+      "calls": [
+        "s48"
+      ],
+      "options": [
+        "finish",
+        "s49"
+      ],
+      "expected": "s49"
+    },
+    {
+      "id": "c90d-send_photo_contact-send",
+      "task": "Send ${photo} to ${contact} on WhatsApp",
+      "question": "",
+      "kind": "send_photo_contact",
+      "calls": [
+        "s49"
+      ],
+      "options": [
+        "finish",
+        "s50"
+      ],
+      "expected": "s50"
     }
   ]
 }

@@ -94,7 +94,7 @@
       ]
     },
     {
-      "app": "com.sec.android.app.camera",
+      "app": "com.android.camera",
       "name": "Camera",
       "nodes": [],
       "edges": [
@@ -102,7 +102,7 @@
           "from": "start",
           "to": null,
           "goal": ["camera", "相机", "照相机"],
-          "action": { "kind": "launch", "app": "com.sec.android.app.camera" },
+          "action": { "kind": "launch", "app": "com.android.camera" },
           "answer": "Opened Camera.",
           "done": true
         }

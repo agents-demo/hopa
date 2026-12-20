@@ -3,7 +3,10 @@ package com.hopa.agent.turn
 import com.hopa.agent.action.ActionExecutor
 import com.hopa.agent.action.ApprovalPolicy
 import com.hopa.agent.decision.StepPolicy
+import com.hopa.agent.plan.PlanDecision
+import com.hopa.agent.plan.PlannedStep
 import com.hopa.agent.plan.SingleAppTaskBreaker
+import com.hopa.agent.plan.StepPlanner
 import com.hopa.catalog.data.ApprovalPolicyData
 import com.hopa.catalog.store.CatalogSnapshot
 import com.hopa.contracts.approval.ApprovalGateway
@@ -197,5 +200,67 @@ class SingleAppTaskTurnTest {
         assertEquals(listOf("ui.launch", "system.openLink"), outcome.records.map { it.action.kind })
         assertEquals(11, outcome.usage.totalTokens)
         assertTrue(outcome.answer.contains("Done"), outcome.answer)
+    }
+
+    @Test
+    fun `a wired planner owns planning instead of the single-app break prompt`() = runBlocking {
+        val device = MapDevice(
+            listOf(screen(LAUNCHER, ObservationNode(ref = "l1", text = "Home"))),
+        )
+        val recorder = InMemoryRunRecorder()
+        val clock = FakeClock()
+        val executor = ActionExecutor(
+            device = device,
+            browser = null,
+            system = null,
+            sandbox = null,
+            policy = { ApprovalPolicy() },
+            approval = AlwaysApprove,
+            recorder = recorder,
+            factory = RunRecordFactory(clock),
+            clock = clock,
+        )
+        val tool = AppTaskTool()
+        val breakerModel = ScriptedModel(
+            """{"app":"camera","task":"take_photo","arguments":{}}""",
+        )
+        var plannerCalls = 0
+        val planner = StepPlanner { _, _, _ ->
+            plannerCalls += 1
+            PlanDecision(PlannedStep.Done("planned by the orchestrator"))
+        }
+        val knowledge = CatalogSnapshot(
+            version = "test",
+            catalog = emptyList(),
+            sites = emptyList(),
+            approval = ApprovalPolicyData,
+            promptRules = emptyList(),
+        )
+        val runner = TurnRunner(
+            steps = ScriptedSteps(),
+            executorFor = { executor },
+            recorder = recorder,
+            clock = clock,
+            knowledge = { knowledge },
+            anchors = AnchorCatalog.load() + AnchorCatalog.load(listOf("camera")),
+            planner = planner,
+            taskBreaker = SingleAppTaskBreaker(breakerModel, tool),
+            taskTool = tool,
+        )
+        val request = TurnRequest(
+            goal = "make a photo and send picture to yoni",
+            device = device,
+            runId = "run-planner",
+            traceId = "trace-planner",
+            platform = "android",
+            surfaceName = "accessibility",
+        )
+
+        val outcome = runner.run(request)
+
+        assertEquals(0, breakerModel.calls)
+        assertEquals(1, plannerCalls)
+        assertEquals(TurnSource.SCENARIO, outcome.source)
+        assertTrue(outcome.answer.contains("planned by the orchestrator"), outcome.answer)
     }
 }

@@ -7,13 +7,13 @@
     "sdk": "31/12",
     "app_version": "2.26.49.80",
     "task": "WhatsApp deep-link/intent prompts (wa.me, whatsapp://send, share, group/channel/event/call links) first, and the UI anchor for search, unread, chat send/reply, status, group, call, mute, save contact and settings",
-    "note": "Captured from live uiautomator dumps on the connected device (account 'ron', no chats yet, contacts on WhatsApp: Yoni, Meta AI, self). Documented intents (wa.me, whatsapp://send?text, ACTION_SEND text, chat.whatsapp.com, www.whatsapp.com/channel, event.whatsapp.com, call.whatsapp.com) are tried first; media shares and Share-to-Status need a typed capability HOPA does not have and abstain. Send/reply/status transitions are outward (approval + screen proof from the sent bubble/status); mute/call/group/contact-save/settings and channel disclosure are approval-gated. Search and status are real WhatsApp screens; the test account has no chats, so Alice/Bob examples honestly stop at no-results or the missing contact.",
+    "note": "Captured from live uiautomator dumps on the connected device (account 'ron', no chats yet, contacts on WhatsApp: Yoni, Meta AI, self). Documented intents (wa.me, whatsapp://send?text, ACTION_SEND text, chat.whatsapp.com, www.whatsapp.com/channel, event.whatsapp.com, call.whatsapp.com) are tried first; media shares use the WhatsApp attach picker to select the newest photo, Send media is outward-gated and proven by the photo bubble; Share-to-Status still abstains until a typed capability exists. Send/reply/status transitions are outward (approval + screen proof from the sent bubble/status); mute/call/group/contact-save/settings and channel disclosure are approval-gated. Search and status are real WhatsApp screens; the test account has no chats, so Alice/Bob examples honestly stop at no-results or the missing contact. Home has two first-run variants: s1 is the empty Start-chatting home, and s46 is the conversation-list home that appears after the first contact message (New chat FAB, one or more chat rows). Search results likewise differ after the first contact message: s3 has PEOPLE results before any chat, while s47 has a CHATS section with an existing chat row.",
     "generated_from": "live uiautomator dumps",
     "templating": "${number} digits-only international phone; ${message} text prefilled/sent/replied/shared; ${text} status text/share caption; ${contact}/${contacts} contact name; ${query} search text (contact prompts fill it from contact); ${link} verified WhatsApp App Link; ${name} group/contact name; ${setting} privacy setting",
     "synthetic_states": [
       "finish"
     ],
-    "states": "41"
+    "states": "43"
   },
   "states": [
     {
@@ -21,7 +21,7 @@
       "label": "Home Chats (Search, Send message, bottom tabs)",
       "final": false,
       "identify": {
-        "priority": 50,
+        "priority": 75,
         "conditions": [
           {
             "kind": "has_id",
@@ -34,6 +34,11 @@
           {
             "kind": "has_id",
             "value": "com.whatsapp:id/menuitem_overflow"
+          },
+          {
+            "kind": "text",
+            "value": "Chats",
+            "id": "com.whatsapp:id/navigation_bar_item_large_label_view"
           }
         ]
       },
@@ -1353,6 +1358,16 @@
           },
           "approval": true,
           "then": "Done: video call opened."
+        },
+        {
+          "to": "s48",
+          "op": "click",
+          "target": "Attach",
+          "find": {
+            "by": "resource-id",
+            "value": "com.whatsapp:id/input_attach_button",
+            "match": "exact"
+          }
         }
       ],
       "explored": []
@@ -1775,6 +1790,294 @@
       },
       "transitions": [],
       "explored": []
+    },
+    {
+      "id": "s46",
+      "label": "Home Chats with first contact message (chat row, New chat FAB)",
+      "final": false,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/search_bar_inner_layout"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/conversations_row_contact_name"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/fab"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/menuitem_overflow"
+          },
+          {
+            "kind": "text",
+            "value": "Chats",
+            "id": "com.whatsapp:id/navigation_bar_item_large_label_view"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "search_bar_inner_layout",
+          "conversations_row_contact_name",
+          "fab",
+          "menuitem_overflow"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "target": "Search bar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.whatsapp:id/search_bar_inner_layout",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s12",
+          "op": "click",
+          "target": "New chat button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.whatsapp:id/fab",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s6",
+          "op": "click",
+          "target": "Updates tab",
+          "find": {
+            "by": "desc",
+            "value": "Updates",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s10",
+          "op": "click",
+          "target": "Calls tab",
+          "find": {
+            "by": "desc",
+            "value": "Calls",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s20",
+          "op": "click",
+          "target": "More options",
+          "find": {
+            "by": "resource-id",
+            "value": "com.whatsapp:id/menuitem_overflow",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s47",
+      "label": "Search results with chats (CHATS / MESSAGES sections, existing chat row)",
+      "final": false,
+      "identify": {
+        "priority": 81,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/search_clear_btn"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/conversations_row_contact_name"
+          },
+          {
+            "kind": "text",
+            "value": "CHATS"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "search_clear_btn",
+          "conversations_row_contact_name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s31",
+          "op": "click",
+          "target": "Contact ${contact}",
+          "find": {
+            "by": "text",
+            "value": "${contact}",
+            "match": "exact",
+            "within_ids": [
+              "conversations_row_contact_name"
+            ]
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s48",
+      "label": "Chat attach picker (Gallery/Camera/Location/Contact, recent media grid)",
+      "final": false,
+      "identify": {
+        "priority": 92,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/conversation_contact_name"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/media_picker_popup_content"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/media_item_view"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "conversation_contact_name",
+          "media_picker_popup_content",
+          "media_item_view"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s49",
+          "op": "click",
+          "target": "Most recent photo in the attach grid",
+          "find": {
+            "by": "desc",
+            "value": "Photo",
+            "match": "prefix",
+            "child_index": 0
+          },
+          "wait_ms": 1000
+        }
+      ],
+      "explored": [
+        "captured from live WhatsApp share/gallery picker on device 6d982a5"
+      ]
+    },
+    {
+      "id": "s49",
+      "label": "Chat media selected (preview + caption, Send 1 media)",
+      "final": false,
+      "identify": {
+        "priority": 94,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/conversation_contact_name"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/gallery_selected_media"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/send_media_btn"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "conversation_contact_name",
+          "gallery_selected_media",
+          "send_media_btn"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s50",
+          "op": "click",
+          "target": "Send media",
+          "find": {
+            "by": "resource-id",
+            "value": "com.whatsapp:id/send_media_btn",
+            "match": "exact"
+          },
+          "outward": true,
+          "proof": "s50"
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s50",
+      "label": "Chat media sent (photo bubble on screen, input empty again)",
+      "final": false,
+      "identify": {
+        "priority": 89,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/conversation_contact_name"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/entry"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/voice_note_btn"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.whatsapp:id/send"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.whatsapp:id/send_media_btn"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/conversation_row_image"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/image"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "conversation_contact_name",
+          "entry",
+          "voice_note_btn",
+          "conversation_row_image",
+          "image"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s48",
+          "op": "click",
+          "target": "Attach",
+          "find": {
+            "by": "resource-id",
+            "value": "com.whatsapp:id/input_attach_button",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "captured after sending a photo in a WhatsApp chat on device 6d982a5"
+      ]
     }
   ]
 }
