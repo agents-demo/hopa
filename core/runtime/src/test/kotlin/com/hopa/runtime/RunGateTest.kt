@@ -37,4 +37,34 @@ class RunGateTest {
         gate.finish()
         assertFalse(gate.isCancelled())
     }
+
+    @Test
+    fun `working tracks every in-flight turn without blocking other claims`() {
+        val gate = RunGate()
+
+        gate.beginTurn()
+        assertTrue(gate.working.value)
+        assertFalse(gate.state.value.busy)
+
+        gate.beginTurn()
+        gate.endTurn()
+        assertTrue(gate.working.value)
+        gate.endTurn()
+        assertFalse(gate.working.value)
+    }
+
+    @Test
+    fun `extra turn endings never underflow the working count`() {
+        val gate = RunGate()
+
+        gate.beginTurn()
+        gate.endTurn()
+        gate.endTurn()
+
+        assertFalse(gate.working.value)
+        gate.beginTurn()
+        assertTrue(gate.working.value)
+        gate.endTurn()
+        assertFalse(gate.working.value)
+    }
 }

@@ -60,9 +60,11 @@
   the amount and payment words, while a tap next to a bill in an inbox still
   runs without asking.
 - The floating mascot gets out of the way while HOPA is working: the entry icon
-  is hidden for the length of a prompt, scenario or overlay run and returns when
-  the run ends. A one-pixel, tap-through HOPA window stays behind the scenes so
-  Android/MIUI keeps allowing HOPA to launch the next app from the background;
+  is hidden for the length of a prompt, anchor, scenario or overlay run,
+  including hidden-display and debug turns that do not claim the visible
+  phone, and returns when the run ends. A one-pixel, tap-through HOPA window
+  stays behind the scenes so Android/MIUI keeps allowing HOPA to launch the
+  next app from the background;
   removing every HOPA window made the Gmail step stop with "not in front".
 - Voice picks its own lane. A long press on the mascot opens the voice card, and
   the words decide: "show me how" starts a guide, everything else runs an act,

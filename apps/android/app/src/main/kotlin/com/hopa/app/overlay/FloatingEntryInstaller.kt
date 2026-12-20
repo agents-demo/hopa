@@ -15,6 +15,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -100,17 +101,21 @@ class FloatingEntryInstaller(
         window.setOwnAppInFront((service as? HopaAccessibilityService)?.ownAppInFront() == true)
         // A reconnect during a run (or a service that starts mid-run) must not
         // put the icon back over the app being driven.
-        window.setSuppressed(runGate.state.value.busy)
+        window.setSuppressed(runGate.state.value.busy || runGate.working.value)
         if (window.attach()) {
             this.window = window
-            // Follow the busy flag, not the overlay's own EntryState: a chat or
-            // scenario run never moves the controller out of Icon, yet the icon
-            // would sit on top of the target app (Gmail's Send, Maps' tabs).
+            // Follow the run state, not the overlay's own EntryState: a chat,
+            // anchor or scenario run never moves the controller out of Icon,
+            // yet the icon would sit on top of the target app (Gmail's Send,
+            // Maps' tabs). `working` also covers hidden-display and debug turns
+            // that process a prompt without claiming the visible phone.
             busyJob = scope.launch {
-                runGate.state
-                    .map { it.busy }
+                combine(
+                    runGate.state.map { it.busy },
+                    runGate.working,
+                ) { busy, working -> busy || working }
                     .distinctUntilChanged()
-                    .collect { busy -> window.setSuppressed(busy) }
+                    .collect { suppressed -> window.setSuppressed(suppressed) }
             }
             // A reconnect stops a live run because the screen can no longer be
             // read. Say so on the rebuilt card; dropping to the icon in silence

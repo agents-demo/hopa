@@ -309,7 +309,15 @@ class RunCoordinator(
         } else {
             request.copy(maxTokensPerTurn = container.tokenBudget.perTurn)
         }
-        val outcome = runner().run(budgeted, isCancelled = isCancelled)
+        // Every turn goes through here, including hidden-display and debug
+        // goals that never claim the visible phone through RunGate.claim. Mark
+        // the turn active so the floating entry is always off while HOPA works.
+        container.runGate.beginTurn()
+        val outcome = try {
+            runner().run(budgeted, isCancelled = isCancelled)
+        } finally {
+            container.runGate.endTurn()
+        }
         DiagnosticsLog.turn(
             source = outcome.source.name,
             error = outcome.error?.message.orEmpty(),
