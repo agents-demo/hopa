@@ -61,6 +61,7 @@ class FloatingEntry internal constructor(
                 config = config,
                 microphone = microphone,
                 stateListener = { notifyPorts() },
+                homePackage = { overlayDeps.homePackage() },
             )
             this.installer = entryInstaller
             entryInstaller.install()

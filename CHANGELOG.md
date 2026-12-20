@@ -2,6 +2,11 @@
 
 ## Unreleased - app
 
+- Tapping an outward Send control (for example Messages' Send button) now goes
+  through the approval gate instead of being a plain tap. An anchor-driven Gmail
+  send now also shows this card after its own "Yes, send it" question
+  (fail-closed; one approval prompt per send remains a separate ADR-0037
+  follow-up (#295)).
 - The floating entry is now a facade on the embedded engine: `HopaEngine.floatingEntry()`
   installs `FloatingSkin.HOPA` with `FloatingConfig(defaultEnabled = true,
   approvalTimeoutMillis = 150_000)` from HOPA's `Application`, and owns the
@@ -32,10 +37,12 @@
   the amount and payment words, while a tap next to a bill in an inbox still
   runs without asking.
 - The floating mascot gets out of the way while HOPA is working: the entry icon
-  is hidden for the length of a prompt, scenario or overlay run and returns when
-  the run ends. A one-pixel, tap-through HOPA window stays behind the scenes so
-  Android/MIUI keeps allowing HOPA to launch the next app from the background;
-  removing every HOPA window made the Gmail step stop with "not in front".
+  is hidden for the length of a prompt, scenario or overlay run over the app
+  being driven and returns when the run ends, but it remains available over Home
+  so a busy chat turn's "busy" answer can be reached. A one-pixel, tap-through
+  HOPA window stays behind the scenes so Android/MIUI keeps allowing HOPA to
+  launch the next app from the background; removing every HOPA window made the
+  Gmail step stop with "not in front".
 - Voice picks its own lane. A long press on the mascot opens the voice card, and
   the words decide: "show me how" starts a guide, everything else runs an act,
   so speaking costs one gesture instead of three taps. The clear phrases are
