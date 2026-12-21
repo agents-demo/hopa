@@ -44,24 +44,33 @@ class AnchorPlanSource(
                 ModelMessage("system", system(apps)),
                 ModelMessage("user", user(goal, results, collected, apps, installed)),
             ),
-            maxTokens = 300,
-            // One line of planning: reasoning would eat the small budget and
-            // leave an empty reply (the same trap the listing draft had).
+            // Reasoning models can spend the completion budget before the one
+            // planning line, leaving an empty reply at 300 tokens.
+            maxTokens = 1200,
             reasoningEffort = "low",
         )
-        val reply = runCatching {
-            val grammar = model as? ModelWithGrammar
-            if (grammar != null) {
-                grammar.complete(request, grammarFor(apps))
-            } else {
-                model.complete(request)
+        var usage = ModelUsage()
+        var text = ""
+        for (attempt in 1..MAX_ATTEMPTS) {
+            val reply = runCatching {
+                val grammar = model as? ModelWithGrammar
+                if (grammar != null) {
+                    grammar.complete(request, grammarFor(apps))
+                } else {
+                    model.complete(request)
+                }
+            }.getOrNull()
+            if (reply != null) {
+                usage = usage.plus(reply.usage)
+                text = reply.text
             }
-        }.getOrNull()
+            if (text.isNotBlank()) break
+        }
         return PlanDecision(
             // A failed or empty reply is no step, not "done": the caller must
             // not report a goal finished when nothing planned it.
-            step = reply?.let { parse(it.text, apps, goal) },
-            usage = reply?.usage ?: ModelUsage(),
+            step = text.takeIf { it.isNotBlank() }?.let { parse(it, apps, goal) },
+            usage = usage,
         )
     }
 
@@ -200,6 +209,7 @@ class AnchorPlanSource(
     }
 
     private companion object {
+        const val MAX_ATTEMPTS = 2
         const val MAX_INSTALLED = 40
         val RESULT_SLOT = Regex("""<result:[A-Za-z0-9]+\.[A-Za-z0-9_]+>""")
     }

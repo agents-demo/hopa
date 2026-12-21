@@ -262,8 +262,15 @@ class AccessibilityDevice(
     }
 
     /** An empty value (clearing a field) must be empty, not merely contain "". */
-    private fun carries(value: String?, text: String): Boolean =
-        if (text.isEmpty()) value.isNullOrEmpty() else value?.contains(text) == true
+    private fun carries(value: String?, text: String): Boolean {
+        if (text.isEmpty()) return value.isNullOrEmpty()
+        if (value == null) return false
+        if (value.contains(text)) return true
+        // Phone/date fields often reformat on commit, for example
+        // 799-802-1530 -> (799) 802-1530. Compare the readable characters too.
+        val wanted = text.filter { it.isLetterOrDigit() }
+        return wanted.length >= 3 && value.filter { it.isLetterOrDigit() } == wanted
+    }
 
     private suspend fun typingTarget(ref: String?): AccessibilityNodeInfo {
         if (ref != null) {

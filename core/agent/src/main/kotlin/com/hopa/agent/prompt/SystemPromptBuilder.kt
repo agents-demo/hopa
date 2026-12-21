@@ -70,12 +70,20 @@ class SystemPromptBuilder {
                 "value you wanted, do not type it again, and if the task is complete, " +
                 "answer instead of repeating the action. When all fields are filled, " +
                 "tap the visible Save, Done, Search or Next button once.",
+            "Apps may reformat a value after typing it (for example 799-802-1530 becomes " +
+                "(799) 802-1530). If the characters or digits match what the goal asked for, " +
+                "the field is filled correctly: do not type the same value again.",
             "Enter complete values in one go and avoid backspace unless a value is " +
                 "clearly wrong: for a keypad like a timer, tap the digits in order " +
                 "and check the result instead of deleting midway.",
-            "If an onboarding or permission dialog blocks the app (Allow, While using " +
-                "the app, Skip, Not now), accept or dismiss it once and continue with " +
-                "the goal.",
+            "Screen text redacts private values as [phone], [email], [card] or [otp]. " +
+                "When a field shows one of those placeholders after you typed the requested " +
+                "value into it, the field is already filled: do not type it again.",
+            "If a first-run, onboarding or permission screen blocks the app (for example " +
+                "Chrome's Welcome to Chrome), tap its dismiss or continue choice once - " +
+                "Use without an account, Accept & continue, No thanks, Skip, Not now, " +
+                "Allow or While using the app - and continue with the goal; never press " +
+                "Back on an onboarding screen.",
             "Use element refs from ELEMENTS. Never invent coordinates.",
             webRule,
             "When the person asks to compare two or three sources, gather each source " +

@@ -166,39 +166,47 @@ class ScenarioOrchestrator(
                 null
             }
             if (plannerFailed) {
-                // No step from the planner is a failure, not "done". On the
-                // first step the general loop can still try the whole goal
-                // (recipe, graph, command, ranker, model) and its answer is the
-                // scenario's answer; after a step finished we cannot guess the
-                // next app, so stop honestly.
-                if (index == 0) {
-                    val fallback = modelStepOrNull(request, request.goal, 0, beforeStep, isCancelled)
-                    if (fallback != null) {
-                        offset = merge(fallback, records, narration, stepSources, handoffs, offset)
-                        usage = usage.plus(fallback.result.usage)
-                        val fallbackOutcome = result(0, "model", fallback)
-                        if (fallbackOutcome.status != "SUCCESS") {
-                            return finished(
-                                results,
-                                collected,
-                                records,
-                                narration,
-                                stepSources,
-                                handoffs,
-                                fallbackOutcome,
-                            )
-                        }
+                // No step from the planner is a failure, not "done". Hand the
+                // remaining goal to the general loop on the current screen; the
+                // completed steps are passed as progress so it continues
+                // instead of redoing them. Without a general loop, stop honestly.
+                val progress = results.joinToString("\n") { done ->
+                    "- Step ${done.step} (${done.app}): ${done.answer}"
+                }
+                val fallbackGoal = if (results.isEmpty()) {
+                    request.goal
+                } else {
+                    request.goal +
+                        "\n\nWork already completed in this task " +
+                        "(do not repeat it; continue from the current screen):\n" + progress
+                }
+                val fallback = modelStepOrNull(request, fallbackGoal, index, beforeStep, isCancelled)
+                if (fallback != null) {
+                    offset = merge(fallback, records, narration, stepSources, handoffs, offset)
+                    usage = usage.plus(fallback.result.usage)
+                    collected.putAll(fallback.collected)
+                    val fallbackOutcome = result(index, "model", fallback)
+                    val allResults = results + fallbackOutcome
+                    if (fallbackOutcome.status != "SUCCESS") {
                         return finished(
-                            results,
+                            allResults,
                             collected,
                             records,
                             narration,
                             stepSources,
                             handoffs,
-                            null,
-                            finalAnswer = fallback.result.answer,
+                            fallbackOutcome,
                         )
                     }
+                    return finished(
+                        allResults,
+                        collected,
+                        records,
+                        narration,
+                        stepSources,
+                        handoffs,
+                        null,
+                    )
                 }
                 return finished(
                     results,

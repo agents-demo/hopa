@@ -658,7 +658,7 @@ class ScenarioOrchestratorTest {
     }
 
     @Test
-    fun `a planner that gives no step after a finished step stops honestly`() = runBlocking {
+    fun `a planner that gives no step after a finished step falls back to the general loop`() = runBlocking {
         val anchors = listOf(miniApp("test", TEST, eta = true))
         val harness = Harness(chainDevice(), anchors)
         val planner = StepPlanner { _, results, _ ->
@@ -676,11 +676,13 @@ class ScenarioOrchestratorTest {
             MissionPlan(goal = "value 42 then something", steps = emptyList()),
         )
 
-        assertNotNull(outcome.error)
+        assertNull(outcome.error)
         assertEquals("SUCCESS", outcome.steps[0].status)
-        assertEquals("FAILED", outcome.steps.last().status)
-        assertTrue(outcome.answer.contains("could not plan the next step"), outcome.answer)
-        assertFalse(outcome.answer.contains("all steps finished"), outcome.answer)
+        assertEquals("SUCCESS", outcome.steps.last().status)
+        assertEquals(1, harness.modelGoals.size)
+        assertTrue(harness.modelGoals.single().contains("value 42 then something"), outcome.answer)
+        assertTrue(harness.modelGoals.single().contains("Step 1 (test):"), outcome.answer)
+        assertTrue(outcome.answer.contains("the general loop ran"), outcome.answer)
     }
 
     @Test

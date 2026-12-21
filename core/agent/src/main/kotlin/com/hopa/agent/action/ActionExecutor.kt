@@ -121,7 +121,11 @@ class ActionExecutor(
                 val afterHash = ObservationHasher.hashOf(after)
                 val changed = afterHash != beforeHash
                 val verified = text.isNotEmpty() || attempt.action.kind in setOf(
-                    "ui.observe", "ui.wait", "ui.back", "ui.home", "ui.stop",
+                    // device.type already waited until the field carried the
+                    // value; some apps do not expose that value back in the
+                    // accessibility tree, so a same-hash observation must not
+                    // mark a successful text entry as a no-op.
+                    "ui.type", "ui.observe", "ui.wait", "ui.back", "ui.home", "ui.stop",
                 ) || changed
                 val record = factory.draft(
                     runId = runId,

@@ -588,7 +588,10 @@ class AgentLoop(
             val outcomeLine = when {
                 !result.record.executed -> "Step ${step + 1} did not run (${result.record.error})."
                 result.record.error != null -> "Step ${step + 1} failed (${result.record.error})."
-                !result.record.verified -> "Step ${step + 1} ran, nothing visibly changed."
+                !result.record.verified ->
+                    "Step ${step + 1} ran, but the screen tree did not change. Do not " +
+                        "repeat the same action automatically: read the current screen " +
+                        "and choose a different next step, or answer if the task is complete."
                 else -> "Step ${step + 1} ran."
             }
             notes += ModelMessage("user", outcomeLine)
