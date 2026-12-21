@@ -135,8 +135,20 @@ class ModelDecisionPolicy(
             val reply = runCatching {
                 steps.next(ModelRequest(conversation, images = listOfNotNull(input.screenshot)))
             }.getOrElse { error ->
+                // A reasoning model can spend the whole completion budget on
+                // hidden reasoning and return no content. Ask again once with
+                // a short reminder instead of failing the turn immediately.
+                val message = error.message ?: "model failed"
+                if (message.contains("empty answer", ignoreCase = true) && attempt < MAX_PARSE_ATTEMPTS) {
+                    conversation += ModelMessage(
+                        "user",
+                        "Your previous reply was empty. Reply with exactly one JSON action " +
+                            "object now, or plain text only when the task is finished.",
+                    )
+                    continue
+                }
                 return DecisionOutcome(
-                    Decision.Failed(HopaError(ErrorCodes.MODEL, error.message ?: "model failed")),
+                    Decision.Failed(HopaError(ErrorCodes.MODEL, message)),
                     usage = usage,
                 )
             }
