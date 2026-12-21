@@ -138,24 +138,26 @@ class AnchorDecisionPolicyTest {
     /** The shipped app without the Sent proof, so a test can reach the draft directly. */
     private val noProof = app.copy(verifySend = null)
 
+    /** The app with its send marked approval-only (a delete stands in for it). */
+    private fun approvalOnly(app: AnchorApp): AnchorApp {
+        val states = app.graph.states.mapValues { (_, state) ->
+            state.copy(
+                transitions = state.transitions.map { tr ->
+                    tr.copy(approval = tr.outward, outward = false)
+                },
+            )
+        }
+        return app.copy(graph = app.graph.copy(states = states), verifySend = null)
+    }
+
     @Test
-    fun `the finished draft asks before it sends, and a Yes sends once`() {
-        val store = AnchorApprovalStore()
-        val ask = AnchorDecisionPolicy(send, listOf(noProof), approvals = store)
-            .on(
-                send,
-                draft("a@b.com", "Lunch", "see you at 1"),
-            ) as Decision.Ask
-        assertTrue(ask.answer.contains("Nothing was done"), ask.answer)
-        assertEquals(listOf("Yes, send it", "No, don't send"), ask.options)
-        // The person answers Yes: a fresh turn on the same draft screen sends it.
-        val resumed = AnchorDecisionPolicy("Yes, send it", listOf(app), approvals = store)
-        val act = resumed.on("Yes, send it", draft("a@b.com", "Lunch", "see you at 1")) as Decision.Act
+    fun `the finished draft taps Send without its own question`() {
+        // The executor's card is the single question for the Send tap; the
+        // anchor only taps once the draft's recipient matches the mission.
+        val p = AnchorDecisionPolicy(send, listOf(noProof))
+        val act = p.on(send, draft("a@b.com", "Lunch", "see you at 1")) as Decision.Act
         assertEquals("ui.tap", act.action.kind)
         assertEquals("e3", act.action.ref)
-        // The approved step is consumed: a second answer cannot resend the draft.
-        val again = AnchorDecisionPolicy("Yes, send it", listOf(app), approvals = store)
-        assertEquals(Decision.NoPath, again.on("Yes, send it", draft("a@b.com", "Lunch", "see you at 1")))
     }
 
     @Test
@@ -163,15 +165,16 @@ class AnchorDecisionPolicyTest {
         // The option strings are the approval identity: the person must answer
         // with the exact text the question offered, so a "Yes" sent in another
         // conversation (or as a fresh message) matches nothing.
+        val guarded = approvalOnly(app)
         val store = AnchorApprovalStore()
-        AnchorDecisionPolicy(send, listOf(noProof), approvals = store)
-            .on(send, draft("a@b.com", "Lunch", "see you at 1"))
-        val resumed = AnchorDecisionPolicy("Yes", listOf(app), approvals = store)
+        AnchorDecisionPolicy(send, listOf(guarded), approvals = store)
+            .on(send, draft("a@b.com", "Lunch", "see you at 1")) as Decision.Ask
+        val resumed = AnchorDecisionPolicy("Yes", listOf(guarded), approvals = store)
         assertEquals(Decision.NoPath, resumed.on("Yes", draft("a@b.com", "Lunch", "see you at 1")))
         // the approval is still pending: the exact answer still works
-        val exact = AnchorDecisionPolicy("Yes, send it", listOf(app), approvals = store)
+        val exact = AnchorDecisionPolicy("Yes, go ahead", listOf(guarded), approvals = store)
         val act = exact.on(
-            "Yes, send it",
+            "Yes, go ahead",
             draft("a@b.com", "Lunch", "see you at 1"),
         ) as Decision.Act
         assertEquals("ui.tap", act.action.kind)
@@ -201,32 +204,9 @@ class AnchorDecisionPolicyTest {
     }
 
     @Test
-    fun `a yes answered after the app relaunched re-drives the mission instead of the old screen`() {
-        val store = AnchorApprovalStore()
-        AnchorDecisionPolicy(send, listOf(noProof), approvals = store)
-            .on(send, draft("a@b.com", "Lunch", "see you at 1"))
-        // The person says yes from the chat: the app is back on its inbox and
-        // the reviewed draft screen is gone. The same mission is driven again
-        // from the home screen; the yes stays pending until the Send
-        // transition consumes it (so the re-driven send asks nothing new and
-        // runs exactly once).
-        val resumed = AnchorDecisionPolicy("Yes, send it", listOf(noProof), approvals = store)
-        val decision = resumed.on("Yes, send it", inbox())
-        assertTrue(decision is Decision.Act, "decision=$decision reason=${resumed.lastReason}")
-        assertNotNull(store.peek("Yes, send it"))
-    }
-
-    @Test
     fun `a delete still needs the exact reviewed screen`() {
+        val guarded = approvalOnly(app)
         val store = AnchorApprovalStore()
-        val states = app.graph.states.mapValues { (_, state) ->
-            state.copy(
-                transitions = state.transitions.map { tr ->
-                    tr.copy(approval = tr.outward, outward = false)
-                },
-            )
-        }
-        val guarded = app.copy(graph = app.graph.copy(states = states), verifySend = null)
         AnchorDecisionPolicy(send, listOf(guarded), approvals = store)
             .on(send, draft("a@b.com", "Lunch", "see you at 1"))
         // The person says yes, but the screen moved: an approval (delete)
@@ -238,23 +218,20 @@ class AnchorDecisionPolicyTest {
 
     @Test
     fun `a No consumes the question without acting`() {
+        val guarded = approvalOnly(app)
         val store = AnchorApprovalStore()
-        AnchorDecisionPolicy(send, listOf(noProof), approvals = store)
+        AnchorDecisionPolicy(send, listOf(guarded), approvals = store)
             .on(send, draft("a@b.com", "Lunch", "see you at 1"))
-        val resumed = AnchorDecisionPolicy("No, don't send", listOf(app), approvals = store)
-        assertEquals(Decision.NoPath, resumed.on("No, don't send", draft("a@b.com", "Lunch", "see you at 1")))
+        val resumed = AnchorDecisionPolicy("No, cancel", listOf(guarded), approvals = store)
+        assertEquals(Decision.NoPath, resumed.on("No, cancel", draft("a@b.com", "Lunch", "see you at 1")))
         // the No is consumed: the next Yes has nothing to resume
-        val yes = AnchorDecisionPolicy("Yes, send it", listOf(app), approvals = store)
-        assertEquals(Decision.NoPath, yes.on("Yes, send it", draft("a@b.com", "Lunch", "see you at 1")))
+        val yes = AnchorDecisionPolicy("Yes, go ahead", listOf(guarded), approvals = store)
+        assertEquals(Decision.NoPath, yes.on("Yes, go ahead", draft("a@b.com", "Lunch", "see you at 1")))
     }
 
     @Test
     fun `an approval transition is a question, never a tap`() {
-        // A delete will be marked like this; here Send stands in for it.
-        val states = app.graph.states.mapValues { (_, state) ->
-            state.copy(transitions = state.transitions.map { it.copy(approval = it.outward) })
-        }
-        val guarded = app.copy(graph = app.graph.copy(states = states), verifySend = null)
+        val guarded = approvalOnly(app)
         val decision = AnchorDecisionPolicy(send, listOf(guarded)).on(send, draft("a@b.com", "Lunch", "see you at 1"))
         val ask = decision as Decision.Ask
         assertTrue(ask.answer.contains("Nothing was done"))
@@ -264,10 +241,12 @@ class AnchorDecisionPolicyTest {
     fun `a redacted recipient chip is still the mission's draft`() {
         // The observation producer redacts addresses to "[email]" before the
         // anchor sees the tree: the chip the anchor resolved itself must not
-        // be rejected for being redacted - the Send question is asked as usual.
+        // be rejected for being redacted - the Send tap goes ahead, and the
+        // executor gate is the one question.
         val p = AnchorDecisionPolicy(send, listOf(noProof))
         val decision = p.on(send, draft("[email]", "Lunch", "see you at 1"))
-        assertTrue(decision is Decision.Ask, "decision=$decision reason=${p.lastReason}")
+        assertTrue(decision is Decision.Act, "decision=$decision reason=${p.lastReason}")
+        assertEquals("e3", (decision as Decision.Act).action.ref)
     }
 
     @Test

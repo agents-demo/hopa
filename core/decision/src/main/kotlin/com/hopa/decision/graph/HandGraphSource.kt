@@ -32,6 +32,11 @@ class HandGraphSource(private val graphs: List<AppGraph>) : GraphStepSource {
             }
             // Try every matching edge: a Settings page may show Wi-Fi directly or
             // hide it behind Connections, and only the current screen decides which.
+            // Opening a settings page is navigation, not the whole job when
+            // the goal also asks to change the setting ("turn on wifi"): the
+            // finishing edge stops after the page opens and would never touch
+            // the switch. Hand the screen to the model instead of claiming done.
+            val changesSetting = CHANGE_WORDS.containsMatchIn(wanted)
             for (edge in matching) {
                 val action = resolve(edge.action, graph, observation) ?: continue
                 return GraphStep(
@@ -39,7 +44,7 @@ class HandGraphSource(private val graphs: List<AppGraph>) : GraphStepSource {
                     node = from,
                     action = action,
                     answer = edge.answer,
-                    done = edge.done,
+                    done = edge.done && !changesSetting,
                 )
             }
         }
@@ -193,5 +198,10 @@ class HandGraphSource(private val graphs: List<AppGraph>) : GraphStepSource {
 
         /** Any screen of this app that the graph does not name. */
         const val ANY = "any"
+
+        /** A goal that asks to change a setting, not just open its page. */
+        val CHANGE_WORDS = Regex(
+            """\b(?:turn|switch|toggle|enable|disable|connect|disconnect)\b""",
+        )
     }
 }

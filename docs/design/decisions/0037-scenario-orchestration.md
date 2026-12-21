@@ -48,15 +48,18 @@ runner:
    loop**: the model opens the external app and acts through the device
    interface (accessibility or the adb shell), and the chain continues
    afterwards with that step's result.
-5. **Sending asks.** An outward step (Gmail Send) is an approval question
+5. **Sending asks once.** An outward step (Gmail Send) is an approval question
    before it runs: a known plan with an outward step asks before anything runs
-   (regardless of plan-first), and the anchor always asks at the Send
-   transition — the draft with the resolved recipient, subject and body is
-   what the person reviews, and the draft's recipient must match the
-   mission's. The Sent snapshot proves the send; unproven or unanswered is
-   never reported as sent. A question nobody answered in the turn ends it with
-   the options, and the person's answer resumes the reviewed step — exactly
-   once — through the shared approval store.
+   (regardless of plan-first). At the Send transition the anchor asks no
+   question of its own; its Send tap reaches `ActionExecutor` unfiltered and
+   the executor's approval card ("Send this message?") is the single question.
+   That card is fail-closed even with autonomy on, and it never downgrades a
+   payment. The anchor keeps the draft check: the draft's recipient must match
+   the mission's before the tap is emitted, and the Sent snapshot proves the
+   send afterwards; unproven or denied is never reported as sent. Other
+   approval transitions (a delete) still ask through the anchor's option
+   question and resume — exactly once — through the shared approval store; a
+   question nobody answered ends the turn with the options.
 6. **Stop on failure.** A failed or handed-over step stops the scenario with
    an honest report; the orchestrator never guesses its way into the next app.
 

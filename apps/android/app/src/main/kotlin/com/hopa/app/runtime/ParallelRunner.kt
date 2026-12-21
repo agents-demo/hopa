@@ -104,7 +104,7 @@ class ParallelRunner(
                     extraMemory = "A background task. Do not disturb the person's screen.",
                     appFunctions = functions,
                     phoneAccess = settings.accessibilityAllowed,
-                ),
+                ).copy(conversationId = conversation.id),
             )
             if (outcome.source == TurnSource.UNAVAILABLE) {
                 append(

@@ -96,11 +96,18 @@ class TurnRunner(
     /** Where the turn's decisions are noted; the run history shows them per run. */
     private val trail: DecisionTrail = DecisionTrail.NONE,
 ) {
-    /** Pending anchor questions and their answers, across turns (ADR-0037). */
-    private val anchorApprovals = AnchorApprovalStore()
+    /**
+     * Pending anchor questions and their answers, across turns (ADR-0037),
+     * scoped by conversation so an answer in one chat never resumes a scenario
+     * from another. An empty scope is the old single-slot behaviour.
+     */
+    private val approvalsByScope = java.util.concurrent.ConcurrentHashMap<String, AnchorApprovalStore>()
 
-    /** A scenario suspended on a question; the person's answer resumes it (ADR-0037). */
-    private val pendingScenario = java.util.concurrent.atomic.AtomicReference<PendingScenario?>()
+    /** A scenario suspended on a question, per conversation (ADR-0037). */
+    private val pendingScenarios = java.util.concurrent.ConcurrentHashMap<String, PendingScenario>()
+
+    private fun approvalsFor(scope: String): AnchorApprovalStore =
+        approvalsByScope.computeIfAbsent(scope) { AnchorApprovalStore() }
 
     suspend fun run(
         request: TurnRequest,
@@ -195,9 +202,11 @@ class TurnRunner(
         // answer resumes the reviewed step through the shared approval store,
         // then the remaining steps continue. The check comes first, before any
         // template or pattern: the answer text ("Yes, send it") matches no goal.
-        val pending = pendingScenario.get()
+        val scope = request.conversationId
+        val approvals = approvalsFor(scope)
+        val pending = pendingScenarios[scope]
         if (pending != null && pending.approvals.peek(request.goal) != null) {
-            pendingScenario.set(null)
+            pendingScenarios.remove(scope, pending)
             return scenario(
                 request,
                 pending.plan,
@@ -205,6 +214,7 @@ class TurnRunner(
                 started,
                 beforeStep,
                 isCancelled,
+                approvals = pending.approvals,
                 resume = pending,
                 freePlanner = if (pending.planned) planner else null,
             )
@@ -231,7 +241,15 @@ class TurnRunner(
             if (scenarioPlan.hasOutward && !planWasApproved) {
                 return scenarioPlan(request, scenarioPlan, tables, started)
             }
-            return scenario(request, scenarioPlan, tables, started, beforeStep, isCancelled)
+            return scenario(
+                request,
+                scenarioPlan,
+                tables,
+                started,
+                beforeStep,
+                isCancelled,
+                approvals = approvals,
+            )
         }
         val known = if (request.useGraphs) {
             runCatching { graphs?.target(request.goal) }.getOrNull()
@@ -272,8 +290,8 @@ class TurnRunner(
         // the classic chain drops the anchor rung: the model never drives a
         // step of an app the planner already handed to its anchor.
         val anchor =
-            if (planner == null && request.useGraphs &&
-                (coveredByAnchors(request.goal) || anchorApprovals.peek(request.goal) != null)
+            if ((planner == null || graphOnly) && request.useGraphs &&
+                (coveredByAnchors(request.goal) || approvals.peek(request.goal) != null)
             ) {
                 AnchorDecisionPolicy(
                     request.goal,
@@ -285,7 +303,10 @@ class TurnRunner(
                     now = Instant.ofEpochMilli(clock.nowMillis())
                         .atZone(ZoneId.systemDefault())
                         .toLocalDate(),
-                    approvals = anchorApprovals,
+                    approvals = approvals,
+                    // Graph-only has no model rung to open the app; the anchor
+                    // the goal belongs to launches it itself.
+                    allowLaunch = graphOnly,
                 )
             } else {
                 null
@@ -302,8 +323,10 @@ class TurnRunner(
                 runCatching { classifier.classify(request.goal, request.installedApps) }
                     .getOrNull() != null
         } == true
+        val planApproved = request.planApproved ||
+            request.appPlan?.state == com.hopa.agent.plan.PlanState.APPROVED
         // A goal a graph covers needs no plan: its steps are written already.
-        if (!graphOnly && request.planFirst && !request.planApproved && known == null && !commandCanAnswer &&
+        if (!graphOnly && request.planFirst && !planApproved && known == null && !commandCanAnswer &&
             anchor == null
         ) {
             return plan(request, started)
@@ -329,7 +352,26 @@ class TurnRunner(
         // - or routes the step to the general loop when no anchor covers it.
         // Commands, graphs and the plan gate ran ahead of it; the anchors do
         // not double-route inside the loop (the planner is the only router).
-        if (planner != null && request.scenarioPlans && request.useGraphs && !graphOnly) {
+        // The deterministic rungs go first: a stored recipe, a hand-written
+        // graph or a canonical command already knows the path, so the planner
+        // is not asked at all (no extra model call on "open settings" or a
+        // replayed recipe). The planner routes the remaining goals.
+        val deterministic = recipe != null || known != null || commandCanAnswer
+        if (planner != null && request.scenarioPlans && request.useGraphs && !graphOnly && !deterministic) {
+            // An approved plan is the plan: run its steps as written instead
+            // of asking the planner to write the same plan again.
+            val approved = if (planApproved) approvedScenarioPlan(request) else null
+            if (approved != null) {
+                return scenario(
+                    request,
+                    approved,
+                    tables,
+                    started,
+                    beforeStep,
+                    isCancelled,
+                    approvals = approvals,
+                )
+            }
             return scenario(
                 request,
                 com.hopa.agent.plan.MissionPlan(
@@ -341,6 +383,7 @@ class TurnRunner(
                 started,
                 beforeStep,
                 isCancelled,
+                approvals = approvals,
                 freePlanner = planner,
             )
         }
@@ -419,6 +462,7 @@ class TurnRunner(
         started: Long,
         beforeStep: suspend () -> StepGate,
         isCancelled: () -> Boolean,
+        approvals: AnchorApprovalStore = approvalsFor(request.conversationId),
         resume: PendingScenario? = null,
         freePlanner: StepPlanner? = null,
     ): TurnOutcome {
@@ -432,9 +476,9 @@ class TurnRunner(
                 .atZone(ZoneId.systemDefault())
                 .toLocalDate(),
             ask = ask,
-            // The turn's own store: a suspended question resumes in a later
-            // turn through the same instance, exactly once.
-            approvals = anchorApprovals,
+            // The conversation's own store: a suspended question resumes in a
+            // later turn through the same instance, exactly once.
+            approvals = approvals,
             planner = freePlanner,
             // An app the anchors do not cover runs completely in the general
             // loop: the model opens it and acts through the device interface.
@@ -460,7 +504,21 @@ class TurnRunner(
         // A step asked and nobody answered in the turn: the question ends the
         // turn, and the person's answer resumes the reviewed step next turn.
         if (result.pending != null) {
-            pendingScenario.set(result.pending)
+            pendingScenarios[request.conversationId] = result.pending
+        }
+        // A clean scenario turn is worth replaying next time, like any other
+        // turn: the same goal then hits the recipe rung before the planner.
+        val saved = if (result.pending == null) {
+            saveRecipe(
+                request,
+                result.records,
+                result.error,
+                result.options,
+                result.answer,
+                null,
+            )
+        } else {
+            false
         }
         return TurnOutcome(
             source = TurnSource.SCENARIO,
@@ -473,9 +531,48 @@ class TurnRunner(
             collected = result.collected,
             stepSources = result.stepSources,
             handoffs = result.handoffs,
+            recipeSaved = saved,
             surfaceName = request.surfaceName,
             knowledgeVersion = tables.version,
             millis = clock.nowMillis() - started,
+        )
+    }
+
+    /**
+     * The approved client plan as scenario steps: each line runs as written.
+     * A line that fills an anchor mission runs in that anchor; anything else
+     * runs in the general loop with the line as its goal.
+     */
+    private fun approvedScenarioPlan(request: TurnRequest): com.hopa.agent.plan.MissionPlan? {
+        val plan = request.appPlan ?: return null
+        if (plan.state != com.hopa.agent.plan.PlanState.APPROVED) return null
+        val steps = plan.steps.mapNotNull { step ->
+            val line = step.goal.trim()
+            if (line.isEmpty()) return@mapNotNull null
+            val anchor = anchors.firstOrNull { app ->
+                app.id.equals(step.app, ignoreCase = true) ||
+                    app.name.equals(step.app, ignoreCase = true) ||
+                    app.packageName.equals(step.app, ignoreCase = true)
+            }
+            if (anchor != null && MissionParser.parse(anchor, line).status == "OK") {
+                com.hopa.agent.plan.MissionPlanStep(
+                    app = anchor.id.ifBlank { anchor.name },
+                    kind = "planned",
+                    mission = line,
+                )
+            } else {
+                com.hopa.agent.plan.MissionPlanStep(
+                    app = "model",
+                    kind = "planned",
+                    mission = line,
+                )
+            }
+        }
+        if (steps.isEmpty()) return null
+        return com.hopa.agent.plan.MissionPlan(
+            goal = plan.goal.ifBlank { request.goal },
+            steps = steps,
+            state = com.hopa.agent.plan.PlanState.APPROVED,
         )
     }
 
@@ -670,7 +767,14 @@ class TurnRunner(
             } else {
                 emptyList()
             },
-            recipeSaved = saveRecipe(request, result, verification),
+            recipeSaved = saveRecipe(
+                request,
+                result.records,
+                result.error,
+                result.options,
+                result.answer,
+                verification,
+            ),
             millis = clock.nowMillis() - started,
         )
     }
@@ -682,29 +786,37 @@ class TurnRunner(
      */
     private suspend fun saveRecipe(
         request: TurnRequest,
-        result: TurnResult,
+        records: List<com.hopa.contracts.wire.RunRecord>,
+        error: HopaError?,
+        options: List<String>,
+        answer: String,
         verification: GoalVerification?,
     ): Boolean {
         val store = recipes ?: return false
-        if (result.error != null || result.options.isNotEmpty()) {
+        if (error != null || options.isNotEmpty()) {
             return false
         }
         // A turn that ended on a refusal is not a working recipe: replaying it
-        // would put the same question to the person again.
-        if (result.records.any { it.error == ErrorCodes.REFUSED }) {
+        // would put the same question to the person again. A recipe also never
+        // bakes a person's approval in: the gate has to ask again on replay,
+        // and a send (no proof replay) stays out of the store.
+        if (records.any { it.error == ErrorCodes.REFUSED }) {
             return false
         }
-        if (result.records.isEmpty() || result.records.none { it.verified }) {
+        if (records.any { it.approved == true || it.classification == "sensitive" }) {
+            return false
+        }
+        if (records.isEmpty() || records.none { it.verified }) {
             return false
         }
         if (verification?.complete == false) {
             return false
         }
-        if (result.records.any { !it.action.ref.isNullOrBlank() && it.targetKey.isNullOrBlank() }) {
+        if (records.any { !it.action.ref.isNullOrBlank() && it.targetKey.isNullOrBlank() }) {
             return false
         }
         return runCatching {
-            val versions = result.records
+            val versions = records
                 .mapNotNull { record -> record.action.app?.takeIf { it.isNotBlank() } }
                 .distinct()
                 .associateWith { packageName ->
@@ -715,12 +827,12 @@ class TurnRunner(
                 }
             store.save(
                 goal = request.goal,
-                steps = result.records.map { it.action },
-                anchors = result.records.map { it.targetKey.orEmpty() },
-                screenHash = result.records.first().beforeHash.orEmpty(),
-                endHash = result.records.last().afterHash.orEmpty(),
-                summary = result.answer,
-                results = result.records.map { record ->
+                steps = records.map { it.action },
+                anchors = records.map { it.targetKey.orEmpty() },
+                screenHash = records.first().beforeHash.orEmpty(),
+                endHash = records.last().afterHash.orEmpty(),
+                summary = answer,
+                results = records.map { record ->
                     if (record.executed) "done" else "failed: ${record.error.orEmpty()}"
                 },
                 versions = versions,

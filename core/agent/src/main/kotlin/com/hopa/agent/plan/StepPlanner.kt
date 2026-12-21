@@ -9,8 +9,10 @@ package com.hopa.agent.plan
  */
 fun interface StepPlanner {
     /**
-     * The next step, or null when the planner has no answer and the orchestrator
-     * should stop honestly.
+     * The next step, or null when the planner has no answer (a failed or empty
+     * reply). The orchestrator never reads null as "done": on the first step
+     * the general loop still tries the whole goal, after a step finished the
+     * scenario stops with an honest error.
      */
     suspend fun next(goal: String, results: List<MissionResult>, collected: Map<String, String>): PlanDecision
 }
