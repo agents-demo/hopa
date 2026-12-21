@@ -519,7 +519,7 @@ class ChatViewModel @Inject constructor(
                     container.updateRun(line)
                 },
                 appPlan = plan,
-            )
+            ).copy(conversationId = conversation.id)
             val outcome = try {
                 container.runTurn(request) { container.runGate.isCancelled() }
             } finally {

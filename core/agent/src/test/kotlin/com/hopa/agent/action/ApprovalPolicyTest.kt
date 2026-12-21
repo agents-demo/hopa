@@ -458,6 +458,15 @@ class ApprovalPolicyTest {
     }
 
     @Test
+    fun an_outgoing_send_tap_is_never_auto_approved_by_autonomy() {
+        val action = Action(kind = "ui.tap", x = 975, y = 2075)
+        val observation = messagesConversation()
+        val autonomous = ApprovalPolicy(autonomous = true)
+        assertTrue(autonomous.requiresApproval(action, observation))
+        assertEquals("Send this message?", autonomous.request(action, observation).title)
+    }
+
+    @Test
     fun a_tap_elsewhere_on_a_screen_with_a_send_button_is_read() {
         val action = Action(kind = "ui.tap", x = 300, y = 2075)
         val observation = messagesConversation()

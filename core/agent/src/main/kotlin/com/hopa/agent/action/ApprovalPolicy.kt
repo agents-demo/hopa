@@ -65,6 +65,12 @@ class ApprovalPolicy(
         if (isPayment(action, observation)) {
             return true
         }
+        // An outward Send tap is never auto-approved, even with autonomy on:
+        // the executor's card is the single question for it (the anchor asks
+        // none of its own).
+        if (classifier.isOutgoingSend(action, observation)) {
+            return true
+        }
         if (autonomous) {
             return false
         }

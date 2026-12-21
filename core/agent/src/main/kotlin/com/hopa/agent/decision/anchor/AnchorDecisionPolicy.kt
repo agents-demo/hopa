@@ -67,6 +67,12 @@ class AnchorDecisionPolicy(
      * apps list is expected to hold exactly the app of the mission.
      */
     private val mission: ParsedMission? = null,
+    /**
+     * Let a goal-derived mission launch its app: the graph-only mode has no
+     * model rung to open the app, so the anchor whose pattern matches the goal
+     * claims it and launches it. A normal turn keeps the model as the launcher.
+     */
+    private val allowLaunch: Boolean = false,
 ) : DecisionPolicy {
     /** The graph slot's name: the receipt turns it into TurnSource.GRAPH ("Anchors"). */
     override val name: String = "anchors"
@@ -116,13 +122,6 @@ class AnchorDecisionPolicy(
 
     /** The approval this turn resumes, when the goal answers a pending question. */
     private var pending: AnchorApproval? = null
-
-    /**
-     * The person's yes for an outward step answered after the reviewed screen
-     * was gone (the chat answer, a relaunch to the app's home): the mission is
-     * driven again and this approval releases the Send once at the transition.
-     */
-    private var sendApproval: AnchorApproval? = null
 
     /**
      * One re-observation after an act whose expected state did not show yet:
@@ -341,15 +340,6 @@ class AnchorDecisionPolicy(
                 // the same mission and the reviewed yes releases the Send
                 // once, with the Sent snapshot still proving it. Anything else
                 // (a delete) needs the exact reviewed screen.
-                if (reviewed.transition.outward) {
-                    val parsed = MissionParser.parse(chosen, reviewed.mission)
-                    if (parsed.status == "OK") {
-                        sendApproval = reviewed
-                        calls.clear()
-                        start(chosen, parsed, reviewed.mission)
-                        return decide(input)
-                    }
-                }
                 approvals?.take(goal)
                 return pass("the screen changed since the question (now ${actual ?: "unknown"}); nothing was done")
             }
@@ -491,19 +481,15 @@ class AnchorDecisionPolicy(
         lastReason = ""
         for (tr in state.transitions.filter { it.to == next }) {
             if (tr.approval) return ask(chosen, state, tr)
-            // An outward step (Gmail Send) is always a question, even when the
-            // plan card was approved: the draft with the resolved recipient,
-            // subject and body is what the person reviews, and the Sent
-            // snapshot proves the send afterwards. The question is only asked
-            // for the draft that actually matches the mission: a draft left
-            // over for another recipient never sends. A resume turn whose
-            // person's yes carried over from the suspended question releases
-            // the Send here, once.
+            // An outward step (Gmail Send) is gated once, by ActionExecutor's
+            // approval card ("Send this message?"): the anchor itself never
+            // asks, so the person sees one question, not two. The anchor keeps
+            // the draft recipient check and the Sent snapshot proof; the
+            // executor's card is the approval of the exact Send tap.
             if (tr.outward) {
                 if (!draftRecipientMatches(chosen, nodes)) {
                     return pass("the draft's recipient does not match the mission's")
                 }
-                if (!consumeSendApproval(tr)) return ask(chosen, state, tr)
             }
             val action = transition(tr, nodes)
             if (action != null) {
@@ -526,24 +512,6 @@ class AnchorDecisionPolicy(
             if (lastReason.isNotEmpty()) break
         }
         return pass(lastReason.ifBlank { "cannot reach $next from $actual on this screen" })
-    }
-
-    /**
-     * True when this turn carries the person's yes for exactly this outward
-     * transition (answered after the reviewed screen was gone). Consumes the
-     * stored approval once, so a re-driven mission sends exactly once.
-     */
-    private fun consumeSendApproval(tr: AnchorTransition): Boolean {
-        val approved = sendApproval ?: return false
-        if (approved.transition != tr) {
-            return false
-        }
-        val taken = approvals?.take(goal) ?: return false
-        if (taken.transition != tr) {
-            return false
-        }
-        sendApproval = null
-        return true
     }
 
     private fun choose(front: String?) {
@@ -586,25 +554,36 @@ class AnchorDecisionPolicy(
             return
         }
         // A goal-derived mission claims only while its app is already in
-        // front. Which app to open is the model's decision (anchor -> model ->
-        // person): a pattern match alone never launches anything, so a greedy
-        // Maps pattern can no longer hijack an Agoda or Gmail goal.
-        val target = front?.let { packageName ->
-            apps.firstOrNull { it.packageName.equals(packageName, ignoreCase = true) }
+        // front, unless graph-only mode explicitly lets the anchor launch
+        // (there is no model rung to open the app). A pattern match alone
+        // never launches anything in a normal turn, so a greedy Maps pattern
+        // can no longer hijack an Agoda or Gmail goal.
+        val target = if (allowLaunch) {
+            apps.firstOrNull { MissionParser.parse(it, goal).status == "OK" }
+        } else {
+            front?.let { packageName ->
+                apps.firstOrNull { it.packageName.equals(packageName, ignoreCase = true) }
+            }
         }
         if (target == null) {
-            lastReason = "no anchor app is in front; the model decides which app to launch"
+            lastReason = if (allowLaunch) {
+                "no anchor mission matches this goal"
+            } else {
+                "no anchor app is in front; the model decides which app to launch"
+            }
             return
         }
         val parsed = MissionParser.parse(target, goal)
         when (parsed.status) {
             "OK" -> {
-                launchAllowed = false
+                launchAllowed = allowLaunch
                 // The model brought the app in this turn (it was not in front
                 // when the turn started): the non-home prelude must reset the
                 // screen the app restored, exactly as when the anchor itself
-                // launched a scenario step.
-                launched = !target.packageName.equals(frontAtStart, ignoreCase = true)
+                // launched a scenario step. When graph-only lets the anchor
+                // launch, nothing has been launched yet, so the first decide
+                // emits ui.launch.
+                launched = !allowLaunch && !target.packageName.equals(frontAtStart, ignoreCase = true)
                 start(target, parsed)
             }
             // anchor -> model -> person: an ambiguous prompt goes to the model

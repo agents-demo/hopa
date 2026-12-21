@@ -12,9 +12,19 @@
   daily budget.
 - Tapping an outward Send control (for example Messages' Send button) now goes
   through the approval gate instead of being a plain tap. An anchor-driven Gmail
-  send now also shows this card after its own "Yes, send it" question
-  (fail-closed; one approval prompt per send remains a separate ADR-0037
-  follow-up (#295)).
+  send now asks exactly once: the executor's "Send this message?" card is the
+  single question and is never auto-approved by autonomy; the anchor keeps the
+  draft-recipient check and the Sent-proof check (#295, ADR-0037 section 5).
+- The agentic loop no longer asks the step planner when a stored recipe, a
+  hand-written graph or a canonical command already covers the goal, and a
+  clean scenario turn saves a recipe that the next turn replays (recipes never
+  bake in an approved/sensitive step). A planner that repeats a finished step
+  stops honestly, and a planner "done" with no step done falls back to the
+  general loop instead of accepting the claim; an approved plan is executed as
+  written rather than replanned. Pending scenario questions are scoped per
+  conversation. In graph-only mode anchors are back in the chain and may launch
+  their app, and a settings-graph navigation no longer claims "turn on Wi-Fi"
+  is done after opening the Wi-Fi page — the model gets the switch.
 - The floating entry is now a facade on the embedded engine: `HopaEngine.floatingEntry()`
   installs `FloatingSkin.HOPA` with `FloatingConfig(defaultEnabled = true,
   approvalTimeoutMillis = 150_000)` from HOPA's `Application`, and owns the
@@ -32,7 +42,7 @@
   the app's mission in the app's own shape from the catalogue; the anchor then
   executes it alone and its result (e.g. the route's ETA) feeds the planning of
   the next app. An app the anchors do not cover is driven completely by the
-  general loop through the device interface. A send always asks at the draft —
+  general loop through the device interface. A send is always gated on the draft —
   with the resolved recipient, subject and body on screen — and the draft's
   recipient must match the mission's; an unproven send is never reported as
   sent. A question nobody answered in the turn ends it with the options, and
