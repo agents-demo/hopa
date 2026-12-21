@@ -101,9 +101,63 @@ class ActionExecutor(
             return ExecutionResult(record, before, "I did not run that.")
         }
 
+        // The approval UI may cover the app being driven (HOPA's own sheet).
+        // Return to the reviewed app and re-resolve the approved control in the
+        // restored tree before acting; never tap a stale ref or coordinate on
+        // whatever screen the approval left showing.
+        var runnable = attempts
+        if (needsApproval && approved == true && before.app.isNotBlank()) {
+            val foreground = runCatching { device.foreground() }.getOrDefault("")
+            if (foreground.isNotBlank() && !foreground.equals(before.app, ignoreCase = true)) {
+                // Leaving the approval UI with Back usually returns to the exact
+                // task screen beneath it; launching the package can reset to its
+                // home activity, so try Back first and relaunch only as fallback.
+                var restored = runCatching {
+                    device.pressBack()
+                    device.observe()
+                }.getOrNull()
+                if (restored == null || !restored.app.equals(before.app, ignoreCase = true)) {
+                    restored = runCatching {
+                        device.launch(before.app)
+                        device.observe()
+                    }.getOrNull()
+                }
+                val remapped = if (restored != null && restored.app.equals(before.app, ignoreCase = true)) {
+                    remapApprovedAttempts(attempts, before, restored, beforeHash)
+                } else {
+                    null
+                }
+                if (remapped == null) {
+                    val record = factory.draft(
+                        runId = runId,
+                        step = step,
+                        traceId = traceId,
+                        action = intended.action,
+                        classification = label(classification),
+                        tier = intended.tier,
+                        approved = true,
+                        approver = approver,
+                        observation = before,
+                        beforeHash = beforeHash,
+                        afterHash = beforeHash,
+                        verified = false,
+                        executed = false,
+                        targetKey = targetKey,
+                        error = ErrorCodes.DEVICE,
+                    ).let { recorder.append(it) }
+                    return ExecutionResult(
+                        record,
+                        before,
+                        "I could not return to the app after the approval, so I did not act.",
+                    )
+                }
+                runnable = remapped
+            }
+        }
+
         var index = 0
-        while (index < attempts.size) {
-            val attempt = attempts[index]
+        while (index < runnable.size) {
+            val attempt = runnable[index]
             val outcome = runCatching {
                 val text = executeAction(attempt.action, before, runId, step)
                 // A granted typed call leaves one audit line; nothing else in
@@ -192,7 +246,7 @@ class ActionExecutor(
                 ).let { recorder.append(it) }
                 return ExecutionResult(record, before, "I did not run that.")
             }
-            val next = attempts.getOrNull(index + 1)
+            val next = runnable.getOrNull(index + 1)
             if (error is UnsupportedOperationException && next != null) {
                 // An unavailable tier is not a device failure. Leave it visibly
                 // and try the next tier; never fall through silently.
@@ -235,6 +289,32 @@ class ActionExecutor(
 
     /** One candidate path: the action to run and the wire name of its tier. */
     private data class Attempt(val action: Action, val tier: String)
+
+    /**
+     * Re-point approved ref/coordinate actions at the restored screen. A ref
+     * is only a position in one tree, so the node is matched again by its
+     * anchor; a coordinate action is only allowed when the whole screen is the
+     * one the person reviewed. Anything else returns null (do not act).
+     */
+    private fun remapApprovedAttempts(
+        attempts: List<Attempt>,
+        before: Observation,
+        restored: Observation,
+        beforeHash: String,
+    ): List<Attempt>? {
+        val sameScreen = ObservationHasher.hashOf(restored) == beforeHash
+        return attempts.map { attempt ->
+            val ref = attempt.action.ref
+            if (ref.isNullOrBlank()) {
+                if (!sameScreen) return null
+                attempt
+            } else {
+                val anchor = NodeAnchor.find(before.tree, ref)?.let(NodeAnchor::key) ?: return null
+                val newRef = NodeAnchor.refOf(restored.tree, anchor) ?: return null
+                attempt.copy(action = attempt.action.copy(ref = newRef))
+            }
+        }
+    }
 
     private suspend fun executeAction(action: Action, before: Observation, runId: String, step: Int): String {
         // The same table the parser uses: an incomplete step is a mistake, not a

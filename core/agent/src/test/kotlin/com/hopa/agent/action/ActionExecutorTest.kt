@@ -69,6 +69,58 @@ class ActionExecutorTest {
     }
 
     @Test
+    fun an_approved_tap_returns_to_the_reviewed_app_and_remaps_the_ref() = runBlocking {
+        val send = com.hopa.contracts.wire.ObservationNode(
+            ref = "e1",
+            type = "android.widget.ImageButton",
+            description = "Send 1 media",
+            id = "com.whatsapp:id/send_media_btn",
+            clickable = true,
+        )
+        val before = com.hopa.contracts.testing.FakeDevice.sample().copy(
+            app = "com.whatsapp",
+            tree = com.hopa.contracts.wire.ObservationNode(type = "root", children = listOf(send)),
+        )
+        val restored = before.copy(
+            tree = com.hopa.contracts.wire.ObservationNode(
+                type = "root",
+                children = listOf(send.copy(ref = "n9")),
+            ),
+        )
+        val device = FakeDevice(before).apply {
+            foregroundPackage = "com.hopa.android"
+            foregroundAfterPressBack = "com.whatsapp"
+            observationAfterPressBack = restored
+        }
+        val clock = FakeClock()
+        val recorder = InMemoryRunRecorder()
+        val executor = ActionExecutor(
+            device = device,
+            browser = null,
+            system = null,
+            sandbox = null,
+            policy = { ApprovalPolicy() },
+            approval = FakeApproval(allow = true),
+            recorder = recorder,
+            factory = RunRecordFactory(clock),
+            clock = clock,
+        )
+
+        val result = executor.execute(
+            runId = "run-return",
+            step = 0,
+            traceId = "trace-return",
+            action = Action(kind = "ui.tap", ref = "e1"),
+            before = before,
+        )
+
+        assertEquals(0, device.launches)
+        assertEquals(listOf("n9"), device.tappedRefs)
+        assertTrue(result.record.executed)
+        assertEquals("n9", result.record.action.ref)
+    }
+
+    @Test
     fun a_tap_that_changes_nothing_is_not_verified() = runBlocking {
         val harness = Harness(allow = false, changingTap = false)
         val result = harness.execute(Action(kind = "ui.tap", ref = "e1"))

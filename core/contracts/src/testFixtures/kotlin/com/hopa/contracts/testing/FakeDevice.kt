@@ -16,11 +16,17 @@ class FakeDevice(
     var doubleTaps = 0
     var longPresses = 0
     var launchError: Exception? = null
+    var foregroundPackage: String = ""
+    var foregroundAfterPressBack: String? = null
+    var observationAfterPressBack: Observation? = null
+    var observationAfterLaunch: Observation? = null
+    val tappedRefs = mutableListOf<String?>()
 
     override suspend fun observe(): Observation = observation
 
     override suspend fun tap(ref: String?, x: Int?, y: Int?) {
         taps += 1
+        tappedRefs += ref
         onTap?.invoke(this)
     }
 
@@ -36,18 +42,22 @@ class FakeDevice(
 
     override suspend fun swipe(fromX: Int, fromY: Int, toX: Int, toY: Int, velocity: Int) = Unit
 
-    override suspend fun pressBack() = Unit
+    override suspend fun pressBack() {
+        foregroundAfterPressBack?.let { foregroundPackage = it }
+        observationAfterPressBack?.let { observation = it }
+    }
 
     override suspend fun pressHome() = Unit
 
     override suspend fun launch(packageName: String) {
         launches += 1
         launchError?.let { throw it }
+        observationAfterLaunch?.let { observation = it }
     }
 
     override suspend fun stop(packageName: String) = Unit
 
-    override suspend fun foreground(): String = ""
+    override suspend fun foreground(): String = foregroundPackage
 
     override suspend fun screenshot(): ByteArray? = null
 

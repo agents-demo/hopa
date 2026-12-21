@@ -77,8 +77,10 @@
 - WhatsApp contact missions back out of another contact's chat and verify the
   open chat matches the requested contact before asking to send a message or
   photo. The planner now stops with an honest error when the model returns no
-  step instead of reporting the goal as finished, and the embed runner keeps
-  one cached `TurnRunner` so a pending approval survives to the next turn.
+  step instead of reporting the goal as finished, the embed runner keeps one
+  cached `TurnRunner` so a pending approval survives to the next turn, and an
+  approved action returns to the reviewed app and re-resolves the control
+  before tapping instead of acting on a stale ref.
 - Tapping an outward Send control (for example Messages' Send button) now goes
   through the approval gate instead of being a plain tap. An anchor-driven Gmail
   send now also shows this card after its own "Yes, send it" question
