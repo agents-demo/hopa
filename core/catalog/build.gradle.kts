@@ -2,6 +2,7 @@ plugins {
     id("hopa.kotlin-jvm")
     alias(libs.plugins.kotlin.serialization)
     `java-test-fixtures`
+    id("hopa.publish")
 }
 
 // Generated knowledge plus the router that walks it. No ktlint here: most files

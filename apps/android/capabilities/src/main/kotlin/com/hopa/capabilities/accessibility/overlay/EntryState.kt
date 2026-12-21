@@ -24,5 +24,10 @@ sealed interface EntryState {
      * goal and answer into, so the card can offer a way back into it; results
      * with no conversation (a stop, a leave, a busy gate) leave it null.
      */
-    data class Result(val text: String, val conversationId: String? = null) : EntryState
+    data class Result(
+        val text: String,
+        val conversationId: String? = null,
+        /** Shows the "Model settings" action, e.g. when Guide needs HOPA. */
+        val showModelSettings: Boolean = false,
+    ) : EntryState
 }

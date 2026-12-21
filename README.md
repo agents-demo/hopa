@@ -69,8 +69,9 @@ hello, then the real Bilibili app and a real Weibo post, end to end.
 - **Money always asks.** A payment is a decision with the item, the total and the
   seller in plain words — never a remembered "yes", never after the fact.
 - **It gets out of the way.** While HOPA is working, including anchor-driven
-  prompts, the floating mascot disappears so it cannot cover the app's own
-  buttons, and it comes back when the run ends.
+  prompts, the floating mascot disappears over the app it is driving so it
+  cannot cover the app's own buttons; it stays on your Home screen so you can
+  still ask, and it comes back when the run ends.
 
 <table>
 <tr>

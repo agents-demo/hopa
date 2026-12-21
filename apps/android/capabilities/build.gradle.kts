@@ -2,9 +2,14 @@ plugins {
     alias(libs.plugins.android.library)
     id("hopa.ktlint")
     alias(libs.plugins.kotlin.serialization)
+    id("hopa.publish")
 }
 
 android {
+    publishing {
+        singleVariant("release")
+    }
+
     namespace = "com.hopa.capabilities"
     compileSdk = 37
     compileSdkMinor = 1
@@ -15,7 +20,16 @@ android {
     }
 
     testOptions {
-        unitTests.all { it.useJUnitPlatform() }
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                it.useJUnitPlatform()
+                it.systemProperty(
+                    "overlay.snapshot.record",
+                    providers.gradleProperty("overlay.snapshot.record").orElse("false").get(),
+                )
+            }
+        }
     }
 
     compileOptions {
@@ -25,9 +39,8 @@ android {
 }
 
 dependencies {
-    // The client-side capabilities (bridge, model clients) are a plain JVM
-    // module in packages/; this module adds the Android-only ones.
-    api(project(":bridge"))
+    // Android-only capabilities; the embedded engine must not pull the PC
+    // bridge (FR-006), and nothing here imports it.
     api(project(":observation"))
     api(project(":contracts"))
     implementation(project(":catalog"))
@@ -55,7 +68,11 @@ dependencies {
     implementation("org.conscrypt:conscrypt-android:2.9.0")
 
     testImplementation(libs.junit)
+    testImplementation(libs.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
     testRuntimeOnly(libs.junit.platform.launcher)
+    testRuntimeOnly(libs.junitVintage)
     testImplementation(libs.kotlinx.coroutines.core)
 
     // BackgroundDisplayTest drives the helper on a real phone from this module,

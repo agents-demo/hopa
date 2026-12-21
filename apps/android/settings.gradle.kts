@@ -19,6 +19,8 @@ dependencyResolutionManagement {
 rootProject.name = "hopa-android"
 
 include(":app")
+include(":embed")
+project(":embed").projectDir = file("embed")
 include(":catalog")
 project(":catalog").projectDir = file("../../core/catalog")
 include(":contracts")

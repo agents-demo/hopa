@@ -7,7 +7,6 @@ import com.hopa.contracts.error.HopaError
 import com.hopa.contracts.model.ModelMessage
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.routing.RoutePreference
-import com.hopa.agent.decision.model.ModelStepPolicy
 import com.hopa.observation.source.ScreenSourceDevice
 import com.hopa.stores.AppSettings
 import com.hopa.stores.DiagnosticsLog
@@ -35,82 +34,14 @@ class RunCoordinator(
 ) {
     /**
      * The one turn runner for the app, built on first use. The anchor graphs
-     * are awaited here inside the run's context (they parse on the IO pool),
-     * so the first turn never parses them on its own thread.
+     * are awaited inside the container's run context (they parse on the IO
+     * pool), so the first turn never parses them on its own thread.
      */
     @Volatile
     private var runner: TurnRunner? = null
 
-    /** The single JSON catalog and the one-app tool that reads it for this app build. */
-    private val taskTool: com.hopa.decision.task.AppTaskTool by lazy {
-        com.hopa.decision.task.AppTaskTool(
-            catalog = com.hopa.decision.task.AppTaskCatalog.load(),
-            apiAvailable = { entry ->
-                entry.channelType != "api" || when (entry.actionKind) {
-                    "system.setTimer", "system.setAlarm", "system.addEvent",
-                    "system.openLink", "system.share", "system.sendMessage" -> true
-                    "api.call" -> container.oauthProviders.byId(entry.app.orEmpty())
-                        ?.operations
-                        ?.any { it.id.equals(entry.ref.orEmpty(), ignoreCase = true) } == true
-                    "app.function" -> true
-                    else -> false
-                }
-            },
-        )
-    }
-
-    private suspend fun runner(): TurnRunner = runner ?: TurnRunner(
-        steps = ModelStepPolicy(container.model),
-        fallbackSteps = ModelStepPolicy(container.cloudModel),
-        executorFor = container::executorFor,
-        recorder = container.recorder,
-        clock = container.clock,
-        recipes = container.recipes,
+    private suspend fun runner(): TurnRunner = runner ?: container.engine.runner(
         plans = ModelPlanSource(container.model) { planEnvironment() },
-        knowledge = { container.knowledge },
-        decisions = container.decisions,
-        commands = container.commands,
-        graphs = container.graphs,
-        anchors = container.anchorsReady(),
-        scenarios = container.scenariosReady(),
-        // The planner-orchestrated flow (ADR-0037, revised): the model reads
-        // the goal, picks the next app and formalizes an anchor mission for it
-        // from the catalogue; apps without an anchor run in the general loop.
-        planner = com.hopa.agent.plan.AnchorPlanSource(
-            model = container.model,
-            anchors = { container.anchorsReady() },
-            installedApps = {
-                withContext(Dispatchers.IO) {
-                    runCatching { container.packages.installed() }.getOrDefault(emptyList())
-                }
-            },
-        ),
-        // The planner owns every goal; the one-app task tool resolves each
-        // planned step's deep link / intent / internal API / anchor fallback.
-        taskTool = taskTool,
-        tree = com.hopa.agent.decision.tree.TreeRankerDecisionPolicy(
-            scorer = { container.treeScorer() },
-            enabled = { container.settings.settings.first().treeRanker },
-            onOutcome = { line -> android.util.Log.i("HopaTree", line) },
-        ),
-        // A failing anchor (error, timeout or ASK_MODEL) hands the turn to the
-        // on-device decision model and stays there; the same download toggle
-        // enables both the standalone tree rung and the anchor fallback.
-        anchorFallback = { anchor ->
-            com.hopa.agent.decision.anchor.AnchorWithTreeFallbackPolicy(
-                anchor = anchor,
-                fallback = com.hopa.agent.decision.tree.TreeRankerDecisionPolicy(
-                    scorer = { container.treeScorer() },
-                    enabled = { container.settings.settings.first().treeRanker },
-                    firstStep = 0,
-                    lastStep = Int.MAX_VALUE,
-                    onOutcome = { line -> android.util.Log.i("HopaAnchorFallback", line) },
-                ),
-                enabled = { container.settings.settings.first().treeRanker },
-                onRoute = { line -> android.util.Log.i("HopaAnchorFallback", line) },
-            )
-        },
-        trail = container.decisionTrail,
     ).also { runner = it }
 
     /**
@@ -203,16 +134,15 @@ class RunCoordinator(
         val memory = listOf(extraMemory, "Current time: $clock", choices, facts, character)
             .filter { it.isNotBlank() }
             .joinToString("\n\n")
-        TurnRequest(
+        container.engine.request(
             goal = goal,
             device = device,
             runId = runId,
             traceId = traceId,
             history = history,
+        ).copy(
             memory = memory,
             skills = runCatching { container.skills.promptText() }.getOrDefault(""),
-            installedApps = runCatching { container.packages.installed() }.getOrDefault(emptyList()),
-            platform = "android",
             vision = settings.vision,
             appFunctions = appFunctions ?: typedFunctions(device, goal),
             providers = runCatching { container.providerPrompt() }.getOrDefault(""),

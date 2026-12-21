@@ -3,6 +3,7 @@ package com.hopa.capabilities.accessibility.overlay
 import android.content.Context
 import android.graphics.Typeface
 import android.graphics.drawable.InsetDrawable
+import android.os.Looper
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.KeyEvent
@@ -45,11 +46,15 @@ class EntryPanelView(
     context: Context,
     private val controller: EntryController,
     private val laneAdvisor: LaneAdvisor? = null,
+    private val texts: OverlayTexts = OverlayTexts.from(context),
+    private val skin: EntrySkin = EntrySkin.HOPA,
+    private val microphone: MicrophonePort? = null,
+    private val speech: VoiceInput = SpeechInput(context),
 ) : LinearLayout(context) {
     private var input: EditText? = null
     private var micCaption: TextView? = null
+    private var micAllow: Button? = null
     private var listening = false
-    private val speech = SpeechInput(context)
     private val rules = VoiceLaneRules()
     private val chooser = VoiceLaneChooser(rules, laneAdvisor)
     private val tickets = ListenTicket()
@@ -74,6 +79,7 @@ class EntryPanelView(
         removeAllViews()
         input = null
         send = null
+        micAllow = null
         resolving?.cancel()
         resolving = null
         // The panel is the only state with a mic; leaving it ends the listen and
@@ -100,8 +106,8 @@ class EntryPanelView(
      * button, and, in voice mode, a listening/disabled caption.
      */
     private fun renderInput(state: EntryState.Input) {
-        val micEnabled = SpeechInput.micEnabled(speech.available(), speech.permissionGranted())
         micCaption = null
+        micAllow = null
         val mode = context.getString(
             when (state.mode) {
                 InputMode.ASK -> R.string.overlay_input_ask
@@ -117,28 +123,68 @@ class EntryPanelView(
         addView(captionView, matchWrap().apply { topMargin = context.dp(8) })
         setTypingEnabled(!state.voice)
         if (state.voice) {
-            if (micEnabled) {
-                startVoiceListen()
-            } else {
-                captionView.text = context.getString(R.string.overlay_mic_disabled)
-                captionView.visibility = View.VISIBLE
-                // No mic to use: the field comes straight back for typing.
-                enableTyping()
+            val permission = speech.permissionGranted()
+            when {
+                speech.available() && permission -> startVoiceListen()
+                !permission && microphone != null -> showAllowMicrophone()
+                else -> {
+                    captionView.text = texts.micDisabled
+                    captionView.visibility = View.VISIBLE
+                    // No mic to use: the field comes straight back for typing.
+                    enableTyping()
+                }
             }
         }
+    }
+
+    private fun showAllowMicrophone() {
+        val allow = button(texts.micAllow, primary = false) { requestMicrophone() }
+        micAllow = allow
+        addView(allow, matchWrap().apply { topMargin = context.dp(8) })
+    }
+
+    private fun requestMicrophone() {
+        val port = microphone ?: return
+        val allow = micAllow ?: return
+        port.requestMicrophone { granted ->
+            onMain {
+                if (micAllow !== allow) return@onMain
+                micAllow = null
+                allow.visibility = View.GONE
+                val state = controller.state.value
+                if (state !is EntryState.Input || !state.voice) return@onMain
+                if (granted) {
+                    clearCaptionAction()
+                    showCaption("")
+                    startVoiceListen()
+                } else {
+                    clearCaptionAction()
+                    showCaption(texts.micDenied)
+                    enableTyping()
+                }
+            }
+        }
+    }
+
+    private fun onMain(block: () -> Unit) {
+        if (Looper.myLooper() == Looper.getMainLooper()) block() else post(block)
     }
 
     /**
      * Mascot + wordmark + the one line that says what this card is about.
      * [close] is null for states that are dismissed by their own buttons.
      */
-    private fun brandHeader(tagline: String, close: (() -> Unit)?): LinearLayout =
+    private fun brandHeader(
+        tagline: String,
+        close: (() -> Unit)?,
+        mascot: Int = skin.mascot,
+    ): LinearLayout =
         LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             addView(
                 ImageView(context).apply {
-                    setImageResource(R.drawable.hopa_mascot)
+                    setImageResource(mascot)
                     scaleType = ImageView.ScaleType.FIT_CENTER
                 },
                 LayoutParams(context.dp(MASCOT_DP), context.dp(MASCOT_DP)),
@@ -148,11 +194,11 @@ class EntryPanelView(
                     orientation = VERTICAL
                     addView(
                         TextView(context).apply {
-                            text = context.getString(R.string.overlay_brand)
+                            text = context.getString(skin.brand)
                             textSize = 12f
                             letterSpacing = 0.14f
                             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                            setTextColor(context.color(R.color.hopa_accent))
+                            setTextColor(skin.accent)
                         },
                     )
                     addView(
@@ -276,6 +322,7 @@ class EntryPanelView(
             }
         } else {
             // The recognizer refused to start; the field stays available to type.
+            showCaption(texts.micDisabled)
             enableTyping()
         }
     }
@@ -331,14 +378,18 @@ class EntryPanelView(
      */
     private fun renderRunning(text: String) {
         addView(
-            brandHeader(context.getString(R.string.overlay_working), null),
+            brandHeader(
+                context.getString(R.string.overlay_working),
+                null,
+                mascot = skin.mascotWorking,
+            ),
             matchWrap(),
         )
         addView(
             ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
                 isIndeterminate = true
                 indeterminateTintList =
-                    android.content.res.ColorStateList.valueOf(context.color(R.color.hopa_accent))
+                    android.content.res.ColorStateList.valueOf(skin.accent)
             },
             matchWrap().apply { topMargin = context.dp(14) },
         )
@@ -471,6 +522,23 @@ class EntryPanelView(
             },
             matchWrap().apply { topMargin = context.dp(12) },
         )
+        val openLabel = skin.openChatLabel
+        if (openLabel != null && state.conversationId != null) {
+            addView(
+                button(context.getString(openLabel), primary = true) {
+                    controller.onOpenChat()
+                },
+                matchWrap().apply { topMargin = context.dp(12) },
+            )
+        }
+        if (state.showModelSettings) {
+            addView(
+                button(texts.modelSettings, primary = true) {
+                    controller.onOpenModelSettings()
+                },
+                matchWrap().apply { topMargin = context.dp(12) },
+            )
+        }
         addView(fieldRow(InputMode.ASK), matchWrap().apply { topMargin = context.dp(12) })
     }
 
@@ -494,12 +562,13 @@ class EntryPanelView(
         resolving?.cancel()
         resolving = null
         tickets.cancel()
+        micAllow = null
         speech.stop()
         listening = false
     }
 
     private fun closeAffordance(onClose: () -> Unit): TextView = TextView(context).apply {
-        text = "\u00D7"
+        text = texts.closeGlyph
         contentDescription = context.getString(R.string.overlay_close_label)
         textSize = 22f
         setTextColor(context.color(R.color.hopa_text_secondary))

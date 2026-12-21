@@ -18,11 +18,134 @@ class ActionClassifier {
         if (action.kind in ApprovalPolicyData.SENSITIVE_KINDS) {
             return RiskLevel.SENSITIVE
         }
+        if (isOutgoingSend(action, observation)) {
+            return RiskLevel.SENSITIVE
+        }
         if (action.kind in ApprovalPolicyData.ALLOWED_KINDS) {
             return RiskLevel.READ
         }
         return RiskLevel.SENSITIVE
     }
+
+    /**
+     * A tap on an outward Send control (Messages' Send button, a mail draft's
+     * Send, a web form's Send): the only tap that sends a message directly
+     * instead of through `system.sendMessage`. Only the resolved target's own
+     * labels and its nearest clickable ancestor decide, so a message body that
+     * happens to contain "send" cannot gate an unrelated tap. Without a ref or
+     * coordinates there is no target, and ordinary taps stay READ: a screen
+     * that merely shows a Send button does not gate every tap on it.
+     */
+    fun isOutgoingSend(action: Action, observation: Observation?): Boolean {
+        if (action.kind !in TAP_KINDS) {
+            return false
+        }
+        val tree = observation?.tree ?: return false
+        val flat = flatten(tree)
+        val target = resolveTapTarget(action, flat) ?: return false
+        if (hasSendLabel(target.node)) {
+            return true
+        }
+        var up = target.parent
+        while (up != null && !up.node.clickable) {
+            up = up.parent
+        }
+        return up != null && hasSendLabel(up.node)
+    }
+
+    private fun resolveTapTarget(action: Action, flat: List<Flat>): Flat? {
+        val ref = action.ref
+        if (!ref.isNullOrBlank()) {
+            val hit = flat.firstOrNull { it.node.ref == ref }
+            if (hit != null) {
+                return hit
+            }
+        }
+        val x = action.x ?: return null
+        val y = action.y ?: return null
+        var best: Flat? = null
+        for (item in flat) {
+            val node = item.node
+            if (!node.visible) {
+                continue
+            }
+            val bounds = node.bounds ?: continue
+            if (bounds.size != 4) {
+                continue
+            }
+            if (x < bounds[0] || x > bounds[2] || y < bounds[1] || y > bounds[3]) {
+                continue
+            }
+            if (best == null || item.depth > best.depth) {
+                best = item
+            }
+        }
+        return best
+    }
+
+    /** The node's own labels: id, description, and visible text when it reads as a control label. */
+    private fun hasSendLabel(node: ObservationNode): Boolean {
+        if (hasSendToken(node.id) || hasSendToken(node.description)) {
+            return true
+        }
+        if (hasChineseSendLabel(node.id) || hasChineseSendLabel(node.description)) {
+            return true
+        }
+        if (isWholeSendLabel(node)) {
+            return true
+        }
+        if (!looksLikeControlLabel(node)) {
+            return false
+        }
+        return hasSendToken(node.text) || hasChineseSendLabel(node.text)
+    }
+
+    /**
+     * A clickable text node whose whole label is the Send word (a CJK app's
+     * clickable TextView "发送" with no resource id). Exact equality only, so
+     * a sentence like "Can you send it?" stays message content.
+     */
+    private fun isWholeSendLabel(node: ObservationNode): Boolean {
+        if (!node.clickable || node.type.lowercase().contains("edittext")) {
+            return false
+        }
+        val text = node.text.trim()
+        if (text.isEmpty()) {
+            return false
+        }
+        if (text.lowercase() in WHOLE_SEND_LABELS) {
+            return true
+        }
+        return text in CHINESE_SEND_LABELS
+    }
+
+    /** A message bubble or text field carries content, not a button label. */
+    private fun looksLikeControlLabel(node: ObservationNode): Boolean {
+        val type = node.type.lowercase()
+        if (type.contains("edittext") || type.contains("textview") || type == "text") {
+            return false
+        }
+        if (!node.clickable && !type.contains("button")) {
+            return false
+        }
+        val text = node.text.trim()
+        if (text.isEmpty() || text.length > 24) {
+            return false
+        }
+        if (text.any { it in ".?!,;:\n" }) {
+            return false
+        }
+        return text.split(Regex("\\s+")).size <= 3
+    }
+
+    private fun hasSendToken(value: String): Boolean {
+        if (value.isEmpty()) {
+            return false
+        }
+        return TOKEN_RE.findAll(value).any { it.value.equals("send", ignoreCase = true) }
+    }
+
+    private fun hasChineseSendLabel(value: String): Boolean = CHINESE_SEND_LABELS.any { value.contains(it) }
 
     /**
      * A payment screen for THIS action. A payment action verb anywhere on the
@@ -184,12 +307,12 @@ class ActionClassifier {
     /** The tree as a flat list with parent links, for the row the tap lands on. */
     private fun flatten(root: ObservationNode): List<Flat> {
         val out = mutableListOf<Flat>()
-        fun walk(node: ObservationNode, parent: Flat?) {
-            val flat = Flat(node, parent)
+        fun walk(node: ObservationNode, parent: Flat?, depth: Int) {
+            val flat = Flat(node, parent, depth)
             out += flat
-            node.children.forEach { walk(it, flat) }
+            node.children.forEach { walk(it, flat, depth + 1) }
         }
-        walk(root, null)
+        walk(root, null, 0)
         return out
     }
 
@@ -209,11 +332,16 @@ class ActionClassifier {
         return lines.joinToString("\n")
     }
 
-    private data class Flat(val node: ObservationNode, val parent: Flat?)
+    private data class Flat(val node: ObservationNode, val parent: Flat?, val depth: Int = 0)
 
     private companion object {
         /** The tap kinds whose payment check is local to the tapped row. */
         val TAP_KINDS = setOf("ui.tap", "ui.doubleTap", "ui.longPress", "web.click")
+
+        /** Splits ids and labels at non-alphanumerics and camelCase boundaries. */
+        val TOKEN_RE = Regex("[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|[0-9]+")
+        val CHINESE_SEND_LABELS = listOf("发送", "發送", "送出", "傳送")
+        val WHOLE_SEND_LABELS = setOf("send", "send message")
 
         /**
          * Button labels whose tap ends a transaction. The amount check stays

@@ -25,8 +25,12 @@ import com.hopa.app.link.remote.RemoteFileReceiver
 import com.hopa.app.link.remote.RemoteRunRequest
 import com.hopa.app.link.remote.RemoteTaskRunner
 import com.hopa.app.link.session.BackendSession
-import com.hopa.app.overlay.FloatingEntryInstaller
-import com.hopa.app.overlay.OverlayDeps
+import com.hopa.app.overlay.HopaFloatingPorts
+import com.hopa.embed.EngineContainer
+import com.hopa.embed.HopaEngine
+import com.hopa.embed.overlay.FloatingConfig
+import com.hopa.embed.overlay.FloatingEntry
+import com.hopa.embed.overlay.FloatingSkin
 import com.hopa.app.runtime.RemoteRuns
 import com.hopa.app.service.AppVisibility
 import com.hopa.app.service.Notifier
@@ -107,21 +111,30 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     ExecutionDependencies, SpacesDependencies, LocalModelHost {
     override val context: Context = context.applicationContext
 
-    /** The floating button's one installer: window, controller and hidden flag. */
-    val floatingEntry: FloatingEntryInstaller by lazy {
-        FloatingEntryInstaller(
-            context,
-            { OverlayDeps.from(this) },
-            { com.hopa.app.overlay.GuideDeps.from(this) },
-            runGate,
+    /** The floating entry facade on the embedded HOPA engine. */
+    val floatingEntry: FloatingEntry by lazy { HopaEngine.get(context).floatingEntry() }
+
+    private val floatingHiddenState = MutableStateFlow(false)
+
+    private val floatingPorts: HopaFloatingPorts by lazy {
+        HopaFloatingPorts(this) { hidden -> floatingHiddenState.value = hidden }
+    }
+
+    /** Once per process, from Application.onCreate. */
+    fun installFloatingEntry() {
+        val entry = floatingEntry
+        entry.install(
+            FloatingSkin.HOPA,
+            FloatingConfig(defaultEnabled = true, approvalTimeoutMillis = 150_000L),
+            floatingPorts,
         )
     }
 
     override val floatingHidden: StateFlow<Boolean>
-        get() = floatingEntry.hidden
+        get() = floatingHiddenState
 
     override fun setFloatingHidden(hidden: Boolean) {
-        floatingEntry.setHidden(hidden)
+        floatingEntry.setEnabled(!hidden)
     }
 
     init {
@@ -1180,21 +1193,82 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
             "Connected apps before a call):\n" + lines.joinToString("\n")
     }
 
+    /** The one-app expert tool that reads the shared task catalog for this build. */
+    private val taskTool: com.hopa.decision.task.AppTaskTool by lazy {
+        com.hopa.decision.task.AppTaskTool(
+            catalog = com.hopa.decision.task.AppTaskCatalog.load(),
+            apiAvailable = { entry ->
+                entry.channelType != "api" || when (entry.actionKind) {
+                    "system.setTimer", "system.setAlarm", "system.addEvent",
+                    "system.openLink", "system.share", "system.sendMessage" -> true
+                    "api.call" -> oauthProviders.byId(entry.app.orEmpty())
+                        ?.operations
+                        ?.any { it.id.equals(entry.ref.orEmpty(), ignoreCase = true) } == true
+                    "app.function" -> true
+                    else -> false
+                }
+            },
+        )
+    }
+
+    /** The wiring one turn needs; the app and the embedded engine share it. */
+    val engine: EngineContainer by lazy {
+        EngineContainer(
+            model = model,
+            fallbackModel = cloudModel,
+            browser = browser,
+            system = AndroidSystemPort(context),
+            comparisons = comparisonPort,
+            policy = { gatePolicy },
+            approval = approval,
+            recorder = recorder,
+            factory = factory,
+            clock = clock,
+            providerCalls = providerCalls,
+            selector = AndroidPathSelector(),
+            recipes = recipes,
+            knowledge = { knowledge },
+            decisions = decisions,
+            commands = commands,
+            graphs = graphs,
+            treeScorer = { treeScorer() },
+            treeRankerEnabled = { settings.settings.first().treeRanker },
+            onTreeOutcome = { line -> android.util.Log.i("HopaTree", line) },
+            trail = decisionTrail,
+            installedApps = { packages.installed() },
+            anchors = { anchorsReady() },
+            scenarios = { scenariosReady() },
+            planner = {
+                com.hopa.agent.plan.AnchorPlanSource(
+                    model = model,
+                    anchors = { anchorsReady() },
+                    installedApps = {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            runCatching { packages.installed() }.getOrDefault(emptyList())
+                        }
+                    },
+                )
+            },
+            anchorFallback = { anchor ->
+                com.hopa.agent.decision.anchor.AnchorWithTreeFallbackPolicy(
+                    anchor = anchor,
+                    fallback = com.hopa.agent.decision.tree.TreeRankerDecisionPolicy(
+                        scorer = { treeScorer() },
+                        enabled = { settings.settings.first().treeRanker },
+                        firstStep = 0,
+                        lastStep = Int.MAX_VALUE,
+                        onOutcome = { line -> android.util.Log.i("HopaAnchorFallback", line) },
+                    ),
+                    enabled = { settings.settings.first().treeRanker },
+                    onRoute = { line -> android.util.Log.i("HopaAnchorFallback", line) },
+                )
+            },
+            taskTool = taskTool,
+        )
+    }
+
     /** One executor per device path, sharing the gate snapshot, approval and recorder. */
-    fun executorFor(device: DevicePort): ActionExecutor = ActionExecutor(
-        device = device,
-        browser = browser,
-        system = AndroidSystemPort(context),
-        sandbox = null,
-        comparisons = comparisonPort,
-        policy = { gatePolicy },
-        approval = approval,
-        recorder = recorder,
-        factory = factory,
-        clock = clock,
-        selector = AndroidPathSelector(),
-        providerCalls = providerCalls,
-    )
+    fun executorFor(device: DevicePort): ActionExecutor = engine.executorFor(device)
 
     /** Recipes that were replayed before; a matching goal runs without the model. */
     override val recipes by lazy { com.hopa.agent.recipe.RecipeStore(java.io.File(context.filesDir, "recipes.txt")) }

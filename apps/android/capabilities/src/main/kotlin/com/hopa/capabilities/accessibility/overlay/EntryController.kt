@@ -18,7 +18,11 @@ import kotlinx.coroutines.flow.asStateFlow
 class EntryController(
     private val persistence: EntryPersistence,
     private val actions: EntryActions,
+    private val texts: OverlayTexts,
     private val clock: () -> Long = System::currentTimeMillis,
+    private val openModelSettings: () -> Unit = {},
+    private val guideAvailable: () -> Boolean = { true },
+    private val onHidden: () -> Unit = {},
 ) {
     private val _state = MutableStateFlow<EntryState>(EntryState.Hidden)
     val state: StateFlow<EntryState> = _state.asStateFlow()
@@ -68,8 +72,30 @@ class EntryController(
 
     fun onGuideChosen() {
         if (_state.value == EntryState.Menu) {
-            _state.value = EntryState.Input(InputMode.GUIDE)
+            _state.value = if (guideAvailable()) {
+                EntryState.Input(InputMode.GUIDE)
+            } else {
+                EntryState.Result(texts.guideUnavailable, showModelSettings = true)
+            }
         }
+    }
+
+    /** Whether Guide can run on this phone right now (HOPA ready). */
+    fun isGuideAvailable(): Boolean = guideAvailable()
+
+    /** Opens the host's Model settings screen from the guide-unavailable card. */
+    fun onOpenModelSettings() = openModelSettings()
+
+    /** Opened by an assistant session (FR-613): Talk immediately, even from Hidden. */
+    fun onSummonedVoice() {
+        if (!connected) return
+        _state.value = EntryState.Input(InputMode.ASK, voice = true)
+    }
+
+    /** Opened by an assistant session (FR-613): the fan, even from Hidden. */
+    fun onSummonedMenu() {
+        if (!connected) return
+        _state.value = EntryState.Menu
     }
 
     fun onVoiceChosen() {
@@ -87,7 +113,7 @@ class EntryController(
 
     fun onInputDismissed() {
         if (_state.value is EntryState.Input) {
-            _state.value = EntryState.Icon
+            _state.value = afterCardClose()
         }
     }
 
@@ -105,31 +131,34 @@ class EntryController(
         }
         when (lane) {
             VoiceLane.ACT -> {
-                val line = askLine(text)
+                val line = texts.askLine(text)
                 enterRunning(line)
                 actions.ask(text)
             }
             VoiceLane.GUIDE -> {
-                val line = guideLine(text)
+                val line = texts.guideLine(text)
                 enterRunning(line)
                 actions.guide(text)
             }
         }
     }
 
-    fun onHideChosen() = setHidden(true)
+    fun onHideChosen() {
+        setHidden(true)
+        onHidden()
+    }
 
     fun onSubmitAsk(goal: String) {
         if (_state.value !is EntryState.Input) return
         if (goal.isBlank()) return
-        enterRunning(ASK_RUNNING_TEXT)
+        enterRunning(texts.runningAsk)
         actions.ask(goal)
     }
 
     fun onSubmitGuide(goal: String) {
         if (_state.value !is EntryState.Input) return
         if (goal.isBlank()) return
-        enterRunning(GUIDE_RUNNING_TEXT)
+        enterRunning(texts.runningGuide)
         actions.guide(goal)
     }
 
@@ -161,7 +190,7 @@ class EntryController(
 
     fun onApprovalClosed() {
         if (_state.value is EntryState.Approval) {
-            _state.value = EntryState.Running(lastProgress ?: ASK_RUNNING_TEXT)
+            _state.value = EntryState.Running(lastProgress ?: texts.runningAsk)
         }
     }
 
@@ -173,7 +202,7 @@ class EntryController(
     fun onResultReply(text: String) {
         if (_state.value !is EntryState.Result) return
         if (text.isBlank()) return
-        enterRunning(ASK_RUNNING_TEXT)
+        enterRunning(texts.runningAsk)
         actions.ask(text)
     }
 
@@ -200,14 +229,18 @@ class EntryController(
 
     fun onResultDismissed() {
         if (_state.value is EntryState.Result) {
-            _state.value = EntryState.Icon
+            _state.value = afterCardClose()
         }
     }
+
+    /** A summoned card returns to Hidden when the icon's hidden flag is set. */
+    private fun afterCardClose(): EntryState =
+        if (connected && !_hidden.value) EntryState.Icon else EntryState.Hidden
 
     fun onStopTapped() {
         actions.stop()
         lastProgress = null
-        _state.value = EntryState.Result(STOPPED_TEXT)
+        _state.value = EntryState.Result(texts.stopped)
     }
 
     fun setHidden(hidden: Boolean) {
@@ -234,19 +267,4 @@ class EntryController(
         else -> false
     }
 
-    companion object {
-        const val ASK_RUNNING_TEXT = "Thinking…"
-        const val GUIDE_RUNNING_TEXT = "Reading the screen…"
-        const val STOPPED_TEXT = "Stopped."
-        /** Said when a service reconnect stopped a run the person was watching. */
-        const val SCREEN_RESET_TEXT = "Screen access was reset, so I stopped."
-
-        const val ASK_PREFIX = "Running: "
-        const val GUIDE_PREFIX = "Guiding: "
-        const val MAX_GOAL_CHARS = 80
-
-        fun askLine(goal: String): String = ASK_PREFIX + goal.take(MAX_GOAL_CHARS)
-
-        fun guideLine(goal: String): String = GUIDE_PREFIX + goal.take(MAX_GOAL_CHARS)
-    }
 }

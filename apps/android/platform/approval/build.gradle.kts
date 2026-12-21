@@ -1,9 +1,14 @@
 plugins {
     alias(libs.plugins.android.library)
     id("hopa.ktlint")
+    id("hopa.publish")
 }
 
 android {
+    publishing {
+        singleVariant("release")
+    }
+
     namespace = "com.hopa.approval"
     compileSdk = 37
     compileSdkMinor = 1

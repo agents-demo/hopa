@@ -1,0 +1,53 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <!-- A launcher has no launcher-icon activity, so it needs its own query
+             for resolveHomePackage to see it under Android 11+ visibility. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
+
+    <application>
+
+        <!-- Accessibility access stays declared by the engine library so any
+             host app that embeds HOPA gets it. The config XML lives in
+             :capabilities, where the service implementation lives. -->
+        <service
+            android:name="com.hopa.capabilities.accessibility.state.HopaAccessibilityService"
+            android:exported="true"
+            android:label="@string/accessibility_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+
+        <!-- Hosts an embedded turn so it outlives a paused WebView (FR-004). -->
+        <service
+            android:name="com.hopa.embed.EmbeddedRunService"
+            android:exported="false"
+            android:foregroundServiceType="shortService" />
+
+        <!-- The native model settings screen (FR-005); never exported. -->
+        <activity
+            android:name="com.hopa.embed.ModelSettingsActivity"
+            android:exported="false"
+            android:label="Model settings"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+
+    </application>
+
+</manifest>

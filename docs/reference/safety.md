@@ -31,7 +31,9 @@ Nothing calls a capability directly.
 
 `system.sendMessage`, `system.call`, `system.delete`, `system.uninstall`,
 `system.reset`, `system.share`, `system.openLink` and `sandbox.run` ask first.
-The request explains what may not be undoable.
+A UI tap on an outward Send control (for example Messages' Send button) also
+asks first; that check is currently Android-only and not yet in the PC reference
+loop. The request explains what may not be undoable.
 
 ## Passwords and one-time codes
 
