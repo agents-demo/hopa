@@ -45,6 +45,9 @@ class AnchorPlanSource(
                 ModelMessage("user", user(goal, results, collected, apps, installed)),
             ),
             maxTokens = 300,
+            // One line of planning: reasoning would eat the small budget and
+            // leave an empty reply (the same trap the listing draft had).
+            reasoningEffort = "low",
         )
         val reply = runCatching {
             val grammar = model as? ModelWithGrammar
@@ -55,21 +58,24 @@ class AnchorPlanSource(
             }
         }.getOrNull()
         return PlanDecision(
-            step = parse(reply?.text.orEmpty(), apps, goal),
+            // A failed or empty reply is no step, not "done": the caller must
+            // not report a goal finished when nothing planned it.
+            step = reply?.let { parse(it.text, apps, goal) },
             usage = reply?.usage ?: ModelUsage(),
         )
     }
 
     /**
-     * One reply line -> one step. The target names the app ("maps"), the
-     * general loop ("model") or the end ("done"). An anchor mission that does
-     * not parse against the app's patterns falls back to the general loop with
-     * the formalized text as its goal; the loop is the honest generalist, the
-     * anchor never runs a mission it cannot read.
+     * One reply line -> one step, or null when there is no usable line. The
+     * target names the app ("maps"), the general loop ("model") or the end
+     * ("done"). An anchor mission that does not parse against the app's
+     * patterns falls back to the general loop with the formalized text as its
+     * goal; the loop is the honest generalist, the anchor never runs a mission
+     * it cannot read.
      */
     private fun parse(reply: String, apps: List<AnchorApp>, goal: String): PlannedStep? {
         val line = reply.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
-            ?: return PlannedStep.Done()
+            ?: return null
         val colon = line.indexOf(':')
         val target = if (colon > 0) line.substring(0, colon).trim() else line.trim()
         val text = if (colon > 0) line.substring(colon + 1).trim() else ""

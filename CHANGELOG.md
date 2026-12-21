@@ -2,6 +2,14 @@
 
 ## Unreleased - app
 
+- A failed or empty step-planner reply is no longer reported as "Done: all steps
+  finished.": on the first step the scenario falls back to the general loop for
+  the whole goal, after a finished step it stops with an honest error, and a
+  planner-driven chain that reaches the 8-step cap says it stopped instead of
+  claiming the goal is complete. The planner call asks for low reasoning effort
+  so the 300-token budget is not eaten before its one-line reply, and a
+  general-loop step's tokens now count toward the scenario turn's usage and the
+  daily budget.
 - Tapping an outward Send control (for example Messages' Send button) now goes
   through the approval gate instead of being a plain tap. An anchor-driven Gmail
   send now also shows this card after its own "Yes, send it" question

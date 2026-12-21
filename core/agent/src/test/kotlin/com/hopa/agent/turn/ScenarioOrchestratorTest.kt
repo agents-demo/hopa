@@ -12,6 +12,7 @@ import com.hopa.catalog.store.CatalogSnapshot
 import com.hopa.contracts.approval.ApprovalGateway
 import com.hopa.contracts.approval.ApprovalRequest
 import com.hopa.contracts.error.ErrorCodes
+import com.hopa.contracts.model.ModelUsage
 import com.hopa.contracts.ports.Clock
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.ports.InstalledApp
@@ -256,6 +257,7 @@ class ScenarioOrchestratorTest {
             clock = clock,
         )
         val modelGoals = mutableListOf<String>()
+        var modelStepUsage = ModelUsage()
 
         fun orchestrator(
             ask: suspend (String, List<String>) -> String? = asker,
@@ -273,7 +275,7 @@ class ScenarioOrchestratorTest {
             modelStep = ModelStepRunner { _, goal, _, _ ->
                 modelGoals += goal
                 val reply = modelReplies[goal] ?: "the general loop ran \"$goal\""
-                TurnResult(answer = reply)
+                TurnResult(answer = reply, usage = modelStepUsage)
             },
         )
 
@@ -630,6 +632,89 @@ class ScenarioOrchestratorTest {
         assertEquals(1, failed)
         val named = Regex("Step 2 \\(test2\\):").findAll(outcome.answer).count()
         assertEquals(1, named)
+    }
+
+    @Test
+    fun `a planner failure on the first step falls back to the general loop`() = runBlocking {
+        val anchors = listOf(miniApp("test", TEST, eta = true))
+        val harness = Harness(chainDevice(), anchors)
+        harness.modelReplies["value 42 and report the ETA"] = "Done via the general loop."
+        val planner = StepPlanner { _, _, _ -> com.hopa.agent.plan.PlanDecision(null) }
+
+        val outcome = harness.orchestrator(planner = planner).run(
+            harness.request("value 42 and report the ETA"),
+            MissionPlan(goal = "value 42 and report the ETA", steps = emptyList()),
+        )
+
+        assertNull(outcome.error)
+        assertEquals(listOf("value 42 and report the ETA"), harness.modelGoals)
+        assertTrue(outcome.answer.contains("Done via the general loop."), outcome.answer)
+    }
+
+    @Test
+    fun `a planner that gives no step after a finished step stops honestly`() = runBlocking {
+        val anchors = listOf(miniApp("test", TEST, eta = true))
+        val harness = Harness(chainDevice(), anchors)
+        val planner = StepPlanner { _, results, _ ->
+            if (results.isEmpty()) {
+                com.hopa.agent.plan.PlanDecision(
+                    PlannedStep.Anchor(app = "test", mission = "value 42"),
+                )
+            } else {
+                com.hopa.agent.plan.PlanDecision(null)
+            }
+        }
+
+        val outcome = harness.orchestrator(planner = planner).run(
+            harness.request("value 42 then something"),
+            MissionPlan(goal = "value 42 then something", steps = emptyList()),
+        )
+
+        assertNotNull(outcome.error)
+        assertEquals("SUCCESS", outcome.steps[0].status)
+        assertEquals("FAILED", outcome.steps.last().status)
+        assertTrue(outcome.answer.contains("could not plan the next step"), outcome.answer)
+        assertFalse(outcome.answer.contains("all steps finished"), outcome.answer)
+    }
+
+    @Test
+    fun `a planner that never finishes stops at the step cap honestly`() = runBlocking {
+        val harness = Harness(chainDevice(), emptyList())
+        val planner = StepPlanner { _, _, _ ->
+            com.hopa.agent.plan.PlanDecision(PlannedStep.Model("keep going"))
+        }
+
+        val outcome = harness.orchestrator(planner = planner).run(
+            harness.request("endless goal"),
+            MissionPlan(goal = "endless goal", steps = emptyList()),
+        )
+
+        assertNotNull(outcome.error)
+        assertEquals(8, outcome.steps.count { it.status == "SUCCESS" })
+        assertTrue(outcome.answer.contains("8 planned steps"), outcome.answer)
+        assertFalse(outcome.answer.contains("all steps finished"), outcome.answer)
+    }
+
+    @Test
+    fun `a model step's tokens count in the scenario usage`() = runBlocking {
+        val anchors = listOf(miniApp("test", TEST, eta = true))
+        val harness = Harness(chainDevice(), anchors)
+        harness.modelStepUsage = ModelUsage(totalTokens = 7)
+        val planner = StepPlanner { _, results, _ ->
+            if (results.isEmpty()) {
+                com.hopa.agent.plan.PlanDecision(PlannedStep.Model("book a table"))
+            } else {
+                com.hopa.agent.plan.PlanDecision(PlannedStep.Done("done"))
+            }
+        }
+
+        val outcome = harness.orchestrator(planner = planner).run(
+            harness.request("book a table"),
+            MissionPlan(goal = "book a table", steps = emptyList()),
+        )
+
+        assertNull(outcome.error)
+        assertEquals(7, outcome.usage.totalTokens)
     }
 
     private fun draft(packageName: String, app: String) = screen(
