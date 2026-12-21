@@ -348,6 +348,80 @@ class AnchorDecisionPolicyTest {
     }
 
     @Test
+    fun `the Gemini wait starts after the send action, not before an approval delay`() {
+        val gemini = AnchorCatalog.load(listOf("gemini")).single()
+        val pkg = "com.google.android.apps.bard"
+        val id = "com.google.android.googlequicksearchbox:id/"
+        val goal = "write prompt \"make it better\""
+        val parsed = MissionParser.parse(gemini, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        var now = 0L
+        val policy = AnchorDecisionPolicy(goal, listOf(gemini), mission = parsed, clock = { now })
+        fun deep(step: Int, observation: Observation) = runBlocking {
+            policy.decide(
+                DecisionInput(
+                    context = TurnContext(goal = goal),
+                    observation = observation,
+                    step = step,
+                ),
+            ).decision
+        }
+
+        val attached = screen(
+            pkg,
+            ObservationNode(id = id + "assistant_robin_atop_input_attachment_list"),
+            ObservationNode(id = id + "assistant_robin_chat_input_box"),
+            ObservationNode(id = id + "gemini_chat_input_plus_btn"),
+        )
+        val typed = deep(0, attached) as Decision.Act
+        assertEquals("ui.type", typed.action.kind)
+        assertEquals("make it better", typed.action.text)
+
+        val ready = screen(
+            pkg,
+            ObservationNode(
+                id = id + "assistant_robin_input_collapsed_text_half_sheet",
+                type = EDIT,
+                text = "make it better",
+                focused = true,
+            ),
+            ObservationNode(
+                ref = "send",
+                id = id + "assistant_robin_input_send_button_compose",
+                clickable = true,
+                bounds = listOf(900, 2000, 1020, 2120),
+            ),
+        )
+        val send = deep(1, ready) as Decision.Act
+        assertEquals("ui.tap", send.action.kind)
+        assertEquals("send", send.action.ref)
+
+        // The generic send approval took 40 seconds; the 20-second Gemini wait
+        // must still be available after the tap actually runs.
+        now = 40_000
+        val generating = screen(
+            pkg,
+            ObservationNode(id = id + "assistant_robin_stop_icon_button_compose"),
+            ObservationNode(id = id + "assistant_robin_chat_input_container"),
+        )
+        val wait = deep(2, generating) as Decision.Act
+        assertEquals("ui.wait", wait.action.kind)
+        assertEquals(20_000, wait.action.timeoutMs)
+
+        now = 60_000
+        val complete = screen(
+            pkg,
+            ObservationNode(
+                id = id + "assistant_robin_response_streaming_status_a11y",
+                description = "Response complete",
+            ),
+            ObservationNode(id = id + "assistant_robin_chat_input_container"),
+        )
+        val say = deep(3, complete) as Decision.Say
+        assertTrue(say.answer.contains("Gemini response complete"), say.answer)
+    }
+
+    @Test
     fun `a bare Yes typed elsewhere does not resume the approval`() {
         // The option strings are the approval identity: the person must answer
         // with the exact text the question offered, so a "Yes" sent in another

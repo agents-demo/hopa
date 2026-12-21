@@ -114,7 +114,7 @@ out/
 .superpowers/
 
 # Anchor prototype / live-replay workspace and code-review notes (local only;
-# the shipped anchor data lives in spec/anchors and spec/scenarios)
+# the shipped anchor data lives in spec/anchors)
 /anchor/
 
 .wix/

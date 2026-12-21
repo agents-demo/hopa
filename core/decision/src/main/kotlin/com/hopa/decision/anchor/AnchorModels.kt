@@ -101,9 +101,8 @@ data class AnchorApp(
     fun isHomeState(state: String?): Boolean = state != null && (state == homeState || state in homeStates)
 
     /** True when [packageName] is this app's package or one of its UI flow packages. */
-    fun isUiPackage(packageName: String): Boolean =
-        this.packageName.equals(packageName, ignoreCase = true) ||
-            uiPackages.any { it.equals(packageName, ignoreCase = true) }
+    fun isUiPackage(packageName: String): Boolean = this.packageName.equals(packageName, ignoreCase = true) ||
+        uiPackages.any { it.equals(packageName, ignoreCase = true) }
 }
 
 /**

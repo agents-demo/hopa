@@ -189,6 +189,14 @@ class AnchorDecisionPolicy(
      */
     private var waitUntilMillis = 0L
 
+    /**
+     * The wait of the transition whose action is about to run. It starts on the
+     * next decide, after the action (and any approval question) finished: an
+     * approval can take longer than the wait itself, and the app only starts
+     * working on the action once the person answers.
+     */
+    private var pendingWaitMillis = 0L
+
     /** The list read so far at the end, across scrolls. */
     private val listed = ArrayList<Map<String, String>>()
     private val listedKeys = HashSet<List<String>>()
@@ -231,6 +239,10 @@ class AnchorDecisionPolicy(
 
     override suspend fun decide(input: DecisionInput): DecisionOutcome {
         lastFailure = null
+        if (pendingWaitMillis > 0L) {
+            waitUntilMillis = clock() + pendingWaitMillis
+            pendingWaitMillis = 0L
+        }
         if (!started) {
             started = true
             frontAtStart = input.observation?.app
@@ -1175,9 +1187,8 @@ class AnchorDecisionPolicy(
             1
         }
         settleRounds = 0
-        if (wait > 0) {
-            waitUntilMillis = clock() + wait
-        }
+        waitUntilMillis = 0L
+        pendingWaitMillis = if (wait > 0) wait else 0L
     }
 
     /** The transition's wait: a templated wait_ms (camera seconds) wins when it resolves. */

@@ -149,15 +149,15 @@ class RunCoordinator(
             appPlan = appPlan,
             // A typed call may need one model decision plus the app's own
             // round trip, and a chained goal changes apps mid-turn, so both get
-            // more than the single-app budget. A known scenario chain is a
-            // chained goal by definition.
+            // more than the single-app budget. A planner-orchestrated chain is
+            // a chained goal by definition.
             timeoutMillis = RunBudget.timeoutMillis(typed, chained(goal), budgetMillis),
             checkpoints = checkpoints,
             replay = settings.replaySkills,
             instantCommands = !typed && settings.instantCommands,
             useGraphs = !typed && settings.stepSource != "model",
             graphFallback = !typed && settings.stepSource != "graph",
-            // The known multi-app anchor chains (ADR-0037) ride the same Steps
+            // Planner-routed anchor chains (ADR-0037) ride the same Steps
             // setting as the anchors: off in Model-only steps.
             scenarioPlans = !typed && settings.stepSource != "model",
             cloudFallback = settings.cloudFallback,
@@ -174,7 +174,7 @@ class RunCoordinator(
     /**
      * The plan gate asks for steps, so it gets no surface and no phone facts: a
      * plan must never open the hidden display or query the helper. A plan
-     * request also never runs a known scenario chain: the orchestrator needs a
+     * request also never runs a planned anchor chain: the orchestrator needs a
      * screen, and an outward chain needs the person's approval first.
      */
     fun planRequest(goal: String, runId: String, traceId: String): TurnRequest = TurnRequest(
@@ -359,12 +359,9 @@ class RunCoordinator(
         ) {
             return true
         }
-        // A known scenario chain (ADR-0037) runs several apps back to back.
-        return runCatching {
-            container.scenariosReady().any { template ->
-                template.trigger.containsMatchIn(goal)
-            }
-        }.getOrDefault(false)
+        // A comma-separated goal with another action ("take a photo, improve
+        // it and send it") is a multi-step chain the planner orchestrates.
+        return lower.contains(",") && (lower.contains(" and ") || lower.contains(";"))
     }
 
     /** One concrete schema the Calendar app does not publish through the platform. */

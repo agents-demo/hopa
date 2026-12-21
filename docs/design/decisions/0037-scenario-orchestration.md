@@ -1,16 +1,16 @@
-# 0037 — Scenario orchestration: multi-app anchor chains
+# 0037 - Scenario orchestration: multi-app anchor chains
 
-**Status:** accepted (2026-12-08), revised (2026-12-14), revised (2026-12-15), revised (2026-12-17)
+**Status:** accepted (2026-12-08), revised (2026-12-14), revised (2026-12-15), revised (2026-12-17), revised (2026-12-21)
 
 ## Context
 
 The decision anchors (per-app state graphs + voting rules, cited in code as
-"ADR-0027" — that number is taken by Windows semantic parity; this record is
+"ADR-0027" - that number is taken by Windows semantic parity; this record is
 the anchor/scenario authority) answer one app's screens deterministically and
 hand anything else to the model. Nothing binds two anchor apps into one goal:
 "Find a public transport route from A to B, then send the ETA to C" needs Maps
 to finish, its ETA to be read off the route screen, and Gmail to receive that
-ETA as the body of an email — with the send still gated.
+ETA as the body of an email - with the send still gated.
 
 The project's own status (`docs/project/plan/android/cross-app-features.md`)
 lists this as the open gap: "No planner that holds state across apps, no
@@ -18,50 +18,64 @@ cross-app checkpoints, no verification handoff."
 
 ## Decision
 
-A **scenario** is a chain of app steps, planned by the model one app at a time
-and/or matched from known templates, executed app by app, orchestrated by one
-runner:
+A **scenario** is a chain of app steps, planned by the configured model one
+app at a time, executed app by app, orchestrated by one runner:
 
-1. **The model interprets the prompt and plans the next app.** When a known
-   template (`spec/scenarios/*.json`) covers the goal, its trigger's named
-   groups fill the templates without a model call. Otherwise the planner (the
-   model, one call per step) reads the goal and the results of the steps
-   already done, picks the next app, and — when the app is anchor-supported —
-   formalizes the prompt into the app's own mission shape (the catalogue and
-   spec: `spec/anchors/<app>/app.json → missions[]`). Every formalized mission
+1. **The configured planner is the only goal router.** The model reads the
+   goal and the results of the steps already done, picks the next app, and -
+   when the app is anchor-supported - formalizes the prompt into the app's own
+   mission shape. There are no regex-triggered scenario templates and no
+   special-case app sentences in the planner prompt: a goal is never matched
+   against a pre-written phrase to bypass the model. Every formalized mission
    is re-parsed by the app's own patterns (`MissionParser`); an ambiguous or
    invalid fill stops before anything is tapped (or routes the sub-goal to the
    general loop, which is the honest generalist).
-2. **An anchor-supported app runs its formalized mission through the normal
-   step loop** (`AnchorDecisionPolicy` → `ActionExecutor`) with the anchor as
+2. **Anchor support is generated data, exposed as a skill to external models**
+   (2026-12-21 revision). `spec/anchors/capabilities.v1.json` is generated from
+   the anchor specs (`spec/anchors/<app>/app.json` and optional
+   `prompts.json`) and the single-app task catalog
+   (`spec/app-tasks/app-tasks.v1.json`) by
+   `tools/scripts/build-anchor-capabilities.py`. It is the model-facing
+   contract: app ids/names/packages, mission kinds, descriptions, typed fields,
+   choices, defaults, clean templates/examples, send capability, collected
+   value slots and one-app tasks. Regexes remain in `app.json` for
+   `MissionParser` and never reach a prompt.
+   - An **external model** receives the compact capability index (supported
+     apps and mission kinds) and asks for one app's detail with a
+     `lookup: <app id>` skill line; the planner answers with that app's clean
+     capability detail and asks again for the plan.
+   - An **on-device model** receives the compact manifest inline and a sampler
+     grammar naming the supported app ids. The manifest is filtered to the
+     anchor apps installed on the phone when the installed list is known.
+3. **An anchor-supported app runs its formalized mission through the normal
+   step loop** (`AnchorDecisionPolicy` -> `ActionExecutor`) with the anchor as
    the step's ONLY decider. The model never drives a step of an app the
    planner handed to its anchor: an anchor that abstains or loses the screen
-   fails the step honestly and the scenario stops. The gate is unchanged —
+   fails the step honestly and the scenario stops. The gate is unchanged -
    anchors stay deciders, never executors.
-3. **The loop waits for the anchor result and plans the next step.** A
+4. **The loop waits for the anchor result and plans the next step.** A
    finished screen's scalar values (`collect_value` in the app spec, e.g.
    Maps' ETA at the transit terminals) flow back to the planner, which
-   formalizes the next app's mission from them; a known template fills its
-   `<result:<app>.<slot>>` placeholders from the same values. A required value
-   that never arrived stops the scenario honestly instead of inventing it.
-4. **An app the anchors do not cover runs completely in the general agent
+   formalizes the next app's mission from them. A required value that never
+   arrived stops the scenario honestly instead of inventing it.
+5. **An app the anchors do not cover runs completely in the general agent
    loop**: the model opens the external app and acts through the device
    interface (accessibility or the adb shell), and the chain continues
    afterwards with that step's result.
-5. **Sending asks.** An outward step (Gmail Send) is an approval question
-   before it runs: a known plan with an outward step asks before anything runs
-   (regardless of plan-first), and the anchor always asks at the Send
-   transition — the draft with the resolved recipient, subject and body is
+6. **Sending asks.** An outward step (Gmail Send) is an approval question
+   before it runs: a carried plan with an outward step asks before anything
+   runs (regardless of plan-first), and the anchor always asks at the Send
+   transition - the draft with the resolved recipient, subject and body is
    what the person reviews, and the draft's recipient must match the
    mission's. The Sent snapshot proves the send; unproven or unanswered is
    never reported as sent. A question nobody answered in the turn ends it with
-   the options, and the person's answer resumes the reviewed step — exactly
-   once — through the shared approval store.
-6. **Stop on failure.** A failed or handed-over step stops the scenario with
+   the options, and the person's answer resumes the reviewed step - exactly
+   once - through the shared approval store.
+7. **Stop on failure.** A failed or handed-over step stops the scenario with
    an honest report; the orchestrator never guesses its way into the next app.
 
-7. **Anchor fallback to the on-device decision model** (2026-12-15 revision,
-   Decisions 2 and 6 above): when an anchor step hits an error state, a state
+8. **Anchor fallback to the on-device decision model** (2026-12-15 revision,
+   Decisions 3 and 7 above): when an anchor step hits an error state, a state
    timeout, or ASK_MODEL (rules abstain), the mmBert tree ranker decides that
    step and every later step of the turn (a per-turn latch). A latched outcome
    never falls through to the standalone tree/model/cloud rungs: a step the
@@ -72,7 +86,7 @@ runner:
    `AnchorWithTreeFallbackPolicy` in `core/agent/decision/anchor` and
    `anchor/fallback-to-decision.md`.
 
-8. **One-app tool with a single JSON catalog: deep link -> intent ->
+9. **One-app tool with a single JSON catalog: deep link -> intent ->
    internal API -> anchor UI** (2026-12-17 revision): the model's job is the
    cross-app sequence; the inside of one app is handled by a one-app expert
    tool (`AppTaskTool` in `core/decision/task`). For a single-app request the
@@ -112,24 +126,31 @@ runner:
    raw request for the app's mission parser; `anchor/anchor_replay.py` remains
    the local-only Python replay twin.
 
-Where it lives: `spec/app-tasks/` (the one task catalog), `core/decision/task`
-(the catalog loader, `AppTaskTool`), `core/agent/plan` (the multi-app planner
-and the single-app break prompt), `core/agent/turn` (`ScenarioOrchestrator`,
-the `SCENARIO` turn source), `core/decision/anchor` (`collect_value` reading
-and the anchor decision policy), `spec/scenarios/` (template data),
-`anchor/anchor_scenario.py` (the device-replay twin for the same data).
+Where it lives: `spec/app-tasks/` (the one task catalog),
+`spec/anchors/capabilities.v1.json` (the generated model-facing manifest),
+`tools/scripts/build-anchor-capabilities.py` (the generator),
+`core/decision/anchor` (`AnchorCapabilityCatalog`, `collect_value` reading and
+the anchor decision policy), `core/decision/task` (the catalog loader,
+`AppTaskTool`), `core/agent/plan` (the multi-app planner and the single-app
+break prompt), `core/agent/turn` (`ScenarioOrchestrator`, the `SCENARIO` turn
+source).
 
 ## Consequences
 
-- A client without a planner keeps the classic path: known templates and
-  carried plans run scenarios, and the step loop keeps its anchor rung.
+- There is no scenario-template path: a configured planner owns goal routing,
+  and a client without a planner keeps the classic path (carried plans run
+  scenarios, and the step loop keeps its anchor rung).
+- The model-facing anchor capabilities are a generated artifact: change the
+  anchor specs or the task catalog and run
+  `tools/scripts/build-anchor-capabilities.py`; CI checks it with `--check`.
+  No app-specific prompt patches or regex hints are allowed in the planner.
 - Commands and the plan gate run ahead of the orchestrator; the hand-written
   graphs (`graphs.v1.json`) are the classic path's shortcut and are not
   consulted when a planner is wired. The orchestrator is the only anchor
   router when a planner is wired.
-- `collect_value` and `ScenarioTemplate` are Python↔Kotlin parity surfaces,
-  like the anchor specs; `spec/anchors` byte-identity is unchanged.
+- `collect_value` is a Python<->Kotlin parity surface, like the anchor specs;
+  `spec/anchors` byte-identity is unchanged.
 - Out of scope for now: Harmony (frozen, ADR-0020) and Windows (its own PC
   graph catalogue); a scenario-level bench shape (the chained flow is
-  verified by `anchor_scenario.py` and the app; bench keeps single-app
-  tasks, and a send task drafts without sending).
+  verified by the app; bench keeps single-app tasks, and a send task drafts
+  without sending).

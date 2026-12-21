@@ -60,7 +60,6 @@ import com.hopa.decision.LayerMetadata
 import com.hopa.decision.classifier.IntentClassifier
 import com.hopa.decision.anchor.AnchorApp
 import com.hopa.decision.anchor.AnchorCatalog
-import com.hopa.decision.anchor.ScenarioCatalog
 import com.hopa.decision.graph.GraphCatalog
 import com.hopa.decision.graph.GraphStepSource
 import com.hopa.decision.graph.HandGraphSource
@@ -511,20 +510,6 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         get() = anchorsLoaded.orEmpty()
     suspend fun anchorsReady(): List<AnchorApp> =
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { anchorsDeferred.await() }
-
-    /**
-     * The known multi-app anchor chains (ADR-0037): the same warm-up shape as
-     * the anchors, loaded once on the IO pool. A goal a chain covers runs its
-     * missions back to back; a chain that sends something out asks for the
-     * plan first.
-     */
-    private val scenariosDeferred = appScope.async {
-        ScenarioCatalog.load().also { scenariosLoaded = it }
-    }
-    @Volatile
-    private var scenariosLoaded: List<com.hopa.decision.anchor.ScenarioTemplate>? = null
-    suspend fun scenariosReady(): List<com.hopa.decision.anchor.ScenarioTemplate> =
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { scenariosDeferred.await() }
 
     override val decisionLayers: List<LayerMetadata>
         get() = decisionRegistry.all().map { it.metadata }
@@ -1237,7 +1222,6 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
             trail = decisionTrail,
             installedApps = { packages.installed() },
             anchors = { anchorsReady() },
-            scenarios = { scenariosReady() },
             planner = {
                 com.hopa.agent.plan.AnchorPlanSource(
                     model = model,
@@ -1246,6 +1230,9 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
                         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                             runCatching { packages.installed() }.getOrDefault(emptyList())
                         }
+                    },
+                    externalModel = {
+                        !settings.settings.first().provider.trim().equals("on-device", ignoreCase = true)
                     },
                 )
             },

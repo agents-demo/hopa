@@ -2,6 +2,17 @@
 
 ## Unreleased - app
 
+- Scenario templates are gone: a goal is no longer matched against
+  regex-triggered phrase templates or special-case planner prompt sentences.
+  A configured planner is the only goal router. Anchor support is now a
+  generated, model-facing capability manifest
+  (`spec/anchors/capabilities.v1.json`, built by
+  `tools/scripts/build-anchor-capabilities.py`): external models receive the
+  compact supported-app index and request one app's mission shapes with a
+  `lookup: <app id>` skill line, while on-device models receive the compact
+  manifest inline with a sampler grammar. Only installed anchor apps are
+  offered, and every planned mission is still re-parsed by the app's own
+  mission patterns before anything runs.
 - The Camera anchor (`com.android.camera`, MIUI Camera 4.3) takes one photo or
   records a video of N seconds from the template `Take {N} seconds video`: the
   mode strip switches Photo/Video, the shutter captures, the recording screen

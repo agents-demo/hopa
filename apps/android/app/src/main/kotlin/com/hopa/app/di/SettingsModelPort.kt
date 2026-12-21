@@ -6,6 +6,7 @@ import com.hopa.inference.choice.ProviderChoiceRules
 import com.hopa.contracts.model.ModelPort
 import com.hopa.contracts.model.ModelReply
 import com.hopa.contracts.model.ModelRequest
+import com.hopa.contracts.model.ModelWithGrammar
 import com.hopa.stores.SettingsRepository
 import java.io.IOException
 import kotlinx.coroutines.flow.first
@@ -16,11 +17,22 @@ class SettingsModelPort(
     private val rules: ProviderChoiceRules = ProviderChoiceRules(),
     /** Long generations (a whole generated page) need more than the default minute. */
     private val readTimeoutSeconds: Long? = null,
-) : ModelPort {
+) : ModelWithGrammar {
     private var cachedKey: String = ""
     private var cached: ModelPort? = null
 
-    override suspend fun complete(request: ModelRequest): ModelReply {
+    override suspend fun complete(request: ModelRequest): ModelReply = model().complete(request)
+
+    override suspend fun complete(request: ModelRequest, grammar: String): ModelReply {
+        val current = model()
+        return if (current is ModelWithGrammar) {
+            current.complete(request, grammar)
+        } else {
+            current.complete(request)
+        }
+    }
+
+    private suspend fun model(): ModelPort {
         val current = settings.settings.first()
         val key = settings.modelKey()
         val choice = rules.choose(current.provider, current.endpoint, key)
@@ -42,6 +54,6 @@ class SettingsModelPort(
                 cachedKey = signature
             }
         }
-        return model.complete(request)
+        return model
     }
 }

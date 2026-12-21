@@ -603,6 +603,7 @@ class ActionExecutor(
     private companion object {
         /** How long to let Back settle before looking for the reviewed app again. */
         const val RESTORE_SETTLE_MS = 300L
+
         /** Back/observe rounds after an approval before falling back to a launch. */
         const val RESTORE_ATTEMPTS = 4
     }

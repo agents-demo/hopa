@@ -31,8 +31,8 @@ import java.time.LocalDate
  * The scenario orchestrator (ADR-0037, revised): one loop that plans and runs
  * the steps of a goal, one app at a time.
  *
- *  1. The next step comes from the fixed [MissionPlan] when a template or the
- *     caller supplied one, or from the [planner] - the model reads the goal
+ *  1. The next step comes from the fixed [MissionPlan] when the caller
+ *     supplied one, or from the [planner] - the model reads the goal
  *     and the steps already done, picks the next app, and, when the app is
  *     anchor-supported, formalizes the prompt into the app's own mission
  *     shape. The formalized mission is re-parsed with [MissionParser] before
@@ -48,7 +48,7 @@ import java.time.LocalDate
  *     never reported as sent.
  *  3. The anchor's result (the values a finished screen carried, e.g. maps'
  *     ETA) flows back: the planner formalizes the next app's mission from it,
- *     or a template's `<result:<app>.<slot>>` placeholders are filled from it.
+ *     or a fixed plan's `<result:<app>.<slot>>` placeholders are filled from it.
  *  4. An app the anchors do not cover is handled completely by the general
  *     agent loop ([modelStep]): the model opens the app and acts through the
  *     device interface, and the chain continues afterwards.
@@ -135,6 +135,7 @@ class ScenarioOrchestrator(
                     plan,
                     index,
                     resume.app,
+                    resume.mission,
                     results,
                     collected,
                     records,
@@ -145,7 +146,7 @@ class ScenarioOrchestrator(
                 )
             }
             collected.putAll(stepOut.collected)
-            val resumed = result(index, resume.app, stepOut)
+            val resumed = result(index, resume.app, stepOut, resume.mission)
             results += resumed
             if (resumed.status != "SUCCESS") {
                 return finished(results, collected, records, narration, stepSources, handoffs, resumed)
@@ -199,6 +200,7 @@ class ScenarioOrchestrator(
                 return finished(results, collected, records, narration, stepSources, handoffs, null)
             }
             val appName: String
+            var stepMission = ""
             val stepOut: StepOut = when {
                 planned is PlannedStep.Done -> {
                     return finished(
@@ -221,6 +223,7 @@ class ScenarioOrchestrator(
                     }
                     if (plannedAnchor != null && anchor != null) {
                         appName = anchor.id.ifBlank { anchor.name }
+                        stepMission = plannedAnchor.mission
                         val parsed = MissionParser.parse(anchor, probe(plannedAnchor.mission))
                         if (parsed.status != "OK") {
                             return finished(
@@ -256,6 +259,7 @@ class ScenarioOrchestrator(
                             is PlannedStep.Anchor -> planned.mission
                             is PlannedStep.Done -> plan.goal
                         }
+                        stepMission = goal
                         modelStepOrNull(request, goal, index, beforeStep, isCancelled)
                             ?: return finished(
                                 results,
@@ -283,6 +287,7 @@ class ScenarioOrchestrator(
                     val anchor = anchors.firstOrNull { it.id == fixed.app || it.name == fixed.app }
                     if (anchor == null) {
                         appName = fixed.app
+                        stepMission = fixed.mission
                         modelStepOrNull(request, fixed.mission, index, beforeStep, isCancelled)
                             ?: return finished(
                                 results,
@@ -302,6 +307,7 @@ class ScenarioOrchestrator(
                     } else {
                         appName = anchor.id.ifBlank { anchor.name }
                         val mission = resolve(fixed.mission, results)
+                        stepMission = mission
                         val unresolved = RESULT.findAll(mission).map { it.value }.toSortedSet()
                         val missing = fixed.needs.filter { slot -> slotValue(slot, results).isNullOrBlank() }
                         if (unresolved.isNotEmpty() || missing.isNotEmpty()) {
@@ -351,6 +357,7 @@ class ScenarioOrchestrator(
                     plan,
                     index,
                     appName,
+                    stepMission,
                     results,
                     collected,
                     records,
@@ -361,7 +368,7 @@ class ScenarioOrchestrator(
                 )
             }
             collected.putAll(stepOut.collected)
-            val outcome = result(index, appName, stepOut)
+            val outcome = result(index, appName, stepOut, stepMission)
             results += outcome
             if (outcome.status != "SUCCESS") {
                 return finished(results, collected, records, narration, stepSources, handoffs, outcome)
@@ -501,7 +508,7 @@ class ScenarioOrchestrator(
     }
 
     /** One finished step's report; a model question nobody answered is honest, not a success. */
-    private fun result(index: Int, app: String, stepOut: StepOut): MissionResult {
+    private fun result(index: Int, app: String, stepOut: StepOut, mission: String = ""): MissionResult {
         val status = when {
             stepOut.result.error != null -> "FAILED"
             stepOut.result.options.isNotEmpty() -> "NEEDS_USER"
@@ -512,6 +519,7 @@ class ScenarioOrchestrator(
             app = app,
             status = status,
             answer = stepOut.result.answer,
+            mission = mission,
             collected = stepOut.collected,
             records = stepOut.result.records,
             error = stepOut.result.error
@@ -528,6 +536,7 @@ class ScenarioOrchestrator(
         plan: MissionPlan,
         index: Int,
         app: String,
+        mission: String,
         results: List<MissionResult>,
         collected: Map<String, String>,
         records: List<RunRecord>,
@@ -549,6 +558,7 @@ class ScenarioOrchestrator(
             plan = plan,
             stepIndex = index,
             app = app,
+            mission = mission,
             results = results.toList(),
             collected = collected.toMap(),
             question = stepOut.result.answer,

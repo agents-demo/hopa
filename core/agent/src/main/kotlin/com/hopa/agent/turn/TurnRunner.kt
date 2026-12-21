@@ -19,7 +19,6 @@ import com.hopa.agent.loop.StepGate
 import com.hopa.agent.plan.MissionPlan
 import com.hopa.agent.plan.MissionPlanStep
 import com.hopa.agent.plan.PlanSource
-import com.hopa.agent.plan.ScenarioTemplates
 import com.hopa.agent.plan.SingleAppTaskBreaker
 import com.hopa.agent.plan.StepPlanner
 import com.hopa.agent.recipe.RecipeDecisionPolicy
@@ -34,7 +33,6 @@ import com.hopa.contracts.turn.TurnContext
 import com.hopa.contracts.turn.TurnResult
 import com.hopa.decision.anchor.AnchorApp
 import com.hopa.decision.anchor.MissionParser
-import com.hopa.decision.anchor.ScenarioTemplate
 import com.hopa.decision.classifier.IntentClassifier
 import com.hopa.decision.graph.GraphStepSource
 import com.hopa.decision.task.AppTaskTool
@@ -91,14 +89,12 @@ class TurnRunner(
      * anchor alone, exactly as before.
      */
     private val anchorFallback: ((AnchorDecisionPolicy) -> DecisionPolicy)? = null,
-    /** Known multi-app anchor chains (ADR-0037); empty disables the scenario path. */
-    private val scenarios: List<ScenarioTemplate> = emptyList(),
     /**
      * The model-driven step planner (ADR-0037, revised): reads the goal and the
      * steps already done, picks the next app and formalizes an anchor mission
      * for it (or routes the step to the general loop). Null keeps the classic
-     * path: the step loop runs with the anchor rung, and scenarios come only
-     * from known templates or a carried plan.
+     * path: the step loop runs with the anchor rung, and a chained plan comes
+     * only from a carried plan; no regex-triggered scenario template exists.
      */
     private val planner: StepPlanner? = null,
     /**
@@ -214,7 +210,7 @@ class TurnRunner(
         // The person answered a suspended scenario question (ADR-0037): the
         // answer resumes the reviewed step through the shared approval store,
         // then the remaining steps continue. The check comes first, before any
-        // template or pattern: the answer text ("Yes, send it") matches no goal.
+        // planner or pattern: the answer text ("Yes, send it") matches no goal.
         val pending = pendingScenario.get()
         if (pending != null && pending.approvals.peek(request.goal) != null) {
             pendingScenario.set(null)
@@ -229,25 +225,16 @@ class TurnRunner(
                 freePlanner = if (pending.planned) planner else null,
             )
         }
-        // A known multi-app anchor chain (ADR-0037): the goal's steps are
-        // written already. A plan that sends something out asks first - the
-        // send is sensitive, so the plan is the question regardless of
-        // planFirst; a benign chain runs directly.
+        // A carried multi-app anchor chain (ADR-0037): the caller already has
+        // a fixed plan (for example a resumed reviewed chain). A plan that
+        // sends something out asks first - the send is sensitive, so the plan
+        // is the question regardless of planFirst; a benign chain runs
+        // directly. Goal routing is never template-based: a configured planner
+        // owns the goal below.
         val scenarioPlan = request.scenarioPlan
-            ?: if (request.scenarioPlans) {
-                runCatching { ScenarioTemplates.match(scenarios, anchors, request.goal) }.getOrNull()
-            } else {
-                null
-            }
         if (scenarioPlan != null) {
-            // A plan the caller carried is already approved; a template match
-            // that sends something out asks first - the send is sensitive, so
-            // the plan is the question regardless of planFirst. The person's
-            // approval re-sends the goal with the approved AppPlan, so the
-            // gate reads that state too.
             val planWasApproved = request.planApproved ||
-                request.appPlan?.state == com.hopa.agent.plan.PlanState.APPROVED ||
-                request.scenarioPlan != null
+                request.appPlan?.state == com.hopa.agent.plan.PlanState.APPROVED
             if (scenarioPlan.hasOutward && !planWasApproved) {
                 return scenarioPlan(request, scenarioPlan, tables, started)
             }

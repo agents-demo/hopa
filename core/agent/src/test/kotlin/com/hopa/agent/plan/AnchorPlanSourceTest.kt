@@ -9,6 +9,7 @@ import com.hopa.decision.anchor.AnchorCatalog
 import com.hopa.decision.anchor.MissionParser
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -31,9 +32,11 @@ class AnchorPlanSourceTest {
 
     private class ScriptedGrammarModel(private val reply: String) : ModelWithGrammar {
         val grammars = mutableListOf<String>()
+        val requests = mutableListOf<ModelRequest>()
 
         override suspend fun complete(request: ModelRequest, grammar: String): ModelReply {
             grammars += grammar
+            requests += request
             return ModelReply(reply, ModelUsage(totalTokens = 3))
         }
 
@@ -43,6 +46,7 @@ class AnchorPlanSourceTest {
     private fun planner(model: ModelPort) = AnchorPlanSource(
         model = model,
         anchors = { AnchorCatalog.load() },
+        externalModel = { model !is ModelWithGrammar },
     )
 
     @Test
@@ -54,6 +58,9 @@ class AnchorPlanSourceTest {
 
         val step = planner.next("email someone", emptyList(), emptyMap()).step as PlannedStep.Anchor
 
+        // Reasoning models can spend the whole completion budget before the
+        // one-line answer; the planner reserves enough room for both.
+        assertTrue(model.requests.single().maxTokens >= 512, "${model.requests.single().maxTokens}")
         assertEquals("gmail", step.app)
         assertEquals("send an email to a@b.com with subject Lunch saying see you at 1", step.mission)
         // The prompt carries the catalogue: each app's mission shapes.
@@ -158,7 +165,11 @@ class AnchorPlanSourceTest {
     @Test
     fun `no anchors shipped routes every step to the general loop`() = runBlocking {
         val model = ScriptedModel(listOf("unused"))
-        val planner = AnchorPlanSource(model = model, anchors = { emptyList() })
+        val planner = AnchorPlanSource(
+            model = model,
+            anchors = { emptyList() },
+            externalModel = { true },
+        )
 
         val step = planner.next("open settings", emptyList(), emptyMap()).step
 
@@ -228,7 +239,7 @@ class AnchorPlanSourceTest {
     }
 
     @Test
-    fun `the catalogue digest teaches the mission shapes the gate accepts`() = runBlocking {
+    fun `the generated capability index teaches the mission kinds without regexes`() = runBlocking {
         val model = ScriptedModel(listOf("done: ok"))
         val planner = planner(model)
 
@@ -236,12 +247,105 @@ class AnchorPlanSourceTest {
 
         val system = model.requests.single().messages.first().content
         // Every shipped anchor app and its mission kinds reach the model.
-        assertTrue(system.contains("- gmail — Gmail"), system)
-        assertTrue(system.contains("send:"), system)
-        assertTrue(system.contains("- maps — Google Maps"), system)
-        assertTrue(system.contains("navigate:"), system)
-        assertTrue(system.contains("- calendar"), system)
-        assertTrue(system.contains("- agoda"), system)
-        assertTrue(system.contains("book_hotel:"), system)
+        assertTrue(system.contains("gmail"), system)
+        assertTrue(system.contains("send —"), system)
+        assertTrue(system.contains("maps"), system)
+        assertTrue(system.contains("navigate —"), system)
+        assertTrue(system.contains("calendar"), system)
+        assertTrue(system.contains("agoda"), system)
+        assertTrue(system.contains("book_hotel —"), system)
+        // No regex or hand-written app-specific prompt patch leaks through.
+        assertFalse(system.contains("(?P<"), system)
+        assertFalse(system.contains("send picture to"), system)
+        assertFalse(system.contains("To send a photo or picture"), system)
+    }
+
+    @Test
+    fun `an external model asks for one app capability before planning its mission`() = runBlocking {
+        val model = ScriptedModel(
+            listOf(
+                "lookup: gemini",
+                "gemini: share generated picture on WhatsApp to yoni",
+            ),
+        )
+        val planner = planner(model)
+
+        val decision = planner.next(
+            "take a photo, improve it with Gemini and send it to yoni",
+            emptyList(),
+            emptyMap(),
+        )
+
+        val step = decision.step as PlannedStep.Anchor
+        assertEquals("gemini", step.app)
+        assertEquals("share generated picture on WhatsApp to yoni", step.mission)
+        assertEquals(6, decision.usage.totalTokens)
+        val first = model.requests.first().messages.first().content
+        assertTrue(first.contains("lookup: <app id>"), first)
+        assertFalse(first.contains("say like: Share generated picture"), first)
+        val second = model.requests.last().messages
+        assertTrue(second.any { it.role == "assistant" && it.content == "lookup: gemini" }, "$second")
+        assertTrue(
+            second.any {
+                it.role == "user" && it.content.contains("say like: Share generated picture on {app} to {contact}")
+            },
+            "$second",
+        )
+    }
+
+    @Test
+    fun `capitalized done and model targets are understood`() = runBlocking {
+        val done = planner(ScriptedModel(listOf("Done: all set")))
+            .next("anything", emptyList(), emptyMap()).step as PlannedStep.Done
+        assertEquals("all set", done.answer)
+        val model = planner(ScriptedModel(listOf("Model: open the news app")))
+            .next("news", emptyList(), emptyMap()).step as PlannedStep.Model
+        assertEquals("open the news app", model.goal)
+    }
+
+    @Test
+    fun `the inline on-device manifest carries choices defaults and task hints`() = runBlocking {
+        val model = ScriptedGrammarModel("done: ok")
+        planner(model).next("anything", emptyList(), emptyMap())
+        val system = model.requests.single().messages.first().content
+        assertTrue(system.contains("folder must be one of: all, draft, drafts, important"), system)
+        assertTrue(system.contains("navigate — Navigate between two places"), system)
+        assertTrue(system.contains("mode: enum? (default|car|walk|transit|bicycle) default default"), system)
+    }
+
+    @Test
+    fun `an on-device model gets the compact manifest inline and no lookup protocol`() = runBlocking {
+        val model = ScriptedGrammarModel("done: ok")
+        val planner = planner(model)
+
+        planner.next("anything", emptyList(), emptyMap())
+
+        val system = model.requests.single().messages.first().content
+        assertTrue(system.contains("say like: Share generated picture on {app} to {contact}"), system)
+        assertFalse(system.contains("lookup: <app id>"), system)
+        assertEquals(1, model.grammars.size)
+    }
+
+    @Test
+    fun `only installed anchor apps are offered to the planner`() = runBlocking {
+        val model = ScriptedModel(listOf("done: ok"))
+        val planner = AnchorPlanSource(
+            model = model,
+            anchors = { AnchorCatalog.load() },
+            externalModel = { true },
+            installedApps = {
+                listOf(
+                    com.hopa.contracts.ports.InstalledApp("com.google.android.apps.bard", "Gemini"),
+                    com.hopa.contracts.ports.InstalledApp("com.android.camera", "Camera"),
+                )
+            },
+        )
+
+        planner.next("use gemini", emptyList(), emptyMap())
+
+        val system = model.requests.single().messages.first().content
+        assertTrue(system.contains("gemini"), system)
+        assertTrue(system.contains("camera"), system)
+        assertFalse(system.contains("gmail"), system)
     }
 }

@@ -27,7 +27,6 @@ import com.hopa.contracts.ports.SystemPort
 import com.hopa.contracts.turn.ComparisonPort
 import com.hopa.contracts.turn.ProviderCallPort
 import com.hopa.decision.anchor.AnchorApp
-import com.hopa.decision.anchor.ScenarioTemplate
 import com.hopa.decision.classifier.IntentClassifier
 import com.hopa.decision.graph.GraphStepSource
 import com.hopa.decision.task.AppTaskTool
@@ -69,7 +68,6 @@ class EngineContainer(
     private val trail: DecisionTrail = DecisionTrail.NONE,
     private val installedApps: suspend () -> List<InstalledApp> = { emptyList() },
     private val anchors: suspend () -> List<AnchorApp> = { emptyList() },
-    private val scenarios: suspend () -> List<ScenarioTemplate> = { emptyList() },
     private val planner: suspend () -> StepPlanner? = { null },
     private val anchorFallback: ((AnchorDecisionPolicy) -> DecisionPolicy)? = null,
     private val taskTool: AppTaskTool? = null,
@@ -99,7 +97,6 @@ class EngineContainer(
             commands = commands,
             graphs = graphs,
             anchors = anchors(),
-            scenarios = scenarios(),
             planner = planner(),
             tree = TreeRankerDecisionPolicy(
                 scorer = treeScorer,

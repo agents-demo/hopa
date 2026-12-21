@@ -154,15 +154,19 @@ then hands over. It is also the **anchor fallback**: when an anchor hits an
 error, a state timeout or abstains (ASK_MODEL), the tree ranker decides that
 step and latches for the rest of the turn; a latched step never falls through
 to the model, and a miss declares an honest error. Windows does not ship it yet, and the receipt names the path
-from the policies that actually answered. A known **scenario chain** (ADR-0037,
-`spec/scenarios/`) runs its anchor missions back to back before the loop: Maps
-finishes its route, the ETA is read off the route screen, and Gmail receives it
-as the body of the email - a chain that sends asks for the plan first, and every
-action still goes through the gate. A goal no template covers is planned one
-app at a time by the **planner**: the model picks the next app, formalizes an
-anchor mission for it from the catalogue (or routes the step to the general
-loop when no anchor covers the app), the one-app task tool runs that step, and
-its result feeds the next step. When the planner is wired, the hand-written
+from the policies that actually answered. A **scenario chain** (ADR-0037) runs
+its anchor missions one app at a time through the planner: Maps finishes its
+route, the ETA is read off the route screen, and Gmail receives it as the body
+of the email - a chain that sends asks for the plan first (or at the anchor's
+send transition), and every action still goes through the gate. There are no
+regex-triggered scenario templates: a configured **planner** owns every goal
+and picks the next app, formalizing an anchor mission from the generated
+capability manifest, `spec/anchors/capabilities.v1.json` (or routing the step
+to the general loop when no anchor covers the app); the one-app task tool runs
+that step, and its result feeds the next step. External models get the compact
+capability index and ask for one app's detail with a `lookup: <app id>` skill
+line; on-device models get the compact manifest inline with a sampler grammar.
+When the planner is wired, the hand-written
 `graphs.v1.json` shortcut is not consulted: it cannot choose the route or
 hijack a planner `model:` step; the model plans and drives those steps. The
 planner also owns single-app goals, so a multi-action request cannot be
