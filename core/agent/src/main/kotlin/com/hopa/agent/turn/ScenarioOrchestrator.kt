@@ -532,7 +532,7 @@ class ScenarioOrchestrator(
                 // One scenario step spans a whole mission: launches, route
                 // computation and settling screens need more than the
                 // single-app loop's 14 steps.
-                config = LoopConfig(maxSteps = 28),
+                config = LoopConfig(maxSteps = if (request.maxSteps > 0) request.maxSteps else 28),
             )
             val result = loop.run(
                 runId = "${request.runId}-step${index + 1}",
