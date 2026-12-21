@@ -117,6 +117,7 @@ class AnchorPlanSource(
         )
         var usage = ModelUsage()
         var lookups = 0
+        var corrections = 0
         while (true) {
             val request = ModelRequest(messages = messages.toList(), maxTokens = 1024)
             val reply = try {
@@ -166,6 +167,38 @@ class AnchorPlanSource(
                         "where target is an app id above, \"model\" or \"done\".",
                 )
                 continue
+            }
+            // A reply that names a supported app but writes a mission the
+            // app's parser rejects gets one corrective round with that app's
+            // clean capability detail, instead of silently dropping into the
+            // general loop and burning tokens there.
+            val target = line.substringBefore(':').trim()
+            val text = line.substringAfter(':', "").trim()
+            val capability = available.firstOrNull {
+                it.id.equals(target, ignoreCase = true) || it.name.equals(target, ignoreCase = true)
+            }
+            if (capability != null && corrections < MAX_CORRECTIONS) {
+                val app = apps.firstOrNull { matches(capability, it) }
+                val probe = text.replace(RESULT_SLOT, "a value")
+                val parsed = if (app != null && text.isNotBlank()) {
+                    MissionParser.parse(app, probe)
+                } else {
+                    null
+                }
+                val valid = parsed?.status == "OK" &&
+                    parsed.kind?.let { kind -> capability.missions.any { it.kind == kind } } == true
+                if (!valid) {
+                    corrections += 1
+                    messages += ModelMessage("assistant", line)
+                    messages += ModelMessage(
+                        "user",
+                        "That is not a valid ${capability.id} mission. CAPABILITY FOR ${capability.id}:\n" +
+                            AnchorCapabilityCatalog.detail(capability) +
+                            "\n\nReply with one line in the mission's own shape, or \"model: <text>\" " +
+                            "only when no anchor app covers the step.",
+                    )
+                    continue
+                }
             }
             val step = parse(line, apps, available, goal)
             return if (step == null) {
@@ -426,6 +459,7 @@ class AnchorPlanSource(
 
     private companion object {
         const val MAX_INSTALLED = 40
+        const val MAX_CORRECTIONS = 2
         val RESULT_SLOT = Regex("""<result:[A-Za-z0-9]+\.[A-Za-z0-9_]+>""")
         val LOOKUP = Regex("""^(?:lookup|skill)\s*:\s*(.+)$""", RegexOption.IGNORE_CASE)
     }

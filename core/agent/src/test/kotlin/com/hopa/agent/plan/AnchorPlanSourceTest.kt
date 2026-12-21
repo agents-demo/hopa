@@ -26,7 +26,7 @@ class AnchorPlanSourceTest {
 
         override suspend fun complete(request: ModelRequest): ModelReply {
             requests += request
-            return ModelReply(replies[requests.size - 1], ModelUsage(totalTokens = 3))
+            return ModelReply(replies[minOf(requests.size - 1, replies.lastIndex)], ModelUsage(totalTokens = 3))
         }
     }
 
@@ -311,6 +311,29 @@ class AnchorPlanSourceTest {
         assertTrue(system.contains("folder must be one of: all, draft, drafts, important"), system)
         assertTrue(system.contains("navigate — Navigate between two places"), system)
         assertTrue(system.contains("mode: enum? (default|car|walk|transit|bicycle) default default"), system)
+    }
+
+    @Test
+    fun `an external model gets one corrective round for an invalid app mission`() = runBlocking {
+        val model = ScriptedModel(
+            listOf(
+                "gemini: improve the photo",
+                "gemini: add recent picture to gemini",
+            ),
+        )
+        val planner = planner(model)
+
+        val step = planner.next(
+            "take a photo, improve it with Gemini and send it to yoni",
+            emptyList(),
+            emptyMap(),
+        ).step as PlannedStep.Anchor
+
+        assertEquals("gemini", step.app)
+        assertEquals("add recent picture to gemini", step.mission)
+        val second = model.requests.last().messages
+        assertTrue(second.any { it.content.contains("That is not a valid gemini mission") }, "$second")
+        assertTrue(second.any { it.content.contains("CAPABILITY FOR gemini:") }, "$second")
     }
 
     @Test
