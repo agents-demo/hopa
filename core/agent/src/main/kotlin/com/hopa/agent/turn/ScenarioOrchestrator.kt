@@ -555,6 +555,7 @@ class ScenarioOrchestrator(
             approvals = approvals,
             planned = plan.steps.isEmpty(),
         ),
+        needsApproval = stepOut.result.needsApproval,
     )
 
     /**

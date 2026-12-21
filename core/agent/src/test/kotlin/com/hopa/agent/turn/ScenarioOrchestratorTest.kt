@@ -535,6 +535,8 @@ class ScenarioOrchestratorTest {
         // Nobody answers in the turn: the question ends it, nothing was sent.
         val asked = harness.orchestrator().run(harness.request(), plan)
         assertTrue(asked.options.isNotEmpty(), "the question offers the options")
+        assertTrue(asked.needsApproval, "an anchor send question is an approval popup")
+        assertTrue(asked.answer.contains("Send the email"), asked.answer)
         assertNotNull(asked.pending)
         assertEquals("gmail", asked.pending?.app)
         assertTrue(device.taps.isEmpty(), "nothing was tapped before the answer")

@@ -7,6 +7,12 @@ package com.hopa.decision.anchor
 data class AnchorApp(
     val name: String,
     val packageName: String,
+    /**
+     * Additional packages whose screens belong to this app's UI flow: system
+     * pickers, share sheets and host packages (Gemini's UI is hosted by the
+     * Google app and crosses the photo picker and WhatsApp's share picker).
+     */
+    val uiPackages: Set<String> = emptySet(),
     val homeState: String,
     /**
      * Optional alternate home states: a first-run screen can differ from the
@@ -93,6 +99,11 @@ data class AnchorApp(
 ) {
     /** True when [state] is the primary or an alternate home screen. */
     fun isHomeState(state: String?): Boolean = state != null && (state == homeState || state in homeStates)
+
+    /** True when [packageName] is this app's package or one of its UI flow packages. */
+    fun isUiPackage(packageName: String): Boolean =
+        this.packageName.equals(packageName, ignoreCase = true) ||
+            uiPackages.any { it.equals(packageName, ignoreCase = true) }
 }
 
 /**

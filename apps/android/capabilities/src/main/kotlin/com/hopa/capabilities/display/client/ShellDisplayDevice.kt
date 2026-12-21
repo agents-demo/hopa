@@ -209,7 +209,10 @@ class ShellDisplayDevice(
         repeat(CARRY_POLLS) {
             node.refresh()
             val value = node.text?.toString()
-            if (if (text.isEmpty()) value.isNullOrEmpty() else value?.contains(text) == true) {
+            if (text.isEmpty()) {
+                val hint = node.hintText?.toString()
+                if (value.isNullOrEmpty() || (hint != null && value == hint)) return true
+            } else if (value?.contains(text) == true) {
                 return true
             }
             delay(CARRY_POLL_MS)

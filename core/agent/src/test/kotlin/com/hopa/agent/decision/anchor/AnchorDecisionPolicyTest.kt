@@ -325,6 +325,29 @@ class AnchorDecisionPolicyTest {
     }
 
     @Test
+    fun `gemini share asks with a readable picture prompt and a needs-approval flag`() {
+        val gemini = AnchorCatalog.load(listOf("gemini")).single()
+        val goal = "share generated picture on WhatsApp to Yoni"
+        val parsed = MissionParser.parse(gemini, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val policy = AnchorDecisionPolicy(goal, listOf(gemini), mission = parsed)
+        val preview = screen(
+            "com.google.android.apps.bard",
+            ObservationNode(ref = "thumb", id = "com.whatsapp:id/thumbnail"),
+            ObservationNode(ref = "caption", id = "com.whatsapp:id/appended_message", text = ""),
+            ObservationNode(ref = "to", id = "com.whatsapp:id/recipients", text = "Yoni"),
+            ObservationNode(ref = "send", id = "com.whatsapp:id/send", clickable = true),
+            ObservationNode(id = "com.whatsapp:id/footer_container"),
+        )
+
+        val ask = policy.on(goal, preview) as Decision.Ask
+
+        assertTrue(ask.needsApproval)
+        assertTrue(ask.answer.contains("The picture is ready. Send it on WhatsApp to Yoni?"), ask.answer)
+        assertEquals(listOf("Yes, send it", "No, don't send"), ask.options)
+    }
+
+    @Test
     fun `a bare Yes typed elsewhere does not resume the approval`() {
         // The option strings are the approval identity: the person must answer
         // with the exact text the question offered, so a "Yes" sent in another

@@ -17,7 +17,7 @@ import kotlinx.serialization.json.jsonObject
  */
 object ScenarioCatalog {
     /** The scenario names shipped in the build, like [AnchorCatalog.APPS]. */
-    val NAMES = listOf("maps-transit-to-gmail-eta")
+    val NAMES = listOf("maps-transit-to-gmail-eta", "gemini-picture-to-whatsapp")
 
     fun load(names: List<String> = NAMES): List<ScenarioTemplate> = names.mapNotNull { name ->
         runCatching { template(name) }.getOrNull()

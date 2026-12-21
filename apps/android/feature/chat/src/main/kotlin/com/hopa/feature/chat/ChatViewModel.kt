@@ -88,6 +88,11 @@ class ChatViewModel @Inject constructor(
         viewModelScope.launch {
             container.pendingApproval.collect { request ->
                 _state.update { it.copy(pendingApproval = request) }
+                // The run drives another app, so the approval sheet is behind
+                // it: bring HOPA forward instead of waiting for the timeout.
+                if (request != null && !container.isForeground()) {
+                    container.bringToFront()
+                }
             }
         }
         viewModelScope.launch {
@@ -110,7 +115,12 @@ class ChatViewModel @Inject constructor(
                 val all = container.conversations.all()
                 val selected = all.firstOrNull { it.id == id } ?: return@collect
                 _state.update {
-                    it.copy(current = selected, conversations = all, options = emptyList())
+                    it.copy(
+                        current = selected,
+                        conversations = all,
+                        options = emptyList(),
+                        needsApproval = false,
+                    )
                 }
             }
         }
@@ -223,6 +233,7 @@ class ChatViewModel @Inject constructor(
                     input = "",
                     error = null,
                     options = emptyList(),
+                    needsApproval = false,
                     sharedActions = emptyList(),
                 )
             }
@@ -432,6 +443,7 @@ class ChatViewModel @Inject constructor(
                 liveStep = "",
                 error = null,
                 options = emptyList(),
+                needsApproval = false,
                 sharedActions = emptyList(),
                 attachment = null,
                 attachmentNotice = null,
@@ -827,6 +839,7 @@ class ChatViewModel @Inject constructor(
                 liveStep = "",
                 error = result.error?.message,
                 options = result.options,
+                needsApproval = result.needsApproval,
             )
         }
         answerOutsideApp(answer)

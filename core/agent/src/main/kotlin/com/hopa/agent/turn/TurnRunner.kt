@@ -562,6 +562,7 @@ class TurnRunner(
             surfaceName = request.surfaceName,
             knowledgeVersion = tables.version,
             millis = clock.nowMillis() - started,
+            needsApproval = result.needsApproval,
         )
     }
 
@@ -743,6 +744,7 @@ class TurnRunner(
             handoffs = result.handoffs,
             functionResults = result.functionResults,
             surfaceName = request.surfaceName,
+            needsApproval = result.needsApproval,
             checkpoints = verification,
             finalScreen = screen,
             // The recipe is a policy now, but its receipt still lists the steps

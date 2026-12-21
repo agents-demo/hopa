@@ -32,6 +32,7 @@ object AnchorLoader {
         return AnchorApp(
             name = app.string("name"),
             packageName = app.string("package"),
+            uiPackages = app.array("ui_packages").map { it.text() }.toSet(),
             homeState = app.string("home_state"),
             homeStates = app.array("home_states").map { it.text() }.toSet(),
             missions = app.array("missions").map { mission(it.jsonObject) },

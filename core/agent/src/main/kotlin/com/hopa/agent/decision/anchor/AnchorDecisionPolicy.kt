@@ -247,7 +247,7 @@ class AnchorDecisionPolicy(
             // (the last act landed just before the limit), finish the turn
             // instead of handing a done turn to the model.
             val last = input.observation
-            if (last != null && last.app.equals(chosen.packageName, ignoreCase = true)) {
+            if (last != null && chosen.isUiPackage(last.app)) {
                 val nodes = ScreenMatcher.flatten(last.tree)
                 val actual = ScreenMatcher.identify(chosen.graph, nodes, variables)
                 val state = actual?.let { chosen.graph.states[it] }
@@ -262,7 +262,7 @@ class AnchorDecisionPolicy(
         // empty (or HOPA's own) even though the target app is not in front.
         // Launching on "not the chosen package" covers that; the launched
         // flag still bounds the wait.
-        if (!observation.app.equals(chosen.packageName, ignoreCase = true)) {
+        if (!chosen.isUiPackage(observation.app)) {
             // A goal-derived mission never launches: which app to open is the
             // model's decision, so the step is handed on until the anchor app
             // is in front. A scenario step or a resumed approval carries its
@@ -706,7 +706,7 @@ class AnchorDecisionPolicy(
         // person): a pattern match alone never launches anything, so a greedy
         // Maps pattern can no longer hijack an Agoda or Gmail goal.
         val target = front?.let { packageName ->
-            apps.firstOrNull { it.packageName.equals(packageName, ignoreCase = true) }
+            apps.firstOrNull { it.isUiPackage(packageName) }
         }
         if (target == null) {
             lastReason = "no anchor app is in front; the model decides which app to launch"
@@ -720,7 +720,8 @@ class AnchorDecisionPolicy(
                 // when the turn started): the non-home prelude must reset the
                 // screen the app restored, exactly as when the anchor itself
                 // launched a scenario step.
-                launched = !target.packageName.equals(frontAtStart, ignoreCase = true)
+                val startPackage = frontAtStart
+                launched = startPackage != null && !target.isUiPackage(startPackage)
                 start(target, parsed)
             }
             // anchor -> model -> person: an ambiguous prompt goes to the model
@@ -1256,6 +1257,13 @@ class AnchorDecisionPolicy(
                 val suffix = if (to.isBlank()) "" else " to $to"
                 "The message is ready$suffix. Send it?"
             }
+            tr.outward && chosen.packageName == GEMINI_PACKAGE -> {
+                val app = variables["app"].orEmpty().ifBlank { "the selected app" }
+                val contact = variables["contact"].orEmpty().trim()
+                    .replaceFirstChar { it.uppercase() }
+                val suffix = if (contact.isBlank()) "" else " to $contact"
+                "The picture is ready. Send it on $app$suffix?"
+            }
             tr.outward -> "The draft is ready. Send the email to ${variables["to_address"].orEmpty()}?"
             else -> "Ready to ${ScreenMatcher.fill(tr.target, variables)} (${state.label})?"
         }
@@ -1278,7 +1286,7 @@ class AnchorDecisionPolicy(
             ),
         )
         return DecisionOutcome(
-            Decision.Ask("$what Nothing was done yet. Go ahead?", listOf(yes, no)),
+            Decision.Ask("$what Nothing was done yet. Go ahead?", listOf(yes, no), needsApproval = true),
             policy = name,
         )
     }
@@ -1391,6 +1399,8 @@ class AnchorDecisionPolicy(
         const val SEND_KIND = "send"
 
         const val WHATSAPP_PACKAGE = "com.whatsapp"
+
+        const val GEMINI_PACKAGE = "com.google.android.apps.bard"
 
         const val NONE = ""
         const val BEFORE = "before"

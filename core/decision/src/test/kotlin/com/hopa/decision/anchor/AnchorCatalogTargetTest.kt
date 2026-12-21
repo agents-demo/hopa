@@ -63,6 +63,18 @@ class AnchorCatalogTargetTest {
             "WhatsApp",
             AnchorCatalog.target(apps, "Post a WhatsApp Status saying \"Back in 10\"")?.name,
         )
+        assertEquals(
+            "Gemini",
+            AnchorCatalog.target(apps, "add recent picture to gemini")?.name,
+        )
+        assertEquals(
+            "Gemini",
+            AnchorCatalog.target(apps, "write prompt draw a red apple on a white background")?.name,
+        )
+        assertEquals(
+            "Gemini",
+            AnchorCatalog.target(apps, "share generated picture on whatsapp to yoni")?.name,
+        )
     }
 
     @Test

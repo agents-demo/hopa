@@ -112,13 +112,30 @@ class ActionExecutor(
                 // Leaving the approval UI with Back usually returns to the exact
                 // task screen beneath it; launching the package can reset to its
                 // home activity, so try Back first and relaunch only as fallback.
-                var restored = runCatching {
-                    device.pressBack()
-                    device.observe()
-                }.getOrNull()
-                if (restored == null || !restored.app.equals(before.app, ignoreCase = true)) {
+                // Back is asynchronous and a closing approval sheet can swallow
+                // the first press: wait for the reviewed app to come back before
+                // giving up, pressing Back again only while the approval UI is
+                // still in front.
+                var restored: Observation? = null
+                runCatching { device.pressBack() }
+                for (attempt in 0 until RESTORE_ATTEMPTS) {
+                    clock.sleep(RESTORE_SETTLE_MS)
+                    val seen = runCatching { device.observe() }.getOrNull()
+                    if (seen != null && seen.app.equals(before.app, ignoreCase = true)) {
+                        restored = seen
+                        break
+                    }
+                    if (attempt < RESTORE_ATTEMPTS - 1) {
+                        val now = runCatching { device.foreground() }.getOrDefault(foreground)
+                        if (now.isBlank() || now.equals(foreground, ignoreCase = true)) {
+                            runCatching { device.pressBack() }
+                        }
+                    }
+                }
+                if (restored == null) {
                     restored = runCatching {
                         device.launch(before.app)
+                        clock.sleep(RESTORE_SETTLE_MS)
                         device.observe()
                     }.getOrNull()
                 }
@@ -581,6 +598,13 @@ class ActionExecutor(
             match.groupValues[1].toInt().coerceIn(0, 23),
             match.groupValues[2].toInt().coerceIn(0, 59),
         )
+    }
+
+    private companion object {
+        /** How long to let Back settle before looking for the reviewed app again. */
+        const val RESTORE_SETTLE_MS = 300L
+        /** Back/observe rounds after an approval before falling back to a launch. */
+        const val RESTORE_ATTEMPTS = 4
     }
 
     private fun label(level: RiskLevel): String = when (level) {

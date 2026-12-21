@@ -1126,6 +1126,83 @@
           }
         }
       ]
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "package": "com.google.android.apps.bard",
+      "anchor": "gemini",
+      "tasks": [
+        {
+          "id": "attach_recent_photo",
+          "description": "Attach the most recent picture from the device photo picker to the Gemini prompt.",
+          "anchor": {
+            "kind": "attach_recent_photo",
+            "mission": "add recent picture to gemini"
+          }
+        },
+        {
+          "id": "write_prompt",
+          "description": "Send a text prompt to Gemini and wait for its response.",
+          "params": {
+            "prompt": {
+              "type": "text",
+              "required": true,
+              "description": "Prompt text to send to Gemini.",
+              "example": "draw a red apple on a white background"
+            }
+          },
+          "anchor": {
+            "kind": "write_prompt",
+            "mission": "write prompt {prompt}"
+          }
+        },
+        {
+          "id": "share_generated_picture",
+          "description": "Share a generated picture through the Android share sheet to an app and contact (the send asks for approval).",
+          "params": {
+            "app": {
+              "type": "enum",
+              "required": true,
+              "values": [
+                "WhatsApp",
+                "Instagram",
+                "Telegram",
+                "Gmail"
+              ],
+              "default": "WhatsApp",
+              "description": "Target app on the Android share sheet.",
+              "example": "WhatsApp"
+            },
+            "contact": {
+              "type": "recipient",
+              "required": true,
+              "description": "Recipient or contact in the target app.",
+              "example": "Yoni"
+            }
+          },
+          "anchor": {
+            "kind": "share_generated_picture",
+            "mission": "Share generated picture on {app} to {contact}"
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
     }
   ]
 }

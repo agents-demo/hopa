@@ -167,6 +167,23 @@ class ScenarioTemplatesTest {
     }
 
     @Test
+    fun `the gemini picture-to-whatsapp scenario matches its combined prompt`() {
+        val plan = ScenarioTemplates.match(
+            templates,
+            anchors,
+            "Add recent picture to Gemini, write prompt \"draw a red apple\", " +
+                "then share generated picture on WhatsApp to Yoni",
+        )
+
+        assertNotNull(plan)
+        assertEquals(listOf("gemini", "gemini", "gemini"), plan!!.steps.map { it.app })
+        assertEquals("add recent picture to gemini", plan.steps[0].mission)
+        assertEquals("write prompt \"draw a red apple\"", plan.steps[1].mission)
+        assertEquals("share generated picture on WhatsApp to Yoni", plan.steps[2].mission)
+        assertTrue(plan.hasOutward)
+    }
+
+    @Test
     fun `no scenario applies to an unknown app chain`() {
         // A template whose step names an app without anchor data does not apply.
         assertNull(

@@ -228,10 +228,10 @@ class AccessibilityDevice(
      */
     private suspend fun fieldCarries(target: AccessibilityNodeInfo, text: String): Boolean {
         target.refresh()
-        if (carries(target.text?.toString(), text)) return true
+        if (carries(target, text)) return true
         val root = runCatching { awaitService(ACTION_WAIT_MS).activeRoot() }.getOrNull()
         val focused = runCatching { root?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }.getOrNull()
-        return carries(focused?.text?.toString(), text)
+        return carries(focused, text)
     }
 
     private suspend fun waitForCarry(target: AccessibilityNodeInfo, text: String): Boolean {
@@ -242,9 +242,21 @@ class AccessibilityDevice(
         return false
     }
 
-    /** An empty value (clearing a field) must be empty, not merely contain "". */
-    private fun carries(value: String?, text: String): Boolean =
-        if (text.isEmpty()) value.isNullOrEmpty() else value?.contains(text) == true
+    /**
+     * An empty value (clearing a field) must be empty, not merely contain "".
+     * Some apps (WhatsApp's caption editor) expose the hint as the field's
+     * text while empty, so a visible hint counts as cleared.
+     */
+    private fun carries(node: AccessibilityNodeInfo?, text: String): Boolean {
+        if (node == null) return false
+        val value = node.text?.toString()
+        if (text.isEmpty()) {
+            if (value.isNullOrEmpty()) return true
+            val hint = node.hintText?.toString()
+            return hint != null && value == hint
+        }
+        return value?.contains(text) == true
+    }
 
     private suspend fun typingTarget(ref: String?): AccessibilityNodeInfo {
         if (ref != null) {

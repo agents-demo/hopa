@@ -104,7 +104,12 @@ class AgentLoop(
             if (outcome.handoffs.isNotEmpty()) handoffs[step] = outcome.handoffs
         }
 
-        fun finish(answer: String, options: List<String> = emptyList(), error: HopaError? = null): TurnResult {
+        fun finish(
+            answer: String,
+            options: List<String> = emptyList(),
+            error: HopaError? = null,
+            needsApproval: Boolean = false,
+        ): TurnResult {
             return TurnResult(
                 answer = answer,
                 records = records,
@@ -116,6 +121,7 @@ class AgentLoop(
                 stepSources = stepSources.toMap(),
                 handoffs = handoffs.toMap(),
                 functionResults = functionResults,
+                needsApproval = needsApproval,
             )
         }
 
@@ -285,7 +291,11 @@ class AgentLoop(
 
                 is Decision.Say -> return finish(decision.answer, error = decision.error)
 
-                is Decision.Ask -> return finish(decision.answer, options = decision.options)
+                is Decision.Ask -> return finish(
+                    decision.answer,
+                    options = decision.options,
+                    needsApproval = decision.needsApproval,
+                )
 
                 is Decision.Act -> Unit
             }
@@ -617,7 +627,11 @@ class AgentLoop(
         return when (val decision = final.decision) {
             is Decision.Say -> finish(decision.answer, error = decision.error)
 
-            is Decision.Ask -> finish(decision.answer, options = decision.options)
+            is Decision.Ask -> finish(
+                decision.answer,
+                options = decision.options,
+                needsApproval = decision.needsApproval,
+            )
 
             else -> finish(
                 answer = "I stopped after ${config.maxSteps} steps.",
