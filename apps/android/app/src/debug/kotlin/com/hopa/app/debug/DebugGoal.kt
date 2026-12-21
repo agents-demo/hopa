@@ -8,11 +8,7 @@ import com.hopa.agent.plan.AppPlan
 import com.hopa.app.HopaApplication
 import java.io.File
 import java.util.UUID
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -28,22 +24,32 @@ import org.json.JSONObject
  */
 class DebugGoal : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val pending = goAsync()
-        val container = (context.applicationContext as HopaApplication).container
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        scope.launch {
-            try {
-                if (intent.action == ACTION_CONFIGURE) {
-                    configure(context, intent, container)
-                    return@launch
-                }
-                runGoal(context, intent, container)
-            } catch (error: Exception) {
-                Log.i(TAG, "failed: ${error.message}")
-                writeResult(context, intent.getStringExtra("id").orEmpty(), failureJson(error))
-            } finally {
-                pending.finish()
-            }
+        val appContext = context.applicationContext
+        if (intent.action == ACTION_START_GOAL || intent.action == ACTION_CONFIGURE) {
+            // A broadcast receiver is killed as an ANR after about 10-60 s, and
+            // a cold app start can already use most of that window. Both
+            // configure and goal execution live in a foreground service; the
+            // receiver only hands the request over.
+            DebugGoalService.start(appContext, intent)
+        }
+    }
+
+    /** Configures the evaluation surface; handled by [DebugGoalService]. */
+    internal suspend fun configureFromService(app: HopaApplication, intent: Intent) {
+        try {
+            configure(app, intent, app.container)
+        } catch (error: Exception) {
+            Log.i(TAG, "configure failed: ${error.message}")
+        }
+    }
+
+    /** Runs a goal handed over by [DebugGoalService]; failures still write a result. */
+    internal suspend fun runFromService(app: HopaApplication, intent: Intent) {
+        try {
+            runGoal(app, intent, app.container)
+        } catch (error: Exception) {
+            Log.i(TAG, "failed: ${error.message}")
+            writeResult(app, intent.getStringExtra("id").orEmpty(), failureJson(error))
         }
     }
 
@@ -83,6 +89,8 @@ class DebugGoal : BroadcastReceiver() {
         if (intent.getBooleanExtra("resetBudget", false)) {
             container.tokenBudget.clear()
         }
+        // Keep the floating mascot off the benchmark screen.
+        runCatching { container.floatingEntry.setEnabled(false) }
         val evalDir = evalDir(context)
         evalDir.mkdirs()
         val ack = JSONObject().apply {
@@ -138,6 +146,11 @@ class DebugGoal : BroadcastReceiver() {
             }
             val conversationId = intent.getStringExtra("conversationId").orEmpty()
             val budget = intent.getLongExtra("budgetMillis", 0L).takeIf { it > 0 }
+            Log.i(
+                TAG,
+                "goal id=$id maxSteps=${intent.getIntExtra("maxSteps", 0)} " +
+                    "budget=$budget conversation=$conversationId",
+            )
             val request = container.runs.request(
                 goal = goal,
                 device = device,
@@ -258,8 +271,9 @@ class DebugGoal : BroadcastReceiver() {
     private fun evalDir(context: Context): File =
         File(context.getExternalFilesDir(null) ?: context.filesDir, "eval")
 
-    private companion object {
+    internal companion object {
         const val TAG = "HopaDebugGoal"
         const val ACTION_CONFIGURE = "com.hopa.debug.CONFIGURE"
+        const val ACTION_START_GOAL = "com.hopa.debug.START_GOAL"
     }
 }

@@ -130,7 +130,12 @@ class AccessibilityDevice(
             // pinned node must report its current bounds before a coordinate
             // tap, or the tap lands on whatever moved into the old rectangle.
             runCatching { node.refresh() }
-            if (node.isClickable && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+            // Some custom buttons report isClickable=false while still handling
+            // ACTION_CLICK; try the action first and fall back to coordinates.
+            if (runCatching {
+                    node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                }.getOrDefault(false)
+            ) {
                 delay(250)
                 return
             }
@@ -231,7 +236,21 @@ class AccessibilityDevice(
         if (carries(target.text?.toString(), text)) return true
         val root = runCatching { awaitService(ACTION_WAIT_MS).activeRoot() }.getOrNull()
         val focused = runCatching { root?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) }.getOrNull()
-        return carries(focused?.text?.toString(), text)
+        // The focused node may be a different field (for example the name
+        // field still owns focus while the phone field was the target). Only
+        // trust it when its bounds and window identify the same control.
+        if (focused == null || !sameField(focused, target)) return false
+        return carries(focused.text?.toString(), text)
+    }
+
+    private fun sameField(a: AccessibilityNodeInfo, b: AccessibilityNodeInfo): Boolean {
+        if (a == b) return true
+        if (a.windowId != b.windowId) return false
+        val first = android.graphics.Rect()
+        val second = android.graphics.Rect()
+        a.getBoundsInScreen(first)
+        b.getBoundsInScreen(second)
+        return first == second
     }
 
     private suspend fun waitForCarry(target: AccessibilityNodeInfo, text: String): Boolean {
@@ -248,7 +267,10 @@ class AccessibilityDevice(
 
     private suspend fun typingTarget(ref: String?): AccessibilityNodeInfo {
         if (ref != null) {
-            refs[ref]?.let { return it }
+            // An explicit ref names a field the model saw; falling back to
+            // whatever happens to be focused would type into the wrong field
+            // without the model knowing.
+            return refs[ref] ?: throw IllegalArgumentException("stale ref $ref")
         }
         val root = awaitService(ACTION_WAIT_MS).activeRoot() ?: throw IllegalStateException("no window to type into")
         root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.let { return it }

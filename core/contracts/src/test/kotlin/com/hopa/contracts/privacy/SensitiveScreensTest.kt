@@ -38,4 +38,14 @@ class SensitiveScreensTest {
         assertTrue(SensitiveScreens.isBlocked("com.example.app", "Enter your PIN"))
         assertFalse(SensitiveScreens.isBlocked("com.example.app", "Open the camera"))
     }
+
+    @Test
+    fun `a settings menu row that names passwords does not block the screen`() {
+        val menu = "Settings\nNetwork & internet\nConnected devices\nNotifications\n" +
+            "Passwords & accounts\nSecurity & privacy"
+        assertFalse(SensitiveScreens.isBlocked("com.android.settings", menu))
+        // A real prompt inside Settings still blocks.
+        assertTrue(SensitiveScreens.isBlocked("com.android.settings", "Enter your password"))
+        assertTrue(SensitiveScreens.isBlocked("com.android.settings", "Confirm new PIN"))
+    }
 }

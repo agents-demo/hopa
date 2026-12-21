@@ -51,6 +51,9 @@ class IntentClassifier(
                 phrases.appPrefixes.fold(requested) { value, prefix -> value.removePrefix(prefix) },
             ) { value, suffix -> value.removeSuffix(suffix) }
             .trim()
+            .let { value ->
+                ARTICLES.fold(value) { current, article -> current.removePrefix(article).trim() }
+            }
         val (app, confidence) = resolveApp(target, apps) ?: return null
         if (confidence < threshold) {
             return null
@@ -154,5 +157,9 @@ class IntentClassifier(
             intent = Intent("wait", Action(kind = "ui.wait", timeoutMs = 1_000), "Waited a moment."),
             confidence = 0.95,
         )
+    }
+
+    private companion object {
+        val ARTICLES = listOf("the ", "a ", "an ")
     }
 }

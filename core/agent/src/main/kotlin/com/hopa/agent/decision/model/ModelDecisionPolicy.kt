@@ -96,68 +96,112 @@ class ModelDecisionPolicy(
             add(ModelMessage("system", system))
             addAll(budget.fit(context.history))
             add(ModelMessage("user", context.goal))
+            // Old notes are trimmed like history: every step's screen would
+            // otherwise pile up into hundreds of thousands of prompt tokens.
+            // The latest screen is always placed last so it is unambiguous.
+            addAll(budget.fit(input.notes))
             observation?.let { add(ModelMessage("user", screenFor(it))) }
-            addAll(input.notes)
             if (input.atStepLimit) {
                 add(ModelMessage("user", STEP_LIMIT))
             }
         }
 
-        val reply = runCatching { steps.next(ModelRequest(messages, images = listOfNotNull(input.screenshot))) }
-            .getOrElse { error ->
+        if (input.atStepLimit) {
+            val reply = runCatching {
+                steps.next(ModelRequest(messages, images = listOfNotNull(input.screenshot)))
+            }.getOrElse { error ->
                 return DecisionOutcome(
                     Decision.Failed(HopaError(ErrorCodes.MODEL, error.message ?: "model failed")),
                 )
             }
-        val usage = reply.usage
-
-        if (input.atStepLimit) {
             return DecisionOutcome(
                 Decision.Say(ModelReplyText.clean(reply.text)),
-                usage,
+                reply.usage,
                 raw = reply.text,
                 policy = name,
             )
         }
 
+        // One malformed JSON reply should not sink a whole task. Give the
+        // model the parse error and let it answer again, bounded.
+        val conversation = messages.toMutableList()
+        var usage = com.hopa.contracts.model.ModelUsage()
+        var replyText = ""
         var proposed: com.hopa.contracts.wire.Action? = null
-        val outcome = parser.parse(reply.text) { action ->
-            val screenText = observation?.let(screenRenderer::render).orEmpty()
-            val fixed = AddEventToTyped.rewrite(
-                MapsLink.rewrite(action, context.goal),
-                context.goal,
-                screenText,
-                context.installedApps.map { it.packageName.lowercase() }.toSet(),
-            )
-            if (fixed != action) {
-                proposed = action
+        var outcome: ParseOutcome? = null
+        var attempt = 0
+        while (attempt < MAX_PARSE_ATTEMPTS) {
+            attempt += 1
+            val reply = runCatching {
+                steps.next(ModelRequest(conversation, images = listOfNotNull(input.screenshot)))
+            }.getOrElse { error ->
+                return DecisionOutcome(
+                    Decision.Failed(HopaError(ErrorCodes.MODEL, error.message ?: "model failed")),
+                    usage = usage,
+                )
             }
-            fixed
+            usage = usage.plus(reply.usage)
+            replyText = reply.text
+            var attemptProposed: com.hopa.contracts.wire.Action? = null
+            val parsed = parser.parse(reply.text) { action ->
+                val screenText = observation?.let(screenRenderer::render).orEmpty()
+                val fixed = AddEventToTyped.rewrite(
+                    MapsLink.rewrite(action, context.goal),
+                    context.goal,
+                    screenText,
+                    context.installedApps.map { it.packageName.lowercase() }.toSet(),
+                )
+                if (fixed != action) {
+                    attemptProposed = action
+                }
+                fixed
+            }
+            if (parsed.error?.code == ErrorCodes.SCHEMA && attempt < MAX_PARSE_ATTEMPTS) {
+                conversation += ModelMessage("assistant", reply.text)
+                conversation += ModelMessage(
+                    "user",
+                    "That reply was not one valid JSON action (${parsed.error.message}). " +
+                        "Reply with exactly one JSON object whose \"kind\" is ui.launch, ui.tap, " +
+                        "ui.type, ui.scroll, ui.back, ui.home, ui.wait or ui.observe, or with " +
+                        "plain text only when the task is finished.",
+                )
+                continue
+            }
+            proposed = attemptProposed
+            outcome = parsed
+            break
         }
-        outcome.error?.let {
-            return DecisionOutcome(Decision.Failed(it), usage, raw = reply.text, policy = name)
+        val replyRaw = replyText
+        val parsedOutcome = outcome ?: return DecisionOutcome(
+            Decision.Failed(HopaError(ErrorCodes.MODEL, "no model answer")),
+            usage,
+            raw = replyRaw,
+            policy = name,
+        )
+        parsedOutcome.error?.let {
+            return DecisionOutcome(Decision.Failed(it), usage, raw = replyRaw, policy = name)
         }
-        outcome.text?.let {
+        parsedOutcome.text?.let {
             return DecisionOutcome(
                 Decision.Say(ModelReplyText.clean(it)),
                 usage,
-                raw = reply.text,
+                raw = replyRaw,
                 policy = name,
             )
         }
 
-        val decision = outcome.decision
+        val decision = parsedOutcome.decision
             ?: return DecisionOutcome(
                 Decision.Say("I did not understand the answer."),
                 usage,
-                raw = reply.text,
+                raw = replyRaw,
                 policy = name,
             )
         if (decision.done) {
             return DecisionOutcome(
                 Decision.Say(ModelReplyText.clean(decision.say.ifBlank { "Done." })),
                 usage,
-                raw = reply.text,
+                raw = replyRaw,
                 policy = name,
             )
         }
@@ -172,7 +216,7 @@ class ModelDecisionPolicy(
             ?: return DecisionOutcome(
                 Decision.Say(ModelReplyText.clean(decision.say.ifBlank { "Done." })),
                 usage,
-                raw = reply.text,
+                raw = replyRaw,
                 policy = name,
             )
         // The trail's "why": the router's reason when this step opens the app it
@@ -189,7 +233,7 @@ class ModelDecisionPolicy(
         return DecisionOutcome(
             Decision.Act(action),
             usage,
-            raw = reply.text,
+            raw = replyRaw,
             policy = name,
             why = why,
             rewrittenFrom = proposed,
@@ -226,5 +270,6 @@ class ModelDecisionPolicy(
     private companion object {
         const val STEP_LIMIT =
             "You have reached the step limit. Summarize what happened and answer in plain text."
+        const val MAX_PARSE_ATTEMPTS = 3
     }
 }

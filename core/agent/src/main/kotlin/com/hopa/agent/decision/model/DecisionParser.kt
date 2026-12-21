@@ -56,14 +56,15 @@ class DecisionParser {
 
     private fun decode(raw: JsonObject, repair: (Action) -> Action): ParseOutcome {
         val obj = if (raw.containsKey("isPayment")) JsonObject(raw.filterKeys { key -> key != "isPayment" }) else raw
-        val kind = obj["kind"]?.asString()
-        if (kind == "finish" || kind == "done") {
+        val rawKind = obj["kind"]?.asString()
+        if (rawKind == "finish" || rawKind == "done") {
             return ParseOutcome(text = obj.toString())
         }
-        if (kind != null) {
+        if (rawKind != null) {
+            val kind = KIND_ALIASES[rawKind] ?: rawKind
             if (ActionKind.fromWire(kind) == null) {
                 return ParseOutcome(
-                    error = HopaError(ErrorCodes.SCHEMA, "unknown action kind: $kind"),
+                    error = HopaError(ErrorCodes.SCHEMA, "unknown action kind: $rawKind"),
                 )
             }
             return actionDecision(obj, kind, repair)
@@ -192,4 +193,24 @@ class DecisionParser {
     private fun JsonElement.asInt(): Int? = runCatching {
         jsonPrimitive.intOrNull
     }.getOrNull()
+
+    private companion object {
+        /** Common short spellings a provider may invent for the same screen action. */
+        val KIND_ALIASES = mapOf(
+            "tap" to "ui.tap",
+            "click" to "ui.tap",
+            "doubleTap" to "ui.doubleTap",
+            "longPress" to "ui.longPress",
+            "type" to "ui.type",
+            "input" to "ui.type",
+            "swipe" to "ui.swipe",
+            "scroll" to "ui.scroll",
+            "back" to "ui.back",
+            "home" to "ui.home",
+            "launch" to "ui.launch",
+            "openApp" to "ui.launch",
+            "wait" to "ui.wait",
+            "observe" to "ui.observe",
+        )
+    }
 }

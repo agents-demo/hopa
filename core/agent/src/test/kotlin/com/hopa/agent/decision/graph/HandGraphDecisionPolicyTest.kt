@@ -73,6 +73,25 @@ class HandGraphDecisionPolicyTest {
     }
 
     @Test
+    fun a_launch_for_an_uninstalled_package_falls_through_to_the_model() = runBlocking {
+        val action = Action(kind = "ui.launch", app = "com.sec.android.app.clockpackage")
+        val policy = HandGraphDecisionPolicy(FakeGraph(listOf(step(action = action))))
+        val context = TurnContext(
+            goal = "create a timer",
+            installedApps = listOf(
+                com.hopa.contracts.ports.InstalledApp(
+                    packageName = "com.google.android.deskclock",
+                    label = "Clock",
+                ),
+            ),
+        )
+
+        val outcome = policy.decide(input.copy(context = context))
+
+        assertEquals(Decision.NoPath, outcome.decision)
+    }
+
+    @Test
     fun nothing_to_do_means_no_path() = runBlocking {
         val policy = HandGraphDecisionPolicy(FakeGraph(emptyList()))
 

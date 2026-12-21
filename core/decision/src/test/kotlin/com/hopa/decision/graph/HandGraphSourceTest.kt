@@ -60,19 +60,16 @@ class HandGraphSourceTest {
     }
 
     @Test
-    fun `a goal that changes the setting does not finish when the page opens`() {
-        // "turn on wifi" is not the same as "open wifi settings": the graph may
-        // navigate to the page but must leave the switch to the model.
+    fun `a goal that changes the setting is left to the model`() {
+        // "turn on wifi" is not the same as "open wifi settings": the graph
+        // only knows page opens and must not tap switches or bounce pages.
         val connections = screen(
             "com.android.settings",
             "Flight mode",
             ObservationNode(ref = "e5", type = "TextView", text = "Wi-Fi", clickable = true),
         )
 
-        val step = source.next(connections, "open settings and turn on wifi")
-
-        assertEquals("ui.tap", step?.action?.kind)
-        assertEquals(false, step?.done)
+        assertNull(source.next(connections, "open settings and turn on wifi"))
 
         val wifi = screen(
             "com.android.settings",
@@ -221,6 +218,14 @@ class HandGraphSourceTest {
         // Settings reopens on its last page; a back edge is how the graph
         // returns to a screen it knows.
         assertEquals("ui.back", step?.action?.kind)
+    }
+
+    @Test
+    fun `a goal that changes a setting is left to the model`() {
+        val settings = screen("com.android.settings", "Settings")
+
+        assertNull(source.next(settings, "turn wifi on"))
+        assertNull(source.next(settings, "turn off bluetooth"))
     }
 
     @Test

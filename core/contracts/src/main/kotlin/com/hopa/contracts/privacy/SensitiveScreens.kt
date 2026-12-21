@@ -57,9 +57,51 @@ object SensitiveScreens {
         return words.any { lower.contains(it) }
     }
 
+    /**
+     * The Settings app names a category "Passwords & accounts" on its root and
+     * subpages; a menu row is not a secret prompt. For Settings, only a real
+     * credential prompt blocks reading (entering/confirming a password, PIN,
+     * card or code). Every other package keeps the broad wording check.
+     */
+    private val credentialPrompts = listOf(
+        "enter your password",
+        "enter password",
+        "current password",
+        "new password",
+        "confirm password",
+        "enter your pin",
+        "enter pin",
+        "new pin",
+        "confirm your pin",
+        "confirm pin",
+        "confirm new pin",
+        "one-time code",
+        "verification code",
+        "security code",
+        "2-step verification",
+        "two-factor",
+        "seed phrase",
+        "recovery phrase",
+        "card number",
+        "cvv",
+    )
+
+    private fun isSettingsPackage(packageName: String): Boolean {
+        val name = packageName.trim().lowercase()
+        return name == "com.android.settings" || name.startsWith("com.android.settings.")
+    }
+
     /** True when either the package or the visible wording marks the screen. */
-    fun isBlocked(packageName: String, text: String): Boolean = isSensitivePackage(packageName) ||
-        isSensitiveText(text)
+    fun isBlocked(packageName: String, text: String): Boolean {
+        if (isSensitivePackage(packageName)) {
+            return true
+        }
+        if (isSettingsPackage(packageName)) {
+            val lower = text.lowercase()
+            return credentialPrompts.any { lower.contains(it) }
+        }
+        return isSensitiveText(text)
+    }
 
     /** A bounded marker the model sees instead of the screen. */
     fun blockedText(): String = "SENSITIVE SCREEN: HOPA does not read or capture " +

@@ -408,6 +408,15 @@ class AgentLoop(
                     if (then != null) {
                         return finish(then)
                     }
+                    // A launch that just landed can leave the last observation
+                    // empty mid-transition; re-read the screen once instead of
+                    // spinning on a stale tree and the same launch guard.
+                    clock.sleep(config.settleMillis)
+                    runCatching { device.observe() }.getOrNull()?.let { refreshed ->
+                        if (refreshed.app.isNotEmpty() || refreshed.tree.children.isNotEmpty()) {
+                            observation = refreshed
+                        }
+                    }
                     notes += ModelMessage(
                         "user",
                         "The app $app is already in the foreground. Do not launch it again; " +
@@ -421,7 +430,10 @@ class AgentLoop(
             if (action.kindOrNull() !in ActionKindRules.READ_ONLY) {
                 steps += signature
             }
-            if (steps.count { it == signature } >= 3) {
+            // Only three identical actions in a row mean the screen is stuck.
+            // Tapping digit 1 twice, entering other digits and tapping 1 again
+            // is ordinary form entry, not a loop.
+            if (steps.takeLastWhile { it == signature }.size >= 3) {
                 note(
                     step,
                     DecisionPoint.GUARD,
@@ -562,7 +574,24 @@ class AgentLoop(
             narration += RunNarrator.line(action, result.record.executed, result.record.error, names)
             observation = result.observation
             clock.sleep(config.settleMillis)
-            notes += ModelMessage("user", screenRenderer.render(result.observation))
+            // The immediate post-action read can land mid-transition (a dialog
+            // fading out, a new screen animating in) and hand the model stale
+            // refs and text. Re-read after the settle so the next decision
+            // sees the screen the person would see now.
+            runCatching { device.observe() }.getOrNull()?.let { settled ->
+                if (settled.app.isNotEmpty() || settled.tree.children.isNotEmpty()) {
+                    observation = settled
+                }
+            }
+            // The next model call receives the fresh screen as its last
+            // message; notes only carry whether this step took effect.
+            val outcomeLine = when {
+                !result.record.executed -> "Step ${step + 1} did not run (${result.record.error})."
+                result.record.error != null -> "Step ${step + 1} failed (${result.record.error})."
+                !result.record.verified -> "Step ${step + 1} ran, nothing visibly changed."
+                else -> "Step ${step + 1} ran."
+            }
+            notes += ModelMessage("user", outcomeLine)
             if (result.text.isNotEmpty()) {
                 notes += ModelMessage("user", result.text)
             }

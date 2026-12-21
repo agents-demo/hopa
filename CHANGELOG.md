@@ -2,6 +2,16 @@
 
 ## Unreleased - app
 
+- Long on-device turns are more reliable: the model loop re-reads the settled
+  screen after each action so refs and text are never stale, trims old screen
+  notes to a bounded prompt, asks the model again after a malformed JSON reply,
+  and shows control state and input hints in the rendered tree. The visible
+  Settings menu row "Passwords & accounts" no longer blocks the whole screen,
+  text entry verifies the exact field it targeted, and a setting-change goal
+  ("turn Wi-Fi on") goes straight to the model instead of bouncing through the
+  page-opening graph. In debug builds the evaluation goal and configure calls
+  run in a foreground service so long turns survive Android's background
+  receiver timeout.
 - A failed or empty step-planner reply is no longer reported as "Done: all steps
   finished.": on the first step the scenario falls back to the general loop for
   the whole goal, after a finished step it stops with an honest error, and a

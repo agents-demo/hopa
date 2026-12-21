@@ -604,7 +604,10 @@ class TurnRunnerTest {
             ),
         )
 
-        val outcome = harness.runner.run(harness.request("open clock"))
+        val request = harness.request("open clock").copy(
+            installedApps = listOf(InstalledApp(SETTINGS, "Settings"), InstalledApp(clock, "Clock")),
+        )
+        val outcome = harness.runner.run(request)
 
         assertEquals(TurnSource.GRAPH, outcome.source)
         assertEquals(listOf(clock), harness.device.launches)

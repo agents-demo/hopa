@@ -50,6 +50,14 @@ class SystemPromptBuilder {
                 "\"text\":\"...\",\"timeoutMs\":3000}; " +
                 "{\"schemaVersion\":\"1\",\"kind\":\"system.setTimer\"," +
                 "\"text\":\"20m Tea\",\"timeoutMs\":3000}.",
+            "The only screen action kinds are ui.launch (app), ui.tap and ui.doubleTap and " +
+                "ui.longPress (ref, or x and y), ui.type (text, optional ref), ui.swipe " +
+                "(x, y, toX, toY), ui.scroll (direction down, up, left or right; or x, y), " +
+                "ui.back, ui.home, ui.wait and ui.observe. Always use the ui. prefix: " +
+                "write ui.tap, never tap, click, press, input or keyevent.",
+            "When the task is complete, stop acting and reply with one short plain-text " +
+                "sentence (no JSON, no Markdown) saying what you did or answering the " +
+                "question from the screen.",
             "A successful ui.launch already brings the app to the front; never launch the same app twice in one task.",
             "A successful system.openLink already brings its app to the front; read the screen " +
                 "and never launch or navigate to the same app again in that task.",
@@ -58,6 +66,16 @@ class SystemPromptBuilder {
             "Tap a text field before typing into it, so the field has focus. If " +
                 "typing fails, send ui.type with no ref: the focused field receives " +
                 "the text. Never open and close the same field twice.",
+            "Read the latest SCREEN TREE before acting: if a field already shows the " +
+                "value you wanted, do not type it again, and if the task is complete, " +
+                "answer instead of repeating the action. When all fields are filled, " +
+                "tap the visible Save, Done, Search or Next button once.",
+            "Enter complete values in one go and avoid backspace unless a value is " +
+                "clearly wrong: for a keypad like a timer, tap the digits in order " +
+                "and check the result instead of deleting midway.",
+            "If an onboarding or permission dialog blocks the app (Allow, While using " +
+                "the app, Skip, Not now), accept or dismiss it once and continue with " +
+                "the goal.",
             "Use element refs from ELEMENTS. Never invent coordinates.",
             webRule,
             "When the person asks to compare two or three sources, gather each source " +
