@@ -33,16 +33,13 @@ class RunCoordinator(
     private val container: AppContainer,
 ) {
     /**
-     * The one turn runner for the app, built on first use. The anchor graphs
-     * are awaited inside the container's run context (they parse on the IO
-     * pool), so the first turn never parses them on its own thread.
+     * The one turn runner for the app, cached by the engine container. The
+     * anchor graphs are awaited inside the container's run context (they parse
+     * on the IO pool), so the first turn never parses them on its own thread.
      */
-    @Volatile
-    private var runner: TurnRunner? = null
-
-    private suspend fun runner(): TurnRunner = runner ?: container.engine.runner(
+    private suspend fun runner(): TurnRunner = container.engine.runner(
         plans = ModelPlanSource(container.model) { planEnvironment() },
-    ).also { runner = it }
+    )
 
     /**
      * What the planner has to know to write steps a phone can follow. The turn

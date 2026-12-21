@@ -1,13 +1,15 @@
 package com.hopa.agent.plan
 
+import com.hopa.contracts.error.ErrorCodes
+import com.hopa.contracts.error.HopaError
 import com.hopa.contracts.model.ModelMessage
 import com.hopa.contracts.model.ModelPort
 import com.hopa.contracts.model.ModelRequest
-import com.hopa.contracts.model.ModelUsage
 import com.hopa.contracts.model.ModelWithGrammar
 import com.hopa.contracts.ports.InstalledApp
 import com.hopa.decision.anchor.AnchorApp
 import com.hopa.decision.anchor.MissionParser
+import kotlinx.coroutines.CancellationException
 
 /**
  * The multi-app model orchestrator (ADR-0037, revised): the model reads the
@@ -31,12 +33,24 @@ class AnchorPlanSource(
         results: List<MissionResult>,
         collected: Map<String, String>,
     ): PlanDecision {
-        val apps = runCatching { anchors() }.getOrDefault(emptyList())
+        val apps = try {
+            anchors()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            emptyList()
+        }
         if (apps.isEmpty()) {
             // No anchors shipped: the general loop is the only path.
             return PlanDecision(PlannedStep.Model(goal))
         }
-        val installed = runCatching { installedApps() }.getOrDefault(emptyList())
+        val installed = try {
+            installedApps()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            emptyList()
+        }
         val request = ModelRequest(
             messages = listOf(
                 ModelMessage("system", system(apps)),
@@ -44,18 +58,34 @@ class AnchorPlanSource(
             ),
             maxTokens = 300,
         )
-        val reply = runCatching {
+        val reply = try {
             val grammar = model as? ModelWithGrammar
             if (grammar != null) {
                 grammar.complete(request, grammarFor(apps))
             } else {
                 model.complete(request)
             }
-        }.getOrNull()
-        return PlanDecision(
-            step = parse(reply?.text.orEmpty(), apps, goal),
-            usage = reply?.usage ?: ModelUsage(),
-        )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            null
+        }
+        if (reply == null) {
+            return PlanDecision(
+                step = null,
+                error = HopaError(ErrorCodes.MODEL, "the planner model call failed"),
+            )
+        }
+        val step = parse(reply.text, apps, goal)
+        return if (step == null) {
+            PlanDecision(
+                step = null,
+                usage = reply.usage,
+                error = HopaError(ErrorCodes.MODEL, "the planner returned no step"),
+            )
+        } else {
+            PlanDecision(step = step, usage = reply.usage)
+        }
     }
 
     /**
@@ -66,8 +96,10 @@ class AnchorPlanSource(
      * anchor never runs a mission it cannot read.
      */
     private fun parse(reply: String, apps: List<AnchorApp>, goal: String): PlannedStep? {
+        // Only an explicit "done:" line ends the goal; an empty or unreadable
+        // reply is a failed planner call, never a silent success.
         val line = reply.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }
-            ?: return PlannedStep.Done()
+            ?: return null
         val colon = line.indexOf(':')
         val target = if (colon > 0) line.substring(0, colon).trim() else line.trim()
         val text = if (colon > 0) line.substring(colon + 1).trim() else ""
@@ -119,7 +151,6 @@ class AnchorPlanSource(
         append(digest(apps))
     }
 
-    /** The catalogue and spec the planner consults: each app's mission shapes. */
     /** The catalogue and spec the planner consults: each app's mission shapes. */
     private fun digest(apps: List<AnchorApp>): String = buildString {
         for (app in apps) {

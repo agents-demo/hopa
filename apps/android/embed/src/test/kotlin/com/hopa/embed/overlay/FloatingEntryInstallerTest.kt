@@ -2,6 +2,7 @@ package com.hopa.embed.overlay
 
 import android.app.Application
 import android.content.Context
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.hopa.agent.decision.DecisionPolicy
 import com.hopa.approval.ApprovalQuestion
@@ -23,6 +24,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -297,6 +299,28 @@ class FloatingEntryInstallerTest {
         assertTrue(installer.isIconSuppressed)
 
         gate.finish()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertFalse(installer.isIconSuppressed)
+    }
+
+    @Test
+    fun `working turn without a claim suppresses the icon over a driven app`() {
+        val gate = RunGate()
+        gate.beginTurn()
+        connectService()
+        val installer = installer(
+            runGate = gate,
+            foregroundPackage = { "com.google.android.gm" },
+            homePackage = { "com.android.launcher3" },
+        )
+
+        installer.install()
+
+        assertTrue(installer.isIconSuppressed)
+
+        gate.endTurn()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
 
         assertFalse(installer.isIconSuppressed)
     }

@@ -18,6 +18,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -253,8 +254,10 @@ class FloatingEntryInstaller(
             // scenario run never moves the controller out of Icon, yet the icon
             // would sit on top of the target app (Gmail's Send, Maps' tabs).
             busyJob = scope.launch {
-                runGate.state
-                    .map { it.busy }
+                combine(
+                    runGate.state.map { it.busy },
+                    runGate.working,
+                ) { busy, working -> busy || working }
                     .distinctUntilChanged()
                     .collect { applySuppression(window) }
             }
@@ -286,7 +289,8 @@ class FloatingEntryInstaller(
 
     private fun applySuppression(target: FloatingEntryWindow? = window) {
         val foreground = foregroundPackage()
-        val suppressed = runGate.state.value.busy &&
+        val working = runGate.state.value.busy || runGate.working.value
+        val suppressed = working &&
             foreground.isNotBlank() &&
             foreground != homePackage()
         iconSuppressed = suppressed

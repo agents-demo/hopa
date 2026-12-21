@@ -34,6 +34,8 @@ import com.hopa.decision.task.AppTaskTool
 import com.hopa.runlog.record.RunRecordFactory
 import com.hopa.runlog.store.RunRecorder
 import com.hopa.runlog.trail.DecisionTrail
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * The subset of the app container a single turn needs (FR-007).
@@ -72,34 +74,43 @@ class EngineContainer(
     private val anchorFallback: ((AnchorDecisionPolicy) -> DecisionPolicy)? = null,
     private val taskTool: AppTaskTool? = null,
 ) {
+    private val runnerLock = Mutex()
+
+    @Volatile
+    private var cachedRunner: TurnRunner? = null
+
     /**
      * One runner for a turn. [plans] stays the caller's because the plan prompt
-     * carries client-specific facts about the device.
+     * carries client-specific facts about the device. The runner is cached for
+     * the container's lifetime so an approval asked in one turn can be resumed
+     * by the next (the approval store and pending scenario live on the runner).
      */
-    suspend fun runner(plans: PlanSource? = null): TurnRunner = TurnRunner(
-        steps = ModelStepPolicy(model),
-        fallbackSteps = fallbackModel?.let { ModelStepPolicy(it) },
-        executorFor = ::executorFor,
-        recorder = recorder,
-        clock = clock,
-        recipes = recipes,
-        plans = plans,
-        knowledge = knowledge,
-        decisions = decisions,
-        commands = commands,
-        graphs = graphs,
-        anchors = anchors(),
-        scenarios = scenarios(),
-        planner = planner(),
-        tree = TreeRankerDecisionPolicy(
-            scorer = treeScorer,
-            enabled = treeRankerEnabled,
-            onOutcome = onTreeOutcome,
-        ),
-        anchorFallback = anchorFallback,
-        taskTool = taskTool,
-        trail = trail,
-    )
+    suspend fun runner(plans: PlanSource? = null): TurnRunner = cachedRunner ?: runnerLock.withLock {
+        cachedRunner ?: TurnRunner(
+            steps = ModelStepPolicy(model),
+            fallbackSteps = fallbackModel?.let { ModelStepPolicy(it) },
+            executorFor = ::executorFor,
+            recorder = recorder,
+            clock = clock,
+            recipes = recipes,
+            plans = plans,
+            knowledge = knowledge,
+            decisions = decisions,
+            commands = commands,
+            graphs = graphs,
+            anchors = anchors(),
+            scenarios = scenarios(),
+            planner = planner(),
+            tree = TreeRankerDecisionPolicy(
+                scorer = treeScorer,
+                enabled = treeRankerEnabled,
+                onOutcome = onTreeOutcome,
+            ),
+            anchorFallback = anchorFallback,
+            taskTool = taskTool,
+            trail = trail,
+        ).also { cachedRunner = it }
+    }
 
     /** One executor per device path, sharing the gate snapshot, approval and recorder. */
     fun executorFor(device: DevicePort): ActionExecutor = ActionExecutor(

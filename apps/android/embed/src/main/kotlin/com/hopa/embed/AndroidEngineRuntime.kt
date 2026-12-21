@@ -56,6 +56,8 @@ import kotlinx.coroutines.flow.first
 internal class AndroidEngineRuntime(
     internal val context: Context,
     internal val config: EngineConfig,
+    /** The host's shared gate when it owns one; a standalone embed builds its own. */
+    internal val runGate: RunGate = RunGate(),
 ) {
     internal val settings: SettingsRepository = DataStoreSettingsRepository(
         context = context,
@@ -152,8 +154,6 @@ internal class AndroidEngineRuntime(
             )
         },
     )
-
-    internal val runGate = RunGate()
 
     internal suspend fun loadSettings(): AppSettings {
         val current = settings.settings.first()

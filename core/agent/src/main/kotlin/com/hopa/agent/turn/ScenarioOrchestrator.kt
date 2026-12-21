@@ -169,8 +169,27 @@ class ScenarioOrchestrator(
             // The next step: the fixed plan first, then the planner.
             val step = plan.steps.getOrNull(index)
             val planned = if (step == null && planner != null && index < MAX_FREE_STEPS) {
-                val decision = planner.next(request.goal, results, collected)
+                val decision = planner.next(plan.goal, results, collected)
                 usage = usage.plus(decision.usage)
+                if (decision.step == null || decision.error != null) {
+                    val error = decision.error
+                        ?: HopaError(ErrorCodes.MODEL, "the planner had no next step")
+                    return finished(
+                        results,
+                        collected,
+                        records,
+                        narration,
+                        stepSources,
+                        handoffs,
+                        MissionResult(
+                            step = index + 1,
+                            app = "planner",
+                            status = "FAILED",
+                            answer = "I could not plan the next step: ${error.message}.",
+                            error = error,
+                        ),
+                    )
+                }
                 decision.step
             } else {
                 null
@@ -235,7 +254,7 @@ class ScenarioOrchestrator(
                         val goal = when (planned) {
                             is PlannedStep.Model -> planned.goal
                             is PlannedStep.Anchor -> planned.mission
-                            else -> request.goal
+                            is PlannedStep.Done -> plan.goal
                         }
                         modelStepOrNull(request, goal, index, beforeStep, isCancelled)
                             ?: return finished(

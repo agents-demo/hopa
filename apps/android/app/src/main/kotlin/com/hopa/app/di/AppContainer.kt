@@ -111,8 +111,8 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     ExecutionDependencies, SpacesDependencies, LocalModelHost {
     override val context: Context = context.applicationContext
 
-    /** The floating entry facade on the embedded HOPA engine. */
-    val floatingEntry: FloatingEntry by lazy { HopaEngine.get(context).floatingEntry() }
+    /** The floating entry facade on the embedded HOPA engine, sharing this app's run gate. */
+    val floatingEntry: FloatingEntry by lazy { HopaEngine.get(context, runGate = runGate).floatingEntry() }
 
     private val floatingHiddenState = MutableStateFlow(false)
 

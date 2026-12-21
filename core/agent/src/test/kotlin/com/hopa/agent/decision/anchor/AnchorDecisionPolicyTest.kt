@@ -252,6 +252,78 @@ class AnchorDecisionPolicyTest {
         assertEquals("search", tap.action.ref)
     }
 
+    private fun whatsappChat(contact: String, vararg extra: ObservationNode) = screen(
+        "com.whatsapp",
+        ObservationNode(id = "com.whatsapp:id/conversation_contact_name", text = contact),
+        ObservationNode(ref = "entry", id = "com.whatsapp:id/entry", text = "Message", clickable = true),
+        ObservationNode(id = "com.whatsapp:id/voice_note_btn", clickable = true),
+        ObservationNode(ref = "attach", id = "com.whatsapp:id/input_attach_button", clickable = true),
+        *extra,
+    )
+
+    private fun whatsappHome() = screen(
+        "com.whatsapp",
+        ObservationNode(ref = "search", id = "com.whatsapp:id/search_bar_inner_layout", clickable = true),
+        ObservationNode(id = "com.whatsapp:id/conversations_row_contact_name", text = "Yoni"),
+        ObservationNode(id = "com.whatsapp:id/fab", description = "New chat", clickable = true),
+        ObservationNode(id = "com.whatsapp:id/menuitem_overflow", clickable = true),
+        ObservationNode(id = "com.whatsapp:id/navigation_bar_item_large_label_view", text = "Chats"),
+    )
+
+    @Test
+    fun `a whatsapp photo mission backs out of another contact's chat`() {
+        val whatsapp = AnchorCatalog.load(listOf("whatsapp")).single()
+        val goal = "Send beach.jpg to Yoni on WhatsApp"
+        val parsed = MissionParser.parse(whatsapp, goal)
+        val policy = AnchorDecisionPolicy(goal, listOf(whatsapp), mission = parsed)
+
+        val decision = policy.on(goal, whatsappChat("Dana")) as Decision.Act
+
+        assertEquals("ui.back", decision.action.kind)
+    }
+
+    @Test
+    fun `a whatsapp photo mission in the right chat opens attach`() {
+        val whatsapp = AnchorCatalog.load(listOf("whatsapp")).single()
+        val goal = "Send beach.jpg to Yoni on WhatsApp"
+        val parsed = MissionParser.parse(whatsapp, goal)
+        val policy = AnchorDecisionPolicy(goal, listOf(whatsapp), mission = parsed)
+
+        val decision = policy.on(goal, whatsappChat("Yoni")) as Decision.Act
+
+        assertEquals("ui.tap", decision.action.kind)
+        assertEquals("attach", decision.action.ref)
+    }
+
+    @Test
+    fun `a whatsapp photo preview for another contact is never asked about or sent`() {
+        val whatsapp = AnchorCatalog.load(listOf("whatsapp")).single()
+        val goal = "Send beach.jpg to Yoni on WhatsApp"
+        val parsed = MissionParser.parse(whatsapp, goal)
+        val policy = AnchorDecisionPolicy(goal, listOf(whatsapp), mission = parsed)
+        // Reach the home state first, then land on a preview addressed to someone else.
+        assertTrue(policy.on(goal, whatsappHome()) is Decision.Act)
+        val preview = screen(
+            "com.whatsapp",
+            ObservationNode(id = "com.whatsapp:id/conversation_contact_name", text = "Dana"),
+            ObservationNode(id = "com.whatsapp:id/gallery_selected_media"),
+            ObservationNode(
+                ref = "send_media",
+                id = "com.whatsapp:id/send_media_btn",
+                text = "Send 1 media",
+                clickable = true,
+            ),
+        )
+
+        // The transition out of Home expects the search screen; one settle
+        // observation lets the policy identify the unexpected preview screen.
+        assertTrue(policy.on(goal, preview) is Decision.Act)
+        val decision = policy.on(goal, preview)
+
+        assertEquals(Decision.NoPath, decision)
+        assertTrue(policy.lastReason.contains("recipient does not match"), policy.lastReason)
+    }
+
     @Test
     fun `a bare Yes typed elsewhere does not resume the approval`() {
         // The option strings are the approval identity: the person must answer

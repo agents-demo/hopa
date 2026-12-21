@@ -551,10 +551,12 @@ class AnchorDecisionPolicy(
             }
             // A send mission must start its Sent snapshot from the inbox, even
             // when Gmail was already in front (a restored Sent folder would
-            // otherwise fail the snapshot before composing). Other missions
-            // keep the old behavior: an app already in front is driven from
-            // the screen the person left it on.
-            if (launched || sentPhase != NONE) {
+            // otherwise fail the snapshot before composing). A WhatsApp mission
+            // addressed to a contact must start from home/search too: an open
+            // chat with someone else must never be the screen the mission uses.
+            // Other missions keep the old behavior: an app already in front is
+            // driven from the screen the person left it on.
+            if (launched || sentPhase != NONE || wrongWhatsAppChat(chosen, nodes)) {
                 if (backHomeRounds < HOME_BACK_ROUNDS) {
                     backHomeRounds++
                     current = null
@@ -1192,6 +1194,27 @@ class AnchorDecisionPolicy(
     }
 
     /**
+     * WhatsApp contact missions must not start from an open chat with someone
+     * else: back out to Home before opening the search/contact flow.
+     */
+    private fun wrongWhatsAppChat(chosen: AnchorApp, nodes: List<FlatNode>): Boolean {
+        if (chosen.packageName != WHATSAPP_PACKAGE) return false
+        val wanted = variables["contact"]?.trim().orEmpty()
+        if (wanted.isEmpty()) return false
+        val onScreen = whatsappContact(nodes) ?: return false
+        return !onScreen.equals(wanted, ignoreCase = true)
+    }
+
+    /** The active chat's title on a WhatsApp conversation/attach/preview screen. */
+    private fun whatsappContact(nodes: List<FlatNode>): String? {
+        val node = nodes.asSequence()
+            .map { it.node }
+            .firstOrNull { it.id.orEmpty().endsWith("conversation_contact_name") }
+            ?: return null
+        return node.text.trim().ifEmpty { node.description.trim() }.ifEmpty { null }
+    }
+
+    /**
      * The draft on screen is what the send sends: its recipient chip must
      * match the mission's recipient before a send question is asked or a
      * reviewed send runs. A draft restored for another address (the person
@@ -1199,6 +1222,11 @@ class AnchorDecisionPolicy(
      * person. Without a chip the draft is not complete: nothing sends.
      */
     private fun draftRecipientMatches(chosen: AnchorApp, nodes: List<FlatNode>): Boolean {
+        if (chosen.packageName == WHATSAPP_PACKAGE) {
+            val contact = variables["contact"]?.takeIf { it.isNotBlank() } ?: return true
+            val onScreen = whatsappContact(nodes) ?: return false
+            return onScreen.equals(contact.trim(), ignoreCase = true)
+        }
         val wanted = variables["to_address"] ?: variables["to"] ?: return true
         if (wanted.isBlank()) return true
         val chips = nodes.map { it.node }
@@ -1223,8 +1251,11 @@ class AnchorDecisionPolicy(
     /** A destructive or outward step is a question, never a silent tap. */
     private fun ask(chosen: AnchorApp, state: AnchorState, tr: AnchorTransition): DecisionOutcome {
         val what = when {
-            tr.outward && chosen.packageName == "com.whatsapp" ->
-                "The message is ready. Send it?"
+            tr.outward && chosen.packageName == WHATSAPP_PACKAGE -> {
+                val to = variables["contact"].orEmpty().ifBlank { variables["number"].orEmpty() }
+                val suffix = if (to.isBlank()) "" else " to $to"
+                "The message is ready$suffix. Send it?"
+            }
             tr.outward -> "The draft is ready. Send the email to ${variables["to_address"].orEmpty()}?"
             else -> "Ready to ${ScreenMatcher.fill(tr.target, variables)} (${state.label})?"
         }
@@ -1358,6 +1389,8 @@ class AnchorDecisionPolicy(
 
         /** The Gmail mission kind whose Send is gated and proven (app.json kind "send"). */
         const val SEND_KIND = "send"
+
+        const val WHATSAPP_PACKAGE = "com.whatsapp"
 
         const val NONE = ""
         const val BEFORE = "before"

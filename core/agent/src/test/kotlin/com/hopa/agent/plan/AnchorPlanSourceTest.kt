@@ -9,6 +9,8 @@ import com.hopa.decision.anchor.AnchorCatalog
 import com.hopa.decision.anchor.MissionParser
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -94,13 +96,14 @@ class AnchorPlanSourceTest {
     }
 
     @Test
-    fun `an empty reply ends the turn instead of guessing`() = runBlocking {
+    fun `an empty reply fails honestly instead of ending as success`() = runBlocking {
         val model = ScriptedModel(listOf(""))
         val planner = planner(model)
 
-        val step = planner.next("anything", emptyList(), emptyMap()).step
+        val decision = planner.next("anything", emptyList(), emptyMap())
 
-        assertEquals(PlannedStep.Done(), step)
+        assertNull(decision.step)
+        assertNotNull(decision.error)
     }
 
     @Test
