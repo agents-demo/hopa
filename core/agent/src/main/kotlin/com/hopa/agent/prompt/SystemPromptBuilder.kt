@@ -84,6 +84,10 @@ class SystemPromptBuilder {
                 "Use without an account, Accept & continue, No thanks, Skip, Not now, " +
                 "Allow or While using the app - and continue with the goal; never press " +
                 "Back on an onboarding screen.",
+            "If an app is still loading after a launch or opening a file, use ui.wait or " +
+                "ui.observe until its screen appears; do not press Back immediately. To " +
+                "take one photo or video, tap the shutter or record control once and do " +
+                "not repeat it or open the gallery unless the goal asks.",
             "Use element refs from ELEMENTS. Never invent coordinates.",
             webRule,
             "When the person asks to compare two or three sources, gather each source " +

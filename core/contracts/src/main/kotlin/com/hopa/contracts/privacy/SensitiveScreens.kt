@@ -30,8 +30,6 @@ object SensitiveScreens {
     )
 
     private val words = listOf(
-        "password",
-        "passcode",
         "one-time code",
         "verification code",
         "2-step verification",
@@ -44,6 +42,14 @@ object SensitiveScreens {
         "cvv",
     )
 
+    // Whole-word matches so marketing copy such as "Sync your passwords,
+    // history & more" does not hide an ordinary onboarding screen, while a
+    // real "Enter your password" or "Password" prompt still blocks.
+    private val wholeWords = listOf(
+        Regex("""\bpassword\b"""),
+        Regex("""\bpasscode\b"""),
+    )
+
     fun isSensitivePackage(packageName: String): Boolean {
         val name = packageName.trim().lowercase()
         if (name.isEmpty()) {
@@ -54,7 +60,7 @@ object SensitiveScreens {
 
     fun isSensitiveText(text: String): Boolean {
         val lower = text.lowercase()
-        return words.any { lower.contains(it) }
+        return words.any { lower.contains(it) } || wholeWords.any { it.containsMatchIn(lower) }
     }
 
     /**

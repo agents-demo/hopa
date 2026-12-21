@@ -29,6 +29,12 @@ class SensitiveScreensTest {
     @Test
     fun `ordinary text stays clear`() {
         assertFalse(SensitiveScreens.isSensitiveText("3 hotels in Rome"))
+        assertFalse(
+            SensitiveScreens.isBlocked(
+                "com.android.chrome",
+                "Welcome to Chrome\nSync your passwords, history & more on all devices",
+            ),
+        )
         assertTrue(SensitiveScreens.blockedText().isNotBlank())
     }
 
