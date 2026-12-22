@@ -145,6 +145,8 @@ class AgentLoop(
         }
 
         var repeatWarnings = 0
+        var lastSignature = ""
+        var stuckRepeats = 0
         repeat(config.maxSteps) { step ->
             if (isCancelled()) {
                 note(step, DecisionPoint.GUARD, CODE_LOOP, "stop", "cancelled", "You pressed stop.")
@@ -439,12 +441,25 @@ class AgentLoop(
 
             val signature = "${action.kind}|${action.ref}|${action.text}|${action.app}|${action.x},${action.y}"
             if (action.kindOrNull() !in ActionKindRules.READ_ONLY) {
+                // A repeated tap that changes the screen is progress (a "next
+                // number" button, a counter, a repeated record). Only count it
+                // as stuck when the previous identical action left the screen
+                // unchanged.
+                val previous = records.lastOrNull()
+                val stillStuck = signature == lastSignature &&
+                    previous != null &&
+                    !previous.verified
+                stuckRepeats = if (stillStuck) stuckRepeats + 1 else 0
+                lastSignature = signature
                 steps += signature
+            } else {
+                lastSignature = ""
+                stuckRepeats = 0
             }
             // Only three identical actions in a row mean the screen is stuck.
             // Tapping digit 1 twice, entering other digits and tapping 1 again
             // is ordinary form entry, not a loop.
-            if (steps.takeLastWhile { it == signature }.size >= 3) {
+            if (stuckRepeats >= 2) {
                 val described = describe(action, names)
                 if (repeatWarnings == 0) {
                     // Give the model one explicit chance to recover after a
@@ -676,6 +691,13 @@ class AgentLoop(
                 else -> "Step ${step + 1} ran."
             }
             notes += ModelMessage("user", outcomeLine)
+            val memoryText = before.text
+                .replace(Regex("""\s+"""), " ")
+                .trim()
+                .take(240)
+            if (memoryText.isNotEmpty()) {
+                notes += ModelMessage("user", "Screen before that action: $memoryText")
+            }
             if (result.text.isNotEmpty()) {
                 notes += ModelMessage("user", result.text)
             }
