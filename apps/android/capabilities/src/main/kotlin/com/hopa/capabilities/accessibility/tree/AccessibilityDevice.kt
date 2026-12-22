@@ -267,7 +267,14 @@ class AccessibilityDevice(
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
         }
         val setText = target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
-        return setText && waitForCarry(target, text)
+        if (!setText) return false
+        // Secure password fields report their value as bullets or empty; the
+        // app has accepted the text once ACTION_SET_TEXT returns true.
+        if (target.isPassword) {
+            delay(150)
+            return true
+        }
+        return waitForCarry(target, text)
     }
 
     /** Leave no typed text on the system clipboard when there was none before. */
