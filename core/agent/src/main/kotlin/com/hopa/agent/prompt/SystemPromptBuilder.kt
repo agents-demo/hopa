@@ -90,16 +90,25 @@ class SystemPromptBuilder {
                 "app bar with selection actions such as Rename, Details, Delete or More options. " +
                 "Use those top-bar actions; do not keep long-pressing or tapping the selected " +
                 "row, and if the action is not listed, try the top-bar title or overflow menu once.",
+            "In a list or detail screen, deleting an item uses the row's swipe or the " +
+                "top bar More options/overflow menu, then Delete and confirm; do not just " +
+                "open the item and go back. When removing duplicate copies, delete one " +
+                "extra copy at a time and leave one copy of each unique item.",
+            "On a map place card with actions Add, Marker, Share and Actions, the Marker " +
+                "action adds a location marker; Add saves a favorite instead. When the " +
+                "goal asks for a location marker, tap Marker, not Add.",
             "ui.type replaces the whole value of a text field. When editing an existing " +
                 "note or document, send the complete text the field should contain; do " +
                 "not send only the new prefix, suffix or replacement fragment unless the " +
                 "editor has its own insert action.",
             "When a goal asks to merge, combine or copy the contents of several notes " +
-                "into a new note, read each source note's text from SCREEN TREE, then " +
-                "create the destination note and type the combined text once, separating " +
-                "each note's content with a blank line (two newline characters) unless " +
-                "the goal names a different separator; do not keep opening and going " +
-                "back from the source notes or rely on cross-app copy/paste.",
+                "into a new note, open each named source note from its own row in the " +
+                "list (one row per file, never tap the same row twice), read its text " +
+                "from SCREEN TREE, go back once and open a different row for the next " +
+                "note until every source text is collected; then create the destination " +
+                "note and type the combined text once, separating each note's content " +
+                "with a blank line (two newline characters) unless the goal names a " +
+                "different separator. Do not rely on cross-app copy/paste.",
             "Apps may reformat a value after typing it (for example 799-802-1530 becomes " +
                 "(799) 802-1530). If the characters or digits match what the goal asked for, " +
                 "the field is filled correctly: do not type the same value again.",
@@ -167,8 +176,9 @@ class SystemPromptBuilder {
                 "to the calendar package the goal names (or the phone's calendar app) so " +
                 "no chooser appears. Time also accepts today/tomorrow plus HH:MM; duration " +
                 "is like 60m, 30m or 1h30m and description is optional. It opens the event " +
-                "editor prefilled. Fill only missing fields, tap Save, and confirm the " +
-                "event appears before saying it was saved.",
+                "editor prefilled. Hours in goals are 24-hour clock: 'at 5h' means " +
+                "05:00 and 'at 17h' means 17:00, never add 12 hours. Fill only missing " +
+                "fields, tap Save, and confirm the event appears before saying it was saved.",
         )
         if (memory.isNotEmpty()) {
             parts += memory

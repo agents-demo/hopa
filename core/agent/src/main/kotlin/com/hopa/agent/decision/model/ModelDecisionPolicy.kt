@@ -23,6 +23,7 @@ import com.hopa.contracts.error.HopaError
 import com.hopa.contracts.model.ModelMessage
 import com.hopa.contracts.model.ModelRequest
 import com.hopa.contracts.wire.Observation
+import com.hopa.contracts.wire.ObservationNode
 import com.hopa.observation.tree.NodeAnchor
 
 /**
@@ -212,7 +213,11 @@ class ModelDecisionPolicy(
                 ?.takeIf { it.kind in SCREEN_REF_KINDS }
                 ?.ref
                 ?.takeIf { ref -> ref.isNotBlank() }
-                ?.takeIf { ref -> observation != null && NodeAnchor.find(observation.tree, ref) == null }
+                ?.takeIf { ref ->
+                    observation != null &&
+                        hasAnyRef(observation.tree) &&
+                        NodeAnchor.find(observation.tree, ref) == null
+                }
             if (unknownRef != null) {
                 if (attempt < MAX_PARSE_ATTEMPTS) {
                     conversation += ModelMessage("assistant", reply.text)
@@ -348,6 +353,9 @@ class ModelDecisionPolicy(
         const val STEP_LIMIT =
             "You have reached the step limit. Summarize what happened and answer in plain text."
         const val MAX_PARSE_ATTEMPTS = 3
+        fun hasAnyRef(node: ObservationNode): Boolean =
+            node.ref.isNotBlank() || node.children.any(::hasAnyRef)
+
         val SCREEN_REF_KINDS = setOf(
             "ui.tap",
             "ui.doubleTap",
