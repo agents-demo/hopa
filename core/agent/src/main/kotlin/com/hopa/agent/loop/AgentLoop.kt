@@ -862,15 +862,26 @@ class AgentLoop(
                 return ""
             }
             val out = mutableListOf<String>()
+            fun firstText(node: ObservationNode): String {
+                node.text.trim().takeIf { it.isNotEmpty() }?.let { return it }
+                node.description.trim().takeIf { it.isNotEmpty() }?.let { return it }
+                for (child in node.children) {
+                    val found = firstText(child)
+                    if (found.isNotEmpty()) {
+                        return found
+                    }
+                }
+                return ""
+            }
             fun walk(node: ObservationNode) {
-                if (out.size >= 6) {
+                if (out.size >= 12) {
                     return
                 }
                 if (node.clickable && node.ref.isNotBlank() && node.ref != excludeRef) {
-                    val label = node.text.ifBlank { node.description }
+                    val label = firstText(node)
                         .replace(Regex("""\s+"""), " ")
                         .trim()
-                        .take(48)
+                        .take(56)
                     if (label.isNotEmpty()) {
                         out += "${node.ref} ($label)"
                     }
