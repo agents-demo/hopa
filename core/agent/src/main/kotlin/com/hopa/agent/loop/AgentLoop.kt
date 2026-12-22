@@ -578,11 +578,22 @@ class AgentLoop(
                             "opened instead.",
                         listOf("$described: reopened after back", "${suggestion.second}: opened instead"),
                     )
+                    val creates = Regex("""(?i)\b(?:create|new|add)\b""")
+                        .containsMatchIn(suggestion.second) &&
+                        !suggestion.second.startsWith("File ", ignoreCase = true)
                     notes += ModelMessage(
                         "user",
-                        "The row $described was already opened and read, so HOPA opened " +
-                            "${suggestion.second} instead. Read it; then continue with the " +
-                            "remaining unread rows or create the destination note.",
+                        if (creates) {
+                            "All source rows were already opened and read, so HOPA opened " +
+                                "${suggestion.second}. The new-item dialog is ready: enter the " +
+                                "exact destination name and the merged contents in the goal's " +
+                                "order, with an empty line (two newlines) between notes, then " +
+                                "confirm and save."
+                        } else {
+                            "The row $described was already opened and read, so HOPA opened " +
+                                "${suggestion.second} instead. Read it; then continue with the " +
+                                "remaining unread rows or create the destination note."
+                        },
                     )
                     action = Action(
                         kind = "ui.tap",
