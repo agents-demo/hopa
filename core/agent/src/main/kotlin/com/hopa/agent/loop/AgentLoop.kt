@@ -565,7 +565,16 @@ class AgentLoop(
                 (rowBackReopens["${action.kind}|$tapRef"] ?: 0) >= 2
             if (backCycle) {
                 val described = describe(action, names)
-                val suggestion = suggestedAlternative(observation, action.ref, autoOpenedLabels)
+                // Only multi-source merge/combine goals should move on to another
+                // file row by themselves; a single-file task must not be diverted
+                // to a different file.
+                val mergeGoal = Regex("""(?i)\b(?:merge|combine)\b""")
+                    .containsMatchIn(context.goal)
+                val suggestion = if (mergeGoal) {
+                    suggestedAlternative(observation, action.ref, autoOpenedLabels)
+                } else {
+                    null
+                }
                 if (suggestion != null) {
                     autoOpenedLabels += suggestion.second
                     note(
