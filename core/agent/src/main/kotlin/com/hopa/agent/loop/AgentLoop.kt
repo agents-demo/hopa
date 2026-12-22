@@ -147,6 +147,8 @@ class AgentLoop(
         var repeatWarnings = 0
         var lastSignature = ""
         var stuckRepeats = 0
+        val recentAll = ArrayDeque<String>()
+        var backCycleWarnings = 0
         repeat(config.maxSteps) { step ->
             if (isCancelled()) {
                 note(step, DecisionPoint.GUARD, CODE_LOOP, "stop", "cancelled", "You pressed stop.")
@@ -440,6 +442,12 @@ class AgentLoop(
             }
 
             val signature = "${action.kind}|${action.ref}|${action.text}|${action.app}|${action.x},${action.y}"
+            if (action.kind != "ui.observe" && action.kind != "ui.wait") {
+                recentAll.addLast(signature)
+                while (recentAll.size > 6) {
+                    recentAll.removeFirst()
+                }
+            }
             if (action.kindOrNull() !in ActionKindRules.READ_ONLY) {
                 // A repeated tap that changes the screen is progress (a "next
                 // number" button, a counter, a repeated record). Only count it
@@ -538,6 +546,52 @@ class AgentLoop(
                 return finish(
                     answer = "I got stuck alternating between two steps, so I stopped.",
                     error = HopaError(ErrorCodes.BLOCKED, "repeated action cycle: ${action.kind}"),
+                )
+            }
+            // A row opened, backed out of, opened again and backed out of is
+            // stuck even though the screen changes each time. List the other
+            // controls on the current screen so the model can leave the loop.
+            val backCycle = action.kindOrNull() !in ActionKindRules.READ_ONLY &&
+                recentAll.size >= 5 &&
+                recentAll.elementAt(recentAll.size - 1) == signature &&
+                recentAll.elementAt(recentAll.size - 3) == signature &&
+                recentAll.elementAt(recentAll.size - 2).startsWith("ui.back|") &&
+                recentAll.elementAt(recentAll.size - 4).startsWith("ui.back|")
+            if (backCycle) {
+                val described = describe(action, names)
+                val options = clickableAlternatives(observation, action.ref)
+                if (backCycleWarnings == 0) {
+                    backCycleWarnings = 1
+                    note(
+                        step,
+                        DecisionPoint.GUARD,
+                        CODE_LOOP,
+                        "skip",
+                        "repeated_after_back_blocked",
+                        "A row was opened and backed out of twice, so opening it a third time " +
+                            "was skipped and the model was asked to choose a different row.",
+                        listOf("$described: reopened after back"),
+                    )
+                    notes += ModelMessage(
+                        "user",
+                        "You already opened $described and returned with Back twice. Do not " +
+                            "tap it again; choose a different row or control now" +
+                            (if (options.isNotBlank()) ": $options." else " from the current screen."),
+                    )
+                    return@repeat
+                }
+                note(
+                    step,
+                    DecisionPoint.GUARD,
+                    CODE_LOOP,
+                    "stop",
+                    "repeated_after_back",
+                    "The same row was reopened after Back again.",
+                    listOf("$described: reopened after back"),
+                )
+                return finish(
+                    answer = "I kept reopening the same row, so I stopped.",
+                    error = HopaError(ErrorCodes.BLOCKED, "repeated row after back: ${action.kind}"),
                 )
             }
             repeatWarnings = 0
@@ -802,6 +856,31 @@ class AgentLoop(
         )
 
         /** `ui.tap Send` or `ui.launch WhatsApp`; typed text is cut short. */
+        /** Other clickable controls on this screen, with their refs, to leave a loop. */
+        private fun clickableAlternatives(observation: Observation?, excludeRef: String?): String {
+            if (observation == null) {
+                return ""
+            }
+            val out = mutableListOf<String>()
+            fun walk(node: ObservationNode) {
+                if (out.size >= 6) {
+                    return
+                }
+                if (node.clickable && node.ref.isNotBlank() && node.ref != excludeRef) {
+                    val label = node.text.ifBlank { node.description }
+                        .replace(Regex("""\s+"""), " ")
+                        .trim()
+                        .take(48)
+                    if (label.isNotEmpty()) {
+                        out += "${node.ref} ($label)"
+                    }
+                }
+                node.children.forEach(::walk)
+            }
+            walk(observation.tree)
+            return out.joinToString(", ")
+        }
+
         fun describe(action: com.hopa.contracts.wire.Action, names: Map<String, String>): String {
             val app = action.app?.let { names[it.lowercase()] ?: it }
             val target = app ?: action.ref ?: action.url ?: action.text?.let { "\"${it.take(24)}\"" }
