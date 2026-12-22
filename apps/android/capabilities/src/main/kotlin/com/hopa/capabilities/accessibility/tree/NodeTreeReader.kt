@@ -180,6 +180,13 @@ class NodeTreeReader(
         }
         val ref = "e${++counter}"
         refs[ref] = info
+        if (counter <= 20) {
+            android.util.Log.i(
+                "HopaTreeDump",
+                "$ref type=${info.className} text='${info.text}' desc='${info.contentDescription}' " +
+                    "id='${info.viewIdResourceName}' click=${info.isClickable} bounds=$bounds",
+            )
+        }
         val text = info.text?.toString().orEmpty()
         // Empty form fields expose their label as a hint, not as text or a
         // content description. Carry it so the model knows which field it is
