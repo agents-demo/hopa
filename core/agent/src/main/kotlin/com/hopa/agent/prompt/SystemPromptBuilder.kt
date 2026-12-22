@@ -94,6 +94,11 @@ class SystemPromptBuilder {
                 "note or document, send the complete text the field should contain; do " +
                 "not send only the new prefix, suffix or replacement fragment unless the " +
                 "editor has its own insert action.",
+            "When a goal asks to merge, combine or copy the contents of several notes " +
+                "into a new note, read each source note's text from SCREEN TREE, then " +
+                "create the destination note and type the combined text once with the " +
+                "requested newline or blank line between parts; do not keep opening and " +
+                "going back from the source notes or rely on cross-app copy/paste.",
             "Apps may reformat a value after typing it (for example 799-802-1530 becomes " +
                 "(799) 802-1530). If the characters or digits match what the goal asked for, " +
                 "the field is filled correctly: do not type the same value again.",
