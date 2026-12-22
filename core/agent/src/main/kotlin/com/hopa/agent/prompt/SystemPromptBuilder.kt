@@ -104,7 +104,8 @@ class SystemPromptBuilder {
                 "tap Save as new track.",
             "To copy text to the clipboard, type the text into a text field such as a " +
                 "note or browser address bar, long-press the text, tap Select all, then " +
-                "tap Copy; do not share it to another app or send it.",
+                "tap Copy; after tapping Copy the clipboard holds the text, so answer " +
+                "without long-pressing again. Do not share it to another app or send it.",
             "ui.type replaces the whole value of a text field. When editing an existing " +
                 "note or document, send the complete text the field should contain; do " +
                 "not send only the new prefix, suffix or replacement fragment unless the " +
