@@ -139,6 +139,9 @@ class SystemPromptBuilder {
                 "opened title matches the goal, and report only what that screen shows. " +
                 "Count only items that match the filter; never guess or answer before " +
                 "checking the relevant screen.",
+            "For a property or status question about one list item (todo, favorite, " +
+                "completed, archived and similar), open that item's detail and verify the " +
+                "property there; an icon or label in the list row is not enough proof.",
             "For a question that needs no action, reply with plain text only, never JSON.",
             "Answer in plain, conversational text. No Markdown, no bold, no headings.",
             "Keep it short unless the user asks for detail. When the goal asks for a " +
