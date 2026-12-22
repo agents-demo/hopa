@@ -3,6 +3,7 @@ package com.hopa.observation.produce
 import com.hopa.contracts.json.ObservationHasher
 import com.hopa.contracts.wire.Observation
 import com.hopa.contracts.wire.ObservationNode
+import com.hopa.contracts.wire.ScreenSize
 import com.hopa.observation.tree.ObservationLimits
 
 /**
@@ -17,8 +18,9 @@ class ObservationProducer(
     private val limits: ObservationLimits = ObservationLimits(),
 ) {
     fun produce(raw: Observation): Observation {
+        val visibleTree = modalTree(raw.tree, raw.screenSize)
         val flat = mutableListOf<Item>()
-        flatten(raw.tree, parent = -1, parentDropped = false, into = flat)
+        flatten(visibleTree, parent = -1, parentDropped = false, into = flat)
         val focusPath = focusPath(flat)
         val kept = select(flat, focusPath)
         val tree = rebuild(kept)
@@ -31,6 +33,54 @@ class ObservationProducer(
 
         val normalized = raw.copy(text = text, tree = tree, truncated = truncated, hash = "")
         return normalized.copy(hash = ObservationHasher.hash(normalized))
+    }
+
+    /**
+     * A full-screen modal hides the page behind it, but WebView trees often
+     * keep exposing the covered list at the same time. Keeping only the modal
+     * and its ancestors stops the model from tapping controls that are not
+     * actually on screen.
+     */
+    private fun modalTree(tree: ObservationNode, screen: ScreenSize): ObservationNode {
+        val screenArea = screen.width.toLong() * screen.height.toLong()
+        if (screenArea <= 0) return tree
+        val path = modalPath(tree, screenArea, emptyList()) ?: return tree
+        if (path.isEmpty()) return tree
+        fun keepPath(node: ObservationNode, depth: Int): ObservationNode {
+            if (depth == path.size) return node
+            val child = node.children.getOrNull(path[depth]) ?: return node
+            return node.copy(children = listOf(keepPath(child, depth + 1)))
+        }
+        return keepPath(tree, 0)
+    }
+
+    private fun modalPath(
+        node: ObservationNode,
+        screenArea: Long,
+        path: List<Int>,
+    ): List<Int>? {
+        if (node.visible && isFullScreenModal(node, screenArea)) return path
+        node.children.forEachIndexed { index, child ->
+            modalPath(child, screenArea, path + index)?.let { return it }
+        }
+        return null
+    }
+
+    private fun isFullScreenModal(node: ObservationNode, screenArea: Long): Boolean {
+        val bounds = node.bounds ?: return false
+        if (bounds.size != 4) return false
+        val width = (bounds[2] - bounds[0]).coerceAtLeast(0).toLong()
+        val height = (bounds[3] - bounds[1]).coerceAtLeast(0).toLong()
+        if (width == 0L || height == 0L) return false
+        if (width * height * 2 < screenArea) return false
+        val type = node.type.lowercase()
+        val id = node.id.substringAfterLast('/').lowercase()
+        val description = node.description.lowercase()
+        return type.endsWith("dialog") ||
+            id.contains("modal") ||
+            id.contains("dialog") ||
+            description.contains("modal") ||
+            description.contains("dialog")
     }
 
     private fun flatten(node: ObservationNode, parent: Int, parentDropped: Boolean, into: MutableList<Item>) {

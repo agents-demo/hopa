@@ -90,6 +90,57 @@ class ObservationProducerTest {
     }
 
     @Test
+    fun a_full_screen_modal_hides_the_page_behind_it() {
+        val feed = ObservationNode(
+            id = "feed",
+            bounds = listOf(0, 128, 1080, 2339),
+            children = listOf(ObservationNode(type = "Button", text = "background card")),
+        )
+        val dialog = ObservationNode(
+            type = "Dialog",
+            description = "Note detail",
+            id = "detail-modal",
+            bounds = listOf(0, 128, 1080, 2339),
+            children = listOf(ObservationNode(type = "Button", text = "Close")),
+        )
+        val tree = ObservationNode(
+            type = "WebView",
+            bounds = listOf(0, 0, 1080, 2400),
+            children = listOf(feed, dialog),
+        )
+        val produced = producer.produce(observation(tree = tree))
+        val ids = mutableListOf<String>()
+        collectIds(produced.tree, ids)
+        assertTrue(ids.contains("detail-modal"))
+        assertFalse(ids.contains("feed"))
+    }
+
+    @Test
+    fun a_small_dialog_does_not_hide_the_page() {
+        val feed = ObservationNode(
+            id = "feed",
+            bounds = listOf(0, 128, 1080, 2339),
+            children = listOf(ObservationNode(type = "Button", text = "card")),
+        )
+        val dialog = ObservationNode(
+            type = "Dialog",
+            id = "small-dialog",
+            bounds = listOf(300, 900, 780, 1400),
+            children = listOf(ObservationNode(type = "Button", text = "OK")),
+        )
+        val tree = ObservationNode(
+            type = "WebView",
+            bounds = listOf(0, 0, 1080, 2400),
+            children = listOf(feed, dialog),
+        )
+        val produced = producer.produce(observation(tree = tree))
+        val ids = mutableListOf<String>()
+        collectIds(produced.tree, ids)
+        assertTrue(ids.contains("feed"))
+        assertTrue(ids.contains("small-dialog"))
+    }
+
+    @Test
     fun the_hash_fixtures_round_trip() {
         val document = HopaJson.element.parseToJsonElement(
             resource("/fixtures/observation-hash.json"),
