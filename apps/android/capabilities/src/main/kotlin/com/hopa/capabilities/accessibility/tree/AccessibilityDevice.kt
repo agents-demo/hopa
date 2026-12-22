@@ -64,6 +64,11 @@ class AccessibilityDevice(
             }
             if (form != null) {
                 refs = reader.refs.filterKeys { it in form.refs }
+                android.util.Log.i(
+                    "HopaLogin",
+                    "form roles=${form.observation.tree.children.map { it.description }} " +
+                        "bounds=${form.observation.tree.children.map { it.bounds }}",
+                )
                 return form.observation.copy(hash = ObservationHasher.hash(form.observation))
             }
             refs = emptyMap()
@@ -177,6 +182,7 @@ class AccessibilityDevice(
     override suspend fun tap(ref: String?, x: Int?, y: Int?) {
         val service = awaitService(ACTION_WAIT_MS)
         val dispatcher = GestureDispatcher(service)
+        android.util.Log.i("HopaLogin", "tap ref=$ref x=$x y=$y")
         if (ref != null) {
             val node = refs[ref] ?: throw IllegalArgumentException("stale ref $ref")
             // The tree can move under a control while a route recomputes; the
@@ -224,6 +230,10 @@ class AccessibilityDevice(
         // model often sends the text without a ref. Use the focused field, then
         // the first editable node, instead of failing and letting the loop repeat.
         val target = typingTarget(ref)
+        android.util.Log.i(
+            "HopaLogin",
+            "type ref=$ref len=${text.length} id=${target.viewIdResourceName} password=${target.isPassword}",
+        )
         target.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
         // Gmail's PeopleKit recipient field (and some custom editors) report
         // ACTION_SET_TEXT as done while ignoring it. The inverse also happens:
@@ -231,6 +241,7 @@ class AccessibilityDevice(
         // still returns the old hint, and apps commit the value asynchronously.
         // So poll for the value instead of trusting one look, and retry once
         // after re-focusing (a tap can land while the field is still settling).
+        android.util.Log.i("HopaLogin", "setTextAndWait1=${setTextAndWait(target, text)}")
         if (setTextAndWait(target, text)) {
             delay(150)
             return
