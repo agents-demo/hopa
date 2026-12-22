@@ -3,6 +3,9 @@ plugins {
     id("hopa.ktlint")
 }
 
+// One ABI for an emulator-only local build keeps the native build and APK smaller.
+val evalAbi = providers.gradleProperty("hopa.abi").orNull?.trim()?.takeIf { it.isNotEmpty() }
+
 android {
     namespace = "com.hopa.localmodel"
     compileSdk = 37
@@ -14,7 +17,7 @@ android {
 
         ndk {
             // The phone ships arm64 only; the emulator needs x86_64 to be testable.
-            abiFilters += listOf("arm64-v8a", "x86_64")
+            abiFilters += evalAbi?.let { listOf(it) } ?: listOf("arm64-v8a", "x86_64")
         }
 
         externalNativeBuild {

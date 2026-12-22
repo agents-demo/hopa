@@ -57,7 +57,10 @@ class AccessibilityDevice(
             refs = emptyMap()
             return blocked(produced)
         }
-        return withSparseOcr(produced)
+        val observed = withSparseOcr(produced)
+        if (!ColorHints.wants(observed)) return observed
+        val frame = runCatching { screenshot() }.getOrNull()
+        return ColorHints.enrich(observed, frame)
     }
 
     /** Replace a sensitive screen with a marker the model can explain. */
