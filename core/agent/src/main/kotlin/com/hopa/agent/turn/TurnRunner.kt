@@ -9,6 +9,7 @@ import com.hopa.agent.decision.anchor.AnchorDecisionPolicy
 import com.hopa.agent.decision.camera.CameraVideoDecisionPolicy
 import com.hopa.agent.decision.canvas.ColorCanvasDecisionPolicy
 import com.hopa.agent.decision.command.CommandDecisionPolicy
+import com.hopa.agent.decision.list.ListDeleteDecisionPolicy
 import com.hopa.agent.decision.fallback.FallbackDecisionPolicy
 import com.hopa.agent.decision.graph.ChainDecisionPolicy
 import com.hopa.agent.decision.graph.HandGraphDecisionPolicy
@@ -467,6 +468,7 @@ class TurnRunner(
                     command,
                     CameraVideoDecisionPolicy(),
                     ColorCanvasDecisionPolicy(),
+                    ListDeleteDecisionPolicy(),
                     tree,
                     model,
                     cloud,
@@ -707,6 +709,7 @@ class TurnRunner(
                 command,
                 CameraVideoDecisionPolicy(),
                 ColorCanvasDecisionPolicy(),
+                ListDeleteDecisionPolicy(),
                 tree,
                 model,
                 cloud,
