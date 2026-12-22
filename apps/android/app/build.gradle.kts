@@ -23,6 +23,8 @@ val hasReleaseSigning = releaseKeystore?.exists() == true
 // local loop; CI and release stay minified, so shrinking problems are still
 // caught before a push and before a release.
 val fastDebug = providers.gradleProperty("hopa.fastDebug").orNull?.toBoolean() == true
+// One ABI for an emulator-only local build keeps the debug APK half the size.
+val evalAbi = providers.gradleProperty("hopa.abi").orNull?.trim()?.takeIf { it.isNotEmpty() }
 
 // The gateway address is a developer override: debug reads it from
 // local.properties (key `hopa.backendUrl`), release always ships null. The file
@@ -47,7 +49,7 @@ android {
         ndk {
             // The phone is arm64 and the emulator is x86_64; other ABIs would
             // only double the ONNX Runtime payload.
-            abiFilters += listOf("arm64-v8a", "x86_64")
+            abiFilters += evalAbi?.let { listOf(it) } ?: listOf("arm64-v8a", "x86_64")
         }
         // Every build is a new version: a static code made Android treat the
         // next APK as a reinstall of the same app and refuse it from the picker.
