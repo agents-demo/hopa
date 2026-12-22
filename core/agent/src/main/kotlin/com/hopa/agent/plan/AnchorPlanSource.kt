@@ -4,6 +4,7 @@ import com.hopa.contracts.error.ErrorCodes
 import com.hopa.contracts.error.HopaError
 import com.hopa.contracts.model.ModelMessage
 import com.hopa.contracts.model.ModelPort
+import com.hopa.contracts.model.ModelReply
 import com.hopa.contracts.model.ModelRequest
 import com.hopa.contracts.model.ModelUsage
 import com.hopa.contracts.model.ModelWithGrammar
@@ -119,13 +120,27 @@ class AnchorPlanSource(
         var lookups = 0
         var corrections = 0
         while (true) {
-            val request = ModelRequest(messages = messages.toList(), maxTokens = 1024)
-            val reply = try {
-                model.complete(request)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Throwable) {
-                null
+            // Reasoning models can spend the completion budget before the one
+            // planning line, leaving an empty reply at a smaller budget.
+            val request = ModelRequest(
+                messages = messages.toList(),
+                maxTokens = 1200,
+                reasoningEffort = "low",
+            )
+            var reply: ModelReply? = null
+            for (attempt in 1..MAX_ATTEMPTS) {
+                val result = try {
+                    model.complete(request)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Throwable) {
+                    null
+                }
+                if (result != null) {
+                    usage = usage.plus(result.usage)
+                    reply = result
+                }
+                if (!reply?.text.isNullOrBlank()) break
             }
             if (reply == null) {
                 return PlanDecision(
@@ -134,7 +149,6 @@ class AnchorPlanSource(
                     error = HopaError(ErrorCodes.MODEL, "the planner model call failed"),
                 )
             }
-            usage = usage.plus(reply.usage)
             val line = firstLine(reply.text)
                 ?: return PlanDecision(
                     step = null,
@@ -200,7 +214,7 @@ class AnchorPlanSource(
                     continue
                 }
             }
-            val step = parse(line, apps, available, goal)
+            val step = parse(reply.text, apps, available, goal)
             return if (step == null) {
                 PlanDecision(
                     step = null,
@@ -226,56 +240,62 @@ class AnchorPlanSource(
                 ModelMessage("system", systemLocal(available)),
                 ModelMessage("user", user(goal, results, collected, installed)),
             ),
-            // A reasoning model spends part of the completion budget before the
-            // one-line answer; 300 was exhausted by the reasoning alone and the
-            // reply arrived empty (finish_reason=length).
-            maxTokens = 1024,
+            // Reasoning models can spend the completion budget before the one
+            // planning line, leaving an empty reply at a smaller budget.
+            maxTokens = 1200,
+            reasoningEffort = "low",
         )
-        val reply = try {
-            val grammar = model as? ModelWithGrammar
-            if (grammar != null) {
-                grammar.complete(request, grammarFor(available))
-            } else {
-                model.complete(request)
+        var usage = ModelUsage()
+        var text = ""
+        for (attempt in 1..MAX_ATTEMPTS) {
+            val reply = try {
+                val grammar = model as? ModelWithGrammar
+                if (grammar != null) {
+                    grammar.complete(request, grammarFor(available))
+                } else {
+                    model.complete(request)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                null
             }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Throwable) {
-            null
+            if (reply != null) {
+                usage = usage.plus(reply.usage)
+                text = reply.text
+            }
+            if (text.isNotBlank()) break
         }
-        if (reply == null) {
-            return PlanDecision(
-                step = null,
-                error = HopaError(ErrorCodes.MODEL, "the planner model call failed"),
-            )
-        }
-        val line = firstLine(reply.text)
-        val step = line?.let { parse(it, apps, available, goal) }
+        val step = firstLine(text)?.let { parse(it, apps, available, goal) }
+        // A failed or empty reply is no step, not "done": the caller must not
+        // report a goal finished when nothing planned it.
         return if (step == null) {
             PlanDecision(
                 step = null,
-                usage = reply.usage,
+                usage = usage,
                 error = HopaError(ErrorCodes.MODEL, "the planner returned no step"),
             )
         } else {
-            PlanDecision(step = step, usage = reply.usage)
+            PlanDecision(step = step, usage = usage)
         }
     }
 
     /**
-     * One reply line -> one step. The target names the app ("maps"), the
-     * general loop ("model") or the end ("done"). An anchor mission that does
-     * not parse against the app's patterns, or whose kind is not in the
-     * generated capability manifest, falls back to the general loop with the
-     * formalized text as its goal; the loop is the honest generalist, the
-     * anchor never runs a mission it cannot read.
+     * One reply line -> one step, or null when there is no usable line. The
+     * target names the app ("maps"), the general loop ("model") or the end
+     * ("done"). An anchor mission that does not parse against the app's
+     * patterns, or whose kind is not in the generated capability manifest,
+     * falls back to the general loop with the formalized text as its goal;
+     * the loop is the honest generalist, the anchor never runs a mission it
+     * cannot read.
      */
     private fun parse(
-        line: String,
+        reply: String,
         apps: List<AnchorApp>,
         available: List<AnchorCapability>,
         goal: String,
     ): PlannedStep? {
+        val line = firstLine(reply) ?: return null
         val colon = line.indexOf(':')
         val target = if (colon > 0) line.substring(0, colon).trim() else line.trim()
         val text = if (colon > 0) line.substring(colon + 1).trim() else ""
@@ -321,6 +341,11 @@ class AnchorPlanSource(
                 "the general loop opens the app and acts through the phone's screen.\n",
         )
         append(
+            "A model step must be the whole app-level part of the goal with every name, date, " +
+                "time, number and description, not one tap or one screen field; the general loop " +
+                "plans the taps itself and can use system actions such as system.addEvent.\n",
+        )
+        append(
             "STEPS ALREADY DONE lists the finished steps. A step with status SUCCESS is complete: " +
                 "never plan it again. If those successful steps already cover every part of the GOAL " +
                 "(including the final send), write \"done: <the answer the person reads>\" and plan " +
@@ -352,6 +377,11 @@ class AnchorPlanSource(
         append(
             "When no anchor app covers the next part, write \"model: <the step in plain words>\"; " +
                 "the general loop opens the app and acts through the phone's screen.\n",
+        )
+        append(
+            "A model step must be the whole app-level part of the goal with every name, date, " +
+                "time, number and description, not one tap or one screen field; the general loop " +
+                "plans the taps itself and can use system actions such as system.addEvent.\n",
         )
         append(
             "STEPS ALREADY DONE lists the finished steps. A step with status SUCCESS is complete: " +
@@ -458,6 +488,7 @@ class AnchorPlanSource(
             capability.name.equals(installed.label, ignoreCase = true)
 
     private companion object {
+        const val MAX_ATTEMPTS = 2
         const val MAX_INSTALLED = 40
         const val MAX_CORRECTIONS = 2
         val RESULT_SLOT = Regex("""<result:[A-Za-z0-9]+\.[A-Za-z0-9_]+>""")

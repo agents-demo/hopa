@@ -100,7 +100,13 @@ class HopaEngineTest {
 
         override suspend fun setTimer(seconds: Int, label: String) = Unit
 
-        override suspend fun addEvent(title: String, startMillis: Long, endMillis: Long) = Unit
+        override suspend fun addEvent(
+            title: String,
+            startMillis: Long,
+            endMillis: Long,
+            description: String,
+            appPackage: String,
+        ) = Unit
 
         override suspend fun openLink(url: String) = Unit
 

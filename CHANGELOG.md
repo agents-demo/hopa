@@ -4,7 +4,8 @@
 
 - Scenario templates are gone: a goal is no longer matched against
   regex-triggered phrase templates or special-case planner prompt sentences.
-  A configured planner is the only goal router. Anchor support is now a
+  A configured planner routes the remaining goals (stored recipes, hand-written
+  graphs and canonical commands run first). Anchor support is now a
   generated, model-facing capability manifest
   (`spec/anchors/capabilities.v1.json`, built by
   `tools/scripts/build-anchor-capabilities.py`): external models receive the
@@ -25,12 +26,12 @@
   exposes `camera.take_photo` and `camera.take_video` with an integer seconds
   parameter. The hand-written Camera graph and app catalogue now launch the
   device's `com.android.camera` package instead of Samsung's
-  `com.sec.android.app.camera`. With the planner wired, the hand-written
-  graphs are not consulted for planning or for a planner's `model:` step, so
-  the cloud planner decides the cross-app steps instead of `graphs.v1.json`.
-  When the planner is wired it owns every goal, so the single-app break prompt
-  cannot collapse a multi-action request (such as "take a photo and send it on
-  WhatsApp") into one app task.
+  `com.sec.android.app.camera`. Stored recipes, hand-written graphs and
+  canonical commands that already cover a goal run before the planner, and a
+  planner `model:` step never consults `graphs.v1.json`. The planner owns
+  multi-action goals, so the single-app break prompt cannot collapse a
+  multi-action request (such as "take a photo and send it on WhatsApp") into
+  one app task.
 - The WhatsApp anchor now sends a photo to a contact: from the chat it opens
   Attach, picks the newest photo from the recent-media grid, asks before
   **Send media**, and proves the send from the photo bubble on screen. The
@@ -70,11 +71,12 @@
   or Status screen); Agoda keeps its UI anchor (no documented mission deep
   link). If a channel's landing screen is not one the anchor expects, the next
   channel is tried and then the normal UI operations run as the fallback. Every
-  channel is still an action through `ActionExecutor` and the gate; sends stop
-  for approval at the draft and are proven in Sent, and an unsupported Maps
-  mode never gets a deep link. The channel is recorded as its path tier, and
-  the link allowlist maps the anchor apps' links (and Instagram's App Links) to
-  their packages so a browser or chooser cannot steal them.
+  channel is still an action through `ActionExecutor` and the gate; sends reach
+  the executor's approval card and are proven in Sent (or from the sent bubble
+  state declared by the anchor), and an unsupported Maps mode never gets a
+  deep link. The channel is recorded as its path tier, and the link allowlist
+  maps the anchor apps' links (and Instagram's App Links) to their packages so
+  a browser or chooser cannot steal them.
 - An anchor that fails stops handing the turn to the model and keeps it: when
   the anchor hits an error state (the same step failed twice), a state timeout,
   or its rules abstain (ASK_MODEL), the on-device decision model (the mmBert
@@ -86,17 +88,47 @@
   behaves exactly as before. Works in the classic ladder and in a planned
   scenario step.
 - WhatsApp contact missions back out of another contact's chat and verify the
-  open chat matches the requested contact before asking to send a message or
-  photo. The planner now stops with an honest error when the model returns no
-  step instead of reporting the goal as finished, the embed runner keeps one
-  cached `TurnRunner` so a pending approval survives to the next turn, and an
-  approved action returns to the reviewed app and re-resolves the control
+  open chat matches the requested contact before sending a message or photo.
+  The planner hands a missing next step to the general loop (or stops honestly
+  when there is no general loop) instead of reporting the goal as finished,
+  external planner replies that name an app but write an invalid mission get
+  corrective rounds with that app's capability detail, the embed runner keeps
+  one cached `TurnRunner` so a pending approval survives to the next turn, and
+  an approved action returns to the reviewed app and re-resolves the control
   before tapping instead of acting on a stale ref.
+- Long on-device turns are more reliable: the model loop re-reads the settled
+  screen after each action so refs and text are never stale, trims old screen
+  notes to a bounded prompt, asks the model again after a malformed JSON reply,
+  and shows control state and input hints in the rendered tree. The visible
+  Settings menu row "Passwords & accounts" no longer blocks the whole screen,
+  text entry verifies the exact field it targeted, and a setting-change goal
+  ("turn Wi-Fi on") goes straight to the model instead of bouncing through the
+  page-opening graph. In debug builds the evaluation goal and configure calls
+  run in a foreground service so long turns survive Android's background
+  receiver timeout.
+- A failed or empty step-planner reply is no longer reported as "Done: all steps
+  finished.": on the first step the scenario falls back to the general loop for
+  the whole goal, after a finished step it stops with an honest error, and a
+  planner-driven chain that reaches the 8-step cap says it stopped instead of
+  claiming the goal is complete. The planner call asks for low reasoning effort
+  and reserves 1200 tokens so the reasoning does not eat the budget before its
+  one-line reply, and a general-loop step's tokens now count toward the
+  scenario turn's usage and the daily budget.
 - Tapping an outward Send control (for example Messages' Send button) now goes
   through the approval gate instead of being a plain tap. An anchor-driven Gmail
-  send now also shows this card after its own "Yes, send it" question
-  (fail-closed; one approval prompt per send remains a separate ADR-0037
-  follow-up (#295)).
+  send now asks exactly once: the executor's "Send this message?" card is the
+  single question and is never auto-approved by autonomy; the anchor keeps the
+  draft-recipient check and the Sent-proof check (#295, ADR-0037 section 5).
+- The agentic loop no longer asks the step planner when a stored recipe, a
+  hand-written graph or a canonical command already covers the goal, and a
+  clean scenario turn saves a recipe that the next turn replays (recipes never
+  bake in an approved/sensitive step). A planner that repeats a finished step
+  stops honestly, and a planner "done" with no step done falls back to the
+  general loop instead of accepting the claim; an approved plan is executed as
+  written rather than replanned. Pending scenario questions are scoped per
+  conversation. In graph-only mode anchors are back in the chain and may launch
+  their app, and a settings-graph navigation no longer claims "turn on Wi-Fi"
+  is done after opening the Wi-Fi page — the model gets the switch.
 - The floating entry is now a facade on the embedded engine: `HopaEngine.floatingEntry()`
   installs `FloatingSkin.HOPA` with `FloatingConfig(defaultEnabled = true,
   approvalTimeoutMillis = 150_000)` from HOPA's `Application`, and owns the
@@ -114,7 +146,7 @@
   the app's mission in the app's own shape from the catalogue; the anchor then
   executes it alone and its result (e.g. the route's ETA) feeds the planning of
   the next app. An app the anchors do not cover is driven completely by the
-  general loop through the device interface. A send always asks at the draft —
+  general loop through the device interface. A send is always gated on the draft —
   with the resolved recipient, subject and body on screen — and the draft's
   recipient must match the mission's; an unproven send is never reported as
   sent. A question nobody answered in the turn ends it with the options, and

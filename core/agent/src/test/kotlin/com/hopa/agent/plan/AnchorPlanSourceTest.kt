@@ -103,7 +103,7 @@ class AnchorPlanSourceTest {
     }
 
     @Test
-    fun `an empty reply fails honestly instead of ending as success`() = runBlocking {
+    fun `an empty reply gives no next step instead of guessing`() = runBlocking {
         val model = ScriptedModel(listOf(""))
         val planner = planner(model)
 
@@ -111,6 +111,43 @@ class AnchorPlanSourceTest {
 
         assertNull(decision.step)
         assertNotNull(decision.error)
+    }
+
+    @Test
+    fun `an empty reply is retried once before giving up`() = runBlocking {
+        val model = ScriptedModel(listOf("", "model: continue from the current screen"))
+        val planner = planner(model)
+
+        val decision = planner.next("finish the task", emptyList(), emptyMap())
+        val step = decision.step
+
+        assertTrue(step is PlannedStep.Model, "step=$step")
+        assertEquals("continue from the current screen", (step as PlannedStep.Model).goal)
+        assertEquals(2, model.requests.size)
+        assertEquals(6, decision.usage.totalTokens)
+    }
+
+    @Test
+    fun `the planner request keeps room for reasoning before the one-line reply`() = runBlocking {
+        val model = ScriptedModel(listOf("done: ok"))
+        val planner = planner(model)
+
+        planner.next("anything", emptyList(), emptyMap())
+
+        assertTrue(model.requests.single().maxTokens >= 1200, "${model.requests.single().maxTokens}")
+    }
+
+    @Test
+    fun `a failed model call gives no next step and no usage`() = runBlocking {
+        val model = object : ModelPort {
+            override suspend fun complete(request: ModelRequest): ModelReply = error("network down")
+        }
+        val planner = planner(model)
+
+        val decision = planner.next("anything", emptyList(), emptyMap())
+
+        assertNull(decision.step)
+        assertEquals(0, decision.usage.totalTokens)
     }
 
     @Test

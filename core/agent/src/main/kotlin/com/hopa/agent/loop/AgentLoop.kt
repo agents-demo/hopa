@@ -144,6 +144,7 @@ class AgentLoop(
             }
         }
 
+        var repeatWarnings = 0
         repeat(config.maxSteps) { step ->
             if (isCancelled()) {
                 note(step, DecisionPoint.GUARD, CODE_LOOP, "stop", "cancelled", "You pressed stop.")
@@ -418,6 +419,15 @@ class AgentLoop(
                     if (then != null) {
                         return finish(then)
                     }
+                    // A launch that just landed can leave the last observation
+                    // empty mid-transition; re-read the screen once instead of
+                    // spinning on a stale tree and the same launch guard.
+                    clock.sleep(config.settleMillis)
+                    runCatching { device.observe() }.getOrNull()?.let { refreshed ->
+                        if (refreshed.app.isNotEmpty() || refreshed.tree.children.isNotEmpty()) {
+                            observation = refreshed
+                        }
+                    }
                     notes += ModelMessage(
                         "user",
                         "The app $app is already in the foreground. Do not launch it again; " +
@@ -431,7 +441,33 @@ class AgentLoop(
             if (action.kindOrNull() !in ActionKindRules.READ_ONLY) {
                 steps += signature
             }
-            if (steps.count { it == signature } >= 3) {
+            // Only three identical actions in a row mean the screen is stuck.
+            // Tapping digit 1 twice, entering other digits and tapping 1 again
+            // is ordinary form entry, not a loop.
+            if (steps.takeLastWhile { it == signature }.size >= 3) {
+                val described = describe(action, names)
+                if (repeatWarnings == 0) {
+                    // Give the model one explicit chance to recover after a
+                    // repeated action instead of ending a long task at once.
+                    repeatWarnings = 1
+                    note(
+                        step,
+                        DecisionPoint.GUARD,
+                        CODE_LOOP,
+                        "skip",
+                        "repeated_action_blocked",
+                        "The same step was tried three times without the screen reacting, " +
+                            "so it was skipped and the model was asked for a different step.",
+                        listOf("$described: tried 3 times"),
+                    )
+                    notes += ModelMessage(
+                        "user",
+                        "The action $described was repeated three times without changing the " +
+                            "screen, so it was not run again. Read the current screen and " +
+                            "choose a different next step, or answer if the task is complete.",
+                    )
+                    return@repeat
+                }
                 note(
                     step,
                     DecisionPoint.GUARD,
@@ -439,7 +475,7 @@ class AgentLoop(
                     "stop",
                     "repeated_action",
                     "The same step was tried three times without the screen reacting.",
-                    listOf("${describe(action, names)}: tried 3 times"),
+                    listOf("$described: tried 3 times"),
                 )
                 // Tapping the same field forever is a failure, not progress.
                 return finish(
@@ -448,6 +484,48 @@ class AgentLoop(
                     error = HopaError(ErrorCodes.BLOCKED, "repeated action: ${action.kind}"),
                 )
             }
+            val tail = steps.takeLast(6)
+            val twoStepCycle = tail.size == 6 && tail[0] != tail[1] &&
+                tail[0] == tail[2] && tail[0] == tail[4] &&
+                tail[1] == tail[3] && tail[1] == tail[5]
+            if (twoStepCycle) {
+                val described = describe(action, names)
+                if (repeatWarnings == 0) {
+                    repeatWarnings = 1
+                    note(
+                        step,
+                        DecisionPoint.GUARD,
+                        CODE_LOOP,
+                        "skip",
+                        "repeated_action_cycle_blocked",
+                        "Two steps kept alternating without making progress, so the " +
+                            "second one was skipped and the model was asked for a different step.",
+                        listOf("$described: stuck in a two-step cycle"),
+                    )
+                    notes += ModelMessage(
+                        "user",
+                        "You are alternating between two actions and the screen keeps " +
+                            "returning to the same state. Do not repeat that pair; use a " +
+                            "different control (for example Switch to text input mode, or " +
+                            "a visible menu option), or answer if the task is complete.",
+                    )
+                    return@repeat
+                }
+                note(
+                    step,
+                    DecisionPoint.GUARD,
+                    CODE_LOOP,
+                    "stop",
+                    "repeated_action_cycle",
+                    "Two steps kept alternating without making progress.",
+                    listOf("$described: stuck in a two-step cycle"),
+                )
+                return finish(
+                    answer = "I got stuck alternating between two steps, so I stopped.",
+                    error = HopaError(ErrorCodes.BLOCKED, "repeated action cycle: ${action.kind}"),
+                )
+            }
+            repeatWarnings = 0
             if (isCancelled()) {
                 note(step, DecisionPoint.GUARD, CODE_LOOP, "stop", "cancelled", "You pressed stop.")
                 return finish("Stopped.")
@@ -577,7 +655,27 @@ class AgentLoop(
             narration += RunNarrator.line(action, result.record.executed, result.record.error, names)
             observation = result.observation
             clock.sleep(config.settleMillis)
-            notes += ModelMessage("user", screenRenderer.render(result.observation))
+            // The immediate post-action read can land mid-transition (a dialog
+            // fading out, a new screen animating in) and hand the model stale
+            // refs and text. Re-read after the settle so the next decision
+            // sees the screen the person would see now.
+            runCatching { device.observe() }.getOrNull()?.let { settled ->
+                if (settled.app.isNotEmpty() || settled.tree.children.isNotEmpty()) {
+                    observation = settled
+                }
+            }
+            // The next model call receives the fresh screen as its last
+            // message; notes only carry whether this step took effect.
+            val outcomeLine = when {
+                !result.record.executed -> "Step ${step + 1} did not run (${result.record.error})."
+                result.record.error != null -> "Step ${step + 1} failed (${result.record.error})."
+                !result.record.verified ->
+                    "Step ${step + 1} ran, but the screen tree did not change. Do not " +
+                        "repeat the same action automatically: read the current screen " +
+                        "and choose a different next step, or answer if the task is complete."
+                else -> "Step ${step + 1} ran."
+            }
+            notes += ModelMessage("user", outcomeLine)
             if (result.text.isNotEmpty()) {
                 notes += ModelMessage("user", result.text)
             }

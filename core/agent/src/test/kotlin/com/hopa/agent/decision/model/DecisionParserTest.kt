@@ -61,6 +61,14 @@ class DecisionParserTest {
     }
 
     @Test
+    fun accepts_a_short_alias_for_a_known_action() {
+        val outcome = parser.parse("""{"kind":"tap","ref":"e4"}""")
+        assertNotNull(outcome.decision)
+        assertEquals("ui.tap", outcome.decision?.action?.kind)
+        assertEquals("e4", outcome.decision?.action?.ref)
+    }
+
+    @Test
     fun accepts_a_fenced_action() {
         val outcome = parser.parse("```json\n{\"kind\":\"ui.home\"}\n```")
         assertEquals("ui.home", outcome.decision?.action?.kind)

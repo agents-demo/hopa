@@ -23,6 +23,16 @@ class HandGraphDecisionPolicy(
         val screen = input.observation ?: return DecisionOutcome(Decision.NoPath, policy = name)
         val step = runCatching { source.next(screen, input.context.goal) }.getOrNull()
             ?: return DecisionOutcome(Decision.NoPath, policy = name)
+        // The hand graphs name specific vendor packages (Samsung Clock, etc.).
+        // On a phone with a different dialer/clock/settings package the launch
+        // can only fail; let the model pick the installed app instead.
+        if (step.action.kind == "ui.launch") {
+            val target = step.action.app.orEmpty().lowercase()
+            val installed = input.context.installedApps.map { it.packageName.lowercase() }.toSet()
+            if (installed.isNotEmpty() && target !in installed) {
+                return DecisionOutcome(Decision.NoPath, policy = name)
+            }
+        }
         return DecisionOutcome(
             Decision.Act(
                 action = step.action,

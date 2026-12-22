@@ -211,7 +211,13 @@ class ActionExecutorTest {
             timerLabel = label
         }
 
-        override suspend fun addEvent(title: String, startMillis: Long, endMillis: Long) = Unit
+        override suspend fun addEvent(
+            title: String,
+            startMillis: Long,
+            endMillis: Long,
+            description: String,
+            appPackage: String,
+        ) = Unit
 
         override suspend fun openLink(url: String) {
             opened = url

@@ -30,8 +30,6 @@ object SensitiveScreens {
     )
 
     private val words = listOf(
-        "password",
-        "passcode",
         "one-time code",
         "verification code",
         "2-step verification",
@@ -44,6 +42,14 @@ object SensitiveScreens {
         "cvv",
     )
 
+    // Whole-word matches so marketing copy such as "Sync your passwords,
+    // history & more" does not hide an ordinary onboarding screen, while a
+    // real "Enter your password" or "Password" prompt still blocks.
+    private val wholeWords = listOf(
+        Regex("""\bpassword\b"""),
+        Regex("""\bpasscode\b"""),
+    )
+
     fun isSensitivePackage(packageName: String): Boolean {
         val name = packageName.trim().lowercase()
         if (name.isEmpty()) {
@@ -54,12 +60,54 @@ object SensitiveScreens {
 
     fun isSensitiveText(text: String): Boolean {
         val lower = text.lowercase()
-        return words.any { lower.contains(it) }
+        return words.any { lower.contains(it) } || wholeWords.any { it.containsMatchIn(lower) }
+    }
+
+    /**
+     * The Settings app names a category "Passwords & accounts" on its root and
+     * subpages; a menu row is not a secret prompt. For Settings, only a real
+     * credential prompt blocks reading (entering/confirming a password, PIN,
+     * card or code). Every other package keeps the broad wording check.
+     */
+    private val credentialPrompts = listOf(
+        "enter your password",
+        "enter password",
+        "current password",
+        "new password",
+        "confirm password",
+        "enter your pin",
+        "enter pin",
+        "new pin",
+        "confirm your pin",
+        "confirm pin",
+        "confirm new pin",
+        "one-time code",
+        "verification code",
+        "security code",
+        "2-step verification",
+        "two-factor",
+        "seed phrase",
+        "recovery phrase",
+        "card number",
+        "cvv",
+    )
+
+    private fun isSettingsPackage(packageName: String): Boolean {
+        val name = packageName.trim().lowercase()
+        return name == "com.android.settings" || name.startsWith("com.android.settings.")
     }
 
     /** True when either the package or the visible wording marks the screen. */
-    fun isBlocked(packageName: String, text: String): Boolean = isSensitivePackage(packageName) ||
-        isSensitiveText(text)
+    fun isBlocked(packageName: String, text: String): Boolean {
+        if (isSensitivePackage(packageName)) {
+            return true
+        }
+        if (isSettingsPackage(packageName)) {
+            val lower = text.lowercase()
+            return credentialPrompts.any { lower.contains(it) }
+        }
+        return isSensitiveText(text)
+    }
 
     /** A bounded marker the model sees instead of the screen. */
     fun blockedText(): String = "SENSITIVE SCREEN: HOPA does not read or capture " +

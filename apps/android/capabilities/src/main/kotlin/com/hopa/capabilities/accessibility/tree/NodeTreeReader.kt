@@ -1,6 +1,7 @@
 package com.hopa.capabilities.accessibility.tree
 
 import android.hardware.display.DisplayManager
+import android.os.Build
 import android.view.Display
 import android.view.accessibility.AccessibilityNodeInfo
 import com.hopa.capabilities.accessibility.state.HopaAccessibilityService
@@ -119,7 +120,16 @@ class NodeTreeReader(
             refs[ref] = info
         }
         val text = info.text?.toString().orEmpty()
+        // Empty form fields expose their label as a hint, not as text or a
+        // content description. Carry it so the model knows which field it is
+        // about to fill.
+        val hint = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            runCatching { info.hintText?.toString().orEmpty() }.getOrDefault("")
+        } else {
+            ""
+        }
         val description = info.contentDescription?.toString().orEmpty()
+            .ifEmpty { hint.takeIf { it != text }.orEmpty() }
         if (text.isNotEmpty()) {
             texts += text
         }

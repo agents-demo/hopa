@@ -16,6 +16,11 @@ class HandGraphSource(private val graphs: List<AppGraph>) : GraphStepSource {
     override fun next(observation: Observation, goal: String): GraphStep? {
         val wanted = normalize(goal)
         if (wanted.isEmpty()) return null
+        // A page-opening graph cannot flip a switch. For a goal that changes
+        // a setting ("turn wifi on") the general loop reads the real screen and
+        // decides every step; the graph's navigation-only edges would only
+        // bounce between Settings pages.
+        if (CHANGE_WORDS.containsMatchIn(wanted)) return null
         for (graph in graphs) {
             val inApp = observation.app.equals(graph.app, ignoreCase = true)
             // A node means "this is the screen of this app". Words from another
@@ -193,5 +198,10 @@ class HandGraphSource(private val graphs: List<AppGraph>) : GraphStepSource {
 
         /** Any screen of this app that the graph does not name. */
         const val ANY = "any"
+
+        /** A goal that asks to change a setting, not just open its page. */
+        val CHANGE_WORDS = Regex(
+            """\b(?:turn|switch|toggle|enable|disable|connect|disconnect)\b""",
+        )
     }
 }

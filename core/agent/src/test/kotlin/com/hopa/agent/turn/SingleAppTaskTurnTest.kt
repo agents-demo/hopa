@@ -134,7 +134,13 @@ class SingleAppTaskTurnTest {
         val system = object : SystemPort {
             override suspend fun setAlarm(hour: Int, minute: Int, label: String) = Unit
             override suspend fun setTimer(seconds: Int, label: String) = Unit
-            override suspend fun addEvent(title: String, startMillis: Long, endMillis: Long) = Unit
+            override suspend fun addEvent(
+                title: String,
+                startMillis: Long,
+                endMillis: Long,
+                description: String,
+                appPackage: String,
+            ) = Unit
             override suspend fun openLink(url: String) {
                 opened += url
                 device.index = 2
@@ -225,9 +231,13 @@ class SingleAppTaskTurnTest {
             """{"app":"camera","task":"take_photo","arguments":{}}""",
         )
         var plannerCalls = 0
-        val planner = StepPlanner { _, _, _ ->
+        val planner = StepPlanner { _, results, _ ->
             plannerCalls += 1
-            PlanDecision(PlannedStep.Done("planned by the orchestrator"))
+            if (results.isEmpty()) {
+                PlanDecision(PlannedStep.Model("take a photo and send picture to yoni"))
+            } else {
+                PlanDecision(PlannedStep.Done("planned by the orchestrator"))
+            }
         }
         val knowledge = CatalogSnapshot(
             version = "test",
@@ -236,8 +246,14 @@ class SingleAppTaskTurnTest {
             approval = ApprovalPolicyData,
             promptRules = emptyList(),
         )
+        val steps = object : StepPolicy {
+            override suspend fun next(request: ModelRequest): ModelReply = ModelReply(
+                """{"say":"planned by the orchestrator","done":true,"needUser":false}""",
+                ModelUsage(totalTokens = 1),
+            )
+        }
         val runner = TurnRunner(
-            steps = ScriptedSteps(),
+            steps = steps,
             executorFor = { executor },
             recorder = recorder,
             clock = clock,
@@ -259,7 +275,7 @@ class SingleAppTaskTurnTest {
         val outcome = runner.run(request)
 
         assertEquals(0, breakerModel.calls)
-        assertEquals(1, plannerCalls)
+        assertEquals(2, plannerCalls)
         assertEquals(TurnSource.SCENARIO, outcome.source)
         assertTrue(outcome.answer.contains("planned by the orchestrator"), outcome.answer)
     }

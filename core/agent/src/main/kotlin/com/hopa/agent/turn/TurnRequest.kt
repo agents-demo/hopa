@@ -19,6 +19,8 @@ data class TurnRequest(
     val device: DevicePort,
     val runId: String,
     val traceId: String,
+    /** The chat this turn belongs to; scopes pending questions across conversations. */
+    val conversationId: String = "",
 
     // ── What the model is told ──────────────────────────────────────────────
     val history: List<ModelMessage> = emptyList(),
@@ -73,6 +75,8 @@ data class TurnRequest(
     val cloudFallback: Boolean = false,
     /** One deadline for the whole turn, not per step. */
     val timeoutMillis: Long = 120_000,
+    /** Stop after this many loop steps; 0 keeps the loop's default. */
+    val maxSteps: Int = 0,
     /** Stop after this many tokens in one turn; 0 means no per-turn cap. */
     val maxTokensPerTurn: Int = 0,
     /**

@@ -62,15 +62,18 @@ app at a time, executed app by app, orchestrated by one runner:
    loop**: the model opens the external app and acts through the device
    interface (accessibility or the adb shell), and the chain continues
    afterwards with that step's result.
-6. **Sending asks.** An outward step (Gmail Send) is an approval question
+6. **Sending asks once.** An outward step (Gmail Send) is an approval question
    before it runs: a carried plan with an outward step asks before anything
-   runs (regardless of plan-first), and the anchor always asks at the Send
-   transition - the draft with the resolved recipient, subject and body is
-   what the person reviews, and the draft's recipient must match the
-   mission's. The Sent snapshot proves the send; unproven or unanswered is
-   never reported as sent. A question nobody answered in the turn ends it with
-   the options, and the person's answer resumes the reviewed step - exactly
-   once - through the shared approval store.
+   runs (regardless of plan-first). At the Send transition the anchor asks no
+   question of its own; its Send tap reaches `ActionExecutor` unfiltered and
+   the executor's approval card ("Send this message?") is the single question.
+   That card is fail-closed even with autonomy on, and it never downgrades a
+   payment. The anchor keeps the draft check: the draft's recipient must match
+   the mission's before the tap is emitted, and the Sent snapshot proves the
+   send afterwards; unproven or denied is never reported as sent. Other
+   approval transitions (a delete) still ask through the anchor's option
+   question and resume - exactly once - through the shared approval store; a
+   question nobody answered ends the turn with the options.
 7. **Stop on failure.** A failed or handed-over step stops the scenario with
    an honest report; the orchestrator never guesses its way into the next app.
 
@@ -94,8 +97,9 @@ app at a time, executed app by app, orchestrated by one runner:
    in `core/agent/plan`) that turns the request into the tool's structured
    contract `{app, task, arguments}` using the catalog digest. That break
    prompt is the classic no-planner route: when a multi-app planner is wired,
-   the planner owns every goal (including single-app ones), so a multi-action
-   request cannot be collapsed into one app task. The model never
+   the planner routes the goals not already covered by a deterministic recipe,
+   graph or command (including single-app ones), so a multi-action request
+   cannot be collapsed into one app task. The model never
    writes URLs, intents or API payloads. The tool reads one file,
    `spec/app-tasks/app-tasks.v1.json` (checked by
    `tools/checks/check-app-tasks.py`), validates the arguments, and resolves
@@ -119,8 +123,9 @@ app at a time, executed app by app, orchestrated by one runner:
    gate; the policy accepts a channel only when the observed screen is in its
    expected landing states, otherwise it tries the next channel and then the
    anchor's normal UI operations (home prelude and graph rules). A deep link
-   is navigation, not a result: a send still asks at the draft and is proven
-   in Sent (or from the sent bubble/Status screen state declared by
+   is navigation, not a result: a send still asks through the executor's
+   approval card before the tap and is proven in Sent (or from the sent
+   bubble/Status screen state declared by
    `verify_send.mode = "state"`), an unsupported Maps mode gets no link, and
    the action's path tier is `intent`. The generic `anchor` task carries the
    raw request for the app's mission parser; `anchor/anchor_replay.py` remains
@@ -144,10 +149,10 @@ source).
   anchor specs or the task catalog and run
   `tools/scripts/build-anchor-capabilities.py`; CI checks it with `--check`.
   No app-specific prompt patches or regex hints are allowed in the planner.
-- Commands and the plan gate run ahead of the orchestrator; the hand-written
-  graphs (`graphs.v1.json`) are the classic path's shortcut and are not
-  consulted when a planner is wired. The orchestrator is the only anchor
-  router when a planner is wired.
+- Stored recipes, hand-written graphs (`graphs.v1.json`) and canonical commands
+  that already cover the goal run ahead of the planner, and a planner `model:`
+  step never consults the hand-written graphs. The orchestrator is the only
+  anchor router when a planner is wired.
 - `collect_value` is a Python<->Kotlin parity surface, like the anchor specs;
   `spec/anchors` byte-identity is unchanged.
 - Out of scope for now: Harmony (frozen, ADR-0020) and Windows (its own PC

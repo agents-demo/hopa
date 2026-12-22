@@ -199,7 +199,13 @@ class PathSelectorTest {
 
         override suspend fun setTimer(seconds: Int, label: String) = Unit
 
-        override suspend fun addEvent(title: String, startMillis: Long, endMillis: Long) = Unit
+        override suspend fun addEvent(
+            title: String,
+            startMillis: Long,
+            endMillis: Long,
+            description: String,
+            appPackage: String,
+        ) = Unit
 
         override suspend fun share(text: String) = Unit
 
@@ -219,7 +225,13 @@ class PathSelectorTest {
 
         override suspend fun setTimer(seconds: Int, label: String) = Unit
 
-        override suspend fun addEvent(title: String, startMillis: Long, endMillis: Long) = Unit
+        override suspend fun addEvent(
+            title: String,
+            startMillis: Long,
+            endMillis: Long,
+            description: String,
+            appPackage: String,
+        ) = Unit
 
         override suspend fun share(text: String) = Unit
 

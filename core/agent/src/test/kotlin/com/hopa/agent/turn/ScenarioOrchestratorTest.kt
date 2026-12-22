@@ -12,6 +12,7 @@ import com.hopa.catalog.store.CatalogSnapshot
 import com.hopa.contracts.approval.ApprovalGateway
 import com.hopa.contracts.approval.ApprovalRequest
 import com.hopa.contracts.error.ErrorCodes
+import com.hopa.contracts.model.ModelUsage
 import com.hopa.contracts.ports.Clock
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.ports.InstalledApp
@@ -67,6 +68,15 @@ class ScenarioOrchestratorTest {
         override suspend fun approve(request: ApprovalRequest): Boolean {
             requests += request
             return false
+        }
+    }
+
+    private class RecordingApprove : ApprovalGateway {
+        val requests = mutableListOf<ApprovalRequest>()
+
+        override suspend fun approve(request: ApprovalRequest): Boolean {
+            requests += request
+            return true
         }
     }
 
@@ -256,6 +266,7 @@ class ScenarioOrchestratorTest {
             clock = clock,
         )
         val modelGoals = mutableListOf<String>()
+        var modelStepUsage = ModelUsage()
 
         fun orchestrator(
             ask: suspend (String, List<String>) -> String? = asker,
@@ -273,7 +284,7 @@ class ScenarioOrchestratorTest {
             modelStep = ModelStepRunner { _, goal, _, _ ->
                 modelGoals += goal
                 val reply = modelReplies[goal] ?: "the general loop ran \"$goal\""
-                TurnResult(answer = reply)
+                TurnResult(answer = reply, usage = modelStepUsage)
             },
         )
 
@@ -498,15 +509,15 @@ class ScenarioOrchestratorTest {
     }
 
     @Test
-    fun `the send step always asks, and the person's answer runs the send exactly once`() = runBlocking {
-        // The plan card approves the chain, but the anchor still asks at the
-        // Send transition: the draft with the resolved recipient, subject and
-        // body is what the person reviews. The Sent snapshot proves the send.
+    fun `the executor card is the one Send question and the approved tap runs once`() = runBlocking {
+        // The anchor does not ask its own draft question: the Send tap reaches
+        // the executor's approval card once, and the Sent snapshot proves it.
         val gmail = AnchorCatalog.load(listOf("gmail")).single().copy(verifySend = null)
         val device = ScriptedDevice(
             listOf(draft(gmail.packageName, app = gmail.packageName)),
         )
-        val harness = Harness(device, listOf(gmail))
+        val gateway = RecordingApprove()
+        val harness = Harness(device, listOf(gmail), approval = gateway)
         val asked = mutableListOf<String>()
 
         val outcome = harness.orchestrator(
@@ -529,56 +540,63 @@ class ScenarioOrchestratorTest {
             ),
         )
 
-        assertEquals(1, asked.size)
-        assertTrue(asked.first().contains("Send the email"), asked.first())
-        // The approved Send tap ran exactly once; without the Sent proof the
-        // step stays honest (never claimed sent).
+        assertTrue(asked.isEmpty(), "the anchor asks no question of its own")
+        assertEquals(1, gateway.requests.size)
+        val request = gateway.requests.single()
+        assertEquals("Send this message?", request.title)
+        assertEquals("send", request.action.ref)
         assertEquals(listOf("send"), device.taps)
+        assertTrue(outcome.options.isEmpty())
+        assertNull(outcome.pending)
+        // Without the Sent proof the step stays honest (never claimed sent).
         assertEquals("FAILED", outcome.steps[0].status)
         assertFalse(outcome.answer.contains("is in Sent"), outcome.answer)
     }
 
     @Test
     fun `a question nobody answered suspends the scenario and the answer resumes it`() = runBlocking {
-        val gmail = AnchorCatalog.load(listOf("gmail")).single().copy(verifySend = null)
-        val device = ScriptedDevice(
-            listOf(draft(gmail.packageName, app = gmail.packageName)),
-        )
-        val harness = Harness(device, listOf(gmail))
+        // A delete-like approval transition still asks through the anchor and
+        // suspends across turns (the Gmail Send no longer asks here).
+        val anchor = approvalApp()
+        val start = screen(TEST, button("go", "GO"), ObservationNode(text = "START"))
+        val ready = screen(TEST, button("send", "SEND"), ObservationNode(text = "READY"))
+        val done = screen(TEST, ObservationNode(text = "DONE"))
+        val firstDevice = FlowDevice(listOf(start, ready, done))
+        val approvals = AnchorApprovalStore()
+        val clock = FakeClock()
         val plan = MissionPlan(
-            goal = "send",
+            goal = "send hello",
             steps = listOf(
-                MissionPlanStep(
-                    app = gmail.id,
-                    kind = "send",
-                    mission = "send an email to a@b.com with subject Lunch saying see you at 1",
-                    outward = true,
-                ),
+                MissionPlanStep(app = "outward", kind = "send", mission = "send hello", outward = false),
             ),
         )
 
         // Nobody answers in the turn: the question ends it, nothing was sent.
-        val asked = harness.orchestrator().run(harness.request(), plan)
+        val asked = orchestratorFor(firstDevice, anchor, clock, approvals).run(
+            requestFor(firstDevice),
+            plan,
+        )
         assertTrue(asked.options.isNotEmpty(), "the question offers the options")
-        assertTrue(asked.needsApproval, "an anchor send question is an approval popup")
-        assertTrue(asked.answer.contains("Send the email"), asked.answer)
+        assertTrue(asked.needsApproval, "an anchor approval question is a popup")
+        assertTrue(asked.answer.contains("Ready to SEND"), asked.answer)
         assertNotNull(asked.pending)
-        assertEquals("gmail", asked.pending?.app)
-        assertTrue(device.taps.isEmpty(), "nothing was tapped before the answer")
+        assertEquals("outward", asked.pending?.app)
+        assertEquals(listOf("go"), firstDevice.taps, "nothing was sent before the answer")
 
-        // The person's answer resumes the reviewed step through the same store.
-        val resumed = harness.orchestrator().run(
-            harness.request(goal = "Yes, send it"),
+        // The person's answer resumes the reviewed step through the same store,
+        // only while the reviewed screen is still on screen.
+        val secondDevice = FlowDevice(listOf(ready, done))
+        val resumed = orchestratorFor(secondDevice, anchor, clock, approvals).run(
+            requestFor(secondDevice, goal = "Yes, go ahead"),
             plan,
             resume = asked.pending,
         )
-        assertNotNull(resumed.error)
-        assertEquals(listOf("send"), device.taps)
-        assertFalse(resumed.answer.contains("is in Sent"), resumed.answer)
+        assertNull(resumed.error)
+        assertEquals(listOf("send"), secondDevice.taps)
     }
 
     @Test
-    fun `a denied executor approval after Yes, send it refuses the Gmail send`() = runBlocking {
+    fun `a denied executor approval refuses the Gmail send with one question`() = runBlocking {
         val gmail = AnchorCatalog.load(listOf("gmail")).single().copy(verifySend = null)
         val device = ScriptedDevice(
             listOf(draft(gmail.packageName, app = gmail.packageName)),
@@ -597,21 +615,9 @@ class ScenarioOrchestratorTest {
             ),
         )
 
-        // The anchor asks its own draft question; nothing is tapped or gated yet.
-        val asked = harness.orchestrator().run(harness.request(), plan)
-        assertNotNull(asked.pending)
-        assertEquals(listOf("Yes, send it", "No, don't send"), asked.options)
-        assertTrue(device.taps.isEmpty())
-        assertTrue(gateway.requests.isEmpty())
-        assertNotNull(harness.approvals.peek("Yes, send it"))
-
-        // "Yes, send it" resumes the step, consumes the stored answer, and the
-        // Send tap reaches the executor's gate: one deny question, no tap.
-        val resumed = harness.orchestrator().run(
-            harness.request(goal = "Yes, send it"),
-            plan,
-            resume = asked.pending,
-        )
+        // The Send tap reaches the executor's gate directly: one deny question,
+        // no tap, no chat options, no second prompt.
+        val outcome = harness.orchestrator().run(harness.request(), plan)
         assertEquals(1, gateway.requests.size)
         val request = gateway.requests.single()
         assertEquals("Send this message?", request.title)
@@ -619,17 +625,19 @@ class ScenarioOrchestratorTest {
         assertEquals("ui.tap", request.action.kind)
         assertEquals("send", request.action.ref)
         assertTrue(device.taps.isEmpty())
+        assertTrue(outcome.options.isEmpty())
+        assertNull(outcome.pending)
         assertNull(harness.approvals.peek("Yes, send it"))
 
-        val record = resumed.records.single()
+        val record = outcome.records.single()
         assertEquals("ui.tap", record.action.kind)
         assertEquals("send", record.action.ref)
         assertEquals("sensitive", record.classification)
         assertEquals(false, record.approved)
         assertFalse(record.executed)
         assertEquals(ErrorCodes.REFUSED, record.error)
-        assertTrue(resumed.answer.contains("I did not run that"), resumed.answer)
-        assertEquals(resumed.records, harness.recorder.records("run-1-step1"))
+        assertTrue(outcome.answer.contains("I did not run that"), outcome.answer)
+        assertEquals(outcome.records, harness.recorder.records("run-1-step1"))
     }
 
     @Test
@@ -657,6 +665,128 @@ class ScenarioOrchestratorTest {
         assertEquals(1, failed)
         val named = Regex("Step 2 \\(test2\\):").findAll(outcome.answer).count()
         assertEquals(1, named)
+    }
+
+    @Test
+    fun `a planner failure on the first step falls back to the general loop`() = runBlocking {
+        val anchors = listOf(miniApp("test", TEST, eta = true))
+        val harness = Harness(chainDevice(), anchors)
+        harness.modelReplies["value 42 and report the ETA"] = "Done via the general loop."
+        val planner = StepPlanner { _, _, _ -> com.hopa.agent.plan.PlanDecision(null) }
+
+        val outcome = harness.orchestrator(planner = planner).run(
+            harness.request("value 42 and report the ETA"),
+            MissionPlan(goal = "value 42 and report the ETA", steps = emptyList()),
+        )
+
+        assertNull(outcome.error)
+        assertEquals(listOf("value 42 and report the ETA"), harness.modelGoals)
+        assertTrue(outcome.answer.contains("Done via the general loop."), outcome.answer)
+    }
+
+    @Test
+    fun `a planner that gives no step after a finished step falls back to the general loop`() = runBlocking {
+        val anchors = listOf(miniApp("test", TEST, eta = true))
+        val harness = Harness(chainDevice(), anchors)
+        val planner = StepPlanner { _, results, _ ->
+            if (results.isEmpty()) {
+                com.hopa.agent.plan.PlanDecision(
+                    PlannedStep.Anchor(app = "test", mission = "value 42"),
+                )
+            } else {
+                com.hopa.agent.plan.PlanDecision(null)
+            }
+        }
+
+        val outcome = harness.orchestrator(planner = planner).run(
+            harness.request("value 42 then something"),
+            MissionPlan(goal = "value 42 then something", steps = emptyList()),
+        )
+
+        assertNull(outcome.error)
+        assertEquals("SUCCESS", outcome.steps[0].status)
+        assertEquals("SUCCESS", outcome.steps.last().status)
+        assertEquals(1, harness.modelGoals.size)
+        assertTrue(harness.modelGoals.single().contains("value 42 then something"), outcome.answer)
+        assertTrue(harness.modelGoals.single().contains("Step 1 (test):"), outcome.answer)
+        assertTrue(outcome.answer.contains("the general loop ran"), outcome.answer)
+    }
+
+    @Test
+    fun `a planner that never finishes stops at the step cap honestly`() = runBlocking {
+        val harness = Harness(chainDevice(), emptyList())
+        val planner = StepPlanner { _, results, _ ->
+            com.hopa.agent.plan.PlanDecision(PlannedStep.Model("keep going ${results.size}"))
+        }
+
+        val outcome = harness.orchestrator(planner = planner).run(
+            harness.request("endless goal"),
+            MissionPlan(goal = "endless goal", steps = emptyList()),
+        )
+
+        assertNotNull(outcome.error)
+        assertEquals(8, outcome.steps.count { it.status == "SUCCESS" })
+        assertTrue(outcome.answer.contains("8 planned steps"), outcome.answer)
+        assertFalse(outcome.answer.contains("all steps finished"), outcome.answer)
+    }
+
+    @Test
+    fun `a planner that repeats a finished step stops honestly`() = runBlocking {
+        val harness = Harness(chainDevice(), emptyList())
+        val planner = StepPlanner { _, _, _ ->
+            com.hopa.agent.plan.PlanDecision(PlannedStep.Model("keep going"))
+        }
+
+        val outcome = harness.orchestrator(planner = planner).run(
+            harness.request("endless goal"),
+            MissionPlan(goal = "endless goal", steps = emptyList()),
+        )
+
+        assertNotNull(outcome.error)
+        assertEquals(1, outcome.steps.count { it.status == "SUCCESS" })
+        assertEquals(1, harness.modelGoals.size)
+        assertTrue(outcome.answer.contains("repeated a step"), outcome.answer)
+    }
+
+    @Test
+    fun `done on the first step with nothing done falls back to the general loop`() = runBlocking {
+        val harness = Harness(chainDevice(), emptyList())
+        harness.modelReplies["open the gallery"] = "Latest photo opened."
+        val planner = StepPlanner { _, _, _ ->
+            com.hopa.agent.plan.PlanDecision(PlannedStep.Done("All done!"))
+        }
+
+        val outcome = harness.orchestrator(planner = planner).run(
+            harness.request("open the gallery"),
+            MissionPlan(goal = "open the gallery", steps = emptyList()),
+        )
+
+        assertNull(outcome.error)
+        assertEquals(listOf("open the gallery"), harness.modelGoals)
+        assertTrue(outcome.answer.contains("Latest photo opened."), outcome.answer)
+        assertFalse(outcome.answer.contains("All done!"), outcome.answer)
+    }
+
+    @Test
+    fun `a model step's tokens count in the scenario usage`() = runBlocking {
+        val anchors = listOf(miniApp("test", TEST, eta = true))
+        val harness = Harness(chainDevice(), anchors)
+        harness.modelStepUsage = ModelUsage(totalTokens = 7)
+        val planner = StepPlanner { _, results, _ ->
+            if (results.isEmpty()) {
+                com.hopa.agent.plan.PlanDecision(PlannedStep.Model("book a table"))
+            } else {
+                com.hopa.agent.plan.PlanDecision(PlannedStep.Done("done"))
+            }
+        }
+
+        val outcome = harness.orchestrator(planner = planner).run(
+            harness.request("book a table"),
+            MissionPlan(goal = "book a table", steps = emptyList()),
+        )
+
+        assertNull(outcome.error)
+        assertEquals(7, outcome.usage.totalTokens)
     }
 
     private fun draft(packageName: String, app: String) = screen(
@@ -800,6 +930,19 @@ class ScenarioOrchestratorTest {
         ),
     )
 
+    /** The mini outward app with its Send marked as an approval transition (a delete stands in). */
+    private fun approvalApp(): AnchorApp {
+        val base = outwardApp()
+        val states = base.graph.states.mapValues { (_, state) ->
+            state.copy(
+                transitions = state.transitions.map { tr ->
+                    tr.copy(approval = tr.outward, outward = false)
+                },
+            )
+        }
+        return base.copy(graph = base.graph.copy(states = states))
+    }
+
     private fun orchestratorFor(
         device: DevicePort,
         anchor: AnchorApp,
@@ -845,50 +988,4 @@ class ScenarioOrchestratorTest {
         platform = "android",
         surfaceName = "accessibility",
     )
-
-    @Test
-    fun `a yes answered after the app relaunched re-drives the mission and sends once`() = runBlocking {
-        val anchor = outwardApp()
-        val start = screen(TEST, button("go", "GO"), ObservationNode(text = "START"))
-        val ready = screen(TEST, button("send", "SEND"), ObservationNode(text = "READY"))
-        val done = screen(TEST, ObservationNode(text = "DONE"))
-        val clock = FakeClock()
-        val approvals = AnchorApprovalStore()
-        val plan = MissionPlan(
-            goal = "send hello",
-            steps = listOf(
-                MissionPlanStep(app = "outward", kind = "send", mission = "send hello", outward = true),
-            ),
-        )
-
-        // First run: the mission reaches the outward transition and asks; the
-        // turn ends with the question and the pending state.
-        val firstDevice = FlowDevice(
-            listOf(screen("com.android.launcher"), start, ready, done),
-            launchTo = 1,
-        )
-        val asked = orchestratorFor(firstDevice, anchor, clock, approvals).run(
-            requestFor(firstDevice),
-            plan,
-        )
-        assertTrue(asked.options.isNotEmpty())
-        assertNotNull(asked.pending)
-        assertEquals(listOf("go"), firstDevice.taps)
-
-        // The person answers "Yes, send it" in the chat; meanwhile the app was
-        // relaunched to its home screen, so the reviewed READY screen is gone.
-        // The identical mission is driven again and the stored yes releases
-        // the Send once - no second question, and no proof check on this mini
-        // app means the step stops honestly instead of claiming sent.
-        val secondDevice = FlowDevice(listOf(start, ready, done), launchTo = 0)
-        val resumed = orchestratorFor(secondDevice, anchor, clock, approvals).run(
-            requestFor(secondDevice, goal = "Yes, send it"),
-            plan,
-            resume = asked.pending,
-        )
-        assertEquals(listOf("go", "send"), secondDevice.taps)
-        assertTrue(resumed.options.isEmpty(), "the re-driven send asks nothing new")
-        assertNull(resumed.pending)
-        assertNotNull(resumed.error)
-    }
 }

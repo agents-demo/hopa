@@ -20,7 +20,13 @@ class AndroidSystemPort(
         context.startActivity(intent)
     }
 
-    override suspend fun addEvent(title: String, startMillis: Long, endMillis: Long) {
+    override suspend fun addEvent(
+        title: String,
+        startMillis: Long,
+        endMillis: Long,
+        description: String,
+        appPackage: String,
+    ) {
         val intent = Intent(Intent.ACTION_INSERT)
             // The Calendar manifest filters are typed: without the MIME type
             // the probe resolves to nothing (anchor/external_api.md §4.1).
@@ -29,7 +35,15 @@ class AndroidSystemPort(
             .putExtra(CalendarContract.Events.TITLE, title)
             .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, startMillis)
             .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, endMillis)
+            .putExtra(CalendarContract.Events.DESCRIPTION, description)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val target = appPackage.trim()
+        if (target.isNotEmpty()) {
+            intent.setPackage(target)
+            if (intent.resolveActivity(context.packageManager) == null) {
+                intent.setPackage(null)
+            }
+        }
         context.startActivity(intent)
     }
 

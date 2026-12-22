@@ -157,20 +157,21 @@ to the model, and a miss declares an honest error. Windows does not ship it yet,
 from the policies that actually answered. A **scenario chain** (ADR-0037) runs
 its anchor missions one app at a time through the planner: Maps finishes its
 route, the ETA is read off the route screen, and Gmail receives it as the body
-of the email - a chain that sends asks for the plan first (or at the anchor's
-send transition), and every action still goes through the gate. There are no
-regex-triggered scenario templates: a configured **planner** owns every goal
-and picks the next app, formalizing an anchor mission from the generated
-capability manifest, `spec/anchors/capabilities.v1.json` (or routing the step
-to the general loop when no anchor covers the app); the one-app task tool runs
-that step, and its result feeds the next step. External models get the compact
+of the email - a chain that sends asks for the plan first (and its Send tap
+goes through the executor's approval card), and every action still goes through
+the gate. There are no regex-triggered scenario templates: a configured
+**planner** routes goals not already covered by a deterministic rung and picks
+the next app, formalizing an anchor mission from the generated capability
+manifest, `spec/anchors/capabilities.v1.json` (or routing the step to the
+general loop when no anchor covers the app); the one-app task tool runs that
+step, and its result feeds the next step. External models get the compact
 capability index and ask for one app's detail with a `lookup: <app id>` skill
 line; on-device models get the compact manifest inline with a sampler grammar.
-When the planner is wired, the hand-written
-`graphs.v1.json` shortcut is not consulted: it cannot choose the route or
-hijack a planner `model:` step; the model plans and drives those steps. The
-planner also owns single-app goals, so a multi-action request cannot be
-collapsed by the single-app break prompt. A client without a planner can still
+Stored recipes, hand-written graphs (`graphs.v1.json`) and canonical commands
+that already cover the goal run ahead of the planner, and a planner `model:`
+step never consults the hand-written graphs. The planner owns single-app goals
+that reach it, so a multi-action request cannot be collapsed by the single-app
+break prompt. A client without a planner can still
 use that model break prompt to return `{app, task, arguments}` from one shared
 JSON catalog (`spec/app-tasks/app-tasks.v1.json`); the one-app tool reads that
 file and tries the app's documented deep link, intent and existing internal API

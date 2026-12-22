@@ -43,8 +43,8 @@ import java.time.LocalDate
  *     fallback ([fallbackFor]): then an anchor error, timeout or ASK_MODEL
  *     hands that step and the rest of the step to the mmBert tree ranker.
  *     The gate is unchanged - anchors stay deciders, never executors. An
- *     outward step (Gmail Send) always asks through the [AnchorApprovalStore]
- *     / [Decision.Ask] and is proven by the Sent snapshot; an unproven send is
+ *     outward Send tap reaches the executor's approval card (the single
+ *     question) and is proven by the Sent snapshot; an unproven send is
  *     never reported as sent.
  *  3. The anchor's result (the values a finished screen carried, e.g. maps'
  *     ETA) flows back: the planner formalizes the next app's mission from it,
@@ -100,6 +100,9 @@ class ScenarioOrchestrator(
         val narration = mutableListOf<String>()
         val stepSources = mutableMapOf<Int, String>()
         val handoffs = mutableMapOf<Int, List<String>>()
+        // Steps that already finished, so a planner repeating one is stopped
+        // instead of running the same work again in a fresh loop.
+        val succeeded = mutableSetOf<String>()
         var offset = 0
         var index = resume?.stepIndex ?: 0
 
@@ -130,6 +133,7 @@ class ScenarioOrchestrator(
             val stepOut =
                 anchorStep(request, tables, anchor, request.goal, null, resume.stepIndex, beforeStep, isCancelled)
             offset = merge(stepOut, records, narration, stepSources, handoffs, offset)
+            usage = usage.plus(stepOut.result.usage)
             if (stepOut.pending) {
                 return pending(
                     plan,
@@ -169,12 +173,78 @@ class ScenarioOrchestrator(
             }
             // The next step: the fixed plan first, then the planner.
             val step = plan.steps.getOrNull(index)
-            val planned = if (step == null && planner != null && index < MAX_FREE_STEPS) {
+            var plannerFailed = false
+            val planned: PlannedStep? = if (step == null && planner != null && index < MAX_FREE_STEPS) {
                 val decision = planner.next(plan.goal, results, collected)
                 usage = usage.plus(decision.usage)
-                if (decision.step == null || decision.error != null) {
-                    val error = decision.error
-                        ?: HopaError(ErrorCodes.MODEL, "the planner had no next step")
+                decision.step.also { if (it == null) plannerFailed = true }
+            } else {
+                null
+            }
+            if (plannerFailed) {
+                // No step from the planner is a failure, not "done". Hand the
+                // remaining goal to the general loop on the current screen; the
+                // completed steps are passed as progress so it continues
+                // instead of redoing them. Without a general loop, stop honestly.
+                val progress = results.joinToString("\n") { done ->
+                    "- Step ${done.step} (${done.app}): ${done.answer}"
+                }
+                val fallbackGoal = if (results.isEmpty()) {
+                    request.goal
+                } else {
+                    request.goal +
+                        "\n\nWork already completed in this task " +
+                        "(do not repeat it; continue from the current screen):\n" + progress
+                }
+                val fallback = modelStepOrNull(request, fallbackGoal, index, beforeStep, isCancelled)
+                if (fallback != null) {
+                    offset = merge(fallback, records, narration, stepSources, handoffs, offset)
+                    usage = usage.plus(fallback.result.usage)
+                    collected.putAll(fallback.collected)
+                    val fallbackOutcome = result(index, "model", fallback)
+                    val allResults = results + fallbackOutcome
+                    if (fallbackOutcome.status != "SUCCESS") {
+                        return finished(
+                            allResults,
+                            collected,
+                            records,
+                            narration,
+                            stepSources,
+                            handoffs,
+                            fallbackOutcome,
+                        )
+                    }
+                    return finished(
+                        allResults,
+                        collected,
+                        records,
+                        narration,
+                        stepSources,
+                        handoffs,
+                        null,
+                    )
+                }
+                return finished(
+                    results,
+                    collected,
+                    records,
+                    narration,
+                    stepSources,
+                    handoffs,
+                    MissionResult(
+                        step = index + 1,
+                        app = "planner",
+                        status = "FAILED",
+                        answer = "I could not plan the next step, so I stopped. " +
+                            "Nothing more was done after the steps above.",
+                        error = HopaError(ErrorCodes.BLOCKED, "planner gave no next step"),
+                    ),
+                )
+            }
+            if (step == null && planned == null) {
+                if (planner != null && plan.steps.isEmpty() && index >= MAX_FREE_STEPS) {
+                    // The planner-driven chain hit the step cap without saying
+                    // "done": the goal may be incomplete, so do not claim it.
                     return finished(
                         results,
                         collected,
@@ -186,23 +256,66 @@ class ScenarioOrchestrator(
                             step = index + 1,
                             app = "planner",
                             status = "FAILED",
-                            answer = "I could not plan the next step: ${error.message}.",
-                            error = error,
+                            answer = "I stopped after $MAX_FREE_STEPS planned steps; the goal may be incomplete.",
+                            error = HopaError(ErrorCodes.BLOCKED, "planned step limit"),
                         ),
                     )
                 }
-                decision.step
-            } else {
-                null
-            }
-            if (step == null && planned == null) {
-                // The plan is exhausted (and no planner has a next step): done.
+                // The fixed plan is exhausted: done.
                 return finished(results, collected, records, narration, stepSources, handoffs, null)
             }
             val appName: String
             var stepMission = ""
+            var stepKey: String? = null
             val stepOut: StepOut = when {
                 planned is PlannedStep.Done -> {
+                    if (results.isEmpty()) {
+                        // "done" with nothing done is not proof the goal was
+                        // reached: the general loop sees the screen and the
+                        // whole goal, and its answer is the turn's answer.
+                        val fallback = modelStepOrNull(request, request.goal, 0, beforeStep, isCancelled)
+                        if (fallback != null) {
+                            offset = merge(fallback, records, narration, stepSources, handoffs, offset)
+                            usage = usage.plus(fallback.result.usage)
+                            val fallbackOutcome = result(0, "model", fallback)
+                            if (fallbackOutcome.status != "SUCCESS") {
+                                return finished(
+                                    results,
+                                    collected,
+                                    records,
+                                    narration,
+                                    stepSources,
+                                    handoffs,
+                                    fallbackOutcome,
+                                )
+                            }
+                            return finished(
+                                results,
+                                collected,
+                                records,
+                                narration,
+                                stepSources,
+                                handoffs,
+                                null,
+                                finalAnswer = fallback.result.answer,
+                            )
+                        }
+                        return finished(
+                            results,
+                            collected,
+                            records,
+                            narration,
+                            stepSources,
+                            handoffs,
+                            MissionResult(
+                                step = index + 1,
+                                app = "planner",
+                                status = "FAILED",
+                                answer = "The planner finished without doing anything, so I stopped.",
+                                error = HopaError(ErrorCodes.BLOCKED, "planner finished without a step"),
+                            ),
+                        )
+                    }
                     return finished(
                         results,
                         collected,
@@ -220,6 +333,38 @@ class ScenarioOrchestrator(
                     val plannedAnchor = planned as? PlannedStep.Anchor
                     val anchor = plannedAnchor?.let { named ->
                         anchors.firstOrNull { it.id == named.app || it.name == named.app }
+                    }
+                    // A repeated model step is a planner loop; repeating an
+                    // anchor mission can be legitimate (for example "do it
+                    // twice"), so only model steps are deduplicated here.
+                    stepKey = if (plannedAnchor != null && anchor != null) {
+                        null
+                    } else {
+                        val plannedGoal = when (planned) {
+                            is PlannedStep.Model -> planned.goal
+                            is PlannedStep.Anchor -> planned.mission
+                            else -> request.goal
+                        }
+                        "model|${plannedGoal.trim()}"
+                    }
+                    if (stepKey in succeeded) {
+                        return finished(
+                            results,
+                            collected,
+                            records,
+                            narration,
+                            stepSources,
+                            handoffs,
+                            MissionResult(
+                                step = index + 1,
+                                app = "planner",
+                                status = "FAILED",
+                                answer = "The planner repeated a step that already finished, " +
+                                    "so I stopped instead of running it again. " +
+                                    "Nothing more was done after the steps above.",
+                                error = HopaError(ErrorCodes.BLOCKED, "planner repeated a finished step"),
+                            ),
+                        )
                     }
                     if (plannedAnchor != null && anchor != null) {
                         appName = anchor.id.ifBlank { anchor.name }
@@ -352,6 +497,7 @@ class ScenarioOrchestrator(
                 }
             }
             offset = merge(stepOut, records, narration, stepSources, handoffs, offset)
+            usage = usage.plus(stepOut.result.usage)
             if (stepOut.pending) {
                 return pending(
                     plan,
@@ -373,6 +519,7 @@ class ScenarioOrchestrator(
             if (outcome.status != "SUCCESS") {
                 return finished(results, collected, records, narration, stepSources, handoffs, outcome)
             }
+            stepKey?.let { succeeded += it }
             index++
         }
     }
@@ -431,7 +578,7 @@ class ScenarioOrchestrator(
                 // One scenario step spans a whole mission: launches, route
                 // computation and settling screens need more than the
                 // single-app loop's 14 steps.
-                config = LoopConfig(maxSteps = 28),
+                config = LoopConfig(maxSteps = if (request.maxSteps > 0) request.maxSteps else 28),
             )
             val result = loop.run(
                 runId = "${request.runId}-step${index + 1}",
@@ -478,6 +625,7 @@ class ScenarioOrchestrator(
         stopOnAppFailure: Boolean,
     ): TurnContext = TurnContext(
         goal = goal,
+        taskGoal = request.goal.takeIf { it.isNotBlank() && it != goal }.orEmpty(),
         history = request.history,
         memory = request.memory,
         skills = request.skills,
