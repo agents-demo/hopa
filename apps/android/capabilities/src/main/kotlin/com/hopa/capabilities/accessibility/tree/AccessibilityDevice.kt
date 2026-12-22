@@ -52,9 +52,20 @@ class AccessibilityDevice(
         refs = reader.refs
         val produced = producer.produce(raw)
         // Banking, password and one-time-code screens are never read or
-        // captured, even with accessibility on. Drop the refs too: a pointer to
-        // a field the person cannot see must not survive into a later tap.
+        // captured, even with accessibility on. A normal package's sign-in
+        // form may expose only its control roles (no labels/values) so the
+        // explicit-credential policy can fill it without a screenshot or model
+        // seeing the screen; sensitive packages keep no controls or refs.
         if (SensitiveScreens.isBlocked(produced.app, produced.text)) {
+            val form = if (SensitiveScreens.isSensitivePackage(produced.app)) {
+                null
+            } else {
+                SensitiveLoginForm.of(produced)
+            }
+            if (form != null) {
+                refs = reader.refs.filterKeys { it in form.refs }
+                return form.observation.copy(hash = ObservationHasher.hash(form.observation))
+            }
             refs = emptyMap()
             return blocked(produced)
         }
@@ -202,7 +213,6 @@ class AccessibilityDevice(
 
     override suspend fun longPress(ref: String?, x: Int?, y: Int?) {
         val point = pointFor(ref, x, y)
-        android.util.Log.i("HopaGesture", "device longPress ref=$ref point=$point")
         GestureDispatcher(awaitService(ACTION_WAIT_MS)).longPress(point.first, point.second)
         // dispatchGesture returns before the hold finishes; wait for the
         // long-press to land before the after-observation reads the screen.
