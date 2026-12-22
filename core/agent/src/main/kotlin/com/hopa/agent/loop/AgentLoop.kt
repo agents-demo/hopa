@@ -686,6 +686,21 @@ class AgentLoop(
             if (result.text.isNotEmpty()) {
                 notes += ModelMessage("user", result.text)
             }
+            val asksOnePhoto = Regex(
+                """(?i)\b(?:take|capture)\s+(?:one|a|an|single)\s+(?:photo|picture|selfie)\b""",
+            ).containsMatchIn(context.goal)
+            val otherPhotoWork = Regex(
+                """(?i)\b(?:share|send|edit|delete|upload|crop|open|view|show|set as|video)\b""",
+            ).containsMatchIn(context.goal)
+            if (action.kind == "ui.tap" &&
+                result.record.executed &&
+                result.record.targetKey.orEmpty().contains("shutter", ignoreCase = true) &&
+                asksOnePhoto &&
+                !otherPhotoWork
+            ) {
+                note(step, DecisionPoint.END, by, "answer", "answered", "Photo taken.")
+                return finish("Photo taken.")
+            }
             // The policy said this action finishes the goal: answer and stop -
             // but only when the action actually ran. A failed launch must not
             // keep the policy's success sentence.
