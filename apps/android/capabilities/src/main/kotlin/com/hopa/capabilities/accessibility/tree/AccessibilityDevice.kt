@@ -21,6 +21,7 @@ import com.hopa.contracts.wire.Observation
 import com.hopa.contracts.wire.ObservationNode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
 import kotlin.coroutines.resume
 
@@ -363,30 +364,32 @@ class AccessibilityDevice(
         val service = runCatching { awaitService(ACTION_WAIT_MS) }.getOrNull() ?: return null
         lastShot = now
         val frame = try {
-            suspendCancellableCoroutine<ByteArray?> { continuation ->
-                service.takeScreenshot(
-                    Display.DEFAULT_DISPLAY,
-                    context.mainExecutor,
-                    object : AccessibilityService.TakeScreenshotCallback {
-                        override fun onSuccess(result: AccessibilityService.ScreenshotResult) {
-                            val bitmap = Bitmap.wrapHardwareBuffer(
-                                result.hardwareBuffer,
-                                result.colorSpace,
-                            )
-                            val stream = ByteArrayOutputStream()
-                            bitmap?.compress(Bitmap.CompressFormat.JPEG, 88, stream)
-                            result.hardwareBuffer.close()
-                            continuation.resume(stream.toByteArray())
-                        }
+            withTimeoutOrNull(4_000) {
+                suspendCancellableCoroutine<ByteArray?> { continuation ->
+                    service.takeScreenshot(
+                        Display.DEFAULT_DISPLAY,
+                        context.mainExecutor,
+                        object : AccessibilityService.TakeScreenshotCallback {
+                            override fun onSuccess(result: AccessibilityService.ScreenshotResult) {
+                                val bitmap = Bitmap.wrapHardwareBuffer(
+                                    result.hardwareBuffer,
+                                    result.colorSpace,
+                                )
+                                val stream = ByteArrayOutputStream()
+                                bitmap?.compress(Bitmap.CompressFormat.JPEG, 88, stream)
+                                result.hardwareBuffer.close()
+                                if (continuation.isActive) continuation.resume(stream.toByteArray())
+                            }
 
-                        override fun onFailure(errorCode: Int) {
-                            // FLAG_SECURE lands here; say nothing rather than
-                            // capture something the app asked to hide.
-                            captureBlocked = true
-                            continuation.resume(null)
-                        }
-                    },
-                )
+                            override fun onFailure(errorCode: Int) {
+                                // FLAG_SECURE lands here; say nothing rather than
+                                // capture something the app asked to hide.
+                                captureBlocked = true
+                                if (continuation.isActive) continuation.resume(null)
+                            }
+                        },
+                    )
+                }
             }
         } catch (error: Exception) {
             null
