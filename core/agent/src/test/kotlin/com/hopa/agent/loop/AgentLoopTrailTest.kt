@@ -22,6 +22,9 @@ import com.hopa.contracts.testing.FakeClock
 import com.hopa.contracts.testing.FakeDevice
 import com.hopa.contracts.turn.TurnContext
 import com.hopa.contracts.wire.Action
+import com.hopa.contracts.wire.Observation
+import com.hopa.contracts.wire.ObservationNode
+import com.hopa.contracts.wire.ScreenSize
 import com.hopa.decision.ActionClass
 import com.hopa.decision.ConformanceStatus
 import com.hopa.decision.DecisionContext
@@ -90,6 +93,50 @@ class AgentLoopTrailTest {
         assertEquals(DecisionPoint.GUARD, last.point)
         assertEquals("repeated_action_cycle", last.reason)
         assertEquals("stop", last.chosen)
+    }
+
+    @Test
+    fun reopening_the_same_row_after_back_is_skipped_with_other_rows() {
+        val trail = InMemoryDecisionTrail()
+        val device = FakeDevice(
+            observation = Observation(
+                id = "obs-list",
+                timestamp = 1,
+                screenSize = ScreenSize(1080, 2400),
+                tree = ObservationNode(
+                    type = "root",
+                    children = listOf(
+                        ObservationNode(
+                            ref = "e1",
+                            text = "tough_frog_2023_08_05.txt",
+                            type = "LinearLayout",
+                            clickable = true,
+                        ),
+                        ObservationNode(
+                            ref = "e2",
+                            text = "proud_cat_edited.txt",
+                            type = "LinearLayout",
+                            clickable = true,
+                        ),
+                    ),
+                ),
+            ),
+        )
+        val loop = loop(
+            Scripted(listOf(TAP_E1, BACK, TAP_E1, BACK, TAP_E1, "Done.")),
+            trail,
+            device = device,
+        )
+
+        val result = runBlocking {
+            loop.run("run-back-cycle", "trace-back-cycle", TurnContext("merge notes")) { false }
+        }
+
+        assertEquals("Done.", result.answer)
+        assertEquals(listOf("e1", "e1"), device.tappedRefs)
+        val guard = trail.of("run-back-cycle").first { it.reason == "repeated_after_back_blocked" }
+        assertEquals("skip", guard.chosen)
+        assertTrue(guard.alternatives.single().contains("reopened after back"))
     }
 
     @Test
@@ -308,12 +355,14 @@ class AgentLoopTrailTest {
         approval: FakeApproval = FakeApproval(),
         decisions: DecisionRuntime? = null,
         maxTokensPerTurn: Int = 0,
+        device: FakeDevice = FakeDevice(),
     ): AgentLoop = loop(
         ModelDecisionPolicy(steps = ModelStepPolicy(model), knowledge = { TestCatalog.value }),
         trail,
         approval,
         decisions,
         maxTokensPerTurn,
+        device = device,
     )
 
     private fun loop(
@@ -323,10 +372,10 @@ class AgentLoopTrailTest {
         decisions: DecisionRuntime? = null,
         maxTokensPerTurn: Int = 0,
         config: LoopConfig = LoopConfig(),
+        device: FakeDevice = FakeDevice(),
     ): AgentLoop {
         val recorder = InMemoryRunRecorder()
         val clock = FakeClock()
-        val device = FakeDevice()
         return AgentLoop(
             policy = policy,
             device = device,
@@ -370,6 +419,8 @@ class AgentLoopTrailTest {
             """{"schemaVersion":"1","kind":"web.navigate","url":"https://ynet.co.il","timeoutMs":3000}"""
         const val TAP = """{"schemaVersion":"1","kind":"ui.tap","x":10,"y":10}"""
         const val TAP_B = """{"schemaVersion":"1","kind":"ui.tap","x":20,"y":20}"""
+        const val TAP_E1 = """{"schemaVersion":"1","kind":"ui.tap","ref":"e1","timeoutMs":3000}"""
+        const val BACK = """{"schemaVersion":"1","kind":"ui.back","timeoutMs":3000}"""
         const val PAY = """{"schemaVersion":"1","kind":"payment.checkout","ref":"e9","timeoutMs":3000}"""
         const val NAVIGATE =
             """{"schemaVersion":"1","kind":"system.openLink","url":"google.navigation:q=Dizengoff+100"}"""
