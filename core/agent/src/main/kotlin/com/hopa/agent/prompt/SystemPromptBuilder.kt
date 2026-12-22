@@ -86,6 +86,10 @@ class SystemPromptBuilder {
                 "comment, message or other text field inside it: tap the field, type the " +
                 "text with ui.type, then tap the visible Send, Submit, Post or Reply " +
                 "button; do not close the dialog before submitting.",
+            "In a file list, long-pressing a row selects it and usually replaces the top " +
+                "app bar with selection actions such as Rename, Details, Delete or More options. " +
+                "Use those top-bar actions; do not keep long-pressing or tapping the selected " +
+                "row, and if the action is not listed, try the top-bar title or overflow menu once.",
             "ui.type replaces the whole value of a text field. When editing an existing " +
                 "note or document, send the complete text the field should contain; do " +
                 "not send only the new prefix, suffix or replacement fragment unless the " +

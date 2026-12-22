@@ -31,7 +31,10 @@ class ScreenRenderer(
             else -> descValue
         }
         val idLabel = node.id.substringAfterLast('/').replace('_', ' ').trim()
-        val label = ownLabel.ifEmpty { if (node.clickable || interactive(node)) idLabel else "" }
+        val actionId = idLabel.contains("action", ignoreCase = true)
+        val label = ownLabel.ifEmpty {
+            if (node.clickable || interactive(node) || actionId) idLabel else ""
+        }
         val checkable = node.type in CHECKABLE || node.checked
         val worthShowing = label.isNotEmpty() || node.clickable || node.scrollable ||
             node.focused || checkable
