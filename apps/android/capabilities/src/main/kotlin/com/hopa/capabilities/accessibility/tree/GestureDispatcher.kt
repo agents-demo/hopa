@@ -21,13 +21,8 @@ class GestureDispatcher(
     }
 
     fun longPress(x: Int, y: Int) {
-        // A zero-length path is delivered as an immediate tap by some Android
-        // versions, so a long press needs a real (if tiny) stroke to hold.
-        val path = Path().apply {
-            moveTo(x.toFloat(), y.toFloat())
-            lineTo(x + 1f, y.toFloat())
-        }
-        val ok = dispatch(path, 900)
+        val path = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
+        val ok = dispatch(path, 800)
         android.util.Log.i("HopaGesture", "longPress x=$x y=$y ok=$ok")
     }
 
