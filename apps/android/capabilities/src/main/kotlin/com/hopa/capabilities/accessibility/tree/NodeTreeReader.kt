@@ -127,7 +127,26 @@ class NodeTreeReader(
                 if (!known) roots.add(0, active)
             }
         }
-        return roots.ifEmpty { listOfNotNull(active) }
+        // A selection action mode can arrive as its own short-lived window
+        // whose root is temporarily missing from windows; the event cache
+        // still carries the latest source for the foreground package.
+        val foreground = runCatching { HopaAccessibilityService.foregroundPackage() }.getOrDefault("")
+        val cached = if (foreground.isNotEmpty()) {
+            runCatching { HopaAccessibilityService.sourceFor(foreground) }.getOrNull()
+        } else {
+            null
+        }
+        if (cached != null) {
+            val pkg = cached.packageName?.toString().orEmpty()
+            if (pkg != own && pkg != "com.android.systemui" && pkg.isNotEmpty()) {
+                val cachedWindow = runCatching { cached.windowId }.getOrDefault(-1)
+                val known = roots.any { root ->
+                    runCatching { root.windowId }.getOrDefault(-2) == cachedWindow
+                }
+                if (!known) roots.add(0, cached)
+            }
+        }
+        return roots.ifEmpty { listOfNotNull(active ?: cached) }
     }
 
     private fun convert(info: AccessibilityNodeInfo): ObservationNode? {
