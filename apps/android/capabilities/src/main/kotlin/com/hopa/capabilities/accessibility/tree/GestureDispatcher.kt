@@ -22,7 +22,19 @@ class GestureDispatcher(
 
     fun longPress(x: Int, y: Int) {
         val path = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
-        val ok = dispatch(path, 800)
+        val gesture = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0, 800))
+            .build()
+        val callback = object : android.accessibilityservice.AccessibilityService.GestureResultCallback() {
+            override fun onCompleted(gestureDescription: GestureDescription?) {
+                android.util.Log.i("HopaGesture", "longPress completed x=$x y=$y")
+            }
+
+            override fun onCancelled(gestureDescription: GestureDescription?) {
+                android.util.Log.i("HopaGesture", "longPress cancelled x=$x y=$y")
+            }
+        }
+        val ok = runCatching { service.dispatchGesture(gesture, callback, null) }.getOrDefault(false)
         android.util.Log.i("HopaGesture", "longPress x=$x y=$y ok=$ok")
     }
 
