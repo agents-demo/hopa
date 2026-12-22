@@ -42,6 +42,7 @@ class CredentialLoginDecisionPolicy : DecisionPolicy {
 
     private var credentials: Credentials? = null
     private val filled = mutableSetOf<String>()
+    private val tapped = mutableSetOf<String>()
     private var lastSignature = ""
     private var submitted = false
     private var submitWaits = 0
@@ -64,6 +65,7 @@ class CredentialLoginDecisionPolicy : DecisionPolicy {
         if (form.signature != lastSignature) {
             lastSignature = form.signature
             filled.clear()
+            tapped.clear()
             submitted = false
             submitWaits = 0
             attempts = 0
@@ -77,6 +79,7 @@ class CredentialLoginDecisionPolicy : DecisionPolicy {
             }
             if (attempts >= 1) return noPath()
             filled.clear()
+            tapped.clear()
             submitted = false
             submitWaits = 0
             attempts += 1
@@ -88,6 +91,21 @@ class CredentialLoginDecisionPolicy : DecisionPolicy {
             val value = values.getValue(next.key)
             if (!isOnScreen(next, width, height)) {
                 scrollIfUseful(form.signature, next.key, next.bounds, height)?.let { return it }
+            }
+            if (next.key !in tapped) {
+                tapped += next.key
+                val bounds = next.bounds
+                val action = if (bounds != null && bounds.size == 4) {
+                    Action(
+                        kind = "ui.tap",
+                        x = (bounds[0] + bounds[2]) / 2,
+                        y = (bounds[1] + bounds[3]) / 2,
+                        timeoutMs = 3000,
+                    )
+                } else {
+                    Action(kind = "ui.tap", ref = next.ref, timeoutMs = 3000)
+                }
+                return act(action)
             }
             filled += next.key
             return act(Action(kind = "ui.type", ref = next.ref, text = value, timeoutMs = 3000))

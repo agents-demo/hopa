@@ -53,10 +53,14 @@ class CredentialLoginDecisionPolicyTest {
             goal = "Log in to the app with the email lina@example.com and the password note2026",
         )
         val input = DecisionInput(context = context, observation = formObservation(), step = 0)
+        val emailTap = policy.decide(input).decision as Decision.Act
+        assertEquals("ui.tap", emailTap.action.kind)
         val email = policy.decide(input).decision as Decision.Act
         assertEquals("ui.type", email.action.kind)
         assertEquals("e1", email.action.ref)
         assertEquals("lina@example.com", email.action.text)
+        val passwordTap = policy.decide(input).decision as Decision.Act
+        assertEquals("ui.tap", passwordTap.action.kind)
         val password = policy.decide(input).decision as Decision.Act
         assertEquals("ui.type", password.action.kind)
         assertEquals("e2", password.action.ref)
