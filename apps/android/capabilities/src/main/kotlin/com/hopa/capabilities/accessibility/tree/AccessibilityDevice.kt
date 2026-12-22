@@ -59,6 +59,11 @@ class AccessibilityDevice(
         }
         val observed = withSparseOcr(produced)
         if (!ColorHints.wants(observed)) return observed
+        // The system allows one frame a second; a cached frame from before the
+        // last action would misreport a canvas/colour change, so wait for a
+        // fresh one on these screens.
+        val since = System.currentTimeMillis() - lastShot
+        if (since in 0 until 1_000) delay(1_000 - since)
         val frame = runCatching { screenshot() }.getOrNull()
         val enriched = ColorHints.enrich(observed, frame)
         return if (enriched === observed) observed else enriched.copy(hash = ObservationHasher.hash(enriched))

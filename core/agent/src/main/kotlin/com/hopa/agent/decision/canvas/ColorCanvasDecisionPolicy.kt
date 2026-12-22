@@ -21,6 +21,7 @@ class ColorCanvasDecisionPolicy : DecisionPolicy {
     private var nextColor = 0
     private var armedColor: Rgb? = null
     private var submitted = false
+    private var waitedAfterSubmit = false
 
     override suspend fun decide(input: DecisionInput): DecisionOutcome {
         val observation = input.observation ?: return noPath()
@@ -28,6 +29,13 @@ class ColorCanvasDecisionPolicy : DecisionPolicy {
             if (hasText(observation, "Success!")) {
                 return DecisionOutcome(
                     Decision.Say("The drawing was submitted successfully."),
+                    policy = name,
+                )
+            }
+            if (!waitedAfterSubmit) {
+                waitedAfterSubmit = true
+                return DecisionOutcome(
+                    Decision.Act(Action(kind = "ui.wait", timeoutMs = 800)),
                     policy = name,
                 )
             }
