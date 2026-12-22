@@ -90,7 +90,8 @@ class SystemPromptBuilder {
                 "are separate fields. If the requested file name has no extension, clear " +
                 "the extension field so the app saves exactly that name; if the name " +
                 "already ends with .md, put the base name in the name field and keep .md " +
-                "in the extension field.",
+                "in the extension field. If the cleared field still shows .md as a grey " +
+                "hint, it is already empty: do not type placeholder text into it.",
             "In a file list, long-pressing a row selects it and usually replaces the top " +
                 "app bar with selection actions such as Rename, Details, Delete or More options. " +
                 "Use those top-bar actions; do not keep long-pressing or tapping the selected " +
