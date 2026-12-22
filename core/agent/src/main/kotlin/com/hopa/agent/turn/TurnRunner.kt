@@ -6,6 +6,7 @@ import com.hopa.agent.decision.DecisionRuntime
 import com.hopa.agent.decision.StepPolicy
 import com.hopa.agent.decision.anchor.AnchorApprovalStore
 import com.hopa.agent.decision.anchor.AnchorDecisionPolicy
+import com.hopa.agent.decision.camera.CameraVideoDecisionPolicy
 import com.hopa.agent.decision.canvas.ColorCanvasDecisionPolicy
 import com.hopa.agent.decision.command.CommandDecisionPolicy
 import com.hopa.agent.decision.fallback.FallbackDecisionPolicy
@@ -405,6 +406,7 @@ class TurnRunner(
                     graph,
                     anchor,
                     command,
+                    CameraVideoDecisionPolicy(),
                     ColorCanvasDecisionPolicy(),
                     tree,
                     model,
@@ -637,6 +639,7 @@ class TurnRunner(
                 recipe,
                 graph,
                 command,
+                CameraVideoDecisionPolicy(),
                 ColorCanvasDecisionPolicy(),
                 tree,
                 model,
