@@ -31,6 +31,7 @@ import com.hopa.contracts.wire.ScreenSize
 import com.hopa.decision.ActionCandidate
 import com.hopa.decision.ActionClass
 import com.hopa.decision.Verb
+import com.hopa.observation.tree.NodeAnchor
 import com.hopa.runlog.store.RunRecorder
 import com.hopa.runlog.trail.DecisionEntry
 import com.hopa.runlog.trail.DecisionPoint
@@ -152,6 +153,8 @@ class AgentLoop(
         val rowBackReopens = mutableMapOf<String, Int>()
         val autoOpenedLabels = mutableSetOf<String>()
         var backCycleWarnings = 0
+        var justOpenedCreateDialog = false
+        var createDialogSkips = 0
         repeat(config.maxSteps) { step ->
             if (isCancelled()) {
                 note(step, DecisionPoint.GUARD, CODE_LOOP, "stop", "cancelled", "You pressed stop.")
@@ -552,6 +555,39 @@ class AgentLoop(
                     error = HopaError(ErrorCodes.BLOCKED, "repeated action cycle: ${action.kind}"),
                 )
             }
+            if (justOpenedCreateDialog && action.kind in TAP_KINDS && createDialogSkips < 2) {
+                val ref = action.ref
+                val target = if (ref.isNullOrBlank() || observation == null) {
+                    null
+                } else {
+                    NodeAnchor.find(observation.tree, ref)
+                }
+                val label = listOfNotNull(target?.text, target?.description)
+                    .joinToString(" ")
+                    .trim()
+                    .lowercase()
+                if (label == "cancel") {
+                    createDialogSkips += 1
+                    note(
+                        step,
+                        DecisionPoint.GUARD,
+                        CODE_LOOP,
+                        "skip",
+                        "create_dialog_close_blocked",
+                        "The new-item dialog was opened to continue the task, so canceling it was skipped.",
+                        listOf("${describe(action, names)}: cancel on a dialog opened for the task"),
+                    )
+                    notes += ModelMessage(
+                        "user",
+                        "The new-item dialog is open for this task. Do not cancel it: enter the " +
+                            "requested name and content in the fields, confirm, and save.",
+                    )
+                    return@repeat
+                }
+            }
+            if (action.kind in TAP_KINDS && action.ref != null) {
+                justOpenedCreateDialog = false
+            }
             // A row tapped right after Back repeatedly is a reopen loop even
             // though the list and editor alternate. Count it per row and leave
             // the loop by opening another visible item; list every row so the
@@ -604,6 +640,10 @@ class AgentLoop(
                                 "remaining unread rows or create the destination note."
                         },
                     )
+                    if (creates) {
+                        justOpenedCreateDialog = true
+                        createDialogSkips = 0
+                    }
                     action = Action(
                         kind = "ui.tap",
                         ref = suggestion.first,
