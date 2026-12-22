@@ -58,7 +58,12 @@ class ModelDecisionPolicy(
             ?: context.taskGoal.takeIf { it.isNotBlank() }
             ?: context.goal
         val goalPrompt = context.taskGoal.takeIf { it.isNotBlank() && it != context.goal }
-            ?.let { "FULL GOAL: $it\n\nCURRENT STEP: ${context.goal}" }
+            ?.let {
+                "FULL GOAL: $it\n\nCURRENT STEP: ${context.goal}\n\n" +
+                    "Do only the CURRENT STEP now; the full goal's other steps run after this one. " +
+                    "When the current step is done, reply with one short plain-text sentence. " +
+                    "If a detail it asks for is not on the screen or file, say it is not shown."
+            }
             ?: context.goal
         val task = TaskClass.of(routeGoal)
         val preferred = context.routePreferences
