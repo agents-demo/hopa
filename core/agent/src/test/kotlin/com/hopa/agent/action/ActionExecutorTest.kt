@@ -57,6 +57,19 @@ class ActionExecutorTest {
     }
 
     @Test
+    fun a_scroll_with_direction_and_an_anchor_still_scrolls() = runBlocking {
+        val harness = Harness(allow = false)
+        val result = harness.execute(
+            Action(kind = "ui.scroll", direction = "up", x = 542, y = 800),
+        )
+
+        assertTrue(result.record.executed)
+        val swipe = harness.device.swipes.single()
+        assertEquals(swipe[0], swipe[2])
+        assertTrue(swipe[1] < swipe[3], "up means content moves down")
+    }
+
+    @Test
     fun an_approved_payment_runs_and_is_recorded_as_payment() = runBlocking {
         val harness = Harness(allow = true)
         val result = harness.execute(Action(kind = "payment.pay", ref = "e1", text = "42.00"))

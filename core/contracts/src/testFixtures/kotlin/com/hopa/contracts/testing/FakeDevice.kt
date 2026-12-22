@@ -21,6 +21,7 @@ class FakeDevice(
     var observationAfterPressBack: Observation? = null
     var observationAfterLaunch: Observation? = null
     val tappedRefs = mutableListOf<String?>()
+    val swipes = mutableListOf<List<Int>>()
 
     override suspend fun observe(): Observation = observation
 
@@ -40,7 +41,9 @@ class FakeDevice(
 
     override suspend fun type(text: String, ref: String?) = Unit
 
-    override suspend fun swipe(fromX: Int, fromY: Int, toX: Int, toY: Int, velocity: Int) = Unit
+    override suspend fun swipe(fromX: Int, fromY: Int, toX: Int, toY: Int, velocity: Int) {
+        swipes += listOf(fromX, fromY, toX, toY)
+    }
 
     override suspend fun pressBack() {
         foregroundAfterPressBack?.let { foregroundPackage = it }

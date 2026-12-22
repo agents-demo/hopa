@@ -358,10 +358,13 @@ class ActionExecutor(
             )
 
             "ui.scroll" -> {
-                val points = if (action.x != null && action.y != null) {
-                    val x = action.x!!
-                    val y = action.y!!
-                    intArrayOf(x, y, action.toX ?: x, action.toY ?: y)
+                // A model often sends direction together with a point (for
+                // example the centre of the list it means), without toX/toY.
+                // Those coordinates are an anchor, not a zero-length swipe.
+                val explicitPath = action.x != null && action.y != null &&
+                    action.toX != null && action.toY != null
+                val points = if (explicitPath) {
+                    intArrayOf(action.x!!, action.y!!, action.toX!!, action.toY!!)
                 } else {
                     scrollGeometry.swipe(before.screenSize, action.direction.orEmpty())
                 }
