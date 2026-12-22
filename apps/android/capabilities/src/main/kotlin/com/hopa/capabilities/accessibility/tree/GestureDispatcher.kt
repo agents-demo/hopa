@@ -21,8 +21,13 @@ class GestureDispatcher(
     }
 
     fun longPress(x: Int, y: Int) {
-        val path = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
-        dispatch(path, 700)
+        // A zero-length path is delivered as an immediate tap by some Android
+        // versions, so a long press needs a real (if tiny) stroke to hold.
+        val path = Path().apply {
+            moveTo(x.toFloat(), y.toFloat())
+            lineTo(x + 1f, y.toFloat())
+        }
+        dispatch(path, 900)
     }
 
     fun doubleTap(x: Int, y: Int) {
