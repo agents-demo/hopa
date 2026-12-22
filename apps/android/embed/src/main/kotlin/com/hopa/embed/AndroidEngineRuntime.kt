@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import com.hopa.agent.action.ApprovalPolicy
 import com.hopa.agent.decision.DecisionRuntime
+import com.hopa.agent.plan.AnchorPlanSource
 import com.hopa.approval.UiApprovalGateway
 import com.hopa.capabilities.accessibility.state.AccessibilityState
 import com.hopa.capabilities.accessibility.tree.AccessibilityDevice
@@ -33,6 +34,10 @@ import com.hopa.decision.ActionClass
 import com.hopa.decision.DecisionCoordinator
 import com.hopa.decision.DecisionMode
 import com.hopa.decision.DecisionRegistry
+import com.hopa.decision.anchor.AnchorApp
+import com.hopa.decision.anchor.AnchorCatalog
+import com.hopa.decision.anchor.ScenarioCatalog
+import com.hopa.decision.anchor.ScenarioTemplate
 import com.hopa.decision.classifier.IntentClassifier
 import com.hopa.decision.graph.GraphCatalog
 import com.hopa.decision.graph.HandGraphSource
@@ -46,8 +51,10 @@ import com.hopa.stores.AppSettings
 import com.hopa.stores.ComparisonStore
 import com.hopa.stores.SettingsRepository
 import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 /**
  * The Android composition root for the embedded facade: the same wiring as
@@ -92,6 +99,11 @@ internal class AndroidEngineRuntime(
     private val recipes = com.hopa.agent.recipe.RecipeStore(File(context.filesDir, "recipes.txt"))
     private val commands = IntentClassifier()
     private val graphs = HandGraphSource(GraphCatalog.load())
+
+    // Parsed once on the IO pool, like the app container's warm-up, so no turn
+    // parses the anchor graphs inline.
+    private val anchors: List<AnchorApp> by lazy { AnchorCatalog.load() }
+    private val scenarios: List<ScenarioTemplate> by lazy { ScenarioCatalog.load() }
     private val mode: () -> DecisionMode = { DecisionMode.parse(currentSettings.decisionMode) }
     internal val decisions = DecisionRuntime(
         coordinator = DecisionCoordinator(
@@ -135,6 +147,19 @@ internal class AndroidEngineRuntime(
         onTreeOutcome = {},
         trail = decisionTrail,
         installedApps = { packages.installed() },
+        anchors = { withContext(Dispatchers.IO) { anchors } },
+        scenarios = { withContext(Dispatchers.IO) { scenarios } },
+        planner = {
+            AnchorPlanSource(
+                model = model,
+                anchors = { withContext(Dispatchers.IO) { anchors } },
+                installedApps = {
+                    withContext(Dispatchers.IO) {
+                        runCatching { packages.installed() }.getOrDefault(emptyList())
+                    }
+                },
+            )
+        },
     )
 
     private val executor = EmbeddedTurnExecutor(
