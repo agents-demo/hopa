@@ -27,7 +27,8 @@ class GestureDispatcher(
             moveTo(x.toFloat(), y.toFloat())
             lineTo(x + 1f, y.toFloat())
         }
-        dispatch(path, 900)
+        val ok = dispatch(path, 900)
+        android.util.Log.i("HopaGesture", "longPress x=$x y=$y ok=$ok")
     }
 
     fun doubleTap(x: Int, y: Int) {

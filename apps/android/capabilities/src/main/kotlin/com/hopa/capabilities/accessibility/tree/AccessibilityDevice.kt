@@ -202,6 +202,7 @@ class AccessibilityDevice(
 
     override suspend fun longPress(ref: String?, x: Int?, y: Int?) {
         val point = pointFor(ref, x, y)
+        android.util.Log.i("HopaGesture", "device longPress ref=$ref point=$point")
         GestureDispatcher(awaitService(ACTION_WAIT_MS)).longPress(point.first, point.second)
         // dispatchGesture returns before the hold finishes; wait for the
         // long-press to land before the after-observation reads the screen.
