@@ -216,26 +216,21 @@ class AccessibilityDevice(
 
     override suspend fun longPress(ref: String?, x: Int?, y: Int?) {
         if (ref != null) {
-            // Native controls that advertise long-click usually accept the
-            // accessibility action directly, which is more reliable than
-            // injecting a held gesture through the input pipeline.
+            // Some list items (DocumentsUI file cards, for example) handle a
+            // long press on a clickable ancestor rather than on the text node
+            // and do not advertise themselves as long-clickable. Try the
+            // accessibility long-click action up the ancestor chain first; it
+            // also works in views that ignore injected touch gestures.
             var node = refs[ref] ?: throw IllegalArgumentException("stale ref $ref")
             var depth = 0
             while (depth < 6) {
                 runCatching { node.refresh() }
-                val longClickable = node.isLongClickable
-                if (longClickable) {
-                    val ok = runCatching {
-                        node.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)
-                    }.getOrDefault(false)
-                    android.util.Log.i(
-                        "HopaGesture",
-                        "longPress action ref=$ref depth=$depth class=${node.className} ok=$ok",
-                    )
-                    if (ok) {
-                        delay(500)
-                        return
-                    }
+                val ok = runCatching {
+                    node.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)
+                }.getOrDefault(false)
+                if (ok) {
+                    delay(500)
+                    return
                 }
                 node = runCatching { node.parent }.getOrNull() ?: break
                 depth += 1
