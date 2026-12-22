@@ -1,6 +1,7 @@
 package com.hopa.agent.turn
 
 import com.hopa.agent.action.ActionExecutor
+import com.hopa.agent.decision.DecisionPolicy
 import com.hopa.agent.decision.anchor.AnchorApprovalStore
 import com.hopa.agent.decision.anchor.AnchorDecisionPolicy
 import com.hopa.agent.loop.AgentLoop
@@ -19,7 +20,10 @@ import com.hopa.contracts.turn.TurnContext
 import com.hopa.contracts.turn.TurnResult
 import com.hopa.contracts.wire.RunRecord
 import com.hopa.decision.anchor.AnchorApp
+import com.hopa.decision.anchor.AnchorIntents
 import com.hopa.decision.anchor.MissionParser
+import com.hopa.decision.anchor.ParsedMission
+import com.hopa.decision.task.AppTaskTool
 import com.hopa.runlog.store.RunRecorder
 import java.time.LocalDate
 
@@ -27,21 +31,24 @@ import java.time.LocalDate
  * The scenario orchestrator (ADR-0037, revised): one loop that plans and runs
  * the steps of a goal, one app at a time.
  *
- *  1. The next step comes from the fixed [MissionPlan] when a template or the
- *     caller supplied one, or from the [planner] - the model reads the goal
+ *  1. The next step comes from the fixed [MissionPlan] when the caller
+ *     supplied one, or from the [planner] - the model reads the goal
  *     and the steps already done, picks the next app, and, when the app is
  *     anchor-supported, formalizes the prompt into the app's own mission
  *     shape. The formalized mission is re-parsed with [MissionParser] before
  *     anything runs.
  *  2. An anchor-supported app runs through the normal step loop with the
- *     anchor as the step's ONLY decider ([AnchorDecisionPolicy] â†’
- *     [ActionExecutor]). The gate is unchanged - anchors stay deciders, never
- *     executors. An outward step (Gmail Send) always asks through the
- *     [AnchorApprovalStore] / [Decision.Ask] and is proven by the Sent
- *     snapshot; an unproven send is never reported as sent.
+ *     anchor as the step's ONLY decider ([AnchorDecisionPolicy] →
+ *     [ActionExecutor]), unless the client wraps it with the decision-model
+ *     fallback ([fallbackFor]): then an anchor error, timeout or ASK_MODEL
+ *     hands that step and the rest of the step to the mmBert tree ranker.
+ *     The gate is unchanged - anchors stay deciders, never executors. An
+ *     outward Send tap reaches the executor's approval card (the single
+ *     question) and is proven by the Sent snapshot; an unproven send is
+ *     never reported as sent.
  *  3. The anchor's result (the values a finished screen carried, e.g. maps'
  *     ETA) flows back: the planner formalizes the next app's mission from it,
- *     or a template's `<result:<app>.<slot>>` placeholders are filled from it.
+ *     or a fixed plan's `<result:<app>.<slot>>` placeholders are filled from it.
  *  4. An app the anchors do not cover is handled completely by the general
  *     agent loop ([modelStep]): the model opens the app and acts through the
  *     device interface, and the chain continues afterwards.
@@ -67,6 +74,14 @@ class ScenarioOrchestrator(
     private val planner: StepPlanner? = null,
     /** The general loop for an app the anchors do not cover; null fails the step honestly. */
     private val modelStep: ModelStepRunner? = null,
+    /**
+     * Wraps an anchor step's policy with the on-device decision-model fallback
+     * (anchor error, timeout or ASK_MODEL latches to the tree ranker); the
+     * identity keeps the anchor as the step's only decider, as before.
+     */
+    private val fallbackFor: (AnchorDecisionPolicy) -> DecisionPolicy = { policy -> policy },
+    /** The one-app expert tool: resolves each step's deeplink/intent/api channels from the catalog. */
+    private val taskTool: AppTaskTool? = null,
 ) {
     /** The tokens the planner calls spent; one orchestrator instance serves one run. */
     private var usage = com.hopa.contracts.model.ModelUsage()
@@ -124,6 +139,7 @@ class ScenarioOrchestrator(
                     plan,
                     index,
                     resume.app,
+                    resume.mission,
                     results,
                     collected,
                     records,
@@ -134,7 +150,7 @@ class ScenarioOrchestrator(
                 )
             }
             collected.putAll(stepOut.collected)
-            val resumed = result(index, resume.app, stepOut)
+            val resumed = result(index, resume.app, stepOut, resume.mission)
             results += resumed
             if (resumed.status != "SUCCESS") {
                 return finished(results, collected, records, narration, stepSources, handoffs, resumed)
@@ -159,7 +175,7 @@ class ScenarioOrchestrator(
             val step = plan.steps.getOrNull(index)
             var plannerFailed = false
             val planned: PlannedStep? = if (step == null && planner != null && index < MAX_FREE_STEPS) {
-                val decision = planner.next(request.goal, results, collected)
+                val decision = planner.next(plan.goal, results, collected)
                 usage = usage.plus(decision.usage)
                 decision.step.also { if (it == null) plannerFailed = true }
             } else {
@@ -249,6 +265,7 @@ class ScenarioOrchestrator(
                 return finished(results, collected, records, narration, stepSources, handoffs, null)
             }
             val appName: String
+            var stepMission = ""
             var stepKey: String? = null
             val stepOut: StepOut = when {
                 planned is PlannedStep.Done -> {
@@ -317,8 +334,11 @@ class ScenarioOrchestrator(
                     val anchor = plannedAnchor?.let { named ->
                         anchors.firstOrNull { it.id == named.app || it.name == named.app }
                     }
+                    // A repeated model step is a planner loop; repeating an
+                    // anchor mission can be legitimate (for example "do it
+                    // twice"), so only model steps are deduplicated here.
                     stepKey = if (plannedAnchor != null && anchor != null) {
-                        "anchor|${anchor.id.ifBlank { anchor.name }}|${plannedAnchor.mission.trim()}"
+                        null
                     } else {
                         val plannedGoal = when (planned) {
                             is PlannedStep.Model -> planned.goal
@@ -348,6 +368,7 @@ class ScenarioOrchestrator(
                     }
                     if (plannedAnchor != null && anchor != null) {
                         appName = anchor.id.ifBlank { anchor.name }
+                        stepMission = plannedAnchor.mission
                         val parsed = MissionParser.parse(anchor, probe(plannedAnchor.mission))
                         if (parsed.status != "OK") {
                             return finished(
@@ -381,8 +402,9 @@ class ScenarioOrchestrator(
                         val goal = when (planned) {
                             is PlannedStep.Model -> planned.goal
                             is PlannedStep.Anchor -> planned.mission
-                            else -> request.goal
+                            is PlannedStep.Done -> plan.goal
                         }
+                        stepMission = goal
                         modelStepOrNull(request, goal, index, beforeStep, isCancelled)
                             ?: return finished(
                                 results,
@@ -410,6 +432,7 @@ class ScenarioOrchestrator(
                     val anchor = anchors.firstOrNull { it.id == fixed.app || it.name == fixed.app }
                     if (anchor == null) {
                         appName = fixed.app
+                        stepMission = fixed.mission
                         modelStepOrNull(request, fixed.mission, index, beforeStep, isCancelled)
                             ?: return finished(
                                 results,
@@ -429,6 +452,7 @@ class ScenarioOrchestrator(
                     } else {
                         appName = anchor.id.ifBlank { anchor.name }
                         val mission = resolve(fixed.mission, results)
+                        stepMission = mission
                         val unresolved = RESULT.findAll(mission).map { it.value }.toSortedSet()
                         val missing = fixed.needs.filter { slot -> slotValue(slot, results).isNullOrBlank() }
                         if (unresolved.isNotEmpty() || missing.isNotEmpty()) {
@@ -479,6 +503,7 @@ class ScenarioOrchestrator(
                     plan,
                     index,
                     appName,
+                    stepMission,
                     results,
                     collected,
                     records,
@@ -489,7 +514,7 @@ class ScenarioOrchestrator(
                 )
             }
             collected.putAll(stepOut.collected)
-            val outcome = result(index, appName, stepOut)
+            val outcome = result(index, appName, stepOut, stepMission)
             results += outcome
             if (outcome.status != "SUCCESS") {
                 return finished(results, collected, records, narration, stepSources, handoffs, outcome)
@@ -526,9 +551,22 @@ class ScenarioOrchestrator(
                 now = now,
                 approvals = approvals,
                 mission = parsed,
+                entriesFor = { candidate, mission, vars, mode, date ->
+                    taskTool?.resolveForAnchor(
+                        anchorId = candidate.id.ifBlank { candidate.name },
+                        kind = mission.kind.orEmpty(),
+                        variables = vars,
+                        mode = mode,
+                        now = date,
+                    )?.channels ?: if (taskTool == null) {
+                        AnchorIntents.allForMission(candidate, mission.kind.orEmpty(), vars, mode, date)
+                    } else {
+                        emptyList()
+                    }
+                },
             )
             val loop = AgentLoop(
-                policy = anchorPolicy,
+                policy = fallbackFor(anchorPolicy),
                 device = request.device,
                 executor = executorFor(request.device),
                 recorder = recorder,
@@ -618,7 +656,7 @@ class ScenarioOrchestrator(
     }
 
     /** One finished step's report; a model question nobody answered is honest, not a success. */
-    private fun result(index: Int, app: String, stepOut: StepOut): MissionResult {
+    private fun result(index: Int, app: String, stepOut: StepOut, mission: String = ""): MissionResult {
         val status = when {
             stepOut.result.error != null -> "FAILED"
             stepOut.result.options.isNotEmpty() -> "NEEDS_USER"
@@ -629,6 +667,7 @@ class ScenarioOrchestrator(
             app = app,
             status = status,
             answer = stepOut.result.answer,
+            mission = mission,
             collected = stepOut.collected,
             records = stepOut.result.records,
             error = stepOut.result.error
@@ -645,6 +684,7 @@ class ScenarioOrchestrator(
         plan: MissionPlan,
         index: Int,
         app: String,
+        mission: String,
         results: List<MissionResult>,
         collected: Map<String, String>,
         records: List<RunRecord>,
@@ -666,12 +706,14 @@ class ScenarioOrchestrator(
             plan = plan,
             stepIndex = index,
             app = app,
+            mission = mission,
             results = results.toList(),
             collected = collected.toMap(),
             question = stepOut.result.answer,
             approvals = approvals,
             planned = plan.steps.isEmpty(),
         ),
+        needsApproval = stepOut.result.needsApproval,
     )
 
     /**

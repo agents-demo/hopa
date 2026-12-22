@@ -22,4 +22,6 @@ data class TurnResult(
     val stepSources: Map<Int, String> = emptyMap(),
     /** Step index -> why earlier rungs passed it on ("anchors: unknown screen"). */
     val handoffs: Map<Int, List<String>> = emptyMap(),
+    /** True when the question is an anchor approval question; the app shows it as a popup. */
+    val needsApproval: Boolean = false,
 )

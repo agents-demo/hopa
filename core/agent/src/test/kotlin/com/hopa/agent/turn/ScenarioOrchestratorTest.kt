@@ -456,6 +456,31 @@ class ScenarioOrchestratorTest {
     }
 
     @Test
+    fun `the planner may run the same mission twice when the goal asks for it`() = runBlocking {
+        val anchors = listOf(miniApp("test", TEST, eta = false))
+        val harness = Harness(chainDevice(), anchors)
+        var calls = 0
+        val planner = StepPlanner { _, results, _ ->
+            calls++
+            if (results.size < 2) {
+                com.hopa.agent.plan.PlanDecision(PlannedStep.Anchor(app = "test", mission = "value 42"))
+            } else {
+                com.hopa.agent.plan.PlanDecision(PlannedStep.Done("done twice"))
+            }
+        }
+
+        val outcome = harness.orchestrator(planner = planner).run(
+            harness.request(),
+            MissionPlan(goal = "do value 42 twice", steps = emptyList()),
+        )
+
+        assertNull(outcome.error)
+        assertEquals(3, calls)
+        assertEquals(2, outcome.steps.size)
+        assertTrue(outcome.steps.all { it.status == "SUCCESS" })
+    }
+
+    @Test
     fun `a planner step for an app without an anchor runs in the general loop`() = runBlocking {
         val anchors = listOf(miniApp("test", TEST, eta = false))
         val harness = Harness(chainDevice(), anchors)
@@ -552,6 +577,8 @@ class ScenarioOrchestratorTest {
             plan,
         )
         assertTrue(asked.options.isNotEmpty(), "the question offers the options")
+        assertTrue(asked.needsApproval, "an anchor approval question is a popup")
+        assertTrue(asked.answer.contains("Ready to SEND"), asked.answer)
         assertNotNull(asked.pending)
         assertEquals("outward", asked.pending?.app)
         assertEquals(listOf("go"), firstDevice.taps, "nothing was sent before the answer")

@@ -23,7 +23,12 @@ sealed interface Decision {
     ) : Decision
 
     /** Stop and ask the person, with the options the layer offers. */
-    data class Ask(val answer: String, val options: List<String> = emptyList()) : Decision
+    data class Ask(
+        val answer: String,
+        val options: List<String> = emptyList(),
+        /** True when this is an anchor approval question: the caller should show it as a popup. */
+        val needsApproval: Boolean = false,
+    ) : Decision
 
     /** Answer in plain text and finish the turn. */
     data class Say(

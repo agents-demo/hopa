@@ -60,7 +60,6 @@ import com.hopa.decision.LayerMetadata
 import com.hopa.decision.classifier.IntentClassifier
 import com.hopa.decision.anchor.AnchorApp
 import com.hopa.decision.anchor.AnchorCatalog
-import com.hopa.decision.anchor.ScenarioCatalog
 import com.hopa.decision.graph.GraphCatalog
 import com.hopa.decision.graph.GraphStepSource
 import com.hopa.decision.graph.HandGraphSource
@@ -111,8 +110,8 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     ExecutionDependencies, SpacesDependencies, LocalModelHost {
     override val context: Context = context.applicationContext
 
-    /** The floating entry facade on the embedded HOPA engine. */
-    val floatingEntry: FloatingEntry by lazy { HopaEngine.get(context).floatingEntry() }
+    /** The floating entry facade on the embedded HOPA engine, sharing this app's run gate. */
+    val floatingEntry: FloatingEntry by lazy { HopaEngine.get(context, runGate = runGate).floatingEntry() }
 
     private val floatingHiddenState = MutableStateFlow(false)
 
@@ -511,20 +510,6 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         get() = anchorsLoaded.orEmpty()
     suspend fun anchorsReady(): List<AnchorApp> =
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { anchorsDeferred.await() }
-
-    /**
-     * The known multi-app anchor chains (ADR-0037): the same warm-up shape as
-     * the anchors, loaded once on the IO pool. A goal a chain covers runs its
-     * missions back to back; a chain that sends something out asks for the
-     * plan first.
-     */
-    private val scenariosDeferred = appScope.async {
-        ScenarioCatalog.load().also { scenariosLoaded = it }
-    }
-    @Volatile
-    private var scenariosLoaded: List<com.hopa.decision.anchor.ScenarioTemplate>? = null
-    suspend fun scenariosReady(): List<com.hopa.decision.anchor.ScenarioTemplate> =
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { scenariosDeferred.await() }
 
     override val decisionLayers: List<LayerMetadata>
         get() = decisionRegistry.all().map { it.metadata }
@@ -1193,6 +1178,24 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
             "Connected apps before a call):\n" + lines.joinToString("\n")
     }
 
+    /** The one-app expert tool that reads the shared task catalog for this build. */
+    private val taskTool: com.hopa.decision.task.AppTaskTool by lazy {
+        com.hopa.decision.task.AppTaskTool(
+            catalog = com.hopa.decision.task.AppTaskCatalog.load(),
+            apiAvailable = { entry ->
+                entry.channelType != "api" || when (entry.actionKind) {
+                    "system.setTimer", "system.setAlarm", "system.addEvent",
+                    "system.openLink", "system.share", "system.sendMessage" -> true
+                    "api.call" -> oauthProviders.byId(entry.app.orEmpty())
+                        ?.operations
+                        ?.any { it.id.equals(entry.ref.orEmpty(), ignoreCase = true) } == true
+                    "app.function" -> true
+                    else -> false
+                }
+            },
+        )
+    }
+
     /** The wiring one turn needs; the app and the embedded engine share it. */
     val engine: EngineContainer by lazy {
         EngineContainer(
@@ -1207,6 +1210,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
             factory = factory,
             clock = clock,
             providerCalls = providerCalls,
+            selector = AndroidPathSelector(),
             recipes = recipes,
             knowledge = { knowledge },
             decisions = decisions,
@@ -1218,7 +1222,6 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
             trail = decisionTrail,
             installedApps = { packages.installed() },
             anchors = { anchorsReady() },
-            scenarios = { scenariosReady() },
             planner = {
                 com.hopa.agent.plan.AnchorPlanSource(
                     model = model,
@@ -1228,8 +1231,26 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
                             runCatching { packages.installed() }.getOrDefault(emptyList())
                         }
                     },
+                    externalModel = {
+                        !settings.settings.first().provider.trim().equals("on-device", ignoreCase = true)
+                    },
                 )
             },
+            anchorFallback = { anchor ->
+                com.hopa.agent.decision.anchor.AnchorWithTreeFallbackPolicy(
+                    anchor = anchor,
+                    fallback = com.hopa.agent.decision.tree.TreeRankerDecisionPolicy(
+                        scorer = { treeScorer() },
+                        enabled = { settings.settings.first().treeRanker },
+                        firstStep = 0,
+                        lastStep = Int.MAX_VALUE,
+                        onOutcome = { line -> android.util.Log.i("HopaAnchorFallback", line) },
+                    ),
+                    enabled = { settings.settings.first().treeRanker },
+                    onRoute = { line -> android.util.Log.i("HopaAnchorFallback", line) },
+                )
+            },
+            taskTool = taskTool,
         )
     }
 

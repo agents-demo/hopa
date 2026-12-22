@@ -36,6 +36,45 @@ class AnchorCatalogTargetTest {
             "Google Maps",
             AnchorCatalog.target(apps, "search for pizza near me")?.name,
         )
+        assertEquals(
+            "Instagram",
+            AnchorCatalog.target(apps, "Open the Instagram profile of instagram")?.name,
+        )
+        assertEquals(
+            "Instagram",
+            AnchorCatalog.target(apps, "Search for coffee shops in Tel Aviv on Instagram")?.name,
+        )
+        assertEquals(
+            "Instagram",
+            AnchorCatalog.target(apps, "Show me the latest posts in my Instagram feed")?.name,
+        )
+        assertEquals(
+            "WhatsApp",
+            AnchorCatalog.target(
+                apps,
+                "Send a WhatsApp message to 14155550100 saying \"Running 10 minutes late\"",
+            )?.name,
+        )
+        assertEquals(
+            "WhatsApp",
+            AnchorCatalog.target(apps, "Open a WhatsApp chat with 14155550100")?.name,
+        )
+        assertEquals(
+            "WhatsApp",
+            AnchorCatalog.target(apps, "Post a WhatsApp Status saying \"Back in 10\"")?.name,
+        )
+        assertEquals(
+            "Gemini",
+            AnchorCatalog.target(apps, "add recent picture to gemini")?.name,
+        )
+        assertEquals(
+            "Gemini",
+            AnchorCatalog.target(apps, "write prompt draw a red apple on a white background")?.name,
+        )
+        assertEquals(
+            "Gemini",
+            AnchorCatalog.target(apps, "share generated picture on whatsapp to yoni")?.name,
+        )
     }
 
     @Test

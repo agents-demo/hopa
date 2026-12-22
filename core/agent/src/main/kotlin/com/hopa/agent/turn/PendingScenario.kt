@@ -14,12 +14,14 @@ import com.hopa.agent.plan.MissionResult
  * matches, and [AnchorApprovalStore.take] makes the send run exactly once.
  */
 data class PendingScenario(
-    /** The fixed plan when a template or the caller supplied one; empty steps = the planner supplies them. */
+    /** The fixed plan when the caller supplied one; empty steps = the planner supplies them. */
     val plan: MissionPlan,
     /** The step that asked, 0-based. */
     val stepIndex: Int,
     /** The anchor app whose step asked. */
     val app: String,
+    /** The formalized mission of the step that asked; empty for a general-loop step. */
+    val mission: String = "",
     /** The steps that already finished, carried into the resumed turn. */
     val results: List<MissionResult>,
     /** The values the finished screens carried, carried into the resumed turn. */

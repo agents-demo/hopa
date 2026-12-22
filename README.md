@@ -68,10 +68,10 @@ hello, then the real Bilibili app and a real Weibo post, end to end.
   launches and reads, then checks the screen actually changed.
 - **Money always asks.** A payment is a decision with the item, the total and the
   seller in plain words — never a remembered "yes", never after the fact.
-- **It gets out of the way.** While HOPA is working, the floating mascot
-  disappears over the app it is driving so it cannot cover the app's own
-  buttons; it stays on your Home screen so you can still ask, and it comes back
-  when the run ends.
+- **It gets out of the way.** While HOPA is working, including anchor-driven
+  prompts, the floating mascot disappears over the app it is driving so it
+  cannot cover the app's own buttons; it stays on your Home screen so you can
+  still ask, and it comes back when the run ends.
 
 <table>
 <tr>
@@ -237,6 +237,18 @@ address in one tap.
 - Login, CAPTCHA and verification codes stay with you. Passwords and OTPs are
   never typed.
 - Some apps block automation; HOPA stops and hands over.
+- On Android, when a known-app anchor gets stuck, times out or cannot decide, the
+  optional on-device decision model (mmBert, downloaded once from Settings)
+  takes over the rest of the turn; if it cannot decide either, HOPA stops
+  honestly instead of escalating.
+- Single-app tasks use one shared task catalog (`spec/app-tasks/app-tasks.v1.json`)
+  read by a one-app tool: it tries the app's documented deep link, intent and
+  existing internal API before falling back to the UI anchor. The model breaks
+  the request into the task and only orchestrates multi-app scenarios. The
+  supported anchor apps and mission shapes come from the generated capability
+  manifest (`spec/anchors/capabilities.v1.json`); external models can look up
+  one app's shapes with a skill request instead of relying on hard-coded
+  prompt hints.
 - The bridge is for a trusted network, and pairing one device means it may act
   on the others in the pool.
 - The mascot shows thinking, waiting, success and failure — and celebrates only

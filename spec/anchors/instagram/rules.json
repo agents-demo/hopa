@@ -1,0 +1,646 @@
+{
+  "name": "Instagram - next-state rules",
+  "provenance": "Hand-written from the live Instagram 459.0.0.47.68 state graph on device 6d982a5 (1080x2400, logged in as aharontoga). Documented App Links (profile, post, hashtag, location, story camera, home) and text ACTION_SEND to Direct are tried first; instagram:// and ig:// routes are observed only and not in AppLinks (anchor/external_api.md §6.3), so those prompts use the UI anchor. The anchor stops honestly where the test account has no content (0 posts, empty Direct inbox) or the prompt needs a capability HOPA does not have (media sharing); those steps abstain to the model. Like/comment/follow/unfollow/reply/bio-save transitions carry approval so the anchor never changes the account silently. Probabilities are ILLUSTRATIVE: assigned by hand from the graph transition structure, not estimated from a held-out evaluation.",
+  "rules": [
+    {
+      "id": "r01-home-finish",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_home",
+        "feed_latest",
+        "summarize_feed"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "home feed shown for an open/feed request -> goal reached"
+    },
+    {
+      "id": "r02-home-direct",
+      "decision": "s21",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_direct_inbox",
+        "read_dm",
+        "reply_dm"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "at home, a Direct request -> open the Message tab (Direct inbox)"
+    },
+    {
+      "id": "r03-home-reels",
+      "decision": "s19",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_reels_camera"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.9,
+      "description": "at home, Reels camera request -> open the Reels tab"
+    },
+    {
+      "id": "r04-home-create",
+      "decision": "s17",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_story_camera",
+        "open_create_post",
+        "open_share_sheet"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.9,
+      "description": "at home, story camera / create post / share request -> tap Create (New post)"
+    },
+    {
+      "id": "r05-home-search",
+      "decision": "s26",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "search_query"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.9,
+      "description": "at home, a search/find request -> open Search and explore"
+    },
+    {
+      "id": "r06-home-saved",
+      "decision": "s26",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "saved_posts"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.9,
+      "description": "at home, saved posts request -> open Search and explore (Saved lives there)"
+    },
+    {
+      "id": "r07-home-own-profile",
+      "decision": "s3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "edit_bio",
+        "insights",
+        "delete_post"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.9,
+      "description": "at home, an own-profile request (bio/insights/delete post) -> tap Profile"
+    },
+    {
+      "id": "r10-profile-not-following-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_profile",
+        "followers"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.95,
+      "description": "profile shown for an open-profile/followers request -> goal reached"
+    },
+    {
+      "id": "r11-profile-not-following-post",
+      "decision": "s8",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "like_post",
+        "comment_post"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.9,
+      "description": "profile shown for like/comment -> open the latest post tile"
+    },
+    {
+      "id": "r12-profile-not-following-follow",
+      "decision": "s14",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "follow_user"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.9,
+      "description": "not-following profile shown for follow -> tap Follow (approval-gated)"
+    },
+    {
+      "id": "r20-profile-following-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_profile",
+        "followers"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s14",
+      "probability": 0.95,
+      "description": "followed profile shown for an open-profile/followers request -> goal reached"
+    },
+    {
+      "id": "r21-profile-following-post",
+      "decision": "s8",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "like_post",
+        "comment_post"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s14",
+      "probability": 0.9,
+      "description": "followed profile shown for like/comment -> open the latest post tile"
+    },
+    {
+      "id": "r22-profile-following-unfollow",
+      "decision": "s15",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "unfollow_user"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s14",
+      "probability": 0.9,
+      "description": "followed profile shown for unfollow -> tap Following to open the options sheet"
+    },
+    {
+      "id": "r23-profile-following-already",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "follow_user"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s14",
+      "probability": 0.95,
+      "description": "already following -> nothing to do, goal reached"
+    },
+    {
+      "id": "r30-own-edit-profile",
+      "decision": "s4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "edit_bio"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3",
+      "probability": 0.9,
+      "description": "own profile for edit bio -> tap Edit profile"
+    },
+    {
+      "id": "r31-own-edit-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "edit_bio"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "s6",
+      "probability": 0.96,
+      "description": "bio Done ran and own profile is back -> goal reached"
+    },
+    {
+      "id": "r32-own-delete-post",
+      "decision": "s8",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_post"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3",
+      "probability": 0.85,
+      "description": "own profile for delete/archive post -> open the first own post tile"
+    },
+    {
+      "id": "r35-edit-profile-bio",
+      "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "edit_bio"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s4",
+      "probability": 0.9,
+      "description": "edit profile screen for edit bio -> tap the Bio field"
+    },
+    {
+      "id": "r36-bio-type",
+      "decision": "s6",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "edit_bio"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s5",
+      "probability": 0.9,
+      "description": "bio editor open -> type the requested bio"
+    },
+    {
+      "id": "r37-bio-done",
+      "decision": "s3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "edit_bio"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s6",
+      "probability": 0.97,
+      "description": "bio draft typed -> tap Done (approval-gated)"
+    },
+    {
+      "id": "r40-post-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_post"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s8",
+      "probability": 0.95,
+      "description": "post viewer shown for an open-post request -> goal reached"
+    },
+    {
+      "id": "r41-post-like",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "like_post"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s8",
+      "probability": 0.9,
+      "description": "post shown for like -> tap Like (approval-gated)"
+    },
+    {
+      "id": "r42-post-comment",
+      "decision": "s10",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "comment_post"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s8",
+      "probability": 0.9,
+      "description": "post shown for comment -> open the comments sheet"
+    },
+    {
+      "id": "r43-post-liked-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "like_post"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s9",
+      "probability": 0.95,
+      "description": "liked post shown -> goal reached"
+    },
+    {
+      "id": "r45-comments-focus",
+      "decision": "s11",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "comment_post"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10",
+      "probability": 0.9,
+      "description": "comments sheet open for comment -> focus the comment field"
+    },
+    {
+      "id": "r46-comments-posted-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "comment_post"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "s12",
+      "probability": 0.96,
+      "description": "comment posted and the sheet is back -> goal reached"
+    },
+    {
+      "id": "r47-comments-type",
+      "decision": "s12",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "comment_post"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s11",
+      "probability": 0.9,
+      "description": "comment field focused -> type the comment"
+    },
+    {
+      "id": "r48-comment-post",
+      "decision": "s10",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "comment_post"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s12",
+      "probability": 0.97,
+      "description": "comment draft typed -> tap Post (approval-gated outward send)"
+    },
+    {
+      "id": "r50-follow-sheet-unfollow",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "unfollow_user"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s15",
+      "probability": 0.9,
+      "description": "follow options sheet for unfollow -> tap Unfollow (approval-gated)"
+    },
+    {
+      "id": "r52-create-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_create_post",
+        "open_share_sheet"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s17",
+      "probability": 0.95,
+      "description": "New post / gallery picker shown for create-post/share -> goal reached"
+    },
+    {
+      "id": "r53-create-story-camera",
+      "decision": "s18",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_story_camera"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s17",
+      "probability": 0.9,
+      "description": "New post screen for story camera -> tap STORY tab"
+    },
+    {
+      "id": "r52b-camera-gallery",
+      "decision": "s33",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_create_post",
+        "open_share_sheet"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s18",
+      "probability": 0.9,
+      "description": "Create opened the remembered story camera -> tap Gallery to reach the picker"
+    },
+    {
+      "id": "r52c-gallery-post",
+      "decision": "s17",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_create_post",
+        "open_share_sheet"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s33",
+      "probability": 0.95,
+      "description": "Add to story gallery -> tap POST to open the New post picker"
+    },
+    {
+      "id": "r54-story-camera-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_story_camera"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s18",
+      "probability": 0.95,
+      "description": "story camera shown -> goal reached"
+    },
+    {
+      "id": "r56-reels-create",
+      "decision": "s20",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_reels_camera"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s19",
+      "probability": 0.9,
+      "description": "Reels feed for Reels camera -> tap Create a reel"
+    },
+    {
+      "id": "r57-reels-camera-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_reels_camera"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s20",
+      "probability": 0.95,
+      "description": "Reels camera shown -> goal reached"
+    },
+    {
+      "id": "r60-direct-inbox-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_direct_inbox"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s21",
+      "probability": 0.95,
+      "description": "Direct inbox shown for open inbox -> goal reached"
+    },
+    {
+      "id": "r61-direct-open-thread",
+      "decision": "s22",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "read_dm",
+        "reply_dm"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s21",
+      "probability": 0.85,
+      "description": "Direct inbox for read/reply -> open the conversation with the requested user"
+    },
+    {
+      "id": "r62-thread-read-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "read_dm"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s22",
+      "probability": 0.95,
+      "description": "conversation with the requested user shown -> goal reached"
+    },
+    {
+      "id": "r63-thread-reply-focus",
+      "decision": "s23",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "reply_dm"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s22",
+      "probability": 0.9,
+      "description": "conversation for reply -> focus the message field"
+    },
+    {
+      "id": "r64-thread-reply-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "reply_dm"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "s24",
+      "probability": 0.96,
+      "description": "reply sent and the thread is back -> goal reached"
+    },
+    {
+      "id": "r65-thread-reply-type",
+      "decision": "s24",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "reply_dm"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s23",
+      "probability": 0.9,
+      "description": "message field focused -> type the reply"
+    },
+    {
+      "id": "r66-thread-reply-send",
+      "decision": "s22",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "reply_dm"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s24",
+      "probability": 0.97,
+      "description": "reply draft typed -> tap Send (approval-gated outward send)"
+    },
+    {
+      "id": "r68-share-direct-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "share_text_direct"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s25",
+      "probability": 0.95,
+      "description": "Direct share sheet shown -> prefill goal reached (nothing sent)"
+    },
+    {
+      "id": "r70-explore-search",
+      "decision": "s27",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "search_query"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s26",
+      "probability": 0.9,
+      "description": "Search and explore for search -> tap the search bar"
+    },
+    {
+      "id": "r71-explore-saved",
+      "decision": "s32",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "saved_posts"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s26",
+      "probability": 0.9,
+      "description": "Search and explore for saved posts -> tap Saved"
+    },
+    {
+      "id": "r72-search-type",
+      "decision": "s28",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "search_query"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s27",
+      "probability": 0.9,
+      "description": "search input focused -> type the query"
+    },
+    {
+      "id": "r73-search-submit",
+      "decision": "s29",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "search_query"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s28",
+      "probability": 0.9,
+      "description": "query typed -> press Enter to show results"
+    },
+    {
+      "id": "r74-search-results-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "search_query"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s29",
+      "probability": 0.95,
+      "description": "search results shown -> goal reached"
+    },
+    {
+      "id": "r75-hashtag-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_hashtag"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s30",
+      "probability": 0.95,
+      "description": "hashtag feed shown -> goal reached"
+    },
+    {
+      "id": "r76-location-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_location"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s31",
+      "probability": 0.95,
+      "description": "location feed shown -> goal reached"
+    },
+    {
+      "id": "r77-saved-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "saved_posts"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s32",
+      "probability": 0.95,
+      "description": "saved posts screen shown -> goal reached"
+    }
+  ]
+}

@@ -2,6 +2,100 @@
 
 ## Unreleased - app
 
+- Scenario templates are gone: a goal is no longer matched against
+  regex-triggered phrase templates or special-case planner prompt sentences.
+  A configured planner routes the remaining goals (stored recipes, hand-written
+  graphs and canonical commands run first). Anchor support is now a
+  generated, model-facing capability manifest
+  (`spec/anchors/capabilities.v1.json`, built by
+  `tools/scripts/build-anchor-capabilities.py`): external models receive the
+  compact supported-app index and request one app's mission shapes with a
+  `lookup: <app id>` skill line, while on-device models receive the compact
+  manifest inline with a sampler grammar. Only installed anchor apps are
+  offered, and every planned mission is still re-parsed by the app's own
+  mission patterns before anything runs.
+- The Camera anchor (`com.android.camera`, MIUI Camera 4.3) takes one photo or
+  records a video of N seconds from the template `Take {N} seconds video`: the
+  mode strip switches Photo/Video, the shutter captures, the recording screen
+  shows its timer and Pause control, and the start-recording transition waits
+  the prompt's N seconds before the shutter stops and saves the clip (a video
+  prompt with no duration defaults to 30 seconds). MIUI's shutter reports
+  clickable but ignores accessibility `ACTION_CLICK`, so the shutter
+  transitions use `tap_point` coordinate gestures to actually capture and save
+  the photo or clip. The single-app task catalog
+  exposes `camera.take_photo` and `camera.take_video` with an integer seconds
+  parameter. The hand-written Camera graph and app catalogue now launch the
+  device's `com.android.camera` package instead of Samsung's
+  `com.sec.android.app.camera`. Stored recipes, hand-written graphs and
+  canonical commands that already cover a goal run before the planner, and a
+  planner `model:` step never consults `graphs.v1.json`. The planner owns
+  multi-action goals, so the single-app break prompt cannot collapse a
+  multi-action request (such as "take a photo and send it on WhatsApp") into
+  one app task.
+- The WhatsApp anchor now sends a photo to a contact: from the chat it opens
+  Attach, picks the newest photo from the recent-media grid, asks before
+  **Send media**, and proves the send from the photo bubble on screen. The
+  planner prompt routes "send picture to <contact> on whatsapp" to this anchor
+  mission, so the planner can chain the Camera anchor then the WhatsApp anchor
+  as tools instead of falling back to `graphs.v1.json` or the general loop.
+- WhatsApp's home changes after the first contact message: the empty
+  Start-chatting home (`s1`, Send message FAB) becomes the conversation-list
+  home (`s46`, New chat FAB, chat row and encryption footer); search results
+  for contacts also gain a `CHATS` section (`s47`) instead of `PEOPLE` (`s3`).
+  The WhatsApp anchor now recognizes both home and search-results variants,
+  accepts either home as a starting state when it launches the app, and uses
+  the active Chats tab landmark so the hidden Updates-tab nodes in the
+  accessibility tree can no longer make the home look like Updates (`s6`).
+- Single-app tasks now go through a model break prompt (`{app, task, arguments}`)
+  and a one-app expert tool that reads one shared JSON catalog,
+  `spec/app-tasks/app-tasks.v1.json`, for every app task's deeplink, intent and
+  existing internal API (`system.addEvent`; provider `api.call`/`app.function`
+  entries are offered only when the host declares them). The tool tries the
+  channels in that order and falls back to the app's UI anchor; the model only
+  orchestrates the multi-app sequence. Anchor missions try the app's documented
+  deep link or intent before tapping through the UI graph. Gmail opens a
+  prefilled `mailto:` draft or the inbox App Link; Google Maps opens search or directions with the origin,
+  destination and travel mode in the Maps URL; Google Calendar opens the day
+  view for today/tomorrow or the event-template link with title and date
+  prefilled; Instagram opens profiles, posts, hashtags, locations, the story
+  camera and home through its App Links and shares text to Direct through
+  `ACTION_SEND` (prefill only), with a UI anchor for search, feed, Direct
+  inbox, saved posts, bio edit, like/comment/follow/unfollow and the observed
+  `instagram://`/`ig://` surfaces (those schemes stay out of `AppLinks`);
+  WhatsApp opens `wa.me` chats/text, `whatsapp://send?text=`, text `ACTION_SEND`
+  shares and its verified group-invite, channel, event and call-link App Links,
+  with a UI anchor for search, unread, chat send/reply, Status text, group
+  creation, calls, mute, contact save and privacy settings (media shares and
+  Share-to-Status parse but abstain until a typed media capability exists; the
+  send/status steps still ask for approval and are proven from the sent bubble
+  or Status screen); Agoda keeps its UI anchor (no documented mission deep
+  link). If a channel's landing screen is not one the anchor expects, the next
+  channel is tried and then the normal UI operations run as the fallback. Every
+  channel is still an action through `ActionExecutor` and the gate; sends reach
+  the executor's approval card and are proven in Sent (or from the sent bubble
+  state declared by the anchor), and an unsupported Maps mode never gets a
+  deep link. The channel is recorded as its path tier, and the link allowlist
+  maps the anchor apps' links (and Instagram's App Links) to their packages so
+  a browser or chooser cannot steal them.
+- An anchor that fails stops handing the turn to the model and keeps it: when
+  the anchor hits an error state (the same step failed twice), a state timeout,
+  or its rules abstain (ASK_MODEL), the on-device decision model (the mmBert
+  tree ranker) decides that step and every later step of the turn. The fallback
+  latches for the rest of the turn, each fallback step runs under its own time
+  budget and a capped step count, and a step the decision model cannot answer
+  ends the turn with an honest error instead of falling through to the cloud
+  model. With the tree ranker switched off (or its weights missing) the anchor
+  behaves exactly as before. Works in the classic ladder and in a planned
+  scenario step.
+- WhatsApp contact missions back out of another contact's chat and verify the
+  open chat matches the requested contact before sending a message or photo.
+  The planner hands a missing next step to the general loop (or stops honestly
+  when there is no general loop) instead of reporting the goal as finished,
+  external planner replies that name an app but write an invalid mission get
+  corrective rounds with that app's capability detail, the embed runner keeps
+  one cached `TurnRunner` so a pending approval survives to the next turn, and
+  an approved action returns to the reviewed app and re-resolves the control
+  before tapping instead of acting on a stale ref.
 - Long on-device turns are more reliable: the model loop re-reads the settled
   screen after each action so refs and text are never stale, trims old screen
   notes to a bounded prompt, asks the model again after a malformed JSON reply,
@@ -17,9 +111,9 @@
   the whole goal, after a finished step it stops with an honest error, and a
   planner-driven chain that reaches the 8-step cap says it stopped instead of
   claiming the goal is complete. The planner call asks for low reasoning effort
-  so the 300-token budget is not eaten before its one-line reply, and a
-  general-loop step's tokens now count toward the scenario turn's usage and the
-  daily budget.
+  and reserves 1200 tokens so the reasoning does not eat the budget before its
+  one-line reply, and a general-loop step's tokens now count toward the
+  scenario turn's usage and the daily budget.
 - Tapping an outward Send control (for example Messages' Send button) now goes
   through the approval gate instead of being a plain tap. An anchor-driven Gmail
   send now asks exactly once: the executor's "Send this message?" card is the
@@ -65,12 +159,13 @@
   the amount and payment words, while a tap next to a bill in an inbox still
   runs without asking.
 - The floating mascot gets out of the way while HOPA is working: the entry icon
-  is hidden for the length of a prompt, scenario or overlay run over the app
-  being driven and returns when the run ends, but it remains available over Home
-  so a busy chat turn's "busy" answer can be reached. A one-pixel, tap-through
-  HOPA window stays behind the scenes so Android/MIUI keeps allowing HOPA to
-  launch the next app from the background; removing every HOPA window made the
-  Gmail step stop with "not in front".
+  is hidden over the app being driven for the length of a prompt, anchor,
+  scenario or overlay run — including hidden-display and debug turns that do
+  not claim the visible phone — and returns when the run ends, but it remains
+  available over Home so a busy chat turn's "busy" answer can be reached. A
+  one-pixel, tap-through HOPA window stays behind the scenes so Android/MIUI
+  keeps allowing HOPA to launch the next app from the background; removing
+  every HOPA window made the Gmail step stop with "not in front".
 - Voice picks its own lane. A long press on the mascot opens the voice card, and
   the words decide: "show me how" starts a guide, everything else runs an act,
   so speaking costs one gesture instead of three taps. The clear phrases are

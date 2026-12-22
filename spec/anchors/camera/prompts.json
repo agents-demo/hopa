@@ -1,0 +1,178 @@
+{
+  "name": "Camera - prompt parsing cases",
+  "provenance": "Prompts and the result parse_mission must give, checked offline by test_anchor_replay.py and AnchorFixturesTest. The two mission scenarios are 'Take one photo' (take_photo) and the template 'Take {N} seconds video' (take_video, seconds=N for any positive whole number; the graph's wait_ms template resolves to N*1000 ms). A video prompt with no duration defaults to 30 seconds. status: OK (kind + vars must match), NEEDS_USER (ambiguous or invalid: ask the person), NEEDS_MODEL (no pattern covers it).",
+  "prompts": [
+    {
+      "prompt": "Take one photo",
+      "status": "OK",
+      "kind": "take_photo",
+      "vars": {}
+    },
+    {
+      "prompt": "Take one photo.",
+      "status": "OK",
+      "kind": "take_photo",
+      "vars": {}
+    },
+    {
+      "prompt": "Take a photo",
+      "status": "OK",
+      "kind": "take_photo",
+      "vars": {}
+    },
+    {
+      "prompt": "Take a picture",
+      "status": "OK",
+      "kind": "take_photo",
+      "vars": {}
+    },
+    {
+      "prompt": "Open Camera and take a photo",
+      "status": "OK",
+      "kind": "take_photo",
+      "vars": {}
+    },
+    {
+      "prompt": "Take one photo with the camera app",
+      "status": "OK",
+      "kind": "take_photo",
+      "vars": {}
+    },
+    {
+      "prompt": "Take 5 seconds video",
+      "status": "OK",
+      "kind": "take_video",
+      "vars": {
+        "seconds": "5"
+      }
+    },
+    {
+      "prompt": "Take 10 seconds video",
+      "status": "OK",
+      "kind": "take_video",
+      "vars": {
+        "seconds": "10"
+      }
+    },
+    {
+      "prompt": "Take 30 seconds video",
+      "status": "OK",
+      "kind": "take_video",
+      "vars": {
+        "seconds": "30"
+      }
+    },
+    {
+      "prompt": "Take 60 seconds video",
+      "status": "OK",
+      "kind": "take_video",
+      "vars": {
+        "seconds": "60"
+      }
+    },
+    {
+      "prompt": "Take 120 seconds video",
+      "status": "OK",
+      "kind": "take_video",
+      "vars": {
+        "seconds": "120"
+      }
+    },
+    {
+      "prompt": "Take 300 seconds video",
+      "status": "OK",
+      "kind": "take_video",
+      "vars": {
+        "seconds": "300"
+      }
+    },
+    {
+      "prompt": "Take a 30-second video",
+      "status": "OK",
+      "kind": "take_video",
+      "vars": {
+        "seconds": "30"
+      }
+    },
+    {
+      "prompt": "Record a 10 second video",
+      "status": "OK",
+      "kind": "take_video",
+      "vars": {
+        "seconds": "10"
+      }
+    },
+    {
+      "prompt": "Take 45s video",
+      "status": "OK",
+      "kind": "take_video",
+      "vars": {
+        "seconds": "45"
+      }
+    },
+    {
+      "prompt": "Open the camera app and take 15 seconds video",
+      "status": "OK",
+      "kind": "take_video",
+      "vars": {
+        "seconds": "15"
+      }
+    },
+    {
+      "prompt": "Take 30 seconds video using the camera app",
+      "status": "OK",
+      "kind": "take_video",
+      "vars": {
+        "seconds": "30"
+      }
+    },
+    {
+      "prompt": "Take one video",
+      "status": "OK",
+      "kind": "take_video",
+      "vars": {
+        "seconds": "30"
+      }
+    },
+    {
+      "prompt": "Take one video.",
+      "status": "OK",
+      "kind": "take_video",
+      "vars": {
+        "seconds": "30"
+      }
+    },
+    {
+      "prompt": "Record a video",
+      "status": "OK",
+      "kind": "take_video",
+      "vars": {
+        "seconds": "30"
+      }
+    },
+    {
+      "prompt": "Take 0 seconds video",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "Take two photos",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "Open the camera",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "Play some music",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    }
+  ]
+}

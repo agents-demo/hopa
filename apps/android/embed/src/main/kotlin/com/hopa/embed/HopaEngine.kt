@@ -6,6 +6,7 @@ import android.content.Intent
 import android.provider.Settings
 import com.hopa.embed.overlay.FloatingChatStore
 import com.hopa.embed.overlay.FloatingEntry
+import com.hopa.runtime.RunGate
 import java.io.File
 
 /**
@@ -80,16 +81,20 @@ class HopaEngine private constructor(
          * One engine per process. Safe to call again: the same instance is
          * returned and the first call's [config] wins.
          */
-        fun get(context: Context, config: EngineConfig = EngineConfig()): HopaEngine {
+        fun get(
+            context: Context,
+            config: EngineConfig = EngineConfig(),
+            runGate: RunGate? = null,
+        ): HopaEngine {
             instance?.let { return it }
             return synchronized(this) {
-                instance ?: build(context.applicationContext ?: context, config)
+                instance ?: build(context.applicationContext ?: context, config, runGate)
                     .also { instance = it }
             }
         }
 
-        private fun build(context: Context, config: EngineConfig): HopaEngine {
-            val runtime = AndroidEngineRuntime(context, config)
+        private fun build(context: Context, config: EngineConfig, runGate: RunGate?): HopaEngine {
+            val runtime = AndroidEngineRuntime(context, config, runGate ?: RunGate())
             EmbeddedRunService.activeHost = runtime.host
             val store = FloatingChatStore(File(context.filesDir, "floating"))
             return HopaEngine(

@@ -27,4 +27,6 @@ data class ScenarioOutcome(
     val usage: com.hopa.contracts.model.ModelUsage = com.hopa.contracts.model.ModelUsage(),
     /** Present when the scenario suspended on [options]; the answer resumes it. */
     val pending: PendingScenario? = null,
+    /** True when [options] is an anchor approval question the caller should show as a popup. */
+    val needsApproval: Boolean = false,
 )

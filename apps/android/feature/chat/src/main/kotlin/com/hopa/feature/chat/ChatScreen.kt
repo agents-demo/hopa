@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -46,6 +47,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -349,7 +351,7 @@ fun ChatScreen(
                     .imePadding()
                     .background(HopaColor.Bg),
             ) {
-                if (state.options.isNotEmpty()) {
+                if (state.options.isNotEmpty() && !state.needsApproval) {
                     ChoiceChips(
                         options = state.options,
                         onOption = onOption,
@@ -554,6 +556,40 @@ fun ChatScreen(
                 )
             }
         }
+    }
+    if (state.needsApproval && state.options.isNotEmpty()) {
+        val question = messages.lastOrNull { it.role == "assistant" }?.text
+            ?: "Approve this action?"
+        val approve = state.options.first()
+        val deny = state.options.getOrNull(1) ?: state.options.last()
+        val title = if (approve.contains("send", ignoreCase = true)) "Send this?" else "Approval needed"
+        AlertDialog(
+            onDismissRequest = { onOption(deny) },
+            title = {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = HopaColor.TextPrimary,
+                )
+            },
+            text = {
+                Text(
+                    question,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = HopaColor.TextPrimary,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { onOption(approve) }) {
+                    Text(approve, color = HopaColor.Primary)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { onOption(deny) }) {
+                    Text(deny, color = HopaColor.TextSecondary)
+                }
+            },
+        )
     }
     shareText?.let { text ->
         ShareTargetSheet(text = text, onDismiss = { shareText = null })

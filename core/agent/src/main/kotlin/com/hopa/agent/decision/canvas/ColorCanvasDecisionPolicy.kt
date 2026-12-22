@@ -105,10 +105,9 @@ class ColorCanvasDecisionPolicy : DecisionPolicy {
     }
 
     private fun hasText(observation: Observation, value: String): Boolean {
-        fun walk(node: ObservationNode): Boolean =
-            node.text.contains(value, ignoreCase = true) ||
-                node.description.contains(value, ignoreCase = true) ||
-                node.children.any(::walk)
+        fun walk(node: ObservationNode): Boolean = node.text.contains(value, ignoreCase = true) ||
+            node.description.contains(value, ignoreCase = true) ||
+            node.children.any(::walk)
         return observation.text.contains(value, ignoreCase = true) || walk(observation.tree)
     }
 

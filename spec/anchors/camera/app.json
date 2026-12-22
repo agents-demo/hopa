@@ -1,0 +1,70 @@
+{
+  "name": "Camera",
+  "package": "com.android.camera",
+  "home_state": "s2",
+  "home_states": [
+    "s2"
+  ],
+  "strip_app_prefix": [
+    "open camera and",
+    "open camera to",
+    "open the camera and",
+    "open the camera to",
+    "open the camera app and",
+    "open the camera app to",
+    "launch camera and",
+    "launch the camera and",
+    "launch the camera app and"
+  ],
+  "missions": [
+    {
+      "kind": "take_photo",
+      "pattern": "^(?:please\\s+)?(?:take|capture|shoot|snap)\\s+(?:(?:one|a|1)\\s+)?(?:photo|picture|pic|image)(?:\\s+(?:on|in|using|with)\\s+(?:the\\s+)?camera(?:\\s+app)?)?[.!]?$",
+      "fields": {}
+    },
+    {
+      "kind": "take_video",
+      "pattern": "^(?:please\\s+)?(?:take|record|shoot|capture)\\s+(?:(?:a|one|1)\\s+)?(?P<seconds>[1-9][0-9]{0,3})\\s*[- ]?\\s*(?:seconds?|secs?|s)\\s+video(?:\\s+(?:on|in|using|with)\\s+(?:the\\s+)?camera(?:\\s+app)?)?[.!]?$",
+      "fields": {
+        "seconds": "text"
+      },
+      "engine_task": "take video"
+    },
+    {
+      "kind": "take_video",
+      "pattern": "^(?:please\\s+)?(?:take|record|shoot|capture)\\s+(?:(?:one|a|1)\\s+)?video(?:\\s+(?:on|in|using|with)\\s+(?:the\\s+)?camera(?:\\s+app)?)?[.!]?$",
+      "fields": {},
+      "defaults": {
+        "seconds": "30"
+      },
+      "engine_task": "take video"
+    }
+  ],
+  "label_cues": {
+    "photo": [
+      "photo",
+      "picture",
+      "pic",
+      "image"
+    ],
+    "video": [
+      "video",
+      "record"
+    ]
+  },
+  "kind_terminals": {
+    "take_photo": [
+      "s1"
+    ],
+    "take_video": [
+      "s3"
+    ]
+  },
+  "finish_states": [
+    "s1",
+    "s3"
+  ],
+  "out_of_scope_vars": {},
+  "error_texts": [],
+  "evidence_prefix": "cam"
+}

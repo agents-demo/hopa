@@ -1,0 +1,127 @@
+{
+  "name": "Gemini - prompt parsing cases",
+  "provenance": "Prompt templates and concrete examples for operating Gemini through the anchor, checked offline by test_anchor_replay.py (PromptCases) and Kotlin AnchorFixturesTest. Covers the three scenario prompts: 'add recent picture to gemini', 'write prompt {prompt}', and 'Share generated picture on {app} to {contact}' (including the concrete 'share generataed picture on whatapp to yoni' typo/target example). The agent attaches the newest photo from the Android Photo Picker, sends the prompt, and shares the generated picture through the Android share sheet and WhatsApp to the named contact with Gemini's link caption cleared first (picture only). status: OK (kind + vars must match), NEEDS_USER (ambiguous or invalid: ask the person), NEEDS_MODEL (no pattern covers it).",
+  "prompts": [
+    {
+      "prompt": "add recent picture to gemini",
+      "status": "OK",
+      "kind": "attach_recent_photo",
+      "vars": {}
+    },
+    {
+      "prompt": "Add the latest photo to Gemini",
+      "status": "OK",
+      "kind": "attach_recent_photo",
+      "vars": {}
+    },
+    {
+      "prompt": "Open Gemini and add recent picture",
+      "status": "OK",
+      "kind": "attach_recent_photo",
+      "vars": {}
+    },
+    {
+      "prompt": "attach the newest image to the Gemini app",
+      "status": "OK",
+      "kind": "attach_recent_photo",
+      "vars": {}
+    },
+    {
+      "prompt": "write prompt draw a red apple on a white background",
+      "status": "OK",
+      "kind": "write_prompt",
+      "vars": {
+        "prompt": "draw a red apple on a white background"
+      }
+    },
+    {
+      "prompt": "write prompt \"draw a red apple on a white background\"",
+      "status": "OK",
+      "kind": "write_prompt",
+      "vars": {
+        "prompt": "draw a red apple on a white background"
+      }
+    },
+    {
+      "prompt": "write a prompt: a cat sitting on the moon",
+      "status": "OK",
+      "kind": "write_prompt",
+      "vars": {
+        "prompt": "a cat sitting on the moon"
+      }
+    },
+    {
+      "prompt": "send prompt explain why the sky is blue",
+      "status": "OK",
+      "kind": "write_prompt",
+      "vars": {
+        "prompt": "explain why the sky is blue"
+      }
+    },
+    {
+      "prompt": "Share generated picture on whatsapp to yoni",
+      "status": "OK",
+      "kind": "share_generated_picture",
+      "vars": {
+        "app": "WhatsApp",
+        "contact": "yoni"
+      }
+    },
+    {
+      "prompt": "share generataed picture on whatapp to yoni",
+      "status": "OK",
+      "kind": "share_generated_picture",
+      "vars": {
+        "app": "WhatsApp",
+        "contact": "yoni"
+      }
+    },
+    {
+      "prompt": "Share generated picture on WhatsApp to Yoni Levi",
+      "status": "OK",
+      "kind": "share_generated_picture",
+      "vars": {
+        "app": "WhatsApp",
+        "contact": "Yoni Levi"
+      }
+    },
+    {
+      "prompt": "share generated image to Yoni on whatsapp",
+      "status": "OK",
+      "kind": "share_generated_picture",
+      "vars": {
+        "app": "WhatsApp",
+        "contact": "Yoni"
+      }
+    },
+    {
+      "prompt": "Share generated picture on instagram to alice",
+      "status": "OK",
+      "kind": "share_generated_picture",
+      "vars": {
+        "app": "Instagram",
+        "contact": "alice"
+      }
+    },
+    {
+      "prompt": "share generated picture on unknownapp to yoni",
+      "status": "NEEDS_USER"
+    },
+    {
+      "prompt": "write prompt",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "write prompt 50% off",
+      "status": "NEEDS_USER"
+    },
+    {
+      "prompt": "Share C:\\Users\\me\\Pictures\\beach.jpg to WhatsApp Status",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Play some music",
+      "status": "NEEDS_MODEL"
+    }
+  ]
+}

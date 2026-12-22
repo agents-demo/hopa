@@ -1,0 +1,922 @@
+{
+  "meta": {
+    "app": "Gemini",
+    "package": "com.google.android.apps.bard",
+    "device": "Xiaomi M2102J20SG (device 6d982a5, Android 12 / API 31)",
+    "screen": "1080x2400",
+    "sdk": "31",
+    "app_version": "1.0.411.1041356000.0-release",
+    "states": "16",
+    "transitions": "26",
+    "task": "Add a recent picture to Gemini, write a prompt, and share a generated picture through the Android share sheet to a target app (for example WhatsApp) and contact",
+    "note": "Captured from live uiautomator dumps of the Gemini app on device 6d982a5 (Hebrew UI; the resource ids live under com.google.android.googlequicksearchbox:id because the com.google.android.apps.bard shell hosts the Google app UI on this device). The photo picker is the Android system Photo Picker (com.google.android.providers.media.module:id) and the share sheet opens the MIUI resolver followed by WhatsApp's ExternalShareAlias contact picker. Gemini's share intent appends a public share link in WhatsApp's appended_message caption field; the anchor clears that caption before Send, so only the generated picture is shared (state s15). The Send button is outward and approval-gated, and the proof state is the WhatsApp chat with the shared photo bubble. Selectors only, no hard-coded coordinates except the generated-image share button midpoint offset (tap_point) because its lower half sits under the chat input bar.",
+    "generated_from": "live uiautomator dumps on device 6d982a5",
+    "templating": "${prompt} = text typed into the Gemini prompt input; ${app} = canonical target app label on the share sheet (e.g. WhatsApp); ${contact} = WhatsApp contact name for the external share",
+    "synthetic_states": [
+      "finish"
+    ]
+  },
+  "states": [
+    {
+      "id": "s1",
+      "label": "Gemini new chat (zero state, prompt input focused)",
+      "final": false,
+      "identify": {
+        "priority": 86,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "assistant_robin_zero_state_compose_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "assistant_robin_chat_input_container"
+          },
+          {
+            "kind": "has_id",
+            "value": "assistant_robin_input_collapsed_text_half_sheet"
+          },
+          {
+            "kind": "has_id",
+            "value": "gemini_chat_input_plus_btn"
+          },
+          {
+            "kind": "none_id",
+            "value": "assistant_robin_atop_input_attachment_list"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "assistant_robin_zero_state_compose_view",
+          "assistant_robin_chat_input_container",
+          "assistant_robin_input_collapsed_text_half_sheet",
+          "gemini_chat_input_plus_btn"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3",
+          "op": "click",
+          "action": "ui.click(desc='Attach files')",
+          "target": "Attach files (+) button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.googlequicksearchbox:id/gemini_chat_input_plus_btn",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s4",
+          "op": "set_text",
+          "action": "ui.setText('${prompt}')",
+          "target": "Gemini prompt input (focused in the new chat)",
+          "text": "${prompt}",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.googlequicksearchbox:id/assistant_robin_input_collapsed_text_half_sheet",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s2",
+      "label": "Gemini conversation prompt input focused (empty, no attachment)",
+      "final": false,
+      "identify": {
+        "priority": 92,
+        "conditions": [
+          {
+            "kind": "focused_id",
+            "value": "assistant_robin_input_collapsed_text_half_sheet"
+          },
+          {
+            "kind": "none_id",
+            "value": "assistant_robin_input_send_button_compose"
+          },
+          {
+            "kind": "none_id",
+            "value": "assistant_robin_atop_input_attachment_list"
+          },
+          {
+            "kind": "none_id",
+            "value": "assistant_robin_zero_state_compose_view"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "assistant_robin_chat_input_container",
+          "assistant_robin_input_collapsed_text_half_sheet"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3",
+          "op": "click",
+          "action": "ui.click(desc='Attach files')",
+          "target": "Attach files (+) button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.googlequicksearchbox:id/gemini_chat_input_plus_btn",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s4",
+          "op": "set_text",
+          "action": "ui.setText('${prompt}')",
+          "target": "Gemini prompt input (focused)",
+          "text": "${prompt}",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.googlequicksearchbox:id/assistant_robin_input_collapsed_text_half_sheet",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s3",
+      "label": "Gemini attach bottom sheet (Photos, Camera, Files, Drive, Create images, Video, Music)",
+      "final": false,
+      "identify": {
+        "priority": 95,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "assistant_robin_add_attachment_menu_page"
+          },
+          {
+            "kind": "has_id",
+            "value": "assistant_robin_add_attachment_bottomsheet"
+          },
+          {
+            "kind": "has_id",
+            "value": "assistant_robin_atop_compose_root"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "assistant_robin_add_attachment_menu_page",
+          "assistant_robin_add_attachment_bottomsheet",
+          "assistant_robin_atop_compose_root"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(text='Photos')",
+          "target": "Photos option in the attach sheet",
+          "find": {
+            "by": "text",
+            "value": "Photos",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(text='תמונות')",
+          "target": "Photos option in the attach sheet (Hebrew label)",
+          "find": {
+            "by": "text",
+            "value": "תמונות",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s4",
+      "label": "Gemini prompt typed and ready to send",
+      "final": false,
+      "identify": {
+        "priority": 97,
+        "conditions": [
+          {
+            "kind": "focused_id",
+            "value": "assistant_robin_input_collapsed_text_half_sheet"
+          },
+          {
+            "kind": "has_id",
+            "value": "assistant_robin_input_send_button_compose"
+          },
+          {
+            "kind": "text_contains",
+            "value": "${prompt}",
+            "id": "assistant_robin_input_collapsed_text_half_sheet"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "assistant_robin_input_collapsed_text_half_sheet",
+          "assistant_robin_input_send_button_compose"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(send button)",
+          "target": "Send button (submits the prompt and waits for the response)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.googlequicksearchbox:id/assistant_robin_input_send_button_compose",
+            "match": "exact"
+          },
+          "wait_ms": 20000
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s5",
+      "label": "Android Photo Picker (Recent photos grid, nothing selected)",
+      "final": false,
+      "identify": {
+        "priority": 93,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.providers.media.module:id/photo_picker_base"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.providers.media.module:id/picker_tab_recyclerview"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.providers.media.module:id/date_header_title"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.providers.media.module:id/picker_bottom_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "photo_picker_base",
+          "picker_tab_recyclerview",
+          "date_header_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "click",
+          "action": "ui.click(first photo in the Recent grid)",
+          "target": "Most recent photo in the Photo Picker",
+          "find": {
+            "by": "desc",
+            "value": "Photo taken on",
+            "match": "prefix",
+            "child_index": 0
+          },
+          "wait_ms": 800
+        },
+        {
+          "to": "s6",
+          "op": "click",
+          "action": "ui.click(first photo in the Recent grid, Hebrew desc)",
+          "target": "Most recent photo in the Photo Picker (Hebrew description)",
+          "find": {
+            "by": "desc",
+            "value": "תמונה שצולמה",
+            "match": "prefix",
+            "child_index": 0
+          },
+          "wait_ms": 800
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s6",
+      "label": "Android Photo Picker (one photo selected, bottom bar with Add)",
+      "final": false,
+      "identify": {
+        "priority": 94,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.providers.media.module:id/photo_picker_base"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.providers.media.module:id/picker_bottom_bar"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.providers.media.module:id/button_add"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "photo_picker_base",
+          "picker_bottom_bar",
+          "button_add"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s7",
+          "op": "click",
+          "action": "ui.click(text='Add (1)')",
+          "target": "Add button in the Photo Picker",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.providers.media.module:id/button_add",
+            "match": "exact"
+          },
+          "wait_ms": 1000
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s7",
+      "label": "Gemini prompt input with attached picture (1 picture attached)",
+      "final": false,
+      "identify": {
+        "priority": 96,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "assistant_robin_atop_input_attachment_list"
+          },
+          {
+            "kind": "has_id",
+            "value": "assistant_robin_chat_input_box"
+          },
+          {
+            "kind": "has_id",
+            "value": "gemini_chat_input_plus_btn"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "assistant_robin_atop_input_attachment_list",
+          "assistant_robin_chat_input_box",
+          "gemini_chat_input_plus_btn"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "set_text",
+          "action": "ui.setText('${prompt}')",
+          "target": "Gemini prompt input with the attached picture",
+          "text": "${prompt}",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.googlequicksearchbox:id/assistant_robin_input_collapsed_text_half_sheet",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s8",
+      "label": "Gemini generating response (stop button visible)",
+      "final": false,
+      "identify": {
+        "priority": 94,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "assistant_robin_stop_icon_button_compose"
+          },
+          {
+            "kind": "has_id",
+            "value": "assistant_robin_chat_input_container"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "assistant_robin_stop_icon_button_compose",
+          "assistant_robin_chat_input_container"
+        ]
+      },
+      "transitions": [],
+      "explored": []
+    },
+    {
+      "id": "s9",
+      "label": "Gemini response complete (text or generated image, input idle)",
+      "final": false,
+      "identify": {
+        "priority": 90,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "assistant_robin_response_streaming_status_a11y"
+          },
+          {
+            "kind": "desc",
+            "value": "Response complete",
+            "id": "assistant_robin_response_streaming_status_a11y"
+          },
+          {
+            "kind": "has_id",
+            "value": "assistant_robin_chat_input_container"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "assistant_robin_response_streaming_status_a11y",
+          "assistant_robin_chat_input_container"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s16",
+          "op": "click",
+          "action": "ui.click(options on the generated image)",
+          "target": "More options overlay button on the generated picture",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.googlequicksearchbox:id/assistant_robin_response_image_overflow_overlay_button",
+            "match": "exact"
+          },
+          "wait_ms": 800
+        },
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(share image with friends card)",
+          "target": "Share-the-image-with-friends card under the generated picture",
+          "find": {
+            "by": "text",
+            "value": "Share the image",
+            "match": "icontains",
+            "tap": "clickable_ancestor"
+          },
+          "wait_ms": 1500
+        },
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(שיתוף התמונה)",
+          "target": "Share-the-image-with-friends card under the generated picture (Hebrew label)",
+          "find": {
+            "by": "text",
+            "value": "שיתוף התמונה",
+            "match": "icontains",
+            "tap": "clickable_ancestor"
+          },
+          "wait_ms": 1500
+        },
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(share button on the generated response)",
+          "target": "Share button in the response action bar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.googlequicksearchbox:id/assistant_robin_message_content_actions_share_button",
+            "match": "exact",
+            "min_y": 100,
+            "tap_point": [
+              0.5,
+              0.1
+            ]
+          },
+          "wait_ms": 1500
+        },
+        {
+          "to": "s3",
+          "op": "click",
+          "action": "ui.click(desc='Attach files')",
+          "target": "Attach files (+) button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.googlequicksearchbox:id/gemini_chat_input_plus_btn",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(desc='New chat')",
+          "target": "New chat button in the header",
+          "find": {
+            "by": "desc",
+            "value": "New chat",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(desc='שיחה חדשה')",
+          "target": "New chat button in the header (Hebrew label)",
+          "find": {
+            "by": "desc",
+            "value": "שיחה חדשה",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s10",
+      "label": "Android share sheet (resolver grid with target apps and Save)",
+      "final": false,
+      "identify": {
+        "priority": 98,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "resolver_grid"
+          },
+          {
+            "kind": "has_id",
+            "value": "text1"
+          },
+          {
+            "kind": "has_id",
+            "value": "alertTitle"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "resolver_grid",
+          "text1",
+          "alertTitle"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s11",
+          "op": "click",
+          "action": "ui.click(target app '${app}' in the share sheet)",
+          "target": "Share sheet target app '${app}'",
+          "find": {
+            "by": "text",
+            "value": "${app}",
+            "match": "icontains",
+            "tap": "clickable_ancestor"
+          },
+          "wait_ms": 5000
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s11",
+      "label": "WhatsApp external share contact picker (Send to...)",
+      "final": false,
+      "identify": {
+        "priority": 98,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/wds_toolbar_nav_button"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/list"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/contactpicker_row_container"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "wds_toolbar_nav_button",
+          "list",
+          "contactpicker_row_container"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s12",
+          "op": "click",
+          "action": "ui.click(contact '${contact}')",
+          "target": "WhatsApp contact '${contact}'",
+          "find": {
+            "by": "desc",
+            "value": "${contact}",
+            "match": "icontains",
+            "within_ids": [
+              "com.whatsapp:id/contactpicker_row_container"
+            ]
+          },
+          "wait_ms": 5000
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s12",
+      "label": "WhatsApp external share preview with Gemini's link caption (thumbnail, link, recipient '${contact}', Send)",
+      "final": false,
+      "identify": {
+        "priority": 99,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/footer_container"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/thumbnail"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/appended_message"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/recipients"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/send"
+          },
+          {
+            "kind": "text_prefix",
+            "value": "https://",
+            "id": "com.whatsapp:id/appended_message"
+          },
+          {
+            "kind": "text_contains",
+            "value": "${contact}",
+            "id": "com.whatsapp:id/recipients"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "footer_container",
+          "thumbnail",
+          "appended_message",
+          "recipients",
+          "send"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s15",
+          "op": "set_text",
+          "action": "ui.setText('')",
+          "target": "Message caption field (clears Gemini's share link so only the picture is sent)",
+          "text": "",
+          "find": {
+            "by": "resource-id",
+            "value": "com.whatsapp:id/appended_message",
+            "match": "exact"
+          },
+          "wait_ms": 3000
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s13",
+      "label": "WhatsApp chat proof (shared photo bubble with '${contact}')",
+      "final": true,
+      "identify": {
+        "priority": 99,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/conversation_contact_name"
+          },
+          {
+            "kind": "text_contains",
+            "value": "${contact}",
+            "id": "com.whatsapp:id/conversation_contact_name"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/entry"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/conversation_row_image"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/image"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "conversation_contact_name",
+          "entry",
+          "conversation_row_image",
+          "image"
+        ]
+      },
+      "transitions": [],
+      "explored": []
+    },
+    {
+      "id": "s15",
+      "label": "WhatsApp external share preview with caption cleared (picture only to '${contact}')",
+      "final": false,
+      "identify": {
+        "priority": 98,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/footer_container"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/thumbnail"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/appended_message"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/recipients"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.whatsapp:id/send"
+          },
+          {
+            "kind": "text_contains",
+            "value": "${contact}",
+            "id": "com.whatsapp:id/recipients"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "footer_container",
+          "thumbnail",
+          "appended_message",
+          "recipients",
+          "send"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s13",
+          "op": "click",
+          "action": "ui.click(desc='Send')",
+          "target": "Send button (shares only the picture to ${contact} on WhatsApp)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.whatsapp:id/send",
+            "match": "exact"
+          },
+          "outward": true,
+          "proof": "s13"
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s16",
+      "label": "Generated picture overflow menu (Download, Copy, Share, Animate)",
+      "final": false,
+      "identify": {
+        "priority": 99,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": [
+              "Download",
+              "הורדה"
+            ]
+          },
+          {
+            "kind": "text",
+            "value": [
+              "Share",
+              "שיתוף"
+            ]
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/content"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "content"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(text='Share')",
+          "target": "Share item in the generated picture overflow menu",
+          "find": {
+            "by": "text",
+            "value": "Share",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          },
+          "wait_ms": 6000
+        },
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(text='שיתוף')",
+          "target": "Share item in the generated picture overflow menu (Hebrew label)",
+          "find": {
+            "by": "text",
+            "value": "שיתוף",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          },
+          "wait_ms": 6000
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s14",
+      "label": "Gemini conversation idle (history present, input not focused, no attachment or generation)",
+      "final": false,
+      "identify": {
+        "priority": 82,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "assistant_robin_chat_history_list"
+          },
+          {
+            "kind": "has_id",
+            "value": "assistant_robin_chat_input_container"
+          },
+          {
+            "kind": "none_id",
+            "value": "assistant_robin_zero_state_compose_view"
+          },
+          {
+            "kind": "none_id",
+            "value": "assistant_robin_atop_input_attachment_list"
+          },
+          {
+            "kind": "none_id",
+            "value": "assistant_robin_stop_icon_button_compose"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "assistant_robin_chat_history_list",
+          "assistant_robin_chat_input_container"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3",
+          "op": "click",
+          "action": "ui.click(desc='Attach files')",
+          "target": "Attach files (+) button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.googlequicksearchbox:id/gemini_chat_input_plus_btn",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(Gemini prompt input)",
+          "target": "Gemini prompt input",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.googlequicksearchbox:id/assistant_robin_input_collapsed_text_half_sheet",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": []
+    }
+  ]
+}

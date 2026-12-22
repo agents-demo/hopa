@@ -1,0 +1,1823 @@
+{
+  "schemaVersion": 1,
+  "apps": [
+    {
+      "id": "agoda",
+      "name": "Agoda",
+      "package": "com.agoda.mobile.consumer",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "book_hotel",
+          "description": "Book hotel",
+          "fields": {
+            "name": "text",
+            "dst": "text",
+            "start": "date",
+            "end": "date"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Book me hotel The Maggie Home in Tel Aviv from 12/10/2026 to 12/12/2026",
+            "Book a hotel Sea of Galilee in Tiberias from 12/20/2026 to 12/22/2026"
+          ]
+        },
+        {
+          "kind": "cancel_reservation",
+          "description": "Cancel reservation",
+          "fields": {
+            "x": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Cancel the Maggie reservation",
+            "Cancel The Maggie Home reservation"
+          ]
+        },
+        {
+          "kind": "list_hotels",
+          "description": "List hotels",
+          "fields": {
+            "dst": "text",
+            "start": "date",
+            "end": "date"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026",
+            "Show me available hotels in Haifa from 12/15/2026 to 12/18/2026"
+          ]
+        },
+        {
+          "kind": "list_hotels_sorted",
+          "description": "List hotels sorted",
+          "fields": {
+            "dst": "text",
+            "start": "date",
+            "end": "date",
+            "criteria": "text"
+          },
+          "choices": {
+            "criteria": [
+              "best",
+              "cheapest",
+              "cost",
+              "default",
+              "expensive",
+              "guest rating",
+              "guest ratings",
+              "highest price",
+              "lowest price",
+              "match",
+              "price",
+              "rating",
+              "ratings",
+              "recommendation",
+              "recommended",
+              "review score",
+              "reviews",
+              "star rating",
+              "stars"
+            ]
+          },
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by price",
+            "List available hotels in Tel Aviv from 12/10/2026 to 12/12/2026 sort by rating"
+          ]
+        },
+        {
+          "kind": "list_reservations",
+          "description": "List reservations",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "List my hotel reservations",
+            "Show me my hotel reservations"
+          ]
+        }
+      ],
+      "tasks": []
+    },
+    {
+      "id": "calendar",
+      "name": "Google Calendar",
+      "package": "com.google.android.calendar",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "add_event",
+          "description": "Create a calendar event with a title and date.",
+          "fields": {
+            "title": "text",
+            "date": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "add {title} in {date}"
+          ],
+          "examples": [
+            "Open calendar and add my birthday in 2/7/2027",
+            "Open calendar and add `my birthday` in 2/7/2027"
+          ]
+        },
+        {
+          "kind": "events_next_week",
+          "description": "Events next week",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Show me events next week"
+          ]
+        },
+        {
+          "kind": "events_this_week",
+          "description": "Events this week",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Show me this week's events?"
+          ]
+        },
+        {
+          "kind": "events_today",
+          "description": "Open today's calendar day view.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Do I have any events today?"
+          ],
+          "examples": [
+            "Do I have any events today?",
+            "What's on my calendar today?"
+          ]
+        },
+        {
+          "kind": "events_tomorrow",
+          "description": "Open tomorrow's calendar day view.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "What's on my calendar tomorrow?"
+          ],
+          "examples": [
+            "Do I have any events tomorrow?",
+            "What's on my calendar tomorrow?"
+          ]
+        },
+        {
+          "kind": "events_weekend",
+          "description": "Events weekend",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Do I have any events this weekend?"
+          ]
+        },
+        {
+          "kind": "next_event",
+          "description": "Next event",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "When is my next appointment?",
+            "When is my next meeting?"
+          ]
+        },
+        {
+          "kind": "show_month",
+          "description": "Show month",
+          "fields": {
+            "week": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Show me the second week of next month",
+            "Show me the fourth week of next month"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "events_today",
+          "description": "Open today's calendar day view.",
+          "params": {}
+        },
+        {
+          "id": "events_tomorrow",
+          "description": "Open tomorrow's calendar day view.",
+          "params": {}
+        },
+        {
+          "id": "add_event",
+          "description": "Create a calendar event with a title and date.",
+          "params": {
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Event title.",
+              "values": [],
+              "default": "",
+              "example": "my birthday"
+            },
+            "date": {
+              "type": "date",
+              "required": true,
+              "description": "Event date, e.g. 2/7/2027.",
+              "values": [],
+              "default": "",
+              "example": "2/7/2027"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "camera",
+      "name": "Camera",
+      "package": "com.android.camera",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "take_photo",
+          "description": "Take one photo with the Camera app.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Take one photo"
+          ],
+          "examples": [
+            "Take one photo",
+            "Take one photo."
+          ]
+        },
+        {
+          "kind": "take_video",
+          "description": "Take a video of N seconds with the Camera app (default 30 seconds).",
+          "fields": {
+            "seconds": "text"
+          },
+          "choices": {},
+          "defaults": {
+            "seconds": "30"
+          },
+          "templates": [
+            "Take {seconds} seconds video"
+          ],
+          "examples": [
+            "Take 5 seconds video",
+            "Take 10 seconds video"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "take_photo",
+          "description": "Take one photo with the Camera app.",
+          "params": {}
+        },
+        {
+          "id": "take_video",
+          "description": "Take a video of N seconds with the Camera app (default 30 seconds).",
+          "params": {
+            "seconds": {
+              "type": "text",
+              "required": false,
+              "description": "Clip length in seconds (any positive whole number, e.g. 10, 30, 60).",
+              "values": [],
+              "default": "30",
+              "example": "30"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "files",
+      "name": "Files",
+      "package": "com.google.android.documentsui",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "delete_file",
+          "description": "Delete a file from a folder in the Android Files app (deletion asks for approval).",
+          "fields": {
+            "filename": "text",
+            "subfolder": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Delete the file {filename} from the Android filesystem located in the {subfolder} folder"
+          ],
+          "examples": [
+            "Delete the file sample.pdf from the Android filesystem located in the Downloads folder",
+            "Delete the file report final.docx from the Android filesystem located in the Documents folder"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "delete_file",
+          "description": "Delete a file from a folder in the Android Files app (deletion asks for approval).",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "File name as shown in the folder.",
+              "values": [],
+              "default": "",
+              "example": "sample.pdf"
+            },
+            "subfolder": {
+              "type": "text",
+              "required": true,
+              "description": "Folder root shown in the Files app.",
+              "values": [],
+              "default": "",
+              "example": "Downloads"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "package": "com.google.android.apps.bard",
+      "sends": true,
+      "values": [],
+      "missions": [
+        {
+          "kind": "attach_recent_photo",
+          "description": "Attach the most recent picture from the device photo picker to the Gemini prompt.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "add recent picture to gemini"
+          ],
+          "examples": [
+            "add recent picture to gemini",
+            "Add the latest photo to Gemini"
+          ]
+        },
+        {
+          "kind": "share_generated_picture",
+          "description": "Share a generated picture through the Android share sheet to an app and contact (the send asks for approval).",
+          "fields": {
+            "app": "text",
+            "contact": "recipient"
+          },
+          "choices": {
+            "app": [
+              "email",
+              "gmail",
+              "insta",
+              "instagram",
+              "mail",
+              "telegram",
+              "whatapp",
+              "whats app",
+              "whatsapp"
+            ]
+          },
+          "defaults": {},
+          "templates": [
+            "Share generated picture on {app} to {contact}"
+          ],
+          "examples": [
+            "Share generated picture on whatsapp to yoni",
+            "share generataed picture on whatapp to yoni"
+          ]
+        },
+        {
+          "kind": "write_prompt",
+          "description": "Send a text prompt to Gemini and wait for its response.",
+          "fields": {
+            "prompt": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "write prompt {prompt}"
+          ],
+          "examples": [
+            "write prompt draw a red apple on a white background",
+            "write prompt \"draw a red apple on a white background\""
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "attach_recent_photo",
+          "description": "Attach the most recent picture from the device photo picker to the Gemini prompt.",
+          "params": {}
+        },
+        {
+          "id": "write_prompt",
+          "description": "Send a text prompt to Gemini and wait for its response.",
+          "params": {
+            "prompt": {
+              "type": "text",
+              "required": true,
+              "description": "Prompt text to send to Gemini.",
+              "values": [],
+              "default": "",
+              "example": "draw a red apple on a white background"
+            }
+          }
+        },
+        {
+          "id": "share_generated_picture",
+          "description": "Share a generated picture through the Android share sheet to an app and contact (the send asks for approval).",
+          "params": {
+            "app": {
+              "type": "enum",
+              "required": true,
+              "description": "Target app on the Android share sheet.",
+              "values": [
+                "WhatsApp",
+                "Instagram",
+                "Telegram",
+                "Gmail"
+              ],
+              "default": "WhatsApp",
+              "example": "WhatsApp"
+            },
+            "contact": {
+              "type": "recipient",
+              "required": true,
+              "description": "Recipient or contact in the target app.",
+              "values": [],
+              "default": "",
+              "example": "Yoni"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "gmail",
+      "name": "Gmail",
+      "package": "com.google.android.gm",
+      "sends": true,
+      "values": [],
+      "missions": [
+        {
+          "kind": "folder",
+          "description": "Folder",
+          "fields": {
+            "folder": "choice"
+          },
+          "choices": {
+            "folder": [
+              "all",
+              "draft",
+              "drafts",
+              "important",
+              "scheduled",
+              "sent",
+              "snoozed",
+              "starred"
+            ]
+          },
+          "defaults": {},
+          "templates": [],
+          "examples": []
+        },
+        {
+          "kind": "inbox",
+          "description": "Open Gmail's inbox.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "check my gmail inbox"
+          ],
+          "examples": []
+        },
+        {
+          "kind": "most_recent",
+          "description": "Most recent",
+          "fields": {
+            "query": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "open the latest email from Google"
+          ]
+        },
+        {
+          "kind": "search",
+          "description": "Search",
+          "fields": {
+            "query": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "find an email from alice@example.com",
+            "find the email from Google"
+          ]
+        },
+        {
+          "kind": "send",
+          "description": "Send an email with a recipient, subject and body.",
+          "fields": {
+            "to": "recipient",
+            "subject": "text",
+            "body": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "send an email to \"{to}\" with subject \"{subject}\" saying \"{body}\""
+          ],
+          "examples": [
+            "send an email to alice@example.com with subject Lunch saying see you at 1",
+            "send an email to alice@example.com with subject Status update body review saying all good"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "send",
+          "description": "Send an email with a recipient, subject and body.",
+          "params": {
+            "to": {
+              "type": "recipient",
+              "required": true,
+              "description": "Recipient email address or contact name.",
+              "values": [],
+              "default": "",
+              "example": "a@b.com"
+            },
+            "subject": {
+              "type": "text",
+              "required": true,
+              "description": "Email subject.",
+              "values": [],
+              "default": "",
+              "example": "Lunch"
+            },
+            "body": {
+              "type": "text",
+              "required": true,
+              "description": "Email body.",
+              "values": [],
+              "default": "",
+              "example": "see you at 1"
+            }
+          }
+        },
+        {
+          "id": "inbox",
+          "description": "Open Gmail's inbox.",
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "instagram",
+      "name": "Instagram",
+      "package": "com.instagram.android",
+      "sends": false,
+      "values": [
+        "followers"
+      ],
+      "missions": [
+        {
+          "kind": "comment_post",
+          "description": "Open the user's post to comment.",
+          "fields": {
+            "text": "text",
+            "user": "username"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Comment {text} on {user}'s latest Instagram post"
+          ],
+          "examples": [
+            "Comment Great shot! on instagram's latest post"
+          ]
+        },
+        {
+          "kind": "delete_post",
+          "description": "Delete post",
+          "fields": {
+            "date": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Delete my post from yesterday"
+          ]
+        },
+        {
+          "kind": "edit_bio",
+          "description": "Edit bio",
+          "fields": {
+            "text": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Edit my Instagram bio to Coffee lover"
+          ]
+        },
+        {
+          "kind": "feed_latest",
+          "description": "Show the latest posts on the Instagram feed.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Show me the latest posts in my Instagram feed"
+          ],
+          "examples": [
+            "Show me the latest posts in my Instagram feed"
+          ]
+        },
+        {
+          "kind": "follow_user",
+          "description": "Open a user's profile to follow.",
+          "fields": {
+            "username": "username"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Follow {username} on Instagram"
+          ],
+          "examples": [
+            "Follow natgeo on Instagram"
+          ]
+        },
+        {
+          "kind": "followers",
+          "description": "Open a user's profile to read follower count.",
+          "fields": {
+            "username": "username"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "How many followers does {username} have?"
+          ],
+          "examples": [
+            "How many followers does natgeo have?"
+          ]
+        },
+        {
+          "kind": "insights",
+          "description": "Insights",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Show my Instagram insights for this week"
+          ]
+        },
+        {
+          "kind": "like_post",
+          "description": "Open the user's latest post so it can be liked.",
+          "fields": {
+            "user": "username"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Like {user}'s latest Instagram post"
+          ],
+          "examples": [
+            "Like instagram's latest Instagram post"
+          ]
+        },
+        {
+          "kind": "open_create_post",
+          "description": "Open create post",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Open Instagram create post"
+          ]
+        },
+        {
+          "kind": "open_direct_inbox",
+          "description": "Open direct inbox",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Open my Instagram Direct inbox",
+            "Open my Instagram direct messages"
+          ]
+        },
+        {
+          "kind": "open_hashtag",
+          "description": "Open an Instagram hashtag.",
+          "fields": {
+            "tag": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Show Instagram hashtag {tag}"
+          ],
+          "examples": [
+            "Show Instagram hashtag coffee"
+          ]
+        },
+        {
+          "kind": "open_home",
+          "description": "Open the Instagram home feed.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Open Instagram"
+          ],
+          "examples": [
+            "Open Instagram",
+            "Open the Instagram home feed"
+          ]
+        },
+        {
+          "kind": "open_location",
+          "description": "Open an Instagram location feed.",
+          "fields": {
+            "loc": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Open Instagram location {loc}"
+          ],
+          "examples": [
+            "Open Instagram location 213385402",
+            "Open Instagram location 123"
+          ]
+        },
+        {
+          "kind": "open_post",
+          "description": "Open an Instagram post by its media id.",
+          "fields": {
+            "media": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Open post {media} on Instagram"
+          ],
+          "examples": [
+            "Open post C8xQh2JpV3a on Instagram",
+            "Open Instagram media 123"
+          ]
+        },
+        {
+          "kind": "open_profile",
+          "description": "Open an Instagram profile.",
+          "fields": {
+            "username": "username"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Open the Instagram profile of {username}"
+          ],
+          "examples": [
+            "Open the Instagram profile of instagram",
+            "Open instagram profile via Instagram app scheme"
+          ]
+        },
+        {
+          "kind": "open_reels_camera",
+          "description": "Open reels camera",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Open the Instagram Reels camera"
+          ]
+        },
+        {
+          "kind": "open_share_sheet",
+          "description": "Open share sheet",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Open Instagram share"
+          ]
+        },
+        {
+          "kind": "open_story_camera",
+          "description": "Open the Instagram story camera.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Open the Instagram story camera"
+          ],
+          "examples": [
+            "Open the Instagram story camera"
+          ]
+        },
+        {
+          "kind": "post_carousel",
+          "description": "Post carousel",
+          "fields": {
+            "images": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Post these 3 photos to my Instagram feed as a carousel"
+          ]
+        },
+        {
+          "kind": "post_feed",
+          "description": "Post feed",
+          "fields": {
+            "image": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Post C:\\tmp\\photo.jpg to my Instagram feed"
+          ]
+        },
+        {
+          "kind": "publish_silent",
+          "description": "Publish silent",
+          "fields": {
+            "image": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Publish C:\\tmp\\photo.jpg to Instagram now"
+          ]
+        },
+        {
+          "kind": "read_dm",
+          "description": "Read dm",
+          "fields": {
+            "user": "username"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Read my latest Instagram Direct message from alice"
+          ]
+        },
+        {
+          "kind": "reply_dm",
+          "description": "Reply dm",
+          "fields": {
+            "user": "username",
+            "text": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Reply to alice's Instagram message saying On my way"
+          ]
+        },
+        {
+          "kind": "saved_posts",
+          "description": "Saved posts",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Show my saved Instagram posts",
+            "Open saved posts"
+          ]
+        },
+        {
+          "kind": "search_query",
+          "description": "Search query",
+          "fields": {
+            "query": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Search for coffee shops in Tel Aviv on Instagram",
+            "Find accounts related to sourdough baking on Instagram"
+          ]
+        },
+        {
+          "kind": "send_media_direct",
+          "description": "Send media direct",
+          "fields": {
+            "image": "text",
+            "recipient": "username"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Send C:\\tmp\\photo.jpg to alice on Instagram Direct"
+          ]
+        },
+        {
+          "kind": "share_reel",
+          "description": "Share reel",
+          "fields": {
+            "video": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Share C:\\tmp\\clip.mp4 as an Instagram Reel"
+          ]
+        },
+        {
+          "kind": "share_story",
+          "description": "Share story",
+          "fields": {
+            "image": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Share C:\\tmp\\photo.jpg to my Instagram Story"
+          ]
+        },
+        {
+          "kind": "share_text_direct",
+          "description": "Share text to Instagram Direct (prefill only).",
+          "fields": {
+            "text": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Share {text} to Instagram Direct"
+          ],
+          "examples": [
+            "Share Meet me at 7pm to Instagram Direct"
+          ]
+        },
+        {
+          "kind": "summarize_feed",
+          "description": "Summarize the top posts on the Instagram feed.",
+          "fields": {
+            "n": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Summarize the top {n} posts on my feed"
+          ],
+          "examples": [
+            "Summarize the top 3 posts on my feed"
+          ]
+        },
+        {
+          "kind": "unfollow_user",
+          "description": "Open a user's profile to unfollow.",
+          "fields": {
+            "username": "username"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Unfollow {username} on Instagram"
+          ],
+          "examples": [
+            "Unfollow natgeo on Instagram"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "open_profile",
+          "description": "Open an Instagram profile.",
+          "params": {
+            "username": {
+              "type": "username",
+              "required": true,
+              "description": "Instagram username.",
+              "values": [],
+              "default": "",
+              "example": "natgeo"
+            }
+          }
+        },
+        {
+          "id": "open_post",
+          "description": "Open an Instagram post by its media id.",
+          "params": {
+            "media": {
+              "type": "text",
+              "required": true,
+              "description": "Instagram post/media id.",
+              "values": [],
+              "default": "",
+              "example": "C8xQh2JpV3a"
+            }
+          }
+        },
+        {
+          "id": "open_hashtag",
+          "description": "Open an Instagram hashtag.",
+          "params": {
+            "tag": {
+              "type": "text",
+              "required": true,
+              "description": "Hashtag without #.",
+              "values": [],
+              "default": "",
+              "example": "coffee"
+            }
+          }
+        },
+        {
+          "id": "open_location",
+          "description": "Open an Instagram location feed.",
+          "params": {
+            "loc": {
+              "type": "text",
+              "required": true,
+              "description": "Instagram location id.",
+              "values": [],
+              "default": "",
+              "example": "213385402"
+            }
+          }
+        },
+        {
+          "id": "open_story_camera",
+          "description": "Open the Instagram story camera.",
+          "params": {}
+        },
+        {
+          "id": "open_home",
+          "description": "Open the Instagram home feed.",
+          "params": {}
+        },
+        {
+          "id": "feed_latest",
+          "description": "Show the latest posts on the Instagram feed.",
+          "params": {}
+        },
+        {
+          "id": "summarize_feed",
+          "description": "Summarize the top posts on the Instagram feed.",
+          "params": {
+            "n": {
+              "type": "text",
+              "required": true,
+              "description": "Number of posts.",
+              "values": [],
+              "default": "",
+              "example": "3"
+            }
+          }
+        },
+        {
+          "id": "share_text_direct",
+          "description": "Share text to Instagram Direct (prefill only).",
+          "params": {
+            "text": {
+              "type": "text",
+              "required": true,
+              "description": "Text to share.",
+              "values": [],
+              "default": "",
+              "example": "Meet me at 7pm"
+            }
+          }
+        },
+        {
+          "id": "like_post",
+          "description": "Open the user's latest post so it can be liked.",
+          "params": {
+            "user": {
+              "type": "username",
+              "required": true,
+              "description": "Username.",
+              "values": [],
+              "default": "",
+              "example": "natgeo"
+            }
+          }
+        },
+        {
+          "id": "comment_post",
+          "description": "Open the user's post to comment.",
+          "params": {
+            "text": {
+              "type": "text",
+              "required": true,
+              "description": "Comment text.",
+              "values": [],
+              "default": "",
+              "example": "Great shot!"
+            },
+            "user": {
+              "type": "username",
+              "required": true,
+              "description": "Username.",
+              "values": [],
+              "default": "",
+              "example": "natgeo"
+            }
+          }
+        },
+        {
+          "id": "follow_user",
+          "description": "Open a user's profile to follow.",
+          "params": {
+            "username": {
+              "type": "username",
+              "required": true,
+              "description": "Username.",
+              "values": [],
+              "default": "",
+              "example": "natgeo"
+            }
+          }
+        },
+        {
+          "id": "unfollow_user",
+          "description": "Open a user's profile to unfollow.",
+          "params": {
+            "username": {
+              "type": "username",
+              "required": true,
+              "description": "Username.",
+              "values": [],
+              "default": "",
+              "example": "natgeo"
+            }
+          }
+        },
+        {
+          "id": "followers",
+          "description": "Open a user's profile to read follower count.",
+          "params": {
+            "username": {
+              "type": "username",
+              "required": true,
+              "description": "Username.",
+              "values": [],
+              "default": "",
+              "example": "natgeo"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "maps",
+      "name": "Google Maps",
+      "package": "com.google.android.apps.maps",
+      "sends": false,
+      "values": [
+        "departure",
+        "eta"
+      ],
+      "missions": [
+        {
+          "kind": "navigate",
+          "description": "Navigate between two places with a travel mode.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "navigate from {src} to {dst}"
+          ],
+          "examples": []
+        },
+        {
+          "kind": "search",
+          "description": "Search Maps for a place or category.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "search for {query}"
+          ],
+          "examples": []
+        }
+      ],
+      "tasks": [
+        {
+          "id": "navigate",
+          "description": "Navigate between two places with a travel mode.",
+          "params": {
+            "src": {
+              "type": "text",
+              "required": true,
+              "description": "Starting place.",
+              "values": [],
+              "default": "",
+              "example": "Haifa"
+            },
+            "dst": {
+              "type": "text",
+              "required": true,
+              "description": "Destination place.",
+              "values": [],
+              "default": "",
+              "example": "Tel Aviv"
+            },
+            "mode": {
+              "type": "enum",
+              "required": false,
+              "description": "Travel mode.",
+              "values": [
+                "default",
+                "car",
+                "walk",
+                "transit",
+                "bicycle"
+              ],
+              "default": "default",
+              "example": "car"
+            }
+          }
+        },
+        {
+          "id": "search",
+          "description": "Search Maps for a place or category.",
+          "params": {
+            "query": {
+              "type": "text",
+              "required": true,
+              "description": "Search query.",
+              "values": [],
+              "default": "",
+              "example": "coffee near me"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "whatsapp",
+      "name": "WhatsApp",
+      "package": "com.whatsapp",
+      "sends": true,
+      "values": [],
+      "missions": [
+        {
+          "kind": "archive_chat",
+          "description": "Archive chat",
+          "fields": {
+            "contact": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Archive the WhatsApp chat with Alice"
+          ]
+        },
+        {
+          "kind": "call",
+          "description": "Call",
+          "fields": {
+            "contact": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Call Alice on WhatsApp"
+          ]
+        },
+        {
+          "kind": "change_setting",
+          "description": "Change setting",
+          "fields": {
+            "setting": "choice"
+          },
+          "choices": {
+            "setting": [
+              "read receipts"
+            ]
+          },
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Turn off WhatsApp read receipts",
+            "Change WhatsApp read receipts"
+          ]
+        },
+        {
+          "kind": "create_group",
+          "description": "Create group",
+          "fields": {
+            "name": "text",
+            "contacts": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Create a WhatsApp group called \"Trip 2026\" with Alice and Bob"
+          ]
+        },
+        {
+          "kind": "join_group",
+          "description": "Open a WhatsApp group invite link.",
+          "fields": {
+            "link": "url"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Join the WhatsApp group at {link}"
+          ],
+          "examples": [
+            "Join the WhatsApp group at https://chat.whatsapp.com/ABCDEF123456"
+          ]
+        },
+        {
+          "kind": "mute_chat",
+          "description": "Mute chat",
+          "fields": {
+            "contact": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Mute the WhatsApp chat with Alice for 8 hours",
+            "Mute the chat with Alice"
+          ]
+        },
+        {
+          "kind": "open_call_link",
+          "description": "Open a WhatsApp call link.",
+          "fields": {
+            "link": "url"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Open the WhatsApp call link {link}"
+          ],
+          "examples": [
+            "Open the WhatsApp call link https://call.whatsapp.com/voice/abc123"
+          ]
+        },
+        {
+          "kind": "open_channel",
+          "description": "Open a WhatsApp channel link.",
+          "fields": {
+            "link": "url"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Open the WhatsApp channel {link}"
+          ],
+          "examples": [
+            "Open the WhatsApp channel https://www.whatsapp.com/channel/0029Va1234567890"
+          ]
+        },
+        {
+          "kind": "open_chat",
+          "description": "Open a WhatsApp chat with a number.",
+          "fields": {
+            "number": "phone"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Open a WhatsApp chat with {number}"
+          ],
+          "examples": [
+            "Open a WhatsApp chat with 14155550100"
+          ]
+        },
+        {
+          "kind": "open_event",
+          "description": "Open a WhatsApp event link.",
+          "fields": {
+            "link": "url"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Open the WhatsApp event {link}"
+          ],
+          "examples": [
+            "Open the WhatsApp event https://event.whatsapp.com/v1/abc123"
+          ]
+        },
+        {
+          "kind": "open_prefilled",
+          "description": "Open WhatsApp with a prefilled message.",
+          "fields": {
+            "message": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Open WhatsApp with \"{message}\" prefilled"
+          ],
+          "examples": [
+            "Open WhatsApp with \"I'm outside\" prefilled"
+          ]
+        },
+        {
+          "kind": "pin_chat",
+          "description": "Pin chat",
+          "fields": {
+            "contact": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Pin the WhatsApp chat with Alice"
+          ]
+        },
+        {
+          "kind": "post_status_text",
+          "description": "Post status text",
+          "fields": {
+            "text": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Post a WhatsApp Status saying \"Back in 10\""
+          ]
+        },
+        {
+          "kind": "read_latest",
+          "description": "Read latest",
+          "fields": {
+            "contact": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Read the latest message from Alice on WhatsApp"
+          ]
+        },
+        {
+          "kind": "reply",
+          "description": "Reply",
+          "fields": {
+            "contact": "text",
+            "message": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Reply to Alice with \"See you at 6\""
+          ]
+        },
+        {
+          "kind": "save_contact",
+          "description": "Save contact",
+          "fields": {
+            "number": "phone",
+            "name": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Save 14155550100 as \"Delivery\" in WhatsApp"
+          ]
+        },
+        {
+          "kind": "search_query",
+          "description": "Search query",
+          "fields": {
+            "query": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Search WhatsApp for \"Alice\"",
+            "Search WhatsApp for \"invoice\""
+          ]
+        },
+        {
+          "kind": "send_contact",
+          "description": "Send contact",
+          "fields": {
+            "message": "text",
+            "contact": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Send \"On my way\" to Alice on WhatsApp"
+          ]
+        },
+        {
+          "kind": "send_message",
+          "description": "Open a WhatsApp chat with a prefilled message (send still asks).",
+          "fields": {
+            "number": "phone",
+            "message": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Send a WhatsApp message to {number} saying \"{message}\""
+          ],
+          "examples": [
+            "Send a WhatsApp message to 14155550100 saying \"Running 10 minutes late\"",
+            "Message 14155550100 on WhatsApp saying \"Running 10 minutes late\""
+          ]
+        },
+        {
+          "kind": "send_photo",
+          "description": "Send photo",
+          "fields": {
+            "photo": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Send C:\\Users\\me\\Pictures\\beach.jpg to a WhatsApp contact"
+          ]
+        },
+        {
+          "kind": "send_photo_contact",
+          "description": "Send photo contact",
+          "fields": {
+            "photo": "text",
+            "contact": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Send beach.jpg to Alice on WhatsApp"
+          ]
+        },
+        {
+          "kind": "share_photo_status",
+          "description": "Share photo status",
+          "fields": {
+            "photo": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Share C:\\Users\\me\\Pictures\\beach.jpg to WhatsApp Status"
+          ]
+        },
+        {
+          "kind": "share_photo_status_caption",
+          "description": "Share photo status caption",
+          "fields": {
+            "photo": "text",
+            "text": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Share beach.jpg with caption \"Weekend\" to WhatsApp Status"
+          ]
+        },
+        {
+          "kind": "share_text",
+          "description": "Share text to WhatsApp through the share intent (prefill only).",
+          "fields": {
+            "message": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Share \"{message}\" on WhatsApp"
+          ],
+          "examples": [
+            "Share \"Meeting moved to 3pm\" on WhatsApp"
+          ]
+        },
+        {
+          "kind": "unread",
+          "description": "Unread",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Show unread WhatsApp messages"
+          ]
+        },
+        {
+          "kind": "video_call",
+          "description": "Video call",
+          "fields": {
+            "contact": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Start a video call with Alice on WhatsApp"
+          ]
+        },
+        {
+          "kind": "view_status",
+          "description": "View status",
+          "fields": {
+            "contact": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Show me the latest WhatsApp Status from Alice",
+            "View WhatsApp Status updates from Alice"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "send_message",
+          "description": "Open a WhatsApp chat with a prefilled message (send still asks).",
+          "params": {
+            "number": {
+              "type": "phone",
+              "required": true,
+              "description": "Digits-only international phone number.",
+              "values": [],
+              "default": "",
+              "example": "14155550100"
+            },
+            "message": {
+              "type": "text",
+              "required": true,
+              "description": "Message text.",
+              "values": [],
+              "default": "",
+              "example": "Running 10 minutes late"
+            }
+          }
+        },
+        {
+          "id": "open_chat",
+          "description": "Open a WhatsApp chat with a number.",
+          "params": {
+            "number": {
+              "type": "phone",
+              "required": true,
+              "description": "Digits-only international phone number.",
+              "values": [],
+              "default": "",
+              "example": "14155550100"
+            }
+          }
+        },
+        {
+          "id": "share_text",
+          "description": "Share text to WhatsApp through the share intent (prefill only).",
+          "params": {
+            "message": {
+              "type": "text",
+              "required": true,
+              "description": "Message text.",
+              "values": [],
+              "default": "",
+              "example": "Meeting moved to 3pm"
+            }
+          }
+        },
+        {
+          "id": "open_prefilled",
+          "description": "Open WhatsApp with a prefilled message.",
+          "params": {
+            "message": {
+              "type": "text",
+              "required": true,
+              "description": "Message text.",
+              "values": [],
+              "default": "",
+              "example": "I am outside"
+            }
+          }
+        },
+        {
+          "id": "join_group",
+          "description": "Open a WhatsApp group invite link.",
+          "params": {
+            "link": {
+              "type": "url",
+              "required": true,
+              "description": "Group invite URL.",
+              "values": [],
+              "default": "",
+              "example": "https://chat.whatsapp.com/ABCDEF123456"
+            }
+          }
+        },
+        {
+          "id": "open_channel",
+          "description": "Open a WhatsApp channel link.",
+          "params": {
+            "link": {
+              "type": "url",
+              "required": true,
+              "description": "Channel URL.",
+              "values": [],
+              "default": "",
+              "example": "https://www.whatsapp.com/channel/0029Va1234567890"
+            }
+          }
+        },
+        {
+          "id": "open_event",
+          "description": "Open a WhatsApp event link.",
+          "params": {
+            "link": {
+              "type": "url",
+              "required": true,
+              "description": "Event URL.",
+              "values": [],
+              "default": "",
+              "example": "https://event.whatsapp.com/v1/abc123"
+            }
+          }
+        },
+        {
+          "id": "open_call_link",
+          "description": "Open a WhatsApp call link.",
+          "params": {
+            "link": {
+              "type": "url",
+              "required": true,
+              "description": "Call link URL.",
+              "values": [],
+              "default": "",
+              "example": "https://call.whatsapp.com/voice/abc123"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

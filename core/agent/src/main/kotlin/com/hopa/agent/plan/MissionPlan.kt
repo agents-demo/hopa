@@ -43,6 +43,8 @@ data class MissionResult(
     /** SUCCESS, or an honest status: NEEDS_MODEL, NEEDS_USER, UNCONFIRMED, FAILED. */
     val status: String,
     val answer: String = "",
+    /** The formalized mission this step ran; empty for a general-loop step. */
+    val mission: String = "",
     /** The values the finished screen carried (e.g. maps' ETA). */
     val collected: Map<String, String> = emptyMap(),
     val records: List<RunRecord> = emptyList(),

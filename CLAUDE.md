@@ -152,7 +152,10 @@ updates keep working; platform identity lives at the module level.
 - Anchor specs live in `spec/anchors/<app>/` and must stay byte-identical with
   the local-only (gitignored) Python workspace `anchor/apps/<app>/` (check:
   `tools/checks/check-anchor-copies.py`, skipped when the workspace is absent).
-  Scenario chains live once in `spec/scenarios/*.json`.
+  The model-facing anchor capabilities are generated once in
+  `spec/anchors/capabilities.v1.json` by
+  `tools/scripts/build-anchor-capabilities.py`; there are no scenario template
+  files.
 - The anchor engine is a **decider, never an executor**; every action goes
   through `ActionExecutor`. Never add a scenario or anchor transition that
   bypasses the gate, and never auto-approve a send (outward transitions ask and

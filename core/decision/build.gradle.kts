@@ -27,19 +27,21 @@ dependencies {
 // Decision anchors (ADR-0037): this module reads the shared data in
 // spec/anchors/<app>/. The app gets the graph, rules and app description; the
 // tests read all of spec/ below, so they also get the shared cases and prompts.
-// Scenario chains (ADR-0037) ride the same path from spec/scenarios/.
-// Each copy spec carries its OWN into() (relative to the root destination);
-// a second task-level into() would override the first and copy both sources
-// into one folder.
+// Anchor capabilities (ADR-0037): the generated model-facing manifest rides
+// the same path as the anchor specs. Each copy spec carries its OWN into()
+// (relative to the root destination); a second task-level into() would
+// override the first and copy both sources into one folder.
 val anchorData = tasks.register<Sync>("anchorData") {
     into(layout.buildDirectory.dir("anchor-data/main"))
     from(file("../../spec/anchors")) {
-        include("*/app.json", "*/graph.json", "*/rules.json")
+        include("*/app.json", "*/graph.json", "*/rules.json", "capabilities.v1.json")
         into("anchors")
     }
-    from(file("../../spec/scenarios")) {
+    // Single-app task catalog (ADR-0037): the one JSON file the one-app tool
+    // reads for deeplinks, intents and internal APIs before the anchor fallback.
+    from(file("../../spec/app-tasks")) {
         include("*.json")
-        into("scenarios")
+        into("app-tasks")
     }
 }
 

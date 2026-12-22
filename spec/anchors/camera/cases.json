@@ -1,0 +1,158 @@
+{
+  "name": "Camera - next-state cases",
+  "provenance": "Case inputs follow the Camera mission templates in app.json ('Take one photo' and 'Take {N} seconds video'). 'calls' is the UI history (last element = current state in graph.json); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must produce, or 'ask_model' when the engine must fall back to the model. The rules key on the mission kind and progress, never on the prompt text. The video start transition's wait_ms template resolves to N*1000 ms from the prompt's seconds before the stop step. Illustrative, NOT held-out evaluation data.",
+  "cases": [
+    {
+      "id": "c01-take_photo-photo-mode-shutter",
+      "task": "Take one photo",
+      "kind": "take_photo",
+      "question": "",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "s1",
+        "s4",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c02-take_video-photo-mode-switch-video",
+      "task": "Take 30 seconds video",
+      "kind": "take_video",
+      "question": "",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "s1",
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c03-take_video-video-mode-start-recording",
+      "task": "Take 30 seconds video",
+      "kind": "take_video",
+      "question": "",
+      "calls": [
+        "s2",
+        "s4"
+      ],
+      "options": [
+        "s2",
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c04-take_video-recording-stop-video",
+      "task": "Take 30 seconds video",
+      "kind": "take_video",
+      "question": "",
+      "calls": [
+        "s2",
+        "s4",
+        "s5"
+      ],
+      "options": [
+        "s3",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c05-take_video-video-captured-done",
+      "task": "Take 30 seconds video",
+      "kind": "take_video",
+      "question": "",
+      "calls": [
+        "s2",
+        "s4",
+        "s5",
+        "s3"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c06-take_photo-photo-captured-done",
+      "task": "Take one photo",
+      "kind": "take_photo",
+      "question": "",
+      "calls": [
+        "s2",
+        "s1"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c07-take_photo-video-mode-switch-photo",
+      "task": "Take one photo",
+      "kind": "take_photo",
+      "question": "",
+      "calls": [
+        "s4"
+      ],
+      "options": [
+        "s2",
+        "s5",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c08-take_photo-video-mode-back-then-shutter",
+      "task": "Take one photo",
+      "kind": "take_photo",
+      "question": "",
+      "calls": [
+        "s4",
+        "s2"
+      ],
+      "options": [
+        "s1",
+        "s4",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c09-take_video-recording-without-video-kind-abstains",
+      "task": "Take one photo",
+      "kind": "take_photo",
+      "question": "",
+      "calls": [
+        "s5"
+      ],
+      "options": [
+        "s3",
+        "finish"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c10-unknown-kind-photo-mode-abstains",
+      "task": "Play some music",
+      "kind": "",
+      "question": "",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "s1",
+        "s4",
+        "finish"
+      ],
+      "expected": "ask_model"
+    }
+  ]
+}

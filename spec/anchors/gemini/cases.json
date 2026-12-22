@@ -1,0 +1,410 @@
+{
+  "name": "Gemini - next-state cases",
+  "provenance": "Case inputs follow the Gemini mission templates in app.json: attach_recent_photo ('add recent picture to gemini'), write_prompt ('write prompt {prompt}'), and share_generated_picture ('share generated picture on {app} to {contact}', e.g. 'share generated picture on whatsapp to yoni'). 'calls' is the UI history (last element = current state in graph.json); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must produce, or 'ask_model' when the engine must fall back to the model. The rules key on the mission kind and progress, never on the concrete prompt/app/contact text, so any valid values behave identically. The preview with Gemini's link caption (s12) clears appended_message into the picture-only preview (s15) before the approval-gated Send; the photo picker and share-sheet states mirror the live dumps on device 6d982a5. Illustrative, NOT held-out evaluation data.",
+  "cases": [
+    {
+      "id": "c01-attach-home-open-menu",
+      "task": "add recent picture to gemini",
+      "question": "",
+      "kind": "attach_recent_photo",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s3",
+        "s4",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c02-attach-focused-open-menu",
+      "task": "add recent picture to gemini",
+      "question": "",
+      "kind": "attach_recent_photo",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "s4",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c03-attach-idle-open-menu",
+      "task": "add recent picture to gemini",
+      "question": "",
+      "kind": "attach_recent_photo",
+      "calls": [
+        "s14"
+      ],
+      "options": [
+        "s3",
+        "s2",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c04-attach-menu-photos",
+      "task": "add recent picture to gemini",
+      "question": "",
+      "kind": "attach_recent_photo",
+      "calls": [
+        "s1",
+        "s3"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c05-attach-picker-recent-photo",
+      "task": "add recent picture to gemini",
+      "question": "",
+      "kind": "attach_recent_photo",
+      "calls": [
+        "s1",
+        "s3",
+        "s5"
+      ],
+      "options": [
+        "s6",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c06-attach-picker-add",
+      "task": "add recent picture to gemini",
+      "question": "",
+      "kind": "attach_recent_photo",
+      "calls": [
+        "s1",
+        "s3",
+        "s5",
+        "s6"
+      ],
+      "options": [
+        "s7",
+        "finish"
+      ],
+      "expected": "s7"
+    },
+    {
+      "id": "c07-attach-attached-done",
+      "task": "add recent picture to gemini",
+      "question": "",
+      "kind": "attach_recent_photo",
+      "calls": [
+        "s1",
+        "s3",
+        "s5",
+        "s6",
+        "s7"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c08-attach-from-response-open-menu",
+      "task": "add recent picture to gemini",
+      "question": "",
+      "kind": "attach_recent_photo",
+      "calls": [
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "s3",
+        "s1",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c09-attach-already-attached-abstains",
+      "task": "add recent picture to gemini",
+      "question": "",
+      "kind": "attach_recent_photo",
+      "calls": [
+        "s7"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c10-write-home-type-prompt",
+      "task": "write prompt ${prompt}",
+      "question": "",
+      "kind": "write_prompt",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s3",
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c11-write-focused-type-prompt",
+      "task": "write prompt ${prompt}",
+      "question": "",
+      "kind": "write_prompt",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c12-write-response-screen-new-chat",
+      "task": "write prompt ${prompt}",
+      "question": "",
+      "kind": "write_prompt",
+      "calls": [
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "s3",
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c13-write-idle-focus-input",
+      "task": "write prompt ${prompt}",
+      "question": "",
+      "kind": "write_prompt",
+      "calls": [
+        "s14"
+      ],
+      "options": [
+        "s3",
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c14-write-attached-type-prompt",
+      "task": "write prompt ${prompt}",
+      "question": "",
+      "kind": "write_prompt",
+      "calls": [
+        "s1",
+        "s3",
+        "s5",
+        "s6",
+        "s7"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c15-write-prompt-send",
+      "task": "write prompt ${prompt}",
+      "question": "",
+      "kind": "write_prompt",
+      "calls": [
+        "s1",
+        "s4"
+      ],
+      "options": [
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c16-write-response-done",
+      "task": "write prompt ${prompt}",
+      "question": "",
+      "kind": "write_prompt",
+      "calls": [
+        "s1",
+        "s4",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "s3",
+        "s1",
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c17-share-response-open-overflow",
+      "task": "share generated picture on ${app} to ${contact}",
+      "question": "",
+      "kind": "share_generated_picture",
+      "calls": [
+        "s9"
+      ],
+      "options": [
+        "s16",
+        "s10",
+        "s3",
+        "s1",
+        "finish"
+      ],
+      "expected": "s16"
+    },
+    {
+      "id": "c17b-share-overflow-menu-share",
+      "task": "share generated picture on ${app} to ${contact}",
+      "question": "",
+      "kind": "share_generated_picture",
+      "calls": [
+        "s9",
+        "s16"
+      ],
+      "options": [
+        "s10",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c18-share-sheet-pick-app",
+      "task": "share generated picture on ${app} to ${contact}",
+      "question": "",
+      "kind": "share_generated_picture",
+      "calls": [
+        "s9",
+        "s16",
+        "s10"
+      ],
+      "options": [
+        "s11",
+        "finish"
+      ],
+      "expected": "s11"
+    },
+    {
+      "id": "c19-share-picker-pick-contact",
+      "task": "share generated picture on ${app} to ${contact}",
+      "question": "",
+      "kind": "share_generated_picture",
+      "calls": [
+        "s9",
+        "s16",
+        "s10",
+        "s11"
+      ],
+      "options": [
+        "s12",
+        "finish"
+      ],
+      "expected": "s12"
+    },
+    {
+      "id": "c20-share-preview-clear-link",
+      "task": "share generated picture on ${app} to ${contact}",
+      "question": "",
+      "kind": "share_generated_picture",
+      "calls": [
+        "s9",
+        "s16",
+        "s10",
+        "s11",
+        "s12"
+      ],
+      "options": [
+        "s15",
+        "finish"
+      ],
+      "expected": "s15"
+    },
+    {
+      "id": "c21-share-picture-only-send",
+      "task": "share generated picture on ${app} to ${contact}",
+      "question": "",
+      "kind": "share_generated_picture",
+      "calls": [
+        "s9",
+        "s16",
+        "s10",
+        "s11",
+        "s12",
+        "s15"
+      ],
+      "options": [
+        "s13",
+        "finish"
+      ],
+      "expected": "s13"
+    },
+    {
+      "id": "c22-share-sent-done",
+      "task": "share generated picture on ${app} to ${contact}",
+      "question": "",
+      "kind": "share_generated_picture",
+      "calls": [
+        "s9",
+        "s16",
+        "s10",
+        "s11",
+        "s12",
+        "s15",
+        "s13"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c23-share-from-new-chat-abstains",
+      "task": "share generated picture on ${app} to ${contact}",
+      "question": "",
+      "kind": "share_generated_picture",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s3",
+        "s4",
+        "finish"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c24-unrelated-task-abstains",
+      "task": "play some music",
+      "question": "",
+      "kind": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s3",
+        "s4",
+        "finish"
+      ],
+      "expected": "ask_model"
+    }
+  ]
+}

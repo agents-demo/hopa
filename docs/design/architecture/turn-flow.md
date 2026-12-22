@@ -150,17 +150,34 @@ turn asks the graph first, then a canonical command, then the model
 saved recipe is the one turn-level shortcut left. The **tree ranker** is
 available on Android as an optional download (How HOPA acts → Steps → Tree
 ranker); it scores the visible controls for at most three steps after the first,
-then hands over. Windows does not ship it yet, and the receipt names the path
-from the policies that actually answered. A known **scenario chain** (ADR-0037,
-`spec/scenarios/`) runs its anchor missions back to back before the loop: Maps
-finishes its route, the ETA is read off the route screen, and Gmail receives it
-as the body of the email - a chain that sends asks for the plan first, and every
-action still goes through the gate. A goal no template covers is planned one
-app at a time by the **planner**: the model picks the next app, formalizes an
-anchor mission for it from the catalogue (or routes the step to the general
-loop when no anchor covers the app), the anchor runs, and its result feeds the
-next step. An app without an anchor is driven completely by the model loop
-through the device interface.
+then hands over. It is also the **anchor fallback**: when an anchor hits an
+error, a state timeout or abstains (ASK_MODEL), the tree ranker decides that
+step and latches for the rest of the turn; a latched step never falls through
+to the model, and a miss declares an honest error. Windows does not ship it yet, and the receipt names the path
+from the policies that actually answered. A **scenario chain** (ADR-0037) runs
+its anchor missions one app at a time through the planner: Maps finishes its
+route, the ETA is read off the route screen, and Gmail receives it as the body
+of the email - a chain that sends asks for the plan first (and its Send tap
+goes through the executor's approval card), and every action still goes through
+the gate. There are no regex-triggered scenario templates: a configured
+**planner** routes goals not already covered by a deterministic rung and picks
+the next app, formalizing an anchor mission from the generated capability
+manifest, `spec/anchors/capabilities.v1.json` (or routing the step to the
+general loop when no anchor covers the app); the one-app task tool runs that
+step, and its result feeds the next step. External models get the compact
+capability index and ask for one app's detail with a `lookup: <app id>` skill
+line; on-device models get the compact manifest inline with a sampler grammar.
+Stored recipes, hand-written graphs (`graphs.v1.json`) and canonical commands
+that already cover the goal run ahead of the planner, and a planner `model:`
+step never consults the hand-written graphs. The planner owns single-app goals
+that reach it, so a multi-action request cannot be collapsed by the single-app
+break prompt. A client without a planner can still
+use that model break prompt to return `{app, task, arguments}` from one shared
+JSON catalog (`spec/app-tasks/app-tasks.v1.json`); the one-app tool reads that
+file and tries the app's documented deep link, intent and existing internal API
+before falling back to the anchor UI. The model only orchestrates the
+cross-app sequence, not the inside of one app. An app without an anchor is
+driven completely by the model loop through the device interface.
 
 **The decision at a node.** The graph policy reads the visible screen, matches
 the node by its labels and looks for an edge whose words fit the goal. The

@@ -28,7 +28,10 @@ class AndroidSystemPort(
         appPackage: String,
     ) {
         val intent = Intent(Intent.ACTION_INSERT)
-            .setData(CalendarContract.Events.CONTENT_URI)
+            // The Calendar manifest filters are typed: without the MIME type
+            // the probe resolves to nothing (anchor/external_api.md §4.1).
+            // setDataAndType keeps both the URI and the type.
+            .setDataAndType(CalendarContract.Events.CONTENT_URI, "vnd.android.cursor.dir/event")
             .putExtra(CalendarContract.Events.TITLE, title)
             .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, startMillis)
             .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, endMillis)
@@ -53,14 +56,21 @@ class AndroidSystemPort(
     }
 
     override suspend fun openLink(url: String) {
-        val view = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        val uri = Uri.parse(url)
+        val scheme = uri.scheme?.lowercase()
+        // ACTION_SENDTO is the documented email-only intent for mailto:
+        // (RFC 6068); it prefills the composer and never sends by itself.
+        val view = if (scheme == "mailto") {
+            Intent(Intent.ACTION_SENDTO, uri)
+        } else {
+            Intent(Intent.ACTION_VIEW, uri)
+        }
         val manager = context.packageManager
         val target = AppLinks.targetPackage(url)
         if (target != null && isInstalled(target)) {
             val explicit = Intent(view).setPackage(target)
             if (explicit.resolveActivity(manager) != null && launch(explicit)) return
         }
-        val scheme = Uri.parse(url).scheme?.lowercase()
         if ((scheme == "http" || scheme == "https") && view.resolveActivity(manager) == null) {
             throw UnsupportedOperationException("no app handles this link")
         }

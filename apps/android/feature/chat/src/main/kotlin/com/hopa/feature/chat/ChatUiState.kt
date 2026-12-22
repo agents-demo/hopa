@@ -22,6 +22,8 @@ data class ChatUiState(
     val receiptModel: String = "",
     val error: String? = null,
     val options: List<String> = emptyList(),
+    /** True when [options] is an anchor approval question: ChatScreen shows it as a popup. */
+    val needsApproval: Boolean = false,
     val pendingApproval: ApprovalRequest? = null,
     val recording: Boolean = false,
     val transcribing: Boolean = false,

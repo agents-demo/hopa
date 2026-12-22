@@ -92,6 +92,23 @@ class HandGraphDecisionPolicyTest {
     }
 
     @Test
+    fun a_windows_exe_bundle_matches_a_bare_program_launch() = runBlocking {
+        val action = Action(kind = "ui.launch", app = "notepad")
+        val policy = HandGraphDecisionPolicy(FakeGraph(listOf(step(action = action))))
+        val context = TurnContext(
+            goal = "open notepad",
+            installedApps = listOf(
+                com.hopa.contracts.ports.InstalledApp(packageName = "notepad.exe", label = "Notepad"),
+            ),
+        )
+
+        val outcome = policy.decide(input.copy(context = context))
+
+        val act = outcome.decision as Decision.Act
+        assertEquals(action, act.action)
+    }
+
+    @Test
     fun nothing_to_do_means_no_path() = runBlocking {
         val policy = HandGraphDecisionPolicy(FakeGraph(emptyList()))
 

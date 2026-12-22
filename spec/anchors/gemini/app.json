@@ -1,0 +1,150 @@
+{
+  "name": "Gemini",
+  "package": "com.google.android.apps.bard",
+  "ui_packages": [
+    "com.google.android.googlequicksearchbox",
+    "com.google.android.providers.media.module",
+    "com.whatsapp",
+    "android",
+    "com.android.intentresolver"
+  ],
+  "home_state": "s1",
+  "home_states": [
+    "s1",
+    "s2",
+    "s7",
+    "s9",
+    "s14"
+  ],
+  "strip_app_prefix": [
+    "open gemini and",
+    "open the gemini app and",
+    "launch gemini and",
+    "launch the gemini app and",
+    "open gemini to",
+    "launch gemini to"
+  ],
+  "strip_app_suffix": [
+    "on gemini",
+    "in gemini",
+    "on the gemini app",
+    "in the gemini app"
+  ],
+  "missions": [
+    {
+      "kind": "attach_recent_photo",
+      "pattern": "^(?:please\\s+)?(?:add|attach|include|upload)\\s+(?:the\\s+|a\\s+|an\\s+)?(?:recent|latest|last|newest)\\s+(?:picture|photo|image)(?:\\s+(?:to|in|into)\\s+(?:the\\s+)?gemini(?:\\s+app)?)?\\s*[.!]?$",
+      "engine_task": "add recent picture",
+      "fields": {}
+    },
+    {
+      "kind": "write_prompt",
+      "pattern": "^(?:please\\s+)?(?:write|type|enter|send|ask)\\s+(?:a\\s+|the\\s+)?prompt(?:\\:)?\\s+\"(?P<prompt>[^\"]+)\"\\s*[.!]?$",
+      "engine_task": "write prompt",
+      "fields": {
+        "prompt": "text"
+      }
+    },
+    {
+      "kind": "write_prompt",
+      "pattern": "^(?:please\\s+)?(?:write|type|enter|send|ask)\\s+(?:a\\s+|the\\s+)?prompt(?:\\:)?\\s+(?P<prompt>.+?)\\s*[.!]?$",
+      "engine_task": "write prompt",
+      "fields": {
+        "prompt": "text"
+      }
+    },
+    {
+      "kind": "share_generated_picture",
+      "pattern": "^(?:please\\s+)?share\\s+(?:the\\s+)?(?:(?:generated|generataed)\\s+)?(?:picture|photo|image)\\s+(?:on|via)\\s+(?P<app>[A-Za-z][A-Za-z0-9 .'-]{0,39}?)\\s+to\\s+(?P<contact>[A-Za-z][A-Za-z .'-]{0,59})\\s*[.!]?$",
+      "engine_task": "share generated picture",
+      "fields": {
+        "app": "text",
+        "contact": "recipient"
+      },
+      "choices": {
+        "app": {
+          "whatsapp": "WhatsApp",
+          "whatapp": "WhatsApp",
+          "whats app": "WhatsApp",
+          "instagram": "Instagram",
+          "insta": "Instagram",
+          "telegram": "Telegram",
+          "gmail": "Gmail",
+          "email": "Gmail",
+          "mail": "Gmail"
+        }
+      }
+    },
+    {
+      "kind": "share_generated_picture",
+      "pattern": "^(?:please\\s+)?share\\s+(?:the\\s+)?(?:(?:generated|generataed)\\s+)?(?:picture|photo|image)\\s+to\\s+(?P<contact>[A-Za-z][A-Za-z .'-]{0,59})\\s+on\\s+(?P<app>[A-Za-z][A-Za-z0-9 .'-]{0,39})\\s*[.!]?$",
+      "engine_task": "share generated picture",
+      "fields": {
+        "app": "text",
+        "contact": "recipient"
+      },
+      "choices": {
+        "app": {
+          "whatsapp": "WhatsApp",
+          "whatapp": "WhatsApp",
+          "whats app": "WhatsApp",
+          "instagram": "Instagram",
+          "insta": "Instagram",
+          "telegram": "Telegram",
+          "gmail": "Gmail",
+          "email": "Gmail",
+          "mail": "Gmail"
+        }
+      }
+    }
+  ],
+  "label_cues": {
+    "share": [
+      "share"
+    ],
+    "prompt": [
+      "prompt"
+    ],
+    "picture": [
+      "picture",
+      "photo",
+      "image",
+      "recent",
+      "attach"
+    ]
+  },
+  "kind_terminals": {
+    "attach_recent_photo": [
+      "s7"
+    ],
+    "write_prompt": [
+      "s9"
+    ],
+    "share_generated_picture": [
+      "s13"
+    ]
+  },
+  "requires_typed": {
+    "attach_recent_photo": "s6",
+    "write_prompt": "s4",
+    "share_generated_picture": "s15"
+  },
+  "finish_states": [
+    "s7",
+    "s9",
+    "s13"
+  ],
+  "out_of_scope_vars": {},
+  "verify_send": {
+    "mode": "state",
+    "state": "s13",
+    "timeout_s": 45
+  },
+  "error_texts": [
+    "Something went wrong",
+    "Something went wrong. Try again",
+    "An error occurred",
+    "Failed to generate"
+  ],
+  "evidence_prefix": "gemini"
+}

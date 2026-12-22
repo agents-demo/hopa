@@ -1,0 +1,128 @@
+{
+  "name": "Files - next-state cases",
+  "provenance": "Case inputs follow the Files mission template in app.json ('Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder'). 'calls' is the UI history (last element = current state in graph.json); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must produce, or 'ask_model' when the engine must fall back to the model. The rules key on the mission kind, never on the concrete file or folder text, so any values behave identically. The delete action is approval-gated at the confirmation dialog. Illustrative, NOT held-out evaluation data.",
+  "cases": [
+    {
+      "id": "c01-other-folder-open-roots",
+      "task": "Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder",
+      "kind": "delete_file",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c02-drawer-pick-folder",
+      "task": "Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder",
+      "kind": "delete_file",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c03-requested-folder-select-file",
+      "task": "Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder",
+      "kind": "delete_file",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c04-selection-delete-button",
+      "task": "Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder",
+      "kind": "delete_file",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c05-confirm-dialog-ok",
+      "task": "Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder",
+      "kind": "delete_file",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "options": [
+        "s6",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c06-cold-launch-in-requested-folder",
+      "task": "Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder",
+      "kind": "delete_file",
+      "question": "",
+      "calls": [
+        "s3"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c07-file-missing-abstains",
+      "task": "Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder",
+      "kind": "delete_file",
+      "question": "",
+      "calls": [
+        "s3",
+        "s6"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c08-unrelated-task-abstains",
+      "task": "Delete all files from the Android filesystem",
+      "kind": "",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "ask_model"
+    }
+  ]
+}

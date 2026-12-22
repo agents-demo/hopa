@@ -1,0 +1,90 @@
+{
+  "name": "Camera - next-state rules",
+  "provenance": "Hand-written from the live MIUI Camera 4.3.002860.3 state graph on device 6d982a5 (Android 12, 1080x2400). Captured from live uiautomator dumps: cold launch is Photo mode (s2); swipe right on the mode strip reaches Video mode (s4); the shutter starts recording (s5: recording timer and Pause button visible); the start-recording transition's wait_ms template resolves to N*1000 ms from the prompt's N seconds; the shutter stops and saves the clip (s3). The terminal states s1 (photo saved) and s3 (video saved) share the idle camera screen landmarks with equal priority and are selected by the tracked plan after the shutter action. The video prompt template is 'Take {N} seconds video' (seconds variable); a prompt without a duration defaults to 30 seconds. Taking the requested photo/video is not an outward send, so there is no approval or send proof. Probabilities are ILLUSTRATIVE: assigned by hand from the graph transition structure, not estimated from a held-out evaluation. 'finish' is the synthetic 'goal reached, stay' state.",
+  "rules": [
+    {
+      "id": "r01-photo-switch-video",
+      "decision": "s4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "take_video"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.95,
+      "description": "Photo mode, take-video mission -> swipe the mode strip right to Video"
+    },
+    {
+      "id": "r02-photo-take-photo",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "take_photo"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.95,
+      "description": "Photo mode, take-photo mission -> tap the shutter button (photo captured)"
+    },
+    {
+      "id": "r03-video-start-recording",
+      "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "take_video"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s4",
+      "probability": 0.95,
+      "description": "Video mode -> tap the shutter button to start recording (the transition holds the requested seconds)"
+    },
+    {
+      "id": "r04-recording-stop-video",
+      "decision": "s3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "take_video"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s5",
+      "probability": 0.95,
+      "description": "Recording timer and Pause visible after the requested duration -> tap the shutter button to stop and save (video captured)"
+    },
+    {
+      "id": "r05-photo-captured-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "take_photo"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "Photo captured state -> goal reached"
+    },
+    {
+      "id": "r06-video-captured-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "take_video"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3",
+      "probability": 0.95,
+      "description": "Video captured state after stopping the recording -> goal reached"
+    },
+    {
+      "id": "r07-video-switch-photo",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "take_photo"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s4",
+      "probability": 0.95,
+      "description": "Video mode, take-photo mission -> swipe the mode strip left back to Photo"
+    }
+  ]
+}

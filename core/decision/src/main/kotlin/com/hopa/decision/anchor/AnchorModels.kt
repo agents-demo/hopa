@@ -7,7 +7,20 @@ package com.hopa.decision.anchor
 data class AnchorApp(
     val name: String,
     val packageName: String,
+    /**
+     * Additional packages whose screens belong to this app's UI flow: system
+     * pickers, share sheets and host packages (Gemini's UI is hosted by the
+     * Google app and crosses the photo picker and WhatsApp's share picker).
+     */
+    val uiPackages: Set<String> = emptySet(),
     val homeState: String,
+    /**
+     * Optional alternate home states: a first-run screen can differ from the
+     * home the app shows after its first data exists (WhatsApp, for example,
+     * changes the Chats home after the first contact message). A mission may
+     * start on any of them without the prelude backing out.
+     */
+    val homeStates: Set<String> = emptySet(),
     val missions: List<MissionSpec>,
     val finishStates: Set<String>,
     val outcomes: Map<String, String>,
@@ -83,7 +96,14 @@ data class AnchorApp(
      * `anchor/anchor_replay.py`.
      */
     val collectValue: ValueSpec? = null,
-)
+) {
+    /** True when [state] is the primary or an alternate home screen. */
+    fun isHomeState(state: String?): Boolean = state != null && (state == homeState || state in homeStates)
+
+    /** True when [packageName] is this app's package or one of its UI flow packages. */
+    fun isUiPackage(packageName: String): Boolean = this.packageName.equals(packageName, ignoreCase = true) ||
+        uiPackages.any { it.equals(packageName, ignoreCase = true) }
+}
 
 /**
  * The calendar's reset path: every content view has the drawer button; the
@@ -121,6 +141,8 @@ data class MissionSpec(
     val choices: Map<String, Map<String, String>> = emptyMap(),
     /** Copy one captured field into others after matching (a search query fills src and dst). */
     val fill: Map<String, String> = emptyMap(),
+    /** Values for fields the pattern leaves optional (e.g. camera video defaults seconds to 30). */
+    val defaults: Map<String, String> = emptyMap(),
     /** The task template the rules see verbatim; when absent the policy masks the mission. */
     val engineTask: String? = null,
 )
@@ -185,6 +207,14 @@ data class AnchorTransition(
     val move: Move? = null,
     /** Extra settling budget for lazily-rendered screens (Agoda webviews), in ms. */
     val waitMs: Int = 0,
+    /**
+     * A `wait_ms` template like "${seconds}000" (camera recording duration):
+     * filled from the mission variables before waiting. When it resolves to a
+     * valid non-negative integer it overrides [waitMs].
+     */
+    val waitMsTemplate: String? = null,
+    /** For an outward transition: the screen state that proves the send (`verify_send.mode == "state"`). */
+    val proofState: String? = null,
 )
 
 data class Selector(

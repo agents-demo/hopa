@@ -56,6 +56,8 @@ data class TurnOutcome(
     val stepSources: Map<Int, String> = emptyMap(),
     /** Step index -> why earlier rungs passed it on ("anchors: unknown screen"). */
     val handoffs: Map<Int, List<String>> = emptyMap(),
+    /** True when [options] is an anchor approval question the app should show as a popup. */
+    val needsApproval: Boolean = false,
 ) {
     val executed: Int get() = records.count { it.executed }
 

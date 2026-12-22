@@ -106,10 +106,10 @@ class AnchorDecisionPolicyTest {
     }
 
     @Test
-    fun `the snapshot drives to the Sent folder, back to the inbox and then taps Compose`() {
+    fun `the snapshot drives to the Sent folder, back to the inbox and then opens mailto`() {
         val p = policy(send)
         // inbox -> drawer (s15) -> the Sent row (s16, the results screen
-        // itself) -> read the rows -> back to the inbox -> Compose
+        // itself) -> read the rows -> back to the inbox -> mailto compose intent
         assertEquals("d1", (p.on(send, inbox()) as Decision.Act).action.ref)
         assertEquals("d1", (p.on(send, drawerScreen()) as Decision.Act).action.ref)
         // the folder list is already the results screen: look again, then read
@@ -117,7 +117,29 @@ class AnchorDecisionPolicyTest {
         assertEquals("ui.observe", (p.on(send, sentFolder) as Decision.Act).action.kind)
         assertEquals("ui.back", (p.on(send, sentFolder) as Decision.Act).action.kind)
         assertEquals("ui.back", (p.on(send, drawerScreen()) as Decision.Act).action.kind)
-        assertEquals("e2", (p.on(send, inbox()) as Decision.Act).action.ref)
+        val compose = p.on(send, inbox()) as Decision.Act
+        assertEquals("system.openLink", compose.action.kind)
+        assertEquals(
+            "mailto:a%40b.com?subject=Lunch&body=see%20you%20at%201",
+            compose.action.url,
+        )
+        // The mailto intent lands on the complete draft; the anchor taps Send
+        // while the executor's approval card is the single question.
+        val tap = p.on(send, draft("a@b.com", "Lunch", "see you at 1")) as Decision.Act
+        assertEquals("ui.tap", tap.action.kind)
+        assertEquals("e3", tap.action.ref)
+        assertTrue(p.intentUsed)
+    }
+
+    @Test
+    fun `a contact name falls back to the UI compose flow`() {
+        // A contact name is not an RFC 6068 mailto recipient: no intent, the
+        // anchor's UI steps open Compose instead.
+        val goal = "send an email to Dana Cohen with subject Lunch saying see you at 1"
+        val p = AnchorDecisionPolicy(goal, listOf(noProof))
+        val decision = p.on(goal, inbox()) as Decision.Act
+        assertEquals("ui.tap", decision.action.kind)
+        assertEquals("e2", decision.action.ref)
     }
 
     private fun drawerScreen() = screen(
@@ -158,6 +180,243 @@ class AnchorDecisionPolicyTest {
         val act = p.on(send, draft("a@b.com", "Lunch", "see you at 1")) as Decision.Act
         assertEquals("ui.tap", act.action.kind)
         assertEquals("e3", act.action.ref)
+    }
+
+    @Test
+    fun `whatsapp send opens the wa me deep link and proves the sent bubble`() {
+        val whatsapp = AnchorCatalog.load(listOf("whatsapp")).single()
+        val goal = "Send a WhatsApp message to 14155550100 saying \"Running 10 minutes late\""
+        val store = AnchorApprovalStore()
+        val home = screen(
+            "com.whatsapp",
+            ObservationNode(id = "com.whatsapp:id/search_bar_inner_layout", clickable = true),
+            ObservationNode(id = "com.whatsapp:id/fabText", text = "Send message", clickable = true),
+            ObservationNode(id = "com.whatsapp:id/menuitem_overflow", clickable = true),
+            ObservationNode(id = "com.whatsapp:id/navigation_bar_item_large_label_view", text = "Chats"),
+        )
+        val p = AnchorDecisionPolicy(goal, listOf(whatsapp), approvals = store)
+        val link = p.on(goal, home) as Decision.Act
+        assertEquals("system.openLink", link.action.kind)
+        assertEquals("https://wa.me/14155550100?text=Running%2010%20minutes%20late", link.action.url)
+        assertEquals("com.whatsapp", link.action.app)
+
+        val draft = screen(
+            "com.whatsapp",
+            ObservationNode(id = "com.whatsapp:id/conversation_contact_name", text = "+1 (415) 555-0100"),
+            ObservationNode(id = "com.whatsapp:id/entry", text = "Running 10 minutes late"),
+            ObservationNode(
+                ref = "send",
+                id = "com.whatsapp:id/send",
+                description = "Send",
+                clickable = true,
+            ),
+        )
+        // The Send tap is emitted for the executor's approval card.
+        val tap = p.on(goal, draft) as Decision.Act
+        assertEquals("ui.tap", tap.action.kind)
+        assertEquals("send", tap.action.ref)
+
+        val sent = screen(
+            "com.whatsapp",
+            ObservationNode(id = "com.whatsapp:id/conversation_contact_name", text = "+1 (415) 555-0100"),
+            ObservationNode(text = "Running 10 minutes late"),
+            ObservationNode(id = "com.whatsapp:id/entry", text = "Message"),
+            ObservationNode(id = "com.whatsapp:id/voice_note_btn"),
+        )
+        val proof = p.on(goal, sent) as Decision.Say
+        assertNull(proof.error)
+        assertTrue(proof.answer.contains("Sent"), proof.answer)
+    }
+
+    @Test
+    fun `a launched whatsapp conversation-list home is accepted and opens search`() {
+        val whatsapp = AnchorCatalog.load(listOf("whatsapp")).single()
+        val goal = "Send \"On my way\" to Yoni on WhatsApp"
+        val parsed = MissionParser.parse(whatsapp, goal)
+        val policy = AnchorDecisionPolicy(goal, listOf(whatsapp), mission = parsed)
+        val launcher = screen("com.mi.android.globallauncher", ObservationNode(text = "Home"))
+        val launch = policy.on(goal, launcher) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        assertEquals("com.whatsapp", launch.action.app)
+        val home = screen(
+            "com.whatsapp",
+            ObservationNode(ref = "search", id = "com.whatsapp:id/search_bar_inner_layout", clickable = true),
+            ObservationNode(id = "com.whatsapp:id/conversations_row_contact_name", text = "Yoni"),
+            ObservationNode(id = "com.whatsapp:id/fab", description = "New chat", clickable = true),
+            ObservationNode(id = "com.whatsapp:id/menuitem_overflow", clickable = true),
+            ObservationNode(id = "com.whatsapp:id/navigation_bar_item_large_label_view", text = "Chats"),
+        )
+        val tap = policy.on(goal, home) as Decision.Act
+        assertEquals("ui.tap", tap.action.kind)
+        assertEquals("search", tap.action.ref)
+    }
+
+    private fun whatsappChat(contact: String, vararg extra: ObservationNode) = screen(
+        "com.whatsapp",
+        ObservationNode(id = "com.whatsapp:id/conversation_contact_name", text = contact),
+        ObservationNode(ref = "entry", id = "com.whatsapp:id/entry", text = "Message", clickable = true),
+        ObservationNode(id = "com.whatsapp:id/voice_note_btn", clickable = true),
+        ObservationNode(ref = "attach", id = "com.whatsapp:id/input_attach_button", clickable = true),
+        *extra,
+    )
+
+    private fun whatsappHome() = screen(
+        "com.whatsapp",
+        ObservationNode(ref = "search", id = "com.whatsapp:id/search_bar_inner_layout", clickable = true),
+        ObservationNode(id = "com.whatsapp:id/conversations_row_contact_name", text = "Yoni"),
+        ObservationNode(id = "com.whatsapp:id/fab", description = "New chat", clickable = true),
+        ObservationNode(id = "com.whatsapp:id/menuitem_overflow", clickable = true),
+        ObservationNode(id = "com.whatsapp:id/navigation_bar_item_large_label_view", text = "Chats"),
+    )
+
+    @Test
+    fun `a whatsapp photo mission backs out of another contact's chat`() {
+        val whatsapp = AnchorCatalog.load(listOf("whatsapp")).single()
+        val goal = "Send beach.jpg to Yoni on WhatsApp"
+        val parsed = MissionParser.parse(whatsapp, goal)
+        val policy = AnchorDecisionPolicy(goal, listOf(whatsapp), mission = parsed)
+
+        val decision = policy.on(goal, whatsappChat("Dana")) as Decision.Act
+
+        assertEquals("ui.back", decision.action.kind)
+    }
+
+    @Test
+    fun `a whatsapp photo mission in the right chat opens attach`() {
+        val whatsapp = AnchorCatalog.load(listOf("whatsapp")).single()
+        val goal = "Send beach.jpg to Yoni on WhatsApp"
+        val parsed = MissionParser.parse(whatsapp, goal)
+        val policy = AnchorDecisionPolicy(goal, listOf(whatsapp), mission = parsed)
+
+        val decision = policy.on(goal, whatsappChat("Yoni")) as Decision.Act
+
+        assertEquals("ui.tap", decision.action.kind)
+        assertEquals("attach", decision.action.ref)
+    }
+
+    @Test
+    fun `a whatsapp photo preview for another contact is never asked about or sent`() {
+        val whatsapp = AnchorCatalog.load(listOf("whatsapp")).single()
+        val goal = "Send beach.jpg to Yoni on WhatsApp"
+        val parsed = MissionParser.parse(whatsapp, goal)
+        val policy = AnchorDecisionPolicy(goal, listOf(whatsapp), mission = parsed)
+        // Reach the home state first, then land on a preview addressed to someone else.
+        assertTrue(policy.on(goal, whatsappHome()) is Decision.Act)
+        val preview = screen(
+            "com.whatsapp",
+            ObservationNode(id = "com.whatsapp:id/conversation_contact_name", text = "Dana"),
+            ObservationNode(id = "com.whatsapp:id/gallery_selected_media"),
+            ObservationNode(
+                ref = "send_media",
+                id = "com.whatsapp:id/send_media_btn",
+                text = "Send 1 media",
+                clickable = true,
+            ),
+        )
+
+        // The transition out of Home expects the search screen; one settle
+        // observation lets the policy identify the unexpected preview screen.
+        assertTrue(policy.on(goal, preview) is Decision.Act)
+        val decision = policy.on(goal, preview)
+
+        assertEquals(Decision.NoPath, decision)
+        assertTrue(policy.lastReason.contains("recipient does not match"), policy.lastReason)
+    }
+
+    @Test
+    fun `gemini share taps Send for the executor's single approval card`() {
+        val gemini = AnchorCatalog.load(listOf("gemini")).single()
+        val goal = "share generated picture on WhatsApp to Yoni"
+        val parsed = MissionParser.parse(gemini, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val policy = AnchorDecisionPolicy(goal, listOf(gemini), mission = parsed)
+        val preview = screen(
+            "com.google.android.apps.bard",
+            ObservationNode(ref = "thumb", id = "com.whatsapp:id/thumbnail"),
+            ObservationNode(ref = "caption", id = "com.whatsapp:id/appended_message", text = ""),
+            ObservationNode(ref = "to", id = "com.whatsapp:id/recipients", text = "Yoni"),
+            ObservationNode(ref = "send", id = "com.whatsapp:id/send", clickable = true),
+            ObservationNode(id = "com.whatsapp:id/footer_container"),
+        )
+
+        val tap = policy.on(goal, preview) as Decision.Act
+
+        assertEquals("ui.tap", tap.action.kind)
+        assertEquals("send", tap.action.ref)
+    }
+
+    @Test
+    fun `the Gemini wait starts after the send action, not before an approval delay`() {
+        val gemini = AnchorCatalog.load(listOf("gemini")).single()
+        val pkg = "com.google.android.apps.bard"
+        val id = "com.google.android.googlequicksearchbox:id/"
+        val goal = "write prompt \"make it better\""
+        val parsed = MissionParser.parse(gemini, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        var now = 0L
+        val policy = AnchorDecisionPolicy(goal, listOf(gemini), mission = parsed, clock = { now })
+        fun deep(step: Int, observation: Observation) = runBlocking {
+            policy.decide(
+                DecisionInput(
+                    context = TurnContext(goal = goal),
+                    observation = observation,
+                    step = step,
+                ),
+            ).decision
+        }
+
+        val attached = screen(
+            pkg,
+            ObservationNode(id = id + "assistant_robin_atop_input_attachment_list"),
+            ObservationNode(id = id + "assistant_robin_chat_input_box"),
+            ObservationNode(id = id + "gemini_chat_input_plus_btn"),
+        )
+        val typed = deep(0, attached) as Decision.Act
+        assertEquals("ui.type", typed.action.kind)
+        assertEquals("make it better", typed.action.text)
+
+        val ready = screen(
+            pkg,
+            ObservationNode(
+                id = id + "assistant_robin_input_collapsed_text_half_sheet",
+                type = EDIT,
+                text = "make it better",
+                focused = true,
+            ),
+            ObservationNode(
+                ref = "send",
+                id = id + "assistant_robin_input_send_button_compose",
+                clickable = true,
+                bounds = listOf(900, 2000, 1020, 2120),
+            ),
+        )
+        val send = deep(1, ready) as Decision.Act
+        assertEquals("ui.tap", send.action.kind)
+        assertEquals("send", send.action.ref)
+
+        // The generic send approval took 40 seconds; the 20-second Gemini wait
+        // must still be available after the tap actually runs.
+        now = 40_000
+        val generating = screen(
+            pkg,
+            ObservationNode(id = id + "assistant_robin_stop_icon_button_compose"),
+            ObservationNode(id = id + "assistant_robin_chat_input_container"),
+        )
+        val wait = deep(2, generating) as Decision.Act
+        assertEquals("ui.wait", wait.action.kind)
+        assertEquals(20_000, wait.action.timeoutMs)
+
+        now = 60_000
+        val complete = screen(
+            pkg,
+            ObservationNode(
+                id = id + "assistant_robin_response_streaming_status_a11y",
+                description = "Response complete",
+            ),
+            ObservationNode(id = id + "assistant_robin_chat_input_container"),
+        )
+        val say = deep(3, complete) as Decision.Say
+        assertTrue(say.answer.contains("Gemini response complete"), say.answer)
     }
 
     @Test

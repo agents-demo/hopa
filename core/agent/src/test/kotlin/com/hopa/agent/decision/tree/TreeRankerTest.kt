@@ -109,6 +109,20 @@ class TreeRankerTest {
         assertEquals("Search for privacy".take(64), act.action.text)
     }
 
+    @Test
+    fun a_confident_done_candidate_is_reported_not_turned_into_an_unresolved_action() = runBlocking {
+        val policy = policy { _, _, candidates ->
+            FloatArray(candidates.size) { index ->
+                if (candidates[index] == "task complete done") 6f else 0f
+            }
+        }
+
+        val evaluation = policy.evaluate(input())
+
+        assertTrue(evaluation.outcome.decision is Decision.NoPath)
+        assertEquals("goal_done_candidate", evaluation.missReason)
+    }
+
     private fun policy(scores: (String, String, List<String>) -> FloatArray): TreeRankerDecisionPolicy {
         val scorer = ActionScorer { goal, screen, candidates -> scores(goal, screen, candidates) }
         return TreeRankerDecisionPolicy(scorer = { scorer })

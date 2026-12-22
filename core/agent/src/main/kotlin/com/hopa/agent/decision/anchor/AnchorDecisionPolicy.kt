@@ -10,6 +10,8 @@ import com.hopa.contracts.wire.Action
 import com.hopa.decision.anchor.AnchorApp
 import com.hopa.decision.anchor.AnchorDates
 import com.hopa.decision.anchor.AnchorEngine
+import com.hopa.decision.anchor.AnchorIntent
+import com.hopa.decision.anchor.AnchorIntents
 import com.hopa.decision.anchor.AnchorState
 import com.hopa.decision.anchor.AnchorTransition
 import com.hopa.decision.anchor.FlatNode
@@ -37,6 +39,11 @@ import java.time.LocalDate
  *   greedy pattern cannot hijack another app's goal. A scenario step or a
  *   resumed approval carries its app already decided outside the anchor (the
  *   approved plan, the question), and may launch it itself.
+ * - Deep link / intent first ([AnchorIntents]): before the UI graph runs, a
+ *   mission with a documented entry (Gmail mailto/inbox, Maps search/directions,
+ *   Calendar day/event-template) is opened with `system.openLink`; the observed
+ *   screen must be an expected landing state, otherwise the policy falls back
+ *   to the normal UI operations.
  * - Each step identifies the screen, lets the rules pick the next state, and
  *   turns that transition into `ui.tap` / `ui.type` / `ui.back` / `ui.launch`
  *   / `ui.swipe`. Several transitions to one state are alternatives, tried in
@@ -50,7 +57,8 @@ import java.time.LocalDate
  * - A list at the end (inbox, folder, search results) is read whole, scrolling
  *   until no new row shows.
  * - Unknown screen, abstaining rules, a control that is not on screen, or a key
- *   HOPA cannot press (Enter): NoPath.
+ *   HOPA cannot press (Enter): NoPath. [lastFailure] marks the handoffs a
+ *   fallback policy may take over (error, timeout, ASK_MODEL).
  *
  * One instance serves one turn: [goal] is the turn's goal. [now] is the device
  * date (the calendar's "today"): its selectors are relative to it.
@@ -67,6 +75,18 @@ class AnchorDecisionPolicy(
      * apps list is expected to hold exactly the app of the mission.
      */
     private val mission: ParsedMission? = null,
+    /** Wall clock in milliseconds for the state timeout and settle windows; tests advance it. */
+    private val clock: () -> Long = { System.currentTimeMillis() },
+    /**
+     * Resolves the ordered deeplink/intent/api entry plans for a mission from
+     * the app-tasks catalog. The scenario runner injects the one-app tool; the
+     * default reads the same bundled JSON so a directly built policy still has
+     * the catalog's entry channels as its first attempt.
+     */
+    private val entriesFor: (AnchorApp, ParsedMission, Map<String, String>, String?, LocalDate) -> List<AnchorIntent> =
+        { candidate, parsed, vars, mode, date ->
+            AnchorIntents.allForMission(candidate, parsed.kind.orEmpty(), vars, mode, date)
+        },
     /**
      * Let a goal-derived mission launch its app: the graph-only mode has no
      * model rung to open the app, so the anchor whose pattern matches the goal
@@ -80,6 +100,14 @@ class AnchorDecisionPolicy(
     /** The values the finished screen carried (maps' ETA); empty while the turn runs. */
     val collectedValues: Map<String, String> get() = collected
 
+    /** True when this turn actually opened the mission through a deep link/intent/api channel. */
+    var intentUsed: Boolean = false
+        private set
+
+    /** True when a channel attempt missed and the anchor fell back to the next path or UI operations. */
+    var intentFellBack: Boolean = false
+        private set
+
     private var started = false
     private var app: AnchorApp? = null
     private var kind: String = ""
@@ -87,6 +115,14 @@ class AnchorDecisionPolicy(
     private val calls = ArrayList<String>()
     private var current: String? = null
     private var launched = false
+
+    /** The deeplink/intent/api channels planned for this mission, tried in order before the UI graph. */
+    private var plannedIntents: List<AnchorIntent> = emptyList()
+    private var intentAttempted = false
+    private var intentJustEmitted = false
+    private var intentWaits = 0
+    private var intentIndex = 0
+    private var intentSatisfiesTyped = false
 
     /** Re-observations spent waiting for the launched app to come to the front. */
     private var launchWaits = 0
@@ -152,6 +188,14 @@ class AnchorDecisionPolicy(
      */
     private var waitUntilMillis = 0L
 
+    /**
+     * The wait of the transition whose action is about to run. It starts on the
+     * next decide, after the action (and any approval question) finished: an
+     * approval can take longer than the wait itself, and the app only starts
+     * working on the action once the person answers.
+     */
+    private var pendingWaitMillis = 0L
+
     /** The list read so far at the end, across scrolls. */
     private val listed = ArrayList<Map<String, String>>()
     private val listedKeys = HashSet<List<String>>()
@@ -177,7 +221,27 @@ class AnchorDecisionPolicy(
     var lastReason: String = ""
         private set
 
+    /**
+     * Why the last step failed or handed on in a way a fallback policy may take
+     * over: an anchor error (the repeat guard), a state timeout, or the rules
+     * abstaining (ASK_MODEL). Null for every other outcome.
+     */
+    var lastFailure: Failure? = null
+        private set
+
+    /** The fallback trigger kinds; [wire] names them in logs and handoffs. */
+    enum class Failure(val wire: String) {
+        ERROR("anchor_error"),
+        TIMEOUT("anchor_timeout"),
+        ASK_MODEL("ask_model"),
+    }
+
     override suspend fun decide(input: DecisionInput): DecisionOutcome {
+        lastFailure = null
+        if (pendingWaitMillis > 0L) {
+            waitUntilMillis = clock() + pendingWaitMillis
+            pendingWaitMillis = 0L
+        }
         if (!started) {
             started = true
             frontAtStart = input.observation?.app
@@ -194,7 +258,7 @@ class AnchorDecisionPolicy(
             // (the last act landed just before the limit), finish the turn
             // instead of handing a done turn to the model.
             val last = input.observation
-            if (last != null && last.app.equals(chosen.packageName, ignoreCase = true)) {
+            if (last != null && chosen.isUiPackage(last.app)) {
                 val nodes = ScreenMatcher.flatten(last.tree)
                 val actual = ScreenMatcher.identify(chosen.graph, nodes, variables)
                 val state = actual?.let { chosen.graph.states[it] }
@@ -209,7 +273,7 @@ class AnchorDecisionPolicy(
         // empty (or HOPA's own) even though the target app is not in front.
         // Launching on "not the chosen package" covers that; the launched
         // flag still bounds the wait.
-        if (!observation.app.equals(chosen.packageName, ignoreCase = true)) {
+        if (!chosen.isUiPackage(observation.app)) {
             // A goal-derived mission never launches: which app to open is the
             // model's decision, so the step is handed on until the anchor app
             // is in front. A scenario step or a resumed approval carries its
@@ -250,14 +314,55 @@ class AnchorDecisionPolicy(
         } else {
             ScreenMatcher.identify(chosen.graph, nodes, variables)
         }
+        // The channel action was the last action: if the app landed in the
+        // expected screen use the anchor flow from there; otherwise re-observe
+        // briefly while a cold app draws, then try the next channel in the
+        // catalog and finally fall back to the UI operations.
+        if (intentJustEmitted) {
+            intentJustEmitted = false
+            val target = plannedIntents.getOrNull(intentIndex)
+            if (target != null && actual != null && actual in target.landing) {
+                intentUsed = true
+                if (target.satisfiesTyped) intentSatisfiesTyped = true
+                current = actual
+                calls.clear()
+                calls += target.progress
+                calls += actual
+                homeReached = true
+            } else if (
+                target != null &&
+                intentWaits < INTENT_WAIT_ROUNDS &&
+                (actual == null || chosen.isHomeState(actual))
+            ) {
+                intentJustEmitted = true
+                intentWaits++
+                return act(Action(kind = "ui.wait", timeoutMs = 1_500))
+            } else {
+                intentFellBack = true
+                intentIndex++
+                intentWaits = 0
+                val next = plannedIntents.getOrNull(intentIndex)
+                if (next != null) {
+                    // Try the next documented entry from the screen we are on;
+                    // a link that did not land is not a reason to tap the UI yet.
+                    intentJustEmitted = true
+                    return act(next.toAction())
+                }
+                current = null
+                calls.clear()
+                homeReached = false
+                launched = true
+                backHomeRounds = 0
+            }
+        }
         // A route that is still computing shows the mode tabs before their
         // durations (and before the layout settles). Waiting the transition's
         // window prevents a tap at the old bounds from landing on the time
         // chip that moved under it.
         if (waitUntilMillis > 0L) {
-            val remaining = waitUntilMillis - System.currentTimeMillis()
+            val remaining = waitUntilMillis - clock()
             if (remaining > 0L) {
-                return act(Action(kind = "ui.wait", timeoutMs = minOf(remaining, 2_000L).toInt()))
+                return act(Action(kind = "ui.wait", timeoutMs = minOf(remaining, Int.MAX_VALUE.toLong()).toInt()))
             }
             waitUntilMillis = 0L
         }
@@ -276,20 +381,21 @@ class AnchorDecisionPolicy(
         // A screen that stays the same for STATE_TIMEOUT_MS ends the step
         // honestly: the anchor never waits on one state forever (a stuck app
         // or a control that does not react must not hang the turn).
-        val nowMillis = System.currentTimeMillis()
+        val nowMs = clock()
         if (actual == stateAtActual) {
             if (stateAtMillis == 0L) {
                 // the first look at this state starts its clock
-                stateAtMillis = nowMillis
-            } else if (nowMillis - stateAtMillis >= STATE_TIMEOUT_MS) {
+                stateAtMillis = nowMs
+            } else if (nowMs - stateAtMillis >= STATE_TIMEOUT_MS) {
                 return fail(
                     "the screen stayed at ${actual ?: "an unknown screen"} for " +
                         "${STATE_TIMEOUT_MS / 1000} seconds; I stopped instead of waiting",
+                    Failure.TIMEOUT,
                 )
             }
         } else {
             stateAtActual = actual
-            stateAtMillis = nowMillis
+            stateAtMillis = nowMs
         }
         if (unprovenSend) {
             unprovenSend = false
@@ -358,9 +464,11 @@ class AnchorDecisionPolicy(
             expect(tr)
             if (tr.outward) {
                 proofBefore = taken.sentBefore
+                activeProofState = tr.proofState ?: chosen.verifySend?.state
                 sentPhase = AFTER
                 sentStep = SEARCH
                 sentBacks = 0
+                sentProofWaits = 0
             }
             return act(action, tr.then)
         }
@@ -439,16 +547,18 @@ class AnchorDecisionPolicy(
         // ends the step honestly. When the app was already in front (the person
         // left it mid-flow, or a resumed approval), the mission starts from the
         // identified state as before.
-        if (!homeReached && actual != chosen.homeState) {
+        if (!homeReached && !chosen.isHomeState(actual)) {
             if (chosen.homeVia != null) {
                 return homeStep(chosen, actual, nodes)
             }
             // A send mission must start its Sent snapshot from the inbox, even
             // when Gmail was already in front (a restored Sent folder would
-            // otherwise fail the snapshot before composing). Other missions
-            // keep the old behavior: an app already in front is driven from
-            // the screen the person left it on.
-            if (launched || sentPhase != NONE) {
+            // otherwise fail the snapshot before composing). A WhatsApp mission
+            // addressed to a contact must start from home/search too: an open
+            // chat with someone else must never be the screen the mission uses.
+            // Other missions keep the old behavior: an app already in front is
+            // driven from the screen the person left it on.
+            if (launched || sentPhase != NONE || wrongWhatsAppChat(chosen, nodes)) {
                 if (backHomeRounds < HOME_BACK_ROUNDS) {
                     backHomeRounds++
                     current = null
@@ -469,9 +579,25 @@ class AnchorDecisionPolicy(
         if (sentPhase != NONE) {
             sentSnapshot(chosen, actual, nodes)?.let { return it }
         }
+        // Deep link/intent/internal API first: when the catalog publishes a
+        // documented entry for this mission, try its channels in priority order
+        // before tapping through the UI. A mission that already starts on a
+        // channel's landing screen (a restored draft) needs no link.
+        if (plannedIntents.isNotEmpty() && !intentAttempted) {
+            intentAttempted = true
+            val intent = plannedIntents[intentIndex]
+            if (actual !in intent.landing) {
+                intentJustEmitted = true
+                intentWaits = 0
+                return act(intent.toAction())
+            }
+        }
         val options = state.transitions.map { it.to }.toSet() + AnchorEngine.FINISH
         val prediction = AnchorEngine.predict(chosen.rules, task, calls, options, threshold, kind = kind)
-        if (prediction.askModel) return pass("rules abstain at $actual")
+        if (prediction.askModel) {
+            lastFailure = Failure.ASK_MODEL
+            return pass("rules abstain at $actual")
+        }
         val next = prediction.chosen!!
         if (next == AnchorEngine.FINISH) {
             return if (finishAccepted(chosen, state)) finished(chosen, state, nodes) else pass("finish at $actual")
@@ -500,9 +626,11 @@ class AnchorDecisionPolicy(
                         unprovenSend = true
                     } else {
                         proofBefore = sentBefore
+                        activeProofState = tr.proofState ?: chosen.verifySend?.state
                         sentPhase = AFTER
                         sentStep = SEARCH
                         sentBacks = 0
+                        sentProofWaits = 0
                     }
                 }
                 expect(tr)
@@ -555,14 +683,15 @@ class AnchorDecisionPolicy(
         }
         // A goal-derived mission claims only while its app is already in
         // front, unless graph-only mode explicitly lets the anchor launch
-        // (there is no model rung to open the app). A pattern match alone
+        // (there is no model rung to open the app). Which app to open is the
+        // model's decision (anchor -> model -> person): a pattern match alone
         // never launches anything in a normal turn, so a greedy Maps pattern
         // can no longer hijack an Agoda or Gmail goal.
         val target = if (allowLaunch) {
             apps.firstOrNull { MissionParser.parse(it, goal).status == "OK" }
         } else {
             front?.let { packageName ->
-                apps.firstOrNull { it.packageName.equals(packageName, ignoreCase = true) }
+                apps.firstOrNull { it.isUiPackage(packageName) }
             }
         }
         if (target == null) {
@@ -583,7 +712,8 @@ class AnchorDecisionPolicy(
                 // launched a scenario step. When graph-only lets the anchor
                 // launch, nothing has been launched yet, so the first decide
                 // emits ui.launch.
-                launched = !allowLaunch && !target.packageName.equals(frontAtStart, ignoreCase = true)
+                val startPackage = frontAtStart
+                launched = !allowLaunch && startPackage != null && !target.isUiPackage(startPackage)
                 start(target, parsed)
             }
             // anchor -> model -> person: an ambiguous prompt goes to the model
@@ -628,11 +758,19 @@ class AnchorDecisionPolicy(
         mode = deriveMode(candidate, mission, variables)
         task = parsed.spec?.engineTask?.let { ScreenMatcher.fill(it, variables) }
             ?: maskTask(candidate, mission)
+        plannedIntents = entriesFor(candidate, parsed, variables.toMap(), mode, now)
+        intentAttempted = false
+        intentJustEmitted = false
+        intentWaits = 0
+        intentIndex = 0
+        intentUsed = false
+        intentFellBack = false
+        intentSatisfiesTyped = false
         // A send mission snapshots the matching rows in Sent before
         // composing, so the send can be proven afterwards. The proof reads
         // the rows either through the sent search (query) or through the
         // drawer -> Sent folder (folder): both are button flows.
-        if (kind == SEND_KIND && candidate.verifySend != null) {
+        if (kind == SEND_KIND && candidate.verifySend?.mode == "list") {
             val verify = candidate.verifySend!!
             val folder = verify.folder
             if (folder != null) {
@@ -714,7 +852,11 @@ class AnchorDecisionPolicy(
      */
     private fun finishAccepted(chosen: AnchorApp, state: AnchorState): Boolean {
         val required = chosen.requiresTyped[kind]
-        if (required != null && required !in calls) return false
+        // A deep link that already carried the mission's origin/destination
+        // (Maps directions) satisfies the typed-value gate without the UI typing.
+        if (required != null && required !in calls && !(intentUsed && intentSatisfiesTyped)) {
+            return false
+        }
         if (kind in chosen.requireFinalKinds && !state.final) return false
         val kindTerminals = chosen.kindTerminals
         if (kindTerminals.isNotEmpty()) {
@@ -773,6 +915,29 @@ class AnchorDecisionPolicy(
      */
     private fun sentSnapshot(chosen: AnchorApp, actual: String?, nodes: List<FlatNode>): DecisionOutcome? {
         val verify = chosen.verifySend ?: return pass("no send proof declared")
+        if (verify.mode == "state") {
+            // App-screen proof (WhatsApp): the sent bubble/status is the screen
+            // state itself, not a Sent folder search. Wait briefly for the
+            // screen to draw, then accept only the declared proof state.
+            val proofState = activeProofState ?: verify.state
+            if (actual != null && actual == proofState) {
+                sentPhase = NONE
+                return DecisionOutcome(Decision.Say("Sent, and it is on screen."), policy = name)
+            }
+            if (sentProofWaits < SENT_PROOF_WAITS) {
+                sentProofWaits++
+                return act(Action(kind = "ui.wait", timeoutMs = 1_000))
+            }
+            sentPhase = NONE
+            return DecisionOutcome(
+                Decision.Say(
+                    "I tapped Send, but the sent result is not on screen; " +
+                        "nothing is confirmed as sent.",
+                    error = HopaError(ErrorCodes.BLOCKED, "the sent result is not on screen"),
+                ),
+                policy = name,
+            )
+        }
         return when (sentStep) {
             SEARCH -> {
                 if (actual == null) {
@@ -944,6 +1109,13 @@ class AnchorDecisionPolicy(
                     }
                 }
             }
+            "long_press" -> {
+                val find = tr.find ?: return null
+                val hit = ScreenMatcher.resolve(find, nodes, variables).first ?: return null
+                val target = ScreenMatcher.tapTarget(hit, nodes, find.tapAncestor)
+                if (target.node.ref.isBlank()) return null
+                Action(kind = "ui.longPress", ref = target.node.ref)
+            }
             "set_text" -> {
                 val focused = nodes.firstOrNull { it.node.focused && it.node.type.endsWith("EditText") }
                 Action(
@@ -987,12 +1159,23 @@ class AnchorDecisionPolicy(
         // MAX_SETTLE_ROUNDS even when wait_ms asks for more: a screen that
         // needs longer than that hands the step to the model instead of
         // spending the turn's step budget on observing.
+        val wait = waitMs(tr)
         settle = true
-        settleBudget = if (tr.waitMs > 0) minOf(MAX_SETTLE_ROUNDS, 1 + tr.waitMs / SETTLE_ROUND_MS) else 1
-        settleRounds = 0
-        if (tr.waitMs > 0) {
-            waitUntilMillis = System.currentTimeMillis() + tr.waitMs
+        settleBudget = if (wait > 0) {
+            minOf(MAX_SETTLE_ROUNDS.toLong(), 1L + wait / SETTLE_ROUND_MS).toInt()
+        } else {
+            1
         }
+        settleRounds = 0
+        waitUntilMillis = 0L
+        pendingWaitMillis = if (wait > 0) wait else 0L
+    }
+
+    /** The transition's wait: a templated wait_ms (camera seconds) wins when it resolves. */
+    private fun waitMs(tr: AnchorTransition): Long {
+        val template = tr.waitMsTemplate ?: return tr.waitMs.toLong()
+        val filled = ScreenMatcher.fill(template, variables)
+        return filled.trim().toLongOrNull()?.takeIf { it >= 0 } ?: tr.waitMs.toLong()
     }
 
     /** One re-observation for a step that sets no expected state (the home prelude). */
@@ -1003,6 +1186,27 @@ class AnchorDecisionPolicy(
     }
 
     /**
+     * WhatsApp contact missions must not start from an open chat with someone
+     * else: back out to Home before opening the search/contact flow.
+     */
+    private fun wrongWhatsAppChat(chosen: AnchorApp, nodes: List<FlatNode>): Boolean {
+        if (chosen.packageName != WHATSAPP_PACKAGE) return false
+        val wanted = variables["contact"]?.trim().orEmpty()
+        if (wanted.isEmpty()) return false
+        val onScreen = whatsappContact(nodes) ?: return false
+        return !onScreen.equals(wanted, ignoreCase = true)
+    }
+
+    /** The active chat's title on a WhatsApp conversation/attach/preview screen. */
+    private fun whatsappContact(nodes: List<FlatNode>): String? {
+        val node = nodes.asSequence()
+            .map { it.node }
+            .firstOrNull { it.id.orEmpty().endsWith("conversation_contact_name") }
+            ?: return null
+        return node.text.trim().ifEmpty { node.description.trim() }.ifEmpty { null }
+    }
+
+    /**
      * The draft on screen is what the send sends: its recipient chip must
      * match the mission's recipient before a send question is asked or a
      * reviewed send runs. A draft restored for another address (the person
@@ -1010,6 +1214,11 @@ class AnchorDecisionPolicy(
      * person. Without a chip the draft is not complete: nothing sends.
      */
     private fun draftRecipientMatches(chosen: AnchorApp, nodes: List<FlatNode>): Boolean {
+        if (chosen.packageName == WHATSAPP_PACKAGE) {
+            val contact = variables["contact"]?.takeIf { it.isNotBlank() } ?: return true
+            val onScreen = whatsappContact(nodes) ?: return false
+            return onScreen.equals(contact.trim(), ignoreCase = true)
+        }
         val wanted = variables["to_address"] ?: variables["to"] ?: return true
         if (wanted.isBlank()) return true
         val chips = nodes.map { it.node }
@@ -1034,6 +1243,18 @@ class AnchorDecisionPolicy(
     /** A destructive or outward step is a question, never a silent tap. */
     private fun ask(chosen: AnchorApp, state: AnchorState, tr: AnchorTransition): DecisionOutcome {
         val what = when {
+            tr.outward && chosen.packageName == WHATSAPP_PACKAGE -> {
+                val to = variables["contact"].orEmpty().ifBlank { variables["number"].orEmpty() }
+                val suffix = if (to.isBlank()) "" else " to $to"
+                "The message is ready$suffix. Send it?"
+            }
+            tr.outward && chosen.packageName == GEMINI_PACKAGE -> {
+                val app = variables["app"].orEmpty().ifBlank { "the selected app" }
+                val contact = variables["contact"].orEmpty().trim()
+                    .replaceFirstChar { it.uppercase() }
+                val suffix = if (contact.isBlank()) "" else " to $contact"
+                "The picture is ready. Send it on $app$suffix?"
+            }
             tr.outward -> "The draft is ready. Send the email to ${variables["to_address"].orEmpty()}?"
             else -> "Ready to ${ScreenMatcher.fill(tr.target, variables)} (${state.label})?"
         }
@@ -1056,7 +1277,7 @@ class AnchorDecisionPolicy(
             ),
         )
         return DecisionOutcome(
-            Decision.Ask("$what Nothing was done yet. Go ahead?", listOf(yes, no)),
+            Decision.Ask("$what Nothing was done yet. Go ahead?", listOf(yes, no), needsApproval = true),
             policy = name,
         )
     }
@@ -1120,8 +1341,9 @@ class AnchorDecisionPolicy(
      * tapping the same control forever. Same behavior as the Python driver's
      * SystemExit for a repeated step.
      */
-    private fun fail(why: String): DecisionOutcome {
+    private fun fail(why: String, failure: Failure = Failure.ERROR): DecisionOutcome {
         lastReason = why
+        lastFailure = failure
         return DecisionOutcome(
             Decision.Say(
                 "The screen did not react the way I expected, so I stopped: $why.",
@@ -1167,6 +1389,10 @@ class AnchorDecisionPolicy(
         /** The Gmail mission kind whose Send is gated and proven (app.json kind "send"). */
         const val SEND_KIND = "send"
 
+        const val WHATSAPP_PACKAGE = "com.whatsapp"
+
+        const val GEMINI_PACKAGE = "com.google.android.apps.bard"
+
         const val NONE = ""
         const val BEFORE = "before"
         const val AFTER = "after"
@@ -1178,6 +1404,12 @@ class AnchorDecisionPolicy(
 
         /** How many backs may return from the Sent search before giving up. */
         const val SNAPSHOT_BACKS = 4
+
+        /** Settle waits that let a cold app finish drawing after a deep link. */
+        const val INTENT_WAIT_ROUNDS = 3
+
+        /** Re-observations allowed for the sent-result screen to draw. */
+        const val SENT_PROOF_WAITS = 4
 
         /** A lazily-rendered screen gets at most this many re-observations. */
         const val MAX_SETTLE_ROUNDS = 12
@@ -1197,6 +1429,8 @@ class AnchorDecisionPolicy(
     private var snapshotRows: List<String> = emptyList()
     private var sentBefore: List<String>? = null
     private var proofBefore: List<String>? = null
+    private var sentProofWaits = 0
+    private var activeProofState: String? = null
 
     /** A plan-approved Send ran in an app that has no Sent proof declared. */
     private var unprovenSend = false

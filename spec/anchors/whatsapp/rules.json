@@ -1,0 +1,839 @@
+{
+  "name": "WhatsApp - next-state rules",
+  "provenance": "Hand-written from the live WhatsApp 2.26.49.80 state graph on device 6d982a5 (1080x2400, logged in as ron). Documented deep links/intents (wa.me, whatsapp://send?text, text ACTION_SEND, verified App Links for group/channel/event/call) are tried first; UI-only missions (search, unread, chat reply/send, status, group, call, mute, save contact, settings) use the UI anchor. Outward sends/posts are approval-gated and verified from the sent bubble/status screen; account changes are approval-gated. Photo-to-contact sends use the attachment picker, approval-gated Send media and a photo-bubble proof; Share-to-Status still abstains because HOPA has no typed media-share capability yet. Probabilities are ILLUSTRATIVE: assigned by hand from the graph transition structure, not estimated from a held-out evaluation.",
+  "rules": [
+    {
+      "id": "r01-home-open-search",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "search_query",
+        "read_latest",
+        "unread",
+        "send_contact",
+        "reply",
+        "mute_chat",
+        "call",
+        "video_call",
+        "send_photo_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "home: search/contact mission -> open Search"
+    },
+    {
+      "id": "r02-home-open-chat",
+      "decision": "s12",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_group",
+        "save_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "home: group/contact mission -> Send message (Select contact)"
+    },
+    {
+      "id": "r03-home-updates",
+      "decision": "s6",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "post_status_text",
+        "view_status"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "home: status mission -> Updates tab"
+    },
+    {
+      "id": "r04-home-menu",
+      "decision": "s20",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "change_setting"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "home: setting mission -> More options menu"
+    },
+    {
+      "id": "r05-call-link-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_call_link"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "call link opened the WhatsApp surface (home) -> goal reached"
+    },
+    {
+      "id": "r06-home-list-open-search",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "search_query",
+        "read_latest",
+        "unread",
+        "send_contact",
+        "reply",
+        "mute_chat",
+        "call",
+        "video_call",
+        "send_photo_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s46",
+      "probability": 0.95,
+      "description": "home with chat rows: search/contact mission -> open Search"
+    },
+    {
+      "id": "r07-home-list-open-chat",
+      "decision": "s12",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_group",
+        "save_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s46",
+      "probability": 0.95,
+      "description": "home with chat rows: group/contact mission -> New chat (Select contact)"
+    },
+    {
+      "id": "r08-home-list-updates",
+      "decision": "s6",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "post_status_text",
+        "view_status"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s46",
+      "probability": 0.95,
+      "description": "home with chat rows: status mission -> Updates tab"
+    },
+    {
+      "id": "r09-home-list-menu",
+      "decision": "s20",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "change_setting"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s46",
+      "probability": 0.95,
+      "description": "home with chat rows: setting mission -> More options menu"
+    },
+    {
+      "id": "r09b-home-list-call-link-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_call_link"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s46",
+      "probability": 0.95,
+      "description": "call link opened the WhatsApp surface with chat rows -> goal reached"
+    },
+    {
+      "id": "r10-search-type-query",
+      "decision": "s3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "search_query",
+        "read_latest",
+        "send_contact",
+        "reply",
+        "mute_chat",
+        "call",
+        "video_call",
+        "send_photo_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.95,
+      "description": "search input focused -> type the query/contact"
+    },
+    {
+      "id": "r11-search-unread",
+      "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "unread"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.95,
+      "description": "search screen, unread mission -> tap Unread filter"
+    },
+    {
+      "id": "r12-search-results-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "search_query"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3",
+      "probability": 0.95,
+      "description": "search results shown for search mission -> goal reached"
+    },
+    {
+      "id": "r13-search-open-contact",
+      "decision": "s31",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "read_latest",
+        "send_contact",
+        "reply",
+        "mute_chat",
+        "call",
+        "video_call",
+        "send_photo_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3",
+      "probability": 0.9,
+      "description": "contact result shown -> open its chat"
+    },
+    {
+      "id": "r12b-search-chats-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "search_query"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s47",
+      "probability": 0.95,
+      "description": "search results with chats shown for search mission -> goal reached"
+    },
+    {
+      "id": "r13b-search-chats-open-contact",
+      "decision": "s31",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "read_latest",
+        "send_contact",
+        "reply",
+        "mute_chat",
+        "call",
+        "video_call",
+        "send_photo_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s47",
+      "probability": 0.9,
+      "description": "existing chat row shown in search results -> open its chat"
+    },
+    {
+      "id": "r14-search-no-matches",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "search_query",
+        "read_latest",
+        "send_contact",
+        "reply",
+        "mute_chat",
+        "call",
+        "video_call",
+        "send_photo_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s4",
+      "probability": 0.95,
+      "description": "no search results -> NOT_FOUND (nothing was invented)"
+    },
+    {
+      "id": "r15-unread-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "unread"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s5",
+      "probability": 0.95,
+      "description": "Unread filter screen shown -> goal reached"
+    },
+    {
+      "id": "r20-chat-read-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "read_latest"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s31",
+      "probability": 0.95,
+      "description": "chat opened for read-latest -> goal reached"
+    },
+    {
+      "id": "r20b-chat-focused-read-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "read_latest"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s32",
+      "probability": 0.95,
+      "description": "chat opened with input focused for read-latest -> goal reached"
+    },
+    {
+      "id": "r21-chat-open-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_chat"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s31",
+      "probability": 0.95,
+      "description": "chat opened for open-chat -> goal reached"
+    },
+    {
+      "id": "r21b-chat-focused-open-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_chat"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s32",
+      "probability": 0.95,
+      "description": "chat opened with input focused for open-chat -> goal reached"
+    },
+    {
+      "id": "r22-chat-focus-input",
+      "decision": "s32",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "send_contact",
+        "reply"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s31",
+      "probability": 0.95,
+      "description": "chat, send/reply mission -> focus the message input"
+    },
+    {
+      "id": "r23-chat-open-menu",
+      "decision": "s35",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "mute_chat"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s31",
+      "probability": 0.9,
+      "description": "chat, mute mission -> open More options"
+    },
+    {
+      "id": "r23b-chat-focused-open-menu",
+      "decision": "s35",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "mute_chat"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s32",
+      "probability": 0.9,
+      "description": "chat input focused, mute mission -> open More options"
+    },
+    {
+      "id": "r24-chat-voice-call",
+      "decision": "s44",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "call"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s31",
+      "probability": 0.9,
+      "description": "chat, call mission -> tap Voice call (approval-gated)"
+    },
+    {
+      "id": "r24b-chat-focused-voice-call",
+      "decision": "s44",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "call"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s32",
+      "probability": 0.9,
+      "description": "chat input focused, call mission -> tap Voice call (approval-gated)"
+    },
+    {
+      "id": "r25-chat-video-call",
+      "decision": "s45",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "video_call"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s31",
+      "probability": 0.9,
+      "description": "chat, video call mission -> tap Video call (approval-gated)"
+    },
+    {
+      "id": "r25b-chat-focused-video-call",
+      "decision": "s45",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "video_call"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s32",
+      "probability": 0.9,
+      "description": "chat input focused, video call mission -> tap Video call (approval-gated)"
+    },
+    {
+      "id": "r26-chat-type-message",
+      "decision": "s33",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "send_contact",
+        "reply"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s32",
+      "probability": 0.95,
+      "description": "message input focused -> type the message"
+    },
+    {
+      "id": "r27-chat-send-message",
+      "decision": "s34",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "send_contact",
+        "reply",
+        "send_message"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s33",
+      "probability": 0.95,
+      "description": "draft ready -> tap Send (outward; approval + screen proof)"
+    },
+    {
+      "id": "r28-chat-draft-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "send_message",
+        "send_contact",
+        "reply"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s34",
+      "probability": 0.95,
+      "description": "sent bubble on screen -> goal reached (proven)"
+    },
+    {
+      "id": "r30-chat-menu-mute",
+      "decision": "s36",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "mute_chat"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s35",
+      "probability": 0.9,
+      "description": "chat menu, mute -> open Mute notifications dialog"
+    },
+    {
+      "id": "r31-mute-confirm",
+      "decision": "s36",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "mute_chat"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s36",
+      "probability": 0.9,
+      "description": "mute dialog -> OK 8 hours (approval-gated, then done)"
+    },
+    {
+      "id": "r40-updates-compose",
+      "decision": "s7",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "post_status_text"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s6",
+      "probability": 0.95,
+      "description": "Updates, post text status -> New text status"
+    },
+    {
+      "id": "r41-compose-focus",
+      "decision": "s8",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "post_status_text"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s7",
+      "probability": 0.95,
+      "description": "status composer -> focus text field"
+    },
+    {
+      "id": "r42-compose-type",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "post_status_text"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s8",
+      "probability": 0.95,
+      "description": "status field focused -> type the status text"
+    },
+    {
+      "id": "r43-compose-send",
+      "decision": "s6",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "post_status_text"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s9",
+      "probability": 0.95,
+      "description": "status draft -> Send (outward; approval + screen proof)"
+    },
+    {
+      "id": "r44-view-status-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "view_status"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s6",
+      "probability": 0.95,
+      "description": "Updates (Status) shown for view-status -> goal reached"
+    },
+    {
+      "id": "r50-picker-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "share_text",
+        "open_prefilled"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s30",
+      "probability": 0.95,
+      "description": "WhatsApp Send-to picker shown (prefill only) -> goal reached"
+    },
+    {
+      "id": "r51-join-error",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "join_group"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s39",
+      "probability": 0.95,
+      "description": "group invite sheet could not load -> NOT_FOUND"
+    },
+    {
+      "id": "r52-channel-disclosure",
+      "decision": "s41",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_channel"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s40",
+      "probability": 0.9,
+      "description": "channel link privacy disclosure -> Agree and continue (approval-gated)"
+    },
+    {
+      "id": "r53-channel-error",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_channel"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s41",
+      "probability": 0.95,
+      "description": "channel link error dialog -> NOT_FOUND"
+    },
+    {
+      "id": "r54-channel-net-error",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_channel"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s42",
+      "probability": 0.95,
+      "description": "channel link network dialog -> NOT_FOUND"
+    },
+    {
+      "id": "r55-event-unavailable",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_event"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s43",
+      "probability": 0.95,
+      "description": "event unavailable dialog -> NOT_FOUND"
+    },
+    {
+      "id": "r60-select-new-group",
+      "decision": "s24",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_group"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s12",
+      "probability": 0.95,
+      "description": "Select contact -> New group"
+    },
+    {
+      "id": "r61-group-pick-contact",
+      "decision": "s25",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_group"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s24",
+      "probability": 0.9,
+      "description": "group picker -> select the contact"
+    },
+    {
+      "id": "r62-group-next",
+      "decision": "s26",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_group"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s25",
+      "probability": 0.95,
+      "description": "contact selected -> Next"
+    },
+    {
+      "id": "r63-group-name-focus",
+      "decision": "s27",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_group"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s26",
+      "probability": 0.95,
+      "description": "group subject -> focus Group name"
+    },
+    {
+      "id": "r64-group-name-type",
+      "decision": "s28",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_group"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s27",
+      "probability": 0.95,
+      "description": "group name focused -> type the name"
+    },
+    {
+      "id": "r65-group-create",
+      "decision": "s28",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_group"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s28",
+      "probability": 0.95,
+      "description": "group subject ready -> Create (approval-gated, then done)"
+    },
+    {
+      "id": "r70-select-new-contact",
+      "decision": "s13",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s12",
+      "probability": 0.95,
+      "description": "Select contact -> New contact"
+    },
+    {
+      "id": "r71-contact-add-phone",
+      "decision": "s14",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s13",
+      "probability": 0.95,
+      "description": "New contact -> Add phone number"
+    },
+    {
+      "id": "r72-contact-focus-phone",
+      "decision": "s15",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s14",
+      "probability": 0.95,
+      "description": "phone field -> focus"
+    },
+    {
+      "id": "r73-contact-type-phone",
+      "decision": "s16",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s15",
+      "probability": 0.95,
+      "description": "phone focused -> type number"
+    },
+    {
+      "id": "r74-contact-focus-name",
+      "decision": "s17",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s16",
+      "probability": 0.95,
+      "description": "phone typed -> focus First name"
+    },
+    {
+      "id": "r75-contact-type-name",
+      "decision": "s18",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s17",
+      "probability": 0.95,
+      "description": "first name focused -> type name"
+    },
+    {
+      "id": "r76-contact-save",
+      "decision": "s18",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s18",
+      "probability": 0.95,
+      "description": "contact filled -> Save (approval-gated, then done)"
+    },
+    {
+      "id": "r80-menu-settings",
+      "decision": "s21",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "change_setting"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s20",
+      "probability": 0.95,
+      "description": "More options menu -> Settings"
+    },
+    {
+      "id": "r81-settings-privacy",
+      "decision": "s22",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "change_setting"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s21",
+      "probability": 0.95,
+      "description": "Settings -> Privacy"
+    },
+    {
+      "id": "r82-privacy-read-receipts",
+      "decision": "s23",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "change_setting"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s22",
+      "probability": 0.95,
+      "description": "Privacy -> toggle Read receipts (approval-gated, proves off state)"
+    },
+    {
+      "id": "r28b-chat-attach-media",
+      "decision": "s48",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "send_photo_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s31",
+      "probability": 0.95,
+      "description": "chat open, photo-send mission -> open the Attach picker"
+    },
+    {
+      "id": "r28c-attach-pick-photo",
+      "decision": "s49",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "send_photo_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s48",
+      "probability": 0.95,
+      "description": "attach picker -> choose the newest photo"
+    },
+    {
+      "id": "r28d-media-send",
+      "decision": "s50",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "send_photo_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s49",
+      "probability": 0.95,
+      "description": "photo preview ready -> tap Send media (outward; approval + screen proof)"
+    },
+    {
+      "id": "r28a-chat-media-attach",
+      "decision": "s48",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "send_photo_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s50",
+      "probability": 0.95,
+      "description": "chat with a prior photo bubble -> open Attach for the next photo send"
+    }
+  ]
+}

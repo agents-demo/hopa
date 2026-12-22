@@ -1,0 +1,1434 @@
+{
+  "meta": {
+    "app": "Instagram",
+    "package": "com.instagram.android",
+    "device": "vayu_global (device 6d982a5, physical phone)",
+    "screen": "1080x2400",
+    "sdk": "31/12",
+    "app_version": "459.0.0.47.68",
+    "task": "Instagram navigation, search, feed, direct, profile bio edit, like/comment/follow/unfollow and saved posts via App Links/intents first and the UI anchor as fallback",
+    "note": "Captured from live uiautomator dumps on the connected device (logged in as aharontoga). Documented App Links (profile, post, hashtag, location, story camera, home) and text ACTION_SEND to Direct are tried first; observed custom schemes instagram:// and ig:// are NOT in AppLinks (anchor/external_api.md §6.3) and are reached through the UI instead. State-changing UI steps (Like, Post comment, Follow, Unfollow, Done bio, Send reply) are marked approval so the anchor never changes the account without a person's yes. The test account has 0 posts and an empty Direct inbox, so delete_post and read/reply_dm stop honestly at the model handoff instead of guessing.",
+    "generated_from": "live uiautomator dumps",
+    "templating": "${username} profile handle/title, ${media} post shortcode, ${tag} hashtag, ${loc} numeric location id, ${query} search text, ${text} comment/bio/reply/share text, ${user} direct/profile handle in a like/comment/read/reply prompt, ${n} top-post count",
+    "synthetic_states": [
+      "finish"
+    ],
+    "states": "30",
+    "transitions": "32"
+  },
+  "states": [
+    {
+      "id": "s1",
+      "label": "Home feed (Instagram logo, bottom tabs, feed posts)",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/title_logo"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/feed_tab"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/clips_tab"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/direct_tab"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/search_tab"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/profile_tab"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "title_logo",
+          "action_bar_left_button",
+          "feed_tab",
+          "clips_tab",
+          "direct_tab",
+          "search_tab",
+          "profile_tab",
+          "swipeable_tab_view_pager"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s26",
+          "op": "click",
+          "action": "ui.click(desc='Search and explore')",
+          "target": "Search and explore tab",
+          "find": {
+            "by": "desc",
+            "value": "Search and explore",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s21",
+          "op": "click",
+          "action": "ui.click(desc='Message')",
+          "target": "Message (Direct) tab",
+          "find": {
+            "by": "desc",
+            "value": "Message",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s19",
+          "op": "click",
+          "action": "ui.click(desc='Reels')",
+          "target": "Reels tab",
+          "find": {
+            "by": "desc",
+            "value": "Reels",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s17",
+          "op": "click",
+          "action": "ui.click(desc='Create')",
+          "target": "Create (New post) button",
+          "find": {
+            "by": "desc",
+            "value": "Create",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s3",
+          "op": "click",
+          "action": "ui.click(desc='Profile')",
+          "target": "Profile tab",
+          "find": {
+            "by": "desc",
+            "value": "Profile",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s2",
+      "label": "Profile - other account, not following (posts, stats, Follow)",
+      "final": false,
+      "identify": {
+        "priority": 72,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": [
+              "${username}",
+              "${user}"
+            ],
+            "id": "com.instagram.android:id/action_bar_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/profile_header_metrics_full_width"
+          },
+          {
+            "kind": "text",
+            "value": "Follow",
+            "id": "com.instagram.android:id/profile_header_follow_button"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.instagram.android:id/edit_name_and_bio_description"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.instagram.android:id/profile_header_create_button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "profile_header_metrics_full_width"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s8",
+          "op": "click",
+          "action": "ui.click(first post tile)",
+          "target": "latest post tile",
+          "find": {
+            "by": "resource-id",
+            "value": "com.instagram.android:id/image_button",
+            "match": "exact",
+            "child_index": 0
+          }
+        },
+        {
+          "to": "s14",
+          "op": "click",
+          "action": "ui.click(Follow)",
+          "target": "Follow button",
+          "find": {
+            "by": "text",
+            "value": "Follow",
+            "match": "exact",
+            "within_ids": [
+              "com.instagram.android:id/profile_header_follow_button"
+            ]
+          },
+          "approval": true
+        }
+      ],
+      "explored": [
+        "installed profile 459.0.0.47.68; Follow toggles immediately (approval-gated in the anchor)"
+      ]
+    },
+    {
+      "id": "s14",
+      "label": "Profile - other account, following (Following button)",
+      "final": false,
+      "identify": {
+        "priority": 73,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": [
+              "${username}",
+              "${user}"
+            ],
+            "id": "com.instagram.android:id/action_bar_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/profile_header_metrics_full_width"
+          },
+          {
+            "kind": "text",
+            "value": "Following",
+            "id": "com.instagram.android:id/profile_header_follow_button"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.instagram.android:id/edit_name_and_bio_description"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.instagram.android:id/profile_header_create_button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "profile_header_metrics_full_width"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s8",
+          "op": "click",
+          "action": "ui.click(first post tile)",
+          "target": "latest post tile",
+          "find": {
+            "by": "resource-id",
+            "value": "com.instagram.android:id/image_button",
+            "match": "exact",
+            "child_index": 0
+          }
+        },
+        {
+          "to": "s15",
+          "op": "click",
+          "action": "ui.click(Following)",
+          "target": "Following button (opens options)",
+          "find": {
+            "by": "text",
+            "value": "Following",
+            "match": "exact",
+            "within_ids": [
+              "com.instagram.android:id/profile_header_follow_button"
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "tapping Following opens the options sheet with Unfollow"
+      ]
+    },
+    {
+      "id": "s3",
+      "label": "Own profile (Edit profile, Share profile, post grid)",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/edit_name_and_bio_description"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/profile_header_create_button"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/action_bar_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/profile_tab"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "edit_name_and_bio_description",
+          "profile_header_create_button",
+          "action_bar_title",
+          "profile_tab"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "click",
+          "action": "ui.click(desc='Edit profile')",
+          "target": "Edit profile button",
+          "find": {
+            "by": "desc",
+            "value": "Edit profile",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s8",
+          "op": "click",
+          "action": "ui.click(first post tile)",
+          "target": "latest own post tile",
+          "find": {
+            "by": "resource-id",
+            "value": "com.instagram.android:id/image_button",
+            "match": "exact",
+            "child_index": 0
+          }
+        }
+      ],
+      "explored": [
+        "this test account has 0 posts, so the first post tile is absent"
+      ]
+    },
+    {
+      "id": "s4",
+      "label": "Edit profile screen (Name, Username, Bio, Links)",
+      "final": false,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Edit profile",
+            "id": "com.instagram.android:id/action_bar_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/edit_profile_fields"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/bio"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "edit_profile_fields",
+          "bio"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(Bio field)",
+          "target": "Bio field",
+          "find": {
+            "by": "class",
+            "value": "android.widget.EditText",
+            "match": "exact",
+            "min_y": 1266,
+            "max_y": 1347
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s5",
+      "label": "Edit bio screen (focused Bio field, Done button)",
+      "final": false,
+      "identify": {
+        "priority": 82,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/edit_bio_layout"
+          },
+          {
+            "kind": "text",
+            "value": "Bio",
+            "id": "com.instagram.android:id/action_bar_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/action_bar_button_action"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "edit_bio_layout",
+          "action_bar_button_action"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "set_text",
+          "action": "ui.type(${text})",
+          "target": "bio text",
+          "text": "${text}"
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s6",
+      "label": "Edit bio draft (text typed, Done ready)",
+      "final": false,
+      "identify": {
+        "priority": 84,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/edit_bio_layout"
+          },
+          {
+            "kind": "text",
+            "value": "${text}"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/action_bar_button_action"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "edit_bio_layout",
+          "action_bar_button_action"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3",
+          "op": "click",
+          "action": "ui.click(desc='Done')",
+          "target": "Done (save bio)",
+          "find": {
+            "by": "desc",
+            "value": "Done",
+            "match": "exact"
+          },
+          "approval": true
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s8",
+      "label": "Post viewer (Like, Comment, Repost, Send post, Save)",
+      "final": false,
+      "identify": {
+        "priority": 76,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/row_feed_button_like"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/row_feed_button_comment"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/row_feed_profile_header"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.instagram.android:id/feed_tab"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.instagram.android:id/title_logo"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "row_feed_button_like",
+          "row_feed_button_comment",
+          "row_feed_profile_header"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(Like)",
+          "target": "Like button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.instagram.android:id/row_feed_button_like",
+            "match": "exact"
+          },
+          "approval": true
+        },
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(Comment)",
+          "target": "Comment button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.instagram.android:id/row_feed_button_comment",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "post viewer opened from profile grid or from a /p/<shortcode>/ App Link; the Like and Comment actions are approval-gated in the anchor"
+      ]
+    },
+    {
+      "id": "s9",
+      "label": "Post viewer - liked (Unlike shown)",
+      "final": true,
+      "identify": {
+        "priority": 78,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/row_feed_button_like"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/row_feed_button_comment"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/row_feed_profile_header"
+          },
+          {
+            "kind": "desc",
+            "value": "Unlike"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.instagram.android:id/feed_tab"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "row_feed_button_like",
+          "row_feed_button_comment",
+          "row_feed_profile_header"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "the Like label flips to Unlike after a like; completing like_post is approval-gated in the anchor"
+      ]
+    },
+    {
+      "id": "s10",
+      "label": "Comments sheet (list, comment field)",
+      "final": false,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/layout_comment_thread_edittext_multiline"
+          },
+          {
+            "kind": "text",
+            "value": "Comments",
+            "id": "com.instagram.android:id/title_text_view"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "layout_comment_thread_edittext_multiline"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s11",
+          "op": "click",
+          "action": "ui.click(comment field)",
+          "target": "comment text field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.instagram.android:id/layout_comment_thread_edittext_multiline",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s11",
+      "label": "Comments sheet - comment field focused",
+      "final": false,
+      "identify": {
+        "priority": 82,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/layout_comment_thread_edittext_multiline"
+          },
+          {
+            "kind": "text",
+            "value": "Comments",
+            "id": "com.instagram.android:id/title_text_view"
+          },
+          {
+            "kind": "focused_id",
+            "value": "com.instagram.android:id/layout_comment_thread_edittext_multiline"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "layout_comment_thread_edittext_multiline"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s12",
+          "op": "set_text",
+          "action": "ui.type(${text})",
+          "target": "comment text",
+          "text": "${text}"
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s12",
+      "label": "Comments sheet - draft typed (Post button shown)",
+      "final": false,
+      "identify": {
+        "priority": 84,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/layout_comment_thread_edittext_multiline"
+          },
+          {
+            "kind": "text",
+            "value": "${text}",
+            "id": "com.instagram.android:id/layout_comment_thread_edittext_multiline"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/layout_comment_thread_post_button_icon"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "layout_comment_thread_edittext_multiline",
+          "layout_comment_thread_post_button_icon"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(desc='Post')",
+          "target": "Post comment (outward send)",
+          "find": {
+            "by": "desc",
+            "value": "Post",
+            "match": "exact",
+            "within_ids": [
+              "com.instagram.android:id/layout_comment_thread_post_button_icon"
+            ]
+          },
+          "approval": true
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s15",
+      "label": "Follow options sheet (Add to Close Friends, favorites, Mute, Unfollow)",
+      "final": false,
+      "identify": {
+        "priority": 88,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/follow_sheet_unfollow_row"
+          },
+          {
+            "kind": "text",
+            "value": "Unfollow",
+            "id": "com.instagram.android:id/follow_sheet_unfollow_row"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "follow_sheet_unfollow_row"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(Unfollow)",
+          "target": "Unfollow (approval-gated)",
+          "find": {
+            "by": "text",
+            "value": "Unfollow",
+            "match": "exact",
+            "within_ids": [
+              "com.instagram.android:id/follow_sheet_unfollow_row"
+            ]
+          },
+          "approval": true
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s17",
+      "label": "New post / gallery picker (POST / STORY / INSTANTS tabs, Next)",
+      "final": false,
+      "identify": {
+        "priority": 76,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/new_post_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/next_button_textview"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/cam_dest_feed"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/cam_dest_story"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "new_post_title",
+          "next_button_textview",
+          "cam_dest_feed",
+          "cam_dest_story"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s18",
+          "op": "click",
+          "action": "ui.click(STORY tab)",
+          "target": "STORY tab (opens the story camera)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.instagram.android:id/cam_dest_story",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "instagram://create_post and instagram://share both open this screen (observed, custom scheme not in AppLinks); the Create button reaches it from home"
+      ]
+    },
+    {
+      "id": "s18",
+      "label": "Story camera (STORY selected; Shutter, Flash, POST/STORY/INSTANTS)",
+      "final": false,
+      "identify": {
+        "priority": 86,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/camera_flash_button"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/cam_dest_feed"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/cam_dest_story"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/camera_shutter_button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "camera_flash_button",
+          "cam_dest_feed",
+          "cam_dest_story",
+          "camera_shutter_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s33",
+          "op": "click",
+          "action": "ui.click(desc='Gallery')",
+          "target": "Gallery button (opens the 'Add to story' gallery)",
+          "find": {
+            "by": "desc",
+            "value": "Gallery",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "the https://www.instagram.com/create/story App Link landed on the home feed on this build; the anchor falls back to home -> Create -> STORY (or Create directly opens the last camera mode)"
+      ]
+    },
+    {
+      "id": "s33",
+      "label": "Add to story gallery (POST/STORY/INSTANTS/REEL tabs)",
+      "final": false,
+      "identify": {
+        "priority": 76,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/gallery_title_text"
+          },
+          {
+            "kind": "text",
+            "value": "Add to story",
+            "id": "com.instagram.android:id/gallery_title_text"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/cam_dest_feed"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/gallery_cancel_button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "gallery_title_text",
+          "cam_dest_feed",
+          "gallery_cancel_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s17",
+          "op": "click",
+          "action": "ui.click(POST tab)",
+          "target": "POST tab (opens the New post picker)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.instagram.android:id/cam_dest_feed",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s19",
+      "label": "Reels feed (reel player, Create a reel)",
+      "final": false,
+      "identify": {
+        "priority": 65,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/clips_media_component"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/clips_tab"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "clips_media_component",
+          "clips_tab"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s20",
+          "op": "click",
+          "action": "ui.click(desc='Create a reel')",
+          "target": "Create a reel button",
+          "find": {
+            "by": "desc",
+            "value": "Create a reel",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s20",
+      "label": "Reels camera (STORY/REEL/TEMPLATES tabs, shutter, speed/timer)",
+      "final": true,
+      "identify": {
+        "priority": 87,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/cam_dest_clips"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/cam_dest_story"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/camera_utility_tool_flash_button"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/camera_shutter_button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "cam_dest_clips",
+          "cam_dest_story",
+          "camera_utility_tool_flash_button",
+          "camera_shutter_button"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "instagram://reels-camera (observed custom scheme, not in AppLinks) opens this camera; the UI path is home -> Reels -> Create a reel"
+      ]
+    },
+    {
+      "id": "s21",
+      "label": "Direct inbox (Messages, Requests, conversation rows)",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/direct_inbox_action_bar"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/igds_action_bar_title"
+          },
+          {
+            "kind": "text",
+            "value": "Messages"
+          },
+          {
+            "kind": "text",
+            "value": "Requests"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/direct_tab"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "direct_inbox_action_bar",
+          "igds_action_bar_title",
+          "direct_tab"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s22",
+          "op": "click",
+          "action": "ui.click(conversation with ${user})",
+          "target": "conversation with the requested user",
+          "find": {
+            "by": "text",
+            "value": "${user}",
+            "match": "icontains",
+            "min_y": 245,
+            "max_y": 2100
+          }
+        }
+      ],
+      "explored": [
+        "the test account has no direct messages yet ('No messages yet')"
+      ]
+    },
+    {
+      "id": "s22",
+      "label": "Direct conversation thread with ${user}",
+      "final": false,
+      "identify": {
+        "priority": 78,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/direct_thread_toolbar_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/direct_thread_text_input"
+          },
+          {
+            "kind": "text",
+            "value": "${user}",
+            "id": "com.instagram.android:id/direct_thread_toolbar_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "direct_thread_toolbar_title",
+          "direct_thread_text_input"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s23",
+          "op": "click",
+          "action": "ui.click(message field)",
+          "target": "message field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.instagram.android:id/direct_thread_text_input",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s23",
+      "label": "Direct thread - message field focused",
+      "final": false,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/direct_thread_text_input"
+          },
+          {
+            "kind": "focused_id",
+            "value": "com.instagram.android:id/direct_thread_text_input"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "direct_thread_text_input"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s24",
+          "op": "set_text",
+          "action": "ui.type(${text})",
+          "target": "reply text",
+          "text": "${text}"
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s24",
+      "label": "Direct thread - reply draft typed (Send ready)",
+      "final": false,
+      "identify": {
+        "priority": 82,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/direct_thread_text_input"
+          },
+          {
+            "kind": "text",
+            "value": "${text}",
+            "id": "com.instagram.android:id/direct_thread_text_input"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/direct_reply_send_button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "direct_thread_text_input",
+          "direct_reply_send_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s22",
+          "op": "click",
+          "action": "ui.click(Send)",
+          "target": "Send reply (outward send)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.instagram.android:id/direct_reply_send_button",
+            "match": "exact"
+          },
+          "approval": true
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s25",
+      "label": "Instagram Direct share sheet (prefill only, nothing sent)",
+      "final": true,
+      "identify": {
+        "priority": 88,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/direct_private_share_message_box"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/recipients_rv"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/search_edit_text"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/direct_share_sheet_logged_in_as_label"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "direct_private_share_message_box",
+          "recipients_rv",
+          "search_edit_text",
+          "direct_share_sheet_logged_in_as_label"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "ACTION_SEND text/plain opens DirectShareHandlerActivity with the recipient picker; the anchor stops here and never sends"
+      ]
+    },
+    {
+      "id": "s26",
+      "label": "Search and explore landing (search bar, Saved, grid)",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/action_bar_search_edit_text"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/explore_action_bar_secondary_button_stub"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/search_tab"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.instagram.android:id/action_bar_button_back"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar_search_edit_text",
+          "explore_action_bar_secondary_button_stub",
+          "search_tab"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s27",
+          "op": "click",
+          "action": "ui.click(Search bar)",
+          "target": "search bar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.instagram.android:id/action_bar_search_edit_text",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s32",
+          "op": "click",
+          "action": "ui.click(desc='Saved')",
+          "target": "Saved button",
+          "find": {
+            "by": "desc",
+            "value": "Saved",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s27",
+      "label": "Search input screen (empty focused field)",
+      "final": false,
+      "identify": {
+        "priority": 78,
+        "conditions": [
+          {
+            "kind": "focused_id",
+            "value": "com.instagram.android:id/action_bar_search_edit_text"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/action_bar_button_back"
+          },
+          {
+            "kind": "text",
+            "value": "Search"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.instagram.android:id/tab_button_name_text"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar_button_back"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s28",
+          "op": "set_text",
+          "action": "ui.type(${query})",
+          "target": "search query",
+          "text": "${query}"
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s28",
+      "label": "Search typed (query in the field, suggestions or none)",
+      "final": false,
+      "identify": {
+        "priority": 79,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "${query}",
+            "id": "com.instagram.android:id/action_bar_search_edit_text"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/action_bar_button_back"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.instagram.android:id/tab_button_name_text"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar_button_back"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s29",
+          "op": "press",
+          "action": "ui.press(ENTER)",
+          "target": "submit search (Enter)",
+          "key": "ENTER"
+        }
+      ],
+      "explored": [
+        "on the test device pressing Enter opens the results tabs; the keyboard search key is not exposed as a node"
+      ]
+    },
+    {
+      "id": "s29",
+      "label": "Search results (For you/Accounts/Audio/Tags tabs, query in the bar)",
+      "final": true,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "${query}",
+            "id": "com.instagram.android:id/action_bar_search_edit_text"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/tab_button_name_text"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/action_bar_button_back"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "tab_button_name_text",
+          "action_bar_button_back"
+        ]
+      },
+      "transitions": [],
+      "explored": []
+    },
+    {
+      "id": "s30",
+      "label": "Hashtag feed (#${tag}, For you/Accounts/Audio/Tags tabs)",
+      "final": true,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "#${tag}",
+            "id": "com.instagram.android:id/action_bar_search_edit_text"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/tab_button_name_text"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/action_bar_button_back"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "tab_button_name_text",
+          "action_bar_button_back"
+        ]
+      },
+      "transitions": [],
+      "explored": []
+    },
+    {
+      "id": "s31",
+      "label": "Location feed (Top/Recent posts, Save, Send, map controls)",
+      "final": true,
+      "identify": {
+        "priority": 85,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/modal_close_button"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/location_detail_action_bar"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/location_detail_action_bar_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/save_button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "modal_close_button",
+          "location_detail_action_bar",
+          "location_detail_action_bar_title",
+          "save_button"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "the first location App Link may show the one-time Instagram map onboarding ('Discover popular places nearby') before the location sheet"
+      ]
+    },
+    {
+      "id": "s32",
+      "label": "Saved posts screen (All/Collections/Features/Series/Reels/Posts tabs)",
+      "final": true,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Saved",
+            "id": "com.instagram.android:id/action_bar_title"
+          },
+          {
+            "kind": "text",
+            "value": "Save what interests you"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.instagram.android:id/action_bar_button_back"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar_button_back"
+        ]
+      },
+      "transitions": [],
+      "explored": []
+    }
+  ]
+}

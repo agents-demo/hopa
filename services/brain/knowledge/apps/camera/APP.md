@@ -7,9 +7,9 @@ validated: verified
 harmony: com.huawei.hmos.camera
 harmony_ability: com.huawei.hmos.camera.MainAbility
 harmony_verified: Mate 80, 2026-11-08
-android: com.sec.android.app.camera
+android: com.android.camera
 android_activity:
-android_verified:
+android_verified: MIUI Camera 4.3, 2026-12-20
 windows:
 windows_window:
 windows_verified:

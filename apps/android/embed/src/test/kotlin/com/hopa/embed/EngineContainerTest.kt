@@ -185,6 +185,13 @@ class EngineContainerTest {
     }
 
     @Test
+    fun `runner is cached so a pending approval survives to the next turn`() = runBlocking {
+        val (engine, _) = container()
+
+        assertSame(engine.runner(), engine.runner())
+    }
+
+    @Test
     fun `the approval policy is a required constructor parameter`() {
         val policy = EngineContainer::class.primaryConstructor!!
             .parameters
