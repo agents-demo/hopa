@@ -719,6 +719,16 @@ class AgentLoop(
                 note(step, DecisionPoint.END, by, "answer", "answered", "Photo taken.")
                 return finish("Photo taken.")
             }
+            val copyToClipboard = Regex(
+                """(?i)\b(?:copy|clipboard)\b.*\b(?:copy|clipboard)\b""",
+            ).containsMatchIn(context.goal)
+            val tappedCopy = result.record.targetKey.orEmpty().split('|').any { part ->
+                part == "text=copy" || part == "desc=copy"
+            }
+            if (action.kind == "ui.tap" && result.record.executed && copyToClipboard && tappedCopy) {
+                note(step, DecisionPoint.END, by, "answer", "answered", "Text copied to the clipboard.")
+                return finish("Copied the text to the clipboard.")
+            }
             // The policy said this action finishes the goal: answer and stop -
             // but only when the action actually ran. A failed launch must not
             // keep the policy's success sentence.
