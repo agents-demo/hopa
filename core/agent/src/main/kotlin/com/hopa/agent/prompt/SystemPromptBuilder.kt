@@ -134,6 +134,11 @@ class SystemPromptBuilder {
                 "table is read-only and opening a row is not a purchase.",
             "After every action the next turn carries SCREEN TREE with the visible " +
                 "text and ELEMENTS: read the answer from there.",
+            "When the goal asks for a value, count, date or title from an app, open the " +
+                "exact named item first (use its search field if one exists), confirm the " +
+                "opened title matches the goal, and report only what that screen shows. " +
+                "Count only items that match the filter; never guess or answer before " +
+                "checking the relevant screen.",
             "For a question that needs no action, reply with plain text only, never JSON.",
             "Answer in plain, conversational text. No Markdown, no bold, no headings.",
             "Keep it short unless the user asks for detail. When the goal asks for a " +
