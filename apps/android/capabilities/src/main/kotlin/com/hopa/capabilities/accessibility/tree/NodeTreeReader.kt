@@ -112,8 +112,22 @@ class NodeTreeReader(
                     root
                 }
             }
-            .toList()
-        return roots.ifEmpty { listOfNotNull(service.activeRoot()) }
+            .toMutableList()
+        // Some Android builds temporarily return a null root for a popup or
+        // action-mode window in service.windows even though the focused root
+        // is accessible. Add it when its window is not already in the list.
+        val active = runCatching { service.activeRoot() }.getOrNull()
+        if (active != null) {
+            val pkg = active.packageName?.toString().orEmpty()
+            if (pkg != own && pkg != "com.android.systemui" && pkg.isNotEmpty()) {
+                val activeWindow = runCatching { active.windowId }.getOrDefault(-1)
+                val known = roots.any { root ->
+                    runCatching { root.windowId }.getOrDefault(-2) == activeWindow
+                }
+                if (!known) roots.add(0, active)
+            }
+        }
+        return roots.ifEmpty { listOfNotNull(active) }
     }
 
     private fun convert(info: AccessibilityNodeInfo): ObservationNode? {
