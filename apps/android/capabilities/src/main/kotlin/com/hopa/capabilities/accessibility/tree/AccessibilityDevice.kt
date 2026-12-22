@@ -60,7 +60,10 @@ class AccessibilityDevice(
             val form = if (SensitiveScreens.isSensitivePackage(produced.app)) {
                 null
             } else {
-                SensitiveLoginForm.of(produced)
+                // ObservationProducer drops password fields from the model's
+                // tree. Build the redacted form from the raw tree so the local
+                // credential policy can still see that control's role/ref.
+                SensitiveLoginForm.of(raw)
             }
             if (form != null) {
                 refs = reader.refs.filterKeys { it in form.refs }
