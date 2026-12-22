@@ -418,7 +418,7 @@ class AccessibilityDevice(
                                     result.colorSpace,
                                 )
                                 val stream = ByteArrayOutputStream()
-                                bitmap?.compress(Bitmap.CompressFormat.JPEG, 88, stream)
+                                bitmap?.compress(Bitmap.CompressFormat.JPEG, 95, stream)
                                 result.hardwareBuffer.close()
                                 if (continuation.isActive) continuation.resume(stream.toByteArray())
                             }

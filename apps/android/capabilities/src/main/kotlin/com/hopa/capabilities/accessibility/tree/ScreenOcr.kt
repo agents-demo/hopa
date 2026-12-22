@@ -22,6 +22,8 @@ import kotlin.coroutines.resume
  */
 object ScreenOcr {
 
+    private const val OCR_MAX_EDGE = 3_600
+
     private val recognizer by lazy {
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     }
@@ -40,9 +42,10 @@ object ScreenOcr {
         withContext(Dispatchers.Default) {
             val bitmap = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)
                 ?: return@withContext ""
+            val scaled = upscale(bitmap)
             try {
                 suspendCancellableCoroutine { continuation ->
-                    recognizer.process(InputImage.fromBitmap(bitmap, 0))
+                    recognizer.process(InputImage.fromBitmap(scaled, 0))
                         .addOnSuccessListener { result ->
                             if (continuation.isActive) {
                                 continuation.resume(result.text.take(maxChars))
@@ -55,9 +58,27 @@ object ScreenOcr {
                         }
                 }
             } finally {
+                if (scaled !== bitmap) scaled.recycle()
                 bitmap.recycle()
             }
         }
+
+    /**
+     * Photos opened in a viewer are often scaled down to fit a phone screen;
+     * a larger frame gives ML Kit the glyph edges it needs for small digits
+     * such as the last cent of an amount. Cap the long edge so memory stays
+     * modest.
+     */
+    private fun upscale(bitmap: Bitmap): Bitmap {
+        val longest = maxOf(bitmap.width, bitmap.height)
+        if (longest <= 0 || longest >= OCR_MAX_EDGE) return bitmap
+        val scale = OCR_MAX_EDGE.toFloat() / longest
+        val width = (bitmap.width * scale).toInt().coerceAtLeast(1)
+        val height = (bitmap.height * scale).toInt().coerceAtLeast(1)
+        return runCatching { Bitmap.createScaledBitmap(bitmap, width, height, true) }
+            .getOrDefault(bitmap)
+    }
+
 
     /**
      * Black out every block whose text the redactor would change. Returns the

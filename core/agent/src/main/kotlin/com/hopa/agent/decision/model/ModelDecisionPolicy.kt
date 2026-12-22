@@ -62,7 +62,12 @@ class ModelDecisionPolicy(
                 "FULL GOAL: $it\n\nCURRENT STEP: ${context.goal}\n\n" +
                     "Do only the CURRENT STEP now; the full goal's other steps run after this one. " +
                     "When the current step is done, reply with one short plain-text sentence. " +
-                    "If a detail it asks for is not on the screen or file, say it is not shown."
+                    "If a detail it asks for is not on the screen or file, say it is not shown. " +
+                    "When reading records from a file, image or list, report every field shown for " +
+                    "each matching record, including category and note. When copying records into " +
+                    "another app, keep every field (name, amount, category, note); if a note has a " +
+                    "selection marker such as 'Reimbursable.' that says why the row was chosen, " +
+                    "store the note without that marker."
             }
             ?: context.goal
         val task = TaskClass.of(routeGoal)

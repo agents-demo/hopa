@@ -8,7 +8,10 @@
   refused approval now ends the turn with `E_REFUSED` instead of reporting the
   step as successful, model steps receive the full task goal as well as the
   current step, and on-device OCR also reads large image screens such as a
-  gallery photo viewer.
+  gallery photo viewer, upscaled for small digits and captured at higher JPEG
+  quality. Scenario model steps keep every field when copying records (including
+  the note) and strip a selection-only marker such as "Reimbursable." from the
+  destination note.
 - Scenario templates are gone: a goal is no longer matched against
   regex-triggered phrase templates or special-case planner prompt sentences.
   A configured planner routes the remaining goals (stored recipes, hand-written
