@@ -947,9 +947,12 @@ class AgentLoop(
             fun walk(node: ObservationNode) {
                 if (node.clickable && node.ref.isNotBlank() && node.ref != excludeRef) {
                     val label = firstText(node).replace(Regex("""\s+"""), " ").trim()
-                    if ((label.contains('.') || label.startsWith("File ", ignoreCase = true)) &&
-                        label !in excludeLabels
-                    ) {
+                    val looksLikeFile = label.startsWith("File ", ignoreCase = true) ||
+                        (
+                            !label.startsWith("Folder", ignoreCase = true) &&
+                                Regex("""\S+\.[A-Za-z0-9]{1,6}\b""").containsMatchIn(label)
+                            )
+                    if (looksLikeFile && label !in excludeLabels) {
                         candidates += node.ref to label
                     }
                 }
