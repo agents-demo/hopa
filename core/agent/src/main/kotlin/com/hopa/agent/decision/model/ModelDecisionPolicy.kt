@@ -62,6 +62,9 @@ class ModelDecisionPolicy(
                 "FULL GOAL: $it\n\nCURRENT STEP: ${context.goal}\n\n" +
                     "Do only the CURRENT STEP now; the full goal's other steps run after this one. " +
                     "When the current step is done, reply with one short plain-text sentence. " +
+                    "Once the screen confirms it is achieved, stop; do not keep exploring other " +
+                    "filters, menus or screens. Use the list already shown and do not change a " +
+                    "date filter unless the step asks for a different period. " +
                     "If a detail it asks for is not on the screen or file, say it is not shown. " +
                     "When reading records from a file, image or list, report every field shown for " +
                     "each matching record, including category and note. When copying records into " +

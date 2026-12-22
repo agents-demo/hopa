@@ -11,7 +11,8 @@
   gallery photo viewer, upscaled for small digits and captured at higher JPEG
   quality. Scenario model steps keep every field when copying records (including
   the note) and strip a selection-only marker such as "Reimbursable." from the
-  destination note.
+  destination note. Once a step's screen confirms it is done, the step stops
+  instead of exploring other filters, menus or screens.
 - Scenario templates are gone: a goal is no longer matched against
   regex-triggered phrase templates or special-case planner prompt sentences.
   A configured planner routes the remaining goals (stored recipes, hand-written
