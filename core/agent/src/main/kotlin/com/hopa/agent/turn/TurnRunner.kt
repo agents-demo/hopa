@@ -733,6 +733,9 @@ class TurnRunner(
             traceId = request.traceId,
             context = TurnContext(
                 goal = goal,
+                // The planner's step names one app, but the model must still
+                // know the whole task so it gathers only what later steps need.
+                taskGoal = request.goal.takeIf { it.isNotBlank() && it != goal }.orEmpty(),
                 history = request.history,
                 memory = request.memory,
                 skills = request.skills,

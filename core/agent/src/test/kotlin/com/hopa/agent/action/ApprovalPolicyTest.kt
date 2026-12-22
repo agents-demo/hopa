@@ -172,6 +172,62 @@ class ApprovalPolicyTest {
     }
 
     @Test
+    fun scrolling_an_expense_list_named_payment_is_not_a_payment() {
+        val action = Action(kind = "ui.scroll", direction = "down")
+        val observation = screen("Rent Payment\n145.51\nUSD\nFreelance Payment\n\$145.98")
+        assertEquals(RiskLevel.READ, policy.classify(action, observation))
+        assertFalse(policy.requiresApproval(action, observation))
+    }
+
+    @Test
+    fun tapping_a_transaction_named_payment_is_not_a_payment() {
+        val action = Action(kind = "ui.tap", ref = "row")
+        val observation = Observation(
+            id = "obs-expense-row",
+            timestamp = 0,
+            screenSize = ScreenSize(1080, 2400),
+            text = "Freelance Payment\n\$145.98",
+            tree = ObservationNode(
+                ref = "e0",
+                type = "root",
+                children = listOf(
+                    ObservationNode(
+                        ref = "row",
+                        type = "RelativeLayout",
+                        clickable = true,
+                        children = listOf(
+                            ObservationNode(text = "Freelance Payment"),
+                            ObservationNode(text = "\$145.98"),
+                        ),
+                    ),
+                ),
+            ),
+        )
+        assertEquals(RiskLevel.READ, policy.classify(action, observation))
+        assertFalse(policy.requiresApproval(action, observation))
+    }
+
+    @Test
+    fun a_bare_payment_button_on_a_total_still_asks() {
+        val action = Action(kind = "ui.tap", ref = "pay")
+        val observation = Observation(
+            id = "obs-pay-label",
+            timestamp = 0,
+            screenSize = ScreenSize(1080, 2400),
+            text = "Total \$10.00\nPayment",
+            tree = ObservationNode(
+                ref = "e0",
+                type = "root",
+                children = listOf(
+                    ObservationNode(ref = "pay", type = "Button", text = "Payment", clickable = true),
+                ),
+            ),
+        )
+        assertEquals(RiskLevel.PAYMENT, policy.classify(action, observation))
+        assertTrue(policy.requiresApproval(action, observation))
+    }
+
+    @Test
     fun typing_on_a_payment_screen_still_asks_wherever_the_amount_is() {
         // Typing keeps the whole-screen check: a card field on a checkout page
         // must stay gated even when the amount and the pay button sit in other

@@ -352,6 +352,10 @@ class AnchorPlanSource(
                 "nothing else.\n",
         )
         append(
+            "A model step that only gathers information for a later step must ask for the values " +
+                "the GOAL needs, not list every row or item on the screen. Keep its wording short.\n",
+        )
+        append(
             "One step per reply. Use the results of the steps already done; never invent new values. " +
                 "An app marked [sends] still asks the person before an outward send runs.\n",
         )
@@ -388,6 +392,10 @@ class AnchorPlanSource(
                 "never plan it again. If those successful steps already cover every part of the GOAL " +
                 "(including the final send), write \"done: <the answer the person reads>\" and plan " +
                 "nothing else.\n",
+        )
+        append(
+            "A model step that only gathers information for a later step must ask for the values " +
+                "the GOAL needs, not list every row or item on the screen. Keep its wording short.\n",
         )
         append("One step per reply. Use the results of the steps already done; never invent new values.\n")
         append(

@@ -173,7 +173,10 @@ class ActionClassifier {
         // The submit button of a checkout: its own subtree carries no amount,
         // the sibling summary card does. The whole screen gates the terminal
         // tap; an inbox's Compose next to a bill preview does not.
-        if (isTerminalButton(local) && hasAmount(full) && containsAny(full, ApprovalPolicyData.PAYMENT_WORDS)) {
+        if (
+            isTerminalButton(local) && hasAmount(full) &&
+            (containsAny(full, ApprovalPolicyData.PAYMENT_WORDS) || isBarePaymentLabel(local))
+        ) {
             return true
         }
         return false
@@ -305,10 +308,30 @@ class ActionClassifier {
         return false
     }
 
+    /**
+     * Match payment words as whole words: a transaction named "Rent Payment"
+     * or "Freelance Payment" is a description of money already spent, not a
+     * "Pay" control. CJK labels have no spaces, so they still match as text.
+     */
     private fun containsAny(text: String, words: List<String>): Boolean {
         val lower = text.lowercase()
-        return words.any { lower.contains(it.lowercase()) }
+        return words.any { word ->
+            val needle = word.lowercase()
+            if (needle.all { it.code < 128 }) {
+                val pattern = "(?<![a-z0-9])" + Regex.escape(needle) + "(?![a-z0-9])"
+                Regex(pattern).containsMatchIn(lower)
+            } else {
+                lower.contains(needle)
+            }
+        }
     }
+
+    /** A control whose own label is just "Payment" or "Pay" still ends a transaction. */
+    private fun isBarePaymentLabel(local: String): Boolean =
+        local.lines().any { line ->
+            val trimmed = line.trim().lowercase()
+            trimmed == "payment" || trimmed == "pay"
+        }
 
     /** The tree as a flat list with parent links, for the row the tap lands on. */
     private fun flatten(root: ObservationNode): List<Flat> {

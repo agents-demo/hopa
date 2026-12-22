@@ -93,7 +93,7 @@ class AccessibilityDevice(
         if (!runCatching { ocrEnabled() }.getOrDefault(false)) {
             return observation
         }
-        if (!SparseOcrPolicy.shouldRead(observation.text)) {
+        if (!SparseOcrPolicy.shouldRead(observation.text, hasLargeImage(observation))) {
             return observation
         }
         captureBlocked = false
@@ -129,6 +129,38 @@ class AccessibilityDevice(
         // would make a no-op action look "verified". The model still reads the
         // merged text; change detection does not.
         return updated
+    }
+
+    /**
+     * A large image node with no text of its own (the gallery viewer, a saved
+     * photo, a custom-drawn canvas) hides its content from the tree even when
+     * the surrounding toolbar gives the screen plenty of labels.
+     */
+    private fun hasLargeImage(observation: Observation): Boolean {
+        val width = observation.screenSize.width
+        val height = observation.screenSize.height
+        if (width <= 0 || height <= 0) return false
+        val screenArea = width.toLong() * height.toLong()
+        val minArea = screenArea * 2 / 5
+        fun hasText(node: ObservationNode): Boolean =
+            node.text.isNotBlank() || node.description.isNotBlank() || node.children.any(::hasText)
+        fun walk(node: ObservationNode): Boolean {
+            val bounds = node.bounds
+            if (bounds != null && bounds.size == 4) {
+                val type = node.type.lowercase()
+                val imageLike = type.contains("imageview") ||
+                    type.contains("surface") ||
+                    type.contains("texture") ||
+                    type.contains("canvas")
+                if (imageLike && node.visible && !hasText(node)) {
+                    val area = (bounds[2] - bounds[0]).coerceAtLeast(0).toLong() *
+                        (bounds[3] - bounds[1]).coerceAtLeast(0).toLong()
+                    if (area >= minArea) return true
+                }
+            }
+            return node.children.any(::walk)
+        }
+        return walk(observation.tree)
     }
 
     override suspend fun tap(ref: String?, x: Int?, y: Int?) {

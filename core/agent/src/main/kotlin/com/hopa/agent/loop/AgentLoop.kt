@@ -603,7 +603,10 @@ class AgentLoop(
                     result.record.error,
                     names,
                 )
-                return finish(result.text.ifBlank { "I did not run that." })
+                return finish(
+                    answer = result.text.ifBlank { "I did not run that." },
+                    error = HopaError(ErrorCodes.REFUSED, "approval declined"),
+                )
             }
             val actionApp = action.app
             if (actionApp != null) {

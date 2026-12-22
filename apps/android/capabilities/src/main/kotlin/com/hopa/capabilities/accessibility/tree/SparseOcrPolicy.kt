@@ -22,7 +22,13 @@ internal object SparseOcrPolicy {
     /** What the model sees when the system refuses the screenshot. */
     const val BLOCKED_NOTE = "[screen capture blocked or unavailable: no pixels were read]"
 
-    fun shouldRead(treeText: String): Boolean = treeText.length < TREE_LIMIT
+    /**
+     * An image viewer has a normal tree for its toolbar but the content is
+     * pixels inside one large image node; the short-tree rule alone would
+     * never read the image in it.
+     */
+    fun shouldRead(treeText: String, largeImage: Boolean = false): Boolean =
+        treeText.length < TREE_LIMIT || largeImage
 
     /** State a refused capture once; a normal tree is left untouched. */
     fun blocked(treeText: String): String {

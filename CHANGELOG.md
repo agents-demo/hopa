@@ -2,6 +2,13 @@
 
 ## Unreleased - app
 
+- Payment classification matches payment words as whole words, so scrolling an
+  expense list or tapping a row named "Rent Payment"/"Freelance Payment" is not
+  mistaken for paying; a bare "Payment"/"Pay" control on a total still asks. A
+  refused approval now ends the turn with `E_REFUSED` instead of reporting the
+  step as successful, model steps receive the full task goal as well as the
+  current step, and on-device OCR also reads large image screens such as a
+  gallery photo viewer.
 - Scenario templates are gone: a goal is no longer matched against
   regex-triggered phrase templates or special-case planner prompt sentences.
   A configured planner routes the remaining goals (stored recipes, hand-written
