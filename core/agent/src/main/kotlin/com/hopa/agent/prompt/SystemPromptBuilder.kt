@@ -124,8 +124,10 @@ class SystemPromptBuilder {
                 "from SCREEN TREE, go back once and open a different row for the next " +
                 "note until every source text is collected; then create the destination " +
                 "note and type the combined text once, separating each note's content " +
-                "with a blank line (two newline characters) unless the goal names a " +
-                "different separator. Do not rely on cross-app copy/paste. Track the file " +
+                "with a blank line (two newline characters, i.e. an empty line between " +
+                "notes) even when the goal says \"add a new line between\" each note - " +
+                "that means one empty line, not a single newline. Do not rely on " +
+                "cross-app copy/paste. Track the file " +
                 "names you already read in this turn: after going back to the list, skip " +
                 "any row whose name is already read and tap a different row for the next " +
                 "source.",
