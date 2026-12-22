@@ -133,10 +133,11 @@ class AgentLoopTrailTest {
         }
 
         assertEquals("Done.", result.answer)
-        assertEquals(listOf("e1", "e1"), device.tappedRefs)
-        val guard = trail.of("run-back-cycle").first { it.reason == "repeated_after_back_blocked" }
-        assertEquals("skip", guard.chosen)
-        assertTrue(guard.alternatives.single().contains("reopened after back"))
+        assertEquals(listOf("e1", "e1", "e2"), device.tappedRefs)
+        val guard = trail.of("run-back-cycle").first { it.reason == "reopened_row_replaced" }
+        assertEquals("rewrite", guard.chosen)
+        assertTrue(guard.alternatives.any { it.contains("reopened after back") })
+        assertTrue(guard.alternatives.any { it.contains("proud_cat_edited.txt") })
     }
 
     @Test

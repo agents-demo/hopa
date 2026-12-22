@@ -22,6 +22,7 @@ import com.hopa.contracts.ports.Clock
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.turn.TurnContext
 import com.hopa.contracts.turn.TurnResult
+import com.hopa.contracts.wire.Action
 import com.hopa.contracts.wire.ActionKind
 import com.hopa.contracts.wire.Observation
 import com.hopa.contracts.wire.ObservationNode
@@ -148,6 +149,8 @@ class AgentLoop(
         var lastSignature = ""
         var stuckRepeats = 0
         val recentAll = ArrayDeque<String>()
+        val rowBackReopens = mutableMapOf<String, Int>()
+        val autoOpenedLabels = mutableSetOf<String>()
         var backCycleWarnings = 0
         repeat(config.maxSteps) { step ->
             if (isCancelled()) {
@@ -318,7 +321,7 @@ class AgentLoop(
             ).also { if (it != requested) rewriters += "AddEventToTyped" }
             val payload = CalendarPayload.rewrite(typed, context.goal, screenText)
                 .also { if (it != typed) rewriters += "CalendarPayload" }
-            val action = MapsLink.rewrite(payload, context.goal)
+            var action = MapsLink.rewrite(payload, context.goal)
                 .also { if (it != payload) rewriters += "MapsLink" }
             if (rewriters.isNotEmpty()) {
                 note(
@@ -442,6 +445,7 @@ class AgentLoop(
             }
 
             val signature = "${action.kind}|${action.ref}|${action.text}|${action.app}|${action.x},${action.y}"
+            val previousWasBack = recentAll.lastOrNull()?.startsWith("ui.back|") == true
             if (action.kind != "ui.observe" && action.kind != "ui.wait") {
                 recentAll.addLast(signature)
                 while (recentAll.size > 6) {
@@ -548,57 +552,78 @@ class AgentLoop(
                     error = HopaError(ErrorCodes.BLOCKED, "repeated action cycle: ${action.kind}"),
                 )
             }
-            // A row opened, backed out of, opened again and backed out of is
-            // stuck even though the screen changes each time. List the other
-            // controls on the current screen so the model can leave the loop.
-            val backCycle = action.kindOrNull() !in ActionKindRules.READ_ONLY &&
-                recentAll.size >= 5 &&
-                recentAll.elementAt(recentAll.size - 1) == signature &&
-                recentAll.elementAt(recentAll.size - 3) == signature &&
-                recentAll.elementAt(recentAll.size - 2).startsWith("ui.back|") &&
-                recentAll.elementAt(recentAll.size - 4).startsWith("ui.back|")
+            // A row tapped right after Back repeatedly is a reopen loop even
+            // though the list and editor alternate. Count it per row and leave
+            // the loop by opening another visible item; list every row so the
+            // model sees the other choices instead of the one it keeps picking.
+            val tapRef = action.ref?.takeIf { it.isNotBlank() }
+            if (previousWasBack && tapRef != null && action.kind in TAP_KINDS) {
+                val rowKey = "${action.kind}|$tapRef"
+                rowBackReopens[rowKey] = (rowBackReopens[rowKey] ?: 0) + 1
+            }
+            val backCycle = previousWasBack && tapRef != null && action.kind in TAP_KINDS &&
+                (rowBackReopens["${action.kind}|$tapRef"] ?: 0) >= 2
             if (backCycle) {
                 val described = describe(action, names)
-                val options = clickableAlternatives(observation, action.ref)
-                val suggestion = suggestedAlternative(observation, action.ref)
-                if (backCycleWarnings < 2) {
-                    backCycleWarnings += 1
+                val suggestion = suggestedAlternative(observation, action.ref, autoOpenedLabels)
+                if (suggestion != null) {
+                    autoOpenedLabels += suggestion.second
                     note(
                         step,
                         DecisionPoint.GUARD,
                         CODE_LOOP,
-                        "skip",
-                        "repeated_after_back_blocked",
-                        "A row was opened and backed out of twice, so opening it a third time " +
-                            "was skipped and the model was asked to choose a different row.",
-                        listOf("$described: reopened after back"),
+                        "rewrite",
+                        "reopened_row_replaced",
+                        "The same row was reopened after Back, so the next unread item was " +
+                            "opened instead.",
+                        listOf("$described: reopened after back", "${suggestion.second}: opened instead"),
                     )
                     notes += ModelMessage(
                         "user",
-                        if (suggestion.isNotBlank()) {
-                            "That row was already opened and read. Next, tap $suggestion to " +
-                                "open a different item" +
-                                (if (options.isNotBlank()) ". Other controls here: $options." else ".")
-                        } else {
-                            "That row was already opened and read. Choose a different control " +
-                                "now" + (if (options.isNotBlank()) ": $options." else ".")
-                        },
+                        "The row $described was already opened and read, so HOPA opened " +
+                            "${suggestion.second} instead. Read it; then continue with the " +
+                            "remaining unread rows or create the destination note.",
                     )
-                    return@repeat
+                    action = Action(
+                        kind = "ui.tap",
+                        ref = suggestion.first,
+                        timeoutMs = action.timeoutMs,
+                    )
+                } else {
+                    val options = clickableAlternatives(observation, action.ref)
+                    if (backCycleWarnings < 2) {
+                        backCycleWarnings += 1
+                        note(
+                            step,
+                            DecisionPoint.GUARD,
+                            CODE_LOOP,
+                            "skip",
+                            "repeated_after_back_blocked",
+                            "A row was opened and backed out of repeatedly, so opening it again " +
+                                "was skipped.",
+                            listOf("$described: reopened after back"),
+                        )
+                        notes += ModelMessage(
+                            "user",
+                            "That row was already opened and read. Choose a different control " +
+                                "now" + (if (options.isNotBlank()) ": $options." else "."),
+                        )
+                        return@repeat
+                    }
+                    note(
+                        step,
+                        DecisionPoint.GUARD,
+                        CODE_LOOP,
+                        "stop",
+                        "repeated_after_back",
+                        "The same row was reopened after Back again.",
+                        listOf("$described: reopened after back"),
+                    )
+                    return finish(
+                        answer = "I kept reopening the same row, so I stopped.",
+                        error = HopaError(ErrorCodes.BLOCKED, "repeated row after back: ${action.kind}"),
+                    )
                 }
-                note(
-                    step,
-                    DecisionPoint.GUARD,
-                    CODE_LOOP,
-                    "stop",
-                    "repeated_after_back",
-                    "The same row was reopened after Back again.",
-                    listOf("$described: reopened after back"),
-                )
-                return finish(
-                    answer = "I kept reopening the same row, so I stopped.",
-                    error = HopaError(ErrorCodes.BLOCKED, "repeated row after back: ${action.kind}"),
-                )
             }
             repeatWarnings = 0
             if (isCancelled()) {
@@ -899,11 +924,15 @@ class AgentLoop(
         }
 
         /** A clickable row that looks like another file/item to open next. */
-        private fun suggestedAlternative(observation: Observation?, excludeRef: String?): String {
+        private fun suggestedAlternative(
+            observation: Observation?,
+            excludeRef: String?,
+            excludeLabels: Set<String>,
+        ): Pair<String, String>? {
             if (observation == null) {
-                return ""
+                return null
             }
-            val candidates = mutableListOf<String>()
+            val candidates = mutableListOf<Pair<String, String>>()
             fun firstText(node: ObservationNode): String {
                 node.text.trim().takeIf { it.isNotEmpty() }?.let { return it }
                 node.description.trim().takeIf { it.isNotEmpty() }?.let { return it }
@@ -918,15 +947,19 @@ class AgentLoop(
             fun walk(node: ObservationNode) {
                 if (node.clickable && node.ref.isNotBlank() && node.ref != excludeRef) {
                     val label = firstText(node).replace(Regex("""\s+"""), " ").trim()
-                    if (label.contains('.') || label.startsWith("File ", ignoreCase = true)) {
-                        candidates += "${node.ref} ($label)"
+                    if ((label.contains('.') || label.startsWith("File ", ignoreCase = true)) &&
+                        label !in excludeLabels
+                    ) {
+                        candidates += node.ref to label
                     }
                 }
                 node.children.forEach(::walk)
             }
             walk(observation.tree)
-            return candidates.firstOrNull().orEmpty()
+            return candidates.firstOrNull()
         }
+
+        val TAP_KINDS = setOf("ui.tap", "ui.doubleTap", "ui.longPress")
 
         fun describe(action: com.hopa.contracts.wire.Action, names: Map<String, String>): String {
             val app = action.app?.let { names[it.lowercase()] ?: it }
