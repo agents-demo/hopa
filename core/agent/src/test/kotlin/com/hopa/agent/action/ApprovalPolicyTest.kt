@@ -214,6 +214,41 @@ class ApprovalPolicyTest {
     }
 
     @Test
+    fun tapping_outside_a_popup_on_a_receipt_image_is_not_a_payment() {
+        // The OCR text of the receipt in the gallery carries an amount and
+        // "purchase", but tapping the popup's dimmed backdrop is not buying
+        // anything: the accessibility tree only has the popup's own entries.
+        val observation = Observation(
+            id = "obs-receipt-popup",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            text = "OCR TEXT:\nreceipt.png\nFuture Tech LLC\nMonitor Stand, \$33.22\n" +
+                "Thank you for your purchase!\nRotate right\nRotate left",
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(
+                        ref = "e4",
+                        type = "LinearLayout",
+                        clickable = true,
+                        bounds = listOf(565, 274, 1080, 400),
+                        children = listOf(ObservationNode(text = "Rotate right")),
+                    ),
+                    ObservationNode(
+                        ref = "e8",
+                        type = "LinearLayout",
+                        clickable = true,
+                        bounds = listOf(565, 400, 1080, 526),
+                        children = listOf(ObservationNode(text = "Rotate left")),
+                    ),
+                ),
+            ),
+        )
+        val action = Action(kind = "ui.tap", x = 300, y = 400)
+        assertEquals(RiskLevel.READ, policy.classify(action, observation))
+    }
+
+    @Test
     fun tapping_a_transaction_named_payment_is_not_a_payment() {
         val action = Action(kind = "ui.tap", ref = "row")
         val observation = Observation(
