@@ -179,13 +179,18 @@ class SystemPromptBuilder {
             "In a task-manager app, use Search or the list/menu filter for the requested " +
                 "date, priority or completion state instead of scrolling the whole list " +
                 "repeatedly; completed or hidden tasks may need a Completed filter/secondary " +
-                "list from the menu. Collect every matching title once and count them only " +
-                "after checking the filtered list.",
+                "list from the menu. Do not open/edit task rows just to count them: read the " +
+                "rows in the list, and if a task edit form or discard dialog opens by " +
+                "mistake, tap Discard or Keep editing to leave without changing the task. " +
+                "Collect every matching title once and count them only after checking the " +
+                "filtered list.",
             "In a fitness/activity tracker, the list row's bold track name is not its " +
-                "activity type: open the track and use its Edit/Details screen to read the " +
-                "activity category, duration and distance. Sum or compare only the entries " +
-                "that match the requested date/category, and convert units only when the " +
-                "goal asks.",
+                "activity type: open a track, then tap its More options button (bottom " +
+                "right) and choose Edit to read the activity category; the Stats screen " +
+                "itself shows duration and distance but its Navigate up arrow goes back " +
+                "(do not toggle row/back repeatedly). Read the detail metrics there, sum " +
+                "or compare only the entries that match the requested date/category, and " +
+                "convert units only when the goal asks.",
             "For a property or status question about one list item (todo, favorite, " +
                 "completed, archived and similar), open that item's detail and verify the " +
                 "property there; an icon or label in the list row is not enough proof. " +
