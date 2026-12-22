@@ -6,6 +6,7 @@ import com.hopa.agent.decision.DecisionRuntime
 import com.hopa.agent.decision.StepPolicy
 import com.hopa.agent.decision.anchor.AnchorApprovalStore
 import com.hopa.agent.decision.anchor.AnchorDecisionPolicy
+import com.hopa.agent.decision.canvas.ColorCanvasDecisionPolicy
 import com.hopa.agent.decision.command.CommandDecisionPolicy
 import com.hopa.agent.decision.fallback.FallbackDecisionPolicy
 import com.hopa.agent.decision.graph.ChainDecisionPolicy
@@ -398,7 +399,18 @@ class TurnRunner(
                     ),
                 ),
             )
-            else -> ChainDecisionPolicy(listOfNotNull(recipe, graph, anchor, command, tree, model, cloud))
+            else -> ChainDecisionPolicy(
+                listOfNotNull(
+                    recipe,
+                    graph,
+                    anchor,
+                    command,
+                    ColorCanvasDecisionPolicy(),
+                    tree,
+                    model,
+                    cloud,
+                ),
+            )
         }
         return fromModel(request, started, isCancelled, tables, policy, graph != null || anchor != null, beforeStep)
     }
@@ -620,7 +632,17 @@ class TurnRunner(
         } else {
             null
         }
-        val policy = ChainDecisionPolicy(listOfNotNull(recipe, graph, command, tree, model, cloud))
+        val policy = ChainDecisionPolicy(
+            listOfNotNull(
+                recipe,
+                graph,
+                command,
+                ColorCanvasDecisionPolicy(),
+                tree,
+                model,
+                cloud,
+            ),
+        )
         val loop = AgentLoop(
             policy = policy,
             device = request.device,
