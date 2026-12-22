@@ -12,14 +12,18 @@ import java.time.format.DateTimeFormatter
  */
 object EventText {
     private val TIME = DateTimeFormatter.ofPattern("H:mm")
+    private val DURATION = Regex(
+        """^(?:(?<hours>\d+)\s*h(?:ours?)?)?\s*(?:(?<minutes>\d+)\s*m(?:in(?:ute)?s?)?)?$""",
+        RegexOption.IGNORE_CASE,
+    )
 
     fun parse(
         text: String,
         now: LocalDateTime = LocalDateTime.now(),
         zone: ZoneId = ZoneId.systemDefault(),
     ): EventDraft? {
-        val parts = text.split("|", limit = 2)
-        if (parts.size != 2) {
+        val parts = text.split("|")
+        if (parts.size < 2) {
             return null
         }
         val title = parts[0].trim()
@@ -27,20 +31,48 @@ object EventText {
             return null
         }
         val start = start(parts[1].trim(), now) ?: return null
+        val rest = parts.drop(2).map { it.trim() }
+        var durationMinutes = 60L
+        var description = ""
+        if (rest.isNotEmpty()) {
+            val first = rest.first()
+            val parsedDuration = duration(first)
+            if (parsedDuration != null) {
+                durationMinutes = parsedDuration
+                description = rest.drop(1).joinToString("|").trim()
+            } else {
+                description = rest.joinToString("|").trim()
+            }
+        }
         return EventDraft(
             title = title,
             startMillis = start.atZone(zone).toInstant().toEpochMilli(),
-            endMillis = start.plusHours(1)
+            endMillis = start.plusMinutes(durationMinutes)
                 .atZone(zone).toInstant().toEpochMilli(),
+            description = description,
         )
+    }
+
+    private fun duration(value: String): Long? {
+        if (value.isEmpty()) return null
+        val match = DURATION.matchEntire(value) ?: return null
+        val hours = match.groups["hours"]?.value?.toLongOrNull() ?: 0L
+        val minutes = match.groups["minutes"]?.value?.toLongOrNull() ?: 0L
+        if (hours == 0L && minutes == 0L) return null
+        return hours * 60L + minutes
     }
 
     private fun start(value: String, now: LocalDateTime): LocalDateTime? {
         val lower = value.lowercase()
+        val normalized = if (value.length >= 16 && value[10] == ' ') {
+            value.substring(0, 10) + "T" + value.substring(11)
+        } else {
+            value
+        }
         val day = when {
             lower.startsWith("tomorrow") -> now.toLocalDate().plusDays(1)
             lower.startsWith("today") -> now.toLocalDate()
-            else -> return runCatching { LocalDateTime.parse(value) }.getOrNull()
+            else -> return runCatching { LocalDateTime.parse(normalized) }.getOrNull()
         }
         val clock = lower
             .removePrefix("tomorrow")

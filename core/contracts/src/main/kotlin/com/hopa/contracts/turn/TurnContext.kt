@@ -13,6 +13,8 @@ data class PlanStep(
 
 data class TurnContext(
     val goal: String,
+    /** The full user goal when [goal] is only one planned step of it. */
+    val taskGoal: String = "",
     val history: List<ModelMessage> = emptyList(),
     val memory: String = "",
     val skills: String = "",

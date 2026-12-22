@@ -34,6 +34,36 @@ class EventTextTest {
     }
 
     @Test
+    fun `duration and description are carried into the draft`() {
+        val event = EventText.parse(
+            "Call with the Team|2023-10-29T13:00|60m|We will understand upcoming project milestones.",
+            now,
+        )!!
+
+        assertEquals("Call with the Team", event.title)
+        assertEquals("We will understand upcoming project milestones.", event.description)
+        assertEquals(
+            LocalDateTime.of(2023, 10, 29, 13, 0)
+                .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(),
+            event.startMillis,
+        )
+        assertEquals(event.startMillis + 3_600_000L, event.endMillis)
+    }
+
+    @Test
+    fun `duration formats and an optional description are accepted`() {
+        val short = EventText.parse("Sync|2023-10-29T13:00|30m", now)!!
+        val long = EventText.parse("Planning|2023-10-29 13:00|1h30m|Q4 roadmap", now)!!
+        val described = EventText.parse("Lunch|2023-10-29T13:00|with the team", now)!!
+
+        assertEquals(short.startMillis + 30 * 60_000L, short.endMillis)
+        assertEquals(long.startMillis + 90 * 60_000L, long.endMillis)
+        assertEquals("Q4 roadmap", long.description)
+        assertEquals("with the team", described.description)
+        assertEquals(described.startMillis + 3_600_000L, described.endMillis)
+    }
+
+    @Test
     fun `a missing separator or time is refused`() {
         assertNull(EventText.parse("Coffee", now))
         assertNull(EventText.parse("|tomorrow 10:00", now))

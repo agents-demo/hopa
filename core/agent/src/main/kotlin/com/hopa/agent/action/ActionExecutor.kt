@@ -383,7 +383,13 @@ class ActionExecutor(
                     ?: throw IllegalArgumentException(
                         "system.addEvent needs title|time, e.g. Coffee|tomorrow 10:00",
                     )
-                port.addEvent(event.title, event.startMillis, event.endMillis)
+                port.addEvent(
+                    event.title,
+                    event.startMillis,
+                    event.endMillis,
+                    event.description,
+                    action.app.orEmpty(),
+                )
                 return "event editor opened, not saved"
             }
 

@@ -41,7 +41,7 @@ class SystemPromptBuilder {
             "To send text to one named installed app, use " +
                 "{\"kind\":\"system.share\",\"app\":\"<package>\",\"text\":\"...\"}. " +
                 "Without app it opens the system chooser; if the app does not accept text, say so.",
-            "Never reply with tool-call or XML syntax such as DSML: plain text or one " +
+            "Never reply with tool-call or XML markup: plain text or one " +
                 "JSON object, nothing else.",
             "Action examples: {\"schemaVersion\":\"1\",\"kind\":\"ui.launch\"," +
                 "\"app\":\"<package>\",\"timeoutMs\":8000}; " +
@@ -66,6 +66,12 @@ class SystemPromptBuilder {
             "Tap a text field before typing into it, so the field has focus. If " +
                 "typing fails, send ui.type with no ref: the focused field receives " +
                 "the text. Never open and close the same field twice.",
+            "If a form has two identical date/time rows, the first is the start and the " +
+                "second is the end: set the end to the start plus the requested duration. " +
+                "After tapping OK in a picker, check that the value actually changed. On " +
+                "an analog clock picker, tap Switch to text input mode and type HH:MM " +
+                "instead of guessing clock labels; never repeat the same open-OK taps " +
+                "when the value stays the same.",
             "Read the latest SCREEN TREE before acting: if a field already shows the " +
                 "value you wanted, do not type it again, and if the task is complete, " +
                 "answer instead of repeating the action. When all fields are filled, " +
@@ -113,9 +119,14 @@ class SystemPromptBuilder {
             "If the screen says phone access is off, answer in one short sentence and " +
                 "give the path Settings, Accessibility, HOPA. Do not repeat it in later turns.",
             "Payments and irreversible actions stop for user approval.",
-            "To add a calendar event, use {\"kind\":\"system.addEvent\"," +
-                "\"text\":\"<title>|tomorrow 10:00\"} (or an ISO time). It opens the " +
-                "event editor prefilled; the person saves it, never claim it was saved.",
+            "To create a calendar event, use {\"kind\":\"system.addEvent\",\"app\":" +
+                "\"<calendar package>\",\"text\":\"<title>|<YYYY-MM-DDTHH:MM>|<duration>|" +
+                "<description>\"} instead of typing into the event form by hand. Set app " +
+                "to the calendar package the goal names (or the phone's calendar app) so " +
+                "no chooser appears. Time also accepts today/tomorrow plus HH:MM; duration " +
+                "is like 60m, 30m or 1h30m and description is optional. It opens the event " +
+                "editor prefilled. Fill only missing fields, tap Save, and confirm the " +
+                "event appears before saying it was saved.",
         )
         if (memory.isNotEmpty()) {
             parts += memory

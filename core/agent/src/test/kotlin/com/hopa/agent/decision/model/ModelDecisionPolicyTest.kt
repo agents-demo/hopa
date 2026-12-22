@@ -64,6 +64,24 @@ class ModelDecisionPolicyTest {
     }
 
     @Test
+    fun a_planned_step_still_carries_the_full_goal() = runBlocking {
+        val capture = Capture("""{"kind":"ui.tap","ref":"e1"}""")
+        val policy = ModelDecisionPolicy(steps = capture, knowledge = { TestCatalog.value })
+        val context = TurnContext(
+            goal = "tap the + button",
+            taskGoal = "Create an event titled Lunch on 2023-10-29 at 13:00",
+            installedApps = installed,
+            platform = "android",
+        )
+
+        policy.decide(DecisionInput(context = context, observation = null, step = 0))
+
+        val prompt = capture.last!!.messages.first { it.role == "user" }.content
+        assertTrue(prompt.contains("FULL GOAL: Create an event titled Lunch"))
+        assertTrue(prompt.contains("CURRENT STEP: tap the + button"))
+    }
+
+    @Test
     fun the_router_reason_explains_only_a_launch_of_the_routed_app() = runBlocking {
         val apps = listOf(InstalledApp("com.Qunar", "Qunar"))
         val routed = outcome(

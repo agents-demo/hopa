@@ -77,6 +77,22 @@ class AgentLoopTrailTest {
     }
 
     @Test
+    fun an_alternating_two_step_loop_is_stopped_and_explained() {
+        val trail = InMemoryDecisionTrail()
+        val loop = loop(
+            Scripted(listOf(TAP, TAP_B, TAP, TAP_B, TAP, TAP_B, TAP, TAP_B)),
+            trail,
+        )
+
+        runBlocking { loop.run("run-c", "trace-c", TurnContext("tap it")) { false } }
+
+        val last = trail.of("run-c").last()
+        assertEquals(DecisionPoint.GUARD, last.point)
+        assertEquals("repeated_action_cycle", last.reason)
+        assertEquals("stop", last.chosen)
+    }
+
+    @Test
     fun a_chain_names_the_rungs_that_had_no_path() {
         val none = object : DecisionPolicy {
             override val name = "anchors"
@@ -353,6 +369,7 @@ class AgentLoopTrailTest {
         const val WEB_NAVIGATE =
             """{"schemaVersion":"1","kind":"web.navigate","url":"https://ynet.co.il","timeoutMs":3000}"""
         const val TAP = """{"schemaVersion":"1","kind":"ui.tap","x":10,"y":10}"""
+        const val TAP_B = """{"schemaVersion":"1","kind":"ui.tap","x":20,"y":20}"""
         const val PAY = """{"schemaVersion":"1","kind":"payment.checkout","ref":"e9","timeoutMs":3000}"""
         const val NAVIGATE =
             """{"schemaVersion":"1","kind":"system.openLink","url":"google.navigation:q=Dizengoff+100"}"""

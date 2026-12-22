@@ -474,6 +474,47 @@ class AgentLoop(
                     error = HopaError(ErrorCodes.BLOCKED, "repeated action: ${action.kind}"),
                 )
             }
+            val tail = steps.takeLast(6)
+            val twoStepCycle = tail.size == 6 && tail[0] != tail[1] &&
+                tail[0] == tail[2] && tail[0] == tail[4] &&
+                tail[1] == tail[3] && tail[1] == tail[5]
+            if (twoStepCycle) {
+                val described = describe(action, names)
+                if (repeatWarnings == 0) {
+                    repeatWarnings = 1
+                    note(
+                        step,
+                        DecisionPoint.GUARD,
+                        CODE_LOOP,
+                        "skip",
+                        "repeated_action_cycle_blocked",
+                        "Two steps kept alternating without making progress, so the " +
+                            "second one was skipped and the model was asked for a different step.",
+                        listOf("$described: stuck in a two-step cycle"),
+                    )
+                    notes += ModelMessage(
+                        "user",
+                        "You are alternating between two actions and the screen keeps " +
+                            "returning to the same state. Do not repeat that pair; use a " +
+                            "different control (for example Switch to text input mode, or " +
+                            "a visible menu option), or answer if the task is complete.",
+                    )
+                    return@repeat
+                }
+                note(
+                    step,
+                    DecisionPoint.GUARD,
+                    CODE_LOOP,
+                    "stop",
+                    "repeated_action_cycle",
+                    "Two steps kept alternating without making progress.",
+                    listOf("$described: stuck in a two-step cycle"),
+                )
+                return finish(
+                    answer = "I got stuck alternating between two steps, so I stopped.",
+                    error = HopaError(ErrorCodes.BLOCKED, "repeated action cycle: ${action.kind}"),
+                )
+            }
             repeatWarnings = 0
             if (isCancelled()) {
                 note(step, DecisionPoint.GUARD, CODE_LOOP, "stop", "cancelled", "You pressed stop.")

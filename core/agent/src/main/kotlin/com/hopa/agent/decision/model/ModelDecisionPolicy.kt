@@ -54,7 +54,12 @@ class ModelDecisionPolicy(
             launched = input.launchedApps,
             step = input.step,
         )
-        val routeGoal = planStep?.goal?.takeIf { it.isNotBlank() } ?: context.goal
+        val routeGoal = planStep?.goal?.takeIf { it.isNotBlank() }
+            ?: context.taskGoal.takeIf { it.isNotBlank() }
+            ?: context.goal
+        val goalPrompt = context.taskGoal.takeIf { it.isNotBlank() && it != context.goal }
+            ?.let { "FULL GOAL: $it\n\nCURRENT STEP: ${context.goal}" }
+            ?: context.goal
         val task = TaskClass.of(routeGoal)
         val preferred = context.routePreferences
             .filter { it.task.equals(task?.label, ignoreCase = true) }
@@ -95,7 +100,7 @@ class ModelDecisionPolicy(
         val messages = buildList {
             add(ModelMessage("system", system))
             addAll(budget.fit(context.history))
-            add(ModelMessage("user", context.goal))
+            add(ModelMessage("user", goalPrompt))
             // Old notes are trimmed like history: every step's screen would
             // otherwise pile up into hundreds of thousands of prompt tokens.
             // The latest screen is always placed last so it is unambiguous.
@@ -244,15 +249,24 @@ class ModelDecisionPolicy(
         // picked, otherwise the model's own sentence next to the action.
         val target = route.target
         val routedPackage = target?.bundle?.ifBlank { target.target }.orEmpty()
+        val selected = if (
+            action.kind == "system.addEvent" &&
+            action.app.isNullOrBlank() &&
+            routedPackage.isNotBlank()
+        ) {
+            action.copy(app = routedPackage)
+        } else {
+            action
+        }
         val routed = target?.takeIf {
-            action.kind == "ui.launch" &&
+            selected.kind == "ui.launch" &&
                 route.reason.isNotBlank() &&
                 routedPackage.isNotBlank() &&
-                routedPackage.equals(action.app, ignoreCase = true)
+                routedPackage.equals(selected.app, ignoreCase = true)
         }
         val why = (if (routed != null) route.reason else ModelReplyText.clean(decision.say)).ifBlank { null }
         return DecisionOutcome(
-            Decision.Act(action),
+            Decision.Act(selected),
             usage,
             raw = replyRaw,
             policy = name,

@@ -5,7 +5,13 @@ interface SystemPort {
 
     suspend fun setTimer(seconds: Int, label: String)
 
-    suspend fun addEvent(title: String, startMillis: Long, endMillis: Long)
+    suspend fun addEvent(
+        title: String,
+        startMillis: Long,
+        endMillis: Long,
+        description: String,
+        appPackage: String,
+    )
 
     suspend fun openLink(url: String)
 

@@ -587,6 +587,7 @@ class ScenarioOrchestrator(
         stopOnAppFailure: Boolean,
     ): TurnContext = TurnContext(
         goal = goal,
+        taskGoal = request.goal.takeIf { it.isNotBlank() && it != goal }.orEmpty(),
         history = request.history,
         memory = request.memory,
         skills = request.skills,

@@ -119,6 +119,11 @@ class AnchorPlanSource(
                 "the general loop opens the app and acts through the phone's screen.\n",
         )
         append(
+            "A model step must be the whole app-level part of the goal with every name, date, " +
+                "time, number and description, not one tap or one screen field; the general loop " +
+                "plans the taps itself and can use system actions such as system.addEvent.\n",
+        )
+        append(
             "When the whole goal is already done, write \"done: <the answer the person reads>\".\n",
         )
         append("One step per reply. Use the results of the steps already done; never invent new values.\n")
