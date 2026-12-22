@@ -96,7 +96,12 @@ class SystemPromptBuilder {
                 "extra copy at a time and leave one copy of each unique item.",
             "On a map place card with actions Add, Marker, Share and Actions, the Marker " +
                 "action adds a location marker; Add saves a favorite instead. When the " +
-                "goal asks for a location marker, tap Marker, not Add.",
+                "goal asks for a location marker, tap Marker, not Add. If a map search " +
+                "returns only the whole country for a town query, open that country once " +
+                "to center the map, then search the town name alone or tap INCREASE " +
+                "SEARCH RADIUS until the town result appears; never place a marker at a " +
+                "country centroid. To save a planned route as a track, open Options and " +
+                "tap Save as new track.",
             "ui.type replaces the whole value of a text field. When editing an existing " +
                 "note or document, send the complete text the field should contain; do " +
                 "not send only the new prefix, suffix or replacement fragment unless the " +
@@ -108,7 +113,10 @@ class SystemPromptBuilder {
                 "note until every source text is collected; then create the destination " +
                 "note and type the combined text once, separating each note's content " +
                 "with a blank line (two newline characters) unless the goal names a " +
-                "different separator. Do not rely on cross-app copy/paste.",
+                "different separator. Do not rely on cross-app copy/paste. Track the file " +
+                "names you already read in this turn: after going back to the list, skip " +
+                "any row whose name is already read and tap a different row for the next " +
+                "source.",
             "Apps may reformat a value after typing it (for example 799-802-1530 becomes " +
                 "(799) 802-1530). If the characters or digits match what the goal asked for, " +
                 "the field is filled correctly: do not type the same value again.",
