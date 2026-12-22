@@ -37,27 +37,37 @@ class ColorCanvasDecisionPolicyTest {
                     ref = "e18",
                     type = "Button",
                     description = "color #ff0000",
+                    bounds = listOf(0, 0, 20, 20),
                     clickable = true,
                 ),
                 ObservationNode(
                     ref = "e19",
                     type = "Button",
                     description = "color #008080",
+                    bounds = listOf(100, 100, 140, 140),
                     clickable = true,
                 ),
                 ObservationNode(
                     ref = "e20",
                     type = "Button",
                     description = "color #ff00ff",
+                    bounds = listOf(200, 100, 240, 140),
                     clickable = true,
                 ),
                 ObservationNode(
                     ref = "e21",
                     type = "Button",
                     description = "color #000080",
+                    bounds = listOf(300, 100, 340, 140),
                     clickable = true,
                 ),
-                ObservationNode(ref = "e44", type = "Button", text = "Submit", clickable = true),
+                ObservationNode(
+                    ref = "e44",
+                    type = "Button",
+                    text = "Submit",
+                    bounds = listOf(500, 1000, 600, 1100),
+                    clickable = true,
+                ),
             ),
         ),
     )
@@ -69,21 +79,29 @@ class ColorCanvasDecisionPolicyTest {
         suspend fun next(step: Int): Decision =
             policy.decide(DecisionInput(TurnContext("draw"), observation, step)).decision
 
-        assertEquals("e19", (next(0) as Decision.Act).action.ref)
+        val teal = (next(0) as Decision.Act).action
+        assertEquals("ui.tap", teal.kind)
+        assertEquals(120, teal.x)
+        assertEquals(120, teal.y)
         val first = (next(1) as Decision.Act).action
         assertEquals("ui.swipe", first.kind)
         assertEquals(220, first.x)
         assertEquals(350, first.y)
         assertEquals(580, first.toX)
 
-        assertEquals("e20", (next(2) as Decision.Act).action.ref)
+        assertEquals(220, (next(2) as Decision.Act).action.x)
         assertEquals(500, (next(3) as Decision.Act).action.y)
-        assertEquals("e21", (next(4) as Decision.Act).action.ref)
+        assertEquals(320, (next(4) as Decision.Act).action.x)
         assertEquals(650, (next(5) as Decision.Act).action.y)
 
-        val submit = next(6) as Decision.Act
-        assertEquals("e44", submit.action.ref)
-        assertTrue(submit.then.orEmpty().contains("submitted"))
+        val submit = (next(6) as Decision.Act).action
+        assertEquals("ui.tap", submit.kind)
+        assertEquals(550, submit.x)
+        assertEquals(1050, submit.y)
+
+        val success = observation().copy(text = "Success!")
+        val answer = policy.decide(DecisionInput(TurnContext("draw"), success, 7)).decision
+        assertTrue((answer as Decision.Say).answer.contains("successfully", ignoreCase = true))
     }
 
     @Test

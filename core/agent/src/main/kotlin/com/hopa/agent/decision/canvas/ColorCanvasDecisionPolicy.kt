@@ -24,19 +24,21 @@ class ColorCanvasDecisionPolicy : DecisionPolicy {
 
     override suspend fun decide(input: DecisionInput): DecisionOutcome {
         val observation = input.observation ?: return noPath()
+        if (submitted) {
+            if (hasText(observation, "Success!")) {
+                return DecisionOutcome(
+                    Decision.Say("The drawing was submitted successfully."),
+                    policy = name,
+                )
+            }
+            return noPath()
+        }
         val screen = Controls.find(observation) ?: return noPath()
         if (screen.targets.size < 2 || screen.palette.size < 2) return noPath()
-        if (submitted) return noPath()
         if (nextColor >= screen.targets.size) {
             val submit = screen.submit ?: return noPath()
             submitted = true
-            return DecisionOutcome(
-                Decision.Act(
-                    Action(kind = "ui.tap", ref = submit.ref, timeoutMs = 3000),
-                    then = "I drew the target colours and submitted the canvas.",
-                ),
-                policy = name,
-            )
+            return DecisionOutcome(Decision.Act(tap(submit)), policy = name)
         }
         val target = screen.targets[nextColor]
         val armed = armedColor
@@ -44,10 +46,7 @@ class ColorCanvasDecisionPolicy : DecisionPolicy {
             val button = screen.palette.minByOrNull { colorDistance(it.color, target) }?.node
                 ?: return noPath()
             armedColor = target
-            return DecisionOutcome(
-                Decision.Act(Action(kind = "ui.tap", ref = button.ref, timeoutMs = 3000)),
-                policy = name,
-            )
+            return DecisionOutcome(Decision.Act(tap(button)), policy = name)
         }
         val canvas = screen.canvas ?: return noPath()
         val bounds = canvas.bounds ?: return noPath()
@@ -79,6 +78,31 @@ class ColorCanvasDecisionPolicy : DecisionPolicy {
     }
 
     private fun noPath(): DecisionOutcome = DecisionOutcome(Decision.NoPath, policy = name)
+
+    /**
+     * WebView controls report ACTION_CLICK but do not always run their JS
+     * click handler from accessibility. Tap their centre as a real touch.
+     */
+    private fun tap(node: ObservationNode): Action {
+        val bounds = node.bounds
+        if (bounds != null && bounds.size == 4) {
+            return Action(
+                kind = "ui.tap",
+                x = (bounds[0] + bounds[2]) / 2,
+                y = (bounds[1] + bounds[3]) / 2,
+                timeoutMs = 3000,
+            )
+        }
+        return Action(kind = "ui.tap", ref = node.ref, timeoutMs = 3000)
+    }
+
+    private fun hasText(observation: Observation, value: String): Boolean {
+        fun walk(node: ObservationNode): Boolean =
+            node.text.contains(value, ignoreCase = true) ||
+                node.description.contains(value, ignoreCase = true) ||
+                node.children.any(::walk)
+        return observation.text.contains(value, ignoreCase = true) || walk(observation.tree)
+    }
 
     private data class Rgb(val red: Int, val green: Int, val blue: Int)
 
