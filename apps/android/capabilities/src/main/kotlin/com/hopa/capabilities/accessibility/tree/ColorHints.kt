@@ -83,13 +83,9 @@ object ColorHints {
                 width >= 200 && height >= 200 &&
                 width.toFloat() / height in 0.5f..2.0f
             ) {
-                val colors = canvasColors(bitmap, left, top, right, bottom)
+                val lines = canvasLineBands(bitmap, left, top, right, bottom)
                 node2 = node.copy(
-                    description = if (colors.isEmpty()) {
-                        "canvas blank"
-                    } else {
-                        "canvas shows colors " + colors.joinToString(", ") { hex(it) }
-                    },
+                    description = if (lines == 0) "canvas blank" else "canvas lines $lines",
                 )
             }
         }
@@ -128,47 +124,57 @@ object ColorHints {
         return if (spread <= 24) median else null
     }
 
-    private fun canvasColors(
+    /**
+     * The canvas backing store is 300x300 but it is drawn scaled on screen, so
+     * a one-pixel stroke is interpolated into a thinner, blended line and loses
+     * its exact hex value. Report the drawn bands instead of guessing colours:
+     * the palette buttons remain exact, and the line count shows progress.
+     */
+    private fun canvasLineBands(
         bitmap: Bitmap,
         left: Int,
         top: Int,
         right: Int,
         bottom: Int,
-    ): List<Triple<Int, Int, Int>> {
+    ): Int {
         val inset = 4
         val l = (left + inset).coerceAtLeast(0)
         val t = (top + inset).coerceAtLeast(0)
         val r = (right - inset).coerceAtMost(bitmap.width)
         val b = (bottom - inset).coerceAtMost(bitmap.height)
-        if (r <= l || b <= t) return emptyList()
-        val width = r - l
-        val height = b - t
-        val pixels = IntArray(width * height)
-        bitmap.getPixels(pixels, 0, width, l, t, width, height)
-        val buckets = HashMap<Int, LongArray>()
-        for (pixel in pixels) {
-            val red = (pixel shr 16) and 0xff
-            val green = (pixel shr 8) and 0xff
-            val blue = pixel and 0xff
-            if (255 - red + 255 - green + 255 - blue < 90) continue
-            val key = ((red shr 4) shl 8) or ((green shr 4) shl 4) or (blue shr 4)
-            val bucket = buckets.getOrPut(key) { LongArray(4) }
-            bucket[0] += 1
-            bucket[1] += red
-            bucket[2] += green
-            bucket[3] += blue
-        }
-        return buckets.values
-            .filter { it[0] >= 20 }
-            .sortedByDescending { it[0] }
-            .take(5)
-            .map { bucket ->
-                Triple(
-                    (bucket[1] / bucket[0]).toInt(),
-                    (bucket[2] / bucket[0]).toInt(),
-                    (bucket[3] / bucket[0]).toInt(),
-                )
+        if (r <= l || b <= t) return 0
+        var bands = 0
+        var inBand = false
+        var gap = 0
+        for (y in t until b) {
+            var inked = false
+            var x = l
+            while (x < r) {
+                val pixel = bitmap.getPixel(x, y)
+                val red = (pixel shr 16) and 0xff
+                val green = (pixel shr 8) and 0xff
+                val blue = pixel and 0xff
+                if (255 - red + 255 - green + 255 - blue >= 90) {
+                    inked = true
+                    break
+                }
+                x += 2
             }
+            if (inked) {
+                if (!inBand) {
+                    if (!inBand || gap > 12) bands += 1
+                    inBand = true
+                }
+                gap = 0
+            } else if (inBand) {
+                gap += 1
+                if (gap > 12) {
+                    inBand = false
+                    gap = 0
+                }
+            }
+        }
+        return bands
     }
 
     private fun horizontalSwatches(

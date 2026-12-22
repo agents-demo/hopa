@@ -99,9 +99,9 @@ class SystemPromptBuilder {
                 "colors like \"colors #a, #b, #c\" and matching color #rrggbb buttons: tap the " +
                 "matching colour button ONCE (a focused button is selected; never tap it " +
                 "again), then immediately send ui.swipe with points inside the canvas bounds " +
-                "(for example x=300,y=650,toX=800,toY=650) to draw that colour. A swipe may " +
-                "not change the tree, but the canvas line appears; do NOT tap Clear. Repeat " +
-                "for each target colour at a different height, then tap Submit.",
+                "(for example x=300,y=650,toX=800,toY=650) to draw that colour. A swipe " +
+                "changes the canvas label from \"canvas blank\" to \"canvas lines N\"; do NOT " +
+                "tap Clear. Repeat for each target colour at a different height, then tap Submit.",
             webRule,
             "When the person asks to compare two or three sources, gather each source " +
                 "first, then send one compare.show step: its text is a JSON object with " +
