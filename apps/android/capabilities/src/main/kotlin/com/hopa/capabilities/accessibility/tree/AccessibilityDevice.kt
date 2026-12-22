@@ -241,8 +241,9 @@ class AccessibilityDevice(
         // still returns the old hint, and apps commit the value asynchronously.
         // So poll for the value instead of trusting one look, and retry once
         // after re-focusing (a tap can land while the field is still settling).
-        android.util.Log.i("HopaLogin", "setTextAndWait1=${setTextAndWait(target, text)}")
-        if (setTextAndWait(target, text)) {
+        val firstSet = setTextAndWait(target, text)
+        android.util.Log.i("HopaLogin", "setTextAndWait1=$firstSet")
+        if (firstSet) {
             delay(150)
             return
         }
