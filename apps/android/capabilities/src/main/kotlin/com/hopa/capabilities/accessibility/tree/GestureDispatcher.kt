@@ -28,14 +28,18 @@ class GestureDispatcher(
             moveTo(x.toFloat(), y.toFloat())
             lineTo(x.toFloat(), y.toFloat())
         }
-        if (dispatch(still, 1_000)) return true
+        val stillOk = dispatch(still, 1_000)
+        android.util.Log.i("HopaGesture", "longPress x=$x y=$y still=$stillOk")
+        if (stillOk) return true
         // Older gesture parsers reject a zero-length path; a sub-pixel move
         // stays below the touch slop while giving the path a real segment.
         val nearlyStill = Path().apply {
             moveTo(x.toFloat(), y.toFloat())
             lineTo(x + 0.1f, y.toFloat())
         }
-        return dispatch(nearlyStill, 1_000)
+        val nearOk = dispatch(nearlyStill, 1_000)
+        android.util.Log.i("HopaGesture", "longPress x=$x y=$y near=$nearOk")
+        return nearOk
     }
 
     fun doubleTap(x: Int, y: Int) {
