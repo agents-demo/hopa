@@ -21,16 +21,30 @@ class NodeTreeReader(
 ) {
     val refs: MutableMap<String, AccessibilityNodeInfo> = mutableMapOf()
     private var counter = 0
+    private var visited = 0
     private var truncated = false
     private var focusedRef = ""
+    private var screenWidth = 0
+    private var screenHeight = 0
     private val texts = mutableListOf<String>()
 
     fun read(): Observation {
         refs.clear()
         counter = 0
+        visited = 0
         truncated = false
         focusedRef = ""
         texts.clear()
+        val display = runCatching {
+            val manager = service.getSystemService(DisplayManager::class.java)
+            val target = if (displayId >= 0) displayId else Display.DEFAULT_DISPLAY
+            manager?.getDisplay(target)
+        }.getOrNull()
+        val metrics = android.util.DisplayMetrics().also {
+            if (display != null) display.getRealMetrics(it) else it.setTo(service.resources.displayMetrics)
+        }
+        screenWidth = metrics.widthPixels
+        screenHeight = metrics.heightPixels
         val roots = when {
             rootOverride != null -> listOf(rootOverride)
             displayId >= 0 -> runCatching {
@@ -53,7 +67,7 @@ class NodeTreeReader(
         // a popup's control wins over the window underneath.
         val tree = ObservationNode(
             type = "root",
-            children = roots.map { convert(it) },
+            children = roots.mapNotNull { convert(it) },
         )
         val root = roots.firstOrNull()
         android.util.Log.i(
@@ -61,14 +75,6 @@ class NodeTreeReader(
             "display=$displayId root=${root?.packageName} window=${root?.windowId} " +
                 "nodes=$counter texts=${texts.size}",
         )
-        val display = runCatching {
-            val manager = service.getSystemService(DisplayManager::class.java)
-            val target = if (displayId >= 0) displayId else Display.DEFAULT_DISPLAY
-            manager?.getDisplay(target)
-        }.getOrNull()
-        val metrics = android.util.DisplayMetrics().also {
-            if (display != null) display.getRealMetrics(it) else it.setTo(service.resources.displayMetrics)
-        }
         val observation = Observation(
             id = "obs-${System.currentTimeMillis()}",
             timestamp = System.currentTimeMillis(),
@@ -110,15 +116,34 @@ class NodeTreeReader(
         return roots.ifEmpty { listOfNotNull(service.activeRoot()) }
     }
 
-    private fun convert(info: AccessibilityNodeInfo): ObservationNode {
+    private fun convert(info: AccessibilityNodeInfo): ObservationNode? {
         if (counter >= maxNodes) {
             truncated = true
-            return ObservationNode(type = "truncated")
+            return null
+        }
+        if (++visited > MAX_VISITED) {
+            truncated = true
+            return null
+        }
+        val bounds = android.graphics.Rect()
+        info.getBoundsInScreen(bounds)
+        val zeroBounds = bounds.left == 0 && bounds.top == 0 &&
+            bounds.right == 0 && bounds.bottom == 0
+        val intersectsScreen = bounds.right > 0 && bounds.bottom > 0 &&
+            bounds.left < screenWidth && bounds.top < screenHeight &&
+            bounds.right > bounds.left && bounds.bottom > bounds.top
+        // WebView pages can expose the whole feed, including cards thousands
+        // of pixels below the fold, ahead of the dialog that is actually on
+        // screen. Dropping off-screen subtrees keeps the node budget for the
+        // visible controls instead of filling it with invisible list rows.
+        if (!zeroBounds && !intersectsScreen) {
+            return null
+        }
+        if (zeroBounds && info.childCount == 0) {
+            return null
         }
         val ref = "e${++counter}"
-        if (ref.isNotEmpty()) {
-            refs[ref] = info
-        }
+        refs[ref] = info
         val text = info.text?.toString().orEmpty()
         // Empty form fields expose their label as a hint, not as text or a
         // content description. Carry it so the model knows which field it is
@@ -130,6 +155,18 @@ class NodeTreeReader(
         }
         val description = info.contentDescription?.toString().orEmpty()
             .ifEmpty { hint.takeIf { it != text }.orEmpty() }
+        val children = mutableListOf<ObservationNode>()
+        for (index in 0 until info.childCount) {
+            if (counter >= maxNodes) {
+                truncated = true
+                break
+            }
+            val child = info.getChild(index) ?: continue
+            convert(child)?.let { children += it }
+        }
+        if (zeroBounds && children.isEmpty()) {
+            return null
+        }
         if (text.isNotEmpty()) {
             texts += text
         }
@@ -139,17 +176,6 @@ class NodeTreeReader(
         if (info.isFocused && ref.isNotEmpty()) {
             focusedRef = ref
         }
-        val children = mutableListOf<ObservationNode>()
-        for (index in 0 until info.childCount) {
-            if (counter >= maxNodes) {
-                truncated = true
-                break
-            }
-            val child = info.getChild(index) ?: continue
-            children += convert(child)
-        }
-        val bounds = android.graphics.Rect()
-        info.getBoundsInScreen(bounds)
         return ObservationNode(
             ref = ref,
             type = info.className?.toString()?.substringAfterLast('.') ?: "node",
@@ -165,5 +191,10 @@ class NodeTreeReader(
             focused = info.isFocused,
             children = children,
         )
+    }
+
+    private companion object {
+        /** Safety cap for traversing hidden/offscreen nodes WebView keeps in its DOM. */
+        const val MAX_VISITED = 8_000
     }
 }
