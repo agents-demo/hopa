@@ -102,6 +102,9 @@ class SystemPromptBuilder {
                 "SEARCH RADIUS until the town result appears; never place a marker at a " +
                 "country centroid. To save a planned route as a track, open Options and " +
                 "tap Save as new track.",
+            "To copy text to the clipboard, type the text into a text field such as a " +
+                "note or browser address bar, long-press the text, tap Select all, then " +
+                "tap Copy; do not share it to another app or send it.",
             "ui.type replaces the whole value of a text field. When editing an existing " +
                 "note or document, send the complete text the field should contain; do " +
                 "not send only the new prefix, suffix or replacement fragment unless the " +
