@@ -24,6 +24,8 @@ object ActionKindRules {
         ActionKind.UI_OBSERVE,
         ActionKind.UI_WAIT,
         ActionKind.UI_BACK,
+        ActionKind.UI_SCROLL,
+        ActionKind.UI_SWIPE,
         ActionKind.WEB_READ,
     )
 

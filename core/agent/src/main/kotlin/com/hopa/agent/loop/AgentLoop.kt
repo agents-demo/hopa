@@ -138,6 +138,7 @@ class AgentLoop(
             }
         }
 
+        var repeatWarnings = 0
         repeat(config.maxSteps) { step ->
             if (isCancelled()) {
                 note(step, DecisionPoint.GUARD, CODE_LOOP, "stop", "cancelled", "You pressed stop.")
@@ -434,6 +435,29 @@ class AgentLoop(
             // Tapping digit 1 twice, entering other digits and tapping 1 again
             // is ordinary form entry, not a loop.
             if (steps.takeLastWhile { it == signature }.size >= 3) {
+                val described = describe(action, names)
+                if (repeatWarnings == 0) {
+                    // Give the model one explicit chance to recover after a
+                    // repeated action instead of ending a long task at once.
+                    repeatWarnings = 1
+                    note(
+                        step,
+                        DecisionPoint.GUARD,
+                        CODE_LOOP,
+                        "skip",
+                        "repeated_action_blocked",
+                        "The same step was tried three times without the screen reacting, " +
+                            "so it was skipped and the model was asked for a different step.",
+                        listOf("$described: tried 3 times"),
+                    )
+                    notes += ModelMessage(
+                        "user",
+                        "The action $described was repeated three times without changing the " +
+                            "screen, so it was not run again. Read the current screen and " +
+                            "choose a different next step, or answer if the task is complete.",
+                    )
+                    return@repeat
+                }
                 note(
                     step,
                     DecisionPoint.GUARD,
@@ -441,7 +465,7 @@ class AgentLoop(
                     "stop",
                     "repeated_action",
                     "The same step was tried three times without the screen reacting.",
-                    listOf("${describe(action, names)}: tried 3 times"),
+                    listOf("$described: tried 3 times"),
                 )
                 // Tapping the same field forever is a failure, not progress.
                 return finish(
@@ -450,6 +474,7 @@ class AgentLoop(
                     error = HopaError(ErrorCodes.BLOCKED, "repeated action: ${action.kind}"),
                 )
             }
+            repeatWarnings = 0
             if (isCancelled()) {
                 note(step, DecisionPoint.GUARD, CODE_LOOP, "stop", "cancelled", "You pressed stop.")
                 return finish("Stopped.")
