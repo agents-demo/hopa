@@ -164,6 +164,37 @@ class ObservationProducerTest {
     }
 
     @Test
+    fun a_file_browser_container_named_dialog_is_not_a_modal() {
+        val toolbar = ObservationNode(
+            id = "action_rename_selected_item",
+            description = "Rename",
+            bounds = listOf(660, 138, 765, 264),
+            clickable = true,
+        )
+        val files = ObservationNode(
+            id = "ui__filesystem_dialog__root",
+            bounds = listOf(0, 275, 1080, 2190),
+            children = listOf(ObservationNode(text = "note.md")),
+        )
+        val page = ObservationNode(
+            id = "main__view_pager_container",
+            bounds = listOf(0, 128, 1080, 2337),
+            children = listOf(toolbar, files),
+        )
+        val produced = producer.produce(observation(tree = page))
+        val descriptions = mutableListOf<String>()
+        val texts = mutableListOf<String>()
+        fun collect(node: ObservationNode) {
+            if (node.description.isNotEmpty()) descriptions += node.description
+            if (node.text.isNotEmpty()) texts += node.text
+            node.children.forEach(::collect)
+        }
+        collect(produced.tree)
+        assertTrue(descriptions.contains("Rename"))
+        assertTrue(texts.contains("note.md"))
+    }
+
+    @Test
     fun modal_text_drops_secret_nodes_and_is_idempotent() {
         val dialog = ObservationNode(
             type = "Dialog",

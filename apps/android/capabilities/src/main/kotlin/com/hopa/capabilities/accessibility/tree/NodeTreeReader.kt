@@ -112,41 +112,8 @@ class NodeTreeReader(
                     root
                 }
             }
-            .toMutableList()
-        // Some Android builds temporarily return a null root for a popup or
-        // action-mode window in service.windows even though the focused root
-        // is accessible. Add it when its window is not already in the list.
-        val active = runCatching { service.activeRoot() }.getOrNull()
-        if (active != null) {
-            val pkg = active.packageName?.toString().orEmpty()
-            if (pkg != own && pkg != "com.android.systemui" && pkg.isNotEmpty()) {
-                val activeWindow = runCatching { active.windowId }.getOrDefault(-1)
-                val known = roots.any { root ->
-                    runCatching { root.windowId }.getOrDefault(-2) == activeWindow
-                }
-                if (!known) roots.add(0, active)
-            }
-        }
-        // A selection action mode can arrive as its own short-lived window
-        // whose root is temporarily missing from windows; the event cache
-        // still carries the latest source for the foreground package.
-        val foreground = runCatching { HopaAccessibilityService.foregroundPackage() }.getOrDefault("")
-        val cached = if (foreground.isNotEmpty()) {
-            runCatching { HopaAccessibilityService.sourceFor(foreground) }.getOrNull()
-        } else {
-            null
-        }
-        if (cached != null) {
-            val pkg = cached.packageName?.toString().orEmpty()
-            if (pkg != own && pkg != "com.android.systemui" && pkg.isNotEmpty()) {
-                val cachedWindow = runCatching { cached.windowId }.getOrDefault(-1)
-                val known = roots.any { root ->
-                    runCatching { root.windowId }.getOrDefault(-2) == cachedWindow
-                }
-                if (!known) roots.add(0, cached)
-            }
-        }
-        return roots.ifEmpty { listOfNotNull(active ?: cached) }
+            .toList()
+        return roots.ifEmpty { listOfNotNull(service.activeRoot()) }
     }
 
     private fun convert(info: AccessibilityNodeInfo): ObservationNode? {
@@ -180,13 +147,6 @@ class NodeTreeReader(
         }
         val ref = "e${++counter}"
         refs[ref] = info
-        if (counter <= 20) {
-            android.util.Log.i(
-                "HopaTreeDump",
-                "$ref type=${info.className} text='${info.text}' desc='${info.contentDescription}' " +
-                    "id='${info.viewIdResourceName}' click=${info.isClickable} bounds=$bounds",
-            )
-        }
         val text = info.text?.toString().orEmpty()
         // Empty form fields expose their label as a hint, not as text or a
         // content description. Carry it so the model knows which field it is

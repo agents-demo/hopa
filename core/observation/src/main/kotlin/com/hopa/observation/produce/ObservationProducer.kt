@@ -100,8 +100,13 @@ class ObservationProducer(
         val description = node.description.lowercase()
         val typeModal = type == "dialog" || type.endsWith("dialog") ||
             type.contains("modal") || type.contains("popup")
-        val idModal = id == "modal" || id.endsWith("modal") || id.endsWith("_modal") ||
-            id.endsWith("-modal") || id.contains("dialog")
+        // Match dialog/modal ids only as a whole name or a token at an edge:
+        // a file-browser container named `ui__filesystem_dialog__root` is a
+        // normal page, not a modal, and must not hide the toolbar.
+        val idModal = id == "modal" || id == "dialog" ||
+            id.startsWith("modal_") || id.startsWith("dialog_") ||
+            id.endsWith("modal") || id.endsWith("_modal") || id.endsWith("-modal") ||
+            id.endsWith("dialog") || id.endsWith("_dialog") || id.endsWith("-dialog")
         val descModal = description == "modal" || description == "dialog" || description == "popup" ||
             description.startsWith("modal ") || description.startsWith("dialog ") ||
             description.startsWith("popup ")
