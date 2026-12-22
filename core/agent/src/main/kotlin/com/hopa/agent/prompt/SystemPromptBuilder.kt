@@ -76,6 +76,16 @@ class SystemPromptBuilder {
                 "value you wanted, do not type it again, and if the task is complete, " +
                 "answer instead of repeating the action. When all fields are filled, " +
                 "tap the visible Save, Done, Search or Next button once.",
+            "Toggle controls such as Like, Save, Follow, Favorite and Bookmark may keep " +
+                "the same label or only change a counter when tapped, and the counter can " +
+                "go down when the item was already active. Tap each requested toggle ONCE; " +
+                "if the action ran, treat it as done and move to the next requirement " +
+                "instead of tapping it again.",
+            "When a dialog, modal or detail sheet is open, ignore list items and " +
+                "navigation behind it and use only controls inside the dialog. For a " +
+                "comment, message or other text field inside it: tap the field, type the " +
+                "text with ui.type, then tap the visible Send, Submit, Post or Reply " +
+                "button; do not close the dialog before submitting.",
             "Apps may reformat a value after typing it (for example 799-802-1530 becomes " +
                 "(799) 802-1530). If the characters or digits match what the goal asked for, " +
                 "the field is filled correctly: do not type the same value again.",
