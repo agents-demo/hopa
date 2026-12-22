@@ -256,6 +256,14 @@ class AccessibilityDevice(
         // model often sends the text without a ref. Use the focused field, then
         // the first editable node, instead of failing and letting the loop repeat.
         val target = typingTarget(ref)
+        // ACTION_SET_TEXT replaces the whole value. Notes often end with a
+        // newline that is invisible in the rendered text; keep it when the
+        // model supplies the replacement text without one.
+        var value = text
+        if (!target.isPassword && value.isNotEmpty() && !value.endsWith("\n")) {
+            val existing = target.text?.toString().orEmpty()
+            if (existing.endsWith("\n")) value += "\n"
+        }
         target.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
         // Gmail's PeopleKit recipient field (and some custom editors) report
         // ACTION_SET_TEXT as done while ignoring it. The inverse also happens:
@@ -263,13 +271,13 @@ class AccessibilityDevice(
         // still returns the old hint, and apps commit the value asynchronously.
         // So poll for the value instead of trusting one look, and retry once
         // after re-focusing (a tap can land while the field is still settling).
-        if (setTextAndWait(target, text)) {
+        if (setTextAndWait(target, value)) {
             delay(150)
             return
         }
         target.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
         delay(150)
-        if (setTextAndWait(target, text)) {
+        if (setTextAndWait(target, value)) {
             delay(150)
             return
         }
@@ -283,7 +291,7 @@ class AccessibilityDevice(
         val clipboard = context.getSystemService(ClipboardManager::class.java)
         val previous = clipboard.primaryClip
         try {
-            clipboard.setPrimaryClip(ClipData.newPlainText("HOPA", text))
+            clipboard.setPrimaryClip(ClipData.newPlainText("HOPA", value))
             val pasted = runCatching {
                 target.performAction(AccessibilityNodeInfo.ACTION_PASTE)
             }.getOrDefault(false)
@@ -294,7 +302,7 @@ class AccessibilityDevice(
                     return
                 }
             } else {
-                val carried = waitForCarry(target, text)
+                val carried = waitForCarry(target, value)
                 if (carried) {
                     delay(150)
                     return
