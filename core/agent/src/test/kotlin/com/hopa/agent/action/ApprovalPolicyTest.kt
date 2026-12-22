@@ -120,6 +120,58 @@ class ApprovalPolicyTest {
     }
 
     @Test
+    fun a_blank_add_button_in_an_expense_list_is_not_a_payment() {
+        val action = Action(kind = "ui.tap", ref = "e67")
+        val observation = Observation(
+            id = "obs-expense",
+            timestamp = 0,
+            screenSize = ScreenSize(1080, 2400),
+            app = "com.arduia.expense",
+            text = "Rent Payment\n145.51\nUSD",
+            tree = ObservationNode(
+                ref = "e0",
+                type = "root",
+                children = listOf(
+                    ObservationNode(
+                        ref = "e67",
+                        type = "ImageButton",
+                        id = "com.arduia.expense:id/fb_main_add",
+                        clickable = true,
+                    ),
+                ),
+            ),
+        )
+        assertEquals(RiskLevel.READ, policy.classify(action, observation))
+        assertFalse(policy.requiresApproval(action, observation))
+    }
+
+    @Test
+    fun a_pay_button_id_on_a_billing_screen_still_asks() {
+        val action = Action(kind = "ui.tap", ref = "pay")
+        val observation = Observation(
+            id = "obs-pay",
+            timestamp = 0,
+            screenSize = ScreenSize(1080, 2400),
+            app = "com.example.shop",
+            text = "Checkout\nTotal $19.99",
+            tree = ObservationNode(
+                ref = "e0",
+                type = "root",
+                children = listOf(
+                    ObservationNode(
+                        ref = "pay",
+                        type = "ImageButton",
+                        id = "com.example.shop:id/pay_button",
+                        clickable = true,
+                    ),
+                ),
+            ),
+        )
+        assertEquals(RiskLevel.PAYMENT, policy.classify(action, observation))
+        assertTrue(policy.requiresApproval(action, observation))
+    }
+
+    @Test
     fun typing_on_a_payment_screen_still_asks_wherever_the_amount_is() {
         // Typing keeps the whole-screen check: a card field on a checkout page
         // must stay gated even when the amount and the pay button sit in other

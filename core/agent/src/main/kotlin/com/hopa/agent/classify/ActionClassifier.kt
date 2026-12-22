@@ -201,8 +201,14 @@ class ActionClassifier {
             row = up
             up = up.parent
         }
-        val local = subtreeText(row.node)
-        return local.ifBlank { full }
+        // An unlabeled toolbar/FAB icon is identified by its id ("fb_main_add"),
+        // not by the amounts and unrelated "Payment" rows elsewhere on the
+        // screen. Keep the check local to the control; only a named terminal
+        // button falls through to the whole screen below.
+        val local = subtreeText(row.node).ifBlank {
+            row.node.id.replace('_', ' ').trim()
+        }
+        return local
     }
 
     fun extractPaymentContext(observation: Observation?): PaymentContext {
