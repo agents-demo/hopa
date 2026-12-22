@@ -560,8 +560,9 @@ class AgentLoop(
             if (backCycle) {
                 val described = describe(action, names)
                 val options = clickableAlternatives(observation, action.ref)
-                if (backCycleWarnings == 0) {
-                    backCycleWarnings = 1
+                val suggestion = suggestedAlternative(observation, action.ref)
+                if (backCycleWarnings < 2) {
+                    backCycleWarnings += 1
                     note(
                         step,
                         DecisionPoint.GUARD,
@@ -574,9 +575,14 @@ class AgentLoop(
                     )
                     notes += ModelMessage(
                         "user",
-                        "You already opened $described and returned with Back twice. Do not " +
-                            "tap it again; choose a different row or control now" +
-                            (if (options.isNotBlank()) ": $options." else " from the current screen."),
+                        if (suggestion.isNotBlank()) {
+                            "That row was already opened and read. Next, tap $suggestion to " +
+                                "open a different item" +
+                                (if (options.isNotBlank()) ". Other controls here: $options." else ".")
+                        } else {
+                            "That row was already opened and read. Choose a different control " +
+                                "now" + (if (options.isNotBlank()) ": $options." else ".")
+                        },
                     )
                     return@repeat
                 }
@@ -890,6 +896,36 @@ class AgentLoop(
             }
             walk(observation.tree)
             return out.joinToString(", ")
+        }
+
+        /** A clickable row that looks like another file/item to open next. */
+        private fun suggestedAlternative(observation: Observation?, excludeRef: String?): String {
+            if (observation == null) {
+                return ""
+            }
+            val candidates = mutableListOf<String>()
+            fun firstText(node: ObservationNode): String {
+                node.text.trim().takeIf { it.isNotEmpty() }?.let { return it }
+                node.description.trim().takeIf { it.isNotEmpty() }?.let { return it }
+                for (child in node.children) {
+                    val found = firstText(child)
+                    if (found.isNotEmpty()) {
+                        return found
+                    }
+                }
+                return ""
+            }
+            fun walk(node: ObservationNode) {
+                if (node.clickable && node.ref.isNotBlank() && node.ref != excludeRef) {
+                    val label = firstText(node).replace(Regex("""\s+"""), " ").trim()
+                    if (label.contains('.') || label.startsWith("File ", ignoreCase = true)) {
+                        candidates += "${node.ref} ($label)"
+                    }
+                }
+                node.children.forEach(::walk)
+            }
+            walk(observation.tree)
+            return candidates.firstOrNull().orEmpty()
         }
 
         fun describe(action: com.hopa.contracts.wire.Action, names: Map<String, String>): String {
