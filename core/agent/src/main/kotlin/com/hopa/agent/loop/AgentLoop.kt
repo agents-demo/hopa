@@ -601,18 +601,13 @@ class AgentLoop(
             }
             val backCycle = previousWasBack && tapRef != null && action.kind in TAP_KINDS &&
                 (rowBackReopens["${action.kind}|$tapRef"] ?: 0) >= 2
-            if (backCycle) {
+            // This recovery reads several existing sources into one result; it
+            // must not divert single-file tasks or item-by-item edit flows.
+            val mergeGoal = Regex("""(?i)\b(?:merge|combine)\b""")
+                .containsMatchIn(context.goal)
+            if (backCycle && mergeGoal) {
                 val described = describe(action, names)
-                // Only multi-source merge/combine goals should move on to another
-                // file row by themselves; a single-file task must not be diverted
-                // to a different file.
-                val mergeGoal = Regex("""(?i)\b(?:merge|combine)\b""")
-                    .containsMatchIn(context.goal)
-                val suggestion = if (mergeGoal) {
-                    suggestedAlternative(observation, action.ref, autoOpenedLabels)
-                } else {
-                    null
-                }
+                val suggestion = suggestedAlternative(observation, action.ref, autoOpenedLabels)
                 if (suggestion != null) {
                     autoOpenedLabels += suggestion.second
                     note(
