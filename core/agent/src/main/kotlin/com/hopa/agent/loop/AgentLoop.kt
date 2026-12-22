@@ -690,7 +690,7 @@ class AgentLoop(
                 """(?i)\b(?:take|capture)\s+(?:one|a|an|single)\s+(?:photo|picture|selfie)\b""",
             ).containsMatchIn(context.goal)
             val otherPhotoWork = Regex(
-                """(?i)\b(?:share|send|edit|delete|upload|crop|open|view|show|set as|video)\b""",
+                """(?i)\b(?:share|send|edit|delete|upload|crop|view|show|set as|video)\b""",
             ).containsMatchIn(context.goal)
             if (action.kind == "ui.tap" &&
                 result.record.executed &&
