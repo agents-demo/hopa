@@ -932,7 +932,8 @@ class AgentLoop(
             if (observation == null) {
                 return null
             }
-            val candidates = mutableListOf<Pair<String, String>>()
+            val files = mutableListOf<Pair<String, String>>()
+            val creators = mutableListOf<Pair<String, String>>()
             fun firstText(node: ObservationNode): String {
                 node.text.trim().takeIf { it.isNotEmpty() }?.let { return it }
                 node.description.trim().takeIf { it.isNotEmpty() }?.let { return it }
@@ -952,14 +953,21 @@ class AgentLoop(
                             !label.startsWith("Folder", ignoreCase = true) &&
                                 Regex("""\S+\.[A-Za-z0-9]{1,6}\b""").containsMatchIn(label)
                             )
-                    if (looksLikeFile && label !in excludeLabels) {
-                        candidates += node.ref to label
+                    val looksLikeCreate = Regex(
+                        """(?i)\b(?:create|new|add)\b""",
+                    ).containsMatchIn(label)
+                    if (label !in excludeLabels) {
+                        if (looksLikeFile) {
+                            files += node.ref to label
+                        } else if (looksLikeCreate) {
+                            creators += node.ref to label
+                        }
                     }
                 }
                 node.children.forEach(::walk)
             }
             walk(observation.tree)
-            return candidates.firstOrNull()
+            return files.firstOrNull() ?: creators.firstOrNull()
         }
 
         val TAP_KINDS = setOf("ui.tap", "ui.doubleTap", "ui.longPress")
