@@ -23,6 +23,7 @@ import com.hopa.contracts.error.HopaError
 import com.hopa.contracts.model.ModelMessage
 import com.hopa.contracts.model.ModelRequest
 import com.hopa.contracts.wire.Observation
+import com.hopa.observation.tree.NodeAnchor
 
 /**
  * The language-model policy: it builds the prompt from the observation, asks the
@@ -206,6 +207,34 @@ class ModelDecisionPolicy(
                 )
                 continue
             }
+            val candidateAction = parsed.decision?.action
+            val unknownRef = candidateAction
+                ?.takeIf { it.kind in SCREEN_REF_KINDS }
+                ?.ref
+                ?.takeIf { ref -> ref.isNotBlank() }
+                ?.takeIf { ref -> observation != null && NodeAnchor.find(observation.tree, ref) == null }
+            if (unknownRef != null) {
+                if (attempt < MAX_PARSE_ATTEMPTS) {
+                    conversation += ModelMessage("assistant", reply.text)
+                    conversation += ModelMessage(
+                        "user",
+                        "The ref \"$unknownRef\" is not in the current ELEMENTS. Use a ref that " +
+                            "is listed in the latest ELEMENTS, or answer without an action.",
+                    )
+                    continue
+                }
+                return DecisionOutcome(
+                    Decision.Failed(
+                        HopaError(
+                            ErrorCodes.SCHEMA,
+                            "ref \"$unknownRef\" is not in the current screen",
+                        ),
+                    ),
+                    usage,
+                    raw = reply.text,
+                    policy = name,
+                )
+            }
             proposed = attemptProposed
             outcome = parsed
             break
@@ -319,5 +348,12 @@ class ModelDecisionPolicy(
         const val STEP_LIMIT =
             "You have reached the step limit. Summarize what happened and answer in plain text."
         const val MAX_PARSE_ATTEMPTS = 3
+        val SCREEN_REF_KINDS = setOf(
+            "ui.tap",
+            "ui.doubleTap",
+            "ui.longPress",
+            "ui.type",
+            "ui.scroll",
+        )
     }
 }
