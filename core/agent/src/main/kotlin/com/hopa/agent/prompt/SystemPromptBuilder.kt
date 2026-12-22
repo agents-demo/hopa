@@ -102,6 +102,14 @@ class SystemPromptBuilder {
                 "SEARCH RADIUS until the town result appears; never place a marker at a " +
                 "country centroid. To save a planned route as a track, open Options and " +
                 "tap Save as new track.",
+            "To add a song to a playlist in a music player, open the song's More " +
+                "options/overflow menu and choose Add to playlist (Play next or Add to " +
+                "playing queue for a playing queue); for a new playlist choose New " +
+                "playlist/Create playlist, type its exact name and confirm. Add each " +
+                "requested song in order; when a task asks for two playlists, finish and " +
+                "save the first before starting the second, and do not recreate one that " +
+                "is already saved. To export a playlist choose Export/Save as file in " +
+                "its More options menu and save it in Download/Downloads.",
             "To copy text to the clipboard, type the text into a text field such as a " +
                 "note or browser address bar, long-press the text, tap Select all, then " +
                 "tap Copy; after tapping Copy the clipboard holds the text, so answer " +
