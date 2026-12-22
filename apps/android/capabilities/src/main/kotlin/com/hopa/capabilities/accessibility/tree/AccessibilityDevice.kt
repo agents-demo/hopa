@@ -224,17 +224,18 @@ class AccessibilityDevice(
             while (depth < 6) {
                 runCatching { node.refresh() }
                 val longClickable = node.isLongClickable
-                val ok = runCatching {
-                    node.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)
-                }.getOrDefault(false)
-                android.util.Log.i(
-                    "HopaGesture",
-                    "longPress action ref=$ref depth=$depth class=${node.className} " +
-                        "longClickable=$longClickable ok=$ok",
-                )
-                if (ok) {
-                    delay(500)
-                    return
+                if (longClickable) {
+                    val ok = runCatching {
+                        node.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)
+                    }.getOrDefault(false)
+                    android.util.Log.i(
+                        "HopaGesture",
+                        "longPress action ref=$ref depth=$depth class=${node.className} ok=$ok",
+                    )
+                    if (ok) {
+                        delay(500)
+                        return
+                    }
                 }
                 node = runCatching { node.parent }.getOrNull() ?: break
                 depth += 1

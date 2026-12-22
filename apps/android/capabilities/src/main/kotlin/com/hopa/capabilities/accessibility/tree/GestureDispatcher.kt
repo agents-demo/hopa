@@ -21,22 +21,16 @@ class GestureDispatcher(
     }
 
     fun longPress(x: Int, y: Int): Boolean {
-        // A held touch with no movement at all. Some list items (DocumentsUI's
-        // file cards) cancel the long press as soon as they receive a move
-        // event, even inside the normal touch slop.
-        val point = Path().apply { moveTo(x.toFloat(), y.toFloat()) }
-        val pointOk = dispatch(point, 1_000)
-        android.util.Log.i("HopaGesture", "longPress x=$x y=$y point=$pointOk")
-        if (pointOk) return true
-        // Paths without a segment are rejected by some older parsers; a tiny
-        // segment keeps the gesture valid while staying under the slop.
-        val nearlyStill = Path().apply {
+        // Keep the movement inside the touch slop but give the gesture path a
+        // real (non-zero) segment so the input pipeline holds it for the full
+        // duration instead of treating it as an instant tap.
+        val path = Path().apply {
             moveTo(x.toFloat(), y.toFloat())
-            lineTo(x + 0.1f, y.toFloat())
+            lineTo(x + 4f, y.toFloat())
         }
-        val nearOk = dispatch(nearlyStill, 1_000)
-        android.util.Log.i("HopaGesture", "longPress x=$x y=$y near=$nearOk")
-        return nearOk
+        val ok = dispatch(path, 1_000)
+        android.util.Log.i("HopaGesture", "longPress x=$x y=$y ok=$ok")
+        return ok
     }
 
     fun doubleTap(x: Int, y: Int) {
