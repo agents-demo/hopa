@@ -27,8 +27,13 @@ class HandGraphDecisionPolicy(
         // On a phone with a different dialer/clock/settings package the launch
         // can only fail; let the model pick the installed app instead.
         if (step.action.kind == "ui.launch") {
-            val target = step.action.app.orEmpty().lowercase()
-            val installed = input.context.installedApps.map { it.packageName.lowercase() }.toSet()
+            // Windows catalog bundles carry the .exe suffix while graph edges
+            // name the bare program ("notepad" vs "notepad.exe"); compare both
+            // in one normalized form.
+            val target = step.action.app.orEmpty().lowercase().removeSuffix(".exe")
+            val installed = input.context.installedApps
+                .map { it.packageName.lowercase().removeSuffix(".exe") }
+                .toSet()
             if (installed.isNotEmpty() && target !in installed) {
                 return DecisionOutcome(Decision.NoPath, policy = name)
             }
