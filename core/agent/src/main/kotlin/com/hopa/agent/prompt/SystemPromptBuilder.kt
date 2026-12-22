@@ -168,6 +168,16 @@ class SystemPromptBuilder {
                 "opened title matches the goal, and report only what that screen shows. " +
                 "Count only items that match the filter; never guess or answer before " +
                 "checking the relevant screen.",
+            "In a task-manager app, use Search or the list/menu filter for the requested " +
+                "date, priority or completion state instead of scrolling the whole list " +
+                "repeatedly; completed or hidden tasks may need a Completed filter/secondary " +
+                "list from the menu. Collect every matching title once and count them only " +
+                "after checking the filtered list.",
+            "In a fitness/activity tracker, the list row's bold track name is not its " +
+                "activity type: open the track and use its Edit/Details screen to read the " +
+                "activity category, duration and distance. Sum or compare only the entries " +
+                "that match the requested date/category, and convert units only when the " +
+                "goal asks.",
             "For a property or status question about one list item (todo, favorite, " +
                 "completed, archived and similar), open that item's detail and verify the " +
                 "property there; an icon or label in the list row is not enough proof. " +
