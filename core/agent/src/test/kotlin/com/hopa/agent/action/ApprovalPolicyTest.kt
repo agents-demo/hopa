@@ -180,6 +180,16 @@ class ApprovalPolicyTest {
     }
 
     @Test
+    fun swiping_or_scrolling_a_payment_or_receipt_image_is_not_a_payment() {
+        val observation = screen("Order\nTotal \$19.99\nPay now")
+        for (kind in listOf("ui.swipe", "ui.scroll")) {
+            val action = Action(kind = kind, direction = "down")
+            assertEquals(RiskLevel.READ, policy.classify(action, observation), kind)
+            assertFalse(policy.requiresApproval(action, observation), kind)
+        }
+    }
+
+    @Test
     fun tapping_a_transaction_named_payment_is_not_a_payment() {
         val action = Action(kind = "ui.tap", ref = "row")
         val observation = Observation(

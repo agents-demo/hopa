@@ -12,7 +12,10 @@ class ActionClassifier {
         if (action.kind in ApprovalPolicyData.PAYMENT_KINDS) {
             return RiskLevel.PAYMENT
         }
-        if (isPaymentScreen(action, observation) && action.kind in ApprovalPolicyData.INTERACTIVE_KINDS) {
+        if (action.kind in ApprovalPolicyData.INTERACTIVE_KINDS &&
+            action.kind !in NON_COMMITTING_GESTURES &&
+            isPaymentScreen(action, observation)
+        ) {
             return RiskLevel.PAYMENT
         }
         if (action.kind in ApprovalPolicyData.SENSITIVE_KINDS) {
@@ -409,6 +412,9 @@ class ActionClassifier {
     private companion object {
         /** The tap kinds whose payment check is local to the tapped row. */
         val TAP_KINDS = setOf("ui.tap", "ui.doubleTap", "ui.longPress", "web.click")
+
+        /** Moving the view never commits a payment; only taps/typing can. */
+        val NON_COMMITTING_GESTURES = setOf("ui.swipe", "ui.scroll")
 
         /** Splits ids and labels at non-alphanumerics and camelCase boundaries. */
         val TOKEN_RE = Regex("[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|[0-9]+")
