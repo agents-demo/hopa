@@ -32,6 +32,7 @@ class ListDeleteDecisionPolicy : DecisionPolicy {
     private val remaining = mutableListOf<String>()
     private var armedTarget: String? = null
     private var duplicateArmed = false
+    private var duplicateExtras = 0
     private var direction = "down"
     private var lastSignature = ""
 
@@ -66,6 +67,9 @@ class ListDeleteDecisionPolicy : DecisionPolicy {
             val duplicate = rows.firstOrNull { !seen.add(it.key) }
             if (duplicate != null) {
                 duplicateArmed = true
+                duplicateExtras = rows.groupingBy { it.key }.eachCount()
+                    .values
+                    .sumOf { (it - 1).coerceAtLeast(0) }
                 return act(tap(duplicate.delete))
             }
         } else {
@@ -85,10 +89,16 @@ class ListDeleteDecisionPolicy : DecisionPolicy {
         val target = armedTarget
         if (duplicateArmed) {
             duplicateArmed = false
+            val last = duplicateExtras <= 1
+            duplicateExtras = 0
             return DecisionOutcome(
                 Decision.Act(
                     tap(confirm),
-                    then = "Deleted the extra duplicate row; one of each unique row remains.",
+                    then = if (last) {
+                        "Deleted the extra duplicate rows; one of each unique row remains."
+                    } else {
+                        null
+                    },
                 ),
                 policy = name,
             )

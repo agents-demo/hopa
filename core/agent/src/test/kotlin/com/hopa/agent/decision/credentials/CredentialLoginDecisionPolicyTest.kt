@@ -71,13 +71,19 @@ class CredentialLoginDecisionPolicyTest {
     }
 
     @Test
-    fun stays_out_of_a_login_form_when_the_goal_has_no_credentials() = runBlocking {
+    fun asks_for_credentials_and_stops_when_the_goal_has_none() = runBlocking {
         val policy = CredentialLoginDecisionPolicy()
         val input = DecisionInput(
             context = TurnContext(goal = "Update the profile"),
             observation = formObservation(),
             step = 0,
         )
-        assertEquals(Decision.NoPath, policy.decide(input).decision)
+        val decision = policy.decide(input).decision
+        assertEquals(
+            "I need the sign-in email and password to fill this form. " +
+                "I did not read or change the screen.",
+            (decision as Decision.Say).answer,
+        )
+        assertEquals("E_BLOCKED", decision.error?.code)
     }
 }

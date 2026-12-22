@@ -74,6 +74,50 @@ class ListDeleteDecisionPolicyTest {
     }
 
     @Test
+    fun multiple_duplicate_groups_finish_only_after_the_last_confirm() = runBlocking {
+        val policy = ListDeleteDecisionPolicy()
+        val context = TurnContext(
+            goal = "Delete all but one of any expenses that are exact duplicates, ensuring at least " +
+                "one instance of each unique expense remains.",
+        )
+        val firstList = DecisionInput(
+            context = context,
+            observation = observation(
+                row("Public Transit", "2023 Oct 1", "204.41", "del1"),
+                row("Public Transit", "2023 Oct 1", "204.41", "del2"),
+                row("Books", "2023 Oct 7", "350.4", "del3"),
+                row("Books", "2023 Oct 7", "350.4", "del4"),
+            ),
+            step = 0,
+        )
+        val firstDelete = policy.decide(firstList).decision as Decision.Act
+        assertEquals("del2", firstDelete.action.ref)
+
+        val dialog = DecisionInput(
+            context = context,
+            observation = observation(button("CONFIRM", "confirm")),
+            step = 1,
+        )
+        val firstConfirm = policy.decide(dialog).decision as Decision.Act
+        assertEquals(null, firstConfirm.then)
+
+        val secondList = DecisionInput(
+            context = context,
+            observation = observation(
+                row("Public Transit", "2023 Oct 1", "204.41", "del1"),
+                row("Books", "2023 Oct 7", "350.4", "del3"),
+                row("Books", "2023 Oct 7", "350.4", "del4"),
+            ),
+            step = 2,
+        )
+        val secondDelete = policy.decide(secondList).decision as Decision.Act
+        assertEquals("del4", secondDelete.action.ref)
+
+        val lastConfirm = policy.decide(dialog).decision as Decision.Act
+        assertNotNull(lastConfirm.then)
+    }
+
+    @Test
     fun deletes_named_rows_and_finishes_after_the_last_confirm() = runBlocking {
         val policy = ListDeleteDecisionPolicy()
         val context = TurnContext(

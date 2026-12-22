@@ -51,14 +51,25 @@ class CredentialLoginDecisionPolicy : DecisionPolicy {
     private var lastScrollKey = ""
 
     override suspend fun decide(input: DecisionInput): DecisionOutcome {
+        val observation = input.observation ?: return noPath()
+        if (observation.text != SensitiveScreens.blockedText()) return noPath()
+        val form = findForm(observation) ?: return noPath()
         val goal = listOf(input.context.taskGoal, input.context.goal)
             .filter { it.isNotBlank() }
             .distinct()
             .joinToString("\n")
-        val creds = credentials ?: parseCredentials(goal)?.also { credentials = it } ?: return noPath()
-        val observation = input.observation ?: return noPath()
-        if (observation.text != SensitiveScreens.blockedText()) return noPath()
-        val form = findForm(observation) ?: return noPath()
+        val creds = credentials ?: parseCredentials(goal)?.also { credentials = it }
+            ?: return DecisionOutcome(
+                Decision.Say(
+                    "I need the sign-in email and password to fill this form. " +
+                        "I did not read or change the screen.",
+                    error = com.hopa.contracts.error.HopaError(
+                        com.hopa.contracts.error.ErrorCodes.BLOCKED,
+                        "sign-in credentials needed",
+                    ),
+                ),
+                policy = name,
+            )
         val width = observation.screenSize.width
         val height = observation.screenSize.height
 
