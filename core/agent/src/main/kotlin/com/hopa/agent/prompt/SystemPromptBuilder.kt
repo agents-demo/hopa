@@ -141,7 +141,10 @@ class SystemPromptBuilder {
                 "checking the relevant screen.",
             "For a property or status question about one list item (todo, favorite, " +
                 "completed, archived and similar), open that item's detail and verify the " +
-                "property there; an icon or label in the list row is not enough proof.",
+                "property there; an icon or label in the list row is not enough proof. " +
+                "An unchecked or OFF checkbox still means the item is a checkbox/todo-type " +
+                "item; its ON/OFF state only says whether it is completed, not whether it " +
+                "has that type.",
             "For a question that needs no action, reply with plain text only, never JSON.",
             "Answer in plain, conversational text. No Markdown, no bold, no headings.",
             "Keep it short unless the user asks for detail. When the goal asks for a " +
