@@ -324,8 +324,10 @@ class AgentLoop(
             ).also { if (it != requested) rewriters += "AddEventToTyped" }
             val payload = CalendarPayload.rewrite(typed, context.goal, screenText)
                 .also { if (it != typed) rewriters += "CalendarPayload" }
-            var action = MapsLink.rewrite(payload, context.goal)
+            val merged = MapsLink.rewrite(payload, context.goal)
                 .also { if (it != payload) rewriters += "MapsLink" }
+            var action = mergeNoteBlankLines(merged, context.goal)
+                .also { if (it != merged) rewriters += "MergeNoteBlankLines" }
             if (rewriters.isNotEmpty()) {
                 note(
                     step,
@@ -944,7 +946,28 @@ class AgentLoop(
             "AddEventToTyped" to "The calendar app has a typed call for this, so it replaced tapping.",
             "CalendarPayload" to "The event details were filled in from the goal.",
             "MapsLink" to "A maps link opens the place directly instead of searching.",
+            "MergeNoteBlankLines" to
+                "Merged notes are separated by a blank line as the note-merging goal requires.",
         )
+
+        /**
+         * A merged-notes goal asks for a new line between source notes; the
+         * editor expects one empty line between them. If the model types the
+         * sources back-to-back, put the blank line in before typing.
+         */
+        private fun mergeNoteBlankLines(
+            action: com.hopa.contracts.wire.Action,
+            goal: String,
+        ): com.hopa.contracts.wire.Action {
+            if (action.kind != "ui.type") return action
+            val text = action.text ?: return action
+            if (text.contains("\n\n") || !text.contains('\n')) return action
+            val merge = Regex("""(?i)\b(?:merge|combine)\b""").containsMatchIn(goal) &&
+                Regex("""(?i)\bnotes?\b""").containsMatchIn(goal)
+            if (!merge) return action
+            val spaced = text.trimEnd('\n').split('\n').joinToString("\n\n")
+            return action.copy(text = spaced)
+        }
 
         /** `ui.tap Send` or `ui.launch WhatsApp`; typed text is cut short. */
         /** Other clickable controls on this screen, with their refs, to leave a loop. */
