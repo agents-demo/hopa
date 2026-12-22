@@ -228,12 +228,11 @@ class ActionClassifier {
         if (action.kind !in TAP_KINDS) {
             return full
         }
-        val ref = action.ref
-        if (ref.isNullOrBlank()) {
-            return full
-        }
         val tree = observation?.tree ?: return full
-        val hit = flatten(tree).firstOrNull { it.node.ref == ref } ?: return full
+        // Resolve both a ref and coordinates to the actual node they hit; a
+        // coordinate gesture on a large image must use that image's row, not
+        // payment words that OCR happens to see inside the picture.
+        val hit = resolveTapTarget(action, flatten(tree)) ?: return full
         // The row the tap lands on: the ref node, or its nearest clickable ancestor.
         var row = hit
         var up = hit.parent

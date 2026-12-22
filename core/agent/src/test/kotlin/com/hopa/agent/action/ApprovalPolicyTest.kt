@@ -190,6 +190,30 @@ class ApprovalPolicyTest {
     }
 
     @Test
+    fun a_coordinate_gesture_on_a_receipt_image_is_not_a_payment() {
+        val observation = Observation(
+            id = "obs-receipt",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            text = "OCR TEXT:\nFuture Tech LLC\nMonitor Stand, \$33.22\nThank you for your purchase!",
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(
+                        ref = "e9",
+                        type = "ImageView",
+                        id = "com.simplemobiletools.gallery.pro:id/subsampling_view",
+                        clickable = true,
+                        bounds = listOf(0, 0, 1080, 2400),
+                    ),
+                ),
+            ),
+        )
+        val action = Action(kind = "ui.doubleTap", x = 540, y = 1200)
+        assertEquals(RiskLevel.READ, policy.classify(action, observation))
+    }
+
+    @Test
     fun tapping_a_transaction_named_payment_is_not_a_payment() {
         val action = Action(kind = "ui.tap", ref = "row")
         val observation = Observation(
