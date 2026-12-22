@@ -20,12 +20,22 @@ class GestureDispatcher(
         return dispatch(path, durationMs)
     }
 
-    fun longPress(x: Int, y: Int) {
-        val path = Path().apply {
+    fun longPress(x: Int, y: Int): Boolean {
+        // Keep the pointer completely still while held. Some list items
+        // (DocumentsUI's file cards) treat even a one-pixel move as a drag and
+        // cancel the long press before it fires.
+        val still = Path().apply {
             moveTo(x.toFloat(), y.toFloat())
-            lineTo(x + 1f, y.toFloat())
+            lineTo(x.toFloat(), y.toFloat())
         }
-        dispatch(path, 900)
+        if (dispatch(still, 1_000)) return true
+        // Older gesture parsers reject a zero-length path; a sub-pixel move
+        // stays below the touch slop while giving the path a real segment.
+        val nearlyStill = Path().apply {
+            moveTo(x.toFloat(), y.toFloat())
+            lineTo(x + 0.1f, y.toFloat())
+        }
+        return dispatch(nearlyStill, 1_000)
     }
 
     fun doubleTap(x: Int, y: Int) {

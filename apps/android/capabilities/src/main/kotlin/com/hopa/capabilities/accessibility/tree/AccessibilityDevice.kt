@@ -215,11 +215,30 @@ class AccessibilityDevice(
     }
 
     override suspend fun longPress(ref: String?, x: Int?, y: Int?) {
+        if (ref != null) {
+            // Native controls that advertise long-click usually accept the
+            // accessibility action directly, which is more reliable than
+            // injecting a held gesture through the input pipeline.
+            var node = refs[ref] ?: throw IllegalArgumentException("stale ref $ref")
+            var depth = 0
+            while (depth < 6) {
+                runCatching { node.refresh() }
+                if (node.isLongClickable &&
+                    runCatching { node.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK) }
+                        .getOrDefault(false)
+                ) {
+                    delay(500)
+                    return
+                }
+                node = runCatching { node.parent }.getOrNull() ?: break
+                depth += 1
+            }
+        }
         val point = pointFor(ref, x, y)
         GestureDispatcher(awaitService(ACTION_WAIT_MS)).longPress(point.first, point.second)
         // dispatchGesture returns before the hold finishes; wait for the
         // long-press to land before the after-observation reads the screen.
-        delay(1_000)
+        delay(1_200)
     }
 
     override suspend fun type(text: String, ref: String?) {
