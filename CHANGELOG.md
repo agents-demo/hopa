@@ -17,12 +17,16 @@
   accessibility list with per-row Delete controls, confirming each deletion
   through the normal executor gate. When an anchor abstains or loses the
   screen before any approval, the same step is handed to the general model loop
-  instead of failing the task; a refused or approval-involved step still stops
-  and is never retried through another path. A blocked sign-in screen on a
+  instead of failing the task; a refused or approval-involved step, or a step
+  that latched to the on-device tree fallback, still ends honestly and is never
+  retried through another path. A blocked sign-in screen on a
   normal app exposes only redacted field roles to the local credential policy;
   when the request itself gives an email/phone and password, it fills and
-  submits the form without sending the password to the model or taking a
-  screenshot. Banking and password-manager packages stay fully blocked.
+  submits a recognized sign-in form (password role plus submit control) without
+  exposing the password field to the model or taking a screenshot; typed
+  password values are redacted from run records. OTP, card, PIN,
+  password-change/reset screens, banking and password-manager packages stay
+  fully blocked.
 - Scenario templates are gone: a goal is no longer matched against
   regex-triggered phrase templates or special-case planner prompt sentences.
   A configured planner routes the remaining goals (stored recipes, hand-written

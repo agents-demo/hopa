@@ -129,6 +129,7 @@ class NodeTreeReader(
         info.getBoundsInScreen(bounds)
         val zeroBounds = bounds.left == 0 && bounds.top == 0 &&
             bounds.right == 0 && bounds.bottom == 0
+        val filtering = screenWidth > 0 && screenHeight > 0
         val intersectsScreen = bounds.right > 0 && bounds.bottom > 0 &&
             bounds.left < screenWidth && bounds.top < screenHeight &&
             bounds.right > bounds.left && bounds.bottom > bounds.top
@@ -136,11 +137,13 @@ class NodeTreeReader(
         // of pixels below the fold, ahead of the dialog that is actually on
         // screen. Dropping off-screen subtrees keeps the node budget for the
         // visible controls instead of filling it with invisible list rows.
-        if (!zeroBounds && !intersectsScreen) {
+        if (filtering && !zeroBounds && !intersectsScreen) {
             return null
         }
         if (zeroBounds && info.childCount == 0) {
-            return null
+            if (!(info.isVisibleToUser && (info.isClickable || info.isFocused))) {
+                return null
+            }
         }
         val ref = "e${++counter}"
         refs[ref] = info
@@ -165,6 +168,8 @@ class NodeTreeReader(
             convert(child)?.let { children += it }
         }
         if (zeroBounds && children.isEmpty()) {
+            refs.remove(ref)
+            counter -= 1
             return null
         }
         if (text.isNotEmpty()) {

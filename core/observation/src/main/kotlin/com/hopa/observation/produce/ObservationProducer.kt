@@ -18,14 +18,18 @@ class ObservationProducer(
     private val limits: ObservationLimits = ObservationLimits(),
 ) {
     fun produce(raw: Observation): Observation {
-        val visibleTree = modalTree(raw.tree, raw.screenSize)
+        val modal = modalTree(raw.tree, raw.screenSize)
+        val visibleTree = modal ?: raw.tree
         val flat = mutableListOf<Item>()
         flatten(visibleTree, parent = -1, parentDropped = false, into = flat)
         val focusPath = focusPath(flat)
         val kept = select(flat, focusPath)
         val tree = rebuild(kept)
 
-        val redactedText = redact(raw.text)
+        // Derive modal text from the retained/redacted tree so a secret node
+        // dropped by select() cannot leak through the text block and a second
+        // produce() call stays idempotent.
+        val redactedText = redact(if (modal != null) treeText(tree) else raw.text)
         val text = redactedText.take(limits.maxTextChars)
         val truncated = raw.truncated ||
             kept.size < flat.size ||
@@ -41,11 +45,11 @@ class ObservationProducer(
      * and its ancestors stops the model from tapping controls that are not
      * actually on screen.
      */
-    private fun modalTree(tree: ObservationNode, screen: ScreenSize): ObservationNode {
+    private fun modalTree(tree: ObservationNode, screen: ScreenSize): ObservationNode? {
         val screenArea = screen.width.toLong() * screen.height.toLong()
-        if (screenArea <= 0) return tree
-        val path = modalPath(tree, screenArea, emptyList()) ?: return tree
-        if (path.isEmpty()) return tree
+        if (screen.width <= 0 || screen.height <= 0 || screenArea <= 0) return null
+        val path = modalPath(tree, screen, screenArea, emptyList(), visible = true) ?: return null
+        if (path.isEmpty()) return null
         fun keepPath(node: ObservationNode, depth: Int): ObservationNode {
             if (depth == path.size) return node
             val child = node.children.getOrNull(path[depth]) ?: return node
@@ -54,33 +58,54 @@ class ObservationProducer(
         return keepPath(tree, 0)
     }
 
+    private fun treeText(root: ObservationNode): String {
+        val lines = mutableListOf<String>()
+        fun walk(node: ObservationNode) {
+            if (node.text.isNotBlank()) lines += node.text
+            if (node.description.isNotBlank() && node.description != node.text) {
+                lines += node.description
+            }
+            node.children.forEach(::walk)
+        }
+        walk(root)
+        return lines.joinToString("\n")
+    }
+
     private fun modalPath(
         node: ObservationNode,
+        screen: ScreenSize,
         screenArea: Long,
         path: List<Int>,
+        visible: Boolean,
     ): List<Int>? {
-        if (node.visible && isFullScreenModal(node, screenArea)) return path
+        val nodeVisible = visible && node.visible
+        if (nodeVisible && isFullScreenModal(node, screen, screenArea)) return path
         node.children.forEachIndexed { index, child ->
-            modalPath(child, screenArea, path + index)?.let { return it }
+            modalPath(child, screen, screenArea, path + index, nodeVisible)?.let { return it }
         }
         return null
     }
 
-    private fun isFullScreenModal(node: ObservationNode, screenArea: Long): Boolean {
+    private fun isFullScreenModal(node: ObservationNode, screen: ScreenSize, screenArea: Long): Boolean {
         val bounds = node.bounds ?: return false
         if (bounds.size != 4) return false
         val width = (bounds[2] - bounds[0]).coerceAtLeast(0).toLong()
         val height = (bounds[3] - bounds[1]).coerceAtLeast(0).toLong()
         if (width == 0L || height == 0L) return false
-        if (width * height * 2 < screenArea) return false
-        val type = node.type.lowercase()
+        if (width * height * 4 < screenArea * 3) return false
+        if (width < screen.width.toLong() * 3 / 4) return false
+        if (height < screen.height.toLong() * 3 / 4) return false
+        val type = node.type.substringAfterLast('.').lowercase()
         val id = node.id.substringAfterLast('/').lowercase()
         val description = node.description.lowercase()
-        return type.endsWith("dialog") ||
-            id.contains("modal") ||
-            id.contains("dialog") ||
-            description.contains("modal") ||
-            description.contains("dialog")
+        val typeModal = type == "dialog" || type.endsWith("dialog") ||
+            type.contains("modal") || type.contains("popup")
+        val idModal = id == "modal" || id.endsWith("modal") || id.endsWith("_modal") ||
+            id.endsWith("-modal") || id.contains("dialog")
+        val descModal = description == "modal" || description == "dialog" || description == "popup" ||
+            description.startsWith("modal ") || description.startsWith("dialog ") ||
+            description.startsWith("popup ")
+        return typeModal || idModal || descModal
     }
 
     private fun flatten(node: ObservationNode, parent: Int, parentDropped: Boolean, into: MutableList<Item>) {

@@ -23,6 +23,7 @@ import kotlin.coroutines.resume
 object ScreenOcr {
 
     private const val OCR_MAX_EDGE = 3_600
+    private const val OCR_MAX_UPSCALE = 1.6f
 
     private val recognizer by lazy {
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
@@ -72,13 +73,12 @@ object ScreenOcr {
     private fun upscale(bitmap: Bitmap): Bitmap {
         val longest = maxOf(bitmap.width, bitmap.height)
         if (longest <= 0 || longest >= OCR_MAX_EDGE) return bitmap
-        val scale = OCR_MAX_EDGE.toFloat() / longest
+        val scale = minOf(OCR_MAX_EDGE.toFloat() / longest, OCR_MAX_UPSCALE)
         val width = (bitmap.width * scale).toInt().coerceAtLeast(1)
         val height = (bitmap.height * scale).toInt().coerceAtLeast(1)
         return runCatching { Bitmap.createScaledBitmap(bitmap, width, height, true) }
             .getOrDefault(bitmap)
     }
-
 
     /**
      * Black out every block whose text the redactor would change. Returns the

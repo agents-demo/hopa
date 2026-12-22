@@ -908,6 +908,11 @@ class TurnRunner(
         if (records.any { it.error == ErrorCodes.REFUSED }) {
             return false
         }
+        // A recipe must replay cleanly; do not bake a failed or unexecuted
+        // step from a recovered anchor/model fallback into the stored path.
+        if (records.any { !it.executed || it.error != null }) {
+            return false
+        }
         if (records.any { it.approved == true || it.classification == "sensitive" }) {
             return false
         }
@@ -918,6 +923,10 @@ class TurnRunner(
             return false
         }
         if (records.any { !it.action.ref.isNullOrBlank() && it.targetKey.isNullOrBlank() }) {
+            return false
+        }
+        // A record with a redacted credential is not a replayable recipe.
+        if (records.any { it.action.text == "[redacted]" }) {
             return false
         }
         return runCatching {

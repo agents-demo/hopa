@@ -57,6 +57,24 @@ class ActionExecutorTest {
     }
 
     @Test
+    fun a_secret_field_value_is_redacted_from_the_run_record() = runBlocking {
+        val harness = Harness(allow = false)
+        val field = com.hopa.contracts.wire.ObservationNode(
+            ref = "e1",
+            type = "EditText",
+            description = "login:field:1:password",
+            bounds = listOf(0, 0, 500, 100),
+        )
+        harness.device.observation = FakeDevice.sample().copy(
+            tree = com.hopa.contracts.wire.ObservationNode(type = "root", children = listOf(field)),
+        )
+        val result = harness.execute(Action(kind = "ui.type", ref = "e1", text = "note2026"))
+
+        assertEquals(listOf("note2026"), harness.device.typedTexts)
+        assertEquals("[redacted]", result.record.action.text)
+    }
+
+    @Test
     fun a_scroll_with_direction_and_an_anchor_still_scrolls() = runBlocking {
         val harness = Harness(allow = false)
         val result = harness.execute(
@@ -65,7 +83,9 @@ class ActionExecutorTest {
 
         assertTrue(result.record.executed)
         val swipe = harness.device.swipes.single()
-        assertEquals(swipe[0], swipe[2])
+        assertEquals(542, swipe[0])
+        assertEquals(542, swipe[2])
+        assertEquals(800, (swipe[1] + swipe[3]) / 2)
         assertTrue(swipe[1] < swipe[3], "up means content moves down")
     }
 

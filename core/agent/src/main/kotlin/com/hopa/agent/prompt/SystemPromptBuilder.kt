@@ -86,6 +86,10 @@ class SystemPromptBuilder {
                 "comment, message or other text field inside it: tap the field, type the " +
                 "text with ui.type, then tap the visible Send, Submit, Post or Reply " +
                 "button; do not close the dialog before submitting.",
+            "ui.type replaces the whole value of a text field. When editing an existing " +
+                "note or document, send the complete text the field should contain; do " +
+                "not send only the new prefix, suffix or replacement fragment unless the " +
+                "editor has its own insert action.",
             "Apps may reformat a value after typing it (for example 799-802-1530 becomes " +
                 "(799) 802-1530). If the characters or digits match what the goal asked for, " +
                 "the field is filled correctly: do not type the same value again.",

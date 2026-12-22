@@ -19,6 +19,11 @@ internal object SensitiveLoginForm {
         """^\s*(?:log\s*in|login|sign\s*in|signin|continue|next|登录|登陆)\s*$""",
         RegexOption.IGNORE_CASE,
     )
+    private val NON_LOGIN = Regex(
+        "(?i)\\b(?:verification\\s+code|one[- ]?time|otp|passcode|card\\s+number|cvv|cvc|" +
+            "new\\s+password|confirm\\s+password|reset\\s+password|change\\s+password|" +
+            "current\\s+password|enter\\s+pin)\\b",
+    )
 
     private fun hasAny(text: String, vararg needles: String): Boolean =
         needles.any { text.contains(it, ignoreCase = true) }
@@ -53,6 +58,20 @@ internal object SensitiveLoginForm {
         if (roles.none { it in setOf("email", "phone", "name") } && roles.first() == "generic") {
             roles[0] = "email"
         }
+        // Only a real sign-in form with a password field and an explicit submit
+        // control may expose its redacted roles. OTP, card, PIN and
+        // password-change/reset screens stay fully blocked.
+        if ("password" !in roles) return null
+        val rawText = nodes
+            .flatMap { listOf(it.id, it.description, it.text) }
+            .joinToString(" ")
+            .lowercase()
+        if (NON_LOGIN.containsMatchIn(rawText)) return null
+        val submitNode = nodes
+            .filterNot { EDITABLE.containsMatchIn(it.type) }
+            .filter { it.clickable && isSubmit(it) }
+            .maxByOrNull { it.bounds?.getOrNull(3) ?: Int.MIN_VALUE }
+            ?: return null
 
         val controls = mutableListOf<ObservationNode>()
         val refs = mutableSetOf<String>()
@@ -61,17 +80,9 @@ internal object SensitiveLoginForm {
             controls += safe
             refs += safe.ref
         }
-
-        val submitNode = nodes
-            .filterNot { EDITABLE.containsMatchIn(it.type) }
-            .filter { it.clickable && isSubmit(it) }
-            .maxByOrNull { it.bounds?.getOrNull(3) ?: Int.MIN_VALUE }
-        if (submitNode != null) {
-            val safe = sanitize(submitNode, "login:submit").copy(clickable = true)
-            controls += safe
-            refs += safe.ref
-        }
-        if (controls.isEmpty()) return null
+        val safeSubmit = sanitize(submitNode, "login:submit").copy(clickable = true)
+        controls += safeSubmit
+        refs += safeSubmit.ref
 
         val safeObservation = observation.copy(
             focus = "",

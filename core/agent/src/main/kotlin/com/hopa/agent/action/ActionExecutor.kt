@@ -85,7 +85,7 @@ class ActionExecutor(
                 runId = runId,
                 step = step,
                 traceId = traceId,
-                action = intended.action,
+                action = recordedAction(intended.action, before),
                 classification = label(classification),
                 tier = intended.tier,
                 approved = false,
@@ -149,7 +149,7 @@ class ActionExecutor(
                         runId = runId,
                         step = step,
                         traceId = traceId,
-                        action = intended.action,
+                        action = recordedAction(intended.action, before),
                         classification = label(classification),
                         tier = intended.tier,
                         approved = true,
@@ -202,7 +202,7 @@ class ActionExecutor(
                     runId = runId,
                     step = step,
                     traceId = traceId,
-                    action = attempt.action,
+                    action = recordedAction(attempt.action, before),
                     classification = label(classification),
                     tier = attempt.tier,
                     approved = approved,
@@ -229,7 +229,7 @@ class ActionExecutor(
                     runId = runId,
                     step = step,
                     traceId = traceId,
-                    action = attempt.action,
+                    action = recordedAction(attempt.action, before),
                     classification = if (error.payment) "payment" else "sensitive",
                     tier = attempt.tier,
                     approved = false,
@@ -252,7 +252,7 @@ class ActionExecutor(
                     runId = runId,
                     step = step,
                     traceId = traceId,
-                    action = attempt.action,
+                    action = recordedAction(attempt.action, before),
                     classification = label(classification),
                     tier = attempt.tier,
                     approved = false,
@@ -290,7 +290,7 @@ class ActionExecutor(
                 runId = runId,
                 step = step,
                 traceId = traceId,
-                action = attempt.action,
+                action = recordedAction(attempt.action, before),
                 classification = label(classification),
                 tier = attempt.tier,
                 approved = approved,
@@ -366,7 +366,12 @@ class ActionExecutor(
                 val points = if (explicitPath) {
                     intArrayOf(action.x!!, action.y!!, action.toX!!, action.toY!!)
                 } else {
-                    scrollGeometry.swipe(before.screenSize, action.direction.orEmpty())
+                    scrollGeometry.swipe(
+                        before.screenSize,
+                        action.direction.orEmpty(),
+                        anchorX = action.x,
+                        anchorY = action.y,
+                    )
                 }
                 device.swipe(points[0], points[1], points[2], points[3])
             }
@@ -613,12 +618,32 @@ class ActionExecutor(
         )
     }
 
+    /**
+     * Keep a typed password or code out of the persisted run record. The
+     * credential policy still executes the real text through the device port,
+     * but the audit trail only needs to know that a secret field was filled.
+     */
+    private fun recordedAction(action: Action, before: Observation): Action {
+        if (action.kind != "ui.type") return action
+        val ref = action.ref ?: return action
+        val node = NodeAnchor.find(before.tree, ref) ?: return action
+        val target = listOf(node.type, node.id, node.description, node.text).joinToString(" ")
+        if (!SECRET_FIELD.containsMatchIn(target)) return action
+        return action.copy(text = REDACTED_SECRET)
+    }
+
     private companion object {
         /** How long to let Back settle before looking for the reviewed app again. */
         const val RESTORE_SETTLE_MS = 300L
 
         /** Back/observe rounds after an approval before falling back to a launch. */
         const val RESTORE_ATTEMPTS = 4
+
+        const val REDACTED_SECRET = "[redacted]"
+
+        val SECRET_FIELD = Regex(
+            "(?i)password|passwd|passcode|one[- ]?time|\\botp\\b|verification code|\\bpin\\b|cvv|cvc",
+        )
     }
 
     private fun label(level: RiskLevel): String = when (level) {

@@ -43,14 +43,15 @@ class ActionClassifier {
         val tree = observation?.tree ?: return false
         val flat = flatten(tree)
         val target = resolveTapTarget(action, flat) ?: return false
-        if (hasSendLabel(target.node)) {
+        if (hasSendLabel(target.node) || hasOutgoingLabel(target.node, observation)) {
             return true
         }
         var up = target.parent
         while (up != null && !up.node.clickable) {
             up = up.parent
         }
-        return up != null && hasSendLabel(up.node)
+        return up != null &&
+            (hasSendLabel(up.node) || hasOutgoingLabel(up.node, observation))
     }
 
     private fun resolveTapTarget(action: Action, flat: List<Flat>): Flat? {
@@ -119,6 +120,34 @@ class ActionClassifier {
         return text in CHINESE_SEND_LABELS
     }
 
+    /**
+     * Outward actions in comment and message forms: Post, Reply, Publish and
+     * similar whole labels, and Submit when the screen is a conversation or
+     * comment form. A generic Submit button on a drawing or settings form
+     * stays a normal tap.
+     */
+    private fun hasOutgoingLabel(node: ObservationNode, observation: Observation): Boolean {
+        val type = node.type.lowercase()
+        if (type.contains("edittext")) {
+            return false
+        }
+        val control = node.clickable || type.contains("button")
+        if (!control) {
+            return false
+        }
+        val labels = listOf(
+            node.text.trim(),
+            node.description.trim(),
+            idLabel(node.id),
+        ).map { label -> label.lowercase().replace(Regex("\\s+"), " ") }
+            .filter { it.isNotEmpty() }
+        if (labels.any { it in ALWAYS_OUTGOING_LABELS }) {
+            return true
+        }
+        val contextual = labels.any { it in CONTEXTUAL_OUTGOING_LABELS }
+        return contextual && CONVERSATION_CONTEXT.containsMatchIn(textOf(observation).orEmpty())
+    }
+
     /** A message bubble or text field carries content, not a button label. */
     private fun looksLikeControlLabel(node: ObservationNode): Boolean {
         val type = node.type.lowercase()
@@ -175,7 +204,12 @@ class ActionClassifier {
         // tap; an inbox's Compose next to a bill preview does not.
         if (
             isTerminalButton(local) && hasAmount(full) &&
-            (containsAny(full, ApprovalPolicyData.PAYMENT_WORDS) || isBarePaymentLabel(local))
+            (
+                containsAny(full, ApprovalPolicyData.PAYMENT_WORDS) ||
+                    containsAny(local, ApprovalPolicyData.PAYMENT_WORDS) ||
+                    isBarePaymentLabel(full) ||
+                    isBarePaymentLabel(local)
+                )
         ) {
             return true
         }
@@ -206,13 +240,22 @@ class ActionClassifier {
         }
         // An unlabeled toolbar/FAB icon is identified by its id ("fb_main_add"),
         // not by the amounts and unrelated "Payment" rows elsewhere on the
-        // screen. Keep the check local to the control; only a named terminal
-        // button falls through to the whole screen below.
-        val local = subtreeText(row.node).ifBlank {
-            row.node.id.replace('_', ' ').trim()
-        }
-        return local
+        // screen. Keep the check local to the control; a completely unlabeled
+        // control falls back to the whole screen instead of failing open.
+        val local = subtreeText(row.node).trim().ifBlank { idLabel(row.node.id) }
+        return local.ifBlank { full }
     }
+
+    private fun idLabel(id: String): String =
+        id.substringAfterLast('/')
+            .replace(Regex("([a-z0-9])([A-Z])"), "$1 $2")
+            .replace(Regex("[-_]"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
+    private fun camelSpaced(text: String): String =
+        text.replace(Regex("([a-z0-9])([A-Z])"), "$1 $2")
+            .replace(Regex("([A-Z]+)([A-Z][a-z])"), "$1 $2")
 
     fun extractPaymentContext(observation: Observation?): PaymentContext {
         val text = textOf(observation) ?: return PaymentContext(
@@ -275,7 +318,7 @@ class ActionClassifier {
 
     private fun hasPaymentAction(text: String): Boolean {
         for (line in text.lines()) {
-            val trimmed = line.trim().lowercase()
+            val trimmed = camelSpaced(line).trim().lowercase()
             if (trimmed.isEmpty() || trimmed.length > 24) {
                 continue
             }
@@ -314,7 +357,7 @@ class ActionClassifier {
      * "Pay" control. CJK labels have no spaces, so they still match as text.
      */
     private fun containsAny(text: String, words: List<String>): Boolean {
-        val lower = text.lowercase()
+        val lower = camelSpaced(text).lowercase()
         return words.any { word ->
             val needle = word.lowercase()
             if (needle.all { it.code < 128 }) {
@@ -371,6 +414,21 @@ class ActionClassifier {
         val TOKEN_RE = Regex("[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|[0-9]+")
         val CHINESE_SEND_LABELS = listOf("发送", "發送", "送出", "傳送")
         val WHOLE_SEND_LABELS = setOf("send", "send message")
+        val ALWAYS_OUTGOING_LABELS = setOf(
+            "tweet",
+            "publish",
+            "post comment",
+            "add comment",
+            "post reply",
+            "reply post",
+            "send reply",
+            "send post",
+            "submit comment",
+        )
+        val CONTEXTUAL_OUTGOING_LABELS = setOf("post", "reply", "submit", "comment")
+        val CONVERSATION_CONTEXT = Regex(
+            "(?i)\\b(?:comment|comments|reply|replies|message|messages|draft|thread|thought)\\b",
+        )
 
         /**
          * Button labels whose tap ends a transaction. The amount check stays

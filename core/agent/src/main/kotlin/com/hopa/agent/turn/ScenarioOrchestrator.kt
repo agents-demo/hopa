@@ -45,7 +45,9 @@ import java.time.LocalDate
  *     The gate is unchanged - anchors stay deciders, never executors. An
  *     outward Send tap reaches the executor's approval card (the single
  *     question) and is proven by the Sent snapshot; an unproven send is
- *     never reported as sent.
+ *     never reported as sent. If the anchor loses the screen without an
+ *     approval/refusal or a latched tree fallback, the same step is handed
+ *     to the general model loop.
  *  3. The anchor's result (the values a finished screen carried, e.g. maps'
  *     ETA) flows back: the planner formalizes the next app's mission from it,
  *     or a fixed plan's `<result:<app>.<slot>>` placeholders are filled from it.
@@ -623,6 +625,11 @@ class ScenarioOrchestrator(
     ): StepOut {
         val anchorOut = anchorStep(request, tables, anchor, goal, mission, index, beforeStep, isCancelled)
         if (anchorOut.pending || anchorOut.result.error == null) return anchorOut
+        // A latched on-device tree fallback must end the turn honestly, not
+        // fall through to the general model loop (ADR-0037, decision 8).
+        val treeFallback = "tree" in anchorOut.result.sources ||
+            anchorOut.result.stepSources.values.any { it == "tree" }
+        if (treeFallback) return anchorOut
         val approvalInvolved = anchorOut.result.error?.code == ErrorCodes.REFUSED ||
             anchorOut.result.records.any { it.error == ErrorCodes.REFUSED || it.approved != null }
         if (approvalInvolved) return anchorOut

@@ -37,8 +37,15 @@ loop. The request explains what may not be undoable.
 
 ## Passwords and one-time codes
 
-- HOPA never types into a password, passcode, OTP or CVV field. The action is
-  blocked and the user takes over.
+- HOPA never reads a password, passcode, OTP or CVV field into the model, and
+  those screens stay blocked by default. Banking and password-manager packages
+  are always fully blocked.
+- When the request itself explicitly gives an email/phone and password for a
+  recognized normal-app sign-in form (redacted password role plus a submit
+  control), the local credential policy may fill and submit that form without a
+  screenshot. The password field is never shown to the model, screen text stays
+  hidden, and the typed value is redacted from run records. OTP, card, PIN and
+  password-change/reset screens remain blocked.
 - Sensitive screens (banking, card number) are detected; unknown or unreadable
   content is handed over rather than guessed.
 

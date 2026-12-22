@@ -48,4 +48,47 @@ class SensitiveLoginFormTest {
         )
         assertEquals(null, SensitiveLoginForm.of(blocked))
     }
+
+    @Test
+    fun an_otp_or_card_screen_stays_blocked() {
+        val otp = observation().copy(
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(ref = "e1", type = "EditText", description = "Verification code"),
+                    ObservationNode(ref = "e2", type = "Button", text = "Continue", clickable = true),
+                ),
+            ),
+        )
+        assertEquals(null, SensitiveLoginForm.of(otp))
+    }
+
+    @Test
+    fun a_password_change_screen_stays_blocked() {
+        val change = observation().copy(
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(ref = "e1", type = "EditText", description = "Current password"),
+                    ObservationNode(ref = "e2", type = "EditText", description = "New password"),
+                    ObservationNode(ref = "e3", type = "Button", text = "Continue", clickable = true),
+                ),
+            ),
+        )
+        assertEquals(null, SensitiveLoginForm.of(change))
+    }
+
+    @Test
+    fun a_login_form_without_a_submit_control_stays_blocked() {
+        val noSubmit = observation().copy(
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(ref = "e1", type = "EditText", description = "Email"),
+                    ObservationNode(ref = "e2", type = "EditText", description = "Password"),
+                ),
+            ),
+        )
+        assertEquals(null, SensitiveLoginForm.of(noSubmit))
+    }
 }

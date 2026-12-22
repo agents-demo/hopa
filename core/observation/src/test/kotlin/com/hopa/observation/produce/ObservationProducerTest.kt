@@ -108,11 +108,13 @@ class ObservationProducerTest {
             bounds = listOf(0, 0, 1080, 2400),
             children = listOf(feed, dialog),
         )
-        val produced = producer.produce(observation(tree = tree))
+        val produced = producer.produce(observation(text = "background card\nNote detail\nClose", tree = tree))
         val ids = mutableListOf<String>()
         collectIds(produced.tree, ids)
         assertTrue(ids.contains("detail-modal"))
         assertFalse(ids.contains("feed"))
+        assertFalse(produced.text.contains("background card"))
+        assertTrue(produced.text.contains("Close"))
     }
 
     @Test
@@ -138,6 +140,52 @@ class ObservationProducerTest {
         collectIds(produced.tree, ids)
         assertTrue(ids.contains("feed"))
         assertTrue(ids.contains("small-dialog"))
+    }
+
+    @Test
+    fun a_large_non_modal_container_with_dialog_wording_is_not_pruned() {
+        val page = ObservationNode(
+            id = "feed",
+            bounds = listOf(0, 128, 1080, 2339),
+            children = listOf(
+                ObservationNode(type = "Button", text = "Open dialog"),
+                ObservationNode(type = "Button", text = "Keep me"),
+            ),
+        )
+        val tree = ObservationNode(
+            type = "WebView",
+            bounds = listOf(0, 0, 1080, 2400),
+            children = listOf(page),
+        )
+        val produced = producer.produce(observation(tree = tree))
+        val ids = mutableListOf<String>()
+        collectIds(produced.tree, ids)
+        assertTrue(ids.contains("feed"))
+    }
+
+    @Test
+    fun modal_text_drops_secret_nodes_and_is_idempotent() {
+        val dialog = ObservationNode(
+            type = "Dialog",
+            id = "detail-modal",
+            bounds = listOf(0, 128, 1080, 2339),
+            children = listOf(
+                ObservationNode(type = "EditText", description = "password", text = "hunter2"),
+                ObservationNode(type = "Button", text = "Close"),
+            ),
+        )
+        val tree = ObservationNode(
+            type = "WebView",
+            bounds = listOf(0, 0, 1080, 2400),
+            children = listOf(dialog),
+        )
+        val first = producer.produce(observation(tree = tree))
+        val second = producer.produce(first)
+        assertFalse(first.text.contains("hunter2"))
+        assertFalse(first.text.contains("password"))
+        assertTrue(first.text.contains("Close"))
+        assertEquals(first.text, second.text)
+        assertEquals(first.hash, second.hash)
     }
 
     @Test

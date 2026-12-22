@@ -165,7 +165,7 @@ class CredentialLoginDecisionPolicy : DecisionPolicy {
             creds.password?.let { if ("password" !in used) add(it) }
         }.toMutableList()
         for (field in fields) {
-            if (field.key in out) continue
+            if (field.key in out || field.role != "generic") continue
             val next = remaining.firstOrNull() ?: break
             out[field.key] = next
             remaining.removeAt(0)
@@ -232,7 +232,7 @@ class CredentialLoginDecisionPolicy : DecisionPolicy {
             """(?i)\b(?:phone(?:\s+number)?|mobile|tel)\b\s*(?:is\s+|[:=]\s*)?["']?(\+?\d{6,15})""",
         )
         val NAME = Regex(
-            """(?i)\bname\b\s+([A-Za-z][A-Za-z.'-]*(?:\s+[A-Z][A-Za-z.'-]*)?)""",
+            """(?i)\bname\b\s*(?:is\s+|[:=]\s*)?["']?([A-Za-z][A-Za-z.'-]*(?:\s+[A-Z][A-Za-z.'-]*)?)""",
         )
     }
 }

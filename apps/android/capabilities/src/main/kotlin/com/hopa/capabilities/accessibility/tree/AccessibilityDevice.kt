@@ -225,19 +225,27 @@ class AccessibilityDevice(
             var depth = 0
             while (depth < 6) {
                 runCatching { node.refresh() }
-                val ok = runCatching {
-                    node.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)
-                }.getOrDefault(false)
-                if (ok) {
-                    delay(500)
-                    return
+                if (node.isVisibleToUser && node.isEnabled &&
+                    (node.isLongClickable || node.isClickable)
+                ) {
+                    val ok = runCatching {
+                        node.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)
+                    }.getOrDefault(false)
+                    if (ok) {
+                        delay(500)
+                        return
+                    }
                 }
                 node = runCatching { node.parent }.getOrNull() ?: break
                 depth += 1
             }
         }
         val point = pointFor(ref, x, y)
-        GestureDispatcher(awaitService(ACTION_WAIT_MS)).longPress(point.first, point.second)
+        val dispatched = GestureDispatcher(awaitService(ACTION_WAIT_MS))
+            .longPress(point.first, point.second)
+        if (!dispatched) {
+            throw IllegalStateException("the long-press gesture was refused")
+        }
         // dispatchGesture returns before the hold finishes; wait for the
         // long-press to land before the after-observation reads the screen.
         delay(1_200)
@@ -274,13 +282,26 @@ class AccessibilityDevice(
         delay(100)
         val clipboard = context.getSystemService(ClipboardManager::class.java)
         val previous = clipboard.primaryClip
-        clipboard.setPrimaryClip(ClipData.newPlainText("HOPA", text))
-        runCatching { target.performAction(AccessibilityNodeInfo.ACTION_PASTE) }
-        val carried = waitForCarry(target, text)
-        restoreClipboard(clipboard, previous)
-        if (carried) {
-            delay(150)
-            return
+        try {
+            clipboard.setPrimaryClip(ClipData.newPlainText("HOPA", text))
+            val pasted = runCatching {
+                target.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+            }.getOrDefault(false)
+            if (target.isPassword) {
+                // Secure fields report bullets or empty, not the typed value.
+                if (pasted) {
+                    delay(150)
+                    return
+                }
+            } else {
+                val carried = waitForCarry(target, text)
+                if (carried) {
+                    delay(150)
+                    return
+                }
+            }
+        } finally {
+            restoreClipboard(clipboard, previous)
         }
         throw IllegalStateException("the field refused the text")
     }

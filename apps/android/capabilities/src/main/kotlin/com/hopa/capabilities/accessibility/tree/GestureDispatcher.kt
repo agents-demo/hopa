@@ -24,9 +24,11 @@ class GestureDispatcher(
         // Keep the movement inside the touch slop but give the gesture path a
         // real (non-zero) segment so the input pipeline holds it for the full
         // duration instead of treating it as an instant tap.
+        val width = service.resources.displayMetrics.widthPixels.coerceAtLeast(1)
+        val endX = if (x + 4 <= width - 1) x + 4f else (x - 4).coerceAtLeast(0).toFloat()
         val path = Path().apply {
             moveTo(x.toFloat(), y.toFloat())
-            lineTo(x + 4f, y.toFloat())
+            lineTo(endX, y.toFloat())
         }
         return dispatch(path, 1_000)
     }
