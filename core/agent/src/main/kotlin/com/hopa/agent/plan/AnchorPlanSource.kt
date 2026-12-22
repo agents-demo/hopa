@@ -355,8 +355,8 @@ class AnchorPlanSource(
             "A model step that only gathers information for a later step must ask for the values " +
                 "the GOAL needs, not list every row or item on the screen. Keep its wording short. " +
                 "If it reads records for a later app step, carry every field they show (name, " +
-                "amount, category, note) into the next step; the destination stores the note " +
-                "without a selection marker such as 'Reimbursable.'.\n",
+                "amount, category, note) into the next step, leaving out any marker or " +
+                "instruction that only selected the row and is not part of the record.\n",
         )
         append(
             "One step per reply. Use the results of the steps already done; never invent new values. " +
@@ -400,8 +400,8 @@ class AnchorPlanSource(
             "A model step that only gathers information for a later step must ask for the values " +
                 "the GOAL needs, not list every row or item on the screen. Keep its wording short. " +
                 "If it reads records for a later app step, carry every field they show (name, " +
-                "amount, category, note) into the next step; the destination stores the note " +
-                "without a selection marker such as 'Reimbursable.'.\n",
+                "amount, category, note) into the next step, leaving out any marker or " +
+                "instruction that only selected the row and is not part of the record.\n",
         )
         append("One step per reply. Use the results of the steps already done; never invent new values.\n")
         append(

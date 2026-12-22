@@ -68,9 +68,9 @@ class ModelDecisionPolicy(
                     "If a detail it asks for is not on the screen or file, say it is not shown. " +
                     "When reading records from a file, image or list, report every field shown for " +
                     "each matching record, including category and note. When copying records into " +
-                    "another app, keep every field (name, amount, category, note); if a note has a " +
-                    "selection marker such as 'Reimbursable.' that says why the row was chosen, " +
-                    "store the note without that marker."
+                    "another app, keep every field (name, amount, category, note) and leave out " +
+                    "any marker or instruction that only selected the row and is not part of the " +
+                    "record itself."
             }
             ?: context.goal
         val task = TaskClass.of(routeGoal)
