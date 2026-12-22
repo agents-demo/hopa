@@ -79,6 +79,18 @@ object ColorHints {
                 if (colors.size in 2..8) {
                     node2 = node.copy(description = "colors " + colors.joinToString(", ") { hex(it) })
                 }
+            } else if (node.clickable && node.type.contains("Image", ignoreCase = true) &&
+                width >= 200 && height >= 200 &&
+                width.toFloat() / height in 0.5f..2.0f
+            ) {
+                val colors = canvasColors(bitmap, left, top, right, bottom)
+                node2 = node.copy(
+                    description = if (colors.isEmpty()) {
+                        "canvas blank"
+                    } else {
+                        "canvas shows colors " + colors.joinToString(", ") { hex(it) }
+                    },
+                )
             }
         }
         if (node.children.isEmpty()) return node2
@@ -114,6 +126,49 @@ object ColorHints {
             max(abs(p.first - median.first), max(abs(p.second - median.second), abs(p.third - median.third)))
         }
         return if (spread <= 24) median else null
+    }
+
+    private fun canvasColors(
+        bitmap: Bitmap,
+        left: Int,
+        top: Int,
+        right: Int,
+        bottom: Int,
+    ): List<Triple<Int, Int, Int>> {
+        val inset = 4
+        val l = (left + inset).coerceAtLeast(0)
+        val t = (top + inset).coerceAtLeast(0)
+        val r = (right - inset).coerceAtMost(bitmap.width)
+        val b = (bottom - inset).coerceAtMost(bitmap.height)
+        if (r <= l || b <= t) return emptyList()
+        val width = r - l
+        val height = b - t
+        val pixels = IntArray(width * height)
+        bitmap.getPixels(pixels, 0, width, l, t, width, height)
+        val buckets = HashMap<Int, LongArray>()
+        for (pixel in pixels) {
+            val red = (pixel shr 16) and 0xff
+            val green = (pixel shr 8) and 0xff
+            val blue = pixel and 0xff
+            if (255 - red + 255 - green + 255 - blue < 90) continue
+            val key = ((red shr 4) shl 8) or ((green shr 4) shl 4) or (blue shr 4)
+            val bucket = buckets.getOrPut(key) { LongArray(4) }
+            bucket[0] += 1
+            bucket[1] += red
+            bucket[2] += green
+            bucket[3] += blue
+        }
+        return buckets.values
+            .filter { it[0] >= 20 }
+            .sortedByDescending { it[0] }
+            .take(5)
+            .map { bucket ->
+                Triple(
+                    (bucket[1] / bucket[0]).toInt(),
+                    (bucket[2] / bucket[0]).toInt(),
+                    (bucket[3] / bucket[0]).toInt(),
+                )
+            }
     }
 
     private fun horizontalSwatches(
