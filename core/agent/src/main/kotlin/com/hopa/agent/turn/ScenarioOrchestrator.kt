@@ -387,7 +387,7 @@ class ScenarioOrchestrator(
                                 ),
                             )
                         }
-                        anchorStep(
+                        anchorOrModelStep(
                             request,
                             tables,
                             anchor,
@@ -492,7 +492,7 @@ class ScenarioOrchestrator(
                                 ),
                             )
                         }
-                        anchorStep(request, tables, anchor, mission, parsed, index, beforeStep, isCancelled)
+                        anchorOrModelStep(request, tables, anchor, mission, parsed, index, beforeStep, isCancelled)
                     }
                 }
             }
@@ -603,6 +603,43 @@ class ScenarioOrchestrator(
             }
             return StepOut(result, anchorPolicy.collectedValues, pending = false)
         }
+    }
+
+    /**
+     * Run an anchor mission, and when the anchor cannot find a safe path hand
+     * the same goal to the general model loop instead of failing the task.
+     * A denial is final: a refused approval is never retried through the
+     * model or another path.
+     */
+    private suspend fun anchorOrModelStep(
+        request: TurnRequest,
+        tables: CatalogSnapshot,
+        anchor: AnchorApp,
+        goal: String,
+        mission: com.hopa.decision.anchor.ParsedMission?,
+        index: Int,
+        beforeStep: suspend () -> StepGate,
+        isCancelled: () -> Boolean,
+    ): StepOut {
+        val anchorOut = anchorStep(request, tables, anchor, goal, mission, index, beforeStep, isCancelled)
+        if (anchorOut.pending || anchorOut.result.error == null) return anchorOut
+        val approvalInvolved = anchorOut.result.error?.code == ErrorCodes.REFUSED ||
+            anchorOut.result.records.any { it.error == ErrorCodes.REFUSED || it.approved != null }
+        if (approvalInvolved) return anchorOut
+        val fallback = modelStepOrNull(request, goal, index, beforeStep, isCancelled) ?: return anchorOut
+        val first = anchorOut.result
+        val second = fallback.result
+        val base = (first.stepSources.keys + first.handoffs.keys).maxOrNull()?.plus(1) ?: 0
+        val merged = second.copy(
+            records = first.records + second.records,
+            narration = first.narration + second.narration,
+            usage = first.usage.plus(second.usage),
+            sources = first.sources + second.sources,
+            stepSources = first.stepSources + second.stepSources.mapKeys { it.key + base },
+            handoffs = first.handoffs + second.handoffs.mapKeys { it.key + base },
+            functionResults = first.functionResults + second.functionResults,
+        )
+        return StepOut(merged, fallback.collected, pending = false)
     }
 
     /** One general-loop step for an app the anchors do not cover. */

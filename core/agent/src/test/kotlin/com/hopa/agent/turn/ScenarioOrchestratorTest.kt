@@ -668,6 +668,30 @@ class ScenarioOrchestratorTest {
     }
 
     @Test
+    fun `an anchor that loses the screen hands the same step to the general loop`() = runBlocking {
+        val anchors = listOf(miniApp("test", TEST, eta = false))
+        val device = ScriptedDevice(
+            listOf(
+                screen("com.android.launcher", button("b1", "GO"), ObservationNode(text = "START")),
+                screen(TEST, ObservationNode(text = "UNKNOWN")),
+            ),
+        )
+        val harness = Harness(device, anchors)
+        harness.modelReplies["value 42"] = "Done by the general loop."
+        val plan = MissionPlan(
+            goal = "value 42",
+            steps = listOf(MissionPlanStep(app = "test", kind = "value", mission = "value 42")),
+        )
+
+        val outcome = harness.orchestrator().run(harness.request("value 42"), plan)
+
+        assertNull(outcome.error)
+        assertEquals(listOf("value 42"), harness.modelGoals)
+        assertEquals("SUCCESS", outcome.steps[0].status)
+        assertTrue(outcome.answer.contains("Done by the general loop."), outcome.answer)
+    }
+
+    @Test
     fun `a planner failure on the first step falls back to the general loop`() = runBlocking {
         val anchors = listOf(miniApp("test", TEST, eta = true))
         val harness = Harness(chainDevice(), anchors)
