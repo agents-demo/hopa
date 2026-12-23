@@ -150,14 +150,16 @@ class SystemPromptBuilder {
                 "songs, and then answer. Do not repeat the menu of a song that is already " +
                 "in the queue. To " +
                 "export a playlist choose Export/Save as file in its More options menu " +
-                "and save it in Download/Downloads. In VLC's file browser, create the named " +
-                "playlist from the Playlists tab, then return to Internal memory/VLCVideos and " +
-                "for each requested video in order tap its three-dot More Actions button, " +
-                "choose Add to playlist (never Append or Insert next) and select that playlist. " +
-                "Stay in the VLCVideos folder while adding tracks: never tap a track inside a " +
-                "playlist detail to add another one. After adding all four tracks to the first " +
-                "playlist, open Playlists to check it shows 4 tracks, then return to VLCVideos " +
-                "and create/add the second playlist the same way.",
+                "and save it in Download/Downloads. In VLC, create each named playlist on the " +
+                "Playlists tab first. To reach the videos, tap the Browse tab at the bottom, " +
+                "then the Internal memory card, then the VLCVideos folder. In the VLCVideos " +
+                "file list, tap the three-dot More Actions icon on the SAME row as the target " +
+                "filename (match its y position to the filename row, not a bottom navigation " +
+                "tab), choose Add to playlist (never Append or Insert next), and select the " +
+                "playlist. While adding videos stay in the VLCVideos list and never tap " +
+                "Playlists/Browse/More tabs or a track inside a playlist detail; after adding " +
+                "all four tracks, open Playlists once to check it shows 4 tracks, then use " +
+                "Browse again for the second playlist.",
             "To copy text to the clipboard, type the text into a text field such as a " +
                 "note or browser address bar, long-press the text, tap Select all, then " +
                 "tap Copy; after tapping Copy the clipboard holds the text, so answer " +
