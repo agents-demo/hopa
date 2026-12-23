@@ -950,6 +950,18 @@ class AgentLoop(
                 before = before,
             )
             records += result.record
+            if (duplicateCleanup && result.record.executed && action.kind in TAP_KINDS) {
+                val confirmScreen = before.text.lowercase()
+                val target = action.ref?.takeIf { it.isNotBlank() }
+                    ?.let { NodeAnchor.find(before.tree, it) }
+                val targetLabel = listOfNotNull(target?.text, target?.description)
+                    .joinToString(" ")
+                    .trim()
+                    .lowercase()
+                if (confirmScreen.contains("delete this recipe?") && targetLabel == "delete") {
+                    duplicateState.justDeleted = true
+                }
+            }
             if (result.record.approved != null) {
                 val allowed = result.record.approved == true
                 val who = result.record.approver?.device?.let { "you, on the $it" } ?: "you"
