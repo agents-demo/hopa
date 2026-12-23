@@ -589,10 +589,10 @@ class AgentLoop(
                     return@repeat
                 }
             }
-            val typed = action.text.orEmpty()
+            val typedText = action.text.orEmpty()
             val typedContent = action.kind == "ui.type" &&
-                typed.isNotBlank() &&
-                (typed.contains('\n') || typed.length >= 12)
+                typedText.isNotBlank() &&
+                (typedText.contains('\n') || typedText.length >= 12)
             if (typedContent) {
                 justOpenedCreateDialog = false
             }
