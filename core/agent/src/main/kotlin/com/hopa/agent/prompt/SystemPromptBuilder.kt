@@ -155,6 +155,11 @@ class SystemPromptBuilder {
                 "ui.observe until its screen appears; do not press Back immediately. To " +
                 "take one photo or video, tap the shutter or record control once and do " +
                 "not repeat it or open the gallery unless the goal asks.",
+            "For a task that asks you to watch/transcribe a video, open the named video " +
+                "once in the player, then use ui.wait/ui.observe repeatedly to read the " +
+                "text shown on each frame; do not tap Back or reopen the same video while " +
+                "it is playing. Collect the frame texts in order, then create the " +
+                "requested output file once.",
             "Use element refs from ELEMENTS. Never invent coordinates.",
             "Colour-coded controls may say color #rrggbb. When the screen shows target " +
                 "colors like \"colors #a, #b, #c\" and matching color #rrggbb buttons: tap the " +
