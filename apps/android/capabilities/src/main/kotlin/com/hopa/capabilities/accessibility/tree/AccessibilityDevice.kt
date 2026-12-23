@@ -31,7 +31,18 @@ class AccessibilityDevice(
     private val ocrEnabled: suspend () -> Boolean = { false },
 ) : DevicePort {
     private var refs: Map<String, AccessibilityNodeInfo> = emptyMap()
-    private val producer = com.hopa.observation.produce.ObservationProducer()
+
+    /**
+     * Benchmark-only opt-out from private-value redaction, toggled by the
+     * debug evaluation driver. The product keeps redaction on.
+     */
+    @Volatile
+    var revealPrivateValues: Boolean = false
+
+    private fun producer() = com.hopa.observation.produce.ObservationProducer(
+        redactPrivateValues = !revealPrivateValues,
+    )
+
     private var lastShot = 0L
 
     /** Set when the system refused the last capture; cleared per observation. */
@@ -50,7 +61,7 @@ class AccessibilityDevice(
         val reader = NodeTreeReader(service)
         val raw = reader.read()
         refs = reader.refs
-        val produced = producer.produce(raw)
+        val produced = producer().produce(raw)
         // Banking, password and one-time-code screens are never read or
         // captured, even with accessibility on. A normal package's sign-in
         // form may expose only its control roles (no labels/values) so the
@@ -132,7 +143,7 @@ class AccessibilityDevice(
             refs = emptyMap()
             return blocked(observation)
         }
-        val redacted = producer.redactText(recognised).take(SparseOcrPolicy.MAX_OCR_CHARS)
+        val redacted = producer().redactText(recognised).take(SparseOcrPolicy.MAX_OCR_CHARS)
         val merged = SparseOcrPolicy.merge(observation.text, redacted)
         val updated = observation.copy(
             text = merged,
@@ -525,7 +536,7 @@ class AccessibilityDevice(
      */
     override suspend fun screenshotForVision(): ByteArray? {
         val shot = screenshot() ?: return null
-        return ScreenOcr.redact(shot, producer::redactText)
+        return ScreenOcr.redact(shot, producer()::redactText)
     }
 
     override suspend fun apps(): List<InstalledApp> =

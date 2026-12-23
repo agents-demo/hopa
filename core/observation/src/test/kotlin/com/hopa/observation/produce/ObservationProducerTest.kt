@@ -69,6 +69,15 @@ class ObservationProducerTest {
     }
 
     @Test
+    fun benchmark_producer_can_keep_private_values_visible() {
+        val text = "phone +49 151 2345678, mail a@b.com"
+        val produced = ObservationProducer(redactPrivateValues = false)
+            .produce(observation(text = text))
+        assertTrue(produced.text.contains("+49 151 2345678"))
+        assertTrue(produced.text.contains("a@b.com"))
+    }
+
+    @Test
     fun the_node_cap_keeps_the_focus_path() {
         val children = (0 until 500).map { index ->
             ObservationNode(type = "text", id = "n$index", text = "row $index", focused = index == 450)

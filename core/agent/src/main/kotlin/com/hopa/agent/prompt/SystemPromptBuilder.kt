@@ -152,6 +152,12 @@ class SystemPromptBuilder {
                 "note or browser address bar, long-press the text, tap Select all, then " +
                 "tap Copy; after tapping Copy the clipboard holds the text, so answer " +
                 "without long-pressing again. Do not share it to another app or send it.",
+            "When a goal asks to reply to or message a phone number, open the " +
+                "conversation whose header shows that number (or the matching contact), " +
+                "not whichever conversation is currently open or first in the list; read " +
+                "the number in the conversation header before typing and sending, and go " +
+                "back to the conversation list to choose a different thread if it does " +
+                "not match.",
             "ui.type replaces the whole value of a text field. When editing an existing " +
                 "note or document, send the complete text the field should contain; do " +
                 "not send only the new prefix, suffix or replacement fragment unless the " +

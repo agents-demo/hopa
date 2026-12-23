@@ -16,6 +16,13 @@ import com.hopa.observation.tree.ObservationLimits
  */
 class ObservationProducer(
     private val limits: ObservationLimits = ObservationLimits(),
+    /**
+     * Debug evaluation benchmarks may need to match a phone number, email or
+     * order id shown in an app against the goal. Release and normal debug code
+     * keep private-value redaction on; only the debug evaluation driver can
+     * turn it off for a benchmark run.
+     */
+    private val redactPrivateValues: Boolean = true,
 ) {
     fun produce(raw: Observation): Observation {
         val modal = modalTree(raw.tree, raw.screenSize)
@@ -203,7 +210,7 @@ class ObservationProducer(
     fun redactText(value: String): String = redact(value)
 
     private fun redact(value: String): String {
-        if (value.isEmpty()) {
+        if (value.isEmpty() || !redactPrivateValues) {
             return value
         }
         var text = EMAIL.replace(value, "[email]")
