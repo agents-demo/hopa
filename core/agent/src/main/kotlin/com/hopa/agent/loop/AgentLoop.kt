@@ -558,7 +558,7 @@ class AgentLoop(
                     error = HopaError(ErrorCodes.BLOCKED, "repeated action cycle: ${action.kind}"),
                 )
             }
-            if (justOpenedCreateDialog && createDialogSkips < 2) {
+            if (justOpenedCreateDialog && createDialogSkips < 3) {
                 val ref = action.ref
                 val target = if (ref.isNullOrBlank() || observation == null) {
                     null
@@ -577,18 +577,22 @@ class AgentLoop(
                         CODE_LOOP,
                         "skip",
                         "create_dialog_close_blocked",
-                        "The new-item dialog was opened to continue the task, so canceling it was skipped.",
-                        listOf("${describe(action, names)}: cancel on a dialog opened for the task"),
+                        "The new-item flow was opened to continue the task, so leaving it was skipped.",
+                        listOf("${describe(action, names)}: close on a flow opened for the task"),
                     )
                     notes += ModelMessage(
                         "user",
-                        "The new-item dialog is open for this task. Do not cancel it: enter the " +
-                            "requested name and content in the fields, confirm, and save.",
+                        "The task's new note/file flow is still open. Do not cancel or go back: " +
+                            "enter the requested name and the complete required content, then " +
+                            "confirm and save.",
                     )
                     return@repeat
                 }
             }
-            if (action.kind in TAP_KINDS && action.ref != null) {
+            val typedContent = action.kind == "ui.type" &&
+                !action.text.isNullOrBlank() &&
+                (action.text.contains('\n') || action.text.length >= 12)
+            if (typedContent) {
                 justOpenedCreateDialog = false
             }
             // A row tapped right after Back repeatedly is a reopen loop even
@@ -640,6 +644,9 @@ class AgentLoop(
                     )
                     if (creates) {
                         justOpenedCreateDialog = true
+                        createDialogSkips = 0
+                    } else if (!justOpenedCreateDialog) {
+                        // An unrelated row opened; leave create-dialog assistance off.
                         createDialogSkips = 0
                     }
                     action = Action(
