@@ -1288,7 +1288,6 @@ class AgentLoop(
                 val currentKey = "${state.scrollEpoch}|${state.lastListHash}" to state.lastTapRef
                 val priorKey = state.detailCardKey[detailText]
                 val sameListDifferentCard = priorKey != null &&
-                    priorKey.first == currentKey.first &&
                     priorKey.second != currentKey.second
                 if (priorKey != null && sameListDifferentCard && detailText !in state.detailDeleted) {
                     val moreRef = clickableRefByLabelLocal(observation) {
@@ -1303,7 +1302,7 @@ class AgentLoop(
                             timeoutMs = action.timeoutMs,
                         ) to "This record matches one already seen in every field, so HOPA opened More options to delete this extra copy."
                     }
-                } else if (priorKey == null || priorKey.first != currentKey.first) {
+                } else if (priorKey == null) {
                     state.detailCardKey[detailText] = currentKey
                 }
                 return com.hopa.contracts.wire.Action(
