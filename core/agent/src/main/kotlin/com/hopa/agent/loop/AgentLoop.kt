@@ -163,8 +163,11 @@ class AgentLoop(
         var lastTapKey = ""
         var selectedDropdownKey = ""
         var dropdownReopenSkips = 0
-        val duplicateCleanup = Regex("""(?i)\bduplicates?\b""")
-            .containsMatchIn(context.taskGoal.ifBlank { context.goal })
+        val fullGoalTop = context.taskGoal.ifBlank { context.goal }
+        val duplicateCleanup = Regex("""(?i)\bduplicates?\b""").containsMatchIn(fullGoalTop)
+        val playlistGoal = Regex("""(?i)\bplaylists?\b""").containsMatchIn(fullGoalTop)
+        var mediaIndexPhase = 0
+        var mediaScanWaitPending = false
         val duplicateDetailCardRef = mutableMapOf<String, String>()
         val duplicateDetailDeleted = mutableSetOf<String>()
         var duplicatePendingDetail = ""
@@ -428,6 +431,52 @@ class AgentLoop(
                         )
                     } else if (isDetail) {
                         duplicateDeletePhase = 0
+                    }
+                }
+            }
+
+            // Media players build their playlist relations from an indexed
+            // library. In the file browser, scan the Internal memory folder
+            // once before the model starts adding playlist entries.
+            if (playlistGoal && observation != null) {
+                val screen = observation.text
+                if (mediaScanWaitPending) {
+                    mediaScanWaitPending = false
+                    action = Action(kind = "ui.wait", timeoutMs = 3000)
+                    notes += ModelMessage(
+                        "user",
+                        "Waiting for the folder scan to finish so the media library " +
+                            "indexes the files before adding them to a playlist.",
+                    )
+                } else if (mediaIndexPhase == 0 &&
+                    screen.contains("Internal memory") &&
+                    screen.contains("Folder: Internal memory") &&
+                    screen.contains("Alarms") &&
+                    screen.contains("More options")
+                ) {
+                    val more = clickableRefByLabel(observation) {
+                        it.contains("more options", ignoreCase = true)
+                    }
+                    if (more != null) {
+                        mediaIndexPhase = 1
+                        action = Action(kind = "ui.tap", ref = more, timeoutMs = action.timeoutMs)
+                        notes += ModelMessage(
+                            "user",
+                            "HOPA opened More options on Internal memory to scan this folder first.",
+                        )
+                    }
+                } else if (mediaIndexPhase == 1) {
+                    val scan = clickableRefByLabel(observation) {
+                        it.contains("scan this folder", ignoreCase = true)
+                    }
+                    if (scan != null) {
+                        mediaIndexPhase = 2
+                        mediaScanWaitPending = true
+                        action = Action(kind = "ui.tap", ref = scan, timeoutMs = action.timeoutMs)
+                        notes += ModelMessage(
+                            "user",
+                            "HOPA tapped Scan this folder to index the videos before adding playlists.",
+                        )
                     }
                 }
             }
