@@ -120,11 +120,15 @@ class SystemPromptBuilder {
                 "may share the same title but differ in other fields: compare description, " +
                 "servings, time, ingredients and directions in the detail screen, and only " +
                 "entries identical in every field are duplicates. In the recipe list " +
-                "each CardView is one card, ordered top to bottom. Check the first " +
-                "same-title card, record its description, servings, time, ingredients " +
-                "and directions, then go back and tap the NEXT CardView below it (not " +
-                "the same first card); keep opening successive cards to compare them. " +
-                "When a card matches a previously checked card in every field, open its " +
+                "each CardView is one card, ordered top to bottom, and its description is " +
+                "already shown on the list row. Cards whose list description, servings or " +
+                "time differ are different variants, not duplicates; only cards with the " +
+                "same title and list description can be duplicates. Check a same-title " +
+                "card, record its servings, time, ingredients and directions, then go " +
+                "back and tap the NEXT CardView below it with the same list description " +
+                "(never the same first card again); open successive matching cards to " +
+                "compare them. When a card matches a previously checked card in every " +
+                "field, open its " +
                 "More options menu and tap the Delete row (not Back, not Edit), then " +
                 "confirm Delete; keep the other identical copy. If the menu is open, " +
                 "never press Back without deleting. Leave differing variants untouched " +
@@ -274,12 +278,14 @@ class SystemPromptBuilder {
                 "dialog opens by mistake, tap Discard or Keep editing to leave without " +
                 "changing the task. Collect every matching title once and count them only " +
                 "after checking the filtered list.",
-            "In a fitness/activity tracker, the list row's bold track name is not its " +
-                "activity type: open a track, tap its More options button (bottom right), " +
-                "choose Edit, read the Activity type field, then tap Cancel (never Save) and " +
-                "go back to the list for the next matching track; do not open the same track " +
-                "again. The Stats screen shows duration and distance but its Navigate up " +
-                "arrow goes back (do not toggle row/back repeatedly). Read the list date " +
+            "In a fitness/activity tracker, stay on OpenTracks' initial Track list: each " +
+                "row shows title, Today/Yesterday/date, duration and distance. Do not open the " +
+                "Stats or Intervals tabs or charts to answer list questions, and never scroll " +
+                "up and down repeatedly on the same screen. The list row's bold track name is " +
+                "not its activity type: open a track, tap its More options button (bottom " +
+                "right), choose Edit, read the Activity type field, then tap Cancel (never " +
+                "Save) and go back to the list for the next matching track; do not open the " +
+                "same track again. Read the list date " +
                 "headings (including Yesterday/relative dates), sum or compare only the " +
                 "entries that match the requested date/category, and convert units only " +
                 "when the goal asks. Report the activity type exactly as written in the " +
