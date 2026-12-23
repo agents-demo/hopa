@@ -1188,7 +1188,7 @@ class AgentLoop(
         var lastTapRef = ""
         var lastListHash = ""
         var scrollEpoch = 0
-        var pendingScrollFrom = ""
+        var scanScrolls = 0
         var scanFinished = false
     }
 
@@ -1343,11 +1343,6 @@ class AgentLoop(
             }
             collectCards(observation.tree)
             if (cards.isNotEmpty() && observation.text.contains("All recipes", ignoreCase = true)) {
-                val listSignature = listScreenSignature(observation)
-                if (state.pendingScrollFrom.isNotEmpty() && state.pendingScrollFrom == listSignature) {
-                    state.scanFinished = true
-                    return null
-                }
                 val next = cards.firstOrNull { (ref, bounds) ->
                     ref !in state.scannedRefs &&
                         bounds != null &&
@@ -1359,7 +1354,6 @@ class AgentLoop(
                         bounds[3] - bounds[1] >= 280
                 }
                 if (next != null) {
-                    state.pendingScrollFrom = ""
                     state.scannedRefs += next.first
                     state.lastTapRef = next.first
                     state.lastListHash = listScreenSignature(observation)
@@ -1373,7 +1367,11 @@ class AgentLoop(
                         timeoutMs = action.timeoutMs,
                     ) to "Opened the next recipe card to compare its fields with the cards on this screen."
                 }
-                state.pendingScrollFrom = listSignature
+                if (state.scanScrolls >= 10) {
+                    state.scanFinished = true
+                    return null
+                }
+                state.scanScrolls += 1
                 return com.hopa.contracts.wire.Action(
                     kind = "ui.scroll",
                     direction = "down",
