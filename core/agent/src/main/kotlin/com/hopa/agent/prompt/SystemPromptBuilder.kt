@@ -127,11 +127,13 @@ class SystemPromptBuilder {
             "On a map place card with actions Add, Marker, Share and Actions, the Marker " +
                 "action adds a location marker; Add saves a favorite instead. When the " +
                 "goal asks for a location marker, tap Marker, not Add. If a map search " +
-                "returns only the whole country for a town query, open that country once " +
-                "to center the map, then search the town name alone or tap INCREASE " +
-                "SEARCH RADIUS until the town result appears; never place a marker at a " +
-                "country centroid. To save a planned route as a track, open Options and " +
-                "tap Save as new track.",
+                "says Could not find anything, tap INCREASE SEARCH RADIUS repeatedly " +
+                "or search the country first, open its result once to center the map, " +
+                "return to the search field and search the town name alone again; open " +
+                "the town result and tap Marker, never place a marker at a country " +
+                "centroid. Do not use system.openLink or type invented latitude/longitude " +
+                "coordinates; use the app's own search results. To save a planned route " +
+                "as a track, open Options and tap Save as new track.",
             "To add a song to a playlist in a music player, open the song's More " +
                 "options/overflow menu and choose Add to playlist (Play next or Add to " +
                 "playing queue for a playing queue); for a new playlist choose New " +
@@ -231,8 +233,15 @@ class SystemPromptBuilder {
             "In a task-manager app, each row's right label (Today, Tomorrow, Mon..Sun or a " +
                 "date) is its due date: read it in the list and do not open the row to read " +
                 "it. Use Search or the list/menu filter for the requested date, priority or " +
-                "completion state instead of scrolling the whole list repeatedly; completed " +
-                "or hidden tasks may need a Completed filter/secondary list from the menu. " +
+                "completion state instead of scrolling the whole list repeatedly. The " +
+                "Tasks app normally shows completed tasks mixed in with incomplete ones " +
+                "(their checkbox is checked and their title is grey/struck through, " +
+                "which the text tree does not show). Whenever the task asks for " +
+                "incomplete tasks only, open More options and tap Show completed once " +
+                "to hide completed tasks; the remaining rows are all incomplete. If " +
+                "the list gets longer after tapping Show completed, tap it once more " +
+                "to hide completed tasks again. For a question about completed tasks, " +
+                "make sure Show completed is on so they are listed. " +
                 "Weekday labels in an upcoming list mean the next such day; for next week " +
                 "(Monday-Sunday) count only rows whose label falls in those seven days. Do " +
                 "not open/edit task rows just to count them: if a task edit form or discard " +
