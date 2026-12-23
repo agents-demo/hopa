@@ -681,7 +681,7 @@ class AgentLoop(
                         )
                 if (selectedDropdownKey.isNotBlank() &&
                     activeKey == selectedDropdownKey &&
-                    dropdownReopenSkips < 2
+                    dropdownReopenSkips < 4
                 ) {
                     val options = clickableAlternatives(observation, action.ref)
                     dropdownReopenSkips += 1

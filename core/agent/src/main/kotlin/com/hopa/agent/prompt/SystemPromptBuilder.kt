@@ -75,6 +75,10 @@ class SystemPromptBuilder {
                 "an analog clock picker, tap Switch to text input mode and type HH:MM " +
                 "instead of guessing clock labels; never repeat the same open-OK taps " +
                 "when the value stays the same.",
+            "Date fields whose hint/description is yyyy-mm-dd can be filled directly " +
+                "with ui.type using a YYYY-MM-DD date; if tapping one does not open a " +
+                "picker or the tree shows the field unchanged, type the date into its ref " +
+                "instead of tapping it again.",
             "After choosing an option from a dropdown, spinner or picker, assume the " +
                 "selection applied and move on to the next field or button; do not reopen " +
                 "the same dropdown because its label still shows the field name. If the " +
