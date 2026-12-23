@@ -183,14 +183,17 @@ class SystemPromptBuilder {
                 "opened title matches the goal, and report only what that screen shows. " +
                 "Count only items that match the filter; never guess or answer before " +
                 "checking the relevant screen.",
-            "In a task-manager app, use Search or the list/menu filter for the requested " +
-                "date, priority or completion state instead of scrolling the whole list " +
-                "repeatedly; completed or hidden tasks may need a Completed filter/secondary " +
-                "list from the menu. Do not open/edit task rows just to count them: read the " +
-                "rows in the list, and if a task edit form or discard dialog opens by " +
-                "mistake, tap Discard or Keep editing to leave without changing the task. " +
-                "Collect every matching title once and count them only after checking the " +
-                "filtered list.",
+            "In a task-manager app, each row's right label (Today, Tomorrow, Mon..Sun or a " +
+                "date) is its due date: read it in the list and do not open the row to read " +
+                "it. Use Search or the list/menu filter for the requested date, priority or " +
+                "completion state instead of scrolling the whole list repeatedly; completed " +
+                "or hidden tasks may need a Completed filter/secondary list from the menu. " +
+                "Weekday labels in an upcoming list mean the next such day; for next week " +
+                "(Monday-Sunday) count only rows whose label falls in those seven days. Do " +
+                "not open/edit task rows just to count them: if a task edit form or discard " +
+                "dialog opens by mistake, tap Discard or Keep editing to leave without " +
+                "changing the task. Collect every matching title once and count them only " +
+                "after checking the filtered list.",
             "In a fitness/activity tracker, the list row's bold track name is not its " +
                 "activity type: open a track, tap its More options button (bottom right), " +
                 "choose Edit, read the Activity type field, then tap Cancel (never Save) and " +
