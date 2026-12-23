@@ -937,7 +937,7 @@ class AgentLoop(
             val tapRefNow = action.ref
             if (action.kind in TAP_KINDS && !tapRefNow.isNullOrBlank()) {
                 duplicateState.lastTapRef = tapRefNow
-                duplicateState.lastListHash = before.hash
+                duplicateState.lastListHash = listScreenSignature(before)
             }
             val result = executor.execute(
                 runId = runId,
@@ -1184,6 +1184,31 @@ class AgentLoop(
         observation: com.hopa.contracts.wire.Observation,
         predicate: (String) -> Boolean,
     ): String? = clickableRefByLabel(observation, predicate)
+
+    private fun listScreenSignature(observation: com.hopa.contracts.wire.Observation): String {
+        fun ownText(node: ObservationNode, out: MutableList<String>) {
+            val text = node.text.trim()
+            val desc = node.description.trim()
+            if (text.isNotEmpty()) out += text
+            if (desc.isNotEmpty() && desc != text) out += desc
+            node.children.forEach { child -> ownText(child, out) }
+        }
+        val cards = mutableListOf<String>()
+        fun walk(node: ObservationNode) {
+            if (node.clickable && node.type.contains("CardView", ignoreCase = true)) {
+                val parts = mutableListOf<String>()
+                ownText(node, parts)
+                if (parts.isNotEmpty()) cards += parts.joinToString(" / ")
+            }
+            node.children.forEach(::walk)
+        }
+        walk(observation.tree)
+        return if (cards.isEmpty()) {
+            observation.hash
+        } else {
+            cards.joinToString(" | ")
+        }
+    }
 
     private fun duplicateOverride(
         action: com.hopa.contracts.wire.Action,
