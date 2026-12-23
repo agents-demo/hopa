@@ -203,12 +203,20 @@ class SystemPromptBuilder {
                 "playlist tap its row's More Actions, choose Add to playlist, then tap the " +
                 "clickable row container around the existing playlist name in the dialog (the " +
                 "element marked clickable that contains the playlist name text, not the " +
-                "non-clickable text label itself). Never choose Append or Insert next. Repeat " +
-                "until every requested video of the first playlist is added, then create the " +
-                "second playlist the same way from its first video's Add to playlist dialog: " +
-                "type the second exact name, tap SAVE, then add its remaining videos to that " +
-                "existing playlist row. Only call finish after both playlists have every " +
-                "requested video.",
+                "non-clickable text label itself). The on-screen keyboard may be open under " +
+                "the dialog: never tap View touch outside, Back or another dismiss target, " +
+                "and tap only the dialog SAVE button or the playlist row container. After " +
+                "that tap the dialog closes and VLC returns to VLCVideos, which means the " +
+                "video was added: do not open that same video again or add it twice; continue " +
+                "with the next requested video in the exact order written in the goal. Add " +
+                "each named file once; if a reply was rejected or a dialog closed without " +
+                "adding, check whether the list already returned to VLCVideos before " +
+                "repeating. Never choose Append or Insert next. Repeat until every requested " +
+                "video of the first playlist is added, then create the second playlist the " +
+                "same way from its first video's Add to playlist dialog: type the second " +
+                "exact name, tap SAVE, then add its remaining videos to that existing " +
+                "playlist row in order. Only call finish after both playlists have every " +
+                "requested video once in order.",
             "To copy text to the clipboard, type the text into a text field such as a " +
                 "note or browser address bar, long-press the text, tap Select all, then " +
                 "tap Copy; after tapping Copy the clipboard holds the text, so answer " +
