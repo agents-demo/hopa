@@ -173,6 +173,9 @@ class AgentLoop(
                 note(step, DecisionPoint.GUARD, CODE_LOOP, "stop", "cancelled", "You pressed stop.")
                 return finish("Stopped.")
             }
+            if (duplicateCleanup && duplicateState.justDeleted) {
+                return finish("Deleted one extra duplicate copy; one instance of the recipe remains.")
+            }
             when (beforeStep()) {
                 StepGate.Stop -> {
                     note(
@@ -1167,6 +1170,7 @@ class AgentLoop(
         var pendingDetail = ""
         var deletePhase = 0
         var autoDeleted = false
+        var justDeleted = false
         var lastTapRef = ""
         var lastListHash = ""
     }
@@ -1238,6 +1242,7 @@ class AgentLoop(
             if (confirmRef != null) {
                 state.deletePhase = 0
                 state.autoDeleted = true
+                state.justDeleted = true
                 if (state.pendingDetail.isNotEmpty()) state.detailDeleted += state.pendingDetail
                 state.pendingDetail = ""
                 return com.hopa.contracts.wire.Action(
