@@ -154,8 +154,13 @@ class SystemPromptBuilder {
                 "requested song in order; when a task asks for two playlists, finish and " +
                 "save the first before starting the second, and do not recreate one that " +
                 "is already saved. For each requested song in order, open that song " +
-                "row's menu and tap the Add to playing queue row; when the options menu " +
-                "is open, never press Back without choosing Add to playing queue. After " +
+                "row's menu (the three-dot icon on the same row and y position as that " +
+                "song's title) and tap the Add to playing queue row; when the options " +
+                "menu is open, never press Back without choosing Add to playing queue. " +
+                "Never add the same song twice: if a song is already in the playing " +
+                "queue or Now playing list, do not open its menu again — move to the " +
+                "next different requested song's row (for example after Through the " +
+                "Storm, open Hidden Paths' own menu, not Through the Storm's again). After " +
                 "tapping Add to playing queue, stay in the song list (press Back to the " +
                 "list if the player opened) and add the remaining requested songs before " +
                 "opening the queue; if the Now playing queue screen opens, read what is " +
