@@ -324,9 +324,10 @@ class AgentLoop(
             ).also { if (it != requested) rewriters += "AddEventToTyped" }
             val payload = CalendarPayload.rewrite(typed, context.goal, screenText)
                 .also { if (it != typed) rewriters += "CalendarPayload" }
+            val fullGoal = context.taskGoal.ifBlank { context.goal }
             val merged = MapsLink.rewrite(payload, context.goal)
                 .also { if (it != payload) rewriters += "MapsLink" }
-            var action = mergeNoteBlankLines(merged, context.goal)
+            var action = mergeNoteBlankLines(merged, fullGoal)
                 .also { if (it != merged) rewriters += "MergeNoteBlankLines" }
             if (rewriters.isNotEmpty()) {
                 note(
@@ -557,7 +558,7 @@ class AgentLoop(
                     error = HopaError(ErrorCodes.BLOCKED, "repeated action cycle: ${action.kind}"),
                 )
             }
-            if (justOpenedCreateDialog && action.kind in TAP_KINDS && createDialogSkips < 2) {
+            if (justOpenedCreateDialog && createDialogSkips < 2) {
                 val ref = action.ref
                 val target = if (ref.isNullOrBlank() || observation == null) {
                     null
@@ -568,7 +569,7 @@ class AgentLoop(
                     .joinToString(" ")
                     .trim()
                     .lowercase()
-                if (label == "cancel") {
+                if (action.kind == "ui.back" || (action.kind in TAP_KINDS && label == "cancel")) {
                     createDialogSkips += 1
                     note(
                         step,
@@ -604,7 +605,7 @@ class AgentLoop(
             // This recovery reads several existing sources into one result; it
             // must not divert single-file tasks or item-by-item edit flows.
             val mergeGoal = Regex("""(?i)\b(?:merge|combine)\b""")
-                .containsMatchIn(context.goal)
+                .containsMatchIn(fullGoal)
             if (backCycle && mergeGoal) {
                 val described = describe(action, names)
                 val suggestion = suggestedAlternative(observation, action.ref, autoOpenedLabels)
