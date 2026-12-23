@@ -163,8 +163,10 @@ class SystemPromptBuilder {
             "For a task that asks you to watch/transcribe a video, open the named video " +
                 "once in the player, then use ui.wait/ui.observe repeatedly to read the " +
                 "text shown on each frame; do not tap Back or reopen the same video while " +
-                "it is playing. Collect the frame texts in order, then create the " +
-                "requested output file once.",
+                "it is playing. Record only the main message string(s) displayed in the " +
+                "video content itself (usually a person's name), ignoring player controls, " +
+                "status bars, timestamps, watermarks and short mixed-case debug codes. " +
+                "Collect the frame texts in order, then create the requested output file once.",
             "Use element refs from ELEMENTS. Never invent coordinates. When a menu item's " +
                 "text is shown on a non-clickable TextView, tap its clickable row/container " +
                 "(the LinearLayout or Button with that label) instead of the plain text.",
