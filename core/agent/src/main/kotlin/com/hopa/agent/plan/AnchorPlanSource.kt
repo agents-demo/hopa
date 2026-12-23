@@ -377,6 +377,11 @@ class AnchorPlanSource(
                 "order, state that same format instead of rewording it as simple lines.\n",
         )
         append(
+            "If a SUCCESS step answer explicitly says the task is complete, reply " +
+                "\"done: <that answer>\" immediately; never plan a verification pass just to " +
+                "re-check the app.\n",
+        )
+        append(
             "One step per reply. Use the results of the steps already done; never invent new values. " +
                 "An app marked [sends] still asks the person before an outward send runs.\n",
         )
@@ -427,6 +432,11 @@ class AnchorPlanSource(
             "Preserve the GOAL's exact format and separators in each model step: if it asks for " +
                 "a blank line between merged notes, commas between titles, or a specific field " +
                 "order, state that same format instead of rewording it as simple lines.\n",
+        )
+        append(
+            "If a SUCCESS step answer explicitly says the task is complete, reply " +
+                "\"done: <that answer>\" immediately; never plan a verification pass just to " +
+                "re-check the app.\n",
         )
         append("One step per reply. Use the results of the steps already done; never invent new values.\n")
         append(

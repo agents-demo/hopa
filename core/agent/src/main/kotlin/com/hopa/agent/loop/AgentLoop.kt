@@ -174,7 +174,10 @@ class AgentLoop(
                 return finish("Stopped.")
             }
             if (duplicateCleanup && duplicateState.justDeleted) {
-                return finish("Deleted one extra duplicate copy; one instance of the recipe remains.")
+                return finish(
+                    "Deleted the extra duplicate copy and kept one instance of every unique recipe. " +
+                        "The task is complete.",
+                )
             }
             when (beforeStep()) {
                 StepGate.Stop -> {
