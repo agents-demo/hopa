@@ -1348,18 +1348,17 @@ class AgentLoop(
                         bounds != null &&
                         bounds.size == 4 &&
                         bounds[2] > bounds[0] &&
-                        bounds[3] > bounds[1] &&
-                        bounds[1] >= 420 &&
-                        bounds[3] <= 2337 &&
-                        bounds[3] - bounds[1] >= 280
+                        bounds[3] > bounds[1]
                 }
                 if (next != null) {
                     state.scannedRefs += next.first
                     state.lastTapRef = next.first
                     state.lastListHash = listScreenSignature(observation)
-                    val bounds = next.second
-                    val cx = (bounds!![0] + bounds[2]) / 2
-                    val cy = (bounds[1] + bounds[3]) / 2
+                    val bounds = next.second!!
+                    val cx = (bounds[0] + bounds[2]) / 2
+                    var cy = (bounds[1] + bounds[3]) / 2
+                    if (cy < 460) cy = minOf(bounds[3] - 10, 480)
+                    if (cy > 2240) cy = maxOf(bounds[1] + 10, 2220)
                     return com.hopa.contracts.wire.Action(
                         kind = "ui.tap",
                         x = cx,
