@@ -874,13 +874,10 @@ class AgentLoop(
                 else -> "Step ${step + 1} ran."
             }
             notes += ModelMessage("user", outcomeLine)
-            // Keep enough of the previous screen for list/query tasks: the model
-            // compares rows across scrolls and would otherwise forget what it
-            // already saw after 240 characters.
             val memoryText = before.text
                 .replace(Regex("""\s+"""), " ")
                 .trim()
-                .take(1400)
+                .take(240)
             if (memoryText.isNotEmpty()) {
                 notes += ModelMessage("user", "Screen before that action: $memoryText")
             }
