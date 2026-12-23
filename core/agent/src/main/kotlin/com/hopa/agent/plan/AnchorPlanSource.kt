@@ -266,7 +266,7 @@ class AnchorPlanSource(
             }
             if (text.isNotBlank()) break
         }
-        val step = firstLine(text)?.let { parse(it, apps, available, goal) }
+        val step = parse(text, apps, available, goal)
         // A failed or empty reply is no step, not "done": the caller must not
         // report a goal finished when nothing planned it.
         return if (step == null) {
@@ -295,10 +295,23 @@ class AnchorPlanSource(
         available: List<AnchorCapability>,
         goal: String,
     ): PlannedStep? {
-        val line = firstLine(reply) ?: return null
+        val trimmed = reply.trim()
+        val line = firstLine(trimmed) ?: return null
         val colon = line.indexOf(':')
         val target = if (colon > 0) line.substring(0, colon).trim() else line.trim()
-        val text = if (colon > 0) line.substring(colon + 1).trim() else ""
+        val firstText = if (colon > 0) line.substring(colon + 1).trim() else ""
+        // A general-loop step often carries copied records (recipes, notes,
+        // addresses) that run past one line. Keep continuation lines as part
+        // of the same step instead of dropping them after the first line.
+        val continuation = trimmed.lineSequence()
+            .dropWhile { it.trim().isEmpty() || it.trim() == line }
+            .joinToString("\n") { it.trimEnd() }
+            .trim()
+        val joined = listOf(firstText, continuation).filter { it.isNotEmpty() }.joinToString("\n")
+        val text = when (target.lowercase()) {
+            "done", "model" -> joined
+            else -> firstText
+        }
         when (target.lowercase()) {
             "done" -> return PlannedStep.Done(text)
             "model" -> return PlannedStep.Model(text.ifBlank { goal })
@@ -369,7 +382,9 @@ class AnchorPlanSource(
         )
         append(
             "Reply with exactly one line: either \"lookup: <app id>\" or " +
-                "\"<target>: <text>\", where target is one of the app ids below, \"model\" or \"done\".\n\n",
+                "\"<target>: <text>\", where target is one of the app ids below, \"model\" or \"done\". " +
+                "A model step that carries copied records may continue its text on following lines; " +
+                "they are read as part of the same step.\n\n",
         )
         append("SUPPORTED ANCHOR APPS:\n")
         append(AnchorCapabilityCatalog.compactDigest(capabilities))
@@ -416,7 +431,8 @@ class AnchorPlanSource(
         append("One step per reply. Use the results of the steps already done; never invent new values.\n")
         append(
             "Reply with exactly one line: <target>: <text>, where target is one of the app ids below, " +
-                "\"model\" or \"done\".\n\n",
+                "\"model\" or \"done\". A model step that carries copied records may continue its " +
+                "text on following lines; they are read as part of the same step.\n\n",
         )
         append("SUPPORTED ANCHOR APPS:\n")
         append(AnchorCapabilityCatalog.inlineDigest(capabilities))
@@ -469,7 +485,7 @@ class AnchorPlanSource(
         return """
             root ::= ws target ": " text nl? ws
             target ::= ${targets.joinToString(" | ") { "\"$it\"" }}
-            text ::= [^\n]{1,240}
+            text ::= [^\n]{1,2000}
             ws ::= [ \t]*
             nl ::= "\n"
         """.trimIndent()

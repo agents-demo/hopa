@@ -151,10 +151,13 @@ class SystemPromptBuilder {
                 "in the queue. To " +
                 "export a playlist choose Export/Save as file in its More options menu " +
                 "and save it in Download/Downloads. In VLC's file browser, create the named " +
-                "playlist from the Playlists tab, then return to the file list and for each " +
-                "requested video tap its three-dot More Actions button, choose Add to " +
-                "playlist and select that playlist, keeping the requested order; check the " +
-                "playlist shows the right number of tracks before creating the second one.",
+                "playlist from the Playlists tab, then return to Internal memory/VLCVideos and " +
+                "for each requested video in order tap its three-dot More Actions button, " +
+                "choose Add to playlist (never Append or Insert next) and select that playlist. " +
+                "Stay in the VLCVideos folder while adding tracks: never tap a track inside a " +
+                "playlist detail to add another one. After adding all four tracks to the first " +
+                "playlist, open Playlists to check it shows 4 tracks, then return to VLCVideos " +
+                "and create/add the second playlist the same way.",
             "To copy text to the clipboard, type the text into a text field such as a " +
                 "note or browser address bar, long-press the text, tap Select all, then " +
                 "tap Copy; after tapping Copy the clipboard holds the text, so answer " +

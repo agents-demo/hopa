@@ -82,6 +82,18 @@ class AnchorPlanSourceTest {
     }
 
     @Test
+    fun `a model step keeps copied records on following lines`() = runBlocking {
+        val reply = "model: add these recipes to Broccoli:\nRecipe: Soup\nIngredient: water\nRecipe: Salad\nIngredient: leaves"
+        val model = ScriptedModel(listOf(reply))
+        val planner = planner(model)
+
+        val step = planner.next("move recipes", emptyList(), emptyMap()).step as PlannedStep.Model
+
+        assertTrue(step.goal.contains("Recipe: Soup"), step.goal)
+        assertTrue(step.goal.contains("Recipe: Salad"), step.goal)
+    }
+
+    @Test
     fun `a done reply ends the goal with the model's answer`() = runBlocking {
         val model = ScriptedModel(listOf("done: everything is done"))
         val planner = planner(model)
