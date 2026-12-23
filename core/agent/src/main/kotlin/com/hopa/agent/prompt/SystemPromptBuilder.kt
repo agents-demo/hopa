@@ -152,7 +152,9 @@ class SystemPromptBuilder {
                 "export a playlist choose Export/Save as file in its More options menu " +
                 "and save it in Download/Downloads. In VLC, create each named playlist on the " +
                 "Playlists tab first. To reach the videos, tap the Browse tab at the bottom, " +
-                "then the Internal memory card, then the VLCVideos folder. In the VLCVideos " +
+                "then the Internal memory card, then the VLCVideos folder. If VLCVideos says " +
+                "No media files found, tap More options and Refresh once (never Show all files, " +
+                "which opens another file picker), then wait for the video rows. In the VLCVideos " +
                 "file list, tap the three-dot More Actions icon on the SAME row as the target " +
                 "filename (match its y position to the filename row, not a bottom navigation " +
                 "tab), choose Add to playlist (never Append or Insert next), and select the " +
