@@ -727,7 +727,8 @@ class AgentLoop(
             // must not divert single-file tasks or item-by-item edit flows.
             val mergeGoal = Regex("""(?i)\b(?:merge|combine)\b""")
                 .containsMatchIn(fullGoal)
-            if (backCycle && mergeGoal) {
+            val duplicateGoal = Regex("""(?i)\bduplicates?\b""").containsMatchIn(fullGoal)
+            if (backCycle && (mergeGoal || duplicateGoal)) {
                 val described = describe(action, names)
                 val suggestion = suggestedAlternative(observation, action.ref, autoOpenedLabels)
                 if (suggestion != null) {
