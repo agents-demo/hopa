@@ -236,12 +236,13 @@ class SystemPromptBuilder {
                 "completion state instead of scrolling the whole list repeatedly. The " +
                 "Tasks app normally shows completed tasks mixed in with incomplete ones " +
                 "(their checkbox is checked and their title is grey/struck through, " +
-                "which the text tree does not show). Whenever the task asks for " +
-                "incomplete tasks only, open More options and tap Show completed once " +
-                "to hide completed tasks; the remaining rows are all incomplete. If " +
-                "the list gets longer after tapping Show completed, tap it once more " +
-                "to hide completed tasks again. For a question about completed tasks, " +
-                "make sure Show completed is on so they are listed. " +
+                "which the text tree does not show). More options has a Show completed " +
+                "row with a checkbox showing ON or OFF. For a question about incomplete " +
+                "tasks only, open More options once at the start: if Show completed is " +
+                "ON, tap that row once to turn it OFF, then press Back; if it is already " +
+                "OFF, just press Back without tapping it. The list then contains only " +
+                "incomplete tasks, so do not reopen the menu. For a question about " +
+                "completed tasks, make sure Show completed is ON so they are listed. " +
                 "Weekday labels in an upcoming list mean the next such day; for next week " +
                 "(Monday-Sunday) count only rows whose label falls in those seven days. Do " +
                 "not open/edit task rows just to count them: if a task edit form or discard " +
