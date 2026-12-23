@@ -162,15 +162,18 @@ class SystemPromptBuilder {
                 "and save it in Download/Downloads. In VLC, tap the Browse tab at the bottom, " +
                 "then the Internal memory card, then the VLCVideos folder. If VLCVideos says " +
                 "No media files found, tap More options and Refresh once (never Show all files), " +
-                "then wait for the rows. Stay in the VLCVideos list: never tap a video row " +
+                "then wait for the rows. Before adding any video, open More options in VLCVideos " +
+                "and tap Scan this folder once; wait for it to finish so the media library has " +
+                "the files. Stay in the VLCVideos list: never tap a video row " +
                 "itself (that opens the player) and never switch Playlists/Browse/More tabs " +
                 "while adding. For the first video of a playlist, tap the three-dot More " +
                 "Actions icon on the SAME row as its filename (match its y position, not a " +
                 "bottom navigation tab), choose Add to playlist, type the exact playlist name " +
                 "into Playlist name and tap SAVE; this creates the playlist with that video " +
                 "and returns to VLCVideos. For each remaining video of that playlist tap its " +
-                "row's More Actions, choose Add to playlist and tap the existing playlist " +
-                "row in the dialog. Never choose Append or Insert next. After all four videos " +
+                "row's More Actions, choose Add to playlist and tap the clickable row " +
+                "containing the existing playlist name (its ViewGroup row, not Back/touch " +
+                "outside). Never choose Append or Insert next. After all four videos " +
                 "are in the first playlist, create the second playlist the same way: Add to " +
                 "playlist on its first video, type the second exact name, SAVE, then add the " +
                 "other three to that existing playlist.",
@@ -279,9 +282,12 @@ class SystemPromptBuilder {
                 "changing the task. Collect every matching title once and count them only " +
                 "after checking the filtered list.",
             "In a fitness/activity tracker, stay on OpenTracks' initial Track list: each " +
-                "row shows title, Today/Yesterday/date, duration and distance. Do not open the " +
-                "Stats or Intervals tabs or charts to answer list questions, and never scroll " +
-                "up and down repeatedly on the same screen. The list row's bold track name is " +
+                "row shows title, Today/Yesterday/date, duration and distance. Never tap the " +
+                "Stats or Intervals bottom-bar tabs or charts (their refs sit at the bottom " +
+                "of the screen); open a track by tapping its list row in the middle of the " +
+                "screen (the row with the track title and Today/Yesterday/date). If the Stats " +
+                "screen opens by mistake, tap its Navigate up arrow once to return to the " +
+                "Track list. Never scroll up and down repeatedly on the same screen. The list row's bold track name is " +
                 "not its activity type: open a track, tap its More options button (bottom " +
                 "right), choose Edit, read the Activity type field, then tap Cancel (never " +
                 "Save) and go back to the list for the next matching track; do not open the " +
