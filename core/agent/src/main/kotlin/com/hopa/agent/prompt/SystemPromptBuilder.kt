@@ -119,11 +119,16 @@ class SystemPromptBuilder {
                 "open the item and go back. When removing duplicate copies, several items " +
                 "may share the same title but differ in other fields: compare description, " +
                 "servings, time, ingredients and directions in the detail screen, and only " +
-                "entries identical in every field are duplicates. After checking one " +
-                "same-title card and going back, open the next card with a different ref " +
-                "(never tap the first card again); delete one extra copy of an identical " +
-                "pair, keep the other, leave differing variants untouched, and do not stop " +
-                "until the exact pair is handled.",
+                "entries identical in every field are duplicates. In the recipe list " +
+                "each CardView is one card, ordered top to bottom. Check the first " +
+                "same-title card, record its description, servings, time, ingredients " +
+                "and directions, then go back and tap the NEXT CardView below it (not " +
+                "the same first card); keep opening successive cards to compare them. " +
+                "When a card matches a previously checked card in every field, open its " +
+                "More options menu and tap the Delete row (not Back, not Edit), then " +
+                "confirm Delete; keep the other identical copy. If the menu is open, " +
+                "never press Back without deleting. Leave differing variants untouched " +
+                "and do not stop until each duplicate group has exactly one copy left.",
             "On a map place card with actions Add, Marker, Share and Actions, the Marker " +
                 "action adds a location marker; Add saves a favorite instead. When the " +
                 "goal asks for a location marker, tap Marker, not Add. If a map search " +
