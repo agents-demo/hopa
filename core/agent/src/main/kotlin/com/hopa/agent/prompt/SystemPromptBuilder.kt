@@ -281,17 +281,17 @@ class SystemPromptBuilder {
                 "dialog opens by mistake, tap Discard or Keep editing to leave without " +
                 "changing the task. Collect every matching title once and count them only " +
                 "after checking the filtered list.",
-            "In a fitness/activity tracker, stay on OpenTracks' initial Track list: each " +
-                "row shows title, Today/Yesterday/date, duration and distance. Never tap the " +
-                "Stats or Intervals bottom-bar tabs or charts (their refs sit at the bottom " +
-                "of the screen); open a track by tapping its list row in the middle of the " +
-                "screen (the row with the track title and Today/Yesterday/date). If the Stats " +
-                "screen opens by mistake, tap its Navigate up arrow once to return to the " +
-                "Track list. Never scroll up and down repeatedly on the same screen. The list row's bold track name is " +
-                "not its activity type: open a track, tap its More options button (bottom " +
-                "right), choose Edit, read the Activity type field, then tap Cancel (never " +
-                "Save) and go back to the list for the next matching track; do not open the " +
-                "same track again. Read the list date " +
+            "In a fitness/activity tracker, start on OpenTracks' Track list: each row shows " +
+                "title, Today/Yesterday/date, duration and distance. Tap a track's list row " +
+                "(the clickable ViewGroup in the middle of the screen) to open its detail " +
+                "page; its top tabs Stats/Intervals/By time/By distance are sub-tabs, do not " +
+                "tap them. On that detail page the bottom bar has Navigate up, Show on map, " +
+                "Share and a More options three-dot ImageView; tap More options (next to " +
+                "Share, NOT Navigate up), choose Edit, read the Activity type field, then " +
+                "tap Cancel (never Save), tap Navigate up once to return to the Track list, " +
+                "and continue with the next row; do not open the same track again. Never " +
+                "scroll up and down repeatedly on the same screen. The list row's bold track name is " +
+                "not its activity type. Read the list date " +
                 "headings (including Yesterday/relative dates), sum or compare only the " +
                 "entries that match the requested date/category, and convert units only " +
                 "when the goal asks. Report the activity type exactly as written in the " +
