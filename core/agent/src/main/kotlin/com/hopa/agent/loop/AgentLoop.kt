@@ -1185,6 +1185,7 @@ class AgentLoop(
         var justDeleted = false
         var lastTapRef = ""
         var lastListHash = ""
+        var scrollEpoch = 0
     }
 
     private class MediaIndexState {
@@ -1218,7 +1219,10 @@ class AgentLoop(
             val detail = screen.contains("servings") &&
                 screen.contains("ingredients") &&
                 screen.contains("directions")
-            if (!detail) opened.clear()
+            if (!detail) {
+                opened.clear()
+                state.scrollEpoch += 1
+            }
             return
         }
         if (!executed || action.kind !in TAP_KINDS) return
@@ -1280,7 +1284,7 @@ class AgentLoop(
         if (state.deletePhase == 0 && !state.autoDeleted &&
             isDetail && detailText.isNotEmpty()
         ) {
-            val currentKey = state.lastListHash to state.lastTapRef
+            val currentKey = "${state.scrollEpoch}|${state.lastListHash}" to state.lastTapRef
             val priorKey = state.detailCardKey[detailText]
             val sameListDifferentCard = priorKey != null &&
                 priorKey.first == currentKey.first &&
