@@ -78,7 +78,11 @@ class SystemPromptBuilder {
             "Date fields whose hint/description is yyyy-mm-dd can be filled directly " +
                 "with ui.type using a YYYY-MM-DD date; if tapping one does not open a " +
                 "picker or the tree shows the field unchanged, type the date into its ref " +
-                "instead of tapping it again.",
+                "instead of tapping it again. Type the exact goal check-out date into the " +
+                "check-out field; never reuse the check-in date for check-out.",
+            "In search results (hotels, products, listings), tap the Details, View or " +
+                "Open button or a clickable card row, not the bold title TextView. If a " +
+                "title tap leaves the screen unchanged, tap that card's Details button.",
             "After choosing an option from a dropdown, spinner or picker, assume the " +
                 "selection applied and move on to the next field or button; do not reopen " +
                 "the same dropdown because its label still shows the field name. If the " +
