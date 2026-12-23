@@ -598,8 +598,9 @@ class AgentLoop(
                 justOpenedCreateDialog = false
             }
             val deleteGoal = Regex("""(?i)\b(?:delete|remove)\b""").containsMatchIn(fullGoal)
-            if (deleteGoal && deleteCancelSkips < 2 && action.kind in TAP_KINDS && action.ref != null) {
-                val node = observation?.let { NodeAnchor.find(it.tree, action.ref) }
+            val deleteRef = action.ref
+            if (deleteGoal && deleteCancelSkips < 2 && action.kind in TAP_KINDS && deleteRef != null) {
+                val node = observation?.let { NodeAnchor.find(it.tree, deleteRef) }
                 val label = listOfNotNull(node?.text, node?.description)
                     .joinToString(" ")
                     .trim()
