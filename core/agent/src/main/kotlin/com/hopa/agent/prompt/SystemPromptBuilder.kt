@@ -75,6 +75,10 @@ class SystemPromptBuilder {
                 "an analog clock picker, tap Switch to text input mode and type HH:MM " +
                 "instead of guessing clock labels; never repeat the same open-OK taps " +
                 "when the value stays the same.",
+            "After choosing an option from a dropdown, spinner or picker, assume the " +
+                "selection applied and move on to the next field or button; do not reopen " +
+                "the same dropdown because its label still shows the field name. Only " +
+                "retry once if the value visibly stayed unchanged.",
             "Read the latest SCREEN TREE before acting: if a field already shows the " +
                 "value you wanted, do not type it again, and if the task is complete, " +
                 "answer instead of repeating the action. When all fields are filled, " +
