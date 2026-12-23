@@ -287,8 +287,10 @@ class SystemPromptBuilder {
                 "page; its top tabs Stats/Intervals/By time/By distance are sub-tabs, do not " +
                 "tap them. On that detail page the bottom bar has Navigate up, Show on map, " +
                 "Share and a More options three-dot ImageView; tap More options (next to " +
-                "Share, NOT Navigate up), choose Edit, read the Activity type field, then " +
-                "tap Cancel (never Save), tap Navigate up once to return to the Track list, " +
+                "Share, NOT Navigate up), choose Edit, read the Activity type value already " +
+                "shown on the edit screen (do NOT open the Activity type/Show dropdown menu " +
+                "or scroll inside it), then tap Cancel (never Save), tap Navigate up once to " +
+                "return to the Track list, " +
                 "and continue with the next row; do not open the same track again. Never " +
                 "scroll up and down repeatedly on the same screen. The list row's bold track name is " +
                 "not its activity type. Read the list date " +
