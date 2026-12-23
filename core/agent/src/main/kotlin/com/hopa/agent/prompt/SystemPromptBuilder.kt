@@ -160,12 +160,12 @@ class SystemPromptBuilder {
                 "Never add the same song twice: if a song is already in the playing " +
                 "queue or Now playing list, do not open its menu again — move to the " +
                 "next requested song's own row and menu instead. After " +
-                "tapping Add to playing queue, stay in the song list (press Back to the " +
-                "list if the player opened) and add the remaining requested songs before " +
-                "opening the queue; if the Now playing queue screen opens, read what is " +
-                "already listed, return to the song list once, add only the missing " +
-                "songs, and then answer. Do not repeat the menu of a song that is already " +
-                "in the queue. To " +
+                "tapping Add to playing queue, stay in the song list: if the player or " +
+                "Now playing queue screen opens, press Back once or twice until the Songs " +
+                "list is visible again; never tap the Now playing queue button while " +
+                "adding songs. After each add, open the next requested song's own row menu " +
+                "directly from that list and add only missing songs, then answer. Do not " +
+                "repeat the menu of a song that is already in the queue. To " +
                 "export a playlist choose Export/Save as file in its More options menu " +
                 "and save it in Download/Downloads. In VLC, tap the Browse tab at the bottom, " +
                 "then the Internal memory card, then the VLCVideos folder. If VLCVideos says " +
