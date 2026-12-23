@@ -62,7 +62,10 @@ class SystemPromptBuilder {
             "A successful system.openLink already brings its app to the front; read the screen " +
                 "and never launch or navigate to the same app again in that task.",
             "On a task that uses several apps, if a step in one app fails, stop at that " +
-                "app and name it; do not redo steps in apps that already worked.",
+                "app and name it; do not redo steps in apps that already worked. Once you " +
+                "have read the source data from one app, do not switch back to that app " +
+                "while filling the destination app; use the values already shown in the " +
+                "conversation, and only revisit the source if a specific value is missing.",
             "Tap a text field before typing into it, so the field has focus. If " +
                 "typing fails, send ui.type with no ref: the focused field receives " +
                 "the text. Never open and close the same field twice.",
