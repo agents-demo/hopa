@@ -763,13 +763,18 @@ class AgentLoop(
                 val rowKey = "${action.kind}|$tapRef"
                 rowBackReopens[rowKey] = (rowBackReopens[rowKey] ?: 0) + 1
             }
-            val backCycle = previousWasBack && tapRef != null && action.kind in TAP_KINDS &&
-                (rowBackReopens["${action.kind}|$tapRef"] ?: 0) >= 2
             // This recovery reads several existing sources into one result; it
             // must not divert single-file tasks or item-by-item edit flows.
             val mergeGoal = Regex("""(?i)\b(?:merge|combine)\b""")
                 .containsMatchIn(fullGoal)
             val duplicateGoal = Regex("""(?i)\bduplicates?\b""").containsMatchIn(fullGoal)
+            val duplicateReopen = duplicateGoal && tapRef != null && action.kind in TAP_KINDS &&
+                tapRef in duplicateOpenedRefs
+            val backCycle = duplicateReopen ||
+                (
+                    previousWasBack && tapRef != null && action.kind in TAP_KINDS &&
+                        (rowBackReopens["${action.kind}|$tapRef"] ?: 0) >= 2
+                    )
             if (backCycle && (mergeGoal || duplicateGoal)) {
                 val described = describe(action, names)
                 val duplicateCard = if (duplicateGoal) {
@@ -941,6 +946,7 @@ class AgentLoop(
             if (action.kind in TAP_KINDS && !tapRefNow.isNullOrBlank()) {
                 duplicateState.lastTapRef = tapRefNow
                 duplicateState.lastListHash = listScreenSignature(before)
+                if (duplicateCleanup) rememberDuplicateCard(before, tapRefNow, duplicateOpenedRefs)
             }
             val result = executor.execute(
                 runId = runId,
@@ -950,17 +956,8 @@ class AgentLoop(
                 before = before,
             )
             records += result.record
-            if (duplicateCleanup && result.record.executed && action.kind in TAP_KINDS) {
-                val confirmScreen = before.text.lowercase()
-                val target = action.ref?.takeIf { it.isNotBlank() }
-                    ?.let { NodeAnchor.find(before.tree, it) }
-                val targetLabel = listOfNotNull(target?.text, target?.description)
-                    .joinToString(" ")
-                    .trim()
-                    .lowercase()
-                if (confirmScreen.contains("delete this recipe?") && targetLabel == "delete") {
-                    duplicateState.justDeleted = true
-                }
+            if (duplicateCleanup) {
+                noteDuplicateActionOutcome(action, before, result.record.executed, duplicateOpenedRefs, duplicateState)
             }
             if (result.record.approved != null) {
                 val allowed = result.record.approved == true
@@ -1200,6 +1197,35 @@ class AgentLoop(
         predicate: (String) -> Boolean,
     ): String? = clickableRefByLabel(observation, predicate)
 
+    private fun rememberDuplicateCard(
+        observation: com.hopa.contracts.wire.Observation,
+        ref: String,
+        opened: MutableSet<String>,
+    ) {
+        val targetNode = NodeAnchor.find(observation.tree, ref) ?: return
+        if (targetNode.type.contains("CardView", ignoreCase = true)) opened += ref
+    }
+
+    private fun noteDuplicateActionOutcome(
+        action: com.hopa.contracts.wire.Action,
+        before: com.hopa.contracts.wire.Observation,
+        executed: Boolean,
+        opened: MutableSet<String>,
+        state: DuplicateCleanupState,
+    ) {
+        if (action.kind == "ui.scroll") {
+            opened.clear()
+            return
+        }
+        if (!executed || action.kind !in TAP_KINDS) return
+        val ref = action.ref?.takeIf { it.isNotBlank() } ?: return
+        val target = NodeAnchor.find(before.tree, ref) ?: return
+        val label = listOfNotNull(target.text, target.description).joinToString(" ").trim().lowercase()
+        if (before.text.lowercase().contains("delete this recipe?") && label == "delete") {
+            state.justDeleted = true
+        }
+    }
+
     private fun listScreenSignature(observation: com.hopa.contracts.wire.Observation): String {
         fun ownText(node: ObservationNode, out: MutableList<String>) {
             val text = node.text.trim()
@@ -1230,7 +1256,17 @@ class AgentLoop(
         observation: com.hopa.contracts.wire.Observation,
         state: DuplicateCleanupState,
     ): Pair<com.hopa.contracts.wire.Action, String?>? {
-        val detailText = observation.text
+        val treeParts = mutableListOf<String>()
+        fun collectTreeText(node: ObservationNode) {
+            val text = node.text.trim()
+            val desc = node.description.trim()
+            if (text.isNotEmpty()) treeParts += text
+            if (desc.isNotEmpty() && desc != text) treeParts += desc
+            node.children.forEach(::collectTreeText)
+        }
+        collectTreeText(observation.tree)
+        val detailText = treeParts
+            .joinToString(" ")
             .replace(Regex("""\s+"""), " ")
             .trim()
             .lowercase()
