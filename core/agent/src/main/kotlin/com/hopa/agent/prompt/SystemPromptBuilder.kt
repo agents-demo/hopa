@@ -155,18 +155,21 @@ class SystemPromptBuilder {
                 "songs, and then answer. Do not repeat the menu of a song that is already " +
                 "in the queue. To " +
                 "export a playlist choose Export/Save as file in its More options menu " +
-                "and save it in Download/Downloads. In VLC, create each named playlist on the " +
-                "Playlists tab first. To reach the videos, tap the Browse tab at the bottom, " +
+                "and save it in Download/Downloads. In VLC, tap the Browse tab at the bottom, " +
                 "then the Internal memory card, then the VLCVideos folder. If VLCVideos says " +
-                "No media files found, tap More options and Refresh once (never Show all files, " +
-                "which opens another file picker), then wait for the video rows. In the VLCVideos " +
-                "file list, tap the three-dot More Actions icon on the SAME row as the target " +
-                "filename (match its y position to the filename row, not a bottom navigation " +
-                "tab), choose Add to playlist (never Append or Insert next), and select the " +
-                "playlist. While adding videos stay in the VLCVideos list and never tap " +
-                "Playlists/Browse/More tabs or a track inside a playlist detail; after adding " +
-                "all four tracks, open Playlists once to check it shows 4 tracks, then use " +
-                "Browse again for the second playlist.",
+                "No media files found, tap More options and Refresh once (never Show all files), " +
+                "then wait for the rows. Stay in the VLCVideos list: never tap a video row " +
+                "itself (that opens the player) and never switch Playlists/Browse/More tabs " +
+                "while adding. For the first video of a playlist, tap the three-dot More " +
+                "Actions icon on the SAME row as its filename (match its y position, not a " +
+                "bottom navigation tab), choose Add to playlist, type the exact playlist name " +
+                "into Playlist name and tap SAVE; this creates the playlist with that video " +
+                "and returns to VLCVideos. For each remaining video of that playlist tap its " +
+                "row's More Actions, choose Add to playlist and tap the existing playlist " +
+                "row in the dialog. Never choose Append or Insert next. After all four videos " +
+                "are in the first playlist, create the second playlist the same way: Add to " +
+                "playlist on its first video, type the second exact name, SAVE, then add the " +
+                "other three to that existing playlist.",
             "To copy text to the clipboard, type the text into a text field such as a " +
                 "note or browser address bar, long-press the text, tap Select all, then " +
                 "tap Copy; after tapping Copy the clipboard holds the text, so answer " +
