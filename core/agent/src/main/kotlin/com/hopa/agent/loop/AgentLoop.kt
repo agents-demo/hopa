@@ -1179,6 +1179,7 @@ class AgentLoop(
         /** Detail text -> (list screen hash, tapped card ref). */
         val detailCardKey = mutableMapOf<String, Pair<String, String>>()
         val detailDeleted = mutableSetOf<String>()
+        val scannedRefs = mutableSetOf<String>()
         var pendingDetail = ""
         var deletePhase = 0
         var autoDeleted = false
@@ -1221,6 +1222,7 @@ class AgentLoop(
                 screen.contains("directions")
             if (!detail) {
                 opened.clear()
+                state.scannedRefs.clear()
                 state.scrollEpoch += 1
             }
             return
@@ -1281,43 +1283,61 @@ class AgentLoop(
         val isDetail = detailText.contains("servings") &&
             detailText.contains("ingredients") &&
             detailText.contains("directions")
-        if (state.deletePhase == 0 && !state.autoDeleted &&
-            isDetail && detailText.isNotEmpty()
-        ) {
-            val currentKey = "${state.scrollEpoch}|${state.lastListHash}" to state.lastTapRef
-            val priorKey = state.detailCardKey[detailText]
-            val sameListDifferentCard = priorKey != null &&
-                priorKey.first == currentKey.first &&
-                priorKey.second != currentKey.second
-            if (priorKey != null && sameListDifferentCard && detailText !in state.detailDeleted) {
-                val moreRef = clickableRefByLabelLocal(observation) {
-                    it.contains("more options", ignoreCase = true)
+        if (state.deletePhase == 0 && !state.autoDeleted) {
+            if (isDetail && detailText.isNotEmpty()) {
+                val currentKey = "${state.scrollEpoch}|${state.lastListHash}" to state.lastTapRef
+                val priorKey = state.detailCardKey[detailText]
+                val sameListDifferentCard = priorKey != null &&
+                    priorKey.first == currentKey.first &&
+                    priorKey.second != currentKey.second
+                if (priorKey != null && sameListDifferentCard && detailText !in state.detailDeleted) {
+                    val moreRef = clickableRefByLabelLocal(observation) {
+                        it.contains("more options", ignoreCase = true)
+                    }
+                    if (moreRef != null) {
+                        state.pendingDetail = detailText
+                        state.deletePhase = 1
+                        return com.hopa.contracts.wire.Action(
+                            kind = "ui.tap",
+                            ref = moreRef,
+                            timeoutMs = action.timeoutMs,
+                        ) to "This record matches one already seen in every field, so HOPA opened More options to delete this extra copy."
+                    }
+                } else if (priorKey == null || priorKey.first != currentKey.first) {
+                    state.detailCardKey[detailText] = currentKey
                 }
-                if (moreRef != null) {
-                    state.pendingDetail = detailText
-                    state.deletePhase = 1
+                return com.hopa.contracts.wire.Action(
+                    kind = "ui.back",
+                    timeoutMs = action.timeoutMs,
+                ) to "Checked this recipe's fields; going back to compare the next card in this list."
+            }
+            val cards = mutableListOf<String>()
+            fun collectCards(node: ObservationNode) {
+                if (node.clickable && node.ref.isNotBlank() &&
+                    node.type.contains("CardView", ignoreCase = true)
+                ) {
+                    cards += node.ref
+                }
+                node.children.forEach(::collectCards)
+            }
+            collectCards(observation.tree)
+            if (cards.isNotEmpty() && observation.text.contains("All recipes", ignoreCase = true)) {
+                val next = cards.firstOrNull { it !in state.scannedRefs }
+                if (next != null) {
+                    state.scannedRefs += next
+                    state.lastTapRef = next
+                    state.lastListHash = listScreenSignature(observation)
                     return com.hopa.contracts.wire.Action(
                         kind = "ui.tap",
-                        ref = moreRef,
+                        ref = next,
                         timeoutMs = action.timeoutMs,
-                    ) to "This record matches one already seen in every field, so HOPA opened More options to delete this extra copy."
+                    ) to "Opened the next recipe card to compare its fields with the cards on this screen."
                 }
-            } else if (priorKey == null || priorKey.first != currentKey.first) {
-                state.detailCardKey[detailText] = currentKey
-            }
-            val actionRef = action.ref
-            if (action.kind in TAP_KINDS && !actionRef.isNullOrBlank()) {
-                val targetNode = NodeAnchor.find(observation.tree, actionRef)
-                val targetLabel = listOfNotNull(targetNode?.text, targetNode?.description)
-                    .joinToString(" ")
-                    .trim()
-                    .lowercase()
-                if (targetLabel.contains("more options")) {
-                    return com.hopa.contracts.wire.Action(
-                        kind = "ui.back",
-                        timeoutMs = action.timeoutMs,
-                    ) to "This recipe does not exactly match a previously checked card yet, so HOPA went back to compare the next card instead of deleting it."
-                }
+                return com.hopa.contracts.wire.Action(
+                    kind = "ui.scroll",
+                    direction = "down",
+                    timeoutMs = action.timeoutMs,
+                ) to "Every card on this screen was checked; scrolling down to compare the next recipes."
             }
         } else if (state.deletePhase == 1) {
             val deleteRef = clickableRefByLabelLocal(observation) {
