@@ -151,6 +151,11 @@ class SystemPromptBuilder {
                 "Use without an account, Accept & continue, No thanks, Skip, Not now, " +
                 "Allow or While using the app - and continue with the goal; never press " +
                 "Back on an onboarding screen.",
+            "When a goal asks to turn off Wi-Fi or network AND change another setting " +
+                "(for example enable Bluetooth), do the other setting first and turn Wi-Fi " +
+                "off last so the phone keeps its connection until the final step; the end " +
+                "state is the same. If Wi-Fi is already off and you still need the network, " +
+                "turn it on before continuing.",
             "If an app is still loading after a launch or opening a file, use ui.wait or " +
                 "ui.observe until its screen appears; do not press Back immediately. To " +
                 "take one photo or video, tap the shutter or record control once and do " +
