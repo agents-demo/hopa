@@ -132,7 +132,11 @@ class SystemPromptBuilder {
                 "More options menu and tap the Delete row (not Back, not Edit), then " +
                 "confirm Delete; keep the other identical copy. If the menu is open, " +
                 "never press Back without deleting. Leave differing variants untouched " +
-                "and do not stop until each duplicate group has exactly one copy left.",
+                "and do not stop until each duplicate group has exactly one copy left. " +
+                "If the recipe list is longer than one screen, scroll down one page at a " +
+                "time and check every card; there may be dozens of recipes and the exact " +
+                "pair can be below the fold, so never answer that there are no duplicates " +
+                "until the bottom of the list has been reached and checked.",
             "On a map place card with actions Add, Marker, Share and Actions, the Marker " +
                 "action adds a location marker; Add saves a favorite instead. When the " +
                 "goal asks for a location marker, tap Marker, not Add. If a map search " +
