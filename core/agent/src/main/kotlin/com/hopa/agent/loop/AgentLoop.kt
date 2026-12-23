@@ -209,7 +209,7 @@ class AgentLoop(
                 emptyList()
             }
 
-            val outcome = policy.decide(
+            var outcome = policy.decide(
                 DecisionInput(
                     context = context,
                     observation = observation,
@@ -239,6 +239,7 @@ class AgentLoop(
             outcome.policy?.let { used += it }
             note(step, outcome)
             outcome.raw?.let { notes += ModelMessage("assistant", it) }
+            outcome = continueDuplicateScanIfAnswer(outcome, observation, duplicateCleanup, duplicateState, notes)
 
             val by = outcome.policy ?: policy.name
             val passed = outcome.passed.map { "$it: no path on this screen" }
@@ -1187,6 +1188,8 @@ class AgentLoop(
         var lastTapRef = ""
         var lastListHash = ""
         var scrollEpoch = 0
+        var pendingScrollFrom = ""
+        var scanFinished = false
     }
 
     private class MediaIndexState {
@@ -1261,6 +1264,24 @@ class AgentLoop(
         }
     }
 
+    private fun continueDuplicateScanIfAnswer(
+        outcome: com.hopa.agent.decision.DecisionOutcome,
+        observation: Observation?,
+        enabled: Boolean,
+        state: DuplicateCleanupState,
+        notes: MutableList<ModelMessage>,
+    ): com.hopa.agent.decision.DecisionOutcome {
+        if (!enabled || state.autoDeleted || state.scanFinished || observation == null) return outcome
+        if (outcome.decision !is com.hopa.agent.decision.Decision.Say) return outcome
+        val scan = duplicateOverride(com.hopa.contracts.wire.Action(kind = "ui.observe"), observation, state)
+            ?: return outcome
+        scan.second?.let { notes += ModelMessage("user", it) }
+        return outcome.copy(
+            decision = com.hopa.agent.decision.Decision.Act(action = scan.first),
+            rewrittenFrom = null,
+        )
+    }
+
     private fun duplicateOverride(
         action: com.hopa.contracts.wire.Action,
         observation: com.hopa.contracts.wire.Observation,
@@ -1321,8 +1342,14 @@ class AgentLoop(
             }
             collectCards(observation.tree)
             if (cards.isNotEmpty() && observation.text.contains("All recipes", ignoreCase = true)) {
+                val listSignature = listScreenSignature(observation)
+                if (state.pendingScrollFrom.isNotEmpty() && state.pendingScrollFrom == listSignature) {
+                    state.scanFinished = true
+                    return null
+                }
                 val next = cards.firstOrNull { it.first !in state.scannedRefs }
                 if (next != null) {
+                    state.pendingScrollFrom = ""
                     state.scannedRefs += next.first
                     state.lastTapRef = next.first
                     state.lastListHash = listScreenSignature(observation)
@@ -1349,6 +1376,7 @@ class AgentLoop(
                     }
                     return tap to "Opened the next recipe card to compare its fields with the cards on this screen."
                 }
+                state.pendingScrollFrom = listSignature
                 return com.hopa.contracts.wire.Action(
                     kind = "ui.scroll",
                     direction = "down",
