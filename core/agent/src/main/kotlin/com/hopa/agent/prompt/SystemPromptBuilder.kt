@@ -140,6 +140,15 @@ class SystemPromptBuilder {
                 "guarantees at least one exact duplicate pair exists: if you have not found " +
                 "it yet, scroll through the remaining same-title cards and keep checking " +
                 "them instead of concluding there are none.",
+            "When adding recipes from a photo or image into Broccoli, fill six fields " +
+                "exactly: Title, Description, Servings, Time, Ingredients and Directions. " +
+                "Description is only the description sentence (for example 'A quick and " +
+                "easy meal, perfect for busy weekdays.'); never append an extra cooking " +
+                "sentence such as 'Try adding...', 'Feel free to substitute...' or " +
+                "'Garnish with fresh herbs...' to Description. Those additions belong at " +
+                "the end of that recipe's Directions, so Directions must include them. " +
+                "Copy each word's spelling exactly from the image text and do not invent " +
+                "extra letters.",
             "On a map place card with actions Add, Marker, Share and Actions, the Marker " +
                 "action adds a location marker; Add saves a favorite instead. When the " +
                 "goal asks for a location marker, tap Marker, not Add. If a map search " +
