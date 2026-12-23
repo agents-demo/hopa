@@ -159,8 +159,7 @@ class SystemPromptBuilder {
                 "menu is open, never press Back without choosing Add to playing queue. " +
                 "Never add the same song twice: if a song is already in the playing " +
                 "queue or Now playing list, do not open its menu again — move to the " +
-                "next different requested song's row (for example after Through the " +
-                "Storm, open Hidden Paths' own menu, not Through the Storm's again). After " +
+                "next requested song's own row and menu instead. After " +
                 "tapping Add to playing queue, stay in the song list (press Back to the " +
                 "list if the player opened) and add the remaining requested songs before " +
                 "opening the queue; if the Now playing queue screen opens, read what is " +
@@ -182,7 +181,7 @@ class SystemPromptBuilder {
                 "and returns to VLCVideos. For each remaining video of that playlist tap its " +
                 "row's More Actions, choose Add to playlist and tap the clickable row " +
                 "containing the existing playlist name (its ViewGroup row, not Back/touch " +
-                "outside). Never choose Append or Insert next. After all four videos " +
+                "outside). Never choose Append or Insert next. After all requested videos " +
                 "are in the first playlist, create the second playlist the same way: Add to " +
                 "playlist on its first video, type the second exact name, SAVE, then add the " +
                 "other three to that existing playlist.",
