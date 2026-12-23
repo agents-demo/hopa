@@ -1309,6 +1309,7 @@ class AgentLoop(
                 val currentKey = "${state.scrollEpoch}|${state.lastListHash}" to state.lastTapRef
                 val priorKey = state.detailCardKey[detailText]
                 val sameListDifferentCard = priorKey != null &&
+                    priorKey.first == currentKey.first &&
                     priorKey.second != currentKey.second
                 if (priorKey != null && sameListDifferentCard && detailText !in state.detailDeleted) {
                     val moreRef = clickableRefByLabelLocal(observation) {
@@ -1323,7 +1324,7 @@ class AgentLoop(
                             timeoutMs = action.timeoutMs,
                         ) to "This record matches one already seen in every field, so HOPA opened More options to delete this extra copy."
                     }
-                } else if (priorKey == null) {
+                } else if (priorKey == null || priorKey.first != currentKey.first) {
                     state.detailCardKey[detailText] = currentKey
                 }
                 return com.hopa.contracts.wire.Action(
@@ -1347,34 +1348,30 @@ class AgentLoop(
                     state.scanFinished = true
                     return null
                 }
-                val next = cards.firstOrNull { it.first !in state.scannedRefs }
+                val next = cards.firstOrNull { (ref, bounds) ->
+                    ref !in state.scannedRefs &&
+                        bounds != null &&
+                        bounds.size == 4 &&
+                        bounds[2] > bounds[0] &&
+                        bounds[3] > bounds[1] &&
+                        bounds[1] >= 420 &&
+                        bounds[3] <= 2337 &&
+                        bounds[3] - bounds[1] >= 280
+                }
                 if (next != null) {
                     state.pendingScrollFrom = ""
                     state.scannedRefs += next.first
                     state.lastTapRef = next.first
                     state.lastListHash = listScreenSignature(observation)
                     val bounds = next.second
-                    val tap = if (bounds != null && bounds.size == 4 &&
-                        bounds[2] > bounds[0] && bounds[3] > bounds[1]
-                    ) {
-                        val cx = (bounds[0] + bounds[2]) / 2
-                        var cy = (bounds[1] + bounds[3]) / 2
-                        if (cy < 480 && bounds[3] > 480) cy = 480
-                        if (cy > 2220 && bounds[1] < 2220) cy = 2220
-                        com.hopa.contracts.wire.Action(
-                            kind = "ui.tap",
-                            x = cx,
-                            y = cy,
-                            timeoutMs = action.timeoutMs,
-                        )
-                    } else {
-                        com.hopa.contracts.wire.Action(
-                            kind = "ui.tap",
-                            ref = next.first,
-                            timeoutMs = action.timeoutMs,
-                        )
-                    }
-                    return tap to "Opened the next recipe card to compare its fields with the cards on this screen."
+                    val cx = (bounds!![0] + bounds[2]) / 2
+                    val cy = (bounds[1] + bounds[3]) / 2
+                    return com.hopa.contracts.wire.Action(
+                        kind = "ui.tap",
+                        x = cx,
+                        y = cy,
+                        timeoutMs = action.timeoutMs,
+                    ) to "Opened the next recipe card to compare its fields with the cards on this screen."
                 }
                 state.pendingScrollFrom = listSignature
                 return com.hopa.contracts.wire.Action(
