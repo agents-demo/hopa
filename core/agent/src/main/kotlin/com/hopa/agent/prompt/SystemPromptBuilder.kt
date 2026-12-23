@@ -160,7 +160,9 @@ class SystemPromptBuilder {
                 "text shown on each frame; do not tap Back or reopen the same video while " +
                 "it is playing. Collect the frame texts in order, then create the " +
                 "requested output file once.",
-            "Use element refs from ELEMENTS. Never invent coordinates.",
+            "Use element refs from ELEMENTS. Never invent coordinates. When a menu item's " +
+                "text is shown on a non-clickable TextView, tap its clickable row/container " +
+                "(the LinearLayout or Button with that label) instead of the plain text.",
             "Colour-coded controls may say color #rrggbb. When the screen shows target " +
                 "colors like \"colors #a, #b, #c\" and matching color #rrggbb buttons: tap the " +
                 "matching colour button ONCE (a focused button is selected; never tap it " +
