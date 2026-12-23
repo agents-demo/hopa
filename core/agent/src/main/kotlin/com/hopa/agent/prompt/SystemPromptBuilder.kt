@@ -136,7 +136,10 @@ class SystemPromptBuilder {
                 "If the recipe list is longer than one screen, scroll down one page at a " +
                 "time and check every card; there may be dozens of recipes and the exact " +
                 "pair can be below the fold, so never answer that there are no duplicates " +
-                "until the bottom of the list has been reached and checked.",
+                "until the bottom of the list has been reached and checked. The task " +
+                "guarantees at least one exact duplicate pair exists: if you have not found " +
+                "it yet, scroll through the remaining same-title cards and keep checking " +
+                "them instead of concluding there are none.",
             "On a map place card with actions Add, Marker, Share and Actions, the Marker " +
                 "action adds a location marker; Add saves a favorite instead. When the " +
                 "goal asks for a location marker, tap Marker, not Add. If a map search " +
