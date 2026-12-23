@@ -166,14 +166,8 @@ class AgentLoop(
         val fullGoalTop = context.taskGoal.ifBlank { context.goal }
         val duplicateCleanup = Regex("""(?i)\bduplicates?\b""").containsMatchIn(fullGoalTop)
         val playlistGoal = Regex("""(?i)\bplaylists?\b""").containsMatchIn(fullGoalTop)
-        var mediaIndexPhase = 0
-        var mediaScanWaitPending = false
-        val duplicateDetailCardRef = mutableMapOf<String, String>()
-        val duplicateDetailDeleted = mutableSetOf<String>()
-        var duplicatePendingDetail = ""
-        var duplicateDeletePhase = 0
-        var duplicateAutoDeleted = false
-        var lastTapRefForDetail = ""
+        val mediaState = MediaIndexState()
+        val duplicateState = DuplicateCleanupState()
         repeat(config.maxSteps) { step ->
             if (isCancelled()) {
                 note(step, DecisionPoint.GUARD, CODE_LOOP, "stop", "cancelled", "You pressed stop.")
@@ -363,124 +357,20 @@ class AgentLoop(
             // once the code swaps in another action; let it answer after the result.
             val then = outcome.decision.then.takeIf { action == requested }
 
-            // Duplicate cleanup: when two detail screens show the same record in
-            // every field, delete one extra copy through the app's own menu and
-            // confirmation dialog, then leave the remaining copy alone.
+            // Duplicate cleanup and media-library indexing run before the
+            // decision layers so both stay app-generic rewrites of the step.
             if (duplicateCleanup && observation != null) {
-                val detailText = observation.text
-                    .replace(Regex("""\s+"""), " ")
-                    .trim()
-                    .lowercase()
-                val isDetail = detailText.contains("servings") &&
-                    detailText.contains("ingredients") &&
-                    detailText.contains("directions")
-                if (duplicateDeletePhase == 0 && !duplicateAutoDeleted &&
-                    isDetail && detailText.isNotEmpty()
-                ) {
-                    val priorRef = duplicateDetailCardRef[detailText]
-                    val sameCardReopened = priorRef != null && priorRef == lastTapRefForDetail
-                    if (priorRef != null && !sameCardReopened &&
-                        detailText !in duplicateDetailDeleted
-                    ) {
-                        val moreRef = clickableRefByLabel(observation) {
-                            it.contains("more options", ignoreCase = true)
-                        }
-                        if (moreRef != null) {
-                            duplicatePendingDetail = detailText
-                            duplicateDeletePhase = 1
-                            action = Action(kind = "ui.tap", ref = moreRef, timeoutMs = action.timeoutMs)
-                            notes += ModelMessage(
-                                "user",
-                                "This record matches one already seen in every field, so HOPA " +
-                                    "opened More options to delete this extra copy.",
-                            )
-                        }
-                    } else if (priorRef == null) {
-                        duplicateDetailCardRef[detailText] = lastTapRefForDetail
-                    }
-                } else if (duplicateDeletePhase == 1) {
-                    val deleteRef = clickableRefByLabel(observation) {
-                        it.trim().equals("delete", ignoreCase = true)
-                    }
-                    if (deleteRef != null) {
-                        duplicateDeletePhase = 2
-                        action = Action(kind = "ui.tap", ref = deleteRef, timeoutMs = action.timeoutMs)
-                        notes += ModelMessage(
-                            "user",
-                            "The options menu is open; HOPA tapped Delete and will confirm.",
-                        )
-                    } else if (isDetail) {
-                        duplicateDeletePhase = 0
-                    }
-                } else if (duplicateDeletePhase == 2) {
-                    val confirmRef = clickableRefByLabel(observation) {
-                        it.trim().equals("delete", ignoreCase = true)
-                    }
-                    if (confirmRef != null) {
-                        duplicateDeletePhase = 0
-                        duplicateAutoDeleted = true
-                        if (duplicatePendingDetail.isNotEmpty()) {
-                            duplicateDetailDeleted += duplicatePendingDetail
-                        }
-                        duplicatePendingDetail = ""
-                        action = Action(kind = "ui.tap", ref = confirmRef, timeoutMs = action.timeoutMs)
-                        notes += ModelMessage(
-                            "user",
-                            "Deleted one duplicate copy; keep the remaining copy and do not " +
-                                "delete another copy of this same record.",
-                        )
-                    } else if (isDetail) {
-                        duplicateDeletePhase = 0
-                    }
+                duplicateOverride(action, observation, duplicateState)?.let { (next, message) ->
+                    action = next
+                    if (message != null) notes += ModelMessage("user", message)
                 }
             }
-
-            // Media players build their playlist relations from an indexed
-            // library. In the file browser, scan the Internal memory folder
-            // once before the model starts adding playlist entries.
             if (playlistGoal && observation != null) {
-                val screen = observation.text
-                if (mediaScanWaitPending) {
-                    mediaScanWaitPending = false
-                    action = Action(kind = "ui.wait", timeoutMs = 3000)
-                    notes += ModelMessage(
-                        "user",
-                        "Waiting for the folder scan to finish so the media library " +
-                            "indexes the files before adding them to a playlist.",
-                    )
-                } else if (mediaIndexPhase == 0 &&
-                    screen.contains("Internal memory") &&
-                    screen.contains("Folder: Internal memory") &&
-                    screen.contains("Alarms") &&
-                    screen.contains("More options")
-                ) {
-                    val more = clickableRefByLabel(observation) {
-                        it.contains("more options", ignoreCase = true)
-                    }
-                    if (more != null) {
-                        mediaIndexPhase = 1
-                        action = Action(kind = "ui.tap", ref = more, timeoutMs = action.timeoutMs)
-                        notes += ModelMessage(
-                            "user",
-                            "HOPA opened More options on Internal memory to scan this folder first.",
-                        )
-                    }
-                } else if (mediaIndexPhase == 1) {
-                    val scan = clickableRefByLabel(observation) {
-                        it.contains("scan this folder", ignoreCase = true)
-                    }
-                    if (scan != null) {
-                        mediaIndexPhase = 2
-                        mediaScanWaitPending = true
-                        action = Action(kind = "ui.tap", ref = scan, timeoutMs = action.timeoutMs)
-                        notes += ModelMessage(
-                            "user",
-                            "HOPA tapped Scan this folder to index the videos before adding playlists.",
-                        )
-                    }
+                mediaIndexOverride(action, observation, mediaState)?.let { (next, message) ->
+                    action = next
+                    if (message != null) notes += ModelMessage("user", message)
                 }
             }
-
             // Every active layer votes here. The selected one applies only for
             // the classes the runtime allows, and only to change the step, never
             // the approval: a payment still goes through the gate.
@@ -1014,7 +904,7 @@ class AgentLoop(
             val before = observation ?: emptyObservation()
             val tapRefNow = action.ref
             if (action.kind in TAP_KINDS && !tapRefNow.isNullOrBlank()) {
-                lastTapRefForDetail = tapRefNow
+                duplicateState.lastTapRef = tapRefNow
             }
             val result = executor.execute(
                 runId = runId,
@@ -1238,6 +1128,138 @@ class AgentLoop(
                 error = HopaError(ErrorCodes.TIMEOUT, "step limit"),
             )
         }
+    }
+
+    private class DuplicateCleanupState {
+        val detailCardRef = mutableMapOf<String, String>()
+        val detailDeleted = mutableSetOf<String>()
+        var pendingDetail = ""
+        var deletePhase = 0
+        var autoDeleted = false
+        var lastTapRef = ""
+    }
+
+    private class MediaIndexState {
+        var phase = 0
+        var waitPending = false
+    }
+
+    private fun clickableRefByLabelLocal(
+        observation: com.hopa.contracts.wire.Observation,
+        predicate: (String) -> Boolean,
+    ): String? = clickableRefByLabel(observation, predicate)
+
+    private fun duplicateOverride(
+        action: com.hopa.contracts.wire.Action,
+        observation: com.hopa.contracts.wire.Observation,
+        state: DuplicateCleanupState,
+    ): Pair<com.hopa.contracts.wire.Action, String?>? {
+        val detailText = observation.text
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+            .lowercase()
+        val isDetail = detailText.contains("servings") &&
+            detailText.contains("ingredients") &&
+            detailText.contains("directions")
+        if (state.deletePhase == 0 && !state.autoDeleted &&
+            isDetail && detailText.isNotEmpty()
+        ) {
+            val priorRef = state.detailCardRef[detailText]
+            val sameCardReopened = priorRef != null && priorRef == state.lastTapRef
+            if (priorRef != null && !sameCardReopened && detailText !in state.detailDeleted) {
+                val moreRef = clickableRefByLabelLocal(observation) {
+                    it.contains("more options", ignoreCase = true)
+                }
+                if (moreRef != null) {
+                    state.pendingDetail = detailText
+                    state.deletePhase = 1
+                    return com.hopa.contracts.wire.Action(
+                        kind = "ui.tap",
+                        ref = moreRef,
+                        timeoutMs = action.timeoutMs,
+                    ) to "This record matches one already seen in every field, so HOPA opened More options to delete this extra copy."
+                }
+            } else if (priorRef == null) {
+                state.detailCardRef[detailText] = state.lastTapRef
+            }
+        } else if (state.deletePhase == 1) {
+            val deleteRef = clickableRefByLabelLocal(observation) {
+                it.trim().equals("delete", ignoreCase = true)
+            }
+            if (deleteRef != null) {
+                state.deletePhase = 2
+                return com.hopa.contracts.wire.Action(
+                    kind = "ui.tap",
+                    ref = deleteRef,
+                    timeoutMs = action.timeoutMs,
+                ) to "The options menu is open; HOPA tapped Delete and will confirm."
+            } else if (isDetail) {
+                state.deletePhase = 0
+            }
+        } else if (state.deletePhase == 2) {
+            val confirmRef = clickableRefByLabelLocal(observation) {
+                it.trim().equals("delete", ignoreCase = true)
+            }
+            if (confirmRef != null) {
+                state.deletePhase = 0
+                state.autoDeleted = true
+                if (state.pendingDetail.isNotEmpty()) state.detailDeleted += state.pendingDetail
+                state.pendingDetail = ""
+                return com.hopa.contracts.wire.Action(
+                    kind = "ui.tap",
+                    ref = confirmRef,
+                    timeoutMs = action.timeoutMs,
+                ) to "Deleted one duplicate copy; keep the remaining copy and do not delete another copy of this same record."
+            } else if (isDetail) {
+                state.deletePhase = 0
+            }
+        }
+        return null
+    }
+
+    private fun mediaIndexOverride(
+        action: com.hopa.contracts.wire.Action,
+        observation: com.hopa.contracts.wire.Observation,
+        state: MediaIndexState,
+    ): Pair<com.hopa.contracts.wire.Action, String?>? {
+        val screen = observation.text
+        if (state.waitPending) {
+            state.waitPending = false
+            return com.hopa.contracts.wire.Action(kind = "ui.wait", timeoutMs = 3000) to
+                "Waiting for the folder scan to finish so the media library indexes the files before adding them to a playlist."
+        }
+        if (state.phase == 0 &&
+            screen.contains("Internal memory") &&
+            screen.contains("Folder: Internal memory") &&
+            screen.contains("Alarms") &&
+            screen.contains("More options")
+        ) {
+            val more = clickableRefByLabelLocal(observation) {
+                it.contains("more options", ignoreCase = true)
+            }
+            if (more != null) {
+                state.phase = 1
+                return com.hopa.contracts.wire.Action(
+                    kind = "ui.tap",
+                    ref = more,
+                    timeoutMs = action.timeoutMs,
+                ) to "HOPA opened More options on Internal memory to scan this folder first."
+            }
+        } else if (state.phase == 1) {
+            val scan = clickableRefByLabelLocal(observation) {
+                it.contains("scan this folder", ignoreCase = true)
+            }
+            if (scan != null) {
+                state.phase = 2
+                state.waitPending = true
+                return com.hopa.contracts.wire.Action(
+                    kind = "ui.tap",
+                    ref = scan,
+                    timeoutMs = action.timeoutMs,
+                ) to "HOPA tapped Scan this folder to index the videos before adding playlists."
+            }
+        }
+        return null
     }
 
     private companion object {
