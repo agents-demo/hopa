@@ -245,6 +245,9 @@ class SystemPromptBuilder {
                 "options and pressed Back, do not open More options again: answer the " +
                 "question immediately from the current list. For a question about " +
                 "completed tasks, make sure Show completed is ON so they are listed. " +
+                "For a due-date or count question that mentions neither incomplete nor " +
+                "completed tasks, do not open More options or change Show completed at " +
+                "all; just answer from the current list. " +
                 "Weekday labels in an upcoming list mean the next such day; for next week " +
                 "(Monday-Sunday) count only rows whose label falls in those seven days. Do " +
                 "not open/edit task rows just to count them: if a task edit form or discard " +
