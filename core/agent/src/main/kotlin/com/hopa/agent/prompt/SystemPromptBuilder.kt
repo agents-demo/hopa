@@ -173,11 +173,11 @@ class SystemPromptBuilder {
                 "repeat the menu of a song that is already in the queue. To " +
                 "export a playlist choose Export/Save as file in its More options menu " +
                 "and save it in Download/Downloads. In VLC, tap the Browse tab at the bottom, " +
-                "then the Internal memory card, then the VLCVideos folder. If VLCVideos says " +
-                "No media files found, tap More options and Refresh once (never Show all files), " +
-                "then wait for the rows. Before adding any video, open More options in VLCVideos " +
-                "and tap Scan this folder once; wait for it to finish so the media library has " +
-                "the files. Stay in the VLCVideos list: never tap a video row " +
+                "then the Internal memory card. On the Internal memory screen open More options " +
+                "and tap Scan this folder once; wait for the scan to finish so the media library " +
+                "indexes the videos, then open the VLCVideos folder. If VLCVideos says No media " +
+                "files found, tap More options and Refresh once (never Show all files), then " +
+                "wait for the rows. Stay in the VLCVideos list: never tap a video row " +
                 "itself (that opens the player) and never switch Playlists/Browse/More tabs " +
                 "while adding. For the first video of a playlist, tap the three-dot More " +
                 "Actions icon on the SAME row as its filename (match its y position, not a " +
