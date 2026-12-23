@@ -156,6 +156,8 @@ class AgentLoop(
         var justOpenedCreateDialog = false
         var createDialogSkips = 0
         var deleteCancelSkips = 0
+        var bluetoothTouched = false
+        var wifiOffSkips = 0
         repeat(config.maxSteps) { step ->
             if (isCancelled()) {
                 note(step, DecisionPoint.GUARD, CODE_LOOP, "stop", "cancelled", "You pressed stop.")
@@ -596,6 +598,44 @@ class AgentLoop(
                 (typedText.contains('\n') || typedText.length >= 12)
             if (typedContent) {
                 justOpenedCreateDialog = false
+            }
+            // Turning Wi-Fi off cuts the model connection; when the same goal also
+            // changes Bluetooth, finish Bluetooth first and leave Wi-Fi for last.
+            val wifiAndBluetooth = Regex("""(?i)\b(?:wi-?fi|wifi)\b""")
+                .containsMatchIn(fullGoal) &&
+                Regex("""(?i)\bbluetooth\b""").containsMatchIn(fullGoal)
+            if (wifiAndBluetooth && action.kind in TAP_KINDS) {
+                val node = action.ref?.takeIf { it.isNotBlank() }
+                    ?.let { ref -> observation?.let { NodeAnchor.find(it.tree, ref) } }
+                val isSwitch = node != null &&
+                    (
+                        node.type.contains("switch", ignoreCase = true) ||
+                            node.id.contains("switch", ignoreCase = true)
+                        )
+                if (isSwitch && screenText.contains("Bluetooth", ignoreCase = true)) {
+                    bluetoothTouched = true
+                }
+                val wifiScreen = screenText.contains("Wi-Fi", ignoreCase = true) ||
+                    screenText.contains("WiFi", ignoreCase = true)
+                if (isSwitch && wifiScreen && !bluetoothTouched && wifiOffSkips < 3) {
+                    wifiOffSkips += 1
+                    note(
+                        step,
+                        DecisionPoint.GUARD,
+                        CODE_LOOP,
+                        "skip",
+                        "wifi_off_deferred",
+                        "Bluetooth should be enabled before Wi-Fi is turned off so the network stays available.",
+                        listOf("${describe(action, names)}: Wi-Fi off before Bluetooth"),
+                    )
+                    notes += ModelMessage(
+                        "user",
+                        "Bluetooth is not enabled yet. Leave this Wi-Fi screen, go back to Settings → " +
+                            "Connected devices → Bluetooth and turn Bluetooth on first; only then " +
+                            "return to Internet and turn Wi-Fi off last.",
+                    )
+                    return@repeat
+                }
             }
             val deleteGoal = Regex("""(?i)\b(?:delete|remove)\b""").containsMatchIn(fullGoal)
             val deleteRef = action.ref
