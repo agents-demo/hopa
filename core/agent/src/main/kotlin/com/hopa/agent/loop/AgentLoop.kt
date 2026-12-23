@@ -774,7 +774,36 @@ class AgentLoop(
                 }
                 val suggestion = duplicateCard
                     ?: suggestedAlternative(observation, action.ref, autoOpenedLabels)
-                if (duplicateCard != null) {
+                if (duplicateGoal && duplicateCard == null) {
+                    duplicateOpenedRefs.clear()
+                    val lastScrollDown = records.lastOrNull()?.let { record ->
+                        record.action.kind == "ui.scroll" &&
+                            !record.verified &&
+                            record.action.direction.equals("down", ignoreCase = true)
+                    } == true
+                    val direction = if (lastScrollDown) "up" else "down"
+                    note(
+                        step,
+                        DecisionPoint.GUARD,
+                        CODE_LOOP,
+                        "rewrite",
+                        "reopened_row_replaced",
+                        "All visible recipe cards were already compared, so the list was scrolled instead.",
+                        listOf("$described: reopened after back", "ui.scroll $direction: next page instead"),
+                    )
+                    notes += ModelMessage(
+                        "user",
+                        "All visible recipe cards were already checked, so HOPA scrolled $direction " +
+                            "to reveal the next cards instead of reopening the same card. Compare " +
+                            "the new cards; when two match in every field, open More options and " +
+                            "tap Delete then confirm, keeping one copy.",
+                    )
+                    action = Action(
+                        kind = "ui.scroll",
+                        direction = direction,
+                        timeoutMs = action.timeoutMs,
+                    )
+                } else if (duplicateCard != null) {
                     duplicateOpenedRefs += duplicateCard.first
                     note(
                         step,
