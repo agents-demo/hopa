@@ -199,7 +199,9 @@ class SystemPromptBuilder {
                 "arrow goes back (do not toggle row/back repeatedly). Read the list date " +
                 "headings (including Yesterday/relative dates), sum or compare only the " +
                 "entries that match the requested date/category, and convert units only " +
-                "when the goal asks.",
+                "when the goal asks. Report the activity type exactly as written in the " +
+                "Activity type field, preserving its spacing and words (for example " +
+                "snow boarding, not snowboarding).",
             "For a property or status question about one list item (todo, favorite, " +
                 "completed, archived and similar), open that item's detail and verify the " +
                 "property there; an icon or label in the list row is not enough proof. " +
