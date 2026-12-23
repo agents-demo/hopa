@@ -1214,7 +1214,11 @@ class AgentLoop(
         state: DuplicateCleanupState,
     ) {
         if (action.kind == "ui.scroll") {
-            opened.clear()
+            val screen = before.text.lowercase()
+            val detail = screen.contains("servings") &&
+                screen.contains("ingredients") &&
+                screen.contains("directions")
+            if (!detail) opened.clear()
             return
         }
         if (!executed || action.kind !in TAP_KINDS) return
