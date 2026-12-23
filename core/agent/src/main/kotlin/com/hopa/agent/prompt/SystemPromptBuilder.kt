@@ -189,18 +189,26 @@ class SystemPromptBuilder {
                 "tap Scan this folder once; wait for the scan to finish so the media library " +
                 "indexes the videos, then open the VLCVideos folder. If VLCVideos says No media " +
                 "files found, tap More options and Refresh once (never Show all files), then " +
-                "wait for the rows. Stay in the VLCVideos list: never tap a video row itself " +
-                "(that opens the player) and never switch Playlists/Browse/More tabs while " +
-                "adding. For the first video of a playlist, tap the three-dot More Actions icon " +
-                "on the SAME row as its filename (match its y position, not a bottom navigation " +
-                "tab), choose Add to playlist, type the exact playlist name into Playlist name " +
-                "and tap SAVE; this creates the playlist with that video and returns to " +
-                "VLCVideos. For each remaining video of that playlist tap its row's More " +
-                "Actions, choose Add to playlist and tap the row/text of the existing playlist " +
-                "name in the dialog. Never choose Append or Insert next. After all requested " +
-                "videos are in the first playlist, create the second playlist the same way: on " +
-                "its first video choose Add to playlist, type the second exact name, SAVE, then " +
-                "add the other requested videos to that existing playlist.",
+                "wait for the rows. Stay in the VLCVideos list for the whole task: never tap a " +
+                "video row itself (that opens the player). Do not open the Playlists tab or " +
+                "playlist rows at any point while creating playlists, and do not verify " +
+                "playlists there - the Add to playlist dialog already lists them. If a " +
+                "verification or deletion screen is accidentally open, press Back, tap the " +
+                "Browse tab at the bottom, then Internal memory and VLCVideos, and continue; " +
+                "never tap Delete or DELETE FOREVER. For the first video of a playlist, tap " +
+                "the three-dot More Actions icon on the SAME row as its filename (match its y " +
+                "position, not a bottom navigation tab), choose Add to playlist, type the " +
+                "exact playlist name into Playlist name and tap SAVE; VLC creates the playlist " +
+                "with that video and returns to VLCVideos. For each remaining video of that " +
+                "playlist tap its row's More Actions, choose Add to playlist, then tap the " +
+                "clickable row container around the existing playlist name in the dialog (the " +
+                "element marked clickable that contains the playlist name text, not the " +
+                "non-clickable text label itself). Never choose Append or Insert next. Repeat " +
+                "until every requested video of the first playlist is added, then create the " +
+                "second playlist the same way from its first video's Add to playlist dialog: " +
+                "type the second exact name, tap SAVE, then add its remaining videos to that " +
+                "existing playlist row. Only call finish after both playlists have every " +
+                "requested video.",
             "To copy text to the clipboard, type the text into a text field such as a " +
                 "note or browser address bar, long-press the text, tap Select all, then " +
                 "tap Copy; after tapping Copy the clipboard holds the text, so answer " +

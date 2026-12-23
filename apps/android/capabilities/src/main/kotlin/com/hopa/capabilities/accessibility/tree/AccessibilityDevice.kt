@@ -206,6 +206,24 @@ class AccessibilityDevice(
                 delay(250)
                 return
             }
+            // A non-clickable label often sits inside a clickable list row.
+            // Clicking the nearest clickable ancestor matches what a finger
+            // tap on the label would do and avoids text views that consume
+            // the touch without invoking the row handler.
+            var ancestor = runCatching { node.parent }.getOrNull()
+            var depth = 0
+            while (ancestor != null && depth < 4) {
+                val current = ancestor
+                if (runCatching {
+                        current.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                    }.getOrDefault(false)
+                ) {
+                    delay(250)
+                    return
+                }
+                ancestor = runCatching { current.parent }.getOrNull()
+                depth += 1
+            }
             val bounds = android.graphics.Rect()
             node.getBoundsInScreen(bounds)
             dispatcher.tap(bounds.centerX(), bounds.centerY())
