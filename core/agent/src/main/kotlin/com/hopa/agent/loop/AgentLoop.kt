@@ -1306,6 +1306,7 @@ class AgentLoop(
             detailText.contains("directions")
         if (state.deletePhase == 0 && !state.autoDeleted) {
             if (isDetail && detailText.isNotEmpty()) {
+                if (state.lastTapRef.isNotEmpty()) state.scannedRefs += state.lastTapRef
                 val currentKey = "${state.scrollEpoch}|${state.lastListHash}" to state.lastTapRef
                 val priorKey = state.detailCardKey[detailText]
                 val sameListDifferentCard = priorKey != null &&
@@ -1350,8 +1351,20 @@ class AgentLoop(
                         bounds[2] > bounds[0] &&
                         bounds[3] > bounds[1]
                 }
+                if (next != null && next.first == state.lastTapRef) {
+                    if (state.scanScrolls >= 10) {
+                        state.scanFinished = true
+                        return null
+                    }
+                    state.scanScrolls += 1
+                    state.lastTapRef = ""
+                    return com.hopa.contracts.wire.Action(
+                        kind = "ui.scroll",
+                        direction = "down",
+                        timeoutMs = action.timeoutMs,
+                    ) to "That card did not open where expected; scrolling down to bring the next recipe card into view."
+                }
                 if (next != null) {
-                    state.scannedRefs += next.first
                     state.lastTapRef = next.first
                     state.lastListHash = listScreenSignature(observation)
                     val bounds = next.second!!
