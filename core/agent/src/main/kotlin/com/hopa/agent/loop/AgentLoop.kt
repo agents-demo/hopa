@@ -1330,10 +1330,14 @@ class AgentLoop(
                     val tap = if (bounds != null && bounds.size == 4 &&
                         bounds[2] > bounds[0] && bounds[3] > bounds[1]
                     ) {
+                        val cx = (bounds[0] + bounds[2]) / 2
+                        var cy = (bounds[1] + bounds[3]) / 2
+                        if (cy < 480 && bounds[3] > 480) cy = 480
+                        if (cy > 2220 && bounds[1] < 2220) cy = 2220
                         com.hopa.contracts.wire.Action(
                             kind = "ui.tap",
-                            x = (bounds[0] + bounds[2]) / 2,
-                            y = (bounds[1] + bounds[3]) / 2,
+                            x = cx,
+                            y = cy,
                             timeoutMs = action.timeoutMs,
                         )
                     } else {
