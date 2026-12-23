@@ -934,6 +934,7 @@ class AgentLoop(
             val tapRefNow = action.ref
             if (action.kind in TAP_KINDS && !tapRefNow.isNullOrBlank()) {
                 duplicateState.lastTapRef = tapRefNow
+                duplicateState.lastListHash = before.hash
             }
             val result = executor.execute(
                 runId = runId,
@@ -1160,12 +1161,14 @@ class AgentLoop(
     }
 
     private class DuplicateCleanupState {
-        val detailCardRef = mutableMapOf<String, String>()
+        /** Detail text -> (list screen hash, tapped card ref). */
+        val detailCardKey = mutableMapOf<String, Pair<String, String>>()
         val detailDeleted = mutableSetOf<String>()
         var pendingDetail = ""
         var deletePhase = 0
         var autoDeleted = false
         var lastTapRef = ""
+        var lastListHash = ""
     }
 
     private class MediaIndexState {
@@ -1193,9 +1196,12 @@ class AgentLoop(
         if (state.deletePhase == 0 && !state.autoDeleted &&
             isDetail && detailText.isNotEmpty()
         ) {
-            val priorRef = state.detailCardRef[detailText]
-            val sameCardReopened = priorRef != null && priorRef == state.lastTapRef
-            if (priorRef != null && !sameCardReopened && detailText !in state.detailDeleted) {
+            val currentKey = state.lastListHash to state.lastTapRef
+            val priorKey = state.detailCardKey[detailText]
+            val sameListDifferentCard = priorKey != null &&
+                priorKey.first == currentKey.first &&
+                priorKey.second != currentKey.second
+            if (priorKey != null && sameListDifferentCard && detailText !in state.detailDeleted) {
                 val moreRef = clickableRefByLabelLocal(observation) {
                     it.contains("more options", ignoreCase = true)
                 }
@@ -1208,8 +1214,8 @@ class AgentLoop(
                         timeoutMs = action.timeoutMs,
                     ) to "This record matches one already seen in every field, so HOPA opened More options to delete this extra copy."
                 }
-            } else if (priorRef == null) {
-                state.detailCardRef[detailText] = state.lastTapRef
+            } else if (priorKey == null || priorKey.first != currentKey.first) {
+                state.detailCardKey[detailText] = currentKey
             }
         } else if (state.deletePhase == 1) {
             val deleteRef = clickableRefByLabelLocal(observation) {
