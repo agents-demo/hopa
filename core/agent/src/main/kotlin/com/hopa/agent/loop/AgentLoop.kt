@@ -1243,7 +1243,7 @@ class AgentLoop(
             if (node.clickable && node.type.contains("CardView", ignoreCase = true)) {
                 val parts = mutableListOf<String>()
                 ownText(node, parts)
-                if (parts.isNotEmpty()) cards += parts.joinToString(" / ")
+                if (parts.isNotEmpty()) cards += "${node.ref}:" + parts.joinToString(" / ")
             }
             node.children.forEach(::walk)
         }
@@ -1300,6 +1300,20 @@ class AgentLoop(
                 }
             } else if (priorKey == null || priorKey.first != currentKey.first) {
                 state.detailCardKey[detailText] = currentKey
+            }
+            val actionRef = action.ref
+            if (action.kind in TAP_KINDS && !actionRef.isNullOrBlank()) {
+                val targetNode = NodeAnchor.find(observation.tree, actionRef)
+                val targetLabel = listOfNotNull(targetNode?.text, targetNode?.description)
+                    .joinToString(" ")
+                    .trim()
+                    .lowercase()
+                if (targetLabel.contains("more options")) {
+                    return com.hopa.contracts.wire.Action(
+                        kind = "ui.back",
+                        timeoutMs = action.timeoutMs,
+                    ) to "This recipe does not exactly match a previously checked card yet, so HOPA went back to compare the next card instead of deleting it."
+                }
             }
         } else if (state.deletePhase == 1) {
             val deleteRef = clickableRefByLabelLocal(observation) {
