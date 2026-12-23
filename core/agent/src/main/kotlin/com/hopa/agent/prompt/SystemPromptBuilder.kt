@@ -77,8 +77,11 @@ class SystemPromptBuilder {
                 "when the value stays the same.",
             "After choosing an option from a dropdown, spinner or picker, assume the " +
                 "selection applied and move on to the next field or button; do not reopen " +
-                "the same dropdown because its label still shows the field name. Only " +
-                "retry once if the value visibly stayed unchanged.",
+                "the same dropdown because its label still shows the field name. If the " +
+                "option list stays open after choosing, close it with one Back or by tapping " +
+                "outside the list, then tap the next field (for example City after Country) " +
+                "and never open the same dropdown again. Only retry once if the value " +
+                "visibly stayed unchanged after closing the list.",
             "Read the latest SCREEN TREE before acting: if a field already shows the " +
                 "value you wanted, do not type it again, and if the task is complete, " +
                 "answer instead of repeating the action. When all fields are filled, " +
