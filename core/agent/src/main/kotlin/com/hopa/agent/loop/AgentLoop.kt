@@ -961,10 +961,13 @@ class AgentLoop(
                 else -> "Step ${step + 1} ran."
             }
             notes += ModelMessage("user", outcomeLine)
+            // Keep enough of the previous screen for the model to compare
+            // records it opened and left (recipe fields, notes, addresses)
+            // instead of losing everything after the first 240 characters.
             val memoryText = before.text
                 .replace(Regex("""\s+"""), " ")
                 .trim()
-                .take(240)
+                .take(1200)
             if (memoryText.isNotEmpty()) {
                 notes += ModelMessage("user", "Screen before that action: $memoryText")
             }
