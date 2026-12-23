@@ -1311,27 +1311,40 @@ class AgentLoop(
                     timeoutMs = action.timeoutMs,
                 ) to "Checked this recipe's fields; going back to compare the next card in this list."
             }
-            val cards = mutableListOf<String>()
+            val cards = mutableListOf<Pair<String, List<Int>?>>()
             fun collectCards(node: ObservationNode) {
                 if (node.clickable && node.ref.isNotBlank() &&
                     node.type.contains("CardView", ignoreCase = true)
                 ) {
-                    cards += node.ref
+                    cards += node.ref to node.bounds
                 }
                 node.children.forEach(::collectCards)
             }
             collectCards(observation.tree)
             if (cards.isNotEmpty() && observation.text.contains("All recipes", ignoreCase = true)) {
-                val next = cards.firstOrNull { it !in state.scannedRefs }
+                val next = cards.firstOrNull { it.first !in state.scannedRefs }
                 if (next != null) {
-                    state.scannedRefs += next
-                    state.lastTapRef = next
+                    state.scannedRefs += next.first
+                    state.lastTapRef = next.first
                     state.lastListHash = listScreenSignature(observation)
-                    return com.hopa.contracts.wire.Action(
-                        kind = "ui.tap",
-                        ref = next,
-                        timeoutMs = action.timeoutMs,
-                    ) to "Opened the next recipe card to compare its fields with the cards on this screen."
+                    val bounds = next.second
+                    val tap = if (bounds != null && bounds.size == 4 &&
+                        bounds[2] > bounds[0] && bounds[3] > bounds[1]
+                    ) {
+                        com.hopa.contracts.wire.Action(
+                            kind = "ui.tap",
+                            x = (bounds[0] + bounds[2]) / 2,
+                            y = (bounds[1] + bounds[3]) / 2,
+                            timeoutMs = action.timeoutMs,
+                        )
+                    } else {
+                        com.hopa.contracts.wire.Action(
+                            kind = "ui.tap",
+                            ref = next.first,
+                            timeoutMs = action.timeoutMs,
+                        )
+                    }
+                    return tap to "Opened the next recipe card to compare its fields with the cards on this screen."
                 }
                 return com.hopa.contracts.wire.Action(
                     kind = "ui.scroll",
