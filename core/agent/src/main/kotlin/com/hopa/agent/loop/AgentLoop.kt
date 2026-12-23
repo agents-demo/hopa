@@ -169,6 +169,7 @@ class AgentLoop(
         val duplicateDetailDeleted = mutableSetOf<String>()
         var duplicatePendingDetail = ""
         var duplicateDeletePhase = 0
+        var duplicateAutoDeleted = false
         var lastTapRefForDetail = ""
         repeat(config.maxSteps) { step ->
             if (isCancelled()) {
@@ -370,7 +371,9 @@ class AgentLoop(
                 val isDetail = detailText.contains("servings") &&
                     detailText.contains("ingredients") &&
                     detailText.contains("directions")
-                if (duplicateDeletePhase == 0 && isDetail && detailText.isNotEmpty()) {
+                if (duplicateDeletePhase == 0 && !duplicateAutoDeleted &&
+                    isDetail && detailText.isNotEmpty()
+                ) {
                     val priorRef = duplicateDetailCardRef[detailText]
                     val sameCardReopened = priorRef != null && priorRef == lastTapRefForDetail
                     if (priorRef != null && !sameCardReopened &&
@@ -412,6 +415,7 @@ class AgentLoop(
                     }
                     if (confirmRef != null) {
                         duplicateDeletePhase = 0
+                        duplicateAutoDeleted = true
                         if (duplicatePendingDetail.isNotEmpty()) {
                             duplicateDetailDeleted += duplicatePendingDetail
                         }
