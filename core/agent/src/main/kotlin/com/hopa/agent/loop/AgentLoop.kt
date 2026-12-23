@@ -158,6 +158,9 @@ class AgentLoop(
         var deleteCancelSkips = 0
         var bluetoothTouched = false
         var wifiOffSkips = 0
+        var lastTapKey = ""
+        var selectedDropdownKey = ""
+        var dropdownReopenSkips = 0
         repeat(config.maxSteps) { step ->
             if (isCancelled()) {
                 note(step, DecisionPoint.GUARD, CODE_LOOP, "stop", "cancelled", "You pressed stop.")
@@ -663,6 +666,50 @@ class AgentLoop(
                             (confirm ?: "the DELETE/OK/confirm button") + " to confirm.",
                     )
                     return@repeat
+                }
+            }
+            val activeRef = action.ref
+            val activeNode = activeRef?.takeIf { it.isNotBlank() }
+                ?.let { ref -> observation?.let { NodeAnchor.find(it.tree, ref) } }
+            val activeKey = activeNode?.let(NodeAnchor::key)
+            if (action.kind in TAP_KINDS) {
+                val isOption = activeNode != null &&
+                    (
+                        activeNode.type.contains("CheckedTextView", ignoreCase = true) ||
+                            activeNode.type.contains("RadioButton", ignoreCase = true) ||
+                            activeNode.id == "android:id/text1"
+                        )
+                if (selectedDropdownKey.isNotBlank() &&
+                    activeKey == selectedDropdownKey &&
+                    dropdownReopenSkips < 2
+                ) {
+                    val options = clickableAlternatives(observation, action.ref)
+                    dropdownReopenSkips += 1
+                    note(
+                        step,
+                        DecisionPoint.GUARD,
+                        CODE_LOOP,
+                        "skip",
+                        "dropdown_reopen_blocked",
+                        "An option in this dropdown was already chosen, so reopening it was skipped.",
+                        listOf("${describe(action, names)}: dropdown already selected"),
+                    )
+                    notes += ModelMessage(
+                        "user",
+                        "You already chose an option from this dropdown, so it is filled and must " +
+                            "not be opened again. Continue with the next field or button" +
+                            (if (options.isNotBlank()) ": $options." else "."),
+                    )
+                    return@repeat
+                }
+                if (isOption && lastTapKey.isNotBlank()) {
+                    selectedDropdownKey = lastTapKey
+                    dropdownReopenSkips = 0
+                } else if (activeKey != null && activeKey != selectedDropdownKey) {
+                    selectedDropdownKey = ""
+                }
+                if (activeKey != null) {
+                    lastTapKey = activeKey
                 }
             }
             // A row tapped right after Back repeatedly is a reopen loop even
