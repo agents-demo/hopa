@@ -150,6 +150,7 @@ class AgentLoop(
         var lastSignature = ""
         var stuckRepeats = 0
         val recentAll = ArrayDeque<String>()
+        var lastActionBackLike = false
         val rowBackReopens = mutableMapOf<String, Int>()
         val autoOpenedLabels = mutableSetOf<String>()
         var backCycleWarnings = 0
@@ -457,12 +458,27 @@ class AgentLoop(
             }
 
             val signature = "${action.kind}|${action.ref}|${action.text}|${action.app}|${action.x},${action.y}"
-            val previousWasBack = recentAll.lastOrNull()?.startsWith("ui.back|") == true
+            val tappedLabel = action.ref?.takeIf { it.isNotBlank() }?.let { ref ->
+                observation?.let { NodeAnchor.find(it.tree, ref) }
+            }?.let { node ->
+                listOf(node.text, node.description).joinToString(" ").trim().lowercase()
+            }.orEmpty()
+            // A toolbar arrow/tap labeled Navigate up or Back leaves the
+            // detail screen the same way ui.back does; treat it as back for
+            // the reopen guards so a tap on the arrow cannot bypass them.
+            val actionBackLike = action.kind == "ui.back" ||
+                (
+                    action.kind in TAP_KINDS &&
+                        Regex("""^(?:navigate up|back)$""").matches(tappedLabel)
+                    )
+            val previousWasBack = recentAll.lastOrNull()?.startsWith("ui.back|") == true ||
+                lastActionBackLike
             if (action.kind != "ui.observe" && action.kind != "ui.wait") {
                 recentAll.addLast(signature)
                 while (recentAll.size > 6) {
                     recentAll.removeFirst()
                 }
+                lastActionBackLike = actionBackLike
             }
             if (action.kindOrNull() !in ActionKindRules.READ_ONLY) {
                 // A repeated tap that changes the screen is progress (a "next
