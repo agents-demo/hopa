@@ -192,12 +192,14 @@ class SystemPromptBuilder {
                 "Collect every matching title once and count them only after checking the " +
                 "filtered list.",
             "In a fitness/activity tracker, the list row's bold track name is not its " +
-                "activity type: open a track, then tap its More options button (bottom " +
-                "right) and choose Edit to read the activity category; the Stats screen " +
-                "itself shows duration and distance but its Navigate up arrow goes back " +
-                "(do not toggle row/back repeatedly). Read the detail metrics there, sum " +
-                "or compare only the entries that match the requested date/category, and " +
-                "convert units only when the goal asks.",
+                "activity type: open a track, tap its More options button (bottom right), " +
+                "choose Edit, read the Activity type field, then tap Cancel (never Save) and " +
+                "go back to the list for the next matching track; do not open the same track " +
+                "again. The Stats screen shows duration and distance but its Navigate up " +
+                "arrow goes back (do not toggle row/back repeatedly). Read the list date " +
+                "headings (including Yesterday/relative dates), sum or compare only the " +
+                "entries that match the requested date/category, and convert units only " +
+                "when the goal asks.",
             "For a property or status question about one list item (todo, favorite, " +
                 "completed, archived and similar), open that item's detail and verify the " +
                 "property there; an icon or label in the list row is not enough proof. " +
