@@ -219,7 +219,10 @@ class SystemPromptBuilder {
                 "entries that match the requested date/category, and convert units only " +
                 "when the goal asks. Report the activity type exactly as written in the " +
                 "Activity type field, preserving its spacing and words (for example " +
-                "snow boarding, not snowboarding).",
+                "snow boarding, not snowboarding). Use the device date at the top of the " +
+                "screen to place Today/Yesterday and weekday rows in the right week; check " +
+                "every matching track before picking the longest or summing, and convert " +
+                "distance with 1 mi = 1609.344 m and 1 km = 1000 m (minutes for duration).",
             "For a property or status question about one list item (todo, favorite, " +
                 "completed, archived and similar), open that item's detail and verify the " +
                 "property there; an icon or label in the list row is not enough proof. " +
