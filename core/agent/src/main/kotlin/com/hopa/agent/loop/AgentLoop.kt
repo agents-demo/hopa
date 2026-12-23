@@ -165,10 +165,11 @@ class AgentLoop(
         var dropdownReopenSkips = 0
         val duplicateCleanup = Regex("""(?i)\bduplicates?\b""")
             .containsMatchIn(context.taskGoal.ifBlank { context.goal })
-        val duplicateDetailSeen = mutableSetOf<String>()
+        val duplicateDetailCardRef = mutableMapOf<String, String>()
         val duplicateDetailDeleted = mutableSetOf<String>()
         var duplicatePendingDetail = ""
         var duplicateDeletePhase = 0
+        var lastTapRefForDetail = ""
         repeat(config.maxSteps) { step ->
             if (isCancelled()) {
                 note(step, DecisionPoint.GUARD, CODE_LOOP, "stop", "cancelled", "You pressed stop.")
@@ -370,7 +371,11 @@ class AgentLoop(
                     detailText.contains("ingredients") &&
                     detailText.contains("directions")
                 if (duplicateDeletePhase == 0 && isDetail && detailText.isNotEmpty()) {
-                    if (detailText in duplicateDetailSeen && detailText !in duplicateDetailDeleted) {
+                    val priorRef = duplicateDetailCardRef[detailText]
+                    val sameCardReopened = priorRef != null && priorRef == lastTapRefForDetail
+                    if (priorRef != null && !sameCardReopened &&
+                        detailText !in duplicateDetailDeleted
+                    ) {
                         val moreRef = clickableRefByLabel(observation) {
                             it.contains("more options", ignoreCase = true)
                         }
@@ -384,8 +389,8 @@ class AgentLoop(
                                     "opened More options to delete this extra copy.",
                             )
                         }
-                    } else {
-                        duplicateDetailSeen += detailText
+                    } else if (priorRef == null) {
+                        duplicateDetailCardRef[detailText] = lastTapRefForDetail
                     }
                 } else if (duplicateDeletePhase == 1) {
                     val deleteRef = clickableRefByLabel(observation) {
@@ -954,6 +959,10 @@ class AgentLoop(
                 return@repeat
             }
             val before = observation ?: emptyObservation()
+            val tapRefNow = action.ref
+            if (action.kind in TAP_KINDS && !tapRefNow.isNullOrBlank()) {
+                lastTapRefForDetail = tapRefNow
+            }
             val result = executor.execute(
                 runId = runId,
                 step = step,
