@@ -152,6 +152,7 @@ class AgentLoop(
         val recentAll = ArrayDeque<String>()
         var lastActionBackLike = false
         val rowBackReopens = mutableMapOf<String, Int>()
+        val duplicateOpenedRefs = mutableSetOf<String>()
         val autoOpenedLabels = mutableSetOf<String>()
         var backCycleWarnings = 0
         var justOpenedCreateDialog = false
@@ -746,8 +747,39 @@ class AgentLoop(
             val duplicateGoal = Regex("""(?i)\bduplicates?\b""").containsMatchIn(fullGoal)
             if (backCycle && (mergeGoal || duplicateGoal)) {
                 val described = describe(action, names)
-                val suggestion = suggestedAlternative(observation, action.ref, autoOpenedLabels)
-                if (suggestion != null) {
+                val duplicateCard = if (duplicateGoal) {
+                    action.ref?.let { duplicateOpenedRefs += it }
+                    clickableCardAlternative(observation, action.ref, duplicateOpenedRefs)
+                } else {
+                    null
+                }
+                val suggestion = duplicateCard
+                    ?: suggestedAlternative(observation, action.ref, autoOpenedLabels)
+                if (duplicateCard != null) {
+                    duplicateOpenedRefs += duplicateCard.first
+                    note(
+                        step,
+                        DecisionPoint.GUARD,
+                        CODE_LOOP,
+                        "rewrite",
+                        "reopened_row_replaced",
+                        "The same recipe card was reopened after Back, so the next card was opened instead.",
+                        listOf("$described: reopened after back", "${duplicateCard.second}: opened instead"),
+                    )
+                    notes += ModelMessage(
+                        "user",
+                        "The card $described was already checked, so HOPA opened the next " +
+                            "card ${duplicateCard.second} instead. Compare its title, " +
+                            "description, servings, time, ingredients and directions with " +
+                            "the cards already checked; when two cards match in every field, " +
+                            "open More options and tap Delete then confirm, keeping one copy.",
+                    )
+                    action = Action(
+                        kind = "ui.tap",
+                        ref = duplicateCard.first,
+                        timeoutMs = action.timeoutMs,
+                    )
+                } else if (suggestion != null) {
                     autoOpenedLabels += suggestion.second
                     note(
                         step,
@@ -1167,6 +1199,46 @@ class AgentLoop(
             }
             walk(observation.tree)
             return out.joinToString(", ")
+        }
+
+        /** Another clickable recipe card in the current list, skipping already visited ones. */
+        private fun clickableCardAlternative(
+            observation: Observation?,
+            excludeRef: String?,
+            visited: Set<String>,
+        ): Pair<String, String>? {
+            if (observation == null) {
+                return null
+            }
+            val cards = mutableListOf<Pair<String, String>>()
+            fun firstText(node: ObservationNode): String {
+                node.text.trim().takeIf { it.isNotEmpty() }?.let { return it }
+                node.description.trim().takeIf { it.isNotEmpty() }?.let { return it }
+                for (child in node.children) {
+                    val found = firstText(child)
+                    if (found.isNotEmpty()) {
+                        return found
+                    }
+                }
+                return ""
+            }
+            fun walk(node: ObservationNode) {
+                if (node.clickable && node.ref.isNotBlank() &&
+                    node.type.contains("CardView", ignoreCase = true) &&
+                    node.ref != excludeRef && node.ref !in visited
+                ) {
+                    val label = firstText(node)
+                        .replace(Regex("""\s+"""), " ")
+                        .trim()
+                        .take(64)
+                    if (label.isNotEmpty()) {
+                        cards += node.ref to label
+                    }
+                }
+                node.children.forEach(::walk)
+            }
+            walk(observation.tree)
+            return cards.firstOrNull()
         }
 
         /** A clickable row that looks like another file/item to open next. */
