@@ -241,7 +241,9 @@ class SystemPromptBuilder {
                 "tasks only, open More options once at the start: if Show completed is " +
                 "ON, tap that row once to turn it OFF, then press Back; if it is already " +
                 "OFF, just press Back without tapping it. The list then contains only " +
-                "incomplete tasks, so do not reopen the menu. For a question about " +
+                "incomplete tasks. If the recent steps already show you opened More " +
+                "options and pressed Back, do not open More options again: answer the " +
+                "question immediately from the current list. For a question about " +
                 "completed tasks, make sure Show completed is ON so they are listed. " +
                 "Weekday labels in an upcoming list mean the next such day; for next week " +
                 "(Monday-Sunday) count only rows whose label falls in those seven days. Do " +
