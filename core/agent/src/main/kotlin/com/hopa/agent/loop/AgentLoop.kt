@@ -163,6 +163,12 @@ class AgentLoop(
         var lastTapKey = ""
         var selectedDropdownKey = ""
         var dropdownReopenSkips = 0
+        val duplicateCleanup = Regex("""(?i)\bduplicates?\b""")
+            .containsMatchIn(context.taskGoal.ifBlank { context.goal })
+        val duplicateDetailSeen = mutableSetOf<String>()
+        val duplicateDetailDeleted = mutableSetOf<String>()
+        var duplicatePendingDetail = ""
+        var duplicateDeletePhase = 0
         repeat(config.maxSteps) { step ->
             if (isCancelled()) {
                 note(step, DecisionPoint.GUARD, CODE_LOOP, "stop", "cancelled", "You pressed stop.")
@@ -351,6 +357,71 @@ class AgentLoop(
             // A model sentence written for the old action ("tap save") is wrong
             // once the code swaps in another action; let it answer after the result.
             val then = outcome.decision.then.takeIf { action == requested }
+
+            // Duplicate cleanup: when two detail screens show the same record in
+            // every field, delete one extra copy through the app's own menu and
+            // confirmation dialog, then leave the remaining copy alone.
+            if (duplicateCleanup && observation != null) {
+                val detailText = observation.text
+                    .replace(Regex("""\s+"""), " ")
+                    .trim()
+                    .lowercase()
+                val isDetail = detailText.contains("servings") &&
+                    detailText.contains("ingredients") &&
+                    detailText.contains("directions")
+                if (duplicateDeletePhase == 0 && isDetail && detailText.isNotEmpty()) {
+                    if (detailText in duplicateDetailSeen && detailText !in duplicateDetailDeleted) {
+                        val moreRef = clickableRefByLabel(observation) {
+                            it.contains("more options", ignoreCase = true)
+                        }
+                        if (moreRef != null) {
+                            duplicatePendingDetail = detailText
+                            duplicateDeletePhase = 1
+                            action = Action(kind = "ui.tap", ref = moreRef, timeoutMs = action.timeoutMs)
+                            notes += ModelMessage(
+                                "user",
+                                "This record matches one already seen in every field, so HOPA " +
+                                    "opened More options to delete this extra copy.",
+                            )
+                        }
+                    } else {
+                        duplicateDetailSeen += detailText
+                    }
+                } else if (duplicateDeletePhase == 1) {
+                    val deleteRef = clickableRefByLabel(observation) {
+                        it.trim().equals("delete", ignoreCase = true)
+                    }
+                    if (deleteRef != null) {
+                        duplicateDeletePhase = 2
+                        action = Action(kind = "ui.tap", ref = deleteRef, timeoutMs = action.timeoutMs)
+                        notes += ModelMessage(
+                            "user",
+                            "The options menu is open; HOPA tapped Delete and will confirm.",
+                        )
+                    } else if (isDetail) {
+                        duplicateDeletePhase = 0
+                    }
+                } else if (duplicateDeletePhase == 2) {
+                    val confirmRef = clickableRefByLabel(observation) {
+                        it.trim().equals("delete", ignoreCase = true)
+                    }
+                    if (confirmRef != null) {
+                        duplicateDeletePhase = 0
+                        if (duplicatePendingDetail.isNotEmpty()) {
+                            duplicateDetailDeleted += duplicatePendingDetail
+                        }
+                        duplicatePendingDetail = ""
+                        action = Action(kind = "ui.tap", ref = confirmRef, timeoutMs = action.timeoutMs)
+                        notes += ModelMessage(
+                            "user",
+                            "Deleted one duplicate copy; keep the remaining copy and do not " +
+                                "delete another copy of this same record.",
+                        )
+                    } else if (isDetail) {
+                        duplicateDeletePhase = 0
+                    }
+                }
+            }
 
             // Every active layer votes here. The selected one applies only for
             // the classes the runtime allows, and only to change the step, never
@@ -1199,6 +1270,40 @@ class AgentLoop(
             }
             walk(observation.tree)
             return out.joinToString(", ")
+        }
+
+        /** Ref of the first clickable control whose own or descendant text matches. */
+        private fun clickableRefByLabel(
+            observation: Observation,
+            predicate: (String) -> Boolean,
+        ): String? {
+            fun firstText(node: ObservationNode): String {
+                node.text.trim().takeIf { it.isNotEmpty() }?.let { return it }
+                node.description.trim().takeIf { it.isNotEmpty() }?.let { return it }
+                for (child in node.children) {
+                    val found = firstText(child)
+                    if (found.isNotEmpty()) {
+                        return found
+                    }
+                }
+                return ""
+            }
+            fun walk(node: ObservationNode): String? {
+                if (node.clickable && node.ref.isNotBlank()) {
+                    val label = firstText(node).replace(Regex("""\s+"""), " ").trim()
+                    if (label.isNotEmpty() && predicate(label)) {
+                        return node.ref
+                    }
+                }
+                for (child in node.children) {
+                    val found = walk(child)
+                    if (found != null) {
+                        return found
+                    }
+                }
+                return null
+            }
+            return walk(observation.tree)
         }
 
         /** Another clickable recipe card in the current list, skipping already visited ones. */
