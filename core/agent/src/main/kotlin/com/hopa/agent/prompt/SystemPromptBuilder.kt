@@ -128,7 +128,11 @@ class SystemPromptBuilder {
                 "the Now playing queue screen opens, read what is already listed, return " +
                 "to the song list once, add only the missing songs, and then answer. To " +
                 "export a playlist choose Export/Save as file in its More options menu " +
-                "and save it in Download/Downloads.",
+                "and save it in Download/Downloads. In VLC's file browser, create the named " +
+                "playlist from the Playlists tab, then return to the file list and for each " +
+                "requested video tap its three-dot More Actions button, choose Add to " +
+                "playlist and select that playlist, keeping the requested order; check the " +
+                "playlist shows the right number of tracks before creating the second one.",
             "To copy text to the clipboard, type the text into a text field such as a " +
                 "note or browser address bar, long-press the text, tap Select all, then " +
                 "tap Copy; after tapping Copy the clipboard holds the text, so answer " +
