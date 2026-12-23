@@ -150,7 +150,12 @@ class SystemPromptBuilder {
             "To add a song to a playlist in a music player, open the song's More " +
                 "options/overflow menu and choose Add to playlist (Play next or Add to " +
                 "playing queue for a playing queue); for a new playlist choose New " +
-                "playlist/Create playlist, type its exact name and confirm. Add each " +
+                "playlist/Create playlist, type its exact name and confirm. For a playlist " +
+                "with a required total duration, create it, add songs one at a time from " +
+                "the Songs list, and after each add check the playlist's displayed total " +
+                "duration (in the Playlists list or playlist detail); keep adding songs " +
+                "until the total is inside the requested range, then answer. Do not switch " +
+                "to Search or recreate the playlist. Add each " +
                 "requested song in order; when a task asks for two playlists, finish and " +
                 "save the first before starting the second, and do not recreate one that " +
                 "is already saved. For each requested song in order, open that song " +
