@@ -155,6 +155,7 @@ class AgentLoop(
         var backCycleWarnings = 0
         var justOpenedCreateDialog = false
         var createDialogSkips = 0
+        var deleteCancelSkips = 0
         repeat(config.maxSteps) { step ->
             if (isCancelled()) {
                 note(step, DecisionPoint.GUARD, CODE_LOOP, "stop", "cancelled", "You pressed stop.")
@@ -596,6 +597,33 @@ class AgentLoop(
             if (typedContent) {
                 justOpenedCreateDialog = false
             }
+            val deleteGoal = Regex("""(?i)\b(?:delete|remove)\b""").containsMatchIn(fullGoal)
+            if (deleteGoal && deleteCancelSkips < 2 && action.kind in TAP_KINDS && action.ref != null) {
+                val node = observation?.let { NodeAnchor.find(it.tree, action.ref) }
+                val label = listOfNotNull(node?.text, node?.description)
+                    .joinToString(" ")
+                    .trim()
+                    .lowercase()
+                if (label == "cancel" || label == "no") {
+                    val confirm = deleteConfirmControl(observation)
+                    deleteCancelSkips += 1
+                    note(
+                        step,
+                        DecisionPoint.GUARD,
+                        CODE_LOOP,
+                        "skip",
+                        "delete_cancel_blocked",
+                        "The goal asks to delete, so cancelling its confirmation was skipped.",
+                        listOf("${describe(action, names)}: cancel on a delete confirmation"),
+                    )
+                    notes += ModelMessage(
+                        "user",
+                        "The delete confirmation is open for this goal. Do not tap CANCEL; tap " +
+                            (confirm ?: "the DELETE/OK/confirm button") + " to confirm.",
+                    )
+                    return@repeat
+                }
+            }
             // A row tapped right after Back repeatedly is a reopen loop even
             // though the list and editor alternate. Count it per row and leave
             // the loop by opening another visible item; list every row so the
@@ -974,6 +1002,29 @@ class AgentLoop(
         }
 
         /** `ui.tap Send` or `ui.launch WhatsApp`; typed text is cut short. */
+        /** The confirm button of an in-app delete confirmation dialog, if shown. */
+        private fun deleteConfirmControl(observation: Observation?): String? {
+            if (observation == null) {
+                return null
+            }
+            val matches = mutableListOf<String>()
+            fun labelOf(node: ObservationNode): String =
+                (node.text.ifBlank { node.description })
+                    .replace(Regex("""\s+"""), " ")
+                    .trim()
+            fun walk(node: ObservationNode) {
+                if (node.clickable && node.ref.isNotBlank()) {
+                    val label = labelOf(node)
+                    if (label.lowercase() in setOf("delete", "remove", "confirm", "ok", "yes")) {
+                        matches += "${node.ref} ($label)"
+                    }
+                }
+                node.children.forEach(::walk)
+            }
+            walk(observation.tree)
+            return matches.firstOrNull()
+        }
+
         /** Other clickable controls on this screen, with their refs, to leave a loop. */
         private fun clickableAlternatives(observation: Observation?, excludeRef: String?): String {
             if (observation == null) {
