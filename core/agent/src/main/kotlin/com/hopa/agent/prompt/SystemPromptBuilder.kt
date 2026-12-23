@@ -98,8 +98,12 @@ class SystemPromptBuilder {
                 "row, and if the action is not listed, try the top-bar title or overflow menu once.",
             "In a list or detail screen, deleting an item uses the row's swipe or the " +
                 "top bar More options/overflow menu, then Delete and confirm; do not just " +
-                "open the item and go back. When removing duplicate copies, delete one " +
-                "extra copy at a time and leave one copy of each unique item.",
+                "open the item and go back. When removing duplicate copies, several items " +
+                "may share the same title but differ in other fields: compare description, " +
+                "servings, time, ingredients and directions in the detail screen, and only " +
+                "entries identical in every field are duplicates. Delete one extra copy of " +
+                "an identical pair, keep the other, leave differing variants untouched, and " +
+                "do not stop until the exact pair is handled.",
             "On a map place card with actions Add, Marker, Share and Actions, the Marker " +
                 "action adds a location marker; Add saves a favorite instead. When the " +
                 "goal asks for a location marker, tap Marker, not Add. If a map search " +
