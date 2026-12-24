@@ -65,6 +65,11 @@ data class TurnRequest(
     val instantCommands: Boolean = true,
     /** Try the hand-written known-app graphs before the model. */
     val useGraphs: Boolean = true,
+    /**
+     * Ask the configured planner before the deterministic recipe/graph/command
+     * rungs. Only meaningful in Auto mode; false keeps deterministic first.
+     */
+    val plannerFirst: Boolean = false,
     /** When false, a goal the graph does not know is refused instead of handed to the model. */
     val graphFallback: Boolean = true,
     /**

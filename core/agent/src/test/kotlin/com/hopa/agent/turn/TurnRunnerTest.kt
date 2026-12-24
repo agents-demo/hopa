@@ -1258,6 +1258,54 @@ class TurnRunnerTest {
     }
 
     @Test
+    fun planner_first_calls_the_planner_before_a_hand_graph_goal() = runBlocking {
+        val plannerCalls = mutableListOf<String>()
+        val planner = StepPlanner { _, results, _ ->
+            if (results.isEmpty()) {
+                plannerCalls += "model"
+                com.hopa.agent.plan.PlanDecision(PlannedStep.Model("open wifi settings"))
+            } else {
+                plannerCalls += "done"
+                com.hopa.agent.plan.PlanDecision(PlannedStep.Done("planned first"))
+            }
+        }
+        val settings = Observation(
+            id = "obs-settings",
+            timestamp = 1L,
+            screenSize = ScreenSize(width = 1080, height = 2400),
+            app = SETTINGS,
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(ref = "title", type = "TextView", text = "Settings"),
+                    ObservationNode(
+                        ref = "wifi",
+                        type = "TextView",
+                        text = "Wi-Fi",
+                        clickable = true,
+                        bounds = listOf(100, 200, 900, 260),
+                    ),
+                ),
+            ),
+        )
+        val harness = Harness(
+            screens = listOf(settings),
+            graphs = HandGraphSource(GraphCatalog.load()),
+            replies = listOf("""{"say":"Model handled it.","done":true,"needUser":false}"""),
+            planner = planner,
+        )
+
+        val outcome = harness.runner.run(
+            harness.request("open wifi settings").copy(plannerFirst = true),
+        )
+
+        assertEquals(listOf("model", "done"), plannerCalls)
+        assertTrue(harness.policy.calls > 0)
+        assertEquals(TurnSource.SCENARIO, outcome.source)
+        assertTrue(outcome.answer.contains("Model handled it."), outcome.answer)
+    }
+
+    @Test
     fun a_command_goal_runs_without_the_planner_or_the_model() = runBlocking {
         var plannerCalls = 0
         val planner = StepPlanner { _, _, _ ->

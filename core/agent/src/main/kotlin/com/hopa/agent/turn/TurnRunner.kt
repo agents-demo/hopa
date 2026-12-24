@@ -413,12 +413,17 @@ class TurnRunner(
         // - or routes the step to the general loop when no anchor covers it.
         // Commands, graphs and the plan gate ran ahead of it; the anchors do
         // not double-route inside the loop (the planner is the only router).
-        // The deterministic rungs go first: a stored recipe, a hand-written
-        // graph or a canonical command already knows the path, so the planner
-        // is not asked at all (no extra model call on "open settings" or a
-        // replayed recipe). The planner routes the remaining goals.
+        // The deterministic rungs go first by default: a stored recipe, a
+        // hand-written graph or a canonical command already knows the path, so
+        // the planner is not asked at all (no extra model call on "open
+        // settings" or a replayed recipe). Planner-first asks the planner even
+        // for those goals, letting the model route them to an anchor or the
+        // general loop before any deterministic shortcut. The planner routes
+        // the remaining goals.
         val deterministic = recipe != null || known != null || commandCanAnswer
-        if (planner != null && request.scenarioPlans && request.useGraphs && !graphOnly && !deterministic) {
+        if (planner != null && request.scenarioPlans && request.useGraphs && !graphOnly &&
+            (request.plannerFirst || !deterministic)
+        ) {
             // An approved plan is the plan: run its steps as written instead
             // of asking the planner to write the same plan again.
             val approved = if (planApproved) approvedScenarioPlan(request) else null

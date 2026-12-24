@@ -131,6 +131,7 @@ class OverlayDeps(
                         replay = settings.replaySkills,
                         instantCommands = settings.instantCommands,
                         useGraphs = settings.stepSource != "model",
+                        plannerFirst = settings.stepSource == "auto" && settings.plannerFirst,
                         graphFallback = settings.stepSource != "graph",
                         scenarioPlans = settings.stepSource != "model",
                         cloudFallback = runtime.config.cloudFallback,

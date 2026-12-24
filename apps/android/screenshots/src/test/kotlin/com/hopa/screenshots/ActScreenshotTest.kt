@@ -94,6 +94,7 @@ class ActScreenshotTest {
                     onOpenSetup = {},
                     onOpenDecisions = {},
                     onStepSource = {},
+                    onPlannerFirst = {},
                     onTreeRanker = {},
                     onOcr = {},
                     floatingHidden = floatingHidden,

@@ -34,6 +34,11 @@ data class AppSettings(
      */
     val stepSource: String = "auto",
     /**
+     * Ask the planner before deterministic recipe/graph/command rungs in Auto
+     * mode. On by default; off restores deterministic first.
+     */
+    val plannerFirst: Boolean = true,
+    /**
      * Let the on-device tree ranker choose a step before the model does.
      * Off by default: it needs a downloaded 140M-parameter model and it is an
      * experimental path, not a validated controller.

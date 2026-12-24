@@ -2,6 +2,12 @@
 
 ## Unreleased - app
 
+- Android **Act → How HOPA acts → Steps → Auto** now has a **Planner first**
+  sub-option (on by default). When on, the configured planner runs before the
+  deterministic recipe, hand-written graph and canonical-command rungs; turn it
+  off to keep deterministic-first. Model and Graph modes are unchanged. The
+  benchmark debug driver accepts `plannerFirst`, and `run_hopa_task.py` defaults
+  to planner-first with `--deterministic-first` to opt out.
 - Payment classification matches payment words as whole words, so scrolling an
   expense list or tapping a row named "Rent Payment"/"Freelance Payment" is not
   mistaken for paying; a bare "Payment"/"Pay" control on a total still asks. A

@@ -77,6 +77,7 @@ class DebugGoal : BroadcastReceiver() {
             model = text("model", intent.getStringExtra("model").orEmpty()) ?: current.model,
             screenPath = text("screenPath", intent.getStringExtra("screenPath").orEmpty()) ?: current.screenPath,
             stepSource = text("stepSource", intent.getStringExtra("stepSource").orEmpty()) ?: current.stepSource,
+            plannerFirst = flag("plannerFirst", true) ?: current.plannerFirst,
             decisionMode = text("decisionMode", intent.getStringExtra("decisionMode").orEmpty())
                 ?: current.decisionMode,
             useBridge = flag("useBridge", false) ?: false,
@@ -108,6 +109,7 @@ class DebugGoal : BroadcastReceiver() {
             put("model", next.model)
             put("screenPath", next.screenPath)
             put("stepSource", next.stepSource)
+            put("plannerFirst", next.plannerFirst)
             put("instantCommands", next.instantCommands)
             put("planFirst", next.planFirst)
             put("cloudFallback", next.cloudFallback)

@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HOPA · How a step is chosen</title>
+<style>
+  :root {
+    --bg: #f5f2ea;
+    --surface: #fffdf8;
+    --surface-2: #faf7ef;
+    --ink: #172033;
+    --muted: #5d6678;
+    --line: #e4dfd2;
+    --blue: #1e63d0;
+    --blue-soft: #e8f0ff;
+    --green: #147a55;
+    --green-soft: #e3f6ee;
+    --amber: #9a6400;
+    --amber-soft: #fff3d6;
+    --rose: #b42345;
+    --rose-soft: #ffe8ee;
+    --violet: #6134b8;
+    --violet-soft: #f0e9ff;
+    --radius: 18px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    color: var(--ink);
+    background:
+      radial-gradient(1100px 500px at 10% -10%, #dce9ff 0%, transparent 55%),
+      radial-gradient(900px 450px at 95% 0%, #e4f6ec 0%, transparent 50%),
+      var(--bg);
+    line-height: 1.5;
+  }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, .mono { font-family: var(--mono); }
+  code {
+    background: #f0ede4;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.08em 0.38em;
+    font-size: 0.9em;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 42px 24px 70px; }
+
+  /* Header */
+  header { margin-bottom: 26px; }
+  .kicker {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--blue); background: var(--blue-soft);
+    border: 1px solid #c9dcff; padding: 6px 11px; border-radius: 999px;
+  }
+  h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.06; margin: 14px 0 10px; letter-spacing: -0.035em; }
+  .lede { color: var(--muted); font-size: 18px; max-width: 760px; margin: 0; }
+  .lede strong { color: var(--ink); }
+
+  /* Shared cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 10px 30px rgba(40, 35, 20, 0.05);
+  }
+  .section { margin-top: 24px; padding: 24px; }
+  .section h2 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.02em; }
+  .section .sub { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  .tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+    border-radius: 999px; padding: 3px 9px; border: 1px solid transparent;
+  }
+  .tag.manual { color: var(--amber); background: var(--amber-soft); border-color: #f0d794; }
+  .tag.auto { color: var(--blue); background: var(--blue-soft); border-color: #c9dcff; }
+  .tag.safe { color: var(--green); background: var(--green-soft); border-color: #bfe6d5; }
+  .tag.anchor { color: var(--violet); background: var(--violet-soft); border-color: #dacbff; }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .summary-card { padding: 18px; }
+  .summary-card h3 { margin: 9px 0 5px; font-size: 16px; }
+  .summary-card p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .summary-card .big { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; margin-top: 4px; }
+
+  /* Mode cards */
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .mode {
+    text-align: left; cursor: pointer;
+    padding: 17px; border-radius: 14px; border: 1px solid var(--line);
+    background: var(--surface-2); font: inherit; color: inherit;
+    transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  .mode:hover { transform: translateY(-1px); border-color: #c9dcff; }
+  .mode.selected { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(30, 99, 208, 0.12); background: #fff; }
+  .mode .name { font-weight: 800; font-size: 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .mode .code { font-family: var(--mono); font-size: 11px; color: var(--muted); background: #efebe0; padding: 2px 6px; border-radius: 6px; }
+  .mode p { margin: 7px 0 0; color: var(--muted); font-size: 13px; }
+
+  /* Controls */
+  .explorer-controls {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;
+  }
+  label.field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  select {
+    appearance: none; font: inherit; font-size: 14px; color: var(--ink);
+    padding: 11px 38px 11px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--surface) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235d6678' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>") no-repeat right 12px center;
+  }
+  .verdict {
+    padding: 16px 18px; border-radius: 14px; border: 1px solid #c9dcff;
+    background: linear-gradient(135deg, #f4f8ff, #fff);
+    margin-bottom: 16px;
+  }
+  .verdict .route { font-weight: 800; font-size: 17px; margin-bottom: 4px; }
+  .verdict .detail { color: var(--muted); font-size: 13.5px; }
+  .verdict .uses { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
+  .pill { font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--muted); }
+  .pill.on { background: var(--blue-soft); border-color: #c9dcff; color: var(--blue); }
+  .pill.anchor-on { background: var(--violet-soft); border-color: #dacbff; color: var(--violet); }
+  .pill.model-on { background: var(--green-soft); border-color: #bfe6d5; color: var(--green); }
+
+  /* Flow diagram */
+  .flow { display: flex; flex-direction: column; align-items: stretch; gap: 0; position: relative; }
+  .node {
+    position: relative; border: 1px solid var(--line); background: var(--surface);
+    border-radius: 14px; padding: 13px 16px;
+    transition: opacity .2s ease, border-color .2s ease, box-shadow .2s ease, background .2s ease;
+  }
+  .node .n-title { font-weight: 800; font-size: 14px; display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+  .node .n-desc { margin-top: 4px; color: var(--muted); font-size: 12.5px; }
+  .node .n-file { margin-top: 5px; font-family: var(--mono); font-size: 10.5px; color: #8a8372; }
+  .node.dim { opacity: .36; }
+  .node.active { border-color: var(--blue); background: #f8fbff; box-shadow: 0 0 0 3px rgba(30, 99, 208, 0.10); }
+  .node.active.anchor-node { border-color: var(--violet); background: #fbf8ff; box-shadow: 0 0 0 3px rgba(97, 52, 184, 0.10); }
+  .node.active.model-node { border-color: var(--green); background: #f7fdfa; box-shadow: 0 0 0 3px rgba(20, 122, 85, 0.10); }
+  .node.active.manual-node { border-color: var(--amber); background: #fffaf0; box-shadow: 0 0 0 3px rgba(154, 100, 0, 0.10); }
+  .node.active.decision-node { border-color: #94a3b8; background: #f8fafc; }
+  .arrow {
+    height: 26px; display: flex; align-items: center; justify-content: center;
+    color: #b6ae9c; font-size: 18px; line-height: 1;
+  }
+  .arrow.dim { opacity: .25; }
+  .branch {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 0;
+  }
+  .branch .lane-label { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .branch .lane { border: 1px dashed var(--line); border-radius: 14px; padding: 10px; background: rgba(255,255,255,.45); }
+  .mini-flow { display: flex; flex-direction: column; gap: 8px; }
+  .mini-arrow { text-align: center; color: #b6ae9c; font-size: 14px; line-height: .7; }
+  .split-note { font-size: 12px; color: var(--muted); margin: 8px 2px 0; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  .callout {
+    border-radius: 14px; padding: 16px 17px; border: 1px solid var(--line); background: var(--surface-2);
+  }
+  .callout h3 { margin: 0 0 6px; font-size: 15px; }
+  .callout p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .callout.green { background: var(--green-soft); border-color: #bfe6d5; }
+  .callout.green p { color: #225a46; }
+  .callout.violet { background: var(--violet-soft); border-color: #dacbff; }
+  .callout.violet p { color: #4d318b; }
+
+  .anchor-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+  .app-chip { font-family: var(--mono); font-size: 11.5px; background: #fff; border: 1px solid #dacbff; color: var(--violet); border-radius: 999px; padding: 4px 9px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+  td code { white-space: nowrap; }
+
+  .code-block {
+    background: #172033; color: #e6edf7; border-radius: 14px; padding: 16px 18px;
+    font-family: var(--mono); font-size: 12.5px; overflow-x: auto; line-height: 1.6;
+  }
+  .code-block .k { color: #9ecbff; }
+  .code-block .s { color: #a5e3c0; }
+  .code-block .c { color: #8b97aa; }
+
+  .timeline { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+  .timeline li { display: flex; gap: 10px; align-items: baseline; font-size: 13.5px; color: var(--muted); }
+  .timeline .num { flex: 0 0 28px; height: 24px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--green-soft); color: var(--green); font-weight: 800; font-size: 11px; }
+  .timeline b { color: var(--ink); }
+  .result-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 12px 0; }
+  .result-banner .reward { font-size: 26px; font-weight: 900; letter-spacing: -0.04em; color: var(--green); }
+  .footer { color: #8a8372; font-size: 12px; text-align: center; margin-top: 28px; }
+  .footer code { font-size: 11px; }
+
+  @media (max-width: 820px) {
+    .grid-3, .modes { grid-template-columns: 1fr; }
+    .two-col, .explorer-controls { grid-template-columns: 1fr; }
+    .branch { grid-template-columns: 1fr; }
+    .wrap { padding: 26px 14px 50px; }
+    .section { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="kicker">HOPA · Android · Step resolution</span>
+    <h1>How HOPA chooses a step</h1>
+    <p class="lede">
+      The <strong>Steps</strong> setting is manual, and Auto has a <strong>Planner first</strong>
+      sub-option (on by default). Everything below it is <strong>automatic</strong>: with Planner
+      first on, the model planner routes first; with it off, deterministic paths run first.
+    </p>
+  </header>
+
+  <section class="grid-3" aria-label="Summary">
+    <article class="card summary-card">
+      <span class="tag manual">Manual choice</span>
+      <h3>One top-level switch</h3>
+      <div class="big">Auto · Model · Graph</div>
+      <p>Act → How HOPA acts → Steps. Auto also has a <strong>Planner first</strong> sub-option (default on). The benchmark runner configures this through the debug broadcast.</p>
+    </article>
+    <article class="card summary-card">
+      <span class="tag auto">Automatic inside Auto</span>
+      <h3>Deterministic first</h3>
+      <div class="big">Recipe / graph / command</div>
+      <p>If one already covers the goal, the planner is skipped. Otherwise the model planner reads the goal and capability manifest.</p>
+    </article>
+    <article class="card summary-card">
+      <span class="tag safe">Always enforced</span>
+      <h3>Anchors decide, executor acts</h3>
+      <div class="big">ActionExecutor gate</div>
+      <p>Anchors are decision policies, never executors. Approval and payment rules still apply to whatever step wins.</p>
+    </article>
+  </section>
+
+  <section class="card section" aria-labelledby="modes-title">
+    <h2 id="modes-title">1 · The manual setting: Steps</h2>
+    <p class="sub">Picked on the Act page. Click a mode to load it into the path explorer below.</p>
+    <div class="modes">
+      <button class="mode selected" data-mode="auto" type="button">
+        <span class="name">Auto <span class="code">stepSource=auto</span></span>
+        <p>With Planner first on (default), the model planner runs before deterministic paths. With it off, deterministic recipe/graph/command runs first; the planner handles the rest.</p>
+      </button>
+      <button class="mode" data-mode="model" type="button">
+        <span class="name">Model <span class="code">stepSource=model</span></span>
+        <p>Graphs, anchors and the planner are off. The classic loop gives the configured model every step (with optional deterministic helpers still governed by their own toggles).</p>
+      </button>
+      <button class="mode" data-mode="graph" type="button">
+        <span class="name">Graph <span class="code">stepSource=graph</span></span>
+        <p>Graph-only chain: hand-written graph or matching anchor, otherwise the turn refuses. No model fallback.</p>
+      </button>
+    </div>
+    <div class="callout green" style="margin-top:16px">
+      <h3>New: Auto → Planner first <span class="tag safe" style="vertical-align:middle">default on</span></h3>
+      <p style="margin-top:6px">
+        When <strong>Steps = Auto</strong>, a <strong>Planner first</strong> switch appears underneath.
+        On: the model planner runs before recipe, hand-written graph and canonical command shortcuts.
+        Off: the deterministic rungs run first, then the planner handles anything they do not cover.
+        The switch is hidden for Model and Graph; those modes are unchanged.
+      </p>
+    </div>
+  </section>
+
+  <section class="card section" aria-labelledby="explorer-title">
+    <h2 id="explorer-title">2 · Path explorer</h2>
+    <p class="sub">Pick the mode and the situation; the diagram highlights the route that resolves.</p>
+
+    <div class="explorer-controls">
+      <label class="field">Steps mode
+        <select id="sim-mode">
+          <option value="auto">Auto</option>
+          <option value="model">Model</option>
+          <option value="graph">Graph</option>
+        </select>
+      </label>
+      <label class="field" id="planner-first-wrap">Auto · Planner first
+        <select id="sim-planner-first">
+          <option value="yes">On — planner runs first (default)</option>
+          <option value="no">Off — deterministic runs first</option>
+        </select>
+      </label>
+      <label class="field" id="deterministic-wrap">Goal already covered deterministically?
+        <select id="sim-deterministic">
+          <option value="yes" selected>Yes — recipe / graph / command</option>
+          <option value="no">No — needs planning</option>
+        </select>
+      </label>
+      <label class="field" id="anchor-wrap">App has an anchor and planner chose it?
+        <select id="sim-anchor">
+          <option value="no">No — general model loop</option>
+          <option value="yes">Yes — anchor mission</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="verdict" id="verdict" aria-live="polite">
+      <div class="route" id="verdict-route">Auto → planner → general model loop</div>
+      <div class="detail" id="verdict-detail"></div>
+      <div class="uses" id="verdict-uses"></div>
+    </div>
+
+    <div class="flow" id="flow">
+      <div class="node manual-node" data-node="manual">
+        <div class="n-title">Manual setting · Steps <span class="tag manual">manual</span></div>
+        <div class="n-desc">Auto / Model / Graph. Under Auto, <strong>Planner first</strong> is on by default and appears only there. In benchmark runs the runner configures <code>stepSource=auto</code>, <code>plannerFirst</code> (default <code>true</code>), <code>replaySkills=false</code>, <code>planFirst=false</code>, <code>treeRanker=false</code>, <code>cloudFallback=false</code>.</div>
+        <div class="n-file">RunCoordinator.kt → useGraphs, plannerFirst, graphFallback, scenarioPlans</div>
+      </div>
+
+      <div class="arrow" data-arrow="1">↓</div>
+
+      <div class="node decision-node" data-node="deterministic">
+        <div class="n-title">Deterministic rungs <span class="tag auto">only when Planner first is off</span></div>
+        <div class="n-desc">Stored recipe (if replay is on) · hand-written graph target · canonical instant command. When Planner first is on, Auto skips this check and calls the planner even if one of these matches.</div>
+        <div class="n-file">TurnRunner.kt → deterministic = recipe != null || known != null || commandCanAnswer; planner runs when plannerFirst || !deterministic</div>
+      </div>
+
+      <div class="arrow" data-arrow="2">↓</div>
+
+      <div class="node model-node" data-node="planner">
+        <div class="n-title">Model planner <span class="tag auto">model call</span></div>
+        <div class="n-desc"><code>AnchorPlanSource</code> reads the goal, completed steps, installed apps and the generated capability manifest. It picks the next app and mission, or returns a model step for the general loop.</div>
+        <div class="n-file">core/agent/plan/AnchorPlanSource.kt · spec/anchors/capabilities.v1.json</div>
+      </div>
+
+      <div class="arrow" data-arrow="3">↓</div>
+
+      <div class="branch">
+        <div class="lane">
+          <div class="lane-label">Anchor-supported step</div>
+          <div class="mini-flow">
+            <div class="node anchor-node" data-node="anchor">
+              <div class="n-title">Anchor policy <span class="tag anchor">decider</span></div>
+              <div class="n-desc"><code>AnchorDecisionPolicy</code> runs the formalized mission as the step's first decider. The mission is re-parsed before anything runs.</div>
+              <div class="n-file">ScenarioOrchestrator.kt → anchorStep</div>
+            </div>
+            <div class="mini-arrow">↓</div>
+            <div class="node anchor-node" data-node="handoff">
+              <div class="n-title">Abstain / lose screen → handoff</div>
+              <div class="n-desc">Without an approval refusal, the same step goes to the general model loop. A refused approval stops honestly and is never retried through the model. Optional tree fallback can latch instead.</div>
+              <div class="n-file">ADR-0037 · AnchorWithTreeFallbackPolicy.kt</div>
+            </div>
+          </div>
+        </div>
+        <div class="lane">
+          <div class="lane-label">No anchor cover / planner says model</div>
+          <div class="mini-flow">
+            <div class="node model-node" data-node="model-loop">
+              <div class="n-title">General model loop</div>
+              <div class="n-desc"><code>ModelStepRunner</code> opens the app and acts through the device. Inside this loop the anchor and hand-written graph rungs are off; the configured model writes every UI step.</div>
+              <div class="n-file">TurnRunner.kt → modelStep</div>
+            </div>
+            <div class="mini-arrow">↓</div>
+            <div class="node model-node" data-node="model-steps">
+              <div class="n-title">Model step policy chain</div>
+              <div class="n-desc">Recipe (if enabled) → instant command → special policies → tree ranker (if enabled) → model → cloud fallback (if enabled). In the benchmark run only model is active.</div>
+              <div class="n-file">TurnRunner.kt</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="arrow" data-arrow="4">↓</div>
+
+      <div class="node decision-node" data-node="executor">
+        <div class="n-title">ActionExecutor + approval gate</div>
+        <div class="n-desc">Every action, whether chosen by an anchor or the model, passes through <code>ActionExecutor</code>. Payment always asks; an outward send asks and is proven from the Sent snapshot.</div>
+        <div class="n-file">core/agent/action/ActionExecutor.kt</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card section" aria-labelledby="roles-title">
+    <h2 id="roles-title">3 · Two different model roles</h2>
+    <p class="sub">“The model” can appear in two places in Auto; they are not the same call.</p>
+    <div class="two-col">
+      <div class="callout green">
+        <h3>Planner model</h3>
+        <p><code>AnchorPlanSource</code> answers: <em>which app / mission is next?</em> It sees the generated anchor capability manifest (app ids, mission kinds, fields, installed apps). It can output an anchor mission, a general model step, or done. It does not pick individual taps.</p>
+      </div>
+      <div class="callout">
+        <h3>Step model</h3>
+        <p><code>ModelDecisionPolicy</code> answers: <em>what is the next action on this screen?</em> This is the loop that chooses tap/type/launch steps in an app without an anchor. Each chosen action is recorded with <code>stepSource=model</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card section" aria-labelledby="anchors-title">
+    <h2 id="anchors-title">4 · Anchors vs hand-written graphs</h2>
+    <p class="sub">Both live in the “graph slot,” but they are different data and use different matching.</p>
+    <div class="two-col">
+      <div class="callout violet">
+        <h3>Anchors</h3>
+        <p>Per-app state graphs + voting rules, generated from <code>spec/anchors/&lt;app&gt;/</code>. They are matched to a formalized mission by <code>MissionParser</code>, and the model-facing contract is generated into <code>spec/anchors/capabilities.v1.json</code>.</p>
+        <div class="anchor-list">
+          <span class="app-chip">agoda</span>
+          <span class="app-chip">calendar</span>
+          <span class="app-chip">camera</span>
+          <span class="app-chip">files</span>
+          <span class="app-chip">gemini</span>
+          <span class="app-chip">gmail</span>
+          <span class="app-chip">instagram</span>
+          <span class="app-chip">maps</span>
+          <span class="app-chip">whatsapp</span>
+        </div>
+      </div>
+      <div class="callout">
+        <h3>Hand-written graphs</h3>
+        <p><code>graphs.v1.json</code> / <code>HandGraphDecisionPolicy</code> cover simple page navigation (the Act screen describes these as Settings, Clock and Camera). They match goal keywords and current screen labels, and are checked as a deterministic rung before the planner.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card section" aria-labelledby="example-title">
+    <h2 id="example-title">5 · What happened on ContactsAddContact</h2>
+    <p class="sub">First AndroidWorld test, run through <code>run_hopa_task.py</code>; the later re-run with Planner first on took the same route and also scored 1.0.</p>
+    <div class="result-banner">
+      <span class="tag safe">Task Successful ✅</span>
+      <span class="reward">reward 1.0</span>
+      <span>Goal: “Create a new contact for Hugo Pereira. Their number is +13920741751.”</span>
+    </div>
+    <div class="code-block">
+<span class="c">// hopa_eval_results/ContactsAddContact_55fcb9a8.json</span>
+{
+  <span class="k">"source"</span>: <span class="s">"SCENARIO"</span>,
+  <span class="k">"stepSources"</span>: {
+    <span class="k">"0"</span>: <span class="s">"model"</span>, <span class="k">"1"</span>: <span class="s">"model"</span>, <span class="k">"2"</span>: <span class="s">"model"</span>,
+    <span class="k">"3"</span>: <span class="s">"model"</span>, <span class="k">"4"</span>: <span class="s">"model"</span>, <span class="k">"5"</span>: <span class="s">"model"</span>,
+    <span class="k">"6"</span>: <span class="s">"model"</span>, <span class="k">"7"</span>: <span class="s">"model"</span>, <span class="k">"8"</span>: <span class="s">"model"</span>,
+    <span class="k">"9"</span>: <span class="s">"model"</span>, <span class="k">"10"</span>: <span class="s">"model"</span>
+  },
+  <span class="k">"handoffs"</span>: {},
+  <span class="k">"usage"</span>: { <span class="k">"prompt"</span>: 80320, <span class="k">"completion"</span>: 576, <span class="k">"total"</span>: 80896 }
+}
+    </div>
+    <ol class="timeline">
+      <li><span class="num">1</span><span><b>No recipe / graph / command</b> matched the Contacts goal.</span></li>
+      <li><span class="num">2</span><span><b>Planner ran</b>, but there is no <code>contacts</code> anchor in <code>spec/anchors/</code>.</span></li>
+      <li><span class="num">3</span><span><b>Planner emitted a model step</b> → the general model loop ran the whole task.</span></li>
+      <li><span class="num">4</span><span><b>No handoff</b> (<code>handoffs: {}</code>), so anchors did not drive any action.</span></li>
+      <li><span class="num">5</span><span><b>AndroidWorld checked device state</b> after HOPA returned: contact present → reward 1.0.</span></li>
+    </ol>
+  </section>
+
+  <section class="card section" aria-labelledby="matrix-title">
+    <h2 id="matrix-title">6 · Quick decision matrix</h2>
+    <p class="sub">How the setting maps to the turn request.</p>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Steps setting</th>
+            <th>useGraphs</th>
+            <th>graphFallback</th>
+            <th>scenarioPlans</th>
+            <th>plannerFirst</th>
+            <th>Behavior</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>auto</code></td>
+            <td>true</td><td>true</td><td>true</td>
+            <td>true default (sub-option)</td>
+            <td>Planner first on (default): planner routes first, even when a deterministic path exists. Off: deterministic rungs run first, then planner routes the rest. Anchors and the general model loop both available.</td>
+          </tr>
+          <tr>
+            <td><code>model</code></td>
+            <td>false</td><td>false</td><td>false</td>
+            <td>ignored</td>
+            <td>Planner, graphs and anchors off; classic model loop writes every step (commands/tree/cloud still follow their own toggles).</td>
+          </tr>
+          <tr>
+            <td><code>graph</code></td>
+            <td>true</td><td>false</td><td>true</td>
+            <td>ignored</td>
+            <td>Graph-only chain (graph, then matching anchor), otherwise refusal; no model fallback; anchor may launch its own app.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card section" aria-labelledby="source-title">
+    <h2 id="source-title">7 · Source map</h2>
+    <p class="sub">Where this behavior lives in the repository.</p>
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr><th>File</th><th>Role</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>apps/android/feature/execution/.../HowHopaActsScreen.kt</code></td><td>Manual Steps selector (Auto / Model / Graph) plus the Auto-only <strong>Planner first</strong> switch (default on).</td></tr>
+          <tr><td><code>apps/android/stores/.../AppSettings.kt</code> · <code>DataStoreSettingsRepository.kt</code></td><td>Persists <code>plannerFirst</code> with default <code>true</code> under the <code>planner_first</code> key.</td></tr>
+          <tr><td><code>apps/android/app/.../runtime/RunCoordinator.kt</code></td><td>Maps <code>stepSource</code> and <code>plannerFirst</code> (Auto only) to <code>useGraphs</code>, <code>graphFallback</code>, <code>scenarioPlans</code> in the turn request.</td></tr>
+          <tr><td><code>core/agent/.../turn/TurnRequest.kt</code> · <code>TurnRunner.kt</code></td><td><code>plannerFirst</code> lets the planner run when <code>plannerFirst || !deterministic</code>; deterministic check, planner gate, scenario dispatch, classic and graph-only chains.</td></tr>
+          <tr><td><code>apps/android/app/src/debug/.../DebugGoal.kt</code> · <code>run_hopa_task.py</code></td><td>Benchmark driver accepts <code>plannerFirst</code> (acknowledges it); runner defaults planner-first and exposes <code>--deterministic-first</code>.</td></tr>
+          <tr><td><code>core/agent/.../plan/AnchorPlanSource.kt</code></td><td>Model planner: reads goal + anchor capabilities, picks next app/mission or general model step.</td></tr>
+          <tr><td><code>core/agent/.../turn/ScenarioOrchestrator.kt</code></td><td>Runs planned steps app by app; anchor steps, model steps, handoffs, results and collected values.</td></tr>
+          <tr><td><code>core/agent/.../decision/anchor/AnchorDecisionPolicy.kt</code></td><td>Anchor decision policy; produces steps for <code>ActionExecutor</code>; never executes directly.</td></tr>
+          <tr><td><code>spec/anchors/capabilities.v1.json</code></td><td>Generated model-facing anchor capability manifest.</td></tr>
+          <tr><td><code>docs/design/decisions/0037-scenario-orchestration.md</code></td><td>Authority for scenario/planner/anchor orchestration and safety rules.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <p class="footer">
+    Generated for the HOPA Android benchmark work · describes <code>stepSource</code>, Auto's <strong>Planner first</strong>
+    sub-option, planner routing, anchors and the <code>ContactsAddContact</code> run on AndroidWorld.
+  </p>
+</div>
+
+<script>
+(function () {
+  const modes = {
+    auto: {
+      name: "Auto",
+      detail: "Planner first on (default): the planner model routes first. Off: deterministic paths run first, then the planner routes the rest. Anchored apps use AnchorDecisionPolicy, everything else uses the general model loop."
+    },
+    model: {
+      name: "Model",
+      detail: "Graphs, anchors and the planner are off. The classic loop gives the configured model every step; recipe/command/tree/cloud helpers still depend on their own toggles."
+    },
+    graph: {
+      name: "Graph",
+      detail: "Graph-only chain: hand-written graph or matching anchor, otherwise refuse. There is no model fallback."
+    }
+  };
+
+  const modeSelect = document.getElementById("sim-mode");
+  const plannerFirstSelect = document.getElementById("sim-planner-first");
+  const detSelect = document.getElementById("sim-deterministic");
+  const anchorSelect = document.getElementById("sim-anchor");
+  const plannerFirstWrap = document.getElementById("planner-first-wrap");
+  const detWrap = document.getElementById("deterministic-wrap");
+  const anchorWrap = document.getElementById("anchor-wrap");
+  const routeEl = document.getElementById("verdict-route");
+  const detailEl = document.getElementById("verdict-detail");
+  const usesEl = document.getElementById("verdict-uses");
+
+  const nodeEls = Array.from(document.querySelectorAll("[data-node]"));
+  const arrowEls = Array.from(document.querySelectorAll("[data-arrow]"));
+
+  function state() {
+    const mode = modeSelect.value;
+    return {
+      mode,
+      plannerFirst: plannerFirstSelect.value === "yes",
+      deterministic: detSelect.value === "yes",
+      anchor: anchorSelect.value === "yes"
+    };
+  }
+
+  function compute(s) {
+    const active = new Set();
+    const arrows = new Set();
+    const uses = [];
+    let route = "";
+    let detail = "";
+
+    active.add("manual");
+    arrows.add("1");
+
+    if (s.mode === "model") {
+      active.add("model-loop");
+      active.add("model-steps");
+      active.add("executor");
+      arrows.add("4");
+      route = "Model → classic model loop (graphs/anchors/planner off)";
+      detail = "The configured step model writes every UI action. The planner is not called; anchors and hand-written graphs are not offered. Optional recipe, instant-command, tree-ranker and cloud-fallback toggles still apply independently.";
+      uses.push({ label: "model", on: true, cls: "model-on" });
+      return { active, arrows, uses, route, detail };
+    }
+
+    if (s.mode === "graph") {
+      if (s.anchor) {
+        active.add("anchor");
+        active.add("executor");
+        arrows.add("4");
+        route = "Graph → matching anchor → ActionExecutor";
+        detail = "Graph-only mode allows the anchor to claim a matching goal and launch its app (allowLaunch=true). There is no planner and no model fallback; an unmatched goal is refused.";
+        uses.push({ label: "anchors", on: true, cls: "anchor-on" });
+      } else {
+        active.add("deterministic");
+        active.add("executor");
+        arrows.add("4");
+        route = "Graph → no graph/anchor match → refusal";
+        detail = "Graph-only has no model rung. If neither a hand-written graph nor an anchor claims the goal, the turn ends with a refusal.";
+      }
+      uses.push({ label: "engine: graph-only", on: true, cls: "on" });
+      uses.push({ label: "model: off", on: false, cls: "" });
+      return { active, arrows, uses, route, detail };
+    }
+
+    // auto
+    const skipDeterministic = s.plannerFirst || !s.deterministic;
+    if (!skipDeterministic) {
+      active.add("deterministic");
+      active.add("executor");
+      arrows.add("4");
+      if (s.anchor) {
+        active.add("anchor");
+        uses.push({ label: "planner first: off", on: false, cls: "" });
+        uses.push({ label: "deterministic rung", on: true, cls: "on" });
+        uses.push({ label: "anchors", on: true, cls: "anchor-on" });
+        route = "Auto (deterministic first) → deterministic match → graph/anchor path → ActionExecutor";
+        detail = "Planner first is off. A recipe, hand-written graph target or canonical command already covers the goal, so the planner is not called. In the classic chain the graph/anchor rung can still choose the action, with model fallback if enabled.";
+      } else {
+        route = "Auto (deterministic first) → deterministic match → recipe / graph / command";
+        detail = "Planner first is off. A recipe, hand-written graph target or canonical command covers the goal. The planner is skipped and the deterministic outcome executes; model fallback may still follow if the rung abstains in the classic chain.";
+        uses.push({ label: "planner first: off", on: false, cls: "" });
+        uses.push({ label: "deterministic rung", on: true, cls: "on" });
+        uses.push({ label: "planner: skipped", on: false, cls: "" });
+      }
+      return { active, arrows, uses, route, detail };
+    }
+
+    // auto, planner first or no deterministic match -> planner
+    active.add("planner");
+    arrows.add("1");
+    arrows.add("2");
+    arrows.add("3");
+    active.add("executor");
+    uses.push({ label: "planner first", on: s.plannerFirst, cls: "model-on" });
+    if (s.deterministic && s.plannerFirst) {
+      uses.push({ label: "deterministic shortcut bypassed", on: true, cls: "on" });
+    }
+    if (s.anchor) {
+      active.add("anchor");
+      active.add("handoff");
+      arrows.add("4");
+      route = "Auto → planner → anchor mission → ActionExecutor";
+      detail = "The planner model runs first (even when a deterministic path exists if Planner first is on), reads the goal, installed apps and generated anchor capabilities, then emits a formalized mission. MissionParser re-parses it. AnchorDecisionPolicy is the step's first decider; if it abstains or loses the screen, the same step is handed to the general model loop (unless an approval refusal or latched tree fallback stops it).";
+      uses.push({ label: "planner: model", on: true, cls: "model-on" });
+      uses.push({ label: "anchors", on: true, cls: "anchor-on" });
+      uses.push({ label: "model handoff available", on: true, cls: "model-on" });
+    } else {
+      active.add("model-loop");
+      active.add("model-steps");
+      arrows.add("4");
+      route = "Auto → planner → general model loop";
+      detail = "The planner model ran first and found no anchor mission for this app (or returned a model step), so the general model loop runs the task. Inside this loop anchors and hand-written graphs are off; the model writes every UI step. This is the exact path taken by ContactsAddContact: every stepSource was 'model'.";
+      uses.push({ label: "planner: model", on: true, cls: "model-on" });
+      uses.push({ label: "step model", on: true, cls: "model-on" });
+      uses.push({ label: "anchors: not used", on: false, cls: "" });
+    }
+    uses.push({ label: "ActionExecutor gate", on: true, cls: "on" });
+    return { active, arrows, uses, route, detail };
+  }
+
+  function render() {
+    const s = state();
+    if (s.mode !== "auto") {
+      for (const wrap of [plannerFirstWrap, detWrap]) {
+        wrap.style.opacity = ".45";
+        wrap.style.pointerEvents = "none";
+      }
+      plannerFirstSelect.disabled = true;
+      detSelect.disabled = true;
+    } else {
+      for (const wrap of [plannerFirstWrap, detWrap]) {
+        wrap.style.opacity = "1";
+        wrap.style.pointerEvents = "auto";
+      }
+      plannerFirstSelect.disabled = false;
+      detSelect.disabled = false;
+    }
+    if (s.mode === "model") {
+      anchorWrap.style.opacity = ".45";
+      anchorWrap.style.pointerEvents = "none";
+      anchorSelect.disabled = true;
+    } else {
+      anchorWrap.style.opacity = "1";
+      anchorWrap.style.pointerEvents = "auto";
+      anchorSelect.disabled = false;
+    }
+
+    const result = compute(s);
+    routeEl.textContent = result.route;
+    detailEl.textContent = result.detail;
+    usesEl.innerHTML = "";
+    for (const item of result.uses) {
+      const span = document.createElement("span");
+      span.className = "pill " + (item.on ? item.cls || "on" : "");
+      span.textContent = item.label + (item.on ? "" : " (off)");
+      usesEl.appendChild(span);
+    }
+
+    nodeEls.forEach(function (el) {
+      const isActive = result.active.has(el.dataset.node);
+      el.classList.toggle("active", isActive);
+      el.classList.toggle("dim", !isActive);
+    });
+    arrowEls.forEach(function (el) {
+      const isActive = result.arrows.has(el.dataset.arrow);
+      el.classList.toggle("dim", !isActive);
+    });
+
+    document.querySelectorAll(".mode").forEach(function (btn) {
+      btn.classList.toggle("selected", btn.dataset.mode === s.mode);
+    });
+  }
+
+  document.querySelectorAll(".mode").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      modeSelect.value = btn.dataset.mode;
+      render();
+    });
+  });
+  [modeSelect, plannerFirstSelect, detSelect, anchorSelect].forEach(function (el) {
+    el.addEventListener("change", render);
+  });
+  render();
+})();
+</script>
+</body>
+</html>

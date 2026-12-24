@@ -10,6 +10,11 @@ class AppSettingsTest {
     }
 
     @Test
+    fun `planner first defaults on`() {
+        assertEquals(true, AppSettings().plannerFirst)
+    }
+
+    @Test
     fun `a fresh install starts at the test gateway`() {
         assertEquals(
             "wss://hopa-backend-test.onrender.com/v1/gateway",
