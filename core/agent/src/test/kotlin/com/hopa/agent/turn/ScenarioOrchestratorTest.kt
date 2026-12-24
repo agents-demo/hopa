@@ -237,8 +237,8 @@ class ScenarioOrchestratorTest {
         ),
     )
 
-    private class Harness(
-        val device: ScriptedDevice,
+    private class Harness<D : DevicePort>(
+        val device: D,
         val anchors: List<AnchorApp>,
         val asker: suspend (String, List<String>) -> String? = { _, _ -> null },
         val modelReplies: MutableMap<String, String> = mutableMapOf(),
@@ -1012,4 +1012,149 @@ class ScenarioOrchestratorTest {
         platform = "android",
         surfaceName = "accessibility",
     )
+
+    /** The Contacts screens of a real add_contact run, advanced by the actions the anchor emits. */
+    private inner class ContactsDevice : DevicePort {
+        private val contacts = "com.google.android.contacts"
+        private val c = "com.google.android.contacts:id/"
+        private var index = 0
+        val taps = mutableListOf<String>()
+        val typed = mutableListOf<Pair<String, String?>>()
+
+        private fun editor(
+            first: String = "First name",
+            last: String = "Last name",
+            phone: String = "Phone",
+            focused: String = "",
+            phoneFilled: Boolean = false,
+        ) = screen(
+            contacts,
+            ObservationNode(ref = "save", type = "Button", id = c + "toolbar_button", text = "Save", clickable = true),
+            ObservationNode(id = c + "contact_editor_fragment"),
+            ObservationNode(text = "Create contact"),
+            ObservationNode(
+                ref = "first",
+                type = "EditText",
+                text = first,
+                clickable = true,
+                focused = focused == "first",
+            ),
+            ObservationNode(
+                ref = "last",
+                type = "EditText",
+                text = last,
+                clickable = true,
+                focused = focused == "last",
+            ),
+            ObservationNode(
+                ref = "phone",
+                type = "EditText",
+                text = phone,
+                clickable = true,
+                focused = focused == "phone",
+            ),
+            *if (phoneFilled) arrayOf(ObservationNode(id = c + "delete_button")) else emptyArray(),
+        )
+
+        private val screens = listOf(
+            screen("com.android.launcher", ObservationNode(text = "Home")),
+            screen(
+                contacts,
+                ObservationNode(
+                    ref = "fab",
+                    type = "ImageButton",
+                    id = c + "floating_action_button",
+                    description = "Create contact",
+                    clickable = true,
+                ),
+                ObservationNode(
+                    type = "EditText",
+                    id = c + "open_search_bar",
+                    text = "Search contacts",
+                    clickable = true,
+                ),
+                ObservationNode(id = c + "nav_manage", description = "Fix & manage", clickable = true),
+            ),
+            editor(),
+            editor(focused = "first"),
+            editor(first = "Hugo"),
+            editor(first = "Hugo", focused = "last"),
+            editor(first = "Hugo", last = "Pereira"),
+            editor(first = "Hugo", last = "Pereira", focused = "phone"),
+            editor(first = "Hugo", last = "Pereira", phone = "+1 392-074-1751", phoneFilled = true),
+            screen(
+                contacts,
+                ObservationNode(id = c + "menu_insert_or_edit", description = "Edit contact", clickable = true),
+                ObservationNode(id = c + "contact_card"),
+                ObservationNode(id = c + "large_title", text = "Hugo Pereira"),
+            ),
+        )
+
+        override suspend fun observe(): Observation = screens[index]
+
+        override suspend fun tap(ref: String?, x: Int?, y: Int?) {
+            taps += ref.orEmpty()
+            when {
+                index == 1 && ref == "fab" -> index = 2
+                index == 2 && ref == "first" -> index = 3
+                index == 4 && ref == "last" -> index = 5
+                index == 6 && ref == "phone" -> index = 7
+                index == 8 && ref == "save" -> index = 9
+            }
+        }
+
+        override suspend fun type(text: String, ref: String?) {
+            typed += text to ref
+            when {
+                index == 3 && ref == "first" -> index = 4
+                index == 5 && ref == "last" -> index = 6
+                index == 7 && ref == "phone" -> index = 8
+            }
+        }
+
+        override suspend fun swipe(fromX: Int, fromY: Int, toX: Int, toY: Int, velocity: Int) = Unit
+        override suspend fun pressBack() = Unit
+        override suspend fun pressHome() = Unit
+
+        override suspend fun launch(packageName: String) {
+            if (packageName == contacts) index = 1
+        }
+
+        override suspend fun stop(packageName: String) = Unit
+        override suspend fun foreground(): String = screens[index].app
+        override suspend fun screenshot(): ByteArray? = null
+        override suspend fun apps(): List<InstalledApp> = emptyList()
+    }
+
+    @Test
+    fun `the planner hands a contacts mission to the contacts anchor`() = runBlocking {
+        val contacts = AnchorCatalog.load(listOf("contacts")).single()
+        val device = ContactsDevice()
+        val harness = Harness(device, listOf(contacts))
+        val goal = "Create a new contact for Hugo Pereira. Their number is +13920741751."
+        val planner = StepPlanner { _, results, _ ->
+            when (results.size) {
+                0 -> com.hopa.agent.plan.PlanDecision(
+                    PlannedStep.Anchor(app = "contacts", mission = goal),
+                )
+                else -> com.hopa.agent.plan.PlanDecision(PlannedStep.Done("done"))
+            }
+        }
+
+        val outcome = harness.orchestrator(planner = planner).run(
+            harness.request(goal),
+            MissionPlan(goal = goal, steps = emptyList()),
+        )
+
+        assertNull(outcome.error)
+        assertEquals(1, outcome.steps.size)
+        assertEquals("SUCCESS", outcome.steps[0].status)
+        assertEquals(listOf("fab", "first", "last", "phone", "save"), device.taps)
+        assertEquals(listOf("Hugo", "Pereira", "+13920741751"), device.typed.map { it.first })
+        assertEquals(listOf("first", "last", "phone"), device.typed.map { it.second })
+        assertTrue(outcome.stepSources.isNotEmpty(), "stepSources=${outcome.stepSources}")
+        assertEquals(setOf("anchors"), outcome.stepSources.values.toSet())
+        assertTrue(harness.modelGoals.isEmpty(), "the model loop ran: ${harness.modelGoals}")
+        assertTrue(outcome.answer.contains("Contact detail page"), outcome.answer)
+    }
 }

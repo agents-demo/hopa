@@ -420,4 +420,41 @@ class AnchorPlanSourceTest {
         assertTrue(system.contains("camera"), system)
         assertFalse(system.contains("gmail"), system)
     }
+
+    @Test
+    fun `a contacts mission becomes the anchor step`() = runBlocking {
+        val model = ScriptedModel(
+            listOf("contacts: Create a new contact for Hugo Pereira. Their number is +13920741751."),
+        )
+        val planner = planner(model)
+
+        val step = planner.next(
+            "Create a new contact for Hugo Pereira. Their number is +13920741751.",
+            emptyList(),
+            emptyMap(),
+        ).step as PlannedStep.Anchor
+
+        assertEquals("contacts", step.app)
+        assertEquals(
+            "Create a new contact for Hugo Pereira. Their number is +13920741751.",
+            step.mission,
+        )
+        val system = model.requests.single().messages.first().content
+        assertTrue(system.contains("contacts"), system)
+    }
+
+    @Test
+    fun `a contacts draft mission falls back to the general loop`() = runBlocking {
+        val reply = "contacts: Create a new contact draft for Hugo Pereira. Their number is +13920741751."
+        val model = ScriptedModel(listOf(reply))
+        val planner = planner(model)
+
+        val step = planner.next("create a draft contact", emptyList(), emptyMap()).step
+
+        assertTrue(step is PlannedStep.Model, "step=$step")
+        assertEquals(
+            "Create a new contact draft for Hugo Pereira. Their number is +13920741751.",
+            (step as PlannedStep.Model).goal,
+        )
+    }
 }

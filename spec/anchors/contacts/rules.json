@@ -1,0 +1,126 @@
+{
+  "name": "Contacts - next-state rules",
+  "provenance": "DRAFT, not yet reviewed or shipped. Rules written for the Contacts mission 'Create a new contact for ${firstname} ${lastname}. Their number is ${number}.' against graph.json, which was drafted from four HOPA model runs of AndroidWorld ContactsAddContact (2026-12-24) and live uiautomator dumps of com.google.android.contacts 4.1.505591926 on the AndroidWorld emulator (Android 13). The flow: s1 (list) -> s4 (empty editor) -> s5/s6 (first name) -> s7/s8 (last name) -> s9/s10 (phone) -> s11 (detail page, final). Two first-run screens lead back to the list: s2 (Google Account prompt, Skip) and s3 (notification permission ask, Don't allow). The rules key on the mission kind only, never on the concrete name or number, so any values behave identically. Probabilities are ILLUSTRATIVE: assigned by hand from the graph's transition structure, not estimated from a held-out evaluation. 'finish' is the synthetic 'goal reached, stay' state; no rule votes for it because s11 is reached as a final state, not by a vote.",
+  "rules": [
+    {
+      "id": "r01-skip-sign-in-prompt",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.95,
+      "description": "first-run Google Account prompt -> tap Skip, never Sign in"
+    },
+    {
+      "id": "r02-deny-notification-ask",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3",
+      "probability": 0.95,
+      "description": "notification permission ask -> tap Don't allow (the mission needs no permission)"
+    },
+    {
+      "id": "r03-open-editor",
+      "decision": "s4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "contacts list -> tap Create contact"
+    },
+    {
+      "id": "r04-focus-first-name",
+      "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s4",
+      "probability": 0.95,
+      "description": "empty editor -> tap the First name field"
+    },
+    {
+      "id": "r05-type-first-name",
+      "decision": "s6",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s5",
+      "probability": 0.97,
+      "description": "First name focused -> type the first name"
+    },
+    {
+      "id": "r06-focus-last-name",
+      "decision": "s7",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s6",
+      "probability": 0.95,
+      "description": "first name entered -> tap the Last name field"
+    },
+    {
+      "id": "r07-type-last-name",
+      "decision": "s8",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s7",
+      "probability": 0.97,
+      "description": "Last name focused -> type the last name"
+    },
+    {
+      "id": "r08-focus-phone",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s8",
+      "probability": 0.95,
+      "description": "names entered -> tap the Phone field"
+    },
+    {
+      "id": "r09-type-number",
+      "decision": "s10",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s9",
+      "probability": 0.97,
+      "description": "Phone focused -> type the number as written"
+    },
+    {
+      "id": "r10-save",
+      "decision": "s11",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10",
+      "probability": 0.97,
+      "description": "phone entered -> tap Save; the detail page (s11) is the final state"
+    }
+  ]
+}

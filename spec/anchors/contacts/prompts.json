@@ -1,0 +1,120 @@
+{
+  "name": "Contacts - prompt parsing cases",
+  "provenance": "DRAFT, not yet reviewed or shipped. Prompts and the result parse_mission must give, checked offline by the Kotlin AnchorFixturesTest (and by the Python twin where the local anchor workspace exists). The first case is the shared AndroidWorld template 'Create a new contact for {name}. Their number is {number}.' with the values of the traced instance. status: OK (kind + vars must match), NEEDS_USER (the mission cannot be typed or is invalid: ask the person), NEEDS_MODEL (no pattern covers it: the general model handles it). The NEEDS_MODEL cases are deliberate: a draft that must not be saved, a single name, and a number written with spaces all stay off the anchor.",
+  "prompts": [
+    {
+      "prompt": "Create a new contact for Hugo Pereira. Their number is +13920741751.",
+      "status": "OK",
+      "kind": "add_contact",
+      "vars": {
+        "firstname": "Hugo",
+        "lastname": "Pereira",
+        "number": "+13920741751"
+      }
+    },
+    {
+      "prompt": "Add O'Neil Watson-Jones as a new contact with the number +61412345678",
+      "status": "OK",
+      "kind": "add_contact",
+      "vars": {
+        "firstname": "O'Neil",
+        "lastname": "Watson-Jones",
+        "number": "+61412345678"
+      }
+    },
+    {
+      "prompt": "please add a new contact for Maria da Silva. Her mobile number is +351912345678",
+      "status": "OK",
+      "kind": "add_contact",
+      "vars": {
+        "firstname": "Maria",
+        "lastname": "da Silva",
+        "number": "+351912345678"
+      }
+    },
+    {
+      "prompt": "Save +447911123456 as Ada Lovelace in my contacts",
+      "status": "OK",
+      "kind": "add_contact",
+      "vars": {
+        "firstname": "Ada",
+        "lastname": "Lovelace",
+        "number": "+447911123456"
+      }
+    },
+    {
+      "prompt": "Open the contacts app and create a new contact for Hugo Pereira. Their number is +13920741751.",
+      "status": "OK",
+      "kind": "add_contact",
+      "vars": {
+        "firstname": "Hugo",
+        "lastname": "Pereira",
+        "number": "+13920741751"
+      }
+    },
+    {
+      "prompt": "Create a new contact for Hugo Pereira. Their number is +13920741751 on Contacts",
+      "status": "OK",
+      "kind": "add_contact",
+      "vars": {
+        "firstname": "Hugo",
+        "lastname": "Pereira",
+        "number": "+13920741751"
+      }
+    },
+    {
+      "prompt": "Create a new contact for Zoë Pereira. Their number is +13920741751.",
+      "status": "NEEDS_USER"
+    },
+    {
+      "prompt": "Create a new contact for Hugo. Their number is +13920741751.",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Create a new contact Hugo. Their number is +13920741751.",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Create a new contact for Anna with number +13920741751",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Create a new contact for Hugo whose number is +13920741751",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Create a new contact for Hugo Pereira with the number +13920741751",
+      "status": "OK",
+      "kind": "add_contact",
+      "vars": {
+        "firstname": "Hugo",
+        "lastname": "Pereira",
+        "number": "+13920741751"
+      }
+    },
+    {
+      "prompt": "Create a new contact for Hugo Pereira. Their number is +1 392 074 1751.",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Create a new contact draft for Hugo Pereira. Their number is +13920741751.",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Go to the new contact screen and enter the following details: First Name: Hugo, Last Name: Pereira, Phone: +13920741751. Do NOT hit save.",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Create a new contact for Hugo Pereira. Their number is +13920741751. Do not save it.",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Delete the contact Hugo Pereira",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Open Contacts",
+      "status": "NEEDS_MODEL"
+    }
+  ]
+}

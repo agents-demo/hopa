@@ -319,6 +319,65 @@
       ]
     },
     {
+      "id": "contacts",
+      "name": "Contacts",
+      "package": "com.google.android.contacts",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "add_contact",
+          "description": "Create a new contact with a first name, a last name and a phone number, and save it.",
+          "fields": {
+            "firstname": "text",
+            "lastname": "text",
+            "number": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Create a new contact for {firstname} {lastname}. Their number is {number}."
+          ],
+          "examples": [
+            "Create a new contact for Hugo Pereira. Their number is +13920741751.",
+            "Add O'Neil Watson-Jones as a new contact with the number +61412345678"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "add_contact",
+          "description": "Create a new contact with a first name, a last name and a phone number, and save it.",
+          "params": {
+            "firstname": {
+              "type": "text",
+              "required": true,
+              "description": "The contact's first (given) name.",
+              "values": [],
+              "default": "",
+              "example": "Maria"
+            },
+            "lastname": {
+              "type": "text",
+              "required": true,
+              "description": "The contact's last (family) name.",
+              "values": [],
+              "default": "",
+              "example": "da Silva"
+            },
+            "number": {
+              "type": "phone",
+              "required": true,
+              "description": "The phone number in international format with the leading plus, written without spaces.",
+              "values": [],
+              "default": "",
+              "example": "+351912345678"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "files",
       "name": "Files",
       "package": "com.google.android.documentsui",

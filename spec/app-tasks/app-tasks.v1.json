@@ -1203,6 +1203,58 @@
           }
         }
       ]
+    },
+    {
+      "id": "contacts",
+      "name": "Contacts",
+      "package": "com.google.android.contacts",
+      "anchor": "contacts",
+      "tasks": [
+        {
+          "id": "add_contact",
+          "description": "Create a new contact with a first name, a last name and a phone number, and save it.",
+          "params": {
+            "firstname": {
+              "type": "text",
+              "required": true,
+              "description": "The contact's first (given) name.",
+              "example": "Maria"
+            },
+            "lastname": {
+              "type": "text",
+              "required": true,
+              "description": "The contact's last (family) name.",
+              "example": "da Silva"
+            },
+            "number": {
+              "type": "phone",
+              "required": true,
+              "description": "The phone number in international format with the leading plus, written without spaces.",
+              "example": "+351912345678"
+            }
+          },
+          "anchor": {
+            "kind": "add_contact",
+            "mission": "Create a new contact for {firstname} {lastname}. Their number is {number}."
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
     }
   ]
 }

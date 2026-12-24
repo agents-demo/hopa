@@ -1,0 +1,87 @@
+{
+  "name": "Contacts",
+  "package": "com.google.android.contacts",
+  "ui_packages": [
+    "com.google.android.permissioncontroller"
+  ],
+  "home_state": "s1",
+  "home_states": [
+    "s1",
+    "s2",
+    "s3"
+  ],
+  "strip_app_prefix": [
+    "open the contacts app and",
+    "open contacts app and",
+    "open contacts and",
+    "launch contacts and",
+    "go to contacts and",
+    "in contacts,"
+  ],
+  "strip_app_suffix": [
+    "in the contacts app",
+    "on the contacts app",
+    "in my contacts app",
+    "in the contacts",
+    "on contacts",
+    "in contacts"
+  ],
+  "missions": [
+    {
+      "kind": "add_contact",
+      "pattern": "^(?:please\\s+)?(?:create|add|save)\\s+(?:a\\s+)?(?:new\\s+)?contact\\s+(?!draft\\b)(?:for\\s+)?(?!for\\b)(?P<firstname>[A-Za-z][A-Za-z'-]*)\\s+(?P<lastname>[A-Za-z][A-Za-z '-]*?)(?:\\s*[.,;:]\\s*|\\s+(?:with|whose)\\s+(?:the\\s+)?)(?:(?:their|his|her)\\s+)?(?:phone\\s+|mobile\\s+)?(?:number\\s+)?(?:is|:)?\\s*(?P<number>\\+?[0-9]{7,15})\\s*[.!]?$",
+      "fields": {
+        "firstname": "text",
+        "lastname": "text",
+        "number": "text"
+      }
+    },
+    {
+      "kind": "add_contact",
+      "pattern": "^(?:please\\s+)?(?:save|add)\\s+(?P<number>\\+?[0-9]{7,15})\\s+as\\s+(?:a\\s+)?(?:new\\s+)?(?:contact\\s+)?(?:for\\s+)?(?!for\\b)(?P<firstname>[A-Za-z][A-Za-z'-]*)\\s+(?P<lastname>[A-Za-z][A-Za-z '-]*?)(?:\\s+in\\s+(?:my\\s+)?contacts?)?\\s*[.!]?$",
+      "fields": {
+        "firstname": "text",
+        "lastname": "text",
+        "number": "text"
+      }
+    },
+    {
+      "kind": "add_contact",
+      "pattern": "^(?:please\\s+)?(?:add|create)\\s+(?P<firstname>[A-Za-z][A-Za-z'-]*)\\s+(?P<lastname>[A-Za-z][A-Za-z '-]*?)\\s+as\\s+(?:a\\s+)?(?:new\\s+)?contact\\s+(?:with\\s+(?:the\\s+)?)?(?:phone\\s+|mobile\\s+)?number\\s+(?P<number>\\+?[0-9]{7,15})\\s*[.!]?$",
+      "fields": {
+        "firstname": "text",
+        "lastname": "text",
+        "number": "text"
+      }
+    }
+  ],
+  "mask_vars": [
+    "firstname",
+    "lastname",
+    "number"
+  ],
+  "task_mask": true,
+  "label_cues": {
+    "add_contact": [
+      "contact"
+    ]
+  },
+  "kind_terminals": {
+    "add_contact": [
+      "s11"
+    ]
+  },
+  "finish_states": [
+    "s11"
+  ],
+  "out_of_scope_vars": {
+    "firstname": "a contact needs both a first and a last name in these patterns; a single name goes to the general model",
+    "number": "the number is typed as written; a number with spaces or dashes matches no pattern and goes to the general model"
+  },
+  "error_texts": [
+    "Couldn't save contact",
+    "Something went wrong",
+    "Contact not saved"
+  ],
+  "evidence_prefix": "contacts"
+}

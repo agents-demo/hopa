@@ -1,0 +1,187 @@
+{
+  "name": "Contacts - next-state cases",
+  "provenance": "DRAFT, not yet reviewed or shipped. Case inputs follow the Contacts mission template in app.json ('Create a new contact for ${firstname} ${lastname}. Their number is ${number}.'). 'calls' is the UI history (last element = current state in graph.json); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must produce, or 'ask_model' when the engine must fall back to the model. The rules key on the mission kind, never on the concrete name or number, so any values behave identically. Illustrative, NOT held-out evaluation data.",
+  "cases": [
+    {
+      "id": "c01-first-run-skip-sign-in",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c02-permission-ask-deny",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "s3"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c03-list-open-editor",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c04-editor-focus-first-name",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "s4"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c05-first-name-focused-type",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "s5"
+      ],
+      "options": [
+        "s6",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c06-first-name-typed-focus-last",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "s6"
+      ],
+      "options": [
+        "s7",
+        "finish"
+      ],
+      "expected": "s7"
+    },
+    {
+      "id": "c07-last-name-focused-type",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "s7"
+      ],
+      "options": [
+        "s8",
+        "finish"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c08-names-typed-focus-phone",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "s8"
+      ],
+      "options": [
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c09-phone-focused-type",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c10-phone-typed-save",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "s10"
+      ],
+      "options": [
+        "s11",
+        "finish"
+      ],
+      "expected": "s11"
+    },
+    {
+      "id": "c11-editor-already-open",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "s4"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c12-detail-page-abstains",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "s11"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c13-unrelated-task-abstains",
+      "task": "Delete the contact Hugo Pereira",
+      "kind": "",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "ask_model"
+    }
+  ]
+}

@@ -2,6 +2,15 @@
 
 ## Unreleased - app
 
+- A **Contacts anchor** (`spec/anchors/contacts`, mission `add_contact`): "Create a new
+  contact for <name>. Their number is <number>." becomes a deterministic flow (contacts
+  list, create contact, first name, last name, phone, Save, the contact's detail page)
+  shaped from the AndroidWorld `ContactsAddContact` runs. The first-run Google Account
+  prompt (Skip) and the notification permission ask (Don't allow) lead back to the list.
+  Registered in `AnchorCatalog.APPS` and `spec/app-tasks/app-tasks.v1.json`;
+  `spec/anchors/capabilities.v1.json` is regenerated. A contact draft, a single name, a
+  non-ASCII name or a number with spaces stays with the model. Benchmark:
+  `ContactsAddContact` passes with every step from `anchors`, about 4k planner tokens.
 - Android **Act → How HOPA acts → Steps → Auto** now has a **Planner first**
   sub-option (on by default). When on, the configured planner runs before the
   deterministic recipe, hand-written graph and canonical-command rungs; turn it

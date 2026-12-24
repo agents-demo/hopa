@@ -96,4 +96,26 @@ class AnchorCatalogTargetTest {
         assertNull(AnchorCatalog.target(apps, "recommend a good podcast"))
         assertNull(AnchorCatalog.target(apps, "where is the download folder"))
     }
+
+    @Test
+    fun `a contact creation goal routes to the contacts anchor`() {
+        assertEquals(
+            "Contacts",
+            AnchorCatalog.target(
+                apps,
+                "Create a new contact for Hugo Pereira. Their number is +13920741751.",
+            )?.name,
+        )
+    }
+
+    @Test
+    fun `a contact draft is not the contacts add mission`() {
+        // The draft task must not be saved; the add pattern never claims it.
+        assertNull(
+            AnchorCatalog.target(
+                apps,
+                "Create a new contact draft for Hugo Pereira. Their number is +13920741751.",
+            ),
+        )
+    }
 }
