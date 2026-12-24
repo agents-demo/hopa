@@ -457,4 +457,20 @@ class AnchorPlanSourceTest {
             (step as PlannedStep.Model).goal,
         )
     }
+
+    @Test
+    fun `a contacts draft contact mission becomes the anchor step`() = runBlocking {
+        val goal = "Go to the new contact screen and enter the following details: " +
+            "First Name: Grace, Last Name: Taylor, Phone: 799-802-1530, " +
+            "Phone Label: Work. Do NOT hit save."
+        val model = ScriptedModel(listOf("contacts: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("contacts", step.app)
+        assertEquals(goal, step.mission)
+        val system = model.requests.single().messages.first().content
+        assertTrue(system.contains("draft_contact"), system)
+    }
 }

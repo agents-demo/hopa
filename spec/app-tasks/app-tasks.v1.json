@@ -1239,6 +1239,44 @@
           }
         },
         {
+          "id": "draft_contact",
+          "description": "Enter a new contact's first name, last name, phone number and phone label on the new contact screen without saving.",
+          "params": {
+            "firstname": {
+              "type": "text",
+              "required": true,
+              "description": "The contact's first (given) name.",
+              "example": "Grace"
+            },
+            "lastname": {
+              "type": "text",
+              "required": true,
+              "description": "The contact's last (family) name.",
+              "example": "Taylor"
+            },
+            "number": {
+              "type": "text",
+              "required": true,
+              "description": "The phone number as written (digits, optionally with hyphens).",
+              "example": "799-802-1530"
+            },
+            "label": {
+              "type": "enum",
+              "required": true,
+              "values": [
+                "Home",
+                "Work"
+              ],
+              "description": "The phone label.",
+              "example": "Work"
+            }
+          },
+          "anchor": {
+            "kind": "draft_contact",
+            "mission": "Go to the new contact screen and enter the following details: First Name: {firstname}, Last Name: {lastname}, Phone: {number}, Phone Label: {label}. Do NOT hit save."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

@@ -1000,6 +1000,9 @@ class AnchorDecisionPolicyTest {
         phone: String = "Phone",
         focused: String = "",
         phoneFilled: Boolean = false,
+        label: String? = null,
+        labelMenu: Boolean = false,
+        emptyPhoneField: Boolean = false,
     ) = screen(
         "com.google.android.contacts",
         ObservationNode(ref = "save", type = BUTTON, id = c + "toolbar_button", text = "Save", clickable = true),
@@ -1027,6 +1030,51 @@ class AnchorDecisionPolicyTest {
             focused = focused == "phone",
         ),
         *if (phoneFilled) arrayOf(ObservationNode(id = c + "delete_button")) else emptyArray(),
+        *if (label != null) {
+            arrayOf(
+                ObservationNode(
+                    ref = "spinner",
+                    type = "android.widget.Spinner",
+                    text = label,
+                    description = "$label Phone",
+                    clickable = true,
+                ),
+            )
+        } else {
+            emptyArray()
+        },
+        *if (labelMenu) {
+            arrayOf(
+                ObservationNode(
+                    ref = "menu-mobile",
+                    type = "android.widget.CheckedTextView",
+                    id = "android:id/text1",
+                    text = "Mobile",
+                    clickable = true,
+                ),
+                ObservationNode(
+                    ref = "menu-home",
+                    type = "android.widget.CheckedTextView",
+                    id = "android:id/text1",
+                    text = "Home",
+                    clickable = true,
+                ),
+                ObservationNode(
+                    ref = "menu-work",
+                    type = "android.widget.CheckedTextView",
+                    id = "android:id/text1",
+                    text = "Work",
+                    clickable = true,
+                ),
+            )
+        } else {
+            emptyArray()
+        },
+        *if (emptyPhoneField) {
+            arrayOf(ObservationNode(ref = "phone-2", type = EDIT, text = "Phone", clickable = true))
+        } else {
+            emptyArray()
+        },
     )
 
     private fun contactsDetail(name: String) = screen(
@@ -1127,5 +1175,69 @@ class AnchorDecisionPolicyTest {
             ),
         )
         assertEquals("deny", (q.on(contactsGoal, ask) as Decision.Act).action.ref)
+    }
+
+    @Test
+    fun `contacts draft mission selects the phone label and stops before save`() {
+        val goal = "Go to the new contact screen and enter the following details: " +
+            "First Name: Grace, Last Name: Taylor, Phone: 799-802-1530, " +
+            "Phone Label: Work. Do NOT hit save."
+        val contacts = AnchorCatalog.load(listOf("contacts")).single()
+        val parsed = MissionParser.parse(contacts, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val p = AnchorDecisionPolicy(goal, listOf(contacts), mission = parsed)
+        p.on(goal, screen("com.android.launcher", ObservationNode(text = "Home")))
+        p.on(goal, contactsList())
+        assertEquals("first", (p.on(goal, contactsEditor()) as Decision.Act).action.ref)
+        assertEquals("ui.type", (p.on(goal, contactsEditor(focused = "first")) as Decision.Act).action.kind)
+        assertEquals("last", (p.on(goal, contactsEditor(first = "Grace")) as Decision.Act).action.ref)
+        assertEquals(
+            "ui.type",
+            (p.on(goal, contactsEditor(first = "Grace", focused = "last")) as Decision.Act).action.kind,
+        )
+        assertEquals(
+            "phone",
+            (p.on(goal, contactsEditor(first = "Grace", last = "Taylor")) as Decision.Act).action.ref,
+        )
+        assertEquals(
+            "ui.type",
+            (p.on(goal, contactsEditor(first = "Grace", last = "Taylor", focused = "phone")) as Decision.Act)
+                .action.kind,
+        )
+        val filled = contactsEditor(
+            first = "Grace",
+            last = "Taylor",
+            phone = "799-802-1530",
+            phoneFilled = true,
+            label = "Mobile",
+        )
+        // The phone label defaults to Mobile; the draft mission opens its menu.
+        val spin = p.on(goal, filled) as Decision.Act
+        assertEquals("ui.tap", spin.action.kind)
+        assertEquals("spinner", spin.action.ref)
+        // The popup rows are android:id/text1 CheckedTextViews in the tree.
+        val menu = contactsEditor(
+            first = "Grace",
+            last = "Taylor",
+            phone = "799-802-1530",
+            phoneFilled = true,
+            label = "Mobile",
+            labelMenu = true,
+        )
+        val pick = p.on(goal, menu) as Decision.Act
+        assertEquals("ui.tap", pick.action.kind)
+        assertEquals("menu-work", pick.action.ref)
+        // The editor shows the Work label and never taps Save.
+        val final = contactsEditor(
+            first = "Grace",
+            last = "Taylor",
+            phone = "799-802-1530",
+            phoneFilled = true,
+            label = "Work",
+            emptyPhoneField = true,
+        )
+        val done = p.on(goal, final) as Decision.Say
+        assertNull(done.error)
+        assertTrue(done.answer.contains("not saved"), done.answer)
     }
 }

@@ -8,9 +8,15 @@
   shaped from the AndroidWorld `ContactsAddContact` runs. The first-run Google Account
   prompt (Skip) and the notification permission ask (Don't allow) lead back to the list.
   Registered in `AnchorCatalog.APPS` and `spec/app-tasks/app-tasks.v1.json`;
-  `spec/anchors/capabilities.v1.json` is regenerated. A contact draft, a single name, a
-  non-ASCII name or a number with spaces stays with the model. Benchmark:
-  `ContactsAddContact` passes with every step from `anchors`, about 4k planner tokens.
+  `spec/anchors/capabilities.v1.json` is regenerated. A single name, a non-ASCII name
+  or a number with spaces stays with the model.
+- Contacts **draft mission** (`draft_contact`): the AndroidWorld
+  `ContactsNewContactDraft` template ("Go to the new contact screen and enter the
+  following details: ... Do NOT hit save.") fills first name, last name, phone and a
+  Home/Work phone label through the label popup and stops on the unsaved editor. A draft
+  without a label or another label stays with the model. Benchmark: `ContactsAddContact`
+  and `ContactsNewContactDraft` both pass with every step from `anchors`; the draft run
+  uses 4,617 planner tokens vs 56,680 in model-only.
 - Android **Act → How HOPA acts → Steps → Auto** now has a **Planner first**
   sub-option (on by default). When on, the configured planner runs before the
   deterministic recipe, hand-written graph and canonical-command rungs; turn it

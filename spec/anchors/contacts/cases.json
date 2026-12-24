@@ -1,6 +1,6 @@
 {
   "name": "Contacts - next-state cases",
-  "provenance": "DRAFT, not yet reviewed or shipped. Case inputs follow the Contacts mission template in app.json ('Create a new contact for ${firstname} ${lastname}. Their number is ${number}.'). 'calls' is the UI history (last element = current state in graph.json); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must produce, or 'ask_model' when the engine must fall back to the model. The rules key on the mission kind, never on the concrete name or number, so any values behave identically. Illustrative, NOT held-out evaluation data.",
+  "provenance": "DRAFT, not yet reviewed or shipped. Case inputs follow the Contacts mission templates in app.json ('Create a new contact for ${firstname} ${lastname}. Their number is ${number}.' and the draft task 'Go to the new contact screen and enter the following details: First Name: ${firstname}, Last Name: ${lastname}, Phone: ${number}, Phone Label: ${label}. Do NOT hit save.'). 'calls' is the UI history (last element = current state in graph.json); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must produce, or 'ask_model' when the engine must fall back to the model. The rules key on the mission kind, never on the concrete values, so any values behave identically. Illustrative, NOT held-out evaluation data.",
   "cases": [
     {
       "id": "c01-first-run-skip-sign-in",
@@ -179,6 +179,62 @@
       ],
       "options": [
         "s4",
+        "finish"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c14-draft-list-open-editor",
+      "task": "Go to the new contact screen and enter the following details: First Name: ${firstname}, Last Name: ${lastname}, Phone: ${number}, Phone Label: ${label}. Do NOT hit save.",
+      "kind": "draft_contact",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c15-draft-editor-phone-typed-open-label",
+      "task": "Go to the new contact screen and enter the following details: First Name: ${firstname}, Last Name: ${lastname}, Phone: ${number}, Phone Label: ${label}. Do NOT hit save.",
+      "kind": "draft_contact",
+      "question": "",
+      "calls": [
+        "s10"
+      ],
+      "options": [
+        "s11",
+        "s12",
+        "finish"
+      ],
+      "expected": "s12"
+    },
+    {
+      "id": "c16-draft-label-popup-pick-label",
+      "task": "Go to the new contact screen and enter the following details: First Name: ${firstname}, Last Name: ${lastname}, Phone: ${number}, Phone Label: ${label}. Do NOT hit save.",
+      "kind": "draft_contact",
+      "question": "",
+      "calls": [
+        "s12"
+      ],
+      "options": [
+        "s13",
+        "finish"
+      ],
+      "expected": "s13"
+    },
+    {
+      "id": "c17-draft-final-abstains",
+      "task": "Go to the new contact screen and enter the following details: First Name: ${firstname}, Last Name: ${lastname}, Phone: ${number}, Phone Label: ${label}. Do NOT hit save.",
+      "kind": "draft_contact",
+      "question": "",
+      "calls": [
+        "s13"
+      ],
+      "options": [
         "finish"
       ],
       "expected": "ask_model"

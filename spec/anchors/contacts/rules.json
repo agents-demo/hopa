@@ -1,13 +1,14 @@
 {
   "name": "Contacts - next-state rules",
-  "provenance": "DRAFT, not yet reviewed or shipped. Rules written for the Contacts mission 'Create a new contact for ${firstname} ${lastname}. Their number is ${number}.' against graph.json, which was drafted from four HOPA model runs of AndroidWorld ContactsAddContact (2026-12-24) and live uiautomator dumps of com.google.android.contacts 4.1.505591926 on the AndroidWorld emulator (Android 13). The flow: s1 (list) -> s4 (empty editor) -> s5/s6 (first name) -> s7/s8 (last name) -> s9/s10 (phone) -> s11 (detail page, final). Two first-run screens lead back to the list: s2 (Google Account prompt, Skip) and s3 (notification permission ask, Don't allow). The rules key on the mission kind only, never on the concrete name or number, so any values behave identically. Probabilities are ILLUSTRATIVE: assigned by hand from the graph's transition structure, not estimated from a held-out evaluation. 'finish' is the synthetic 'goal reached, stay' state; no rule votes for it because s11 is reached as a final state, not by a vote.",
+  "provenance": "DRAFT, not yet reviewed or shipped. Rules written for the Contacts missions 'Create a new contact for ${firstname} ${lastname}. Their number is ${number}.' and the draft task 'Go to the new contact screen and enter the following details: First Name: ${firstname}, Last Name: ${lastname}, Phone: ${number}, Phone Label: ${label}. Do NOT hit save.' against graph.json, which was drafted from four HOPA model runs of AndroidWorld ContactsAddContact and one model run of ContactsNewContactDraft (2026-12-24) plus live uiautomator dumps of com.google.android.contacts 4.1.505591926 on the AndroidWorld emulator (Android 13). Both missions share the list and editor walk (s1 -> s4 -> s5/s6 -> s7/s8 -> s9/s10); add_contact taps Save to s11, while draft_contact opens the phone label popup to s12, picks ${label} to s13, and stops without saving. Two first-run screens lead back to the list: s2 (Google Account prompt, Skip) and s3 (notification permission ask, Don't allow). The rules key on the mission kind only, never on the concrete names, number or label, so any values behave identically. Probabilities are ILLUSTRATIVE: assigned by hand from the graph's transition structure, not estimated from a held-out evaluation. 'finish' is the synthetic 'goal reached, stay' state; no rule votes for it because s11 and s13 are reached as final states, not by a vote.",
   "rules": [
     {
       "id": "r01-skip-sign-in-prompt",
       "decision": "s1",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_contact"
+        "add_contact",
+        "draft_contact"
       ],
       "progress_kind": "last_call",
       "progress_value": "s2",
@@ -19,7 +20,8 @@
       "decision": "s1",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_contact"
+        "add_contact",
+        "draft_contact"
       ],
       "progress_kind": "last_call",
       "progress_value": "s3",
@@ -31,7 +33,8 @@
       "decision": "s4",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_contact"
+        "add_contact",
+        "draft_contact"
       ],
       "progress_kind": "last_call",
       "progress_value": "s1",
@@ -43,7 +46,8 @@
       "decision": "s5",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_contact"
+        "add_contact",
+        "draft_contact"
       ],
       "progress_kind": "last_call",
       "progress_value": "s4",
@@ -55,7 +59,8 @@
       "decision": "s6",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_contact"
+        "add_contact",
+        "draft_contact"
       ],
       "progress_kind": "last_call",
       "progress_value": "s5",
@@ -67,7 +72,8 @@
       "decision": "s7",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_contact"
+        "add_contact",
+        "draft_contact"
       ],
       "progress_kind": "last_call",
       "progress_value": "s6",
@@ -79,7 +85,8 @@
       "decision": "s8",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_contact"
+        "add_contact",
+        "draft_contact"
       ],
       "progress_kind": "last_call",
       "progress_value": "s7",
@@ -91,7 +98,8 @@
       "decision": "s9",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_contact"
+        "add_contact",
+        "draft_contact"
       ],
       "progress_kind": "last_call",
       "progress_value": "s8",
@@ -103,7 +111,8 @@
       "decision": "s10",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_contact"
+        "add_contact",
+        "draft_contact"
       ],
       "progress_kind": "last_call",
       "progress_value": "s9",
@@ -120,7 +129,31 @@
       "progress_kind": "last_call",
       "progress_value": "s10",
       "probability": 0.97,
-      "description": "phone entered -> tap Save; the detail page (s11) is the final state"
+      "description": "phone entered -> add_contact taps Save; the detail page (s11) is the final state"
+    },
+    {
+      "id": "r11-open-phone-label",
+      "decision": "s12",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "draft_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10",
+      "probability": 0.95,
+      "description": "phone entered -> draft_contact taps the phone label spinner to open its popup instead of Save"
+    },
+    {
+      "id": "r12-pick-phone-label",
+      "decision": "s13",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "draft_contact"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s12",
+      "probability": 0.97,
+      "description": "label popup open -> tap the wanted Home/Work label; s13 (editor filled, not saved) is the final state"
     }
   ]
 }

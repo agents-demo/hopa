@@ -53,30 +53,56 @@
         "lastname": "text",
         "number": "text"
       }
+    },
+    {
+      "kind": "draft_contact",
+      "pattern": "^go to the new contact screen and enter the following details:\\s*first name:\\s*(?P<firstname>[A-Za-z][A-Za-z .'-]{0,59}?),\\s*last name:\\s*(?P<lastname>[A-Za-z][A-Za-z .'-]{0,59}?),\\s*phone:\\s*(?P<number>\\+?[0-9][0-9-]{5,14}[0-9]),\\s*phone label:\\s*(?P<label>home|work)\\.\\s*do not hit save\\.?$",
+      "fields": {
+        "firstname": "text",
+        "lastname": "text",
+        "number": "text",
+        "label": "choice"
+      },
+      "choices": {
+        "label": {
+          "home": "Home",
+          "work": "Work"
+        }
+      }
     }
   ],
   "mask_vars": [
     "firstname",
     "lastname",
-    "number"
+    "number",
+    "label"
   ],
   "task_mask": true,
   "label_cues": {
     "add_contact": [
       "contact"
+    ],
+    "draft_contact": [
+      "contact",
+      "draft"
     ]
   },
   "kind_terminals": {
     "add_contact": [
       "s11"
+    ],
+    "draft_contact": [
+      "s13"
     ]
   },
   "finish_states": [
-    "s11"
+    "s11",
+    "s13"
   ],
   "out_of_scope_vars": {
     "firstname": "a contact needs both a first and a last name in these patterns; a single name goes to the general model",
-    "number": "the number is typed as written; a number with spaces or dashes matches no pattern and goes to the general model"
+    "number": "the number is typed as written; a number with spaces matches no pattern and goes to the general model",
+    "label": "the draft task handles only the Home and Work phone labels; any other label goes to the general model"
   },
   "error_texts": [
     "Couldn't save contact",

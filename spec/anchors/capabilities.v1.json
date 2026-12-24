@@ -342,6 +342,30 @@
             "Create a new contact for Hugo Pereira. Their number is +13920741751.",
             "Add O'Neil Watson-Jones as a new contact with the number +61412345678"
           ]
+        },
+        {
+          "kind": "draft_contact",
+          "description": "Enter a new contact's first name, last name, phone number and phone label on the new contact screen without saving.",
+          "fields": {
+            "firstname": "text",
+            "lastname": "text",
+            "number": "text",
+            "label": "choice"
+          },
+          "choices": {
+            "label": [
+              "home",
+              "work"
+            ]
+          },
+          "defaults": {},
+          "templates": [
+            "Go to the new contact screen and enter the following details: First Name: {firstname}, Last Name: {lastname}, Phone: {number}, Phone Label: {label}. Do NOT hit save."
+          ],
+          "examples": [
+            "Go to the new contact screen and enter the following details: First Name: Grace, Last Name: Taylor, Phone: 799-802-1530, Phone Label: Work. Do NOT hit save.",
+            "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 123-456-7890, Phone Label: Home. Do NOT hit save."
+          ]
         }
       ],
       "tasks": [
@@ -372,6 +396,47 @@
               "values": [],
               "default": "",
               "example": "+351912345678"
+            }
+          }
+        },
+        {
+          "id": "draft_contact",
+          "description": "Enter a new contact's first name, last name, phone number and phone label on the new contact screen without saving.",
+          "params": {
+            "firstname": {
+              "type": "text",
+              "required": true,
+              "description": "The contact's first (given) name.",
+              "values": [],
+              "default": "",
+              "example": "Grace"
+            },
+            "lastname": {
+              "type": "text",
+              "required": true,
+              "description": "The contact's last (family) name.",
+              "values": [],
+              "default": "",
+              "example": "Taylor"
+            },
+            "number": {
+              "type": "text",
+              "required": true,
+              "description": "The phone number as written (digits, optionally with hyphens).",
+              "values": [],
+              "default": "",
+              "example": "799-802-1530"
+            },
+            "label": {
+              "type": "enum",
+              "required": true,
+              "description": "The phone label.",
+              "values": [
+                "Home",
+                "Work"
+              ],
+              "default": "",
+              "example": "Work"
             }
           }
         }

@@ -118,4 +118,17 @@ class AnchorCatalogTargetTest {
             ),
         )
     }
+
+    @Test
+    fun `a contact draft goal routes to the contacts anchor`() {
+        assertEquals(
+            "Contacts",
+            AnchorCatalog.target(
+                apps,
+                "Go to the new contact screen and enter the following details: " +
+                    "First Name: Grace, Last Name: Taylor, Phone: 799-802-1530, " +
+                    "Phone Label: Work. Do NOT hit save.",
+            )?.name,
+        )
+    }
 }

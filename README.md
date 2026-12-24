@@ -242,7 +242,8 @@ address in one tap.
   deterministic recipe, graph and command shortcuts, or turn it off for
   deterministic-first.
 - On Android, **Contacts** is covered by an anchor too: creating a contact with a
-  name and phone number runs through the app's screens without the model.
+  name and phone number, or filling a new-contact draft (names, phone, Home/Work
+  label) without saving, runs through the app's screens without the model.
 - On Android, when a known-app anchor gets stuck, times out or cannot decide, the
   optional on-device decision model (mmBert, downloaded once from Settings)
   takes over the rest of the turn; if it cannot decide either, HOPA stops

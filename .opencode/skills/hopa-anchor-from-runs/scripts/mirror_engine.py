@@ -99,11 +99,20 @@ class Anchor:
             if not match:
                 continue
             variables = {k: v.strip() for k, v in match.groupdict().items() if v is not None}
+            for field, default in spec.get("defaults", {}).items():
+                if not variables.get(field, "").strip():
+                    variables[field] = default
             # A matched pattern with a bad field is NEEDS_USER: the person is
             # asked; MissionParser never falls through to another pattern.
             for field, kind in spec.get("fields", {}).items():
                 if not check_field(field, variables.get(field, ""), kind):
                     return None, {}
+            # "choice" fields map the prompt's words to the name the app shows.
+            for field, choices in spec.get("choices", {}).items():
+                said = variables.get(field, "").lower()
+                shown = {k.lower(): v for k, v in choices.items()}.get(said)
+                if shown is not None:
+                    variables[field] = shown
             return spec.get("kind", "mission"), variables
         return None, {}
 

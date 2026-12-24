@@ -40,6 +40,7 @@ Worked example: the Contacts `add_contact` anchor (`spec/anchors/contacts/`, com
 - `uiautomator dump` suppresses and rebinds the other accessibility services, which makes `com.google.androidenv.accessibilityforwarder` crash on rebind ("keeps stopping" / "Application Error"). The dialog lands over the app and the next dump shows only the dialog. Around screen reads: `adb shell settings put secure enabled_accessibility_services <HOPA service only>`, restore the exact original string after, dismiss leftovers with `adb shell am force-stop com.google.androidenv.accessibilityforwarder`, then check `dumpsys accessibility` lists the forwarder as bound and `Crashed services:{}`.
 - `pm clear <app>` brings first-run screens back; deny the permission ask once more afterwards so the device ends as found.
 - Never force-stop the app under a live permission dialog: the denial then closes the dialog with no app behind it, which reads as "app not in front".
+- `uiautomator dump` omits `PopupWindow` content: Contacts' phone-label menu appeared in a screenshot and in HOPA's tree (`android:id/text1` CheckedTextViews) but never in the dump. Read popups from a screenshot plus the model run's `targetKey`s; select the option by its exact text, not by a class filter.
 - AndroidWorld clears the task app at init (Contacts: `pm clear com.android.providers.contacts`), so test contacts vanish on the next run.
 
 ## Review points

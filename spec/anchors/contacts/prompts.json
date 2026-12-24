@@ -1,6 +1,6 @@
 {
   "name": "Contacts - prompt parsing cases",
-  "provenance": "DRAFT, not yet reviewed or shipped. Prompts and the result parse_mission must give, checked offline by the Kotlin AnchorFixturesTest (and by the Python twin where the local anchor workspace exists). The first case is the shared AndroidWorld template 'Create a new contact for {name}. Their number is {number}.' with the values of the traced instance. status: OK (kind + vars must match), NEEDS_USER (the mission cannot be typed or is invalid: ask the person), NEEDS_MODEL (no pattern covers it: the general model handles it). The NEEDS_MODEL cases are deliberate: a draft that must not be saved, a single name, and a number written with spaces all stay off the anchor.",
+  "provenance": "DRAFT, not yet reviewed or shipped. Prompts and the result parse_mission must give, checked offline by the Kotlin AnchorFixturesTest (and by the Python twin where the local anchor workspace exists). The first case is the shared AndroidWorld template 'Create a new contact for {name}. Their number is {number}.' with the values of the traced instance; the draft cases come from AndroidWorld ContactsNewContactDraft's template 'Go to the new contact screen and enter the following details: First Name: {first}, Last Name: {last}, Phone: {phone}, Phone Label: {phone_label}. Do NOT hit save.' status: OK (kind + vars must match), NEEDS_USER (the mission cannot be typed or is invalid: ask the person), NEEDS_MODEL (no pattern covers it: the general model handles it). The NEEDS_MODEL cases are deliberate: a draft contact phrased as 'create a new contact draft', a draft without a phone label, a single name, and a number written with spaces all stay off the anchors.",
   "prompts": [
     {
       "prompt": "Create a new contact for Hugo Pereira. Their number is +13920741751.",
@@ -114,6 +114,36 @@
     },
     {
       "prompt": "Open Contacts",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Go to the new contact screen and enter the following details: First Name: Grace, Last Name: Taylor, Phone: 799-802-1530, Phone Label: Work. Do NOT hit save.",
+      "status": "OK",
+      "kind": "draft_contact",
+      "vars": {
+        "firstname": "Grace",
+        "lastname": "Taylor",
+        "number": "799-802-1530",
+        "label": "Work"
+      }
+    },
+    {
+      "prompt": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 123-456-7890, Phone Label: Home. Do NOT hit save.",
+      "status": "OK",
+      "kind": "draft_contact",
+      "vars": {
+        "firstname": "Alice",
+        "lastname": "Johnson",
+        "number": "123-456-7890",
+        "label": "Home"
+      }
+    },
+    {
+      "prompt": "Go to the new contact screen and enter the following details: First Name: Grace, Last Name: Taylor, Phone: 799-802-1530, Phone Label: Mobile. Do NOT hit save.",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Go to the new contact screen and enter the following details: First Name: Grace, Last Name: Taylor, Phone: 799-802-1530, Phone Label: Work. Then tap Save.",
       "status": "NEEDS_MODEL"
     }
   ]
