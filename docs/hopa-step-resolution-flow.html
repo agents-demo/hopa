@@ -210,6 +210,8 @@
       The <strong>Steps</strong> setting is manual, and Auto has a <strong>Planner first</strong>
       sub-option (on by default). Everything below it is <strong>automatic</strong>: with Planner
       first on, the model planner routes first; with it off, deterministic paths run first.
+      Anchors are the deterministic paths the planner can hand a task to — Contacts now has one
+      (<code>add_contact</code>), added from the <code>ContactsAddContact</code> runs.
     </p>
   </header>
 
@@ -290,6 +292,7 @@
         <select id="sim-anchor">
           <option value="no">No — general model loop</option>
           <option value="yes">Yes — anchor mission</option>
+          <option value="contacts">Yes — Contacts add_contact (new)</option>
         </select>
       </label>
     </div>
@@ -391,11 +394,12 @@
     <div class="two-col">
       <div class="callout violet">
         <h3>Anchors</h3>
-        <p>Per-app state graphs + voting rules, generated from <code>spec/anchors/&lt;app&gt;/</code>. They are matched to a formalized mission by <code>MissionParser</code>, and the model-facing contract is generated into <code>spec/anchors/capabilities.v1.json</code>.</p>
+        <p>Per-app state graphs + voting rules, generated from <code>spec/anchors/&lt;app&gt;/</code>. They are matched to a formalized mission by <code>MissionParser</code>, and the model-facing contract is generated into <code>spec/anchors/capabilities.v1.json</code>. The newest is <code>contacts</code> (<code>add_contact</code>), drafted from the <code>ContactsAddContact</code> runs.</p>
         <div class="anchor-list">
           <span class="app-chip">agoda</span>
           <span class="app-chip">calendar</span>
           <span class="app-chip">camera</span>
+          <span class="app-chip">contacts</span>
           <span class="app-chip">files</span>
           <span class="app-chip">gemini</span>
           <span class="app-chip">gmail</span>
@@ -411,15 +415,54 @@
     </div>
   </section>
 
-  <section class="card section" aria-labelledby="example-title">
-    <h2 id="example-title">5 · What happened on ContactsAddContact</h2>
-    <p class="sub">First AndroidWorld test, run through <code>run_hopa_task.py</code>; the later re-run with Planner first on took the same route and also scored 1.0.</p>
-    <div class="result-banner">
-      <span class="tag safe">Task Successful ✅</span>
-      <span class="reward">reward 1.0</span>
-      <span>Goal: “Create a new contact for Hugo Pereira. Their number is +13920741751.”</span>
+  <section class="card section" aria-labelledby="contacts-title">
+    <h2 id="contacts-title">5 · New: the Contacts anchor (<code>add_contact</code>)</h2>
+    <p class="sub">Drafted from the <code>ContactsAddContact</code> run records and live screen reads, then wired into the catalog, the task catalog and the generated capability manifest.</p>
+    <div class="two-col">
+      <div class="callout violet">
+        <h3>What the planner sees</h3>
+        <p>The regenerated manifest carries <code>contacts</code> · <code>add_contact</code> with field types, the template and examples. The planner answers with a mission line; <code>MissionParser</code> re-parses it against <code>spec/anchors/contacts/app.json</code>, and <code>AnchorDecisionPolicy</code> runs the steps. A contact draft, a single name, a non-ASCII name or a number with spaces does not parse and stays with the model.</p>
+        <div class="code-block" style="margin-top:10px">
+<span class="c">// capability manifest entry the planner gets</span>
+contacts · add_contact
+  fields: firstname, lastname, number
+  template: Create a new contact for {firstname} {lastname}. Their number is {number}.
+
+<span class="c">// the planner's reply line</span>
+contacts: Create a new contact for Hugo Pereira. Their number is +13920741751.
+        </div>
+      </div>
+      <div class="callout">
+        <h3>The anchor's screen flow</h3>
+        <p>11 states in <code>graph.json</code>, 10 rules in <code>rules.json</code>, fixtures in <code>prompts.json</code> and <code>cases.json</code>. State <code>s11</code> (the contact detail page) is the final state.</p>
+        <ol class="timeline" style="margin-top:10px">
+          <li><span class="num">s2</span><span><b>First-run Google Account prompt</b> → tap <b>Skip</b> (never Sign in). A home variant for cold starts.</span></li>
+          <li><span class="num">s3</span><span><b>Notification permission ask</b> (<code>com.google.android.permissioncontroller</code>, in <code>ui_packages</code>) → tap <b>Don't allow</b>.</span></li>
+          <li><span class="num">s1</span><span><b>Contacts list</b> (empty at task start) → tap <b>Create contact</b>.</span></li>
+          <li><span class="num">s4</span><span><b>Empty editor</b> → s5 focused First name → type <code>${firstname}</code>.</span></li>
+          <li><span class="num">s7</span><span><b>Last name</b> focused → type <code>${lastname}</code>.</span></li>
+          <li><span class="num">s9</span><span><b>Phone</b> focused → type <code>${number}</code> (the editor reformats it; the field's delete button marks it filled).</span></li>
+          <li><span class="num">s11</span><span><b>Save</b> → the detail page shows the new name; final state → <code>Done: Contact detail page - the new contact is saved.</code></span></li>
+        </ol>
+      </div>
     </div>
-    <div class="code-block">
+    <div class="callout green" style="margin-top:16px">
+      <h3>Where each part came from</h3>
+      <p>The run records gave the step order and the control each step tapped (<code>targetKey</code>). Several runs of the same task revealed the cold-start screens (three of four met one; the fourth met none). Screen landmarks and the number reformatting came from reading the screens on the benchmark emulator, and the starting screen is the empty list because AndroidWorld clears the contacts provider at task start. Two defects were caught before a device run: a single-name goal parsed as first name <code>for</code>, and one selector used the package name where the control's id uses the resource package (<code>com.android.permissioncontroller:id/…</code>). Save has no approval gate: every step of the traced runs classified as <code>read</code>.</p>
+    </div>
+  </section>
+
+  <section class="card section" aria-labelledby="example-title">
+    <h2 id="example-title">6 · What happened on ContactsAddContact</h2>
+    <p class="sub">Auto + Planner first on, run through <code>run_hopa_task.py</code>: before the Contacts anchor existed, and after it landed. Both scored 1.0; the route changed.</p>
+    <div class="two-col">
+      <div>
+        <div class="result-banner">
+          <span class="tag auto">Before the anchor</span>
+          <span class="reward">1.0</span>
+          <span>all steps from the model</span>
+        </div>
+        <div class="code-block">
 <span class="c">// hopa_eval_results/ContactsAddContact_55fcb9a8.json</span>
 {
   <span class="k">"source"</span>: <span class="s">"SCENARIO"</span>,
@@ -432,18 +475,50 @@
   <span class="k">"handoffs"</span>: {},
   <span class="k">"usage"</span>: { <span class="k">"prompt"</span>: 80320, <span class="k">"completion"</span>: 576, <span class="k">"total"</span>: 80896 }
 }
+        </div>
+        <ol class="timeline">
+          <li><span class="num">1</span><span><b>No recipe / graph / command</b> matched the Contacts goal.</span></li>
+          <li><span class="num">2</span><span><b>Planner ran</b>, but there was no <code>contacts</code> anchor in <code>spec/anchors/</code> or the capability manifest.</span></li>
+          <li><span class="num">3</span><span><b>Planner emitted a model step</b> → the general model loop ran the whole task.</span></li>
+          <li><span class="num">4</span><span><b>No handoff</b> (<code>handoffs: {}</code>), so anchors did not drive any action.</span></li>
+          <li><span class="num">5</span><span><b>AndroidWorld checked device state</b> after HOPA returned: contact present → reward 1.0.</span></li>
+        </ol>
+      </div>
+      <div>
+        <div class="result-banner">
+          <span class="tag anchor">After the anchor</span>
+          <span class="reward">1.0</span>
+          <span>every step from the anchor</span>
+        </div>
+        <div class="code-block">
+<span class="c">// hopa_eval_results/ContactsAddContact_bbaf63c6.json</span>
+{
+  <span class="k">"source"</span>: <span class="s">"SCENARIO"</span>,
+  <span class="k">"answer"</span>: <span class="s">"Step 1 (contacts): Done: Contact detail page - the new contact is saved. …"</span>,
+  <span class="k">"stepSources"</span>: {
+    <span class="k">"0"</span>: <span class="s">"anchors"</span>, <span class="k">"1"</span>: <span class="s">"anchors"</span>, <span class="k">"2"</span>: <span class="s">"anchors"</span>,
+    <span class="k">"3"</span>: <span class="s">"anchors"</span>, <span class="k">"4"</span>: <span class="s">"anchors"</span>, <span class="k">"5"</span>: <span class="s">"anchors"</span>,
+    <span class="k">"6"</span>: <span class="s">"anchors"</span>, <span class="k">"7"</span>: <span class="s">"anchors"</span>, <span class="k">"8"</span>: <span class="s">"anchors"</span>,
+    <span class="k">"9"</span>: <span class="s">"anchors"</span>
+  },
+  <span class="k">"handoffs"</span>: {},
+  <span class="k">"usage"</span>: { <span class="k">"prompt"</span>: 3983, <span class="k">"completion"</span>: 119, <span class="k">"total"</span>: 4102 }
+}
+        </div>
+        <ol class="timeline">
+          <li><span class="num">1</span><span><b>Planner reads the regenerated manifest</b>: <code>contacts</code> · <code>add_contact</code> is now there.</span></li>
+          <li><span class="num">2</span><span><b>Planner answers</b> <code>contacts: Create a new contact for Hugo Pereira. Their number is +13920741751.</code></span></li>
+          <li><span class="num">3</span><span><b>MissionParser accepts it</b>; the scenario runs it as an anchor step: launch → Create contact → First name → Last name → Phone → Save → detail page.</span></li>
+          <li><span class="num">4</span><span><b>Every stepSource is <code>anchors</code></b>; no handoff; the general model loop (and its step model) never runs.</span></li>
+          <li><span class="num">5</span><span><b>Only the planner runs</b> (plan, then done): 4,102 tokens against 80,896 for the model-driven run.</span></li>
+          <li><span class="num">6</span><span><b>AndroidWorld checked device state</b>: the new contact is present → reward 1.0. A run with a fresh seed (a contact the anchor had never seen) took the same path.</span></li>
+        </ol>
+      </div>
     </div>
-    <ol class="timeline">
-      <li><span class="num">1</span><span><b>No recipe / graph / command</b> matched the Contacts goal.</span></li>
-      <li><span class="num">2</span><span><b>Planner ran</b>, but there is no <code>contacts</code> anchor in <code>spec/anchors/</code>.</span></li>
-      <li><span class="num">3</span><span><b>Planner emitted a model step</b> → the general model loop ran the whole task.</span></li>
-      <li><span class="num">4</span><span><b>No handoff</b> (<code>handoffs: {}</code>), so anchors did not drive any action.</span></li>
-      <li><span class="num">5</span><span><b>AndroidWorld checked device state</b> after HOPA returned: contact present → reward 1.0.</span></li>
-    </ol>
   </section>
 
   <section class="card section" aria-labelledby="matrix-title">
-    <h2 id="matrix-title">6 · Quick decision matrix</h2>
+    <h2 id="matrix-title">7 · Quick decision matrix</h2>
     <p class="sub">How the setting maps to the turn request.</p>
     <div style="overflow-x:auto">
       <table>
@@ -482,7 +557,7 @@
   </section>
 
   <section class="card section" aria-labelledby="source-title">
-    <h2 id="source-title">7 · Source map</h2>
+    <h2 id="source-title">8 · Source map</h2>
     <p class="sub">Where this behavior lives in the repository.</p>
     <div style="overflow-x:auto">
       <table>
@@ -498,7 +573,10 @@
           <tr><td><code>core/agent/.../plan/AnchorPlanSource.kt</code></td><td>Model planner: reads goal + anchor capabilities, picks next app/mission or general model step.</td></tr>
           <tr><td><code>core/agent/.../turn/ScenarioOrchestrator.kt</code></td><td>Runs planned steps app by app; anchor steps, model steps, handoffs, results and collected values.</td></tr>
           <tr><td><code>core/agent/.../decision/anchor/AnchorDecisionPolicy.kt</code></td><td>Anchor decision policy; produces steps for <code>ActionExecutor</code>; never executes directly.</td></tr>
-          <tr><td><code>spec/anchors/capabilities.v1.json</code></td><td>Generated model-facing anchor capability manifest.</td></tr>
+          <tr><td><code>spec/anchors/contacts/{app,graph,rules,prompts,cases}.json</code></td><td>New Contacts anchor: mission <code>add_contact</code> with 2 mission patterns, 11 states, 10 rules, 18 parse fixtures and 13 rule cases.</td></tr>
+          <tr><td><code>core/decision/.../anchor/AnchorCatalog.kt</code></td><td><code>APPS</code> lists <code>contacts</code> (10 anchor apps); the catalog loads the anchor files from the build resources.</td></tr>
+          <tr><td><code>spec/app-tasks/app-tasks.v1.json</code></td><td><code>contacts.add_contact</code> task: parameters and template <code>Create a new contact for {firstname} {lastname}. Their number is {number}.</code></td></tr>
+          <tr><td><code>spec/anchors/capabilities.v1.json</code></td><td>Generated model-facing anchor capability manifest (now includes the <code>contacts</code> · <code>add_contact</code> entry).</td></tr>
           <tr><td><code>docs/design/decisions/0037-scenario-orchestration.md</code></td><td>Authority for scenario/planner/anchor orchestration and safety rules.</td></tr>
         </tbody>
       </table>
@@ -507,7 +585,8 @@
 
   <p class="footer">
     Generated for the HOPA Android benchmark work · describes <code>stepSource</code>, Auto's <strong>Planner first</strong>
-    sub-option, planner routing, anchors and the <code>ContactsAddContact</code> run on AndroidWorld.
+    sub-option, planner routing, anchors (including the new Contacts <code>add_contact</code> anchor) and the
+    <code>ContactsAddContact</code> runs on AndroidWorld.
   </p>
 </div>
 
@@ -516,7 +595,7 @@
   const modes = {
     auto: {
       name: "Auto",
-      detail: "Planner first on (default): the planner model routes first. Off: deterministic paths run first, then the planner routes the rest. Anchored apps use AnchorDecisionPolicy, everything else uses the general model loop."
+      detail: "Planner first on (default): the planner model routes first. Off: deterministic paths run first, then the planner routes the rest. Anchored apps use AnchorDecisionPolicy (Contacts add_contact now included), everything else uses the general model loop."
     },
     model: {
       name: "Model",
@@ -544,11 +623,13 @@
 
   function state() {
     const mode = modeSelect.value;
+    const anchorValue = anchorSelect.value;
     return {
       mode,
       plannerFirst: plannerFirstSelect.value === "yes",
       deterministic: detSelect.value === "yes",
-      anchor: anchorSelect.value === "yes"
+      anchor: anchorValue !== "no",
+      contactsAnchor: anchorValue === "contacts"
     };
   }
 
@@ -578,9 +659,11 @@
         active.add("anchor");
         active.add("executor");
         arrows.add("4");
-        route = "Graph → matching anchor → ActionExecutor";
-        detail = "Graph-only mode allows the anchor to claim a matching goal and launch its app (allowLaunch=true). There is no planner and no model fallback; an unmatched goal is refused.";
-        uses.push({ label: "anchors", on: true, cls: "anchor-on" });
+        route = s.contactsAnchor ? "Graph → Contacts add_contact anchor → ActionExecutor" : "Graph → matching anchor → ActionExecutor";
+        detail = s.contactsAnchor
+          ? "Graph-only mode lets the anchor claim the goal and launch Contacts (allowLaunch=true). MissionParser accepts the goal, and AnchorDecisionPolicy walks list → editor → detail page. There is no planner and no model fallback."
+          : "Graph-only mode allows the anchor to claim a matching goal and launch its app (allowLaunch=true). There is no planner and no model fallback; an unmatched goal is refused.";
+        uses.push({ label: s.contactsAnchor ? "anchors: contacts" : "anchors", on: true, cls: "anchor-on" });
       } else {
         active.add("deterministic");
         active.add("executor");
@@ -630,17 +713,25 @@
       active.add("anchor");
       active.add("handoff");
       arrows.add("4");
-      route = "Auto → planner → anchor mission → ActionExecutor";
-      detail = "The planner model runs first (even when a deterministic path exists if Planner first is on), reads the goal, installed apps and generated anchor capabilities, then emits a formalized mission. MissionParser re-parses it. AnchorDecisionPolicy is the step's first decider; if it abstains or loses the screen, the same step is handed to the general model loop (unless an approval refusal or latched tree fallback stops it).";
-      uses.push({ label: "planner: model", on: true, cls: "model-on" });
-      uses.push({ label: "anchors", on: true, cls: "anchor-on" });
-      uses.push({ label: "model handoff available", on: true, cls: "model-on" });
+      if (s.contactsAnchor) {
+        route = "Auto → planner → Contacts anchor (add_contact) → ActionExecutor";
+        detail = "The planner reads the capability manifest, sees contacts · add_contact, and answers `contacts: Create a new contact for <first> <last>. Their number is <number>.` MissionParser re-parses it (a draft, a single name, a non-ASCII name or a spaced number fails and goes to the model instead). AnchorDecisionPolicy launches Contacts and walks the anchor: cold-start prompt (Skip) or notification ask (Don't allow) → list → editor → First name → Last name → Phone → Save → detail page (s11). Every step is recorded as stepSource=anchors; the step model never runs.";
+        uses.push({ label: "planner: model", on: true, cls: "model-on" });
+        uses.push({ label: "anchors: contacts add_contact", on: true, cls: "anchor-on" });
+        uses.push({ label: "model handoff available", on: true, cls: "model-on" });
+      } else {
+        route = "Auto → planner → anchor mission → ActionExecutor";
+        detail = "The planner model runs first (even when a deterministic path exists if Planner first is on), reads the goal, installed apps and generated anchor capabilities, then emits a formalized mission. MissionParser re-parses it. AnchorDecisionPolicy is the step's first decider; if it abstains or loses the screen, the same step is handed to the general model loop (unless an approval refusal or latched tree fallback stops it).";
+        uses.push({ label: "planner: model", on: true, cls: "model-on" });
+        uses.push({ label: "anchors", on: true, cls: "anchor-on" });
+        uses.push({ label: "model handoff available", on: true, cls: "model-on" });
+      }
     } else {
       active.add("model-loop");
       active.add("model-steps");
       arrows.add("4");
       route = "Auto → planner → general model loop";
-      detail = "The planner model ran first and found no anchor mission for this app (or returned a model step), so the general model loop runs the task. Inside this loop anchors and hand-written graphs are off; the model writes every UI step. This is the exact path taken by ContactsAddContact: every stepSource was 'model'.";
+      detail = "The planner model ran first and found no anchor mission for this app (or returned a model step), so the general model loop runs the task. Inside this loop anchors and hand-written graphs are off; the model writes every UI step. This was the ContactsAddContact path before the Contacts anchor existed: every stepSource was 'model'.";
       uses.push({ label: "planner: model", on: true, cls: "model-on" });
       uses.push({ label: "step model", on: true, cls: "model-on" });
       uses.push({ label: "anchors: not used", on: false, cls: "" });
