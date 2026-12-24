@@ -45,6 +45,30 @@
         "file_name": "filename"
       },
       "engine_task": "delete file"
+    },
+    {
+      "kind": "delete_file_storage",
+      "pattern": "^(?:please\\s+)?delete\\s+(?:the\\s+)?file\\s+\\\"(?P<filename>[^\"]+)\\\"\\s+from\\s+(?:the\\s+)?android\\s+filesystem\\s+located\\s+in\\s+(?:the\\s+)?(?P<subfolder>[^\"]+?)\\s+folder\\s+within\\s+the\\s+[A-Za-z0-9_]+\\s+storage\\s+area[.!]?$",
+      "fields": {
+        "filename": "text",
+        "subfolder": "text"
+      },
+      "fill": {
+        "file_name": "filename"
+      },
+      "engine_task": "delete file"
+    },
+    {
+      "kind": "delete_file_storage",
+      "pattern": "^(?:please\\s+)?delete\\s+(?:the\\s+)?file\\s+(?P<filename>[^\"]+?)\\s+from\\s+(?:the\\s+)?android\\s+filesystem\\s+located\\s+in\\s+(?:the\\s+)?(?P<subfolder>[^\"]+?)\\s+folder\\s+within\\s+the\\s+[A-Za-z0-9_]+\\s+storage\\s+area[.!]?$",
+      "fields": {
+        "filename": "text",
+        "subfolder": "text"
+      },
+      "fill": {
+        "file_name": "filename"
+      },
+      "engine_task": "delete file"
     }
   ],
   "mask_vars": [
@@ -55,15 +79,22 @@
   "label_cues": {
     "delete_file": [
       "delete"
+    ],
+    "delete_file_storage": [
+      "delete"
     ]
   },
   "kind_terminals": {
     "delete_file": [
       "s6"
+    ],
+    "delete_file_storage": [
+      "s6"
     ]
   },
   "requires_typed": {
-    "delete_file": "s5"
+    "delete_file": "s5",
+    "delete_file_storage": "s5"
   },
   "finish_states": [
     "s6"

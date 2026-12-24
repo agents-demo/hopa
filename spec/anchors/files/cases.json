@@ -123,6 +123,77 @@
         "finish"
       ],
       "expected": "ask_model"
+    },
+    {
+      "id": "c07-storage-roots",
+      "task": "Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder within the sdk_gphone_x86_64 storage area.",
+      "kind": "delete_file_storage",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c08-storage-root-open",
+      "task": "Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder within the sdk_gphone_x86_64 storage area.",
+      "kind": "delete_file_storage",
+      "question": "",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "s7",
+        "finish"
+      ],
+      "expected": "s7"
+    },
+    {
+      "id": "c09-storage-folder-open",
+      "task": "Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder within the sdk_gphone_x86_64 storage area.",
+      "kind": "delete_file_storage",
+      "question": "",
+      "calls": [
+        "s7"
+      ],
+      "options": [
+        "s3",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c10-storage-confirm",
+      "task": "Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder within the sdk_gphone_x86_64 storage area.",
+      "kind": "delete_file_storage",
+      "question": "",
+      "calls": [
+        "s5"
+      ],
+      "options": [
+        "s6",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c11-storage-scroll-reveal",
+      "task": "Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder within the sdk_gphone_x86_64 storage area.",
+      "kind": "delete_file_storage",
+      "question": "",
+      "calls": [
+        "s6"
+      ],
+      "options": [
+        "s3",
+        "finish"
+      ],
+      "expected": "s3"
     }
   ]
 }

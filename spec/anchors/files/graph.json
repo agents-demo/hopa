@@ -7,7 +7,7 @@
     "states": "6",
     "transitions": "5",
     "task": "Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder",
-    "note": "Captured from live uiautomator dumps of the Android Files app (com.google.android.documentsui versionName 17) on the connected test device. Selectors only, no coordinates. The delete confirmation dialog names the file and its OK button is approval-gated: the anchor never deletes without a person's yes. A folder list for another folder opens the roots drawer and taps the requested root; a cold launch opens Downloads directly.",
+    "note": "Captured from live uiautomator dumps of the Android Files app (com.google.android.documentsui) on the connected test devices (Android 12 and the AndroidWorld Android 13 emulator). Selectors only, no coordinates. The delete confirmation dialog names the file and its OK button is approval-gated: the anchor never deletes without a person's yes. A folder list for another folder opens the roots drawer: direct roots (Documents/Downloads) are tapped from the drawer (delete_file); the AndroidWorld goal names a folder in the storage area, so delete_file_storage opens the internal storage root first and then taps the requested folder. A cold launch opens Downloads directly.",
     "generated_from": "live uiautomator dumps of com.google.android.documentsui",
     "templating": "${filename} = exact file name as shown in the folder (e.g. sample.pdf), ${subfolder} = exact root folder label in the roots drawer (e.g. Downloads, Documents)",
     "synthetic_states": [
@@ -120,10 +120,23 @@
             "min_y": 240,
             "tap": "clickable_ancestor"
           }
+        },
+        {
+          "to": "s7",
+          "op": "click",
+          "action": "ui.click(internal storage root 'sdk_gphone...')",
+          "target": "internal storage root row in the roots drawer",
+          "find": {
+            "by": "text",
+            "value": "sdk_gphone",
+            "match": "icontains",
+            "tap": "clickable_ancestor"
+          }
         }
       ],
       "explored": [
-        "Tapping outside the drawer closes it and returns to the previous folder list"
+        "Tapping outside the drawer closes it and returns to the previous folder list",
+        "The internal storage root row's label starts with sdk_gphone; folders such as Notifications live under it"
       ]
     },
     {
@@ -138,9 +151,9 @@
             "value": "com.google.android.documentsui:id/dir_list"
           },
           {
-            "kind": "text",
+            "kind": "text_contains",
             "value": "${subfolder}",
-            "id": "com.google.android.documentsui:id/breadcrumb_text"
+            "id": "com.google.android.documentsui:id/header_title"
           },
           {
             "kind": "text",
@@ -269,25 +282,11 @@
     },
     {
       "id": "s5",
-      "label": "Delete confirmation dialog - 'Delete forever?' naming '${filename}'",
+      "label": "Delete confirmation dialog - 'Delete \"${filename}\"?' / 'Delete forever?' with OK and CANCEL",
       "final": false,
       "identify": {
         "priority": 100,
         "conditions": [
-          {
-            "kind": "has_id",
-            "value": "com.google.android.documentsui:id/alertTitle"
-          },
-          {
-            "kind": "text",
-            "value": "Delete forever?",
-            "id": "com.google.android.documentsui:id/alertTitle"
-          },
-          {
-            "kind": "text_contains",
-            "value": "will be deleted forever",
-            "id": "android:id/message"
-          },
           {
             "kind": "has_id",
             "value": "android:id/button1"
@@ -295,6 +294,14 @@
           {
             "kind": "has_id",
             "value": "android:id/button2"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/parentPanel"
+          },
+          {
+            "kind": "text_contains",
+            "value": "delete"
           }
         ]
       },
@@ -331,7 +338,77 @@
         }
       ],
       "explored": [
+        "Android 12: alertTitle 'Delete forever?' plus a message; Android 13: TextView 'Delete \"${filename}\"?' in the same parentPanel/button1/button2 dialog shape",
         "CANCEL (android:id/button2) returns to the selection bar without deleting"
+      ]
+    },
+    {
+      "id": "s7",
+      "label": "Internal storage root list - sdk_gphone... breadcrumb, folders such as Notifications, Download, DCIM",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/dir_list"
+          },
+          {
+            "kind": "text_contains",
+            "value": "sdk_gphone",
+            "id": "com.google.android.documentsui:id/breadcrumb_text"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/search_src_text"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/roots_list"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/action_mode_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "android:id/title",
+          "com.google.android.documentsui:id/action_bar_root",
+          "com.google.android.documentsui:id/breadcrumb_arrow",
+          "com.google.android.documentsui:id/breadcrumb_text",
+          "com.google.android.documentsui:id/coordinator_layout",
+          "com.google.android.documentsui:id/dir_list",
+          "com.google.android.documentsui:id/drawer_layout",
+          "com.google.android.documentsui:id/header_title",
+          "com.google.android.documentsui:id/icon_mime_sm",
+          "com.google.android.documentsui:id/item_root",
+          "com.google.android.documentsui:id/option_menu_search",
+          "com.google.android.documentsui:id/refresh_layout",
+          "com.google.android.documentsui:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3",
+          "op": "click",
+          "action": "ui.click(folder '${subfolder}' under internal storage)",
+          "target": "folder row '${subfolder}' under the internal storage root",
+          "find": {
+            "by": "text",
+            "value": "${subfolder}",
+            "match": "exact",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "The roots drawer lists Recent/Images/Videos/Audio/Documents/Downloads plus the internal storage root; folders like Notifications, Alarms, DCIM, Download, Movies, Music, Pictures, Podcasts, Recordings, Ringtones live under the storage root"
       ]
     },
     {
@@ -346,9 +423,9 @@
             "value": "com.google.android.documentsui:id/dir_list"
           },
           {
-            "kind": "text",
+            "kind": "text_contains",
             "value": "${subfolder}",
-            "id": "com.google.android.documentsui:id/breadcrumb_text"
+            "id": "com.google.android.documentsui:id/header_title"
           },
           {
             "kind": "none_text",
@@ -385,8 +462,30 @@
           "com.google.android.documentsui:id/toolbar"
         ]
       },
-      "transitions": [],
-      "explored": []
+      "transitions": [
+        {
+          "to": "s3",
+          "op": "swipe",
+          "action": "ui.swipe(file list up to reveal more rows)",
+          "target": "scroll the folder list down to reveal the target file row",
+          "find": null,
+          "move": {
+            "from": [
+              540,
+              1800
+            ],
+            "to": [
+              540,
+              900
+            ],
+            "duration_ms": 600
+          }
+        }
+      ],
+      "explored": [
+        "The target file can be below the fold before deletion; s6 matches a folder list where it is not yet visible, so this state scrolls once to bring it into view (s3) or finishes when requires_typed s5 proves the deletion",
+        "After a confirmed deletion the folder list is the final state"
+      ]
     }
   ]
 }

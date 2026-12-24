@@ -41,6 +41,7 @@ Worked example: the Contacts `add_contact` anchor (`spec/anchors/contacts/`, com
 - `pm clear <app>` brings first-run screens back; deny the permission ask once more afterwards so the device ends as found.
 - Never force-stop the app under a live permission dialog: the denial then closes the dialog with no app behind it, which reads as "app not in front".
 - `uiautomator dump` omits `PopupWindow` content: Contacts' phone-label menu appeared in a screenshot and in HOPA's tree (`android:id/text1` CheckedTextViews) but never in the dump. Read popups from a screenshot plus the model run's `targetKey`s; select the option by its exact text, not by a class filter.
+- Do not key a state on a header that collapses when the list scrolls: DocumentsUI hides the entire `breadcrumb_text` bar after a swipe, so folder-list states must use the persistent `header_title` ("Files in <folder>"). Dump after the scroll, not only before it.
 - AndroidWorld clears the task app at init (Contacts: `pm clear com.android.providers.contacts`), so test contacts vanish on the next run.
 
 ## Review points

@@ -1,13 +1,14 @@
 {
   "name": "Files - next-state rules",
-  "provenance": "Rules hand-written for the Files mission template 'Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder', anchored on graph.json captured from live uiautomator dumps of com.google.android.documentsui (Files 17) on an Android 12 device. Flow: s3 (requested folder with the file) -> s4 (long-press selects it) -> s5 (Delete opens the 'Delete forever?' dialog) -> s6 (OK, approval-gated, then done). A folder list of another folder s1 -> s2 (roots drawer) -> s3 (requested root). A missing file reaches s6 and the rules abstain (the model is asked). Probabilities are ILLUSTRATIVE: assigned by hand from the graph transition structure, not estimated from a held-out evaluation. 'finish' is the synthetic 'goal reached, stay' state.",
+  "provenance": "Rules hand-written for the Files mission templates 'Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder' (delete_file) and the AndroidWorld variant ending 'within the sdk_gphone_x86_64 storage area.' (delete_file_storage), anchored on graph.json captured from live uiautomator dumps of com.google.android.documentsui on Android 12 and the AndroidWorld Android 13 emulator. Flow: s3 (requested folder with the file) -> s4 (long-press selects it) -> s5 (Delete opens the confirmation dialog) -> s6 (OK, approval-gated, then done). A direct-root folder list is s1 -> s2 (roots drawer) -> s3 (requested root); a storage-area folder is s1 -> s2 -> s7 (storage root) -> s3. A missing file reaches s6 and the rules abstain (the model is asked). Probabilities are ILLUSTRATIVE: assigned by hand from the graph transition structure, not estimated from a held-out evaluation. 'finish' is the synthetic 'goal reached, stay' state.",
   "rules": [
     {
       "id": "r01-open-roots",
       "decision": "s2",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "delete_file"
+        "delete_file",
+        "delete_file_storage"
       ],
       "progress_kind": "last_call",
       "progress_value": "s1",
@@ -24,14 +25,15 @@
       "progress_kind": "last_call",
       "progress_value": "s2",
       "probability": 0.95,
-      "description": "roots drawer open -> tap the ${subfolder} root"
+      "description": "roots drawer open (direct-root mission) -> tap the ${subfolder} root"
     },
     {
       "id": "r03-select-file",
       "decision": "s4",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "delete_file"
+        "delete_file",
+        "delete_file_storage"
       ],
       "progress_kind": "last_call",
       "progress_value": "s3",
@@ -43,7 +45,8 @@
       "decision": "s5",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "delete_file"
+        "delete_file",
+        "delete_file_storage"
       ],
       "progress_kind": "last_call",
       "progress_value": "s4",
@@ -55,12 +58,50 @@
       "decision": "s6",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "delete_file"
+        "delete_file",
+        "delete_file_storage"
       ],
       "progress_kind": "last_call",
       "progress_value": "s5",
       "probability": 0.97,
-      "description": "Delete forever? dialog -> tap OK (approval-gated; the dialog names the file; the transition finishes the mission)"
+      "description": "delete confirmation dialog -> tap OK (approval-gated; the dialog names the file; the transition finishes the mission)"
+    },
+    {
+      "id": "r06-pick-storage-root",
+      "decision": "s7",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_file_storage"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.95,
+      "description": "roots drawer open (storage-area mission) -> tap the internal storage root (sdk_gphone...)"
+    },
+    {
+      "id": "r07-open-storage-folder",
+      "decision": "s3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_file_storage"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s7",
+      "probability": 0.95,
+      "description": "internal storage root list -> tap the ${subfolder} folder"
+    },
+    {
+      "id": "r08-reveal-file",
+      "decision": "s3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_file",
+        "delete_file_storage"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s6",
+      "probability": 0.5,
+      "description": "requested folder list with the target file below the fold -> swipe up the list to reveal it (s3); a completed deletion ends via s5's then"
     }
   ]
 }

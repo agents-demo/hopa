@@ -244,6 +244,10 @@ address in one tap.
 - On Android, **Contacts** is covered by an anchor too: creating a contact with a
   name and phone number, or filling a new-contact draft (names, phone, Home/Work
   label) without saving, runs through the app's screens without the model.
+- On Android, **Files** is covered by an anchor too: deleting a named file from a
+  folder in the storage area (including folders under the internal storage root)
+  walks the Files list to the confirmation dialog, which still asks the person
+  before deleting.
 - On Android, when a known-app anchor gets stuck, times out or cannot decide, the
   optional on-device decision model (mmBert, downloaded once from Settings)
   takes over the rest of the turn; if it cannot decide either, HOPA stops

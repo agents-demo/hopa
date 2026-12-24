@@ -1,6 +1,6 @@
 {
   "name": "Files - prompt parsing cases",
-  "provenance": "Prompts and the result parse_mission must give, checked offline by test_anchor_replay.py and AnchorFixturesTest. The validate case is the shared scenario template: 'Delete the file {file_name} from the Android filesystem located in the {subfolder} folder' with the example values sample.pdf and Downloads. status: OK (kind + vars must match), NEEDS_USER (ambiguous or invalid: ask the person), NEEDS_MODEL (no pattern covers it).",
+  "provenance": "Prompts and the result parse_mission must give, checked offline by test_anchor_replay.py and AnchorFixturesTest. The validate cases include the shared scenario template 'Delete the file {file_name} from the Android filesystem located in the {subfolder} folder' and the AndroidWorld template '... folder within the sdk_gphone_x86_64 storage area.' with example values. status: OK (kind + vars must match), NEEDS_USER (ambiguous or invalid: ask the person), NEEDS_MODEL (no pattern covers it).",
   "prompts": [
     {
       "prompt": "Delete the file sample.pdf from the Android filesystem located in the Downloads folder",
@@ -59,6 +59,16 @@
     {
       "prompt": "Open the Downloads folder",
       "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Delete the file q2a8_fancy_banana.mp3 from the Android filesystem located in the Notifications folder within the sdk_gphone_x86_64 storage area.",
+      "status": "OK",
+      "kind": "delete_file_storage",
+      "vars": {
+        "filename": "q2a8_fancy_banana.mp3",
+        "subfolder": "Notifications",
+        "file_name": "q2a8_fancy_banana.mp3"
+      }
     }
   ]
 }

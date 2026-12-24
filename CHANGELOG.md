@@ -17,6 +17,15 @@
   without a label or another label stays with the model. Benchmark: `ContactsAddContact`
   and `ContactsNewContactDraft` both pass with every step from `anchors`; the draft run
   uses 4,617 planner tokens vs 56,680 in model-only.
+- Files **storage-area delete mission** (`delete_file_storage`): the AndroidWorld
+  `FilesDeleteFile` template ("... located in the <folder> folder within the
+  sdk_gphone_x86_64 storage area.") opens the internal storage root in the Files
+  drawer, enters the folder, scrolls the target file into view, selects it and
+  asks approval on the confirmation dialog (Android 13's `Delete "<file>"?` and
+  Android 12's `Delete forever?` are both recognised). Benchmark:
+  `FilesDeleteFile` passes with every step from `anchors` (about 4.7k planner
+  tokens across the approval turn vs 73,491 in model-only); the benchmark runner
+  answers the suspended approval in its explicit `--benchmark-approval` mode.
 - Android **Act → How HOPA acts → Steps → Auto** now has a **Planner first**
   sub-option (on by default). When on, the configured planner runs before the
   deterministic recipe, hand-written graph and canonical-command rungs; turn it

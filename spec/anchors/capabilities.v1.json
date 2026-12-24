@@ -465,6 +465,22 @@
             "Delete the file sample.pdf from the Android filesystem located in the Downloads folder",
             "Delete the file report final.docx from the Android filesystem located in the Documents folder"
           ]
+        },
+        {
+          "kind": "delete_file_storage",
+          "description": "Delete a file from a folder in the device storage area via the Android Files app (deletion asks for approval).",
+          "fields": {
+            "filename": "text",
+            "subfolder": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Delete the file {filename} from the Android filesystem located in the {subfolder} folder within the sdk_gphone_x86_64 storage area."
+          ],
+          "examples": [
+            "Delete the file q2a8_fancy_banana.mp3 from the Android filesystem located in the Notifications folder within the sdk_gphone_x86_64 storage area."
+          ]
         }
       ],
       "tasks": [
@@ -487,6 +503,28 @@
               "values": [],
               "default": "",
               "example": "Downloads"
+            }
+          }
+        },
+        {
+          "id": "delete_file_storage",
+          "description": "Delete a file from a folder in the device storage area via the Android Files app (deletion asks for approval).",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "File name as shown in the folder.",
+              "values": [],
+              "default": "",
+              "example": "sample.mp3"
+            },
+            "subfolder": {
+              "type": "text",
+              "required": true,
+              "description": "Folder under the internal storage root.",
+              "values": [],
+              "default": "",
+              "example": "Notifications"
             }
           }
         }

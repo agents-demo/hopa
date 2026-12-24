@@ -1061,6 +1061,28 @@
           }
         },
         {
+          "id": "delete_file_storage",
+          "description": "Delete a file from a folder in the device storage area via the Android Files app (deletion asks for approval).",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "File name as shown in the folder.",
+              "example": "sample.mp3"
+            },
+            "subfolder": {
+              "type": "text",
+              "required": true,
+              "description": "Folder under the internal storage root.",
+              "example": "Notifications"
+            }
+          },
+          "anchor": {
+            "kind": "delete_file_storage",
+            "mission": "Delete the file {file_name} from the Android filesystem located in the {subfolder} folder within the sdk_gphone_x86_64 storage area."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {
