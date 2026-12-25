@@ -1,0 +1,284 @@
+{
+  "meta": {
+    "app": "OsmAnd",
+    "package": "net.osmand",
+    "screen": "1080x2400",
+    "states": "6",
+    "transitions": "6",
+    "task": "Add a favorite location marker for ${location} in the OsmAnd maps app.",
+    "note": "Shaped from the AndroidWorld OsmAndFavorite model run and live uiautomator dumps of net.osmand: map search -> result -> context menu Add -> Add Favorite name -> Save (then).",
+    "generated_from": "live uiautomator dumps of net.osmand",
+    "synthetic_states": []
+  },
+  "states": [
+    {
+      "id": "s0",
+      "label": "OsmAnd map home - search and layers controls",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.osmand:id/map_search_button"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.osmand:id/map_layers_button"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.osmand:id/map_zoom_in_button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.osmand:id/map_search_button",
+          "net.osmand:id/map_layers_button",
+          "net.osmand:id/map_zoom_in_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(OsmAnd search)",
+          "target": "the map Search button",
+          "find": {
+            "by": "resource-id",
+            "value": "net.osmand:id/map_search_button",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "OsmAnd launches on the map with HUD search/layers/zoom buttons."
+      ]
+    },
+    {
+      "id": "s1",
+      "label": "OsmAnd search - focused search field",
+      "final": false,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.osmand:id/searchEditText"
+          },
+          {
+            "kind": "focused_id",
+            "value": "net.osmand:id/searchEditText"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.osmand:id/searchEditText",
+          "net.osmand:id/tab_layout"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "set_text",
+          "action": "ui.type(the location to search)",
+          "target": "the focused OsmAnd search field",
+          "find": null,
+          "text": "${location}"
+        }
+      ],
+      "explored": [
+        "Search opens a focused searchEditText with History/Categories/Address tabs."
+      ]
+    },
+    {
+      "id": "s2",
+      "label": "OsmAnd search results - location result row",
+      "final": false,
+      "identify": {
+        "priority": 35,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.osmand:id/searchEditText"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.osmand:id/searchListItemLayout"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.osmand:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.osmand:id/searchEditText",
+          "net.osmand:id/searchListItemLayout",
+          "net.osmand:id/title",
+          "net.osmand:id/subtitle"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3",
+          "op": "click",
+          "action": "ui.click(the first location result)",
+          "target": "the first search result title",
+          "find": {
+            "by": "resource-id",
+            "value": "net.osmand:id/title",
+            "match": "exact",
+            "max_y": 600
+          }
+        }
+      ],
+      "explored": [
+        "Location results show a title row above INCREASE SEARCH RADIUS; the result title sits above y=600."
+      ]
+    },
+    {
+      "id": "s3",
+      "label": "OsmAnd place context menu - Add / Marker / Share / Actions",
+      "final": false,
+      "identify": {
+        "priority": 45,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.osmand:id/context_menu_layout"
+          },
+          {
+            "kind": "text",
+            "value": "DETAILS"
+          },
+          {
+            "kind": "text",
+            "value": "NAVIGATION"
+          },
+          {
+            "kind": "text",
+            "value": "Add"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.osmand:id/context_menu_layout",
+          "net.osmand:id/context_menu_details_button",
+          "net.osmand:id/item"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "click",
+          "action": "ui.click(Add in the place context menu)",
+          "target": "Add action in the place context menu",
+          "find": {
+            "by": "text",
+            "value": "Add",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Tapping a search result opens a place context menu with Add, Marker, Share and Actions buttons."
+      ]
+    },
+    {
+      "id": "s4",
+      "label": "Add Favorite screen - empty name field",
+      "final": false,
+      "identify": {
+        "priority": 55,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.osmand:id/point_edit_layout"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.osmand:id/name_edit"
+          },
+          {
+            "kind": "text",
+            "value": "Save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.osmand:id/point_edit_layout",
+          "net.osmand:id/name_edit",
+          "net.osmand:id/button_text"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "set_text",
+          "action": "ui.type(the favorite name)",
+          "target": "the focused name field in Add Favorite",
+          "find": null,
+          "text": "${location}"
+        }
+      ],
+      "explored": [
+        "Add opens the Add Favorite editing screen with the focused name_edit and Cancel/Save buttons."
+      ]
+    },
+    {
+      "id": "s5",
+      "label": "Add Favorite screen - name filled, Save ready",
+      "final": false,
+      "identify": {
+        "priority": 65,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.osmand:id/point_edit_layout"
+          },
+          {
+            "kind": "text",
+            "value": "${location}",
+            "id": "net.osmand:id/name_edit"
+          },
+          {
+            "kind": "text",
+            "value": "Save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.osmand:id/point_edit_layout",
+          "net.osmand:id/name_edit",
+          "net.osmand:id/button_text"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s0",
+          "op": "click",
+          "action": "ui.click(Save favorite)",
+          "target": "Save button of the Add Favorite screen",
+          "find": {
+            "by": "text",
+            "value": "Save",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          },
+          "then": "Done: favorite location saved."
+        }
+      ],
+      "explored": [
+        "Saving the named favorite writes favorites.gpx and returns to the map; Save finishes with then."
+      ]
+    }
+  ]
+}

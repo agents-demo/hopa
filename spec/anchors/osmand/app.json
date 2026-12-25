@@ -1,0 +1,45 @@
+{
+  "name": "OsmAnd",
+  "package": "net.osmand",
+  "home_state": "s0",
+  "home_states": [
+    "s0"
+  ],
+  "strip_app_prefix": [
+    "open osmand and",
+    "open the osmand app and"
+  ],
+  "strip_app_suffix": [
+    "in the osmand maps app",
+    "in osmand maps app",
+    "in osmand"
+  ],
+  "missions": [
+    {
+      "kind": "add_favorite",
+      "pattern": "^(?:please\\s+)?add\\s+a\\s+favorite\\s+location\\s+marker\\s+for\\s+(?P<location>.+?)(?:\\s+in\\s+(?:the\\s+)?osmand(?:\\s+maps\\s+app)?)?\\s*\\.?\\s*$",
+      "fields": {
+        "location": "text"
+      },
+      "engine_task": "add favorite location"
+    }
+  ],
+  "mask_vars": [
+    "location"
+  ],
+  "task_mask": true,
+  "label_cues": {
+    "add_favorite": [
+      "add",
+      "favorite",
+      "location",
+      "osmand"
+    ]
+  },
+  "finish_states": [],
+  "out_of_scope_vars": {
+    "add_favorite": "Adds a favorite marker at the searched location/coordinates; Save ends with then."
+  },
+  "error_texts": [],
+  "evidence_prefix": "osmand"
+}

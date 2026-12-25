@@ -1,0 +1,105 @@
+{
+  "name": "OsmAnd - next-state cases",
+  "provenance": "Cases cover add_favorite map -> search -> result -> context Add -> name -> Save then.",
+  "cases": [
+    {
+      "id": "c01-search-open",
+      "task": "Add a favorite location marker for ${location} in the OsmAnd maps app.",
+      "kind": "add_favorite",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c02-search-type",
+      "task": "Add a favorite location marker for ${location} in the OsmAnd maps app.",
+      "kind": "add_favorite",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c03-result-open",
+      "task": "Add a favorite location marker for ${location} in the OsmAnd maps app.",
+      "kind": "add_favorite",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c04-menu-add",
+      "task": "Add a favorite location marker for ${location} in the OsmAnd maps app.",
+      "kind": "add_favorite",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c05-name-type",
+      "task": "Add a favorite location marker for ${location} in the OsmAnd maps app.",
+      "kind": "add_favorite",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c06-save",
+      "task": "Add a favorite location marker for ${location} in the OsmAnd maps app.",
+      "kind": "add_favorite",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "options": [
+        "s0",
+        "finish"
+      ],
+      "expected": "s0"
+    }
+  ]
+}

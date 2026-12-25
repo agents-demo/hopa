@@ -4092,6 +4092,107 @@ class AnchorDecisionPolicyTest {
         assertTrue(yes.then.orEmpty().contains("expense deleted"), yes.then.orEmpty())
     }
 
+    private val osmandPkg = "net.osmand"
+    private val osmandId = osmandPkg + ":id/"
+
+    @Test
+    fun `osmand adds a favorite to the searched location`() {
+        val anchor = AnchorCatalog.load(listOf("osmand")).single()
+        val location = "47.1303814, 9.5930117"
+        val goal = "Add a favorite location marker for $location in the OsmAnd maps app."
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+        val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        assertEquals(osmandPkg, launch.action.app)
+        val map = screen(
+            osmandPkg,
+            ObservationNode(ref = "search", id = osmandId + "map_search_button", clickable = true),
+            ObservationNode(id = osmandId + "map_layers_button"),
+            ObservationNode(id = osmandId + "map_zoom_in_button"),
+        )
+        assertEquals("search", (policy.anchorOn(goal, map) as Decision.Act).action.ref)
+        val focused = screen(
+            osmandPkg,
+            ObservationNode(
+                ref = "query",
+                type = EDIT,
+                id = osmandId + "searchEditText",
+                text = "Type to search all",
+                focused = true,
+                clickable = true,
+            ),
+        )
+        val typed = policy.anchorOn(goal, focused) as Decision.Act
+        assertEquals("ui.type", typed.action.kind)
+        assertEquals(location, typed.action.text)
+        val results = screen(
+            osmandPkg,
+            ObservationNode(id = osmandId + "searchEditText", text = location),
+            ObservationNode(id = osmandId + "searchListItemLayout"),
+            ObservationNode(
+                ref = "result",
+                type = "TextView",
+                id = osmandId + "title",
+                text = "47.13038° N, 9.59301° E",
+                bounds = listOf(147, 475, 838, 532),
+            ),
+            ObservationNode(
+                type = "TextView",
+                id = osmandId + "title",
+                text = "INCREASE SEARCH RADIUS",
+                bounds = listOf(42, 631, 1038, 715),
+            ),
+        )
+        assertEquals("result", (policy.anchorOn(goal, results) as Decision.Act).action.ref)
+        val menu = screen(
+            osmandPkg,
+            ObservationNode(id = osmandId + "context_menu_layout"),
+            ObservationNode(text = "DETAILS"),
+            ObservationNode(text = "NAVIGATION"),
+            ObservationNode(
+                ref = "add",
+                type = "LinearLayout",
+                clickable = true,
+                children = listOf(ObservationNode(type = "TextView", text = "Add")),
+            ),
+        )
+        assertEquals("add", (policy.anchorOn(goal, menu) as Decision.Act).action.ref)
+        val form = screen(
+            osmandPkg,
+            ObservationNode(id = osmandId + "point_edit_layout"),
+            ObservationNode(
+                ref = "name",
+                type = EDIT,
+                id = osmandId + "name_edit",
+                text = "Name",
+                focused = true,
+                clickable = true,
+            ),
+            ObservationNode(type = "TextView", text = "Save"),
+        )
+        val typeName = policy.anchorOn(goal, form) as Decision.Act
+        assertEquals("ui.type", typeName.action.kind)
+        assertEquals(location, typeName.action.text)
+        val filled = screen(
+            osmandPkg,
+            ObservationNode(id = osmandId + "point_edit_layout"),
+            ObservationNode(type = EDIT, id = osmandId + "name_edit", text = location),
+            ObservationNode(
+                ref = "save",
+                type = "LinearLayout",
+                clickable = true,
+                children = listOf(ObservationNode(type = "TextView", text = "Save")),
+            ),
+        )
+        val save = policy.anchorOn(goal, filled) as Decision.Act
+        assertEquals("ui.tap", save.action.kind)
+        assertEquals("save", save.action.ref)
+        assertNotNull(save.then)
+        assertTrue(save.then.orEmpty().contains("favorite location saved"), save.then.orEmpty())
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

@@ -282,6 +282,9 @@ address in one tap.
 - On Android, the **Camera, Clock, Contacts, Settings and Phone dialer** anchors also open
   their app from an "Open the <app> app." request and finish on the home screen without
   blindly allowing system permission prompts.
+- On Android, **OsmAnd** is covered by an anchor too: adding a favorite location marker
+  searches the map for the location or coordinates, opens the result, taps Add, names the
+  favorite and taps Save.
 - On Android, **Pro Expense** is covered by an anchor too: deleting a named expense opens
   its recent row, taps delete in the Expense Detail sheet and asks approval on the Delete
   Items CONFIRM.

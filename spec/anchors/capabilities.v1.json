@@ -2279,6 +2279,46 @@
       ]
     },
     {
+      "id": "osmand",
+      "name": "OsmAnd",
+      "package": "net.osmand",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "add_favorite",
+          "description": "Add a favorite location marker in OsmAnd for a location or coordinates.",
+          "fields": {
+            "location": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Add a favorite location marker for {location} in the OsmAnd maps app."
+          ],
+          "examples": [
+            "Add a favorite location marker for 47.1303814, 9.5930117 in the OsmAnd maps app."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "add_favorite",
+          "description": "Add a favorite location marker in OsmAnd for a location or coordinates.",
+          "params": {
+            "location": {
+              "type": "text",
+              "required": true,
+              "description": "Place name or lat, lon coordinates.",
+              "values": [],
+              "default": "",
+              "example": "47.1303814, 9.5930117"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "settings",
       "name": "Settings",
       "package": "com.android.settings",

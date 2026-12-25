@@ -285,6 +285,17 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld OsmAnd favorite goal routes to its anchor`() {
+        assertEquals(
+            "OsmAnd",
+            AnchorCatalog.target(
+                apps,
+                "Add a favorite location marker for 47.1303814, 9.5930117 in the OsmAnd maps app.",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `AndroidWorld settings toggle goals route to the settings anchor`() {
         for (goal in listOf(
             "Turn wifi on.",

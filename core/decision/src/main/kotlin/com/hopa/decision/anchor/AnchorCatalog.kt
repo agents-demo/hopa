@@ -30,6 +30,7 @@ object AnchorCatalog {
         "simplesms",
         "broccoli",
         "expense",
+        "osmand",
         "settings",
         "dialer",
         "chrome",
