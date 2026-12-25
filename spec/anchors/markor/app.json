@@ -5,7 +5,9 @@
   "home_states": [
     "s1",
     "s12",
-    "s13"
+    "s13",
+    "s15",
+    "s16"
   ],
   "strip_app_prefix": [
     "open markor and",
@@ -56,11 +58,22 @@
       "fields": {
         "name": "text"
       }
+    },
+    {
+      "kind": "delete_all_notes",
+      "pattern": "^(?:please\\s+)?(?:delete|remove)\\s+all\\s+(?:my\\s+|the\\s+)?notes(?:\\s+in\\s+markor)?\\s*[.!]?$",
+      "fields": {
+        "scope": "text"
+      },
+      "defaults": {
+        "scope": "Markor"
+      }
     }
   ],
   "mask_vars": [
-    "name",
     "ext",
+    "name",
+    "scope",
     "text"
   ],
   "label_cues": {
@@ -73,6 +86,11 @@
     "delete_note": [
       "delete",
       "note"
+    ],
+    "delete_all_notes": [
+      "delete",
+      "notes",
+      "all"
     ]
   },
   "kind_terminals": {
@@ -84,19 +102,24 @@
     ],
     "delete_note": [
       "s14"
+    ],
+    "delete_all_notes": [
+      "s16"
     ]
   },
   "finish_states": [
     "s5",
     "s8",
-    "s14"
+    "s14",
+    "s16"
   ],
   "out_of_scope_vars": {
     "name": "the dialog field accepts plain ASCII names; quotes and non-ASCII names go to the general model",
     "ext": "only .md and .txt notes are supported; other extensions go to the general model",
     "text": "the editor text must be plain typable ASCII without double quotes",
     "delete": "only one named note/file in the Markor root is deleted; delete-all and newest-note go to the general model The Confirm Delete OK is approval-gated; the person must say yes.",
-    "create_existing": "creating a note with the name of an existing note would let Markor truncate it; creating a folder over an existing note abstains (s13)"
+    "create_existing": "creating a note with the name of an existing note would let Markor truncate it; creating a folder over an existing note abstains (s13)",
+    "delete_all": "Delete all notes deletes the visible note rows one at a time, approval-gated on each Confirm Delete; a list with no note rows at the start cannot prove a deletion (requires_typed s10)."
   },
   "error_texts": [
     "Folder could not be created",
@@ -104,6 +127,7 @@
   ],
   "evidence_prefix": "markor",
   "requires_typed": {
-    "delete_note": "s10"
+    "delete_note": "s10",
+    "delete_all_notes": "s10"
   }
 }

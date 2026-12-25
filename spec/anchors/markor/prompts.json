@@ -137,12 +137,6 @@
       }
     },
     {
-      "prompt": "Delete all my notes in Markor.",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
       "prompt": "Delete the newest note in Markor.",
       "status": "NEEDS_MODEL",
       "kind": "",
@@ -159,6 +153,22 @@
       "status": "NEEDS_USER",
       "kind": "",
       "vars": {}
+    },
+    {
+      "prompt": "Delete all my notes in Markor.",
+      "status": "OK",
+      "kind": "delete_all_notes",
+      "vars": {
+        "scope": "Markor"
+      }
+    },
+    {
+      "prompt": "Delete all the notes in Markor",
+      "status": "OK",
+      "kind": "delete_all_notes",
+      "vars": {
+        "scope": "Markor"
+      }
     }
   ]
 }

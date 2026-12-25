@@ -197,6 +197,11 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld delete-all-notes goal routes to the markor anchor`() {
+        assertEquals("Markor", AnchorCatalog.target(apps, "Delete all my notes in Markor.")?.name)
+    }
+
+    @Test
     fun `an AndroidWorld markor goal with an unsupported shape is not claimed`() {
         assertNull(
             AnchorCatalog.target(
@@ -204,7 +209,6 @@ class AnchorCatalogTargetTest {
                 "Create a new note in Markor named lunch.pdf with the following text: soup",
             ),
         )
-        assertNull(AnchorCatalog.target(apps, "Delete all my notes in Markor."))
         assertNull(AnchorCatalog.target(apps, "Delete the newest note in Markor."))
     }
 

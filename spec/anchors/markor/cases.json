@@ -391,6 +391,71 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "c24-delete_all-list-pick-first",
+      "task": "Delete all my notes in Markor.",
+      "kind": "delete_all_notes",
+      "question": "",
+      "calls": [
+        "s15"
+      ],
+      "options": [
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c25-delete_all-selected-delete",
+      "task": "Delete all my notes in Markor.",
+      "kind": "delete_all_notes",
+      "question": "",
+      "calls": [
+        "s15",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c26-delete_all-confirm-loop",
+      "task": "Delete all my notes in Markor.",
+      "kind": "delete_all_notes",
+      "question": "",
+      "calls": [
+        "s15",
+        "s9",
+        "s10"
+      ],
+      "options": [
+        "s14",
+        "s15",
+        "finish"
+      ],
+      "expected": "s15"
+    },
+    {
+      "id": "c27-delete_all-done",
+      "task": "Delete all my notes in Markor.",
+      "kind": "delete_all_notes",
+      "question": "",
+      "calls": [
+        "s15",
+        "s9",
+        "s10",
+        "s15",
+        "s9",
+        "s10",
+        "s16"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

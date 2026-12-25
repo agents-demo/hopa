@@ -5,7 +5,10 @@
     "device": "medium_phone (emulator-5554)",
     "screen": "1080x2400",
     "app_version": "2.10.9",
-    "task": "Create a folder or a note with text in Markor"
+    "task": "Create a folder or a note with text in Markor",
+    "states": "17",
+    "transitions": "16",
+    "note": " delete_all_notes reuses the selection and approval-gated Confirm Delete states in a loop (s15 has note rows -> s9 -> s10 -> s15; empty list is terminal s16)."
   },
   "states": [
     {
@@ -436,7 +439,10 @@
           },
           {
             "kind": "text_contains",
-            "value": "${name}",
+            "value": [
+              "${name}",
+              "${scope}"
+            ],
             "id": "android:id/message"
           }
         ]
@@ -447,6 +453,18 @@
           "op": "click",
           "action": "ui.click(text='OK')",
           "target": "OK in the Confirm Delete dialog",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          },
+          "approval": true
+        },
+        {
+          "to": "s15",
+          "op": "click",
+          "action": "ui.click(OK in the Confirm Delete dialog)",
+          "target": "OK button of Confirm Delete (approval-gated; continues with the remaining notes)",
           "find": {
             "by": "resource-id",
             "value": "android:id/button1",
@@ -601,6 +619,104 @@
         ]
       },
       "transitions": []
+    },
+    {
+      "id": "s15",
+      "label": "Files list - at least one note row remains",
+      "final": false,
+      "identify": {
+        "priority": 82,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/fab_add_new_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__list"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/nav_notebook"
+          },
+          {
+            "kind": "text",
+            "value": "${scope}"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "File "
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/fab_add_new_item",
+          "net.gsantner.markor:id/ui__filesystem_dialog__list",
+          "net.gsantner.markor:id/nav_notebook",
+          "net.gsantner.markor:id/opoc_filesystem_item__root"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s9",
+          "op": "long_press",
+          "action": "ui.longPress(the first visible note row)",
+          "target": "the first note row in the list (long-press enters selection mode)",
+          "find": {
+            "by": "desc",
+            "value": "File ",
+            "match": "prefix",
+            "child_index": 0,
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Deleting all notes repeats selection -> Delete -> Confirm Delete until no file rows remain; folders .. and .app stay."
+      ]
+    },
+    {
+      "id": "s16",
+      "label": "Files list - no note rows remain (all notes deleted)",
+      "final": true,
+      "identify": {
+        "priority": 83,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/fab_add_new_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__list"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/nav_notebook"
+          },
+          {
+            "kind": "text",
+            "value": "${scope}"
+          },
+          {
+            "kind": "none_desc_prefix",
+            "value": "File "
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/fab_add_new_item",
+          "net.gsantner.markor:id/ui__filesystem_dialog__list",
+          "net.gsantner.markor:id/nav_notebook",
+          "net.gsantner.markor:id/opoc_filesystem_item__root"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "Only the .. and .app folder rows remain; the terminal proof for delete_all_notes."
+      ]
     }
   ]
 }

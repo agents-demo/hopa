@@ -1405,6 +1405,14 @@
           }
         },
         {
+          "id": "delete_all_notes",
+          "description": "Delete all notes in the Markor root folder (each deletion asks for approval).",
+          "anchor": {
+            "kind": "delete_all_notes",
+            "mission": "Delete all my notes in Markor."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

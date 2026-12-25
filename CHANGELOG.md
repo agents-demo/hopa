@@ -56,6 +56,12 @@
   65,879 / 82,342 / 45,046 in model-only); the mirror dry-run walks all three to their
   terminals, and the delete benchmark answers the approval question with
   `--benchmark-approval`.
+- Markor **delete-all-notes mission** (`delete_all_notes`): "Delete all my notes in
+  Markor." long-presses the first visible note row, taps Delete and asks approval on
+  each Confirm Delete, looping until no note rows remain (folders `..` and `.app`
+  stay). Benchmark: `MarkorDeleteAllNotes` passes with every step from `anchors` and
+  no handoffs (final approval turn 1,840 planner tokens vs 120,905 in model-only),
+  verified on seeds 30 (3 notes) and 123.
 - **Clock stopwatch anchor** (`spec/anchors/clock`, missions `run_stopwatch` and
   `pause_stopwatch`): running or pausing the stopwatch opens the Stopwatch tab and uses
   the Start button (paused) or Pause/Lap landmarks (running) as states; `pause_stopwatch`

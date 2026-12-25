@@ -1986,6 +1986,83 @@ class AnchorDecisionPolicyTest {
         ObservationNode(id = audioId + "btn_records_list", clickable = true),
     )
 
+    private fun markorListWithNotes(vararg names: String) = screen(
+        markor,
+        ObservationNode(text = "Markor"),
+        ObservationNode(ref = "fab", type = "ImageButton", id = markorId + "fab_add_new_item"),
+        ObservationNode(id = markorId + "ui__filesystem_dialog__list"),
+        ObservationNode(id = markorId + "nav_notebook"),
+        *names.mapIndexed { index, name ->
+            ObservationNode(
+                ref = if (index == 0) "first-row" else "row-$index",
+                type = "LinearLayout",
+                id = markorId + "opoc_filesystem_item__root",
+                description = "File $name 10/15/2023, 15:34",
+                clickable = true,
+                bounds = listOf(0, 563 + index * 144, 1080, 683 + index * 144),
+                children = listOf(
+                    ObservationNode(
+                        type = "TextView",
+                        id = markorId + "opoc_filesystem_item__title",
+                        text = name,
+                    ),
+                ),
+            )
+        }.toTypedArray(),
+    )
+
+    @Test
+    fun `markor delete-all loops approval-gated deletes until no notes remain`() {
+        val anchor = AnchorCatalog.load(listOf("markor")).single()
+        val goal = "Delete all my notes in Markor."
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val store = AnchorApprovalStore()
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed, approvals = store)
+        assertEquals(
+            "ui.launch",
+            (
+                policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+                ).action.kind,
+        )
+        val firstList = markorListWithNotes("first_note.md", "second_note.md")
+        val pick = policy.anchorOn(goal, firstList) as Decision.Act
+        assertEquals("ui.longPress", pick.action.kind)
+        assertEquals("first-row", pick.action.ref)
+        val delete = policy.anchorOn(goal, markorSelected("first_note.md")) as Decision.Act
+        assertEquals("delete", delete.action.ref)
+        val ask = policy.anchorOn(goal, markorConfirmDelete("first_note.md")) as Decision.Ask
+        assertTrue(ask.needsApproval)
+        assertTrue(ask.answer.contains("Confirm Delete"), ask.answer)
+        val resumed = AnchorDecisionPolicy("Yes, go ahead", listOf(anchor), approvals = store)
+        val ok = resumed.anchorOn("Yes, go ahead", markorConfirmDelete("first_note.md")) as Decision.Act
+        assertEquals("ok", ok.action.ref)
+        // One note remains: the same loop picks it and asks again.
+        val secondList = markorListWithNotes("second_note.md")
+        val pickAgain = resumed.anchorOn("Yes, go ahead", secondList) as Decision.Act
+        assertEquals("ui.longPress", pickAgain.action.kind)
+        assertEquals("first-row", pickAgain.action.ref)
+        assertEquals(
+            "delete",
+            (resumed.anchorOn("Yes, go ahead", markorSelected("second_note.md")) as Decision.Act).action.ref,
+        )
+        val askAgain = resumed.anchorOn("Yes, go ahead", markorConfirmDelete("second_note.md")) as Decision.Ask
+        assertTrue(askAgain.needsApproval)
+        val resumedAgain = AnchorDecisionPolicy("Yes, go ahead", listOf(anchor), approvals = store)
+        val okAgain = resumedAgain.anchorOn("Yes, go ahead", markorConfirmDelete("second_note.md")) as Decision.Act
+        assertEquals("ok", okAgain.action.ref)
+        // The expected next state was s15 while the last delete emptied the
+        // list (s16): one settling observe, then the terminal.
+        val settled = resumedAgain.anchorOn("Yes, go ahead", markorFiles())
+        val done = if ((settled as? Decision.Act)?.action?.kind == "ui.observe") {
+            resumedAgain.anchorOn("Yes, go ahead", markorFiles()) as Decision.Say
+        } else {
+            settled as Decision.Say
+        }
+        assertNull(done.error)
+        assertTrue(done.answer.contains("no note rows remain"), done.answer)
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

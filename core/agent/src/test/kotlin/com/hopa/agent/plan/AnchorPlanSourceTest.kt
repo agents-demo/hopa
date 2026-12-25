@@ -518,6 +518,20 @@ class AnchorPlanSourceTest {
     }
 
     @Test
+    fun `a markor delete-all mission becomes the anchor step`() = runBlocking {
+        val goal = "Delete all my notes in Markor."
+        val model = ScriptedModel(listOf("markor: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("markor", step.app)
+        assertEquals(goal, step.mission)
+        val system = model.requests.single().messages.first().content
+        assertTrue(system.contains("delete_all_notes"), system)
+    }
+
+    @Test
     fun `a files move mission becomes the anchor step`() = runBlocking {
         val goal = "Move the file holiday_photos.jpg from Podcasts within the sdk_gphone_x86_64 storage area " +
             "to the DCIM within the same sdk_gphone_x86_64 storage area in the Android filesystem."

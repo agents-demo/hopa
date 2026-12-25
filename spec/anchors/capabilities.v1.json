@@ -1667,6 +1667,24 @@
           ]
         },
         {
+          "kind": "delete_all_notes",
+          "description": "Delete all notes in the Markor root folder (each deletion asks for approval).",
+          "fields": {
+            "scope": "text"
+          },
+          "choices": {},
+          "defaults": {
+            "scope": "Markor"
+          },
+          "templates": [
+            "Delete all my notes in Markor."
+          ],
+          "examples": [
+            "Delete all my notes in Markor.",
+            "Delete all the notes in Markor"
+          ]
+        },
+        {
           "kind": "delete_note",
           "description": "Delete a named note from the Markor root folder (deletion asks for approval).",
           "fields": {
@@ -1733,6 +1751,11 @@
               "example": "bold_king_edited"
             }
           }
+        },
+        {
+          "id": "delete_all_notes",
+          "description": "Delete all notes in the Markor root folder (each deletion asks for approval).",
+          "params": {}
         }
       ]
     },

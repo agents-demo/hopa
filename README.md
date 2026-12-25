@@ -255,7 +255,9 @@ address in one tap.
 - On Android, **Markor** is covered by an anchor too: creating a named folder or a
   `.md`/`.txt` note opens the new-item dialog, replaces the name (and extension), types
   the note text in the editor and taps Save; deleting a named note scrolls the list
-  (never matching a decoy prefix) and asks for approval before Delete.
+  (never matching a decoy prefix) and asks for approval before Delete; deleting all
+  notes repeats the selection/Delete/Confirm loop, asking for approval on each note
+  until no file rows remain.
 - On Android, **Clock** is covered by an anchor too: running or pausing the stopwatch
   opens the Stopwatch tab and reads the Start/Pause/Lap landmarks.
 - On Android, **Audio Recorder** is covered by an anchor too: recording and saving a
