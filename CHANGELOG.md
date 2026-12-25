@@ -296,6 +296,13 @@
   (`then`). Benchmark: `RecipeAddSingleRecipe` passes with every step from `anchors` and
   no handoffs on seeds 30 and 123 (12,037 / 12,038 planner tokens vs 130,759 in
   model-only).
+- **Broccoli noisy-list multi-delete** (`delete_recipe_three` search path): when the clean
+  cards are hidden by 29 noise recipes, the three named recipes are filtered one at a time
+  in Broccoli search, deleted through More options -> Delete -> approval-gated DELETE,
+  and each deletion returns to the active search query for the next title. Benchmark:
+  `RecipeDeleteMultipleRecipesWithNoise` passes with every step from `anchors` and no
+  handoffs on seeds 30 and 123 (3,775 / 3,769 planner tokens in the final approval turn;
+  `--benchmark-approval`); clean multi-delete and single noisy delete re-verified.
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

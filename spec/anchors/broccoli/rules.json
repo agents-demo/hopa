@@ -1,6 +1,6 @@
 {
   "name": "Broccoli - next-state rules",
-  "provenance": "Hand-written rules for delete_recipe_one (card -> detail -> overflow -> Delete -> confirm DELETE). Noise path s4 -> s5 -> s6 -> s1. delete_recipe_three uses s10..s42 with three approval-gated DELETEs. add_recipe walks s4 -> s50 -> s51..s56 -> SAVE then.",
+  "provenance": "Hand-written rules for delete_recipe_one (card -> detail -> overflow -> Delete -> confirm DELETE). Noise path s4 -> s5 -> s6 -> s1. delete_recipe_three uses s10..s42 with three approval-gated DELETEs. add_recipe walks s4 -> s50 -> s51..s56 -> SAVE then. delete_recipe_three noise path uses search s4 -> s70 -> s71..s87 with three approvals.",
   "rules": [
     {
       "id": "r01-open-recipe",
@@ -325,6 +325,198 @@
       "progress_value": "s56",
       "probability": 0.95,
       "description": "New Recipe s56 -> s4"
+    },
+    {
+      "id": "r30-recipe3n-open-search",
+      "decision": "s70",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s4",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s4 -> s70"
+    },
+    {
+      "id": "r31-recipe3n-type-e1",
+      "decision": "s71",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s70",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s70 -> s71"
+    },
+    {
+      "id": "r32-recipe3n-open1",
+      "decision": "s72",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s71",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s71 -> s72"
+    },
+    {
+      "id": "r33-recipe3n-more1",
+      "decision": "s73",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s72",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s72 -> s73"
+    },
+    {
+      "id": "r34-recipe3n-delete1",
+      "decision": "s74",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s73",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s73 -> s74"
+    },
+    {
+      "id": "r35-recipe3n-confirm1",
+      "decision": "s75",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s74",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s74 -> s75"
+    },
+    {
+      "id": "r36-recipe3n-type-e2",
+      "decision": "s77",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s75",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s75 -> s77"
+    },
+    {
+      "id": "r37-recipe3n-open2",
+      "decision": "s78",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s77",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s77 -> s78"
+    },
+    {
+      "id": "r38-recipe3n-more2",
+      "decision": "s79",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s78",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s78 -> s79"
+    },
+    {
+      "id": "r39-recipe3n-delete2",
+      "decision": "s80",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s79",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s79 -> s80"
+    },
+    {
+      "id": "r40-recipe3n-confirm2",
+      "decision": "s81",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s80",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s80 -> s81"
+    },
+    {
+      "id": "r41-recipe3n-type-e3",
+      "decision": "s83",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s81",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s81 -> s83"
+    },
+    {
+      "id": "r42-recipe3n-open3",
+      "decision": "s84",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s83",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s83 -> s84"
+    },
+    {
+      "id": "r43-recipe3n-more3",
+      "decision": "s85",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s84",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s84 -> s85"
+    },
+    {
+      "id": "r44-recipe3n-delete3",
+      "decision": "s86",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s85",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s85 -> s86"
+    },
+    {
+      "id": "r45-recipe3n-confirm3",
+      "decision": "s4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s86",
+      "probability": 0.95,
+      "description": "delete_recipe_three noise path s86 -> s4"
     }
   ]
 }

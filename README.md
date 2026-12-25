@@ -299,7 +299,7 @@ address in one tap.
   Items CONFIRM.
 - On Android, **Broccoli** is covered by an anchor too: adding a recipe fills the New
   Recipe form fields directly and saves; deleting listed recipes (one or three in order)
-  opens each card (searching the title when the list is noisy), uses More options ->
+  opens each card (searching each title when the list is noisy), uses More options ->
   Delete and asks approval on each Delete this recipe? confirmation.
 - The composite **Markor create-note-and-SMS** task works through the planner splitting it
   into the Markor create-note anchor and the Simple SMS send mission (no new anchor code).
