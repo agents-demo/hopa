@@ -2764,6 +2764,21 @@
             "Send a text message using Simple SMS Messenger to +16597910719 with message: Beauty is in the eye of the beholder.",
             "Send a text message using Simple SMS Messenger to 5551234 with message: Hi"
           ]
+        },
+        {
+          "kind": "send_sms_clipboard",
+          "description": "Send the clipboard contents as an SMS in Simple SMS Messenger (Send asks approval).",
+          "fields": {
+            "number": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Send a message to {number} with the clipboard content in Simple SMS Messenger"
+          ],
+          "examples": [
+            "Send a message to +15459061746 with the clipboard content in Simple SMS Messenger"
+          ]
         }
       ],
       "tasks": [
@@ -2822,6 +2837,20 @@
               "values": [],
               "default": "",
               "example": "Thanks!"
+            }
+          }
+        },
+        {
+          "id": "send_sms_clipboard",
+          "description": "Send the clipboard contents as an SMS in Simple SMS Messenger (Send asks approval).",
+          "params": {
+            "number": {
+              "type": "text",
+              "required": true,
+              "description": "Recipient number.",
+              "values": [],
+              "default": "",
+              "example": "+15459061746"
             }
           }
         }

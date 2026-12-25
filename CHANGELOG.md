@@ -186,6 +186,13 @@
   `anchors` and no handoffs on seeds 30 and 123 (2,951 / 2,932 planner tokens in the final
   approval turn; `--benchmark-approval`), and `RecipeDeleteSingleRecipe` re-verified
   (2,961 / 2,952).
+- **Simple SMS clipboard mission** (`send_sms_clipboard`): "Send a message to <number>
+  with the clipboard content in Simple SMS Messenger" opens the new conversation, long-
+  presses the empty message field, taps Paste in the selection popup, and sends with the
+  executor approval card (the pasted state s9 is required; send ends with `then`).
+  Benchmark: `SimpleSmsSendClipboardContent` passes with every step from `anchors` and no
+  handoffs on seeds 30 and 123 (9,405 / 9,479 planner tokens vs 63,872 in model-only;
+  `--benchmark-approval`); `SimpleSmsSend` and `SimpleSmsReply` re-verified.
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

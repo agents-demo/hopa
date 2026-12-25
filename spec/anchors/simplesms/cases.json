@@ -188,6 +188,79 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "c13-clipboard-open-paste",
+      "task": "Send a message to ${number} with the clipboard content in Simple SMS Messenger",
+      "kind": "send_sms_clipboard",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s8",
+        "finish"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c14-clipboard-paste-popup",
+      "task": "Send a message to ${number} with the clipboard content in Simple SMS Messenger",
+      "kind": "send_sms_clipboard",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s8"
+      ],
+      "options": [
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c15-clipboard-paste-click",
+      "task": "Send a message to ${number} with the clipboard content in Simple SMS Messenger",
+      "kind": "send_sms_clipboard",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s8",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c16-clipboard-send",
+      "task": "Send a message to ${number} with the clipboard content in Simple SMS Messenger",
+      "kind": "send_sms_clipboard",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s8",
+        "s9",
+        "s10"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

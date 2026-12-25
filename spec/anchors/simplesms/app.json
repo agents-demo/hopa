@@ -41,6 +41,14 @@
         "message": "text"
       },
       "engine_task": "reply to most recent"
+    },
+    {
+      "kind": "send_sms_clipboard",
+      "pattern": "^(?:please\\s+)?send\\s+a\\s+message\\s+to\\s+(?P<number>\\+?[0-9 ]+?)\\s+with\\s+the\\s+clipboard\\s+content(?:\\s+in\\s+simple\\s+sms\\s+messenger)?\\s*$",
+      "fields": {
+        "number": "text"
+      },
+      "engine_task": "send clipboard message"
     }
   ],
   "mask_vars": [
@@ -63,6 +71,12 @@
       "reply",
       "message",
       "sms"
+    ],
+    "send_sms_clipboard": [
+      "send",
+      "message",
+      "clipboard",
+      "sms"
     ]
   },
   "kind_terminals": {
@@ -74,20 +88,26 @@
     ],
     "reply_most_recent": [
       "s5"
+    ],
+    "send_sms_clipboard": [
+      "s10"
     ]
   },
   "requires_typed": {
     "send_sms": "s4",
     "reply_number": "s4",
-    "reply_most_recent": "s4"
+    "reply_most_recent": "s4",
+    "send_sms_clipboard": "s9"
   },
   "finish_states": [
-    "s5"
+    "s5",
+    "s10"
   ],
   "out_of_scope_vars": {
     "send_sms": "New-conversation SMS send to a raw number; the executor approval card gates the Send tap and the sent thread bubble proves the result.",
     "reply_number": "Replies to an existing thread (number match or the first/most recent conversation), approval-gated send and sent bubble proof.",
-    "reply_most_recent": "Replies to an existing thread (number match or the first/most recent conversation), approval-gated send and sent bubble proof."
+    "reply_most_recent": "Replies to an existing thread (number match or the first/most recent conversation), approval-gated send and sent bubble proof.",
+    "send_sms_clipboard": "New-conversation SMS whose body is pasted from the system clipboard via long-press Paste; the send tap is approval-gated and the pasted-then-sent thread proves the result."
   },
   "error_texts": [],
   "evidence_prefix": "simplesms"

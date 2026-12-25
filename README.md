@@ -284,7 +284,8 @@ address in one tap.
   number opens a new conversation, confirms the number, types the message, taps SMS send
   (the executor approval card gates the outward send) and proves the sent bubble;
   replying to a number or the most recent conversation opens that existing thread, types
-  the reply, sends with the same approval card and proves the sent bubble.
+  the reply, sends with the same approval card and proves the sent bubble; sending the
+  clipboard content long-presses the message field, taps Paste, and sends with approval.
 - On Android, **Simple Gallery Pro** is covered by an anchor too: copying a named DCIM
   file to Download searches DCIM, long-presses, opens Copy to -> Other folder -> Internal
   -> Download, confirms with OK and proves the copied selection state.

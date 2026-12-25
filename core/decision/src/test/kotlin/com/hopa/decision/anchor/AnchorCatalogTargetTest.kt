@@ -238,6 +238,17 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld Simple SMS clipboard goal routes to its anchor`() {
+        assertEquals(
+            "Simple SMS Messenger",
+            AnchorCatalog.target(
+                apps,
+                "Send a message to +15459061746 with the clipboard content in Simple SMS Messenger",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `AndroidWorld settings toggle goals route to the settings anchor`() {
         for (goal in listOf(
             "Turn wifi on.",

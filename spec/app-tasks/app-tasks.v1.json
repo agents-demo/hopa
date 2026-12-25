@@ -2215,6 +2215,22 @@
           }
         },
         {
+          "id": "send_sms_clipboard",
+          "description": "Send the clipboard contents as an SMS in Simple SMS Messenger (Send asks approval).",
+          "params": {
+            "number": {
+              "type": "text",
+              "required": true,
+              "description": "Recipient number.",
+              "example": "+15459061746"
+            }
+          },
+          "anchor": {
+            "kind": "send_sms_clipboard",
+            "mission": "Send a message to {number} with the clipboard content in Simple SMS Messenger"
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

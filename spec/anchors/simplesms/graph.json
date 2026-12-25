@@ -3,10 +3,10 @@
     "app": "Simple SMS Messenger",
     "package": "com.simplemobiletools.smsmessenger",
     "screen": "1080x2400",
-    "states": "8",
-    "transitions": "8",
+    "states": "11",
+    "transitions": "11",
     "task": "Send a text message using Simple SMS Messenger to ${number} with message: ${message}",
-    "note": "Shaped from the AndroidWorld SimpleSmsSend model run and live uiautomator dumps. Empty home -> Start a conversation -> address EditText + confirm -> thread compose -> message field -> SMS send (executor approval card) -> sent bubble terminal; requires_typed s4. reply tasks use s6 conversations list -> s7 existing thread -> shared typed s4 -> approval-gated send -> shared sent bubble s5.",
+    "note": "Shaped from the AndroidWorld SimpleSmsSend model run and live uiautomator dumps. Empty home -> Start a conversation -> address EditText + confirm -> thread compose -> message field -> SMS send (executor approval card) -> sent bubble terminal; requires_typed s4. reply tasks use s6 conversations list -> s7 existing thread -> shared typed s4 -> approval-gated send -> shared sent bubble s5. send_sms_clipboard reuses s0->s1->s2->s3, then s3 longPress -> s8 Paste popup -> s9 pasted -> approval-gated send -> s10 sent bubble.",
     "generated_from": "live uiautomator dumps of com.simplemobiletools.smsmessenger",
     "synthetic_states": []
   },
@@ -175,6 +175,17 @@
           "target": "the thread message field",
           "find": null,
           "text": "${message}"
+        },
+        {
+          "to": "s8",
+          "op": "long_press",
+          "action": "ui.longPress(the thread message field)",
+          "target": "the thread message field (opens the text selection Paste menu)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_type_message",
+            "match": "exact"
+          }
         }
       ],
       "explored": [
@@ -366,6 +377,124 @@
       ],
       "explored": [
         "Opening a conversation shows its existing messages and the compose bar."
+      ]
+    },
+    {
+      "id": "s8",
+      "label": "Thread compose - text selection popup open (Paste item)",
+      "final": false,
+      "identify": {
+        "priority": 52,
+        "conditions": [
+          {
+            "kind": "clickable_desc",
+            "value": [
+              "Paste",
+              "paste",
+              "PASTE"
+            ]
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(Paste in the text selection menu)",
+          "target": "Paste item in the selection menu",
+          "find": {
+            "by": "desc",
+            "value": "paste",
+            "match": "icontains",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Long-pressing the empty thread message field opens the text selection popup with Paste; the popup is only in HOPA's accessibility tree."
+      ]
+    },
+    {
+      "id": "s9",
+      "label": "Thread compose - clipboard content pasted, SMS ready to send",
+      "final": false,
+      "identify": {
+        "priority": 43,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_coordinator"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_type_message"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_send_message"
+          },
+          {
+            "kind": "none_text",
+            "value": "Type a message…",
+            "id": "com.simplemobiletools.smsmessenger:id/thread_type_message"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.smsmessenger:id/thread_coordinator",
+          "com.simplemobiletools.smsmessenger:id/thread_type_message",
+          "com.simplemobiletools.smsmessenger:id/thread_send_message"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(SMS send)",
+          "target": "SMS send button (the executor's approval card gates the outward send)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_send_message",
+            "match": "exact"
+          },
+          "then": "Done: Thread shows the sent clipboard message bubble."
+        }
+      ],
+      "explored": [
+        "After Paste the message field is non-empty, identified by the placeholder being gone. The clipboard text itself is never typed or read."
+      ]
+    },
+    {
+      "id": "s10",
+      "label": "Thread shows the sent clipboard message bubble",
+      "final": true,
+      "identify": {
+        "priority": 39,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_coordinator"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_message_body"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.smsmessenger:id/thread_coordinator",
+          "com.simplemobiletools.smsmessenger:id/thread_message_body",
+          "com.simplemobiletools.smsmessenger:id/thread_type_message"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "Sent clipboard text appears as a thread_message_body bubble and the input resets to its placeholder; requires_typed s9 proves the Paste popup step ran."
       ]
     }
   ]

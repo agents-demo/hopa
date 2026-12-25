@@ -40,6 +40,14 @@
       "vars": {
         "message": "Thanks!"
       }
+    },
+    {
+      "prompt": "Send a message to +15459061746 with the clipboard content in Simple SMS Messenger",
+      "status": "OK",
+      "kind": "send_sms_clipboard",
+      "vars": {
+        "number": "+15459061746"
+      }
     }
   ]
 }

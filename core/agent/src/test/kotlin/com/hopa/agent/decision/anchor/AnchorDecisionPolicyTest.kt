@@ -3874,6 +3874,44 @@ class AnchorDecisionPolicyTest {
         assertEquals("more", (policy.anchorOn(goal, broccoliDetail(title)) as Decision.Act).action.ref)
     }
 
+    private fun smsPastePopup() = screen(
+        smsPkg,
+        ObservationNode(
+            ref = "paste",
+            type = "LinearLayout",
+            description = "Paste",
+            clickable = true,
+        ),
+    )
+
+    @Test
+    fun `simple sms clipboard mission pastes and sends with approval`() {
+        val anchor = AnchorCatalog.load(listOf("simplesms")).single()
+        val number = "+15459061746"
+        val clipboard = "I think, therefore I am."
+        val goal = "Send a message to $number with the clipboard content in Simple SMS Messenger"
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        var now = 0L
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed, clock = { now })
+        val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        assertEquals("start", (policy.anchorOn(goal, smsHome()) as Decision.Act).action.ref)
+        assertEquals(number, (policy.anchorOn(goal, smsNewConversation()) as Decision.Act).action.text)
+        assertEquals("confirm", (policy.anchorOn(goal, smsNewConversation(number)) as Decision.Act).action.ref)
+        val longPress = policy.anchorOn(goal, smsThread(number)) as Decision.Act
+        assertEquals("ui.longPress", longPress.action.kind)
+        assertEquals("message", longPress.action.ref)
+        val paste = policy.anchorOn(goal, smsPastePopup()) as Decision.Act
+        assertEquals("ui.tap", paste.action.kind)
+        assertEquals("paste", paste.action.ref)
+        val send = policy.anchorOn(goal, smsThread(number, typed = clipboard)) as Decision.Act
+        assertEquals("ui.tap", send.action.kind)
+        assertEquals("send", send.action.ref)
+        assertNotNull(send.then)
+        assertTrue(send.then.orEmpty().contains("sent clipboard message bubble"), send.then.orEmpty())
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 
