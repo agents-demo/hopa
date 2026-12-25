@@ -1,0 +1,54 @@
+{
+  "name": "Simple Gallery Pro",
+  "package": "com.simplemobiletools.gallery.pro",
+  "home_state": "s1",
+  "home_states": [
+    "s1"
+  ],
+  "strip_app_prefix": [
+    "open simple gallery pro and",
+    "open the simple gallery pro app and"
+  ],
+  "strip_app_suffix": [
+    "in the simple gallery pro app",
+    "in simple gallery pro",
+    "on simple gallery pro"
+  ],
+  "missions": [
+    {
+      "kind": "copy_receipt",
+      "pattern": "^(?:please\\s+)?in\\s+simple\\s+gallery\\s+pro,?\\s+copy\\s+(?P<file>[^\\s\"]+?)\\s+in\\s+dcim\\s+and\\s+save\\s+a\\s+copy\\s+with\\s+the\\s+same\\s+name\\s+in\\s+download\\s*[.!]?$",
+      "fields": {
+        "file": "text"
+      },
+      "engine_task": "copy receipt"
+    }
+  ],
+  "mask_vars": [
+    "file"
+  ],
+  "task_mask": true,
+  "label_cues": {
+    "copy_receipt": [
+      "copy",
+      "download",
+      "file"
+    ]
+  },
+  "kind_terminals": {
+    "copy_receipt": [
+      "s5"
+    ]
+  },
+  "requires_typed": {
+    "copy_receipt": "s10"
+  },
+  "finish_states": [
+    "s5"
+  ],
+  "out_of_scope_vars": {
+    "file": "file in DCIM copied with the same name into Download through Simple Gallery's search, Copy to, Other folder and Internal picker"
+  },
+  "error_texts": [],
+  "evidence_prefix": "simplegallerypro"
+}

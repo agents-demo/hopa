@@ -157,6 +157,18 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld Simple Gallery copy goal routes to its anchor`() {
+        assertEquals(
+            "Simple Gallery Pro",
+            AnchorCatalog.target(
+                apps,
+                "In Simple Gallery Pro, copy receipt_2023_01_22_sure_frog.jpg in DCIM and save a copy " +
+                    "with the same name in Download",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `an AndroidWorld Simple Draw Pro goal routes to its anchor`() {
         val goal = "Create a new drawing in Simple Draw Pro. Name it sketch.svg. Save it in the " +
             "Pictures folder within the sdk_gphone_x86_64 storage area."

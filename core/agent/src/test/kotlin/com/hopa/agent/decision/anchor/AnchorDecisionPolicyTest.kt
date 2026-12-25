@@ -2743,6 +2743,196 @@ class AnchorDecisionPolicyTest {
         assertTrue(save.then.orEmpty().contains("drawing saved"), save.then.orEmpty())
     }
 
+    private val galleryPkg = "com.simplemobiletools.gallery.pro"
+    private val galleryId = galleryPkg + ":id/"
+
+    private fun galleryHome() = screen(
+        galleryPkg,
+        ObservationNode(id = galleryId + "directories_coordinator"),
+        ObservationNode(
+            ref = "dcim-row",
+            type = "RelativeLayout",
+            id = galleryId + "dir_holder",
+            clickable = true,
+            children = listOf(
+                ObservationNode(id = galleryId + "dir_name", text = "DCIM"),
+            ),
+        ),
+    )
+
+    private fun galleryGrid(
+        searchText: String,
+        focused: Boolean = false,
+        items: Int = 1,
+        selected: Boolean = false,
+    ) = screen(
+        galleryPkg,
+        ObservationNode(id = galleryId + "media_coordinator"),
+        ObservationNode(id = galleryId + "media_grid"),
+        ObservationNode(
+            ref = "search",
+            type = EDIT,
+            id = galleryId + "top_toolbar_search",
+            text = searchText,
+            clickable = true,
+            focused = focused,
+        ),
+        *Array(items) { index ->
+            ObservationNode(
+                ref = if (index == 0) "media-item" else "media-item-$index",
+                type = "RelativeLayout",
+                id = galleryId + "media_item_holder",
+                clickable = true,
+            )
+        },
+        *if (!selected) emptyArray() else arrayOf(
+            ObservationNode(id = galleryId + "action_mode_bar"),
+            ObservationNode(
+                ref = "done",
+                type = "ImageView",
+                id = galleryId + "action_mode_close_button",
+                description = "Done",
+                clickable = true,
+            ),
+            ObservationNode(id = galleryId + "actionbar_title", text = "1 / 1"),
+            ObservationNode(ref = "delete", type = "TextView", id = galleryId + "cab_delete", description = "Delete"),
+            ObservationNode(ref = "share", type = "TextView", id = galleryId + "cab_share", description = "Share"),
+            ObservationNode(ref = "more", type = "ImageView", description = "More options", clickable = true),
+            ObservationNode(type = "ImageView", description = "More options", clickable = true),
+        ),
+    )
+
+    private fun galleryOverflowMenu() = screen(
+        galleryPkg,
+        ObservationNode(
+            ref = "copy-to",
+            type = "LinearLayout",
+            clickable = true,
+            children = listOf(ObservationNode(id = galleryId + "title", text = "Copy to")),
+        ),
+        ObservationNode(
+            ref = "move-to",
+            type = "LinearLayout",
+            clickable = true,
+            children = listOf(ObservationNode(id = galleryId + "title", text = "Move to")),
+        ),
+    )
+
+    private fun galleryDestinationDialog() = screen(
+        galleryPkg,
+        ObservationNode(type = "TextView", id = galleryId + "alertTitle", text = "Select destination"),
+        ObservationNode(id = galleryId + "dir_holder", clickable = true),
+        ObservationNode(ref = "other", type = BUTTON, id = "android:id/button3", text = "Other folder", clickable = true),
+        ObservationNode(type = BUTTON, id = "android:id/button2", text = "Cancel", clickable = true),
+        ObservationNode(type = BUTTON, id = "android:id/button1", text = "OK", clickable = true),
+    )
+
+    private fun galleryFolderPicker(
+        insideDcim: Boolean = false,
+        insideDownload: Boolean = false,
+        rows: List<Pair<String, String>> = emptyList(),
+    ) = screen(
+        galleryPkg,
+        ObservationNode(type = "TextView", id = galleryId + "alertTitle", text = "Select a folder"),
+        ObservationNode(id = galleryId + "filepicker_breadcrumbs"),
+        ObservationNode(
+            ref = "internal-crumb",
+            type = "TextView",
+            id = galleryId + "breadcrumb_text",
+            text = "Internal",
+            clickable = true,
+        ),
+        *if (insideDcim) arrayOf(
+            ObservationNode(id = galleryId + "breadcrumb_text", text = "> DCIM", clickable = true),
+        ) else if (insideDownload) arrayOf(
+            ObservationNode(id = galleryId + "breadcrumb_text", text = "> Download", clickable = true),
+        ) else emptyArray(),
+        ObservationNode(id = galleryId + "filepicker_list"),
+        *rows.map { (ref, name) ->
+            ObservationNode(
+                ref = ref,
+                type = "LinearLayout",
+                id = galleryId + "list_item_holder",
+                clickable = true,
+                children = listOf(ObservationNode(id = galleryId + "list_item_name", text = name)),
+            )
+        }.toTypedArray(),
+        ObservationNode(type = BUTTON, id = "android:id/button2", text = "Cancel", clickable = true),
+        ObservationNode(ref = "ok", type = BUTTON, id = "android:id/button1", text = "OK", clickable = true),
+    )
+
+    @Test
+    fun `simple gallery copies the searched DCIM file into Download`() {
+        val anchor = AnchorCatalog.load(listOf("simplegallerypro")).single()
+        val file = "receipt_2023_01_22_sure_frog.jpg"
+        val goal = "In Simple Gallery Pro, copy $file in DCIM and save a copy with the same name in Download"
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+        val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        assertEquals(galleryPkg, launch.action.app)
+        assertEquals("dcim-row", (policy.anchorOn(goal, galleryHome()) as Decision.Act).action.ref)
+        assertEquals(
+            "search",
+            (policy.anchorOn(goal, galleryGrid("Search in DCIM", items = 2)) as Decision.Act).action.ref,
+        )
+        val type = policy.anchorOn(
+            goal,
+            galleryGrid("Search in DCIM", focused = true, items = 2),
+        ) as Decision.Act
+        assertEquals("ui.type", type.action.kind)
+        assertEquals(file, type.action.text)
+        val select = policy.anchorOn(goal, galleryGrid(file, items = 1)) as Decision.Act
+        assertEquals("ui.longPress", select.action.kind)
+        assertEquals("media-item", select.action.ref)
+        val more = policy.anchorOn(goal, galleryGrid(file, items = 1, selected = true)) as Decision.Act
+        assertEquals("ui.tap", more.action.kind)
+        assertEquals(1027, more.action.x)
+        assertEquals(212, more.action.y)
+        assertEquals(
+            "copy-to",
+            (policy.anchorOn(goal, galleryOverflowMenu()) as Decision.Act).action.ref,
+        )
+        assertEquals(
+            "other",
+            (policy.anchorOn(goal, galleryDestinationDialog()) as Decision.Act).action.ref,
+        )
+        assertEquals(
+            "internal-crumb",
+            (
+                policy.anchorOn(
+                    goal,
+                    galleryFolderPicker(insideDcim = true),
+                ) as Decision.Act
+                ).action.ref,
+        )
+        assertEquals(
+            "download-row",
+            (
+                policy.anchorOn(
+                    goal,
+                    galleryFolderPicker(rows = listOf("download-row" to "Download")),
+                ) as Decision.Act
+                ).action.ref,
+        )
+        assertEquals(
+            "ok",
+            (
+                policy.anchorOn(
+                    goal,
+                    galleryFolderPicker(insideDownload = true),
+                ) as Decision.Act
+                ).action.ref,
+        )
+        val done = policy.anchorOn(
+            goal,
+            galleryGrid(file, items = 1, selected = true),
+        ) as Decision.Say
+        assertNull(done.error)
+        assertTrue(done.answer.contains("copied to Download"), done.answer)
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

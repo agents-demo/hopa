@@ -104,6 +104,13 @@
   destination folder (requires_typed s40d). Benchmark: `MarkorMoveNote` passes with
   every step from `anchors` and no handoffs (7,970 / 8,006 planner tokens on seeds
   30 / 123 vs a failed 124,756-token model-only run).
+- **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
+  `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
+  same name in Download" opens DCIM, searches the exact file, long-presses the single
+  result, uses More options -> Copy to -> Other folder -> Internal -> Download -> OK,
+  and finishes on the selection screen with requires_typed s10. Benchmark:
+  `SaveCopyOfReceiptTaskEval` passes with every step from `anchors` and no handoffs
+  (12,777 / 7,061 planner tokens on seeds 30 / 123 vs 116,736 in model-only).
 - **Simple Draw Pro anchor** (`spec/anchors/simpledrawpro`, mission `create_drawing`):
   "Create a new drawing in Simple Draw Pro. Name it <file>. Save it in the Pictures
   folder within the sdk_gphone_x86_64 storage area." opens the Save as dialog, types the

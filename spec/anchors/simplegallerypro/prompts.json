@@ -1,0 +1,22 @@
+{
+  "name": "Simple Gallery Pro - prompt parsing cases",
+  "provenance": "Prompts and the parse_mission result checked by AnchorFixturesTest; only the AndroidWorld SaveCopy template is accepted.",
+  "prompts": [
+    {
+      "prompt": "In Simple Gallery Pro, copy receipt_2023_01_22_sure_frog.jpg in DCIM and save a copy with the same name in Download",
+      "status": "OK",
+      "kind": "copy_receipt",
+      "vars": {
+        "file": "receipt_2023_01_22_sure_frog.jpg"
+      }
+    },
+    {
+      "prompt": "Copy receipt.jpg in DCIM and save a copy in Download",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Open Simple Gallery Pro",
+      "status": "NEEDS_MODEL"
+    }
+  ]
+}

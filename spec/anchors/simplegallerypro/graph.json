@@ -1,0 +1,543 @@
+{
+  "meta": {
+    "app": "Simple Gallery Pro",
+    "package": "com.simplemobiletools.gallery.pro",
+    "screen": "1080x2400",
+    "states": "10",
+    "transitions": "10",
+    "task": "In Simple Gallery Pro, copy ${file} in DCIM and save a copy with the same name in Download",
+    "note": "Shaped from the AndroidWorld SaveCopyOfReceiptTaskEval model run and live uiautomator dumps. Search filters DCIM to one item, long-press selects it, More options -> Copy to opens Select destination, Other folder opens Internal > DCIM, breadcrumb Internal -> storage root, Download row -> Internal > Download, OK copies and returns to the selected screen (s5 terminal gated by requires_typed s10).",
+    "generated_from": "live uiautomator dumps of com.simplemobiletools.gallery.pro",
+    "synthetic_states": []
+  },
+  "states": [
+    {
+      "id": "s1",
+      "label": "Simple Gallery home - DCIM folder visible, Download hidden while empty",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/directories_coordinator"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/dir_holder"
+          },
+          {
+            "kind": "text",
+            "value": "DCIM",
+            "id": "com.simplemobiletools.gallery.pro:id/dir_name"
+          },
+          {
+            "kind": "none_text",
+            "value": "Download",
+            "id": "com.simplemobiletools.gallery.pro:id/dir_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/directories_coordinator",
+          "com.simplemobiletools.gallery.pro:id/dir_holder",
+          "com.simplemobiletools.gallery.pro:id/dir_name",
+          "com.simplemobiletools.gallery.pro:id/photo_cnt"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(DCIM folder)",
+          "target": "DCIM folder tile at the Simple Gallery home",
+          "find": {
+            "by": "text",
+            "value": "DCIM",
+            "match": "exact",
+            "within_ids": [
+              "com.simplemobiletools.gallery.pro:id/dir_name"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Empty folders are hidden; the task creates the receipt in DCIM so DCIM is the only visible folder."
+      ]
+    },
+    {
+      "id": "s2",
+      "label": "DCIM media grid before search",
+      "final": false,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/media_coordinator"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/media_grid"
+          },
+          {
+            "kind": "text",
+            "value": "Search in DCIM",
+            "id": "com.simplemobiletools.gallery.pro:id/top_toolbar_search"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.simplemobiletools.gallery.pro:id/action_mode_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/media_coordinator",
+          "com.simplemobiletools.gallery.pro:id/media_grid",
+          "com.simplemobiletools.gallery.pro:id/top_toolbar_search",
+          "com.simplemobiletools.gallery.pro:id/media_item_holder"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3",
+          "op": "click",
+          "action": "ui.click(Search in DCIM)",
+          "target": "the search field in the DCIM media toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.gallery.pro:id/top_toolbar_search",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Tapping the toolbar search turns it into a focused EditText."
+      ]
+    },
+    {
+      "id": "s3",
+      "label": "DCIM media grid - search field focused",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/media_coordinator"
+          },
+          {
+            "kind": "focused_id",
+            "value": "com.simplemobiletools.gallery.pro:id/top_toolbar_search"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/media_item_holder"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/media_coordinator",
+          "com.simplemobiletools.gallery.pro:id/top_toolbar_search",
+          "com.simplemobiletools.gallery.pro:id/media_item_holder"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "set_text",
+          "action": "ui.type(the receipt file name in the search field)",
+          "target": "the focused search field",
+          "find": null,
+          "text": "${file}"
+        }
+      ],
+      "explored": [
+        "Search filters the DCIM media grid to the exact file."
+      ]
+    },
+    {
+      "id": "s4",
+      "label": "DCIM media grid filtered to exactly the target file",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/media_coordinator"
+          },
+          {
+            "kind": "text",
+            "value": "${file}",
+            "id": "com.simplemobiletools.gallery.pro:id/top_toolbar_search"
+          },
+          {
+            "kind": "exactly_one_id",
+            "value": "media_item_holder"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.simplemobiletools.gallery.pro:id/action_mode_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/media_coordinator",
+          "com.simplemobiletools.gallery.pro:id/top_toolbar_search",
+          "com.simplemobiletools.gallery.pro:id/media_item_holder"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "long_press",
+          "action": "ui.longPress(the filtered media item)",
+          "target": "the single filtered media item (long-press selects it)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.gallery.pro:id/media_item_holder",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "The filtered grid holds exactly one media item; long-press enters the selection action mode."
+      ]
+    },
+    {
+      "id": "s5",
+      "label": "File copied to Download and selected",
+      "final": true,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/media_coordinator"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/action_mode_bar"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/action_mode_close_button"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/cab_delete"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/cab_share"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/action_mode_bar",
+          "com.simplemobiletools.gallery.pro:id/action_mode_close_button",
+          "com.simplemobiletools.gallery.pro:id/actionbar_title",
+          "com.simplemobiletools.gallery.pro:id/cab_delete",
+          "com.simplemobiletools.gallery.pro:id/cab_share"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "click",
+          "action": "ui.click(More options in the selection bar)",
+          "target": "More options button in the selection toolbar",
+          "find": {
+            "by": "point",
+            "value": [
+              1027,
+              212
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "The selection toolbar has Done, Delete, Share, More options."
+      ]
+    },
+    {
+      "id": "s6",
+      "label": "Selection overflow menu - Copy to / Move to / Rotate items",
+      "final": false,
+      "identify": {
+        "priority": 90,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Copy to",
+            "id": "com.simplemobiletools.gallery.pro:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Move to",
+            "id": "com.simplemobiletools.gallery.pro:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s7",
+          "op": "click",
+          "action": "ui.click(Copy to in the overflow menu)",
+          "target": "Copy to item in the selection overflow menu",
+          "find": {
+            "by": "text",
+            "value": "Copy to",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "The menu also has Move to, Rotate, Properties, Rename, Hide, Create shortcut, Open with, Set as, Resize, Edit."
+      ]
+    },
+    {
+      "id": "s7",
+      "label": "Select destination dialog - folders grid with Other folder button",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Select destination",
+            "id": "com.simplemobiletools.gallery.pro:id/alertTitle"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button3"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button2"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/dir_holder"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/alertTitle",
+          "com.simplemobiletools.gallery.pro:id/dir_holder",
+          "android:id/button1",
+          "android:id/button2",
+          "android:id/button3"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s8",
+          "op": "click",
+          "action": "ui.click(Other folder)",
+          "target": "Other folder button of the Select destination dialog",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button3",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "The destination grid hides the empty Download folder; Other folder opens the internal file picker."
+      ]
+    },
+    {
+      "id": "s8",
+      "label": "Select a folder file picker - inside DCIM (Internal > DCIM)",
+      "final": false,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Select a folder",
+            "id": "com.simplemobiletools.gallery.pro:id/alertTitle"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/filepicker_breadcrumbs"
+          },
+          {
+            "kind": "text",
+            "value": "Internal",
+            "id": "com.simplemobiletools.gallery.pro:id/breadcrumb_text"
+          },
+          {
+            "kind": "text_contains",
+            "value": "DCIM",
+            "id": "com.simplemobiletools.gallery.pro:id/breadcrumb_text"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/filepicker_list"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/alertTitle",
+          "com.simplemobiletools.gallery.pro:id/filepicker_breadcrumbs",
+          "com.simplemobiletools.gallery.pro:id/breadcrumb_text",
+          "com.simplemobiletools.gallery.pro:id/filepicker_list"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(Internal breadcrumb)",
+          "target": "Internal breadcrumb in the folder picker",
+          "find": {
+            "by": "text",
+            "value": "Internal",
+            "match": "exact",
+            "within_ids": [
+              "com.simplemobiletools.gallery.pro:id/breadcrumb_text"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Other folder opens inside the current DCIM directory with file rows; tapping Internal goes to the storage root."
+      ]
+    },
+    {
+      "id": "s9",
+      "label": "Select a folder file picker - internal storage root with Download row",
+      "final": false,
+      "identify": {
+        "priority": 76,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Select a folder",
+            "id": "com.simplemobiletools.gallery.pro:id/alertTitle"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/filepicker_breadcrumbs"
+          },
+          {
+            "kind": "text",
+            "value": "Internal",
+            "id": "com.simplemobiletools.gallery.pro:id/breadcrumb_text"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/filepicker_list"
+          },
+          {
+            "kind": "text",
+            "value": "Download",
+            "id": "com.simplemobiletools.gallery.pro:id/list_item_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/alertTitle",
+          "com.simplemobiletools.gallery.pro:id/breadcrumb_text",
+          "com.simplemobiletools.gallery.pro:id/filepicker_list",
+          "com.simplemobiletools.gallery.pro:id/list_item_name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(Download folder row)",
+          "target": "Download folder row in the folder picker",
+          "find": {
+            "by": "text",
+            "value": "Download",
+            "match": "exact",
+            "within_ids": [
+              "com.simplemobiletools.gallery.pro:id/list_item_name"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "The internal storage root lists Alarms..Music; Download is visible near the middle."
+      ]
+    },
+    {
+      "id": "s10",
+      "label": "Select a folder file picker - inside Download with OK button",
+      "final": false,
+      "identify": {
+        "priority": 77,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Select a folder",
+            "id": "com.simplemobiletools.gallery.pro:id/alertTitle"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/filepicker_breadcrumbs"
+          },
+          {
+            "kind": "text_contains",
+            "value": "Download",
+            "id": "com.simplemobiletools.gallery.pro:id/breadcrumb_text"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/alertTitle",
+          "com.simplemobiletools.gallery.pro:id/breadcrumb_text",
+          "android:id/button1",
+          "android:id/button2"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(OK in the folder picker)",
+          "target": "OK button of the folder picker (copies the file into Download)",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "OK performs the copy immediately and returns to the selected media screen."
+      ]
+    }
+  ]
+}

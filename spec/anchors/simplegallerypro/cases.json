@@ -1,0 +1,205 @@
+{
+  "name": "Simple Gallery Pro - next-state cases",
+  "provenance": "Case inputs follow copy_receipt; cases cover the full picker flow to s5 terminal and an unrelated mission abstaining.",
+  "cases": [
+    {
+      "id": "c01-open-dcim",
+      "task": "In Simple Gallery Pro, copy ${file} in DCIM and save a copy with the same name in Download",
+      "kind": "copy_receipt",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c02-focus-search",
+      "task": "In Simple Gallery Pro, copy ${file} in DCIM and save a copy with the same name in Download",
+      "kind": "copy_receipt",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c03-type-search",
+      "task": "In Simple Gallery Pro, copy ${file} in DCIM and save a copy with the same name in Download",
+      "kind": "copy_receipt",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c04-select-filtered",
+      "task": "In Simple Gallery Pro, copy ${file} in DCIM and save a copy with the same name in Download",
+      "kind": "copy_receipt",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c05-open-overflow",
+      "task": "In Simple Gallery Pro, copy ${file} in DCIM and save a copy with the same name in Download",
+      "kind": "copy_receipt",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "options": [
+        "s6",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c06-copy-to",
+      "task": "In Simple Gallery Pro, copy ${file} in DCIM and save a copy with the same name in Download",
+      "kind": "copy_receipt",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6"
+      ],
+      "options": [
+        "s7",
+        "finish"
+      ],
+      "expected": "s7"
+    },
+    {
+      "id": "c07-other-folder",
+      "task": "In Simple Gallery Pro, copy ${file} in DCIM and save a copy with the same name in Download",
+      "kind": "copy_receipt",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7"
+      ],
+      "options": [
+        "s8",
+        "finish"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c08-internal-root",
+      "task": "In Simple Gallery Pro, copy ${file} in DCIM and save a copy with the same name in Download",
+      "kind": "copy_receipt",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8"
+      ],
+      "options": [
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c09-download-folder",
+      "task": "In Simple Gallery Pro, copy ${file} in DCIM and save a copy with the same name in Download",
+      "kind": "copy_receipt",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c10-confirm-copy",
+      "task": "In Simple Gallery Pro, copy ${file} in DCIM and save a copy with the same name in Download",
+      "kind": "copy_receipt",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9",
+        "s10"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c12-unrelated-abstains",
+      "task": "In Simple Gallery Pro, copy ${file} in DCIM and save a copy with the same name in Download",
+      "kind": "",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "ask_model"
+    }
+  ]
+}

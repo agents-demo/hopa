@@ -1731,6 +1731,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "simplegallerypro",
+      "name": "Simple Gallery Pro",
+      "package": "com.simplemobiletools.gallery.pro",
+      "anchor": "simplegallerypro",
+      "tasks": [
+        {
+          "id": "copy_receipt",
+          "description": "Copy a DCIM file with the same name into Download in Simple Gallery Pro.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "File name in DCIM.",
+              "example": "receipt.jpg"
+            }
+          },
+          "anchor": {
+            "kind": "copy_receipt",
+            "mission": "In Simple Gallery Pro, copy {file_name} in DCIM and save a copy with the same name in Download"
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
     }
   ]
 }

@@ -614,6 +614,20 @@ class AnchorPlanSourceTest {
     }
 
     @Test
+    fun `a simple gallery copy mission becomes the anchor step`() = runBlocking {
+        val goal = "In Simple Gallery Pro, copy receipt_2023_01_22_sure_frog.jpg in DCIM and save a copy " +
+            "with the same name in Download"
+        val model = ScriptedModel(listOf("simplegallerypro: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("simplegallerypro", step.app)
+        assertEquals(goal, step.mission)
+        assertTrue(model.requests.single().messages.first().content.contains("copy_receipt"))
+    }
+
+    @Test
     fun `a simple draw pro mission becomes the anchor step`() = runBlocking {
         val goal = "Create a new drawing in Simple Draw Pro. Name it sketch.svg. Save it in the " +
             "Pictures folder within the sdk_gphone_x86_64 storage area."

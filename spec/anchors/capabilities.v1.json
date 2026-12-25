@@ -2118,6 +2118,46 @@
       ]
     },
     {
+      "id": "simplegallerypro",
+      "name": "Simple Gallery Pro",
+      "package": "com.simplemobiletools.gallery.pro",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "copy_receipt",
+          "description": "Copy a DCIM file with the same name into Download in Simple Gallery Pro.",
+          "fields": {
+            "file": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "In Simple Gallery Pro, copy {file_name} in DCIM and save a copy with the same name in Download"
+          ],
+          "examples": [
+            "In Simple Gallery Pro, copy receipt_2023_01_22_sure_frog.jpg in DCIM and save a copy with the same name in Download"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "copy_receipt",
+          "description": "Copy a DCIM file with the same name into Download in Simple Gallery Pro.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "File name in DCIM.",
+              "values": [],
+              "default": "",
+              "example": "receipt.jpg"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "whatsapp",
       "name": "WhatsApp",
       "package": "com.whatsapp",
