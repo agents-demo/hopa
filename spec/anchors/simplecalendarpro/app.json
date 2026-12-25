@@ -83,14 +83,33 @@
         "title": "text"
       },
       "engine_task": "delete calendar event"
+    },
+    {
+      "kind": "delete_day_events",
+      "pattern": "^(?:please\\s+)?in\\s+simple\\s+calendar\\s+pro,?\\s+delete\\s+all\\s+events\\s+scheduled\\s+for\\s+this\\s+(?P<dayofweek>Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)\\.?$",
+      "fields": {
+        "dayofweek": "text"
+      },
+      "choices": {
+        "dayofweek": {
+          "monday": "22",
+          "tuesday": "23",
+          "wednesday": "24",
+          "thursday": "25",
+          "friday": "26",
+          "saturday": "27"
+        }
+      },
+      "engine_task": "delete events on relative day"
     }
   ],
   "mask_vars": [
     "date",
-    "hour",
-    "title",
+    "dayofweek",
     "description",
-    "minutes"
+    "hour",
+    "minutes",
+    "title"
   ],
   "task_mask": true,
   "label_cues": {
@@ -103,13 +122,26 @@
       "delete",
       "calendar",
       "event"
+    ],
+    "delete_day_events": [
+      "delete",
+      "events",
+      "calendar"
     ]
   },
-  "finish_states": [],
+  "finish_states": [
+    "s14empty"
+  ],
   "out_of_scope_vars": {
     "add_event": "AndroidWorld SimpleCalendarAddOneEvent goal shape only; the event editor is prefilled through the system.addEvent channel.",
-    "delete_event_one": "Deletes one calendar event found by exact title search; Confirm Yes is approval-gated."
+    "delete_event_one": "Deletes one calendar event found by exact title search; Confirm Yes is approval-gated.",
+    "delete_day_events": "Deletes every event shown in the day list for this Monday-Saturday: taps the fixed October 2023 week-grid cell by day index, then loops event editor -> Delete -> approval Yes until the day event list is empty."
   },
   "error_texts": [],
-  "evidence_prefix": "simplecalendarpro"
+  "evidence_prefix": "simplecalendarpro",
+  "kind_terminals": {
+    "delete_day_events": [
+      "s14empty"
+    ]
+  }
 }

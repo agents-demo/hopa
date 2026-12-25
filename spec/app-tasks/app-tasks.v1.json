@@ -2191,6 +2191,30 @@
           }
         },
         {
+          "id": "delete_day_events",
+          "description": "Delete all events on this weekday (Monday-Saturday) in Simple Calendar Pro.",
+          "params": {
+            "day_of_week": {
+              "type": "enum",
+              "required": true,
+              "values": [
+                "Monday",
+                "Tuesday",
+                "Wednesday",
+                "Thursday",
+                "Friday",
+                "Saturday"
+              ],
+              "description": "Weekday name.",
+              "example": "Monday"
+            }
+          },
+          "anchor": {
+            "kind": "delete_day_events",
+            "mission": "In Simple Calendar Pro, delete all events scheduled for this {day_of_week}."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

@@ -275,6 +275,14 @@
   Benchmark: `RecipeDeleteMultipleRecipes` passes with every step from `anchors` and no
   handoffs on seeds 30 and 123 (3,659 / 3,659 planner tokens in the final approval turn;
   `--benchmark-approval`); `RecipeDeleteSingleRecipe` re-verified.
+- **Simple Calendar Pro relative-day delete anchor** (`delete_day_events`): "In Simple
+  Calendar Pro, delete all events scheduled for this <weekday>." maps Monday–Saturday to
+  the fixed October 2023 week-grid child index, taps that day cell (new selector
+  `child_index_template`), then loops day event -> editor Delete -> approval-gated Yes
+  until no event rows remain. Benchmark: `SimpleCalendarDeleteEventsOnRelativeDay` passes
+  with every step from `anchors` and no handoffs on seeds 30 and 123 (3,690 / 3,703
+  planner tokens in the final approval turn vs 69,003 in model-only; `--benchmark-approval`);
+  add-event and delete-one-event re-verified.
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

@@ -829,6 +829,19 @@ class AnchorPlanSourceTest {
     }
 
     @Test
+    fun `a calendar relative-day delete mission becomes the anchor step`() = runBlocking {
+        val goal = "In Simple Calendar Pro, delete all events scheduled for this Monday."
+        val model = ScriptedModel(listOf("simplecalendarpro: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("simplecalendarpro", step.app)
+        assertEquals(goal, step.mission)
+        assertTrue(model.requests.single().messages.first().content.contains("delete_day_events"))
+    }
+
+    @Test
     fun `a settings toggle mission becomes the anchor step`() = runBlocking {
         val goal = "Turn wifi on."
         val model = ScriptedModel(listOf("settings: $goal"))

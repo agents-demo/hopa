@@ -103,6 +103,14 @@
     {
       "prompt": "In Simple Calendar Pro, delete all the calendar events on 2023-10-24",
       "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "In Simple Calendar Pro, delete all events scheduled for this Monday.",
+      "status": "OK",
+      "kind": "delete_day_events",
+      "vars": {
+        "dayofweek": "22"
+      }
     }
   ]
 }

@@ -290,6 +290,9 @@ address in one tap.
 - On Android, **OsmAnd** is covered by an anchor too: adding a favorite location marker
   searches the map for the location or coordinates, opens the result, taps Add, names the
   favorite and taps Save; adding a location marker uses the same search and taps Marker.
+- On Android, **Simple Calendar Pro** also deletes all events on a relative weekday by
+  tapping the week-grid cell and looping event Delete approvals until the day list is
+  empty.
 - On Android, **Pro Expense** is covered by an anchor too: adding an expense fills the
   form (swiping the category row when needed), picks the category and note and saves;
   deleting named expenses (one or three in order) opens

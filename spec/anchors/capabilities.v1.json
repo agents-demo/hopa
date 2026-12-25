@@ -2864,6 +2864,30 @@
           ]
         },
         {
+          "kind": "delete_day_events",
+          "description": "Delete all events on this weekday (Monday-Saturday) in Simple Calendar Pro.",
+          "fields": {
+            "dayofweek": "text"
+          },
+          "choices": {
+            "dayofweek": [
+              "friday",
+              "monday",
+              "saturday",
+              "thursday",
+              "tuesday",
+              "wednesday"
+            ]
+          },
+          "defaults": {},
+          "templates": [
+            "In Simple Calendar Pro, delete all events scheduled for this {day_of_week}."
+          ],
+          "examples": [
+            "In Simple Calendar Pro, delete all events scheduled for this Monday."
+          ]
+        },
+        {
           "kind": "delete_event_one",
           "description": "Delete one calendar event by exact title search (asks approval before Yes).",
           "fields": {
@@ -3131,6 +3155,27 @@
               "values": [],
               "default": "",
               "example": "Workshop on Project X"
+            }
+          }
+        },
+        {
+          "id": "delete_day_events",
+          "description": "Delete all events on this weekday (Monday-Saturday) in Simple Calendar Pro.",
+          "params": {
+            "day_of_week": {
+              "type": "enum",
+              "required": true,
+              "description": "Weekday name.",
+              "values": [
+                "Monday",
+                "Tuesday",
+                "Wednesday",
+                "Thursday",
+                "Friday",
+                "Saturday"
+              ],
+              "default": "",
+              "example": "Monday"
             }
           }
         }

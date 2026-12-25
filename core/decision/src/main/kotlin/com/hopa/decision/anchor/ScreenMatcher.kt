@@ -131,7 +131,9 @@ object ScreenMatcher {
         if (find.withinIds.isNotEmpty()) {
             hits = hits.filter { f -> find.withinIds.any { f.node.id.endsWith(it) } }
         }
-        find.childIndex?.let { i -> hits = if (hits.size > i) listOf(hits[i]) else emptyList() }
+        val wantedIndex = find.childIndex
+            ?: find.childIndexTemplate?.let { fill(it, variables).trim().toIntOrNull() }
+        wantedIndex?.let { i -> hits = if (hits.size > i) listOf(hits[i]) else emptyList() }
         if (hits.size > 1) {
             val clickable = hits.filter { it.node.clickable }
             if (clickable.size == 1) hits = clickable

@@ -226,6 +226,8 @@ data class Selector(
     val value: String,
     val match: String = "exact",
     val childIndex: Int? = null,
+    /** A template (e.g. "${day_of_week}") resolved to the child index at match time. */
+    val childIndexTemplate: String? = null,
     val withinIds: List<String> = emptyList(),
     val tapAncestor: Boolean = false,
     /** Only nodes of exactly this widget class (the graph's "class" filter). */

@@ -182,6 +182,7 @@ object AnchorLoader {
             value = value,
             match = it.string("match", "exact"),
             childIndex = (it["child_index"] as? JsonPrimitive)?.intOrNull,
+            childIndexTemplate = it["child_index_template"]?.text()?.takeIf { t -> t.isNotBlank() },
             withinIds = it.array("within_ids").map { id -> id.text() },
             tapAncestor = it.string("tap", "") == "clickable_ancestor",
             widgetClass = it["class"]?.text(),

@@ -3,10 +3,10 @@
     "app": "Simple Calendar Pro",
     "package": "com.simplemobiletools.calendar.pro",
     "screen": "1080x2400",
-    "states": "9",
-    "transitions": "10",
+    "states": "14",
+    "transitions": "15",
     "task": "Create a calendar event on ${date} at ${hour}h titled ${title} with description ${description} lasting ${minutes} mins",
-    "note": "Built from live uiautomator dumps after an ACTION_INSERT event intent with title/beginTime/endTime/description; the app-tasks catalog supplies the system.addEvent channel that prefills the editor, then the anchor taps Save -> Disclaimer OK and ends with then. add_event_repeating adds s1 -> s4 repetition picker -> s3 selected repetition -> Save s2 -> Disclaimer OK. delete_event_one searches the exact title (s0 -> s5 -> s6), long-presses result -> selection s7 -> delete confirm s8 -> approval-gated Yes then answer.",
+    "note": "Built from live uiautomator dumps after an ACTION_INSERT event intent with title/beginTime/endTime/description; the app-tasks catalog supplies the system.addEvent channel that prefills the editor, then the anchor taps Save -> Disclaimer OK and ends with then. add_event_repeating adds s1 -> s4 repetition picker -> s3 selected repetition -> Save s2 -> Disclaimer OK. delete_event_one searches the exact title (s0 -> s5 -> s6), long-presses result -> selection s7 -> delete confirm s8 -> approval-gated Yes then answer. delete_day_events taps month_view_background child_index_template ${dayofweek} (22..27) -> s10 event list -> s11 editor -> s12 approval delete -> s13events loop or s14empty finish.",
     "generated_from": "live uiautomator dumps of com.simplemobiletools.calendar.pro",
     "synthetic_states": []
   },
@@ -49,6 +49,18 @@
             "by": "resource-id",
             "value": "com.simplemobiletools.calendar.pro:id/top_toolbar_search",
             "match": "exact"
+          }
+        },
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(the calendar day cell for this ${dayofweek} index)",
+          "target": "the calendar month day cell for the relative weekday",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/month_view_background",
+            "match": "exact",
+            "child_index_template": "${dayofweek}"
           }
         }
       ],
@@ -465,6 +477,215 @@
       ],
       "explored": [
         "The confirmation says 'Are you sure you want to proceed with the deletion?' with No and Yes; Yes removes the event from the DB."
+      ]
+    },
+    {
+      "id": "s10",
+      "label": "Day view - events list has event rows",
+      "final": false,
+      "identify": {
+        "priority": 45,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/day_events"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/event_item_holder"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/day_events",
+          "com.simplemobiletools.calendar.pro:id/event_item_holder",
+          "com.simplemobiletools.calendar.pro:id/event_item_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s11",
+          "op": "click",
+          "action": "ui.click(the first event row)",
+          "target": "the first event row in the day list",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/event_item_holder",
+            "match": "exact",
+            "child_index": 0
+          }
+        }
+      ],
+      "explored": [
+        "Tapping a month cell opens the day view list of event rows; tapping the first row opens Edit Event."
+      ]
+    },
+    {
+      "id": "s11",
+      "label": "Event editor - generic events (no add-event variables)",
+      "final": false,
+      "identify": {
+        "priority": 39,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/event_coordinator"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/save"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/delete"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/event_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/event_coordinator",
+          "com.simplemobiletools.calendar.pro:id/save",
+          "com.simplemobiletools.calendar.pro:id/delete",
+          "com.simplemobiletools.calendar.pro:id/event_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s12",
+          "op": "click",
+          "action": "ui.click(Delete event)",
+          "target": "Delete button in the event editor toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/delete",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Edit Event has a toolbar Delete button."
+      ]
+    },
+    {
+      "id": "s12",
+      "label": "Delete event confirmation - No / Yes",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/delete_event_description"
+          },
+          {
+            "kind": "text",
+            "value": "Yes",
+            "id": "android:id/button1"
+          },
+          {
+            "kind": "text",
+            "value": "No",
+            "id": "android:id/button2"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/delete_event_description",
+          "android:id/button1",
+          "android:id/button2"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s13events",
+          "op": "click",
+          "action": "ui.click(Yes in the delete confirmation)",
+          "target": "Yes button of the delete event confirmation (approval-gated)",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          },
+          "approval": true
+        }
+      ],
+      "explored": [
+        "Yes deletes the event and returns to the day list."
+      ]
+    },
+    {
+      "id": "s13events",
+      "label": "Day view - remaining event rows shown",
+      "final": false,
+      "identify": {
+        "priority": 45,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/day_events"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/event_item_holder"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/day_events",
+          "com.simplemobiletools.calendar.pro:id/event_item_holder",
+          "com.simplemobiletools.calendar.pro:id/event_item_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s11",
+          "op": "click",
+          "action": "ui.click(the next event row)",
+          "target": "the first remaining event row in the day list",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/event_item_holder",
+            "match": "exact",
+            "child_index": 0
+          }
+        }
+      ],
+      "explored": [
+        "Tracked clone of s10 after deletion; repeats until the day has no event rows."
+      ]
+    },
+    {
+      "id": "s14empty",
+      "label": "Day view - no events remain on the day",
+      "final": true,
+      "identify": {
+        "priority": 46,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/day_events"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.simplemobiletools.calendar.pro:id/event_item_holder"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/day_events"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "Empty day list has day_events with no event_item_holder; done."
       ]
     }
   ]

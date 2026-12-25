@@ -189,6 +189,89 @@
         "finish"
       ],
       "expected": "s6"
+    },
+    {
+      "id": "c-day-open",
+      "task": "In Simple Calendar Pro, delete all events scheduled for this ${day_of_week}.",
+      "kind": "delete_day_events",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "s10",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c-day-event",
+      "task": "In Simple Calendar Pro, delete all events scheduled for this ${day_of_week}.",
+      "kind": "delete_day_events",
+      "question": "",
+      "calls": [
+        "s10"
+      ],
+      "options": [
+        "s11",
+        "finish"
+      ],
+      "expected": "s11"
+    },
+    {
+      "id": "c-day-delete",
+      "task": "In Simple Calendar Pro, delete all events scheduled for this ${day_of_week}.",
+      "kind": "delete_day_events",
+      "question": "",
+      "calls": [
+        "s11"
+      ],
+      "options": [
+        "s12",
+        "finish"
+      ],
+      "expected": "s12"
+    },
+    {
+      "id": "c-day-confirm",
+      "task": "In Simple Calendar Pro, delete all events scheduled for this ${day_of_week}.",
+      "kind": "delete_day_events",
+      "question": "",
+      "calls": [
+        "s12"
+      ],
+      "options": [
+        "s13events",
+        "finish"
+      ],
+      "expected": "s13events"
+    },
+    {
+      "id": "c-day-loop",
+      "task": "In Simple Calendar Pro, delete all events scheduled for this ${day_of_week}.",
+      "kind": "delete_day_events",
+      "question": "",
+      "calls": [
+        "s13events"
+      ],
+      "options": [
+        "s11",
+        "finish"
+      ],
+      "expected": "s11"
+    },
+    {
+      "id": "c-day-done",
+      "task": "In Simple Calendar Pro, delete all events scheduled for this ${day_of_week}.",
+      "kind": "delete_day_events",
+      "question": "",
+      "calls": [
+        "s14empty"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

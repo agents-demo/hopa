@@ -4657,6 +4657,81 @@ class AnchorDecisionPolicyTest {
         }
     }
 
+    private fun calMonthHome() = screen(
+        calPkg,
+        ObservationNode(id = calId + "month_calendar_holder"),
+        ObservationNode(id = calId + "month_view"),
+        ObservationNode(id = calId + "calendar_fab"),
+        *Array(42) { i ->
+            ObservationNode(ref = "cell$i", type = "View", id = calId + "month_view_background", clickable = true)
+        },
+    )
+
+    private fun calDayEvents(hasEvent: Boolean) = screen(
+        calPkg,
+        ObservationNode(id = calId + "day_events"),
+        *if (hasEvent) arrayOf(
+            ObservationNode(ref = "event0", type = "ViewGroup", id = calId + "event_item_holder", clickable = true),
+        ) else emptyArray(),
+    )
+
+    private fun calEventEditor() = screen(
+        calPkg,
+        ObservationNode(id = calId + "event_coordinator"),
+        ObservationNode(id = calId + "save"),
+        ObservationNode(ref = "delete", type = BUTTON, id = calId + "delete", clickable = true),
+        ObservationNode(type = EDIT, id = calId + "event_title", text = "Review session"),
+    )
+
+    private fun calDeleteConfirm() = screen(
+        calPkg,
+        ObservationNode(type = "TextView", id = calId + "delete_event_description", text = "Are you sure you want to proceed with the deletion?"),
+        ObservationNode(ref = "yes", type = BUTTON, id = "android:id/button1", text = "Yes", clickable = true),
+        ObservationNode(ref = "no", type = BUTTON, id = "android:id/button2", text = "No", clickable = true),
+    )
+
+    @Test
+    fun `simple calendar deletes all events on the relative weekday with approvals`() {
+        val anchor = AnchorCatalog.load(listOf("simplecalendarpro")).single()
+        val goal = "In Simple Calendar Pro, delete all events scheduled for this Monday."
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        assertEquals("delete_day_events", parsed.kind)
+        assertEquals("22", parsed.variables["dayofweek"])
+        val store = AnchorApprovalStore()
+        var goalNow = goal
+        var policy = AnchorDecisionPolicy(goalNow, listOf(anchor), mission = parsed, approvals = store)
+        val launch = policy.anchorOn(goalNow, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        val dayCell = policy.anchorOn(goalNow, calMonthHome()) as Decision.Act
+        assertEquals("ui.tap", dayCell.action.kind)
+        assertEquals("cell22", dayCell.action.ref)
+        var deletes = 0
+        while (deletes < 2) {
+            val open = policy.anchorOn(goalNow, calDayEvents(true)) as Decision.Act
+            assertEquals("event0", open.action.ref, "open event $deletes")
+            val delete = policy.anchorOn(goalNow, calEventEditor()) as Decision.Act
+            assertEquals("delete", delete.action.ref)
+            val ask = policy.anchorOn(goalNow, calDeleteConfirm()) as Decision.Ask
+            assertTrue(ask.needsApproval, "ask $deletes")
+            val yesGoal = "Yes, go ahead"
+            val resumed = AnchorDecisionPolicy(yesGoal, listOf(anchor), approvals = store)
+            val yes = resumed.anchorOn(yesGoal, calDeleteConfirm()) as Decision.Act
+            assertEquals("ui.tap", yes.action.kind)
+            assertEquals("yes", yes.action.ref)
+            assertNull(yes.then)
+            policy = resumed
+            goalNow = yesGoal
+            deletes += 1
+        }
+        var done = policy.anchorOn(goalNow, calDayEvents(false))
+        var guard = 0
+        while (done is Decision.Act && done.action.kind == "ui.observe" && guard++ < 3) {
+            done = policy.anchorOn(goalNow, calDayEvents(false))
+        }
+        assertTrue(done is Decision.Say, "done=$done")
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 
