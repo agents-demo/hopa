@@ -1,0 +1,34 @@
+{
+  "name": "Settings - prompt parsing cases",
+  "provenance": "Prompts checked by AnchorFixturesTest; wifi/bluetooth on/off shapes are supported, other settings stay with the model.",
+  "prompts": [
+    {
+      "prompt": "Turn wifi on.",
+      "status": "OK",
+      "kind": "wifi_on",
+      "vars": {}
+    },
+    {
+      "prompt": "Turn wifi off.",
+      "status": "OK",
+      "kind": "wifi_off",
+      "vars": {}
+    },
+    {
+      "prompt": "Turn bluetooth on.",
+      "status": "OK",
+      "kind": "bluetooth_on",
+      "vars": {}
+    },
+    {
+      "prompt": "Turn bluetooth off.",
+      "status": "OK",
+      "kind": "bluetooth_off",
+      "vars": {}
+    },
+    {
+      "prompt": "Turn airplane mode on.",
+      "status": "NEEDS_MODEL"
+    }
+  ]
+}

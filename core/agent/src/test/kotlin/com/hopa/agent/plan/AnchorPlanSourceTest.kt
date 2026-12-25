@@ -614,6 +614,19 @@ class AnchorPlanSourceTest {
     }
 
     @Test
+    fun `a settings toggle mission becomes the anchor step`() = runBlocking {
+        val goal = "Turn wifi on."
+        val model = ScriptedModel(listOf("settings: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("settings", step.app)
+        assertEquals(goal, step.mission)
+        assertTrue(model.requests.single().messages.first().content.contains("wifi_on"))
+    }
+
+    @Test
     fun `a simple gallery copy mission becomes the anchor step`() = runBlocking {
         val goal = "In Simple Gallery Pro, copy receipt_2023_01_22_sure_frog.jpg in DCIM and save a copy " +
             "with the same name in Download"

@@ -2933,6 +2933,161 @@ class AnchorDecisionPolicyTest {
         assertTrue(done.answer.contains("copied to Download"), done.answer)
     }
 
+    private val settingsPkg = "com.android.settings"
+
+    private fun settingsHome() = screen(
+        settingsPkg,
+        ObservationNode(id = "settings_homepage_container"),
+        ObservationNode(id = "homepage_title", text = "Settings"),
+        ObservationNode(id = "search_action_bar", clickable = true),
+        ObservationNode(
+            ref = "net-row",
+            type = "LinearLayout",
+            clickable = true,
+            children = listOf(ObservationNode(id = "android:id/title", text = "Network & internet")),
+        ),
+        ObservationNode(
+            ref = "connected-row",
+            type = "LinearLayout",
+            clickable = true,
+            children = listOf(ObservationNode(id = "android:id/title", text = "Connected devices")),
+        ),
+    )
+
+    private fun settingsNetwork() = screen(
+        settingsPkg,
+        ObservationNode(id = "android:id/action_bar"),
+        ObservationNode(
+            ref = "internet-row",
+            type = "LinearLayout",
+            clickable = true,
+            children = listOf(ObservationNode(id = "android:id/title", text = "Internet")),
+        ),
+        ObservationNode(type = "TextView", id = "android:id/title", text = "Airplane mode"),
+    )
+
+    private fun settingsWifiSwitch(checked: Boolean) = screen(
+        settingsPkg,
+        ObservationNode(id = "android:id/action_bar"),
+        ObservationNode(type = "TextView", id = "android:id/title", text = "Wi-Fi"),
+        ObservationNode(
+            ref = "switch",
+            type = "Switch",
+            id = "android:id/switch_widget",
+            checked = checked,
+        ),
+    )
+
+    private fun settingsConnected() = screen(
+        settingsPkg,
+        ObservationNode(description = "Connected devices"),
+        ObservationNode(
+            ref = "prefs-row",
+            type = "LinearLayout",
+            clickable = true,
+            children = listOf(ObservationNode(id = "android:id/title", text = "Connection preferences")),
+        ),
+        ObservationNode(type = "TextView", id = "android:id/title", text = "Pair new device"),
+    )
+
+    private fun settingsConnPrefs() = screen(
+        settingsPkg,
+        ObservationNode(
+            ref = "bt-row",
+            type = "LinearLayout",
+            clickable = true,
+            children = listOf(ObservationNode(id = "android:id/title", text = "Bluetooth")),
+        ),
+        ObservationNode(type = "TextView", id = "android:id/title", text = "Cast"),
+        ObservationNode(type = "TextView", id = "android:id/title", text = "Nearby Share"),
+    )
+
+    private fun settingsBluetoothSwitch(checked: Boolean) = screen(
+        settingsPkg,
+        ObservationNode(type = "TextView", text = "Use Bluetooth"),
+        ObservationNode(
+            ref = "switch",
+            type = "Switch",
+            id = "android:id/switch_widget",
+            checked = checked,
+        ),
+    )
+
+    @Test
+    fun `settings toggles wifi and bluetooth only when the switch differs from the goal`() {
+        val anchor = AnchorCatalog.load(listOf("settings")).single()
+        val cases = listOf(
+            Quad("Turn wifi on.", true, true),
+            Quad("Turn wifi off.", false, true),
+            Quad("Turn bluetooth on.", true, false),
+            Quad("Turn bluetooth off.", false, false),
+        )
+        fun settle(p: AnchorDecisionPolicy, goal: String, obs: Observation): Decision {
+            var decision = p.anchorOn(goal, obs)
+            // A transition targets the ON state; an OFF screen is one settling observation away.
+            if ((decision as? Decision.Act)?.action?.kind == "ui.observe") {
+                decision = p.anchorOn(goal, obs)
+            }
+            return decision
+        }
+        for ((goal, targetOn, wifi) in cases) {
+            val parsed = MissionParser.parse(anchor, goal)
+            assertEquals("OK", parsed.status, parsed.reason)
+            val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+            assertEquals(
+                "ui.launch",
+                (
+                    policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+                    ).action.kind,
+            )
+            val homeTap = policy.anchorOn(goal, settingsHome()) as Decision.Act
+            assertEquals(if (wifi) "net-row" else "connected-row", homeTap.action.ref, goal)
+            if (wifi) {
+                assertEquals(
+                    "internet-row",
+                    (policy.anchorOn(goal, settingsNetwork()) as Decision.Act).action.ref,
+                )
+                val flip = settle(policy, goal, settingsWifiSwitch(checked = !targetOn)) as Decision.Act
+                assertEquals("ui.tap", flip.action.kind, goal)
+                assertEquals("switch", flip.action.ref, goal)
+                val done = policy.anchorOn(goal, settingsWifiSwitch(checked = targetOn)) as Decision.Say
+                assertNull(done.error, goal)
+                assertTrue(done.answer.contains(if (targetOn) "ON" else "OFF"), "$goal answer=${done.answer}")
+            } else {
+                assertEquals(
+                    "prefs-row",
+                    (policy.anchorOn(goal, settingsConnected()) as Decision.Act).action.ref,
+                )
+                assertEquals(
+                    "bt-row",
+                    (policy.anchorOn(goal, settingsConnPrefs()) as Decision.Act).action.ref,
+                )
+                val flip = settle(policy, goal, settingsBluetoothSwitch(checked = !targetOn)) as Decision.Act
+                assertEquals("ui.tap", flip.action.kind, goal)
+                assertEquals("switch", flip.action.ref, goal)
+                val done = policy.anchorOn(goal, settingsBluetoothSwitch(checked = targetOn)) as Decision.Say
+                assertNull(done.error, goal)
+                assertTrue(done.answer.contains(if (targetOn) "ON" else "OFF"), "$goal answer=${done.answer}")
+            }
+            // Verify variant: already in the target state -> finish without tapping the switch.
+            val verify = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+            verify.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home")))
+            verify.anchorOn(goal, settingsHome())
+            if (wifi) {
+                verify.anchorOn(goal, settingsNetwork())
+                val already = settle(verify, goal, settingsWifiSwitch(checked = targetOn))
+                assertTrue(already is Decision.Say, "$goal verify=$already")
+            } else {
+                verify.anchorOn(goal, settingsConnected())
+                verify.anchorOn(goal, settingsConnPrefs())
+                val already = settle(verify, goal, settingsBluetoothSwitch(checked = targetOn))
+                assertTrue(already is Decision.Say, "$goal verify=$already")
+            }
+        }
+    }
+
+    private data class Quad(val goal: String, val targetOn: Boolean, val wifi: Boolean)
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

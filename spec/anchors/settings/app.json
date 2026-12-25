@@ -1,0 +1,92 @@
+{
+  "name": "Settings",
+  "package": "com.android.settings",
+  "home_state": "s1",
+  "home_states": [
+    "s1"
+  ],
+  "strip_app_prefix": [
+    "open settings and",
+    "open the settings app and",
+    "open settings to",
+    "open the settings app to"
+  ],
+  "strip_app_suffix": [
+    "in settings",
+    "on settings",
+    "in the settings app"
+  ],
+  "missions": [
+    {
+      "kind": "wifi_on",
+      "pattern": "^(?:please\\s+)?turn\\s+(?:wi-?fi|wifi)\\s+on\\s*[.!]?$",
+      "fields": {},
+      "engine_task": "turn wifi on"
+    },
+    {
+      "kind": "wifi_off",
+      "pattern": "^(?:please\\s+)?turn\\s+(?:wi-?fi|wifi)\\s+off\\s*[.!]?$",
+      "fields": {},
+      "engine_task": "turn wifi off"
+    },
+    {
+      "kind": "bluetooth_on",
+      "pattern": "^(?:please\\s+)?turn\\s+bluetooth\\s+on\\s*[.!]?$",
+      "fields": {},
+      "engine_task": "turn bluetooth on"
+    },
+    {
+      "kind": "bluetooth_off",
+      "pattern": "^(?:please\\s+)?turn\\s+bluetooth\\s+off\\s*[.!]?$",
+      "fields": {},
+      "engine_task": "turn bluetooth off"
+    }
+  ],
+  "mask_vars": [],
+  "task_mask": false,
+  "label_cues": {
+    "wifi_on": [
+      "wifi",
+      "on"
+    ],
+    "wifi_off": [
+      "wifi",
+      "off"
+    ],
+    "bluetooth_on": [
+      "bluetooth",
+      "on"
+    ],
+    "bluetooth_off": [
+      "bluetooth",
+      "off"
+    ]
+  },
+  "kind_terminals": {
+    "wifi_on": [
+      "s3on"
+    ],
+    "wifi_off": [
+      "s3off"
+    ],
+    "bluetooth_on": [
+      "s7on"
+    ],
+    "bluetooth_off": [
+      "s7off"
+    ]
+  },
+  "requires_typed": {},
+  "finish_states": [
+    "s3on",
+    "s3off",
+    "s7on",
+    "s7off"
+  ],
+  "out_of_scope_vars": {
+    "wifi": "Wi-Fi switch on Settings > Network & internet > Internet; the anchor detects checked/unchecked and only taps when needed",
+    "bluetooth": "Bluetooth switch on Settings > Connected devices > Connection preferences > Bluetooth; the anchor detects checked/unchecked and only taps when needed"
+  },
+  "error_texts": [],
+  "evidence_prefix": "settings"
+}

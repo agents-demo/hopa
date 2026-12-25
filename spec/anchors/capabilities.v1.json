@@ -2075,6 +2075,89 @@
       ]
     },
     {
+      "id": "settings",
+      "name": "Settings",
+      "package": "com.android.settings",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "bluetooth_off",
+          "description": "Turn Bluetooth off in Settings.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Turn bluetooth off."
+          ],
+          "examples": [
+            "Turn bluetooth off."
+          ]
+        },
+        {
+          "kind": "bluetooth_on",
+          "description": "Turn Bluetooth on in Settings.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Turn bluetooth on."
+          ],
+          "examples": [
+            "Turn bluetooth on."
+          ]
+        },
+        {
+          "kind": "wifi_off",
+          "description": "Turn Wi-Fi off in Settings.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Turn wifi off."
+          ],
+          "examples": [
+            "Turn wifi off."
+          ]
+        },
+        {
+          "kind": "wifi_on",
+          "description": "Turn Wi-Fi on in Settings.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Turn wifi on."
+          ],
+          "examples": [
+            "Turn wifi on."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "wifi_on",
+          "description": "Turn Wi-Fi on in Settings.",
+          "params": {}
+        },
+        {
+          "id": "wifi_off",
+          "description": "Turn Wi-Fi off in Settings.",
+          "params": {}
+        },
+        {
+          "id": "bluetooth_on",
+          "description": "Turn Bluetooth on in Settings.",
+          "params": {}
+        },
+        {
+          "id": "bluetooth_off",
+          "description": "Turn Bluetooth off in Settings.",
+          "params": {}
+        }
+      ]
+    },
+    {
       "id": "simpledrawpro",
       "name": "Simple Draw Pro",
       "package": "com.simplemobiletools.draw.pro",

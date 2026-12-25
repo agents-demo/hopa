@@ -157,6 +157,14 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `AndroidWorld settings toggle goals route to the settings anchor`() {
+        for (goal in listOf("Turn wifi on.", "Turn wifi off.", "Turn bluetooth on.", "Turn bluetooth off.")) {
+            assertEquals("Settings", AnchorCatalog.target(apps, goal)?.name, goal)
+        }
+        assertNull(AnchorCatalog.target(apps, "Turn airplane mode on."))
+    }
+
+    @Test
     fun `an AndroidWorld Simple Gallery copy goal routes to its anchor`() {
         assertEquals(
             "Simple Gallery Pro",

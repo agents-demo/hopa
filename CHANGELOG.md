@@ -104,6 +104,16 @@
   destination folder (requires_typed s40d). Benchmark: `MarkorMoveNote` passes with
   every step from `anchors` and no handoffs (7,970 / 8,006 planner tokens on seeds
   30 / 123 vs a failed 124,756-token model-only run).
+- **Settings anchor** (`spec/anchors/settings`, missions `wifi_on`, `wifi_off`,
+  `bluetooth_on`, `bluetooth_off`): Wi-Fi walks Settings home -> Network & internet ->
+  Internet -> switch_widget; Bluetooth walks Settings home -> Connected devices ->
+  Connection preferences -> Bluetooth -> switch_widget. Checked/unchecked switch states
+  are terminals for on/off, so Verify tasks that start already in the target state finish
+  without tapping the switch. Benchmark: `SystemWifiTurnOn`, `SystemWifiOnVerify`,
+  `SystemWifiTurnOff`, `SystemWifiOffVerify`, `SystemBluetoothTurnOn`,
+  `SystemBluetoothOnVerify`, `SystemBluetoothTurnOff`, `SystemBluetoothOffVerify` all
+  pass with every step from `anchors` and no handoffs on seeds 30 and 123 (~7.1k planner
+  tokens each; model-only `SystemWifiTurnOn` was 36,045 tokens).
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

@@ -26,6 +26,7 @@ object AnchorCatalog {
         "audiorecorder",
         "simpledrawpro",
         "simplegallerypro",
+        "settings",
     )
 
     fun load(names: List<String> = APPS): List<AnchorApp> = names.mapNotNull { name ->

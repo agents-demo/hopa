@@ -1771,6 +1771,62 @@
           }
         }
       ]
+    },
+    {
+      "id": "settings",
+      "name": "Settings",
+      "package": "com.android.settings",
+      "anchor": "settings",
+      "tasks": [
+        {
+          "id": "wifi_on",
+          "description": "Turn Wi-Fi on in Settings.",
+          "anchor": {
+            "kind": "wifi_on",
+            "mission": "Turn wifi on."
+          }
+        },
+        {
+          "id": "wifi_off",
+          "description": "Turn Wi-Fi off in Settings.",
+          "anchor": {
+            "kind": "wifi_off",
+            "mission": "Turn wifi off."
+          }
+        },
+        {
+          "id": "bluetooth_on",
+          "description": "Turn Bluetooth on in Settings.",
+          "anchor": {
+            "kind": "bluetooth_on",
+            "mission": "Turn bluetooth on."
+          }
+        },
+        {
+          "id": "bluetooth_off",
+          "description": "Turn Bluetooth off in Settings.",
+          "anchor": {
+            "kind": "bluetooth_off",
+            "mission": "Turn bluetooth off."
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open Settings"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
     }
   ]
 }

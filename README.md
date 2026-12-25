@@ -265,6 +265,9 @@ address in one tap.
   a note from the clipboard pastes through the editor selection menu instead of typing;
   moving a note uses the selection overflow Move dialog, rejects decoy prefixes and
   proves the note in the destination folder.
+- On Android, **Settings** is covered by an anchor too: turning Wi-Fi or Bluetooth on/off
+  follows the Settings switches and reads their checked state, so an already-correct
+  state finishes without flipping the switch (Verify tasks included).
 - On Android, **Simple Gallery Pro** is covered by an anchor too: copying a named DCIM
   file to Download searches DCIM, long-presses, opens Copy to -> Other folder -> Internal
   -> Download, confirms with OK and proves the copied selection state.

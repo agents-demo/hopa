@@ -1,0 +1,212 @@
+{
+  "name": "Settings - next-state cases",
+  "provenance": "Cases cover home navigation, flip switch, and finish for wifi/bluetooth on/off; unrelated settings abstain.",
+  "cases": [
+    {
+      "id": "c01-wifi-on-home",
+      "task": "Turn wifi on.",
+      "kind": "wifi_on",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "s5",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c02-wifi-on-internet",
+      "task": "Turn wifi on.",
+      "kind": "wifi_on",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3on",
+        "finish"
+      ],
+      "expected": "s3on"
+    },
+    {
+      "id": "c03-wifi-on-flip",
+      "task": "Turn wifi on.",
+      "kind": "wifi_on",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3off"
+      ],
+      "options": [
+        "s3on",
+        "finish"
+      ],
+      "expected": "s3on"
+    },
+    {
+      "id": "c04-wifi-on-done",
+      "task": "Turn wifi on.",
+      "kind": "wifi_on",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3off",
+        "s3on"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c05-wifi-off-flip",
+      "task": "Turn wifi off.",
+      "kind": "wifi_off",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3on"
+      ],
+      "options": [
+        "s3off",
+        "finish"
+      ],
+      "expected": "s3off"
+    },
+    {
+      "id": "c06-wifi-off-done",
+      "task": "Turn wifi off.",
+      "kind": "wifi_off",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3on",
+        "s3off"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c07-bt-on-home",
+      "task": "Turn bluetooth on.",
+      "kind": "bluetooth_on",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c08-bt-on-prefs",
+      "task": "Turn bluetooth on.",
+      "kind": "bluetooth_on",
+      "question": "",
+      "calls": [
+        "s1",
+        "s5"
+      ],
+      "options": [
+        "s6",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c09-bt-on-page",
+      "task": "Turn bluetooth on.",
+      "kind": "bluetooth_on",
+      "question": "",
+      "calls": [
+        "s1",
+        "s5",
+        "s6"
+      ],
+      "options": [
+        "s7on",
+        "finish"
+      ],
+      "expected": "s7on"
+    },
+    {
+      "id": "c10-bt-on-flip",
+      "task": "Turn bluetooth on.",
+      "kind": "bluetooth_on",
+      "question": "",
+      "calls": [
+        "s1",
+        "s5",
+        "s6",
+        "s7off"
+      ],
+      "options": [
+        "s7on",
+        "finish"
+      ],
+      "expected": "s7on"
+    },
+    {
+      "id": "c11-bt-off-flip",
+      "task": "Turn bluetooth off.",
+      "kind": "bluetooth_off",
+      "question": "",
+      "calls": [
+        "s1",
+        "s5",
+        "s6",
+        "s7on"
+      ],
+      "options": [
+        "s7off",
+        "finish"
+      ],
+      "expected": "s7off"
+    },
+    {
+      "id": "c12-bt-off-done",
+      "task": "Turn bluetooth off.",
+      "kind": "bluetooth_off",
+      "question": "",
+      "calls": [
+        "s1",
+        "s5",
+        "s6",
+        "s7on",
+        "s7off"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c13-unrelated-abstains",
+      "task": "Turn airplane mode on.",
+      "kind": "",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "s5",
+        "finish"
+      ],
+      "expected": "ask_model"
+    }
+  ]
+}
