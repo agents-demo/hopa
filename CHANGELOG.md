@@ -251,6 +251,12 @@
   `ExpenseDeleteMultiple` passes with every step from `anchors` and no handoffs on seeds 30
   and 123 (3,555 / 3,574 planner tokens in the final approval turn vs 36,359 in model-only;
   `--benchmark-approval`); `ExpenseDeleteSingle` re-verified.
+- **OsmAnd marker mission** (`add_marker`): "Add a location marker for <location> in the
+  OsmAnd maps app." maps the known preloaded Liechtenstein names to their coordinates (or
+  accepts coordinate strings), searches, opens the result, and taps Marker in the place
+  context menu (finishes with `then`). Benchmark: `OsmAndMarker` passes with every step
+  from `anchors` and no handoffs on seeds 30 and 123 (15,452 / 11,215 planner tokens vs a
+  179,648-token failed model-only baseline).
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

@@ -2596,6 +2596,22 @@
           }
         },
         {
+          "id": "add_marker",
+          "description": "Add a location marker in OsmAnd for a location or coordinates.",
+          "params": {
+            "location": {
+              "type": "text",
+              "required": true,
+              "description": "Place name or lat, lon coordinates.",
+              "example": "47.1303814, 9.5930117"
+            }
+          },
+          "anchor": {
+            "kind": "add_marker",
+            "mission": "Add a location marker for {location} in the OsmAnd maps app."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

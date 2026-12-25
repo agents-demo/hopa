@@ -22,6 +22,38 @@
         "location": "text"
       },
       "engine_task": "add favorite location"
+    },
+    {
+      "kind": "add_marker",
+      "pattern": "^(?:please\\s+)?add\\s+a\\s+location\\s+marker\\s+for\\s+(?P<location>-?\\d+(?:\\.\\d+)?,\\s*-?\\d+(?:\\.\\d+)?)(?:\\s+in\\s+(?:the\\s+)?osmand(?:\\s+maps\\s+app)?)?\\s*\\.?\\s*$",
+      "fields": {
+        "location": "text"
+      },
+      "engine_task": "add location marker"
+    },
+    {
+      "kind": "add_marker",
+      "pattern": "^(?:please\\s+)?add\\s+a\\s+location\\s+marker\\s+for\\s+(?P<location>[A-Za-z][A-Za-z .',-]*?)(?:\\s+in\\s+(?:the\\s+)?osmand(?:\\s+maps\\s+app)?)?\\s*\\.?\\s*$",
+      "fields": {
+        "location": "text"
+      },
+      "choices": {
+        "location": {
+          "balzers, liechtenstein": "47.0688832, 9.5061564",
+          "bendern, liechtenstein": "47.2122151, 9.5062101",
+          "malbun, liechtenstein": "47.1026191, 9.6083057",
+          "nendeln, liechtenstein": "47.1973857, 9.5430636",
+          "oberplanken, liechtenstein": "47.1784977, 9.5450163",
+          "planken, liechtenstein": "47.1858882, 9.5452201",
+          "rotenboden, liechtenstein": "47.1275785, 9.5387131",
+          "ruggell, liechtenstein": "47.23976, 9.5262837",
+          "schaan, liechtenstein": "47.1663432, 9.5103085",
+          "schaanwald, liechtenstein": "47.2165476, 9.5699984",
+          "schönberg, liechtenstein": "47.1303814, 9.5930117",
+          "triesen, liechtenstein": "47.106997, 9.5274854"
+        }
+      },
+      "engine_task": "add location marker"
     }
   ],
   "mask_vars": [
@@ -34,11 +66,18 @@
       "favorite",
       "location",
       "osmand"
+    ],
+    "add_marker": [
+      "add",
+      "marker",
+      "location",
+      "osmand"
     ]
   },
   "finish_states": [],
   "out_of_scope_vars": {
-    "add_favorite": "Adds a favorite marker at the searched location/coordinates; Save ends with then."
+    "add_favorite": "Adds a favorite marker at the searched location/coordinates; Save ends with then.",
+    "add_marker": "Adds a map marker at the searched location/coordinates (known Liechtenstein names map to their coordinates); Marker tap finishes with then."
   },
   "error_texts": [],
   "evidence_prefix": "osmand"

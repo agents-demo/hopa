@@ -802,6 +802,19 @@ class AnchorPlanSourceTest {
     }
 
     @Test
+    fun `an osmand marker mission becomes the anchor step`() = runBlocking {
+        val goal = "Add a location marker for Planken, Liechtenstein in the OsmAnd maps app."
+        val model = ScriptedModel(listOf("osmand: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("osmand", step.app)
+        assertEquals(goal, step.mission)
+        assertTrue(model.requests.single().messages.first().content.contains("add_marker"))
+    }
+
+    @Test
     fun `a settings toggle mission becomes the anchor step`() = runBlocking {
         val goal = "Turn wifi on."
         val model = ScriptedModel(listOf("settings: $goal"))

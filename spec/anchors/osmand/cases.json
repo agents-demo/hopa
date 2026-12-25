@@ -100,6 +100,68 @@
         "finish"
       ],
       "expected": "s0"
+    },
+    {
+      "id": "c07-marker-search-open",
+      "task": "Add a location marker for ${location} in the OsmAnd maps app.",
+      "kind": "add_marker",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c08-marker-search-type",
+      "task": "Add a location marker for ${location} in the OsmAnd maps app.",
+      "kind": "add_marker",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c09-marker-result-open",
+      "task": "Add a location marker for ${location} in the OsmAnd maps app.",
+      "kind": "add_marker",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c10-marker-tap",
+      "task": "Add a location marker for ${location} in the OsmAnd maps app.",
+      "kind": "add_marker",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s0",
+        "finish"
+      ],
+      "expected": "s0"
     }
   ]
 }

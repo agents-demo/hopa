@@ -4528,6 +4528,65 @@ class AnchorDecisionPolicyTest {
         assertTrue(confirm3.then.orEmpty().contains("expenses deleted"), confirm3.then.orEmpty())
     }
 
+    @Test
+    fun `osmand adds a map marker for the searched coordinates`() {
+        val anchor = AnchorCatalog.load(listOf("osmand")).single()
+        val location = "47.1858882, 9.5452201"
+        val goal = "Add a location marker for $location in the OsmAnd maps app."
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        assertEquals("add_marker", parsed.kind)
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+        val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        val map = screen(
+            osmandPkg,
+            ObservationNode(ref = "search", id = osmandId + "map_search_button", clickable = true),
+            ObservationNode(id = osmandId + "map_layers_button"),
+            ObservationNode(id = osmandId + "map_zoom_in_button"),
+        )
+        assertEquals("search", (policy.anchorOn(goal, map) as Decision.Act).action.ref)
+        val focused = screen(
+            osmandPkg,
+            ObservationNode(ref = "query", type = EDIT, id = osmandId + "searchEditText", text = "Type to search all", focused = true, clickable = true),
+        )
+        val typed = policy.anchorOn(goal, focused) as Decision.Act
+        assertEquals("ui.type", typed.action.kind)
+        assertEquals(location, typed.action.text)
+        val results = screen(
+            osmandPkg,
+            ObservationNode(id = osmandId + "searchEditText", text = location),
+            ObservationNode(id = osmandId + "searchListItemLayout"),
+            ObservationNode(
+                ref = "result",
+                type = "TextView",
+                id = osmandId + "title",
+                text = "47.18589° N, 9.54522° E",
+                bounds = listOf(147, 475, 838, 532),
+            ),
+            ObservationNode(type = "TextView", id = osmandId + "title", text = "INCREASE SEARCH RADIUS", bounds = listOf(42, 631, 1038, 715)),
+        )
+        assertEquals("result", (policy.anchorOn(goal, results) as Decision.Act).action.ref)
+        val menu = screen(
+            osmandPkg,
+            ObservationNode(id = osmandId + "context_menu_layout"),
+            ObservationNode(text = "DETAILS"),
+            ObservationNode(text = "NAVIGATION"),
+            ObservationNode(text = "Add"),
+            ObservationNode(
+                ref = "marker",
+                type = "LinearLayout",
+                clickable = true,
+                children = listOf(ObservationNode(type = "TextView", text = "Marker")),
+            ),
+        )
+        val tap = policy.anchorOn(goal, menu) as Decision.Act
+        assertEquals("ui.tap", tap.action.kind)
+        assertEquals("marker", tap.action.ref)
+        assertNotNull(tap.then)
+        assertTrue(tap.then.orEmpty().contains("location marker added"), tap.then.orEmpty())
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

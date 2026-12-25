@@ -333,6 +333,13 @@ class AnchorCatalogTargetTest {
                 "Add a favorite location marker for 47.1303814, 9.5930117 in the OsmAnd maps app.",
             )?.name,
         )
+        assertEquals(
+            "OsmAnd",
+            AnchorCatalog.target(
+                apps,
+                "Add a location marker for Planken, Liechtenstein in the OsmAnd maps app.",
+            )?.name,
+        )
     }
 
     @Test

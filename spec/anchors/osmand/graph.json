@@ -6,7 +6,7 @@
     "states": "6",
     "transitions": "6",
     "task": "Add a favorite location marker for ${location} in the OsmAnd maps app.",
-    "note": "Shaped from the AndroidWorld OsmAndFavorite model run and live uiautomator dumps of net.osmand: map search -> result -> context menu Add -> Add Favorite name -> Save (then).",
+    "note": "Shaped from the AndroidWorld OsmAndFavorite model run and live uiautomator dumps of net.osmand: map search -> result -> context menu Add -> Add Favorite name -> Save (then). add_marker reuses s0->s1->s2->s3 then taps Marker and finishes with then.",
     "generated_from": "live uiautomator dumps of net.osmand",
     "synthetic_states": []
   },
@@ -184,6 +184,19 @@
             "match": "exact",
             "tap": "clickable_ancestor"
           }
+        },
+        {
+          "to": "s0",
+          "op": "click",
+          "action": "ui.click(Marker in the place context menu)",
+          "target": "Marker action in the place context menu",
+          "find": {
+            "by": "text",
+            "value": "Marker",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          },
+          "then": "Done: location marker added."
         }
       ],
       "explored": [

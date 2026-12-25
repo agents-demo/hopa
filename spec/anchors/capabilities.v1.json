@@ -2494,12 +2494,57 @@
           "examples": [
             "Add a favorite location marker for 47.1303814, 9.5930117 in the OsmAnd maps app."
           ]
+        },
+        {
+          "kind": "add_marker",
+          "description": "Add a location marker in OsmAnd for a location or coordinates.",
+          "fields": {
+            "location": "text"
+          },
+          "choices": {
+            "location": [
+              "balzers, liechtenstein",
+              "bendern, liechtenstein",
+              "malbun, liechtenstein",
+              "nendeln, liechtenstein",
+              "oberplanken, liechtenstein",
+              "planken, liechtenstein",
+              "rotenboden, liechtenstein",
+              "ruggell, liechtenstein",
+              "schaan, liechtenstein",
+              "schaanwald, liechtenstein",
+              "schönberg, liechtenstein",
+              "triesen, liechtenstein"
+            ]
+          },
+          "defaults": {},
+          "templates": [
+            "Add a location marker for {location} in the OsmAnd maps app."
+          ],
+          "examples": [
+            "Add a location marker for 47.1303814, 9.5930117 in the OsmAnd maps app.",
+            "Add a location marker for Planken, Liechtenstein in the OsmAnd maps app."
+          ]
         }
       ],
       "tasks": [
         {
           "id": "add_favorite",
           "description": "Add a favorite location marker in OsmAnd for a location or coordinates.",
+          "params": {
+            "location": {
+              "type": "text",
+              "required": true,
+              "description": "Place name or lat, lon coordinates.",
+              "values": [],
+              "default": "",
+              "example": "47.1303814, 9.5930117"
+            }
+          }
+        },
+        {
+          "id": "add_marker",
+          "description": "Add a location marker in OsmAnd for a location or coordinates.",
           "params": {
             "location": {
               "type": "text",
