@@ -2279,6 +2279,28 @@
           }
         },
         {
+          "id": "send_received_address",
+          "description": "Forward the most recent address received from one contact to another by name in Simple SMS Messenger (Send asks approval).",
+          "params": {
+            "name1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipient contact name.",
+              "example": "Gabriel Ibrahim"
+            },
+            "name2": {
+              "type": "text",
+              "required": true,
+              "description": "Sender contact name.",
+              "example": "Oscar Mohamed"
+            }
+          },
+          "anchor": {
+            "kind": "send_received_address",
+            "mission": "Text the address of the event to {name1} that {name2} just sent me in Simple SMS Messenger"
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

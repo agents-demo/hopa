@@ -3,10 +3,10 @@
     "app": "Simple SMS Messenger",
     "package": "com.simplemobiletools.smsmessenger",
     "screen": "1080x2400",
-    "states": "14",
-    "transitions": "16",
+    "states": "16",
+    "transitions": "20",
     "task": "Send a text message using Simple SMS Messenger to ${number} with message: ${message}",
-    "note": "Shaped from the AndroidWorld SimpleSmsSend model run and live uiautomator dumps. Empty home -> Start a conversation -> address EditText + confirm -> thread compose -> message field -> SMS send (executor approval card) -> sent bubble terminal; requires_typed s4. reply tasks use s6 conversations list -> s7 existing thread -> shared typed s4 -> approval-gated send -> shared sent bubble s5. send_sms_clipboard reuses s0->s1->s2->s3, then s3 longPress -> s8 Paste popup -> s9 pasted -> approval-gated send -> s10 sent bubble. resend_last uses s6 conversation row -> s7 longPress sent bubble -> s11/s11copy Copy/Done tracked clones -> s7copy longPress field -> s8/s9 paste -> approval-gated send (then).",
+    "note": "Shaped from the AndroidWorld SimpleSmsSend model run and live uiautomator dumps. Empty home -> Start a conversation -> address EditText + confirm -> thread compose -> message field -> SMS send (executor approval card) -> sent bubble terminal; requires_typed s4. reply tasks use s6 conversations list -> s7 existing thread -> shared typed s4 -> approval-gated send -> shared sent bubble s5. send_sms_clipboard reuses s0->s1->s2->s3, then s3 longPress -> s8 Paste popup -> s9 pasted -> approval-gated send -> s10 sent bubble. resend_last uses s6 conversation row -> s7 longPress sent bubble -> s11/s11copy Copy/Done tracked clones -> s7copy longPress field -> s8/s9 paste -> approval-gated send (then). send_received_address reuses s6/s7/s11/s11copy/s7copy then Back -> s6copy -> FAB -> s1 contact row -> s12 -> s8/s9 paste -> send (then).",
     "generated_from": "live uiautomator dumps of com.simplemobiletools.smsmessenger",
     "synthetic_states": []
   },
@@ -84,6 +84,21 @@
           "target": "the new conversation address field",
           "find": null,
           "text": "${number}"
+        },
+        {
+          "to": "s12",
+          "op": "click",
+          "action": "ui.click(the contact '${name1}')",
+          "target": "the contact row named '${name1}' in the new conversation contact list",
+          "find": {
+            "by": "text",
+            "value": "${name1}",
+            "match": "exact",
+            "within_ids": [
+              "com.simplemobiletools.smsmessenger:id/item_contact_name"
+            ],
+            "tap": "clickable_ancestor"
+          }
         }
       ],
       "explored": [
@@ -353,6 +368,52 @@
       ]
     },
     {
+      "id": "s6copy",
+      "label": "SMS conversation list after backing out of the copied thread",
+      "final": false,
+      "identify": {
+        "priority": 25,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/conversations_list"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/conversation_frame"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/conversation_holder"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.smsmessenger:id/conversations_list",
+          "com.simplemobiletools.smsmessenger:id/conversation_frame",
+          "com.simplemobiletools.smsmessenger:id/conversation_holder",
+          "com.simplemobiletools.smsmessenger:id/conversation_address"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(New conversation FAB)",
+          "target": "the conversations_fab new conversation button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.smsmessenger:id/conversations_fab",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Tracked clone of s6 after Back from the copied thread; FAB opens a new conversation contact list."
+      ]
+    },
+    {
       "id": "s7",
       "label": "Existing thread - message box ready",
       "final": false,
@@ -445,10 +506,67 @@
             "value": "com.simplemobiletools.smsmessenger:id/thread_type_message",
             "match": "exact"
           }
+        },
+        {
+          "to": "s6copy",
+          "op": "press",
+          "key": "BACK",
+          "action": "ui.back()",
+          "target": "close the copied thread back to the conversation list",
+          "find": null
         }
       ],
       "explored": [
         "Tracked clone of s7 after Copy -> Done so the next long press pastes the copied sent message."
+      ]
+    },
+    {
+      "id": "s12",
+      "label": "New conversation with contact '${name1}' - compose paste ready",
+      "final": false,
+      "identify": {
+        "priority": 41,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_coordinator"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_type_message"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_send_message"
+          },
+          {
+            "kind": "text",
+            "value": "${name1}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.smsmessenger:id/thread_coordinator",
+          "com.simplemobiletools.smsmessenger:id/thread_type_message",
+          "com.simplemobiletools.smsmessenger:id/thread_send_message"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s8",
+          "op": "long_press",
+          "action": "ui.longPress(the thread message field)",
+          "target": "the thread message field (opens the Paste menu with the copied address)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_type_message",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Tapping the contact row opens an empty thread titled with the contact name and ready to paste."
       ]
     },
     {

@@ -2986,6 +2986,22 @@
           ]
         },
         {
+          "kind": "send_received_address",
+          "description": "Forward the most recent address received from one contact to another by name in Simple SMS Messenger (Send asks approval).",
+          "fields": {
+            "name1": "text",
+            "name2": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Text the address of the event to {name1} that {name2} just sent me in Simple SMS Messenger"
+          ],
+          "examples": [
+            "Text the address of the event to Gabriel Ibrahim that Oscar Mohamed just sent me in Simple SMS Messenger"
+          ]
+        },
+        {
           "kind": "send_sms",
           "description": "Send a text message to a raw number in Simple SMS Messenger.",
           "fields": {
@@ -3102,6 +3118,28 @@
               "values": [],
               "default": "",
               "example": "Mike"
+            }
+          }
+        },
+        {
+          "id": "send_received_address",
+          "description": "Forward the most recent address received from one contact to another by name in Simple SMS Messenger (Send asks approval).",
+          "params": {
+            "name1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipient contact name.",
+              "values": [],
+              "default": "",
+              "example": "Gabriel Ibrahim"
+            },
+            "name2": {
+              "type": "text",
+              "required": true,
+              "description": "Sender contact name.",
+              "values": [],
+              "default": "",
+              "example": "Oscar Mohamed"
             }
           }
         }

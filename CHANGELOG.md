@@ -224,6 +224,13 @@
   with the executor approval card (`then`). Benchmark: `SimpleSmsResend` passes with every
   step from `anchors` and no handoffs on seeds 30 and 123 (10,651 / 10,727 planner tokens
   vs 92,505 in model-only; `--benchmark-approval`); send/reply re-verified.
+- **Simple SMS received-address mission** (`send_received_address`): "Text the address
+  of the event to <name1> that <name2> just sent me in Simple SMS Messenger" opens the
+  sender thread, copies the received address bubble via the action bar, backs out,
+  opens New conversation, taps the target contact row by name, pastes and sends with the
+  executor approval card (`then`). Benchmark: `SimpleSmsSendReceivedAddress` passes with
+  every step from `anchors` and no handoffs on seeds 30 and 123 (11,284 / 11,442 planner
+  tokens vs 142,790 in model-only; `--benchmark-approval`).
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

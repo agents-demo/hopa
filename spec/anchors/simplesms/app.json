@@ -57,11 +57,22 @@
         "name": "text"
       },
       "engine_task": "resend last message"
+    },
+    {
+      "kind": "send_received_address",
+      "pattern": "^(?:please\\s+)?text\\s+the\\s+address\\s+of\\s+the\\s+event\\s+to\\s+(?P<name1>[A-Za-z][A-Za-z .'-]{0,59}?)\\s+that\\s+(?P<name2>[A-Za-z][A-Za-z .'-]{0,59}?)\\s+just\\s+sent\\s+me(?:\\s+in\\s+simple\\s+sms\\s+messenger)?\\s*$",
+      "fields": {
+        "name1": "text",
+        "name2": "text"
+      },
+      "engine_task": "forward received address"
     }
   ],
   "mask_vars": [
     "message",
     "name",
+    "name1",
+    "name2",
     "number"
   ],
   "task_mask": true,
@@ -91,6 +102,12 @@
       "resend",
       "message",
       "sms"
+    ],
+    "send_received_address": [
+      "text",
+      "address",
+      "event",
+      "sms"
     ]
   },
   "kind_terminals": {
@@ -108,6 +125,9 @@
     ],
     "resend_last": [
       "s10"
+    ],
+    "send_received_address": [
+      "s10"
     ]
   },
   "requires_typed": {
@@ -115,7 +135,8 @@
     "reply_number": "s4",
     "reply_most_recent": "s4",
     "send_sms_clipboard": "s9",
-    "resend_last": "s9"
+    "resend_last": "s9",
+    "send_received_address": "s9"
   },
   "finish_states": [
     "s5",
@@ -126,7 +147,8 @@
     "reply_number": "Replies to an existing thread (number match or the first/most recent conversation), approval-gated send and sent bubble proof.",
     "reply_most_recent": "Replies to an existing thread (number match or the first/most recent conversation), approval-gated send and sent bubble proof.",
     "send_sms_clipboard": "New-conversation SMS whose body is pasted from the system clipboard via long-press Paste; the send tap is approval-gated and the pasted-then-sent thread proves the result.",
-    "resend_last": "Opens the named conversation, copies the first (last sent) message bubble via the action bar, pastes it back into the message field, and sends with approval (then)."
+    "resend_last": "Opens the named conversation, copies the first (last sent) message bubble via the action bar, pastes it back into the message field, and sends with approval (then).",
+    "send_received_address": "Opens the sender conversation (first/only row), copies the address bubble via the action bar, starts a new conversation to the target contact by name, pastes, and sends with approval (then)."
   },
   "error_texts": [],
   "evidence_prefix": "simplesms"

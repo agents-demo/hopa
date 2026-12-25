@@ -298,7 +298,8 @@ address in one tap.
   the reply, sends with the same approval card and proves the sent bubble; sending the
   clipboard content long-presses the message field, taps Paste, and sends with approval;
   resending copies the last sent bubble to the clipboard, pastes it back and sends with
-  approval.
+  approval; forwarding a received address copies it, picks the target contact by name in
+  the new-conversation list, and pastes and sends with approval.
 - On Android, **Simple Gallery Pro** is covered by an anchor too: copying a named DCIM
   file to Download searches DCIM, long-presses, opens Copy to -> Other folder -> Internal
   -> Download, confirms with OK and proves the copied selection state.

@@ -52,6 +52,15 @@
       "vars": {
         "name": "Mike"
       }
+    },
+    {
+      "prompt": "Text the address of the event to Gabriel Ibrahim that Oscar Mohamed just sent me in Simple SMS Messenger",
+      "status": "OK",
+      "kind": "send_received_address",
+      "vars": {
+        "name1": "Gabriel Ibrahim",
+        "name2": "Oscar Mohamed"
+      }
     }
   ]
 }

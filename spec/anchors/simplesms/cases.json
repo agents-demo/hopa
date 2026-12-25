@@ -400,6 +400,214 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "c25-address-open",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6"
+      ],
+      "options": [
+        "s7",
+        "finish"
+      ],
+      "expected": "s7"
+    },
+    {
+      "id": "c26-address-longpress",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7"
+      ],
+      "options": [
+        "s11",
+        "finish"
+      ],
+      "expected": "s11"
+    },
+    {
+      "id": "c27-address-copy",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11"
+      ],
+      "options": [
+        "s11copy",
+        "finish"
+      ],
+      "expected": "s11copy"
+    },
+    {
+      "id": "c28-address-done",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy"
+      ],
+      "options": [
+        "s7copy",
+        "finish"
+      ],
+      "expected": "s7copy"
+    },
+    {
+      "id": "c29-address-back",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy"
+      ],
+      "options": [
+        "s6copy",
+        "finish"
+      ],
+      "expected": "s6copy"
+    },
+    {
+      "id": "c30-address-fab",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy",
+        "s6copy"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c31-address-contact",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy",
+        "s6copy",
+        "s1"
+      ],
+      "options": [
+        "s12",
+        "finish"
+      ],
+      "expected": "s12"
+    },
+    {
+      "id": "c32-address-paste-open",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy",
+        "s6copy",
+        "s1",
+        "s12"
+      ],
+      "options": [
+        "s8",
+        "finish"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c33-address-paste",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy",
+        "s6copy",
+        "s1",
+        "s12",
+        "s8"
+      ],
+      "options": [
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c34-address-send",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy",
+        "s6copy",
+        "s1",
+        "s12",
+        "s8",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c35-address-done",
+      "task": "Text the address of the event to ${name1} that ${name2} just sent me in Simple SMS Messenger",
+      "kind": "send_received_address",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy",
+        "s6copy",
+        "s1",
+        "s12",
+        "s8",
+        "s9",
+        "s10"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }
