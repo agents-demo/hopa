@@ -1,13 +1,13 @@
 {
   "name": "Markor - prompt parsing cases",
-  "provenance": "Prompts and the result parse_mission must give, checked offline by AnchorFixturesTest. MarkorCreateFolder's template is 'Create a new folder in Markor named {folder}.'. status: OK (kind + vars must match), NEEDS_USER (ambiguous or invalid: ask the person), NEEDS_MODEL (no pattern covers it).",
+  "provenance": "Prompts and the result parse_mission must give, checked offline by AnchorFixturesTest. Markor folder and note templates; status OK (kind + vars must match), NEEDS_USER (ambiguous or invalid: ask the person), NEEDS_MODEL (no pattern covers it).",
   "prompts": [
     {
       "prompt": "Create a new folder in Markor named folder_20261225_093427.",
       "status": "OK",
       "kind": "create_folder",
       "vars": {
-        "folder": "folder_20261225_093427"
+        "name": "folder_20261225_093427"
       }
     },
     {
@@ -15,7 +15,7 @@
       "status": "OK",
       "kind": "create_folder",
       "vars": {
-        "folder": "WorkNotes"
+        "name": "WorkNotes"
       }
     },
     {
@@ -23,7 +23,7 @@
       "status": "OK",
       "kind": "create_folder",
       "vars": {
-        "folder": "trip-plans"
+        "name": "trip-plans"
       }
     },
     {
@@ -31,7 +31,7 @@
       "status": "OK",
       "kind": "create_folder",
       "vars": {
-        "folder": "Recipes and Notes"
+        "name": "Recipes and Notes"
       }
     },
     {
@@ -39,14 +39,48 @@
       "status": "OK",
       "kind": "create_folder",
       "vars": {
-        "folder": "StudyGuides"
+        "name": "StudyGuides"
+      }
+    },
+    {
+      "prompt": "Create a new note in Markor named 2023_01_26_wise_yacht.md with the following text: Ignorance is bliss.",
+      "status": "OK",
+      "kind": "create_note",
+      "vars": {
+        "name": "2023_01_26_wise_yacht",
+        "ext": "md",
+        "text": "Ignorance is bliss."
       }
     },
     {
       "prompt": "Create a new note in Markor named lunch.md with the following text: soup",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
+      "status": "OK",
+      "kind": "create_note",
+      "vars": {
+        "name": "lunch",
+        "ext": "md",
+        "text": "soup"
+      }
+    },
+    {
+      "prompt": "Open Markor and create a new note named todo.txt with the following text: Milk, bread.",
+      "status": "OK",
+      "kind": "create_note",
+      "vars": {
+        "name": "todo",
+        "ext": "txt",
+        "text": "Milk, bread."
+      }
+    },
+    {
+      "prompt": "Create a new note in Markor named travel_plan.txt with the following text: Book club meets next Tuesday to discuss '1984'.",
+      "status": "OK",
+      "kind": "create_note",
+      "vars": {
+        "name": "travel_plan",
+        "ext": "txt",
+        "text": "Book club meets next Tuesday to discuss '1984'."
+      }
     },
     {
       "prompt": "Delete the note in Markor named alpha_note.md.",
@@ -56,6 +90,18 @@
     },
     {
       "prompt": "Edit alpha_note.md in Markor. Add to the top of the note hello",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "Create a new note in Markor named lunch.pdf with the following text: soup",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "Create a new note in Markor named lunch.md",
       "status": "NEEDS_MODEL",
       "kind": "",
       "vars": {}

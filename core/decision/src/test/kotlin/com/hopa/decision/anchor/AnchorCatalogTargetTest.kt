@@ -159,11 +159,29 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
-    fun `an AndroidWorld markor note goal is not claimed by create_folder`() {
-        assertNull(
+    fun `an AndroidWorld markor note goal routes to the markor anchor`() {
+        assertEquals(
+            "Markor",
             AnchorCatalog.target(
                 apps,
                 "Create a new note in Markor named lunch.md with the following text: soup",
+            )?.name,
+        )
+        assertEquals(
+            "Markor",
+            AnchorCatalog.target(
+                apps,
+                "Create a new note in Markor named todo.txt with the following text: Milk, bread.",
+            )?.name,
+        )
+    }
+
+    @Test
+    fun `an AndroidWorld markor note goal with an unsupported shape is not claimed`() {
+        assertNull(
+            AnchorCatalog.target(
+                apps,
+                "Create a new note in Markor named lunch.pdf with the following text: soup",
             ),
         )
         assertNull(

@@ -1339,6 +1339,28 @@
           }
         },
         {
+          "id": "create_note",
+          "description": "Create a new Markor note with the requested text and save it.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "Note file name including .md or .txt.",
+              "example": "note.md"
+            },
+            "text": {
+              "type": "text",
+              "required": true,
+              "description": "Text to write in the note.",
+              "example": "Hello world"
+            }
+          },
+          "anchor": {
+            "kind": "create_note",
+            "mission": "Create a new note in Markor named {file_name} with the following text: {text}"
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

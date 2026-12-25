@@ -1,6 +1,6 @@
 {
   "name": "Markor - next-state cases",
-  "provenance": "Case inputs follow the Markor create_folder mission in app.json. calls is the UI history (last element = current state in graph.json); options are that state's graph transitions plus finish; expected is the next state the rules must produce, or ask_model when the engine must fall back. Illustrative, NOT held-out evaluation data.",
+  "provenance": "Case inputs follow the Markor missions in app.json. calls is the UI history (last element = current state in graph.json); options are that state's graph transitions plus finish; expected is the next state the rules must produce, or ask_model when the engine must fall back. Illustrative, NOT held-out evaluation data.",
   "cases": [
     {
       "id": "c01-create_folder-home-open-dialog",
@@ -82,7 +82,209 @@
       "expected": "finish"
     },
     {
-      "id": "c06-create_folder-dialog-abstains-when-expected-back-on-home",
+      "id": "c06-create_md_note-home-open-dialog",
+      "task": "Create a new note in Markor named lunch.md with the following text: soup",
+      "kind": "create_note",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c07-create_md_note-dialog-focus-name",
+      "task": "Create a new note in Markor named lunch.md with the following text: soup",
+      "kind": "create_note",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c08-create_md_note-focused-type",
+      "task": "Create a new note in Markor named lunch.md with the following text: soup",
+      "kind": "create_note",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c09-create_md_note-typed-focus-ext",
+      "task": "Create a new note in Markor named lunch.md with the following text: soup",
+      "kind": "create_note",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "options": [
+        "s4e",
+        "s5",
+        "finish"
+      ],
+      "expected": "s4e"
+    },
+    {
+      "id": "c10-create_md_note-ext-focused-type",
+      "task": "Create a new note in Markor named lunch.md with the following text: soup",
+      "kind": "create_note",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s4e"
+      ],
+      "options": [
+        "s4t",
+        "finish"
+      ],
+      "expected": "s4t"
+    },
+    {
+      "id": "c11-create_md_note-ext-typed-tap-ok",
+      "task": "Create a new note in Markor named lunch.md with the following text: soup",
+      "kind": "create_note",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s4e",
+        "s4t"
+      ],
+      "options": [
+        "s6",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c12-create_md_note-editor-type-text",
+      "task": "Create a new note in Markor named lunch.md with the following text: soup",
+      "kind": "create_note",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s4e",
+        "s4t",
+        "s6"
+      ],
+      "options": [
+        "s7",
+        "finish"
+      ],
+      "expected": "s7"
+    },
+    {
+      "id": "c13-create_md_note-text-save",
+      "task": "Create a new note in Markor named lunch.md with the following text: soup",
+      "kind": "create_note",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s4e",
+        "s4t",
+        "s6",
+        "s7"
+      ],
+      "options": [
+        "s8",
+        "finish"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c14-create_md_note-saved-done",
+      "task": "Create a new note in Markor named lunch.md with the following text: soup",
+      "kind": "create_note",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s4e",
+        "s4t",
+        "s6",
+        "s7",
+        "s8"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c15-create_txt_note-ext-path-ok",
+      "task": "Create a new note in Markor named todo.txt with the following text: Milk, bread.",
+      "kind": "create_note",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s4e",
+        "s4t"
+      ],
+      "options": [
+        "s6",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c16-create_txt_note-editor-done",
+      "task": "Create a new note in Markor named todo.txt with the following text: Milk, bread.",
+      "kind": "create_note",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s4e",
+        "s4t",
+        "s6",
+        "s7",
+        "s8"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c17-create_folder-dialog-abstains",
       "task": "Create a new folder in Markor named folder_test.",
       "kind": "create_folder",
       "question": "",
@@ -97,7 +299,7 @@
       "expected": "ask_model"
     },
     {
-      "id": "c07-unknown-kind-home-abstains",
+      "id": "c18-unknown-kind-home-abstains",
       "task": "Open Markor",
       "kind": "",
       "question": "",

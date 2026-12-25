@@ -5,7 +5,7 @@
     "device": "medium_phone (emulator-5554)",
     "screen": "1080x2400",
     "app_version": "2.10.9",
-    "task": "Create a folder in the Markor root folder"
+    "task": "Create a folder or a note with text in Markor"
   },
   "states": [
     {
@@ -113,15 +113,15 @@
         {
           "to": "s4",
           "op": "set_text",
-          "action": "ui.type(folder name)",
+          "action": "ui.type(item name)",
           "target": "the Name field in the new-item dialog",
-          "text": "${folder}"
+          "text": "${name}"
         }
       ]
     },
     {
       "id": "s4",
-      "label": "New item dialog - folder name entered",
+      "label": "New item dialog - item name entered",
       "final": false,
       "identify": {
         "priority": 55,
@@ -132,12 +132,16 @@
           },
           {
             "kind": "focused_text",
-            "value": "${folder}",
+            "value": "${name}",
             "id": "net.gsantner.markor:id/new_file_dialog__name"
           },
           {
             "kind": "has_id",
             "value": "android:id/button3"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
           }
         ]
       },
@@ -152,8 +156,192 @@
             "value": "android:id/button3",
             "match": "exact"
           }
+        },
+        {
+          "to": "s4e",
+          "op": "click",
+          "action": "ui.click(desc='Extension field')",
+          "target": "the extension field in the new-item dialog",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/new_file_dialog__ext",
+            "match": "exact"
+          }
         }
       ]
+    },
+    {
+      "id": "s4e",
+      "label": "New item dialog - extension field focused for a note",
+      "final": false,
+      "identify": {
+        "priority": 56,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__ext"
+          },
+          {
+            "kind": "focused_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__ext"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4t",
+          "op": "set_text",
+          "action": "ui.type(extension)",
+          "target": "the extension field in the new-item dialog",
+          "text": ".${ext}"
+        }
+      ]
+    },
+    {
+      "id": "s4t",
+      "label": "New item dialog - extension entered",
+      "final": false,
+      "identify": {
+        "priority": 56,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name"
+          },
+          {
+            "kind": "focused_text",
+            "value": ".${ext}",
+            "id": "net.gsantner.markor:id/new_file_dialog__ext"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "click",
+          "action": "ui.click(text='OK')",
+          "target": "the OK button (create the note)",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s6",
+      "label": "Note editor - new note is open and blank",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/note__activity__text_note_title"
+          },
+          {
+            "kind": "text",
+            "value": "${name}",
+            "id": "net.gsantner.markor:id/note__activity__text_note_title"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s7",
+          "op": "set_text",
+          "action": "ui.type(note text)",
+          "target": "the note editor",
+          "text": "${text}"
+        }
+      ]
+    },
+    {
+      "id": "s7",
+      "label": "Note editor - text entered and save ready",
+      "final": false,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "focused_text",
+            "value": "${text}",
+            "id": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "text",
+            "value": "${name}",
+            "id": "net.gsantner.markor:id/note__activity__text_note_title"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s8",
+          "op": "click",
+          "action": "ui.click(desc='Save')",
+          "target": "Save in the note toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/action_save",
+            "match": "exact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s8",
+      "label": "Note saved - still in the note editor with the text",
+      "final": true,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "focused_text",
+            "value": "${text}",
+            "id": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "text",
+            "value": "${name}",
+            "id": "net.gsantner.markor:id/note__activity__text_note_title"
+          }
+        ]
+      },
+      "transitions": []
     },
     {
       "id": "s5",

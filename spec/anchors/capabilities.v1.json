@@ -1480,7 +1480,7 @@
           "kind": "create_folder",
           "description": "Create a new folder in the Markor root folder.",
           "fields": {
-            "folder": "text"
+            "name": "text"
           },
           "choices": {},
           "defaults": {},
@@ -1490,6 +1490,24 @@
           "examples": [
             "Create a new folder in Markor named folder_20261225_093427.",
             "Create a folder in Markor named WorkNotes."
+          ]
+        },
+        {
+          "kind": "create_note",
+          "description": "Create a new Markor note with the requested text and save it.",
+          "fields": {
+            "name": "text",
+            "ext": "text",
+            "text": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Create a new note in Markor named {file_name} with the following text: {text}"
+          ],
+          "examples": [
+            "Create a new note in Markor named 2023_01_26_wise_yacht.md with the following text: Ignorance is bliss.",
+            "Create a new note in Markor named lunch.md with the following text: soup"
           ]
         }
       ],
@@ -1505,6 +1523,28 @@
               "values": [],
               "default": "",
               "example": "folder_20261225_093427"
+            }
+          }
+        },
+        {
+          "id": "create_note",
+          "description": "Create a new Markor note with the requested text and save it.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "Note file name including .md or .txt.",
+              "values": [],
+              "default": "",
+              "example": "note.md"
+            },
+            "text": {
+              "type": "text",
+              "required": true,
+              "description": "Text to write in the note.",
+              "values": [],
+              "default": "",
+              "example": "Hello world"
             }
           }
         }

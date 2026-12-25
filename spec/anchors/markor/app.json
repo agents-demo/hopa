@@ -20,37 +20,57 @@
   "missions": [
     {
       "kind": "create_folder",
-      "pattern": "^(?:please\\s+)?(?:create|make|add)\\s+(?:a\\s+)?(?:new\\s+)?folder\\s+(?:in\\s+markor\\s+)?named\\s+(?P<folder>[A-Za-z0-9_-][A-Za-z0-9_. -]*?)\\s*[.!]?$",
+      "pattern": "^(?:please\\s+)?(?:create|make|add)\\s+(?:a\\s+)?(?:new\\s+)?folder\\s+(?:in\\s+markor\\s+)?named\\s+(?P<name>[A-Za-z0-9_. -]+?)\\s*[.!]?$",
       "fields": {
-        "folder": "text"
+        "name": "text"
       }
     },
     {
       "kind": "create_folder",
-      "pattern": "^(?:please\\s+)?(?:create|make|add)\\s+(?:a\\s+)?(?:new\\s+)?folder\\s+(?:called|named)\\s+(?P<folder>[A-Za-z0-9_-][A-Za-z0-9_. -]*?)\\s+in\\s+markor\\s*[.!]?$",
+      "pattern": "^(?:please\\s+)?(?:create|make|add)\\s+(?:a\\s+)?(?:new\\s+)?folder\\s+(?:called|named)\\s+(?P<name>[A-Za-z0-9_. -]+?)\\s+in\\s+markor\\s*[.!]?$",
       "fields": {
-        "folder": "text"
+        "name": "text"
+      }
+    },
+    {
+      "kind": "create_note",
+      "pattern": "^(?:please\\s+)?(?:create|make|add)\\s+(?:a\\s+)?(?:new\\s+)?note\\s+(?:in\\s+markor\\s+)?named\\s+(?P<name>[A-Za-z0-9_. -]+?)\\.(?P<ext>md|txt)\\s+with\\s+(?:the\\s+following\\s+)?text:\\s*(?P<text>.+?)\\s*$",
+      "fields": {
+        "name": "text",
+        "ext": "text",
+        "text": "text"
       }
     }
   ],
   "mask_vars": [
-    "folder"
+    "name",
+    "ext",
+    "text"
   ],
   "label_cues": {
     "create_folder": [
       "folder"
+    ],
+    "create_note": [
+      "note"
     ]
   },
   "kind_terminals": {
     "create_folder": [
       "s5"
+    ],
+    "create_note": [
+      "s8"
     ]
   },
   "finish_states": [
-    "s5"
+    "s5",
+    "s8"
   ],
   "out_of_scope_vars": {
-    "folder": "the dialog field accepts plain ASCII names; quotes and non-ASCII names go to the general model"
+    "name": "the dialog field accepts plain ASCII names; quotes and non-ASCII names go to the general model",
+    "ext": "only .md and .txt notes are supported; other extensions go to the general model",
+    "text": "the editor text must be plain typable ASCII without double quotes"
   },
   "error_texts": [
     "Folder could not be created",

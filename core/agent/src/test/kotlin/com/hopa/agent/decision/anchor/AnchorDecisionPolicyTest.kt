@@ -1416,7 +1416,12 @@ class AnchorDecisionPolicyTest {
         ObservationNode(id = markorId + "nav_notebook"),
     )
 
-    private fun markorDialog(name: String = "my_note", focused: Boolean = false) = screen(
+    private fun markorDialog(
+        name: String = "my_note",
+        focused: Boolean = false,
+        ext: String = ".md",
+        extFocused: Boolean = false,
+    ) = screen(
         markor,
         ObservationNode(
             ref = "name",
@@ -1427,7 +1432,15 @@ class AnchorDecisionPolicyTest {
             focused = focused,
             bounds = listOf(84, 498, 663, 606),
         ),
-        ObservationNode(type = EDIT, id = markorId + "new_file_dialog__ext", text = ".md"),
+        ObservationNode(
+            ref = "ext",
+            type = EDIT,
+            id = markorId + "new_file_dialog__ext",
+            text = ext,
+            clickable = true,
+            focused = extFocused,
+            bounds = listOf(663, 498, 912, 606),
+        ),
         ObservationNode(
             ref = "folder",
             type = BUTTON,
@@ -1436,7 +1449,39 @@ class AnchorDecisionPolicyTest {
             clickable = true,
             bounds = listOf(74, 1451, 269, 1593),
         ),
-        ObservationNode(type = BUTTON, id = "android:id/button1", text = "OK", clickable = true),
+        ObservationNode(
+            ref = "ok",
+            type = BUTTON,
+            id = "android:id/button1",
+            text = "OK",
+            clickable = true,
+            bounds = listOf(838, 1451, 1006, 1593),
+        ),
+    )
+
+    private fun markorEditor(name: String, text: String = "") = screen(
+        markor,
+        ObservationNode(
+            ref = "title",
+            id = markorId + "note__activity__text_note_title",
+            text = name,
+        ),
+        ObservationNode(
+            ref = "save",
+            type = "TextView",
+            id = markorId + "action_save",
+            description = "Save",
+            clickable = true,
+            bounds = listOf(765, 138, 870, 264),
+        ),
+        ObservationNode(
+            ref = "editor",
+            type = EDIT,
+            id = markorId + "document__fragment__edit__highlighting_editor",
+            text = text,
+            focused = true,
+            bounds = listOf(0, 275, 1080, 1396),
+        ),
     )
 
     @Test
@@ -1469,5 +1514,63 @@ class AnchorDecisionPolicyTest {
         val done = policy.cameraOn(goal, markorFiles()) as Decision.Say
         assertNull(done.error)
         assertTrue(done.answer.contains("Folder created"), done.answer)
+    }
+
+    @Test
+    fun `markor create-note mission sets the extension, types the text and saves`() {
+        val anchor = AnchorCatalog.load(listOf("markor")).single()
+        val cases = listOf(
+            Pair(
+                "Create a new note in Markor named lunch.md with the following text: soup",
+                Pair(".md", "soup"),
+            ),
+            Pair(
+                "Create a new note in Markor named todo.txt with the following text: Milk, bread.",
+                Pair(".txt", "Milk, bread."),
+            ),
+        )
+        for ((goal, expected) in cases) {
+            val parsed = MissionParser.parse(anchor, goal)
+            assertEquals("OK", parsed.status, parsed.reason)
+            val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+            assertEquals(
+                "ui.launch",
+                (policy.cameraOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act)
+                    .action.kind,
+            )
+            assertEquals("fab", (policy.cameraOn(goal, markorFiles()) as Decision.Act).action.ref)
+            val name = parsed.variables["name"].orEmpty()
+            val afterOpen = policy.cameraOn(goal, markorDialog(focused = true))
+            val nameTyped = if ((afterOpen as? Decision.Act)?.action?.kind == "ui.observe") {
+                // Expected s2 but the live dialog already focuses Name (s3): one settle look.
+                policy.cameraOn(goal, markorDialog(focused = true)) as Decision.Act
+            } else {
+                afterOpen as Decision.Act
+            }
+            assertEquals("ui.type", nameTyped.action.kind)
+            assertEquals(name, nameTyped.action.text)
+            val focusExt = policy.cameraOn(goal, markorDialog(name = name, focused = true)) as Decision.Act
+            assertEquals("ui.tap", focusExt.action.kind)
+            assertEquals("ext", focusExt.action.ref)
+            val extTyped =
+                (policy.cameraOn(goal, markorDialog(name = name, extFocused = true)) as Decision.Act)
+            assertEquals("ui.type", extTyped.action.kind)
+            assertEquals(expected.first, extTyped.action.text)
+            val ok = policy.cameraOn(
+                goal,
+                markorDialog(name = name, ext = expected.first, extFocused = true),
+            ) as Decision.Act
+            assertEquals("ui.tap", ok.action.kind)
+            assertEquals("ok", ok.action.ref)
+            val textTyped = (policy.cameraOn(goal, markorEditor(name)) as Decision.Act)
+            assertEquals("ui.type", textTyped.action.kind)
+            assertEquals(expected.second, textTyped.action.text)
+            val save = policy.cameraOn(goal, markorEditor(name, expected.second)) as Decision.Act
+            assertEquals("ui.tap", save.action.kind)
+            assertEquals("save", save.action.ref)
+            val done = policy.cameraOn(goal, markorEditor(name, expected.second)) as Decision.Say
+            assertNull(done.error)
+            assertTrue(done.answer.contains("Note saved"), done.answer)
+        }
     }
 }

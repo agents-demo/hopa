@@ -1,25 +1,27 @@
 {
   "name": "Markor - next-state rules",
-  "provenance": "Rules hand-written for the Markor create_folder mission in app.json. Flow: Files list s1 -> open the new-item dialog s2 -> focus the Name field s3 -> type the folder name s4 -> tap FOLDER s5 (folder created, Files list restored). Probabilities are ILLUSTRATIVE. finish is the synthetic goal-reached state.",
+  "provenance": "Rules hand-written for the Markor create_folder and create_note missions in app.json. Folder: s1 -> s2 -> s3 -> s4 -> s5. Note: s1 -> s2 -> s3 -> s4 -> s4e -> s4t -> s6 -> s7 -> s8. Probabilities are ILLUSTRATIVE. finish is the synthetic goal-reached state.",
   "rules": [
     {
       "id": "r01-open-new-item-dialog",
       "decision": "s2",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_folder"
+        "create_folder",
+        "create_note"
       ],
       "progress_kind": "last_call",
       "progress_value": "s1",
       "probability": 0.95,
-      "description": "Files list, create-folder mission -> open the new file or folder dialog"
+      "description": "Files list -> open the new file or folder dialog"
     },
     {
       "id": "r02-focus-name",
       "decision": "s3",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_folder"
+        "create_folder",
+        "create_note"
       ],
       "progress_kind": "last_call",
       "progress_value": "s2",
@@ -27,16 +29,17 @@
       "description": "New-item dialog -> focus the Name field"
     },
     {
-      "id": "r03-type-folder-name",
+      "id": "r03-type-item-name",
       "decision": "s4",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_folder"
+        "create_folder",
+        "create_note"
       ],
       "progress_kind": "last_call",
       "progress_value": "s3",
       "probability": 0.95,
-      "description": "Name field focused -> type the requested folder name"
+      "description": "Name field focused -> type the requested folder or note name"
     },
     {
       "id": "r04-create-folder",
@@ -51,7 +54,67 @@
       "description": "Folder name entered -> tap FOLDER"
     },
     {
-      "id": "r05-folder-created-done",
+      "id": "r05-focus-extension",
+      "decision": "s4e",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_note"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s4",
+      "probability": 0.95,
+      "description": "Note name entered -> focus the extension field so the requested .md/.txt extension replaces the remembered one"
+    },
+    {
+      "id": "r06-type-extension",
+      "decision": "s4t",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_note"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s4e",
+      "probability": 0.95,
+      "description": "Extension field focused -> type .${ext}"
+    },
+    {
+      "id": "r07-create-note",
+      "decision": "s6",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_note"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s4t",
+      "probability": 0.95,
+      "description": "Requested extension entered -> tap OK"
+    },
+    {
+      "id": "r08-type-note-text",
+      "decision": "s7",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_note"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s6",
+      "probability": 0.95,
+      "description": "Blank note editor -> type the requested text"
+    },
+    {
+      "id": "r09-save-note",
+      "decision": "s8",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_note"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s7",
+      "probability": 0.95,
+      "description": "Note text entered -> tap Save in the toolbar"
+    },
+    {
+      "id": "r10-folder-created-done",
       "decision": "finish",
       "intent_kind": "mission_kind",
       "intent_value": [
@@ -61,6 +124,18 @@
       "progress_value": "s5",
       "probability": 0.95,
       "description": "Back on the Files list after creating the folder -> goal reached"
+    },
+    {
+      "id": "r11-note-saved-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_note"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s8",
+      "probability": 0.95,
+      "description": "Note saved in the editor -> goal reached"
     }
   ]
 }

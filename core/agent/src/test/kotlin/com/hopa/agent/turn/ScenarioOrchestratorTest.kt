@@ -1454,4 +1454,172 @@ class ScenarioOrchestratorTest {
         assertTrue(harness.modelGoals.isEmpty(), "the model loop ran: ${harness.modelGoals}")
         assertTrue(outcome.answer.contains("Folder created"), outcome.answer)
     }
+
+    /** The Markor screens of a create-note run, advanced by the actions the anchor emits. */
+    private inner class MarkorNoteDevice : DevicePort {
+        private val pkg = "net.gsantner.markor"
+        private val m = "net.gsantner.markor:id/"
+        private var index = 0
+        val taps = mutableListOf<String>()
+        val typed = mutableListOf<Pair<String, String?>>()
+
+        private fun files() = screen(
+            pkg,
+            ObservationNode(text = "Markor"),
+            ObservationNode(
+                ref = "fab",
+                type = "ImageButton",
+                id = m + "fab_add_new_item",
+                description = "Create a new file or folder",
+                clickable = true,
+                bounds = listOf(891, 2001, 1038, 2148),
+            ),
+            ObservationNode(id = m + "ui__filesystem_dialog__list"),
+            ObservationNode(id = m + "nav_notebook"),
+        )
+
+        private fun dialog(
+            name: String = "my_note",
+            nameFocused: Boolean = true,
+            ext: String = ".md",
+            extFocused: Boolean = false,
+        ) = screen(
+            pkg,
+            ObservationNode(
+                ref = "name",
+                type = "EditText",
+                id = m + "new_file_dialog__name",
+                text = name,
+                clickable = true,
+                focused = nameFocused,
+                bounds = listOf(84, 498, 663, 606),
+            ),
+            ObservationNode(
+                ref = "ext",
+                type = "EditText",
+                id = m + "new_file_dialog__ext",
+                text = ext,
+                clickable = true,
+                focused = extFocused,
+                bounds = listOf(663, 498, 912, 606),
+            ),
+            ObservationNode(
+                ref = "folder",
+                type = "Button",
+                id = "android:id/button3",
+                text = "FOLDER",
+                clickable = true,
+                bounds = listOf(74, 1451, 269, 1593),
+            ),
+            ObservationNode(
+                ref = "ok",
+                type = "Button",
+                id = "android:id/button1",
+                text = "OK",
+                clickable = true,
+                bounds = listOf(838, 1451, 1006, 1593),
+            ),
+        )
+
+        private fun editor(name: String, text: String = "") = screen(
+            pkg,
+            ObservationNode(ref = "title", id = m + "note__activity__text_note_title", text = name),
+            ObservationNode(
+                ref = "save",
+                type = "TextView",
+                id = m + "action_save",
+                description = "Save",
+                clickable = true,
+                bounds = listOf(765, 138, 870, 264),
+            ),
+            ObservationNode(
+                ref = "editor",
+                type = "EditText",
+                id = m + "document__fragment__edit__highlighting_editor",
+                text = text,
+                focused = true,
+                bounds = listOf(0, 275, 1080, 1396),
+            ),
+        )
+
+        private val screens = listOf(
+            screen("com.android.launcher", ObservationNode(text = "Home")),
+            files(),
+            dialog(),
+            dialog(name = "lunch", nameFocused = true),
+            dialog(name = "lunch", nameFocused = false, extFocused = true),
+            dialog(name = "lunch", nameFocused = false, ext = ".md", extFocused = true),
+            editor("lunch"),
+            editor("lunch", "soup"),
+            editor("lunch", "soup"),
+        )
+
+        override suspend fun observe(): Observation = screens[index]
+
+        override suspend fun tap(ref: String?, x: Int?, y: Int?) {
+            taps += ref.orEmpty()
+            when {
+                index == 1 && ref == "fab" -> index = 2
+                index == 3 && ref == "ext" -> index = 4
+                index == 5 && ref == "ok" -> index = 6
+                index == 7 && ref == "save" -> index = 8
+            }
+        }
+
+        override suspend fun type(text: String, ref: String?) {
+            typed += text to ref
+            when {
+                index == 2 && text == "lunch" -> index = 3
+                index == 4 && text == ".md" -> index = 5
+                index == 6 && text == "soup" -> index = 7
+            }
+        }
+
+        override suspend fun swipe(fromX: Int, fromY: Int, toX: Int, toY: Int, velocity: Int) = Unit
+        override suspend fun pressBack() = Unit
+        override suspend fun pressHome() = Unit
+
+        override suspend fun launch(packageName: String) {
+            if (packageName == pkg) index = 1
+        }
+
+        override suspend fun stop(packageName: String) = Unit
+        override suspend fun foreground(): String = screens[index].app
+        override suspend fun screenshot(): ByteArray? = null
+        override suspend fun apps(): List<InstalledApp> = emptyList()
+    }
+
+    @Test
+    fun `the planner hands a markor note mission to the markor anchor`() = runBlocking {
+        val markor = AnchorCatalog.load(listOf("markor")).single()
+        val device = MarkorNoteDevice()
+        val harness = Harness(device, listOf(markor))
+        val goal = "Create a new note in Markor named lunch.md with the following text: soup"
+        val planner = StepPlanner { _, results, _ ->
+            when (results.size) {
+                0 -> com.hopa.agent.plan.PlanDecision(
+                    PlannedStep.Anchor(app = "markor", mission = goal),
+                )
+                else -> com.hopa.agent.plan.PlanDecision(PlannedStep.Done("done"))
+            }
+        }
+
+        val outcome = harness.orchestrator(planner = planner).run(
+            harness.request(goal),
+            MissionPlan(goal = goal, steps = emptyList()),
+        )
+
+        assertNull(outcome.error)
+        assertEquals(1, outcome.steps.size)
+        assertEquals("SUCCESS", outcome.steps[0].status)
+        assertEquals(
+            listOf("fab", "ext", "ok", "save"),
+            device.taps,
+            "typed=${device.typed} steps=${outcome.records.map { "${it.action.kind}:${it.action.ref}" }}",
+        )
+        assertEquals(listOf("lunch", ".md", "soup"), device.typed.map { it.first })
+        assertEquals(setOf("anchors"), outcome.stepSources.values.toSet())
+        assertTrue(harness.modelGoals.isEmpty(), "the model loop ran: ${harness.modelGoals}")
+        assertTrue(outcome.answer.contains("Note saved"), outcome.answer)
+    }
 }
