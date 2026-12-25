@@ -1470,6 +1470,47 @@
       ]
     },
     {
+      "id": "markor",
+      "name": "Markor",
+      "package": "net.gsantner.markor",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "create_folder",
+          "description": "Create a new folder in the Markor root folder.",
+          "fields": {
+            "folder": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Create a new folder in Markor named {folder_name}."
+          ],
+          "examples": [
+            "Create a new folder in Markor named folder_20261225_093427.",
+            "Create a folder in Markor named WorkNotes."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "create_folder",
+          "description": "Create a new folder in the Markor root folder.",
+          "params": {
+            "folder_name": {
+              "type": "text",
+              "required": true,
+              "description": "Folder name to create.",
+              "values": [],
+              "default": "",
+              "example": "folder_20261225_093427"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "whatsapp",
       "name": "WhatsApp",
       "package": "com.whatsapp",

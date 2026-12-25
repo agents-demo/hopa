@@ -32,6 +32,12 @@
   (`recording_time` 00:0N timer), and the captured terminals. Benchmark:
   `CameraTakePhoto` and `CameraTakeVideo` pass with every step from `anchors` and
   no handoffs (4,493 / 4,523 planner tokens); model-only `CameraTakeVideo` failed.
+- **Markor create-folder anchor** (`spec/anchors/markor`, mission `create_folder`):
+  "Create a new folder in Markor named <name>." opens the new-item dialog, focuses
+  the Name field, replaces the default with the requested folder name and taps
+  FOLDER. Benchmark: `MarkorCreateFolder` passes with every step from `anchors`
+  (4,649 planner tokens vs 65,879 in model-only); the mirror dry-run also walks
+  the flow to `DONE on s5`.
 - Android **Act → How HOPA acts → Steps → Auto** now has a **Planner first**
   sub-option (on by default). When on, the configured planner runs before the
   deterministic recipe, hand-written graph and canonical-command rungs; turn it

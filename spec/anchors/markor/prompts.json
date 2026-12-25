@@ -1,0 +1,76 @@
+{
+  "name": "Markor - prompt parsing cases",
+  "provenance": "Prompts and the result parse_mission must give, checked offline by AnchorFixturesTest. MarkorCreateFolder's template is 'Create a new folder in Markor named {folder}.'. status: OK (kind + vars must match), NEEDS_USER (ambiguous or invalid: ask the person), NEEDS_MODEL (no pattern covers it).",
+  "prompts": [
+    {
+      "prompt": "Create a new folder in Markor named folder_20261225_093427.",
+      "status": "OK",
+      "kind": "create_folder",
+      "vars": {
+        "folder": "folder_20261225_093427"
+      }
+    },
+    {
+      "prompt": "Create a folder in Markor named WorkNotes.",
+      "status": "OK",
+      "kind": "create_folder",
+      "vars": {
+        "folder": "WorkNotes"
+      }
+    },
+    {
+      "prompt": "Open Markor and create a new folder named trip-plans",
+      "status": "OK",
+      "kind": "create_folder",
+      "vars": {
+        "folder": "trip-plans"
+      }
+    },
+    {
+      "prompt": "In Markor, make a folder named Recipes and Notes.",
+      "status": "OK",
+      "kind": "create_folder",
+      "vars": {
+        "folder": "Recipes and Notes"
+      }
+    },
+    {
+      "prompt": "Create a new folder called StudyGuides in Markor.",
+      "status": "OK",
+      "kind": "create_folder",
+      "vars": {
+        "folder": "StudyGuides"
+      }
+    },
+    {
+      "prompt": "Create a new note in Markor named lunch.md with the following text: soup",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "Delete the note in Markor named alpha_note.md.",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "Edit alpha_note.md in Markor. Add to the top of the note hello",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "Create a new folder in Markor named \"bad\".",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "Create a new folder in Markor named café.",
+      "status": "NEEDS_USER",
+      "kind": "",
+      "vars": {}
+    }
+  ]
+}

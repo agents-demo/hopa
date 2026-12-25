@@ -1,0 +1,114 @@
+{
+  "name": "Markor - next-state cases",
+  "provenance": "Case inputs follow the Markor create_folder mission in app.json. calls is the UI history (last element = current state in graph.json); options are that state's graph transitions plus finish; expected is the next state the rules must produce, or ask_model when the engine must fall back. Illustrative, NOT held-out evaluation data.",
+  "cases": [
+    {
+      "id": "c01-create_folder-home-open-dialog",
+      "task": "Create a new folder in Markor named folder_test.",
+      "kind": "create_folder",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c02-create_folder-dialog-focus-name",
+      "task": "Create a new folder in Markor named folder_test.",
+      "kind": "create_folder",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c03-create_folder-focused-type",
+      "task": "Create a new folder in Markor named folder_test.",
+      "kind": "create_folder",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c04-create_folder-typed-tap-folder",
+      "task": "Create a new folder in Markor named folder_test.",
+      "kind": "create_folder",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c05-create_folder-created-done",
+      "task": "Create a new folder in Markor named folder_test.",
+      "kind": "create_folder",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c06-create_folder-dialog-abstains-when-expected-back-on-home",
+      "task": "Create a new folder in Markor named folder_test.",
+      "kind": "create_folder",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c07-unknown-kind-home-abstains",
+      "task": "Open Markor",
+      "kind": "",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "ask_model"
+    }
+  ]
+}

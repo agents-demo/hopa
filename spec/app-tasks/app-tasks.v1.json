@@ -1315,6 +1315,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "markor",
+      "name": "Markor",
+      "package": "net.gsantner.markor",
+      "anchor": "markor",
+      "tasks": [
+        {
+          "id": "create_folder",
+          "description": "Create a new folder in the Markor root folder.",
+          "params": {
+            "folder_name": {
+              "type": "text",
+              "required": true,
+              "description": "Folder name to create.",
+              "example": "folder_20261225_093427"
+            }
+          },
+          "anchor": {
+            "kind": "create_folder",
+            "mission": "Create a new folder in Markor named {folder_name}."
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
     }
   ]
 }

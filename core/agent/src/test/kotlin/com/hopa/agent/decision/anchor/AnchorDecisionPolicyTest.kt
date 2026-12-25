@@ -1397,4 +1397,77 @@ class AnchorDecisionPolicyTest {
         assertNull(videoDone.error)
         assertTrue(videoDone.answer.contains("Video captured"), videoDone.answer)
     }
+
+    private val markor = "net.gsantner.markor"
+    private val markorId = "net.gsantner.markor:id/"
+
+    private fun markorFiles() = screen(
+        markor,
+        ObservationNode(text = "Markor"),
+        ObservationNode(
+            ref = "fab",
+            type = "ImageButton",
+            id = markorId + "fab_add_new_item",
+            description = "Create a new file or folder",
+            clickable = true,
+            bounds = listOf(891, 2001, 1038, 2148),
+        ),
+        ObservationNode(id = markorId + "ui__filesystem_dialog__list"),
+        ObservationNode(id = markorId + "nav_notebook"),
+    )
+
+    private fun markorDialog(name: String = "my_note", focused: Boolean = false) = screen(
+        markor,
+        ObservationNode(
+            ref = "name",
+            type = EDIT,
+            id = markorId + "new_file_dialog__name",
+            text = name,
+            clickable = true,
+            focused = focused,
+            bounds = listOf(84, 498, 663, 606),
+        ),
+        ObservationNode(type = EDIT, id = markorId + "new_file_dialog__ext", text = ".md"),
+        ObservationNode(
+            ref = "folder",
+            type = BUTTON,
+            id = "android:id/button3",
+            text = "FOLDER",
+            clickable = true,
+            bounds = listOf(74, 1451, 269, 1593),
+        ),
+        ObservationNode(type = BUTTON, id = "android:id/button1", text = "OK", clickable = true),
+    )
+
+    @Test
+    fun `markor create-folder mission names and creates the folder`() {
+        val anchor = AnchorCatalog.load(listOf("markor")).single()
+        val goal = "Create a new folder in Markor named WorkNotes."
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+        val launch = policy.cameraOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        assertEquals(markor, launch.action.app)
+
+        val open = policy.cameraOn(goal, markorFiles()) as Decision.Act
+        assertEquals("ui.tap", open.action.kind)
+        assertEquals("fab", open.action.ref)
+
+        val focus = policy.cameraOn(goal, markorDialog()) as Decision.Act
+        assertEquals("ui.tap", focus.action.kind)
+        assertEquals("name", focus.action.ref)
+
+        val type = policy.cameraOn(goal, markorDialog(focused = true)) as Decision.Act
+        assertEquals("ui.type", type.action.kind)
+        assertEquals("WorkNotes", type.action.text)
+
+        val create = policy.cameraOn(goal, markorDialog(name = "WorkNotes", focused = true)) as Decision.Act
+        assertEquals("ui.tap", create.action.kind)
+        assertEquals("folder", create.action.ref)
+
+        val done = policy.cameraOn(goal, markorFiles()) as Decision.Say
+        assertNull(done.error)
+        assertTrue(done.answer.contains("Folder created"), done.answer)
+    }
 }

@@ -149,4 +149,25 @@ class AnchorCatalogTargetTest {
         assertEquals("Camera", AnchorCatalog.target(apps, "Take one photo.")?.name)
         assertEquals("Camera", AnchorCatalog.target(apps, "Take one video.")?.name)
     }
+
+    @Test
+    fun `an AndroidWorld create-folder goal routes to the markor anchor`() {
+        assertEquals(
+            "Markor",
+            AnchorCatalog.target(apps, "Create a new folder in Markor named folder_20261225_093427.")?.name,
+        )
+    }
+
+    @Test
+    fun `an AndroidWorld markor note goal is not claimed by create_folder`() {
+        assertNull(
+            AnchorCatalog.target(
+                apps,
+                "Create a new note in Markor named lunch.md with the following text: soup",
+            ),
+        )
+        assertNull(
+            AnchorCatalog.target(apps, "Delete the note in Markor named alpha_note.md."),
+        )
+    }
 }

@@ -250,6 +250,8 @@ address in one tap.
   before deleting.
 - On Android, **Camera** is covered by an anchor too: taking one photo or recording
   one video runs through the Pixel camera's photo/video modes without the model.
+- On Android, **Markor** is covered by an anchor too: creating a named folder in the
+  Markor root folder opens the new-item dialog, types the name and taps FOLDER.
 - On Android, when a known-app anchor gets stuck, times out or cannot decide, the
   optional on-device decision model (mmBert, downloaded once from Settings)
   takes over the rest of the turn; if it cannot decide either, HOPA stops

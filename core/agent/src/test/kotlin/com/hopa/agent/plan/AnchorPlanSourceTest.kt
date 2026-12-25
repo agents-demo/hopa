@@ -486,4 +486,19 @@ class AnchorPlanSourceTest {
         val system = model.requests.single().messages.first().content
         assertTrue(system.contains("camera"), system)
     }
+
+    @Test
+    fun `a markor folder mission becomes the anchor step`() = runBlocking {
+        val goal = "Create a new folder in Markor named folder_20261225_093427."
+        val model = ScriptedModel(listOf("markor: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("markor", step.app)
+        assertEquals(goal, step.mission)
+        val system = model.requests.single().messages.first().content
+        assertTrue(system.contains("markor"), system)
+        assertTrue(system.contains("create_folder"), system)
+    }
 }

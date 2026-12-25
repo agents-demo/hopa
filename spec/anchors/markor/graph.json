@@ -1,0 +1,186 @@
+{
+  "meta": {
+    "app": "Markor",
+    "package": "net.gsantner.markor",
+    "device": "medium_phone (emulator-5554)",
+    "screen": "1080x2400",
+    "app_version": "2.10.9",
+    "task": "Create a folder in the Markor root folder"
+  },
+  "states": [
+    {
+      "id": "s1",
+      "label": "Files list - root folder with the create button",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/fab_add_new_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__list"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/nav_notebook"
+          },
+          {
+            "kind": "text",
+            "value": "Markor"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(desc='Create a new file or folder')",
+          "target": "the create-new-item button at the bottom right",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/fab_add_new_item",
+            "match": "exact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "label": "New file or folder dialog - name field still holds the default",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__ext"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button3"
+          },
+          {
+            "kind": "text",
+            "value": "FOLDER",
+            "id": "android:id/button3"
+          },
+          {
+            "kind": "text",
+            "value": "OK",
+            "id": "android:id/button1"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3",
+          "op": "click",
+          "action": "ui.click(desc='Name field')",
+          "target": "the Name field in the new-item dialog",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name",
+            "match": "exact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "label": "New item dialog - Name field focused",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name"
+          },
+          {
+            "kind": "focused_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "set_text",
+          "action": "ui.type(folder name)",
+          "target": "the Name field in the new-item dialog",
+          "text": "${folder}"
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "label": "New item dialog - folder name entered",
+      "final": false,
+      "identify": {
+        "priority": 55,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name"
+          },
+          {
+            "kind": "focused_text",
+            "value": "${folder}",
+            "id": "net.gsantner.markor:id/new_file_dialog__name"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button3"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(text='FOLDER')",
+          "target": "the FOLDER button (create the folder)",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button3",
+            "match": "exact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "label": "Folder created - back on the Files list",
+      "final": true,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/fab_add_new_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__list"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/nav_notebook"
+          },
+          {
+            "kind": "text",
+            "value": "Markor"
+          }
+        ]
+      },
+      "transitions": []
+    }
+  ]
+}

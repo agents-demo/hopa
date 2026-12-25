@@ -1339,4 +1339,119 @@ class ScenarioOrchestratorTest {
             assertTrue(outcome.answer.contains(expected.second), "video=$video answer=${outcome.answer}")
         }
     }
+
+    /** The Markor screens of a create-folder run, advanced by the actions the anchor emits. */
+    private inner class MarkorDevice : DevicePort {
+        private val pkg = "net.gsantner.markor"
+        private val m = "net.gsantner.markor:id/"
+        private var index = 0
+        val taps = mutableListOf<String>()
+        val typed = mutableListOf<Pair<String, String?>>()
+
+        private fun files() = screen(
+            pkg,
+            ObservationNode(text = "Markor"),
+            ObservationNode(
+                ref = "fab",
+                type = "ImageButton",
+                id = m + "fab_add_new_item",
+                description = "Create a new file or folder",
+                clickable = true,
+                bounds = listOf(891, 2001, 1038, 2148),
+            ),
+            ObservationNode(id = m + "ui__filesystem_dialog__list"),
+            ObservationNode(id = m + "nav_notebook"),
+        )
+
+        private fun dialog(name: String = "my_note", focused: Boolean = false) = screen(
+            pkg,
+            ObservationNode(
+                ref = "name",
+                type = "EditText",
+                id = m + "new_file_dialog__name",
+                text = name,
+                clickable = true,
+                focused = focused,
+                bounds = listOf(84, 498, 663, 606),
+            ),
+            ObservationNode(type = "EditText", id = m + "new_file_dialog__ext", text = ".md"),
+            ObservationNode(
+                ref = "folder",
+                type = "Button",
+                id = "android:id/button3",
+                text = "FOLDER",
+                clickable = true,
+                bounds = listOf(74, 1451, 269, 1593),
+            ),
+            ObservationNode(type = "Button", id = "android:id/button1", text = "OK", clickable = true),
+        )
+
+        private val screens = listOf(
+            screen("com.android.launcher", ObservationNode(text = "Home")),
+            files(),
+            dialog(),
+            dialog(focused = true),
+            dialog(name = "WorkNotes", focused = true),
+            files(),
+        )
+
+        override suspend fun observe(): Observation = screens[index]
+
+        override suspend fun tap(ref: String?, x: Int?, y: Int?) {
+            taps += ref.orEmpty()
+            when {
+                index == 1 && ref == "fab" -> index = 2
+                index == 2 && ref == "name" -> index = 3
+                index == 4 && ref == "folder" -> index = 5
+            }
+        }
+
+        override suspend fun type(text: String, ref: String?) {
+            typed += text to ref
+            if (index == 3) index = 4
+        }
+
+        override suspend fun swipe(fromX: Int, fromY: Int, toX: Int, toY: Int, velocity: Int) = Unit
+        override suspend fun pressBack() = Unit
+        override suspend fun pressHome() = Unit
+
+        override suspend fun launch(packageName: String) {
+            if (packageName == pkg) index = 1
+        }
+
+        override suspend fun stop(packageName: String) = Unit
+        override suspend fun foreground(): String = screens[index].app
+        override suspend fun screenshot(): ByteArray? = null
+        override suspend fun apps(): List<InstalledApp> = emptyList()
+    }
+
+    @Test
+    fun `the planner hands a markor folder mission to the markor anchor`() = runBlocking {
+        val markor = AnchorCatalog.load(listOf("markor")).single()
+        val device = MarkorDevice()
+        val harness = Harness(device, listOf(markor))
+        val goal = "Create a new folder in Markor named WorkNotes."
+        val planner = StepPlanner { _, results, _ ->
+            when (results.size) {
+                0 -> com.hopa.agent.plan.PlanDecision(
+                    PlannedStep.Anchor(app = "markor", mission = goal),
+                )
+                else -> com.hopa.agent.plan.PlanDecision(PlannedStep.Done("done"))
+            }
+        }
+
+        val outcome = harness.orchestrator(planner = planner).run(
+            harness.request(goal),
+            MissionPlan(goal = goal, steps = emptyList()),
+        )
+
+        assertNull(outcome.error)
+        assertEquals(1, outcome.steps.size)
+        assertEquals("SUCCESS", outcome.steps[0].status)
+        assertEquals(listOf("fab", "name", "folder"), device.taps)
+        assertEquals(listOf("WorkNotes"), device.typed.map { it.first })
+        assertEquals(setOf("anchors"), outcome.stepSources.values.toSet())
+        assertTrue(harness.modelGoals.isEmpty(), "the model loop ran: ${harness.modelGoals}")
+        assertTrue(outcome.answer.contains("Folder created"), outcome.answer)
+    }
 }

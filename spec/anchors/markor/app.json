@@ -1,0 +1,60 @@
+{
+  "name": "Markor",
+  "package": "net.gsantner.markor",
+  "home_state": "s1",
+  "home_states": [
+    "s1"
+  ],
+  "strip_app_prefix": [
+    "open markor and",
+    "open the markor app and",
+    "open the markor app to",
+    "open markor to",
+    "launch markor and",
+    "in markor,"
+  ],
+  "strip_app_suffix": [
+    "in the markor app",
+    "in markor"
+  ],
+  "missions": [
+    {
+      "kind": "create_folder",
+      "pattern": "^(?:please\\s+)?(?:create|make|add)\\s+(?:a\\s+)?(?:new\\s+)?folder\\s+(?:in\\s+markor\\s+)?named\\s+(?P<folder>[A-Za-z0-9_-][A-Za-z0-9_. -]*?)\\s*[.!]?$",
+      "fields": {
+        "folder": "text"
+      }
+    },
+    {
+      "kind": "create_folder",
+      "pattern": "^(?:please\\s+)?(?:create|make|add)\\s+(?:a\\s+)?(?:new\\s+)?folder\\s+(?:called|named)\\s+(?P<folder>[A-Za-z0-9_-][A-Za-z0-9_. -]*?)\\s+in\\s+markor\\s*[.!]?$",
+      "fields": {
+        "folder": "text"
+      }
+    }
+  ],
+  "mask_vars": [
+    "folder"
+  ],
+  "label_cues": {
+    "create_folder": [
+      "folder"
+    ]
+  },
+  "kind_terminals": {
+    "create_folder": [
+      "s5"
+    ]
+  },
+  "finish_states": [
+    "s5"
+  ],
+  "out_of_scope_vars": {
+    "folder": "the dialog field accepts plain ASCII names; quotes and non-ASCII names go to the general model"
+  },
+  "error_texts": [
+    "Folder could not be created",
+    "Error"
+  ],
+  "evidence_prefix": "markor"
+}
