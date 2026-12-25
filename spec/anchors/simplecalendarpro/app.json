@@ -60,6 +60,19 @@
         "minutes": "text"
       },
       "engine_task": "create calendar event"
+    },
+    {
+      "kind": "add_event_repeating",
+      "pattern": "^(?:please\\s+)?in\\s+simple\\s+calendar\\s+pro,?\\s+create\\s+a\\s+recurring\\s+calendar\\s+event\\s+titled\\s+'(?P<title>.+?)'\\s+starting\\s+on\\s+(?P<date>\\d{4}-\\d{2}-\\d{2})\\s+at\\s+(?P<hour>\\d{1,2})h\\.\\s+the\\s+event\\s+recurs\\s+(?P<repeatrule>daily|weekly),?\\s+forever,?\\s+and\\s+lasts\\s+for\\s+(?P<minutes>\\d+)\\s+minutes?\\s+each\\s+occurrence\\.\\s+the\\s+event\\s+description\\s+should\\s+be\\s+'(?P<description>.+?)'\\.?\\s*$",
+      "fields": {
+        "title": "text",
+        "date": "text",
+        "hour": "text",
+        "repeatrule": "text",
+        "minutes": "text",
+        "description": "text"
+      },
+      "engine_task": "create recurring calendar event"
     }
   ],
   "mask_vars": [

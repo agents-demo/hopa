@@ -141,6 +141,15 @@
   `...RelativeDay` all pass with every step from `anchors` and no handoffs on seeds 30
   and 123 (7,974 / 7,969; 8,791 / 8,773; 8,824 / 8,804; 13,374 / 8,935 planner tokens;
   model-only AddOneEvent 134,756 tokens).
+- Simple Calendar **repeating-event mission** (`add_event_repeating`): "In Simple
+  Calendar Pro, create a recurring calendar event titled '<title>' starting on <date> at
+  <hour>h. The event recurs daily|weekly, forever, and lasts for <minutes> minutes each
+  occurrence. The event description should be '<description>'." uses the same
+  `system.addEvent` channel, opens the repetition picker (s1 -> s4), selects the matching
+  Daily/Weekly radio (s4 -> s3 where the editor shows the rule and Forever), then Save
+  and Disclaimer OK. Benchmark: `SimpleCalendarAddRepeatingEvent` passes with every step
+  from `anchors` and no handoffs (9,385 / 9,404 planner tokens on seeds 30 / 123 vs a
+  failed 300,780-token model-only run).
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

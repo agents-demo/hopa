@@ -63,6 +63,32 @@
         "minutes": "15",
         "dayofweek": "Monday"
       }
+    },
+    {
+      "prompt": "In Simple Calendar Pro, create a recurring calendar event titled 'Review session for Budget Planning' starting on 2023-10-15 at 14h. The event recurs weekly, forever, and lasts for 60 minutes each occurrence. The event description should be 'We will understand business objectives. Remember to confirm attendance.'.",
+      "status": "OK",
+      "kind": "add_event_repeating",
+      "vars": {
+        "title": "Review session for Budget Planning",
+        "date": "2023-10-15",
+        "hour": "14",
+        "repeatrule": "weekly",
+        "minutes": "60",
+        "description": "We will understand business objectives. Remember to confirm attendance."
+      }
+    },
+    {
+      "prompt": "In Simple Calendar Pro, create a recurring calendar event titled 'Standup' starting on 2023-10-16 at 9h. The event recurs daily, forever, and lasts for 15 minutes each occurrence. The event description should be 'Daily sync.'.",
+      "status": "OK",
+      "kind": "add_event_repeating",
+      "vars": {
+        "title": "Standup",
+        "date": "2023-10-16",
+        "hour": "9",
+        "repeatrule": "daily",
+        "minutes": "15",
+        "description": "Daily sync."
+      }
     }
   ]
 }

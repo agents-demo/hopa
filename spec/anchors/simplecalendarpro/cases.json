@@ -44,6 +44,71 @@
         "finish"
       ],
       "expected": "ask_model"
+    },
+    {
+      "id": "c04-repeat-open-picker",
+      "task": "In Simple Calendar Pro, create a recurring calendar event titled '${title}' starting on ${date} at ${hour}h. The event recurs ${repeatrule}, forever, and lasts for ${minutes} minutes each occurrence. The event description should be '${description}'.",
+      "kind": "add_event_repeating",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "s4",
+        "s3",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c05-repeat-choose",
+      "task": "In Simple Calendar Pro, create a recurring calendar event titled '${title}' starting on ${date} at ${hour}h. The event recurs ${repeatrule}, forever, and lasts for ${minutes} minutes each occurrence. The event description should be '${description}'.",
+      "kind": "add_event_repeating",
+      "question": "",
+      "calls": [
+        "s1",
+        "s4"
+      ],
+      "options": [
+        "s3",
+        "s2",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c06-repeat-save",
+      "task": "In Simple Calendar Pro, create a recurring calendar event titled '${title}' starting on ${date} at ${hour}h. The event recurs ${repeatrule}, forever, and lasts for ${minutes} minutes each occurrence. The event description should be '${description}'.",
+      "kind": "add_event_repeating",
+      "question": "",
+      "calls": [
+        "s1",
+        "s4",
+        "s3"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c07-repeat-confirm",
+      "task": "In Simple Calendar Pro, create a recurring calendar event titled '${title}' starting on ${date} at ${hour}h. The event recurs ${repeatrule}, forever, and lasts for ${minutes} minutes each occurrence. The event description should be '${description}'.",
+      "kind": "add_event_repeating",
+      "question": "",
+      "calls": [
+        "s1",
+        "s4",
+        "s3",
+        "s2"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
     }
   ]
 }

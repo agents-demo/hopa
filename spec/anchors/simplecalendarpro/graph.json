@@ -3,10 +3,10 @@
     "app": "Simple Calendar Pro",
     "package": "com.simplemobiletools.calendar.pro",
     "screen": "1080x2400",
-    "states": "3",
-    "transitions": "2",
+    "states": "5",
+    "transitions": "5",
     "task": "Create a calendar event on ${date} at ${hour}h titled ${title} with description ${description} lasting ${minutes} mins",
-    "note": "Built from live uiautomator dumps after an ACTION_INSERT event intent with title/beginTime/endTime/description; the app-tasks catalog supplies the system.addEvent channel that prefills the editor, then the anchor taps Save -> Disclaimer OK and ends with then.",
+    "note": "Built from live uiautomator dumps after an ACTION_INSERT event intent with title/beginTime/endTime/description; the app-tasks catalog supplies the system.addEvent channel that prefills the editor, then the anchor taps Save -> Disclaimer OK and ends with then. add_event_repeating adds s1 -> s4 repetition picker -> s3 selected repetition -> Save s2 -> Disclaimer OK.",
     "generated_from": "live uiautomator dumps of com.simplemobiletools.calendar.pro",
     "synthetic_states": []
   },
@@ -92,6 +92,17 @@
             "value": "com.simplemobiletools.calendar.pro:id/save",
             "match": "exact"
           }
+        },
+        {
+          "to": "s4",
+          "op": "click",
+          "action": "ui.click(No repetition row)",
+          "target": "the repetition row in the event editor",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/event_repetition",
+            "match": "exact"
+          }
         }
       ],
       "explored": [
@@ -144,6 +155,116 @@
       ],
       "explored": [
         "OK closes the editor back to the app/launcher after the event is stored."
+      ]
+    },
+    {
+      "id": "s4",
+      "label": "Repetition picker dialog - No repetition / Daily / Weekly / Monthly / Yearly / Custom",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/dialog_radio_group"
+          },
+          {
+            "kind": "text",
+            "value": "Daily"
+          },
+          {
+            "kind": "text",
+            "value": "Weekly"
+          },
+          {
+            "kind": "text",
+            "value": "Monthly"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/dialog_radio_group"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3",
+          "op": "click",
+          "action": "ui.click(the ${repeatrule} repetition radio)",
+          "target": "the repetition RadioButton matching the requested repeat rule",
+          "find": {
+            "by": "text",
+            "value": "${repeatrule}",
+            "match": "icontains"
+          }
+        }
+      ],
+      "explored": [
+        "The repetition dialog lists No repetition, Daily, Weekly, Monthly, Yearly, Custom as RadioButtons with text labels."
+      ]
+    },
+    {
+      "id": "s3",
+      "label": "Event editor - repetition selected (Daily/Weekly, Forever default)",
+      "final": false,
+      "identify": {
+        "priority": 45,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/event_coordinator"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/save"
+          },
+          {
+            "kind": "text",
+            "value": "${title}",
+            "id": "com.simplemobiletools.calendar.pro:id/event_title"
+          },
+          {
+            "kind": "text",
+            "value": "${description}",
+            "id": "com.simplemobiletools.calendar.pro:id/event_description"
+          },
+          {
+            "kind": "text_contains",
+            "value": "${repeatrule}",
+            "id": "com.simplemobiletools.calendar.pro:id/event_repetition"
+          },
+          {
+            "kind": "text",
+            "value": "Forever",
+            "id": "com.simplemobiletools.calendar.pro:id/event_repetition_limit"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/event_coordinator",
+          "com.simplemobiletools.calendar.pro:id/save",
+          "com.simplemobiletools.calendar.pro:id/event_title",
+          "com.simplemobiletools.calendar.pro:id/event_repetition",
+          "com.simplemobiletools.calendar.pro:id/event_repetition_limit"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(Save in the event toolbar)",
+          "target": "Save button in the event toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/save",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "After choosing a repetition, the editor shows Weekly/Daily, the repeat-on weekday row, and Forever as the repeat limit."
       ]
     }
   ]

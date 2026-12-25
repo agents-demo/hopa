@@ -2047,6 +2047,62 @@
           }
         },
         {
+          "id": "add_event_repeating",
+          "description": "Create a recurring calendar event (daily or weekly forever).",
+          "params": {
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Event title.",
+              "example": "Review session for Budget Planning"
+            },
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Start date yyyy-MM-dd.",
+              "example": "2023-10-15"
+            },
+            "hour": {
+              "type": "text",
+              "required": true,
+              "description": "Start hour (24h).",
+              "example": "14"
+            },
+            "repeatrule": {
+              "type": "text",
+              "required": true,
+              "description": "daily or weekly.",
+              "example": "weekly"
+            },
+            "minutes": {
+              "type": "text",
+              "required": true,
+              "description": "Duration in minutes.",
+              "example": "60"
+            },
+            "description": {
+              "type": "text",
+              "required": true,
+              "description": "Event description.",
+              "example": "We will understand business objectives."
+            }
+          },
+          "channels": [
+            {
+              "type": "api",
+              "action": "system.addEvent",
+              "text": "{title}|{date}T{hour}:00|{minutes}m|{description}",
+              "landing": [
+                "s1"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "add_event_repeating",
+            "mission": "In Simple Calendar Pro, create a recurring calendar event titled '{title}' starting on {date} at {hour}h. The event recurs {repeatrule}, forever, and lasts for {minutes} minutes each occurrence. The event description should be '{description}'."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

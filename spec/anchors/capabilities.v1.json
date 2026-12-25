@@ -2258,6 +2258,27 @@
           ]
         },
         {
+          "kind": "add_event_repeating",
+          "description": "Create a recurring calendar event (daily or weekly forever).",
+          "fields": {
+            "title": "text",
+            "date": "text",
+            "hour": "text",
+            "repeatrule": "text",
+            "minutes": "text",
+            "description": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "In Simple Calendar Pro, create a recurring calendar event titled '{title}' starting on {date} at {hour}h. The event recurs {repeatrule}, forever, and lasts for {minutes} minutes each occurrence. The event description should be '{description}'."
+          ],
+          "examples": [
+            "In Simple Calendar Pro, create a recurring calendar event titled 'Review session for Budget Planning' starting on 2023-10-15 at 14h. The event recurs weekly, forever, and lasts for 60 minutes each occurrence. The event description should be 'We will understand business objectives. Remember to confirm attendance.'.",
+            "In Simple Calendar Pro, create a recurring calendar event titled 'Standup' starting on 2023-10-16 at 9h. The event recurs daily, forever, and lasts for 15 minutes each occurrence. The event description should be 'Daily sync.'."
+          ]
+        },
+        {
           "kind": "add_event_tomorrow",
           "description": "Create a calendar event in Simple Calendar Pro for tomorrow.",
           "fields": {
@@ -2460,6 +2481,60 @@
               "values": [],
               "default": "",
               "example": "Monday"
+            }
+          }
+        },
+        {
+          "id": "add_event_repeating",
+          "description": "Create a recurring calendar event (daily or weekly forever).",
+          "params": {
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Event title.",
+              "values": [],
+              "default": "",
+              "example": "Review session for Budget Planning"
+            },
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Start date yyyy-MM-dd.",
+              "values": [],
+              "default": "",
+              "example": "2023-10-15"
+            },
+            "hour": {
+              "type": "text",
+              "required": true,
+              "description": "Start hour (24h).",
+              "values": [],
+              "default": "",
+              "example": "14"
+            },
+            "repeatrule": {
+              "type": "text",
+              "required": true,
+              "description": "daily or weekly.",
+              "values": [],
+              "default": "",
+              "example": "weekly"
+            },
+            "minutes": {
+              "type": "text",
+              "required": true,
+              "description": "Duration in minutes.",
+              "values": [],
+              "default": "",
+              "example": "60"
+            },
+            "description": {
+              "type": "text",
+              "required": true,
+              "description": "Event description.",
+              "values": [],
+              "default": "",
+              "example": "We will understand business objectives."
             }
           }
         }

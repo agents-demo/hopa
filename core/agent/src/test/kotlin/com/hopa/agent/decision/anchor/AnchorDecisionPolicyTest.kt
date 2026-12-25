@@ -3287,6 +3287,13 @@ class AnchorDecisionPolicyTest {
             id = calId + "event_description",
             text = description,
         ),
+        ObservationNode(
+            ref = "repetition-row",
+            type = "TextView",
+            id = calId + "event_repetition",
+            text = "No repetition",
+            clickable = true,
+        ),
     )
 
     private fun simpleCalDisclaimer() = screen(
@@ -3384,6 +3391,86 @@ class AnchorDecisionPolicyTest {
         val title: String,
         val description: String,
     )
+
+    private fun simpleCalRepeatDialog() = screen(
+        calPkg,
+        ObservationNode(id = calId + "dialog_radio_group"),
+        ObservationNode(ref = "no-rep", type = "RadioButton", text = "No repetition", clickable = true),
+        ObservationNode(ref = "daily", type = "RadioButton", text = "Daily", clickable = true),
+        ObservationNode(ref = "weekly", type = "RadioButton", text = "Weekly", clickable = true),
+        ObservationNode(type = "RadioButton", text = "Monthly", clickable = true),
+        ObservationNode(type = "RadioButton", text = "Yearly", clickable = true),
+        ObservationNode(type = "RadioButton", text = "Custom", clickable = true),
+    )
+
+    private fun simpleCalRepeatingEditor(
+        title: String,
+        description: String,
+        repeatRule: String = "Weekly",
+    ) = screen(
+        calPkg,
+        ObservationNode(id = calId + "event_coordinator"),
+        ObservationNode(ref = "save", type = "ImageButton", id = calId + "save", description = "Save", clickable = true),
+        ObservationNode(type = EDIT, id = calId + "event_title", text = title, clickable = true),
+        ObservationNode(type = EDIT, id = calId + "event_description", text = description),
+        ObservationNode(
+            ref = "repetition-row",
+            type = "TextView",
+            id = calId + "event_repetition",
+            text = repeatRule,
+            clickable = true,
+        ),
+        ObservationNode(type = "TextView", id = calId + "event_repetition_limit", text = "Forever"),
+    )
+
+    @Test
+    fun `simple calendar repeating event picks weekly then saves`() {
+        val anchor = AnchorCatalog.load(listOf("simplecalendarpro")).single()
+        val goal = "In Simple Calendar Pro, create a recurring calendar event titled " +
+            "'Review session for Budget Planning' starting on 2023-10-15 at 14h. The event recurs " +
+            "weekly, forever, and lasts for 60 minutes each occurrence. The event description should be " +
+            "'We will understand business objectives. Remember to confirm attendance.'."
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val policy = AnchorDecisionPolicy(
+            goal,
+            listOf(anchor),
+            mission = parsed,
+            now = java.time.LocalDate.of(2023, 10, 15),
+        )
+        val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        val add = policy.anchorOn(goal, simpleCalMonth()) as Decision.Act
+        assertEquals("system.addEvent", add.action.kind)
+        assertEquals(
+            "Review session for Budget Planning|2023-10-15T14:00|60m|" +
+                "We will understand business objectives. Remember to confirm attendance.",
+            add.action.text,
+        )
+        val openRepeat = policy.anchorOn(
+            goal,
+            simpleCalEditor(
+                "Review session for Budget Planning",
+                "We will understand business objectives. Remember to confirm attendance.",
+            ),
+        ) as Decision.Act
+        assertEquals("ui.tap", openRepeat.action.kind)
+        assertEquals("repetition-row", openRepeat.action.ref)
+        val choose = policy.anchorOn(goal, simpleCalRepeatDialog()) as Decision.Act
+        assertEquals("ui.tap", choose.action.kind)
+        assertEquals("weekly", choose.action.ref)
+        val save = policy.anchorOn(
+            goal,
+            simpleCalRepeatingEditor(
+                "Review session for Budget Planning",
+                "We will understand business objectives. Remember to confirm attendance.",
+            ),
+        ) as Decision.Act
+        assertEquals("save", save.action.ref)
+        val confirm = policy.anchorOn(goal, simpleCalDisclaimer()) as Decision.Act
+        assertEquals("ok", confirm.action.ref)
+        assertTrue(confirm.then.orEmpty().contains("calendar event saved"))
+    }
 
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
