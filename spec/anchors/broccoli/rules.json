@@ -1,6 +1,6 @@
 {
   "name": "Broccoli - next-state rules",
-  "provenance": "Hand-written rules for delete_recipe_one (card -> detail -> overflow -> Delete -> confirm DELETE). Noise path s4 -> s5 -> s6 -> s1. delete_recipe_three uses s10..s42 with three approval-gated DELETEs.",
+  "provenance": "Hand-written rules for delete_recipe_one (card -> detail -> overflow -> Delete -> confirm DELETE). Noise path s4 -> s5 -> s6 -> s1. delete_recipe_three uses s10..s42 with three approval-gated DELETEs. add_recipe walks s4 -> s50 -> s51..s56 -> SAVE then.",
   "rules": [
     {
       "id": "r01-open-recipe",
@@ -229,6 +229,102 @@
       "progress_value": "s42",
       "probability": 0.95,
       "description": "delete_recipe_three s42 -> s10"
+    },
+    {
+      "id": "r23-add-open-form",
+      "decision": "s50",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s4",
+      "probability": 0.95,
+      "description": "recipe list -> new recipe FAB"
+    },
+    {
+      "id": "r24-add-step-s50",
+      "decision": "s51",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s50",
+      "probability": 0.95,
+      "description": "New Recipe s50 -> s51"
+    },
+    {
+      "id": "r25-add-step-s51",
+      "decision": "s52",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s51",
+      "probability": 0.95,
+      "description": "New Recipe s51 -> s52"
+    },
+    {
+      "id": "r26-add-step-s52",
+      "decision": "s53",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s52",
+      "probability": 0.95,
+      "description": "New Recipe s52 -> s53"
+    },
+    {
+      "id": "r27-add-step-s53",
+      "decision": "s54",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s53",
+      "probability": 0.95,
+      "description": "New Recipe s53 -> s54"
+    },
+    {
+      "id": "r28-add-step-s54",
+      "decision": "s55",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s54",
+      "probability": 0.95,
+      "description": "New Recipe s54 -> s55"
+    },
+    {
+      "id": "r29-add-step-s55",
+      "decision": "s56",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s55",
+      "probability": 0.95,
+      "description": "New Recipe s55 -> s56"
+    },
+    {
+      "id": "r30-add-step-s56",
+      "decision": "s4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipe"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s56",
+      "probability": 0.95,
+      "description": "New Recipe s56 -> s4"
     }
   ]
 }

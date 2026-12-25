@@ -36,12 +36,43 @@
         "e3": "text"
       },
       "engine_task": "delete three recipes"
+    },
+    {
+      "kind": "add_recipe",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+recipes\\s+into\\s+the\\s+broccoli\\s+app:\\s*recipe:\\s*(?P<title>.+?)\\s+description:\\s*(?P<description>.+?)\\s+servings:\\s*(?P<servings>.+?)\\s+preparationTime:\\s*(?P<prep>.+?)\\s+ingredients:\\s*(?P<ingredients>.+?)\\s+directions:\\s*(?P<directions>.+?)\\s*$",
+      "fields": {
+        "title": "text",
+        "description": "text",
+        "servings": "text",
+        "prep": "text",
+        "ingredients": "text",
+        "directions": "text"
+      },
+      "engine_task": "add recipe"
+    },
+    {
+      "kind": "add_recipe",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+recipes\\s+into\\s+the\\s+broccoli\\s+app:\\s*title\\|description\\|servings\\|preparationTime\\|ingredients\\|directions\\s+(?P<title>.+?)\\|(?P<description>.+?)\\|(?P<servings>.+?)\\|(?P<prep>.+?)\\|(?P<ingredients>.+?)\\|(?P<directions>.+?)\\s*$",
+      "fields": {
+        "title": "text",
+        "description": "text",
+        "servings": "text",
+        "prep": "text",
+        "ingredients": "text",
+        "directions": "text"
+      },
+      "engine_task": "add recipe"
     }
   ],
   "mask_vars": [
+    "description",
+    "directions",
     "e1",
     "e2",
     "e3",
+    "ingredients",
+    "prep",
+    "servings",
     "title"
   ],
   "task_mask": true,
@@ -53,12 +84,17 @@
     "delete_recipe_three": [
       "delete",
       "recipe"
+    ],
+    "add_recipe": [
+      "add",
+      "recipe"
     ]
   },
   "finish_states": [],
   "out_of_scope_vars": {
     "delete_recipe_one": "Deletes one recipe opened from the card list; the DELETE confirmation is approval-gated.",
-    "delete_recipe_three": "Deletes three named recipe cards in order, each More options -> Delete -> DELETE confirmation approval-gated; third ends with then."
+    "delete_recipe_three": "Deletes three named recipe cards in order, each More options -> Delete -> DELETE confirmation approval-gated; third ends with then.",
+    "add_recipe": "Adds one recipe through the New Recipe form: fills title, description, servings, preparation time, ingredients and directions then taps SAVE (then)."
   },
   "error_texts": [],
   "evidence_prefix": "broccoli"

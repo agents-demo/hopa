@@ -356,6 +356,146 @@
         "finish"
       ],
       "expected": "s10"
+    },
+    {
+      "id": "c-add-1",
+      "task": "Add the following recipes into the Broccoli app: Recipe: ${title} description: ${description} servings: ${servings} preparationTime: ${prep} ingredients: ${ingredients} directions: ${directions}",
+      "kind": "add_recipe",
+      "question": "",
+      "calls": [
+        "s4"
+      ],
+      "options": [
+        "s50",
+        "finish"
+      ],
+      "expected": "s50"
+    },
+    {
+      "id": "c-add-2",
+      "task": "Add the following recipes into the Broccoli app: Recipe: ${title} description: ${description} servings: ${servings} preparationTime: ${prep} ingredients: ${ingredients} directions: ${directions}",
+      "kind": "add_recipe",
+      "question": "",
+      "calls": [
+        "s4",
+        "s50"
+      ],
+      "options": [
+        "s51",
+        "finish"
+      ],
+      "expected": "s51"
+    },
+    {
+      "id": "c-add-3",
+      "task": "Add the following recipes into the Broccoli app: Recipe: ${title} description: ${description} servings: ${servings} preparationTime: ${prep} ingredients: ${ingredients} directions: ${directions}",
+      "kind": "add_recipe",
+      "question": "",
+      "calls": [
+        "s4",
+        "s50",
+        "s51"
+      ],
+      "options": [
+        "s52",
+        "finish"
+      ],
+      "expected": "s52"
+    },
+    {
+      "id": "c-add-4",
+      "task": "Add the following recipes into the Broccoli app: Recipe: ${title} description: ${description} servings: ${servings} preparationTime: ${prep} ingredients: ${ingredients} directions: ${directions}",
+      "kind": "add_recipe",
+      "question": "",
+      "calls": [
+        "s4",
+        "s50",
+        "s51",
+        "s52"
+      ],
+      "options": [
+        "s53",
+        "finish"
+      ],
+      "expected": "s53"
+    },
+    {
+      "id": "c-add-5",
+      "task": "Add the following recipes into the Broccoli app: Recipe: ${title} description: ${description} servings: ${servings} preparationTime: ${prep} ingredients: ${ingredients} directions: ${directions}",
+      "kind": "add_recipe",
+      "question": "",
+      "calls": [
+        "s4",
+        "s50",
+        "s51",
+        "s52",
+        "s53"
+      ],
+      "options": [
+        "s54",
+        "finish"
+      ],
+      "expected": "s54"
+    },
+    {
+      "id": "c-add-6",
+      "task": "Add the following recipes into the Broccoli app: Recipe: ${title} description: ${description} servings: ${servings} preparationTime: ${prep} ingredients: ${ingredients} directions: ${directions}",
+      "kind": "add_recipe",
+      "question": "",
+      "calls": [
+        "s4",
+        "s50",
+        "s51",
+        "s52",
+        "s53",
+        "s54"
+      ],
+      "options": [
+        "s55",
+        "finish"
+      ],
+      "expected": "s55"
+    },
+    {
+      "id": "c-add-7",
+      "task": "Add the following recipes into the Broccoli app: Recipe: ${title} description: ${description} servings: ${servings} preparationTime: ${prep} ingredients: ${ingredients} directions: ${directions}",
+      "kind": "add_recipe",
+      "question": "",
+      "calls": [
+        "s4",
+        "s50",
+        "s51",
+        "s52",
+        "s53",
+        "s54",
+        "s55"
+      ],
+      "options": [
+        "s56",
+        "finish"
+      ],
+      "expected": "s56"
+    },
+    {
+      "id": "c-add-save",
+      "task": "Add the following recipes into the Broccoli app: Recipe: ${title} description: ${description} servings: ${servings} preparationTime: ${prep} ingredients: ${ingredients} directions: ${directions}",
+      "kind": "add_recipe",
+      "question": "",
+      "calls": [
+        "s4",
+        "s50",
+        "s51",
+        "s52",
+        "s53",
+        "s54",
+        "s55",
+        "s56"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
     }
   ]
 }

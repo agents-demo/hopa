@@ -4748,6 +4748,66 @@ class AnchorDecisionPolicyTest {
         assertEquals("cell33", dayCell.action.ref)
     }
 
+    private fun broccoliRecipeForm(values: Map<String, String> = emptyMap()) = screen(
+        broccoliPkg,
+        ObservationNode(ref = "title", type = EDIT, id = broccoliId + "new_title", text = values["title"] ?: "Title", clickable = true),
+        ObservationNode(ref = "description", type = EDIT, id = broccoliId + "new_description", text = values["description"] ?: "Description", clickable = true),
+        ObservationNode(ref = "servings", type = EDIT, id = broccoliId + "new_servings", text = values["servings"] ?: "Servings", clickable = true),
+        ObservationNode(ref = "prep", type = EDIT, id = broccoliId + "new_preparation_time", text = values["prep"] ?: "Time", clickable = true),
+        ObservationNode(ref = "ingredients", type = EDIT, id = broccoliId + "new_ingredients", text = values["ingredients"] ?: "Ingredients", clickable = true),
+        ObservationNode(ref = "directions", type = EDIT, id = broccoliId + "new_directions", text = values["directions"] ?: "Directions", clickable = true),
+        ObservationNode(ref = "save", type = BUTTON, id = broccoliId + "button_save_recipe", text = "SAVE", clickable = true),
+    )
+
+    @Test
+    fun `broccoli adds a recipe from the multiline goal`() {
+        val anchor = AnchorCatalog.load(listOf("broccoli")).single()
+        val values = mapOf(
+            "title" to "Chicken Caesar Salad Wrap",
+            "description" to "An ideal recipe for experimenting with different flavors and ingredients.",
+            "servings" to "3-4 servings",
+            "prep" to "2 hrs",
+            "ingredients" to "as desired",
+            "directions" to "Toss chopped romaine lettuce with Caesar dressing, grilled chicken strips, and Parmesan cheese. Wrap in a large tortilla. Feel free to substitute with ingredients you have on hand.",
+        )
+        val goal = "Add the following recipes into the Broccoli app:\nRecipe: ${values["title"]}\n" +
+            " description: ${values["description"]}\n servings: ${values["servings"]}\n" +
+            " preparationTime: ${values["prep"]}\n ingredients: ${values["ingredients"]}\n" +
+            " directions: ${values["directions"]}\n"
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        assertEquals("add_recipe", parsed.kind)
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+        val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        val home = screen(
+            broccoliPkg,
+            ObservationNode(id = broccoliId + "recycler_view"),
+            ObservationNode(ref = "fab", type = "ImageButton", id = broccoliId + "fab_recipes", clickable = true),
+            ObservationNode(id = broccoliId + "action_search"),
+        )
+        assertEquals("fab", (policy.anchorOn(goal, home) as Decision.Act).action.ref)
+        val blank = broccoliRecipeForm()
+        val typeTitle = policy.anchorOn(goal, blank) as Decision.Act
+        assertEquals("ui.type", typeTitle.action.kind)
+        assertEquals("title", typeTitle.action.ref)
+        assertEquals(values["title"], typeTitle.action.text)
+        var filled = linkedMapOf("title" to values["title"]!!)
+        val fieldOrder = listOf("description", "servings", "prep", "ingredients", "directions")
+        for (field in fieldOrder) {
+            val type = policy.anchorOn(goal, broccoliRecipeForm(filled)) as Decision.Act
+            assertEquals("ui.type", type.action.kind, field)
+            assertEquals(field, type.action.ref, field)
+            assertEquals(values[field], type.action.text, field)
+            filled[field] = values[field]!!
+        }
+        val save = policy.anchorOn(goal, broccoliRecipeForm(filled)) as Decision.Act
+        assertEquals("ui.tap", save.action.kind)
+        assertEquals("save", save.action.ref)
+        assertNotNull(save.then)
+        assertTrue(save.then.orEmpty().contains("recipe saved"), save.then.orEmpty())
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

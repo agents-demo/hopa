@@ -176,6 +176,27 @@
       "values": [],
       "missions": [
         {
+          "kind": "add_recipe",
+          "description": "Add one recipe in Broccoli from a text-block or CSV recipe description.",
+          "fields": {
+            "title": "text",
+            "description": "text",
+            "servings": "text",
+            "prep": "text",
+            "ingredients": "text",
+            "directions": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Add the following recipes into the Broccoli app: Recipe: {title} description: {description} servings: {servings} preparationTime: {prep} ingredients: {ingredients} directions: {directions}"
+          ],
+          "examples": [
+            "Add the following recipes into the Broccoli app:\nRecipe: Chicken Caesar Salad Wrap\n description: An ideal recipe for experimenting with different flavors and ingredients.\n servings: 3-4 servings\n preparationTime: 2 hrs\n ingredients: as desired\n directions: Toss chopped romaine lettuce with Caesar dressing, grilled chicken strips, and Parmesan cheese. Wrap in a large tortilla. Feel free to substitute with ingredients you have on hand.\n",
+            "Add the following recipes into the Broccoli app:\ntitle|description|servings|preparationTime|ingredients|directions\nChicken Caesar Salad Wrap|An ideal recipe for experimenting with different flavors and ingredients.|3-4 servings|2 hrs|as desired|Toss chopped romaine lettuce with Caesar dressing, grilled chicken strips, and Parmesan cheese. Wrap in a large tortilla. Feel free to substitute with ingredients you have on hand."
+          ]
+        },
+        {
           "kind": "delete_recipe_one",
           "description": "Delete one recipe from Broccoli by title (asks approval before DELETE).",
           "fields": {
@@ -250,6 +271,60 @@
               "values": [],
               "default": "",
               "example": "Greek Salad Pita Pockets"
+            }
+          }
+        },
+        {
+          "id": "add_recipe",
+          "description": "Add one recipe in Broccoli from a text-block or CSV recipe description.",
+          "params": {
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe title.",
+              "values": [],
+              "default": "",
+              "example": "Chicken Caesar Salad Wrap"
+            },
+            "description": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe description.",
+              "values": [],
+              "default": "",
+              "example": "An ideal recipe for experimenting."
+            },
+            "servings": {
+              "type": "text",
+              "required": true,
+              "description": "Servings.",
+              "values": [],
+              "default": "",
+              "example": "3-4 servings"
+            },
+            "prep": {
+              "type": "text",
+              "required": true,
+              "description": "Preparation time.",
+              "values": [],
+              "default": "",
+              "example": "2 hrs"
+            },
+            "ingredients": {
+              "type": "text",
+              "required": true,
+              "description": "Ingredients.",
+              "values": [],
+              "default": "",
+              "example": "as desired"
+            },
+            "directions": {
+              "type": "text",
+              "required": true,
+              "description": "Directions.",
+              "values": [],
+              "default": "",
+              "example": "Mix and serve."
             }
           }
         }

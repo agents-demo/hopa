@@ -290,6 +290,12 @@
   `SimpleCalendarDeleteEvents` passes with every step from `anchors` and no handoffs on
   seeds 30 and 123 (3,740 / 3,731 planner tokens in the final approval turn vs a
   122,568-token failed model-only baseline; `--benchmark-approval`).
+- **Broccoli add-recipe anchor** (`add_recipe`): parses the multiline text-block or CSV
+  recipe goal, fills New Recipe title/description/servings/preparationTime/ingredients/
+  directions directly by resource-id (set_text transition `find` support) and taps SAVE
+  (`then`). Benchmark: `RecipeAddSingleRecipe` passes with every step from `anchors` and
+  no handoffs on seeds 30 and 123 (12,037 / 12,038 planner tokens vs 130,759 in
+  model-only).
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

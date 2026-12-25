@@ -2437,6 +2437,52 @@
           }
         },
         {
+          "id": "add_recipe",
+          "description": "Add one recipe in Broccoli from a text-block or CSV recipe description.",
+          "params": {
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe title.",
+              "example": "Chicken Caesar Salad Wrap"
+            },
+            "description": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe description.",
+              "example": "An ideal recipe for experimenting."
+            },
+            "servings": {
+              "type": "text",
+              "required": true,
+              "description": "Servings.",
+              "example": "3-4 servings"
+            },
+            "prep": {
+              "type": "text",
+              "required": true,
+              "description": "Preparation time.",
+              "example": "2 hrs"
+            },
+            "ingredients": {
+              "type": "text",
+              "required": true,
+              "description": "Ingredients.",
+              "example": "as desired"
+            },
+            "directions": {
+              "type": "text",
+              "required": true,
+              "description": "Directions.",
+              "example": "Mix and serve."
+            }
+          },
+          "anchor": {
+            "kind": "add_recipe",
+            "mission": "Add the following recipes into the Broccoli app: Recipe: {title} description: {description} servings: {servings} preparationTime: {prep} ingredients: {ingredients} directions: {directions}"
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

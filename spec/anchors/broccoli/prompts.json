@@ -23,6 +23,32 @@
         "e2": "Lentil Soup",
         "e3": "Greek Salad Pita Pockets"
       }
+    },
+    {
+      "prompt": "Add the following recipes into the Broccoli app:\nRecipe: Chicken Caesar Salad Wrap\n description: An ideal recipe for experimenting with different flavors and ingredients.\n servings: 3-4 servings\n preparationTime: 2 hrs\n ingredients: as desired\n directions: Toss chopped romaine lettuce with Caesar dressing, grilled chicken strips, and Parmesan cheese. Wrap in a large tortilla. Feel free to substitute with ingredients you have on hand.\n",
+      "status": "OK",
+      "kind": "add_recipe",
+      "vars": {
+        "title": "Chicken Caesar Salad Wrap",
+        "description": "An ideal recipe for experimenting with different flavors and ingredients.",
+        "servings": "3-4 servings",
+        "prep": "2 hrs",
+        "ingredients": "as desired",
+        "directions": "Toss chopped romaine lettuce with Caesar dressing, grilled chicken strips, and Parmesan cheese. Wrap in a large tortilla. Feel free to substitute with ingredients you have on hand."
+      }
+    },
+    {
+      "prompt": "Add the following recipes into the Broccoli app:\ntitle|description|servings|preparationTime|ingredients|directions\nChicken Caesar Salad Wrap|An ideal recipe for experimenting with different flavors and ingredients.|3-4 servings|2 hrs|as desired|Toss chopped romaine lettuce with Caesar dressing, grilled chicken strips, and Parmesan cheese. Wrap in a large tortilla. Feel free to substitute with ingredients you have on hand.",
+      "status": "OK",
+      "kind": "add_recipe",
+      "vars": {
+        "title": "Chicken Caesar Salad Wrap",
+        "description": "An ideal recipe for experimenting with different flavors and ingredients.",
+        "servings": "3-4 servings",
+        "prep": "2 hrs",
+        "ingredients": "as desired",
+        "directions": "Toss chopped romaine lettuce with Caesar dressing, grilled chicken strips, and Parmesan cheese. Wrap in a large tortilla. Feel free to substitute with ingredients you have on hand."
+      }
     }
   ]
 }

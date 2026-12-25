@@ -260,6 +260,19 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld Broccoli add-recipe goal routes to its anchor`() {
+        assertEquals(
+            "Broccoli",
+            AnchorCatalog.target(
+                apps,
+                "Add the following recipes into the Broccoli app:\nRecipe: Chicken Caesar Salad Wrap\n" +
+                    " description: An ideal recipe for experimenting.\n servings: 3-4 servings\n" +
+                    " preparationTime: 2 hrs\n ingredients: as desired\n directions: Mix and serve.\n",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `an AndroidWorld Simple SMS clipboard goal routes to its anchor`() {
         assertEquals(
             "Simple SMS Messenger",
