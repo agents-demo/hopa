@@ -54,8 +54,11 @@ class ScenarioOrchestratorTest {
     }
 
     private class FakeClock : Clock {
-        override fun nowMillis(): Long = 1_000L
-        override suspend fun sleep(millis: Long) = Unit
+        private var now = 1_000L
+        override fun nowMillis(): Long = now
+        override suspend fun sleep(millis: Long) {
+            now += millis
+        }
     }
 
     private object AlwaysApprove : ApprovalGateway {
@@ -1156,5 +1159,184 @@ class ScenarioOrchestratorTest {
         assertEquals(setOf("anchors"), outcome.stepSources.values.toSet())
         assertTrue(harness.modelGoals.isEmpty(), "the model loop ran: ${harness.modelGoals}")
         assertTrue(outcome.answer.contains("Contact detail page"), outcome.answer)
+    }
+
+    /** The Pixel Camera screens of a real capture run, advanced by the anchor's actions. */
+    private inner class CameraDevice(private val video: Boolean) : DevicePort {
+        private val cam = "com.android.camera2"
+        private val c = "com.android.camera2:id/"
+        private var index = 0
+        val taps = mutableListOf<String>()
+
+        private fun photo() = screen(
+            cam,
+            ObservationNode(id = c + "preview_content"),
+            ObservationNode(
+                ref = "shutter",
+                type = "ImageView",
+                id = c + "shutter_button",
+                description = "Shutter",
+                clickable = true,
+                bounds = listOf(0, 2022, 1080, 2337),
+            ),
+            ObservationNode(id = c + "progress_overlay"),
+            ObservationNode(
+                ref = "mode-toggle",
+                type = "Button",
+                id = c + "accessibility_mode_toggle_button",
+                description = "Toggle mode list",
+                clickable = true,
+                bounds = listOf(0, 128, 248, 254),
+            ),
+        )
+
+        private fun modeList() = screen(
+            cam,
+            ObservationNode(id = c + "mode_list_layout"),
+            ObservationNode(id = c + "mode_list"),
+            ObservationNode(id = c + "settings_cling"),
+            ObservationNode(
+                id = c + "settings_button",
+                description = "Settings",
+                clickable = true,
+                bounds = listOf(900, 1800, 1050, 1950),
+            ),
+            ObservationNode(
+                ref = "video-row",
+                type = "FrameLayout",
+                description = "Switch to Video Camera",
+                clickable = true,
+                bounds = listOf(0, 1302, 411, 1465),
+            ),
+            ObservationNode(
+                type = "FrameLayout",
+                description = "Switch to Camera Mode",
+                clickable = true,
+                bounds = listOf(0, 1139, 411, 1302),
+            ),
+            ObservationNode(id = c + "selector_text", text = "Camera"),
+            ObservationNode(id = c + "selector_text", text = "Video"),
+        )
+
+        private fun videoIdle() = screen(
+            cam,
+            ObservationNode(id = c + "preview_content"),
+            ObservationNode(
+                ref = "shutter",
+                type = "ImageView",
+                id = c + "shutter_button",
+                description = "Shutter",
+                clickable = true,
+                bounds = listOf(0, 2022, 1080, 2337),
+            ),
+            ObservationNode(id = c + "recording_time_rect"),
+            ObservationNode(
+                ref = "mode-toggle",
+                type = "Button",
+                id = c + "accessibility_mode_toggle_button",
+                description = "Toggle mode list",
+                clickable = true,
+                bounds = listOf(0, 128, 248, 254),
+            ),
+        )
+
+        private fun recording() = screen(
+            cam,
+            ObservationNode(id = c + "preview_content"),
+            ObservationNode(
+                ref = "shutter",
+                type = "ImageView",
+                id = c + "shutter_button",
+                description = "Shutter",
+                clickable = true,
+                bounds = listOf(0, 2022, 1080, 2337),
+            ),
+            ObservationNode(id = c + "recording_time_rect"),
+            ObservationNode(id = c + "recording_time", text = "00:07"),
+        )
+
+        private val screens = buildList {
+            add(screen("com.android.launcher", ObservationNode(text = "Home")))
+            add(photo())
+            if (video) {
+                add(modeList())
+                add(videoIdle())
+                add(recording())
+            }
+        }
+
+        override suspend fun observe(): Observation = screens[index]
+
+        override suspend fun tap(ref: String?, x: Int?, y: Int?) {
+            taps += ref ?: "$x,$y"
+            if (!video) return
+            val shutter = ref == "shutter" || (ref == null && x == 540 && y == 2179)
+            when {
+                index == 1 && ref == "mode-toggle" -> index = 2
+                index == 2 && ref == "video-row" -> index = 3
+                index == 3 && shutter -> index = 4
+                index == 4 && shutter -> index = 3
+            }
+        }
+
+        override suspend fun type(text: String, ref: String?) = Unit
+        override suspend fun swipe(fromX: Int, fromY: Int, toX: Int, toY: Int, velocity: Int) = Unit
+        override suspend fun pressBack() = Unit
+        override suspend fun pressHome() = Unit
+
+        override suspend fun launch(packageName: String) {
+            if (packageName == cam) index = 1
+        }
+
+        override suspend fun stop(packageName: String) = Unit
+        override suspend fun foreground(): String = screens[index].app
+        override suspend fun screenshot(): ByteArray? = null
+        override suspend fun apps(): List<InstalledApp> = emptyList()
+    }
+
+    @Test
+    fun `the planner hands camera missions to the camera anchor`() = runBlocking {
+        val camera = AnchorCatalog.load(listOf("camera")).single()
+        val cases = listOf(
+            Triple(
+                false,
+                "Take one photo.",
+                Pair(listOf("540,2179"), "Photo captured"),
+            ),
+            Triple(
+                true,
+                "Take 7 seconds video.",
+                Pair(listOf("mode-toggle", "video-row", "540,2179", "540,2179"), "Video captured"),
+            ),
+        )
+        for ((video, goal, expected) in cases) {
+            val device = CameraDevice(video)
+            val harness = Harness(device, listOf(camera))
+            val planner = StepPlanner { _, results, _ ->
+                when (results.size) {
+                    0 -> com.hopa.agent.plan.PlanDecision(
+                        PlannedStep.Anchor(app = "camera", mission = goal),
+                    )
+                    else -> com.hopa.agent.plan.PlanDecision(PlannedStep.Done("done"))
+                }
+            }
+
+            val outcome = harness.orchestrator(planner = planner).run(
+                harness.request(goal),
+                MissionPlan(goal = goal, steps = emptyList()),
+            )
+
+            assertNull(outcome.error, "video=$video ${outcome.error}")
+            assertEquals(1, outcome.steps.size, "video=$video")
+            assertEquals("SUCCESS", outcome.steps[0].status, "video=$video")
+            assertEquals(expected.first, device.taps, "video=$video")
+            assertEquals(setOf("anchors"), outcome.stepSources.values.toSet(), "video=$video")
+            assertTrue(
+                harness.modelGoals.isEmpty(),
+                "video=$video model ran: ${harness.modelGoals}; answer=${outcome.answer}; " +
+                    "errors=${outcome.records.map { it.error }}",
+            )
+            assertTrue(outcome.answer.contains(expected.second), "video=$video answer=${outcome.answer}")
+        }
     }
 }

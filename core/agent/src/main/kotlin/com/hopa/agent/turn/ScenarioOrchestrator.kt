@@ -553,6 +553,7 @@ class ScenarioOrchestrator(
                 now = now,
                 approvals = approvals,
                 mission = parsed,
+                clock = { clock.nowMillis() },
                 entriesFor = { candidate, mission, vars, mode, date ->
                     taskTool?.resolveForAnchor(
                         anchorId = candidate.id.ifBlank { candidate.name },

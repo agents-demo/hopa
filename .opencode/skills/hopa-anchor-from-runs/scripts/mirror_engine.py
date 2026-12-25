@@ -121,17 +121,43 @@ class Anchor:
         values = [fill(condition["value"], variables)]
         scoped = [n for n in nodes if not condition.get("id") or n["id"].endswith(condition["id"])]
         kind = condition["kind"]
+        squash = lambda text: re.sub(r"\s+", "", normalize(text)).lower()
         if kind == "has_id":
             return any(n["id"].endswith(v) for n in scoped for v in values)
         if kind == "none_id":
             return not any(n["id"].endswith(v) for n in scoped for v in values)
-        if kind in ("text", "none_text"):
-            hit = any(normalize(n["text"]) == normalize(v) for n in scoped for v in values)
-            return hit if kind == "text" else not hit
+        if kind == "clickable_desc":
+            return any(n["clickable"] and n["desc"] == v for n in scoped for v in values)
+        if kind == "desc":
+            return any(n["desc"] == v for n in scoped for v in values)
+        if kind == "desc_prefix":
+            return any(n["desc"].startswith(v) for n in scoped for v in values)
+        if kind == "none_desc":
+            return not any(n["desc"] == v for n in scoped for v in values)
+        if kind == "none_desc_prefix":
+            return not any(n["desc"].startswith(v) for n in scoped for v in values)
+        if kind == "exactly_one_id":
+            return all(sum(1 for n in nodes if n["id"].endswith(v)) == 1 for v in values)
+        if kind in ("text", "text_any"):
+            return any(normalize(n["text"]) == normalize(v) for n in scoped for v in values)
+        if kind == "text_prefix":
+            return any(normalize(n["text"]).startswith(normalize(v)) for n in scoped for v in values)
         if kind == "text_contains":
             return any(v and normalize(v).lower() in normalize(n["text"]).lower() for n in scoped for v in values)
+        if kind == "text_squashed":
+            return any(v and squash(n["text"]) == squash(v) for n in scoped for v in values)
         if kind == "focused_text":
             return any(n["focused"] and normalize(n["text"]) == normalize(v) for n in scoped for v in values)
+        if kind == "none_text":
+            return not any(normalize(n["text"]) == normalize(v) for n in scoped for v in values)
+        if kind == "checked_id":
+            return any(n["checked"] and n["id"].endswith(v) for n in scoped for v in values)
+        if kind == "unchecked_id":
+            return any(not n["checked"] and n["id"].endswith(v) for n in scoped for v in values)
+        if kind == "focused_id":
+            return any(n["focused"] and n["id"].endswith(v) for n in scoped for v in values)
+        if kind == "none_focused_id":
+            return not any(n["focused"] and n["id"].endswith(v) for n in scoped for v in values)
         return False
 
     def identify(self, nodes: list[dict], variables: dict[str, str]) -> str | None:
@@ -203,6 +229,7 @@ def observe(ui_packages: set[str], notes: list[str]) -> list[dict]:
                     "text": element.get("text", ""),
                     "desc": element.get("content-desc", ""),
                     "clickable": element.get("clickable") == "true",
+                    "checked": element.get("checked") == "true",
                     "focused": element.get("focused") == "true",
                     "bounds": [x1, y1, x2, y2],
                     "pkg": element.get("package", ""),
@@ -237,8 +264,30 @@ def run(anchor: Anchor, mission: str, notes: list[str]) -> tuple[str, list[tuple
     launch_waits = 0
     back_home_rounds = 0
     expected: str | None = None
+    tracked: str | None = None
     failed_moves = 0
     steps: list[tuple[str, str]] = []
+
+    def resolve_actual(nodes: list[dict]) -> str | None:
+        """Mirror of AnchorDecisionPolicy's resolve_actual: a tracked state holds while its
+        landmarks match, unless a strictly higher-priority state clearly wins."""
+        found = anchor.identify(nodes, variables)
+        current = anchor.states.get(tracked) if tracked else None
+        if current and all(anchor.holds(c, nodes, variables) for c in current["identify"]["conditions"]):
+            if found and found != tracked and anchor.states[found]["identify"]["priority"] > current["identify"]["priority"]:
+                actual = found
+            else:
+                actual = tracked
+        else:
+            actual = found
+        # Indistinguishable terminal states (a photo mode after the shot looks like the
+        # photo mode before it): once the move's target landmarks hold, the target is the
+        # state the transition landed in.
+        if expected is not None and expected != actual:
+            target = anchor.states.get(expected)
+            if target and all(anchor.holds(c, nodes, variables) for c in target["identify"]["conditions"]):
+                actual = expected
+        return actual
 
     sh("shell", "monkey", "-p", anchor.package, "-c", "android.intent.category.LAUNCHER", "1")  # the step's ui.launch
     time.sleep(3.5)
@@ -250,19 +299,20 @@ def run(anchor: Anchor, mission: str, notes: list[str]) -> tuple[str, list[tuple
                 time.sleep(1.5)
                 continue
             return "FAIL: the app is not in front", steps
-        actual = anchor.identify(nodes, variables)
+        actual = resolve_actual(nodes)
         for _poll in range(SETTLE_POLLS):
             if expected is None or actual == expected:
                 break
             time.sleep(1.5)
             nodes = [n for n in observe(ui_packages, notes) if n["pkg"] in ui_packages]
-            actual = anchor.identify(nodes, variables)
+            actual = resolve_actual(nodes)
         if expected is not None and actual != expected:
             failed_moves += 1
             notes.append(f"    (the move to {expected} did not land; the screen is {actual})")
             if failed_moves >= 2:
                 return f"FAIL: the same step failed twice before {expected}", steps
         expected = None
+        tracked = actual
         if actual is None:
             if launch_waits < LAUNCH_WAIT_ROUNDS:
                 launch_waits += 1

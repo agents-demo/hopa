@@ -473,4 +473,17 @@ class AnchorPlanSourceTest {
         val system = model.requests.single().messages.first().content
         assertTrue(system.contains("draft_contact"), system)
     }
+
+    @Test
+    fun `a camera mission becomes the anchor step`() = runBlocking {
+        val model = ScriptedModel(listOf("camera: Take one photo."))
+        val planner = planner(model)
+
+        val step = planner.next("Take one photo.", emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("camera", step.app)
+        assertEquals("Take one photo.", step.mission)
+        val system = model.requests.single().messages.first().content
+        assertTrue(system.contains("camera"), system)
+    }
 }

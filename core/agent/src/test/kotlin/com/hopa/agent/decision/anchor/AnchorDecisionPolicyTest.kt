@@ -1240,4 +1240,161 @@ class AnchorDecisionPolicyTest {
         assertNull(done.error)
         assertTrue(done.answer.contains("not saved"), done.answer)
     }
+
+    private val cam = "com.android.camera2"
+    private val camId = "com.android.camera2:id/"
+
+    private fun cameraPhoto() = screen(
+        cam,
+        ObservationNode(id = camId + "preview_content"),
+        ObservationNode(
+            ref = "shutter",
+            type = BUTTON,
+            id = camId + "shutter_button",
+            description = "Shutter",
+            clickable = true,
+            bounds = listOf(0, 2022, 1080, 2337),
+        ),
+        ObservationNode(id = camId + "progress_overlay"),
+        ObservationNode(
+            ref = "mode-toggle",
+            type = BUTTON,
+            id = camId + "accessibility_mode_toggle_button",
+            text = "MODE LIST",
+            description = "Toggle mode list",
+            clickable = true,
+            bounds = listOf(0, 128, 248, 254),
+        ),
+    )
+
+    private fun cameraModeList() = screen(
+        cam,
+        ObservationNode(id = camId + "mode_list_layout"),
+        ObservationNode(id = camId + "mode_list"),
+        ObservationNode(id = camId + "settings_cling"),
+        ObservationNode(
+            ref = "settings",
+            id = camId + "settings_button",
+            description = "Settings",
+            clickable = true,
+            bounds = listOf(900, 1800, 1050, 1950),
+        ),
+        ObservationNode(
+            ref = "video-row",
+            type = "FrameLayout",
+            description = "Switch to Video Camera",
+            clickable = true,
+            bounds = listOf(0, 1302, 411, 1465),
+        ),
+        ObservationNode(
+            type = "FrameLayout",
+            description = "Switch to Camera Mode",
+            clickable = true,
+            bounds = listOf(0, 1139, 411, 1302),
+        ),
+        ObservationNode(id = camId + "selector_text", text = "Camera"),
+        ObservationNode(id = camId + "selector_text", text = "Video"),
+    )
+
+    private fun cameraVideo() = screen(
+        cam,
+        ObservationNode(id = camId + "preview_content"),
+        ObservationNode(
+            ref = "shutter",
+            type = BUTTON,
+            id = camId + "shutter_button",
+            description = "Shutter",
+            clickable = true,
+            bounds = listOf(0, 2022, 1080, 2337),
+        ),
+        ObservationNode(id = camId + "recording_time_rect"),
+    )
+
+    private fun cameraRecording() = screen(
+        cam,
+        ObservationNode(id = camId + "preview_content"),
+        ObservationNode(
+            ref = "shutter",
+            type = BUTTON,
+            id = camId + "shutter_button",
+            description = "Shutter",
+            clickable = true,
+            bounds = listOf(0, 2022, 1080, 2337),
+        ),
+        ObservationNode(id = camId + "recording_time_rect"),
+        ObservationNode(id = camId + "recording_time", text = "00:07"),
+    )
+
+    private fun AnchorDecisionPolicy.cameraOn(goal: String, observation: Observation): Decision = runBlocking {
+        decide(DecisionInput(context = TurnContext(goal = goal), observation = observation, step = 0)).decision
+    }
+
+    @Test
+    fun `camera photo and video missions drive the Pixel camera modes`() {
+        val camera = AnchorCatalog.load(listOf("camera")).single()
+        val launcher = screen("com.android.launcher", ObservationNode(text = "Home"))
+
+        val photoGoal = "Take one photo."
+        val photoMission = MissionParser.parse(camera, photoGoal)
+        assertEquals("OK", photoMission.status, photoMission.reason)
+        var now = 0L
+        val photo = AnchorDecisionPolicy(photoGoal, listOf(camera), mission = photoMission, clock = { now })
+        val launch = photo.cameraOn(photoGoal, launcher) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        assertEquals(cam, launch.action.app)
+        val shotDecision = photo.cameraOn(photoGoal, cameraPhoto())
+        assertTrue(shotDecision is Decision.Act, "reason=${photo.lastReason}")
+        val shot = shotDecision as Decision.Act
+        assertEquals("ui.tap", shot.action.kind)
+        // The shutter declares tap_point [0.5, 0.5] of its bounds, so the action
+        // carries point coordinates instead of the node ref.
+        assertNull(shot.action.ref)
+        assertEquals(540, shot.action.x)
+        assertEquals(2179, shot.action.y)
+        val shotWait = photo.cameraOn(photoGoal, cameraPhoto()) as Decision.Act
+        assertEquals("ui.wait", shotWait.action.kind)
+        assertEquals(1500, shotWait.action.timeoutMs)
+        now += 1500
+        val photoDone = photo.cameraOn(photoGoal, cameraPhoto()) as Decision.Say
+        assertNull(photoDone.error)
+        assertTrue(photoDone.answer.contains("Photo captured"), photoDone.answer)
+
+        val videoGoal = "Take 7 seconds video."
+        val videoMission = MissionParser.parse(camera, videoGoal)
+        assertEquals("OK", videoMission.status, videoMission.reason)
+        var videoNow = 0L
+        val video = AnchorDecisionPolicy(videoGoal, listOf(camera), mission = videoMission, clock = { videoNow })
+        assertEquals("ui.launch", (video.cameraOn(videoGoal, launcher) as Decision.Act).action.kind)
+        val toggle = video.cameraOn(videoGoal, cameraPhoto()) as Decision.Act
+        assertEquals("ui.tap", toggle.action.kind)
+        assertEquals("mode-toggle", toggle.action.ref)
+        val pick = video.cameraOn(videoGoal, cameraModeList()) as Decision.Act
+        assertEquals("ui.tap", pick.action.kind)
+        assertEquals("video-row", pick.action.ref)
+        val switchWait = video.cameraOn(videoGoal, cameraVideo()) as Decision.Act
+        assertEquals("ui.wait", switchWait.action.kind)
+        assertEquals(4000, switchWait.action.timeoutMs)
+        videoNow += 4000
+        val start = video.cameraOn(videoGoal, cameraVideo()) as Decision.Act
+        assertEquals("ui.tap", start.action.kind)
+        assertNull(start.action.ref)
+        assertEquals(540, start.action.x)
+        assertEquals(2179, start.action.y)
+        val recordWait = video.cameraOn(videoGoal, cameraRecording()) as Decision.Act
+        assertEquals("ui.wait", recordWait.action.kind)
+        assertEquals(7000, recordWait.action.timeoutMs)
+        videoNow += 7000
+        val stop = video.cameraOn(videoGoal, cameraRecording()) as Decision.Act
+        assertEquals("ui.tap", stop.action.kind)
+        assertNull(stop.action.ref)
+        assertEquals(540, stop.action.x)
+        assertEquals(2179, stop.action.y)
+        val stopWait = video.cameraOn(videoGoal, cameraVideo()) as Decision.Act
+        assertEquals("ui.wait", stopWait.action.kind)
+        assertEquals(2500, stopWait.action.timeoutMs)
+        videoNow += 2500
+        val videoDone = video.cameraOn(videoGoal, cameraVideo()) as Decision.Say
+        assertNull(videoDone.error)
+        assertTrue(videoDone.answer.contains("Video captured"), videoDone.answer)
+    }
 }
