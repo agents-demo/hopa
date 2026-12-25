@@ -1633,6 +1633,25 @@
       "values": [],
       "missions": [
         {
+          "kind": "change_note_content",
+          "description": "Update an existing Markor note's content and rename it.",
+          "fields": {
+            "original": "text",
+            "base": "text",
+            "content": "text",
+            "new": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Update the content of {original_name} to \"{updated_content}\" in Markor and change its name to {new_name}."
+          ],
+          "examples": [
+            "Update the content of strong_jacket_h1hZ.txt to \"inNqu8UNNtyXBHCZpYp7\" in Markor and change its name to lively_fox_2023_03_22.md.",
+            "Update the content of note.md to \"new text\" in Markor and change its name to renamed.txt"
+          ]
+        },
+        {
           "kind": "create_folder",
           "description": "Create a new folder in the Markor root folder.",
           "fields": {
@@ -1779,6 +1798,36 @@
           "id": "delete_newest_note",
           "description": "Delete the newest note in the Markor root folder (asks for approval).",
           "params": {}
+        },
+        {
+          "id": "change_note_content",
+          "description": "Update an existing Markor note's content and rename it.",
+          "params": {
+            "original_name": {
+              "type": "text",
+              "required": true,
+              "description": "Existing note file name.",
+              "values": [],
+              "default": "",
+              "example": "note.md"
+            },
+            "updated_content": {
+              "type": "text",
+              "required": true,
+              "description": "New note content.",
+              "values": [],
+              "default": "",
+              "example": "new text"
+            },
+            "new_name": {
+              "type": "text",
+              "required": true,
+              "description": "New note file name.",
+              "values": [],
+              "default": "",
+              "example": "renamed.txt"
+            }
+          }
         }
       ]
     },

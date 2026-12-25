@@ -258,7 +258,8 @@ address in one tap.
   (never matching a decoy prefix) and asks for approval before Delete; deleting all
   notes repeats the selection/Delete/Confirm loop, asking for approval on each note
   until no file rows remain; deleting the newest note selects the first file row and
-  asks approval once.
+  asks approval once; updating a note replaces its editor content, saves, then renames
+  it through the selection toolbar.
 - On Android, **Clock** is covered by an anchor too: running or pausing the stopwatch
   opens the Stopwatch tab and reads the Start/Pause/Lap landmarks.
 - On Android, **Audio Recorder** is covered by an anchor too: recording and saving a

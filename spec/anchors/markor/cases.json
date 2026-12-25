@@ -488,6 +488,185 @@
         "finish"
       ],
       "expected": "s17"
+    },
+    {
+      "id": "c30-change-scroll-reveal",
+      "task": "Update the content of ${original} to \"${content}\" in Markor and change its name to ${new}.",
+      "kind": "change_note_content",
+      "question": "",
+      "calls": [
+        "s12"
+      ],
+      "options": [
+        "s2",
+        "s12",
+        "finish"
+      ],
+      "expected": "s12"
+    },
+    {
+      "id": "c31-change-open-note",
+      "task": "Update the content of ${original} to \"${content}\" in Markor and change its name to ${new}.",
+      "kind": "change_note_content",
+      "question": "",
+      "calls": [
+        "s22"
+      ],
+      "options": [
+        "s19",
+        "s9",
+        "finish"
+      ],
+      "expected": "s19"
+    },
+    {
+      "id": "c32-change-type-content",
+      "task": "Update the content of ${original} to \"${content}\" in Markor and change its name to ${new}.",
+      "kind": "change_note_content",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19"
+      ],
+      "options": [
+        "s20",
+        "finish"
+      ],
+      "expected": "s20"
+    },
+    {
+      "id": "c33-change-save-content",
+      "task": "Update the content of ${original} to \"${content}\" in Markor and change its name to ${new}.",
+      "kind": "change_note_content",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19",
+        "s20"
+      ],
+      "options": [
+        "s21",
+        "finish"
+      ],
+      "expected": "s21"
+    },
+    {
+      "id": "c34-change-back-to-list",
+      "task": "Update the content of ${original} to \"${content}\" in Markor and change its name to ${new}.",
+      "kind": "change_note_content",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19",
+        "s20",
+        "s21"
+      ],
+      "options": [
+        "s22",
+        "finish"
+      ],
+      "expected": "s22"
+    },
+    {
+      "id": "c35-change-rename-after-save",
+      "task": "Update the content of ${original} to \"${content}\" in Markor and change its name to ${new}.",
+      "kind": "change_note_content",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19",
+        "s20",
+        "s21",
+        "s22"
+      ],
+      "options": [
+        "s19",
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c36-change-open-rename",
+      "task": "Update the content of ${original} to \"${content}\" in Markor and change its name to ${new}.",
+      "kind": "change_note_content",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19",
+        "s20",
+        "s21",
+        "s22",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "s24",
+        "finish"
+      ],
+      "expected": "s24"
+    },
+    {
+      "id": "c37-change-type-new-name",
+      "task": "Update the content of ${original} to \"${content}\" in Markor and change its name to ${new}.",
+      "kind": "change_note_content",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19",
+        "s20",
+        "s21",
+        "s22",
+        "s9",
+        "s24"
+      ],
+      "options": [
+        "s25",
+        "finish"
+      ],
+      "expected": "s25"
+    },
+    {
+      "id": "c38-change-confirm-rename",
+      "task": "Update the content of ${original} to \"${content}\" in Markor and change its name to ${new}.",
+      "kind": "change_note_content",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19",
+        "s20",
+        "s21",
+        "s22",
+        "s9",
+        "s24",
+        "s25"
+      ],
+      "options": [
+        "s26",
+        "finish"
+      ],
+      "expected": "s26"
+    },
+    {
+      "id": "c39-change-done",
+      "task": "Update the content of ${original} to \"${content}\" in Markor and change its name to ${new}.",
+      "kind": "change_note_content",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19",
+        "s20",
+        "s21",
+        "s22",
+        "s9",
+        "s24",
+        "s25",
+        "s26"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

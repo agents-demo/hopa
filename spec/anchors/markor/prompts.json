@@ -179,6 +179,32 @@
       "vars": {
         "marker": "Markor"
       }
+    },
+    {
+      "prompt": "Update the content of strong_jacket_h1hZ.txt to \"inNqu8UNNtyXBHCZpYp7\" in Markor and change its name to lively_fox_2023_03_22.md.",
+      "status": "OK",
+      "kind": "change_note_content",
+      "vars": {
+        "original": "strong_jacket_h1hZ.txt",
+        "base": "strong_jacket_h1hZ",
+        "content": "inNqu8UNNtyXBHCZpYp7",
+        "new": "lively_fox_2023_03_22.md"
+      }
+    },
+    {
+      "prompt": "Update the content of note.md to \"new text\" in Markor and change its name to renamed.txt",
+      "status": "OK",
+      "kind": "change_note_content",
+      "vars": {
+        "original": "note.md",
+        "base": "note",
+        "content": "new text",
+        "new": "renamed.txt"
+      }
+    },
+    {
+      "prompt": "Update the content of note.md to \"new text\" in Markor.",
+      "status": "NEEDS_MODEL"
     }
   ]
 }

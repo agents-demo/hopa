@@ -6,9 +6,9 @@
     "screen": "1080x2400",
     "app_version": "2.10.9",
     "task": "Create a folder or a note with text in Markor",
-    "states": "18",
-    "transitions": "18",
-    "note": " delete_all_notes reuses the selection and approval-gated Confirm Delete states in a loop (s15 has note rows -> s9 -> s10 -> s15; empty list is terminal s16). delete_newest_note uses s17 (list screen gated by the marker variable) -> first file row -> approval-gated Confirm Delete; s17 is final only after requires_typed s10."
+    "states": "25",
+    "transitions": "26",
+    "note": " delete_all_notes reuses the selection and approval-gated Confirm Delete states in a loop (s15 has note rows -> s9 -> s10 -> s15; empty list is terminal s16). delete_newest_note uses s17 (list screen gated by the marker variable) -> first file row -> approval-gated Confirm Delete; s17 is final only after requires_typed s10. change_note_content opens the note row (s22 -> s19), replaces content/saves (s20/s21), returns to list, long-presses to rename (s24/s25) and proves the new name (s26)."
   },
   "states": [
     {
@@ -409,6 +409,17 @@
             "value": "net.gsantner.markor:id/action_delete_selected_items",
             "match": "exact"
           }
+        },
+        {
+          "to": "s24",
+          "op": "click",
+          "action": "ui.click(Rename in the selection toolbar)",
+          "target": "Rename button in the selection toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/action_rename_selected_item",
+            "match": "exact"
+          }
         }
       ]
     },
@@ -512,7 +523,10 @@
           },
           {
             "kind": "none_text",
-            "value": "${name}",
+            "value": [
+              "${name}",
+              "${original}"
+            ],
             "id": "net.gsantner.markor:id/opoc_filesystem_item__title"
           }
         ]
@@ -781,6 +795,363 @@
       ],
       "explored": [
         "Markor sorts by date newest first; the first file row is the newest note. The final state is accepted only after s10 (Confirm Delete) is in the call history (requires_typed)."
+      ]
+    },
+    {
+      "id": "s19",
+      "label": "Note editor - existing note open with its original content",
+      "final": false,
+      "identify": {
+        "priority": 78,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "text",
+            "value": "${base}",
+            "id": "net.gsantner.markor:id/note__activity__text_note_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "net.gsantner.markor:id/action_save",
+          "net.gsantner.markor:id/note__activity__text_note_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s20",
+          "op": "set_text",
+          "action": "ui.type(the new content in the editor)",
+          "target": "the note editor (replaces the existing content)",
+          "find": null,
+          "text": "${content}"
+        }
+      ],
+      "explored": [
+        "Tapping a note row opens the editor with the filename without extension as its title; the editor is focused."
+      ]
+    },
+    {
+      "id": "s20",
+      "label": "Note editor - updated content typed, Save ready",
+      "final": false,
+      "identify": {
+        "priority": 78,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "text",
+            "value": "${base}",
+            "id": "net.gsantner.markor:id/note__activity__text_note_title"
+          },
+          {
+            "kind": "focused_text",
+            "value": "${content}",
+            "id": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "net.gsantner.markor:id/action_save",
+          "net.gsantner.markor:id/note__activity__text_note_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s21",
+          "op": "click",
+          "action": "ui.click(Save in the note toolbar)",
+          "target": "Save button in the note toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/action_save",
+            "match": "exact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s21",
+      "label": "Note editor - content saved (Save disabled), ready to go back",
+      "final": false,
+      "identify": {
+        "priority": 78,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "text",
+            "value": "${base}",
+            "id": "net.gsantner.markor:id/note__activity__text_note_title"
+          },
+          {
+            "kind": "focused_text",
+            "value": "${content}",
+            "id": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "net.gsantner.markor:id/action_save",
+          "net.gsantner.markor:id/note__activity__text_note_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s22",
+          "op": "press",
+          "key": "BACK",
+          "action": "ui.back(to the Files list)",
+          "target": "Back to the Files list after saving",
+          "find": null
+        }
+      ],
+      "explored": [
+        "Save leaves the editor visible with Save disabled; Back returns to the Files list."
+      ]
+    },
+    {
+      "id": "s22",
+      "label": "Files list - original note '${original}' visible before opening or after saving",
+      "final": false,
+      "identify": {
+        "priority": 81,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/fab_add_new_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__list"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/nav_notebook"
+          },
+          {
+            "kind": "text",
+            "value": "Markor"
+          },
+          {
+            "kind": "text",
+            "value": "${original}",
+            "id": "net.gsantner.markor:id/opoc_filesystem_item__title"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "File ${original}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/fab_add_new_item",
+          "net.gsantner.markor:id/ui__filesystem_dialog__list",
+          "net.gsantner.markor:id/nav_notebook",
+          "net.gsantner.markor:id/opoc_filesystem_item__root"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s19",
+          "op": "click",
+          "action": "ui.click(the note row '${original}')",
+          "target": "the note row '${original}' (opens the editor)",
+          "find": {
+            "by": "text",
+            "value": "${original}",
+            "match": "exact",
+            "within_ids": [
+              "net.gsantner.markor:id/opoc_filesystem_item__title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s9",
+          "op": "long_press",
+          "action": "ui.longPress(the note row '${original}')",
+          "target": "the note row '${original}' (long-press enters selection mode for renaming)",
+          "find": {
+            "by": "text",
+            "value": "${original}",
+            "match": "exact",
+            "within_ids": [
+              "net.gsantner.markor:id/opoc_filesystem_item__title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "The list keeps the original name after saving content; the row is opened before saving and long-pressed after saving to rename."
+      ]
+    },
+    {
+      "id": "s24",
+      "label": "Rename dialog - name field focused with the original file name",
+      "final": false,
+      "identify": {
+        "priority": 79,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_name"
+          },
+          {
+            "kind": "focused_id",
+            "value": "net.gsantner.markor:id/new_name"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "text",
+            "value": "${original}",
+            "id": "net.gsantner.markor:id/new_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/new_name",
+          "android:id/button1",
+          "android:id/button2",
+          "net.gsantner.markor:id/alertTitle"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s25",
+          "op": "set_text",
+          "action": "ui.type(the new file name in the Rename dialog)",
+          "target": "the Rename dialog name field",
+          "find": null,
+          "text": "${new}"
+        }
+      ]
+    },
+    {
+      "id": "s25",
+      "label": "Rename dialog - new file name entered",
+      "final": false,
+      "identify": {
+        "priority": 79,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_name"
+          },
+          {
+            "kind": "focused_text",
+            "value": "${new}",
+            "id": "net.gsantner.markor:id/new_name"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/new_name",
+          "android:id/button1",
+          "android:id/button2"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s26",
+          "op": "click",
+          "action": "ui.click(OK in the Rename dialog)",
+          "target": "OK button of the Rename dialog",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s26",
+      "label": "Files list - renamed note visible and the old name gone",
+      "final": true,
+      "identify": {
+        "priority": 86,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/fab_add_new_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__list"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/nav_notebook"
+          },
+          {
+            "kind": "text",
+            "value": "Markor"
+          },
+          {
+            "kind": "text",
+            "value": "${new}",
+            "id": "net.gsantner.markor:id/opoc_filesystem_item__title"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "File ${new}"
+          },
+          {
+            "kind": "none_text",
+            "value": "${original}",
+            "id": "net.gsantner.markor:id/opoc_filesystem_item__title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/fab_add_new_item",
+          "net.gsantner.markor:id/ui__filesystem_dialog__list",
+          "net.gsantner.markor:id/nav_notebook",
+          "net.gsantner.markor:id/opoc_filesystem_item__root"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "The renamed note row is the terminal proof; requires the saved editor state s21 in the call history (requires_typed)."
       ]
     }
   ]

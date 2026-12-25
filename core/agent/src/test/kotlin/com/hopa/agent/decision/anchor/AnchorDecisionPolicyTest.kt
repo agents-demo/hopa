@@ -2097,6 +2097,119 @@ class AnchorDecisionPolicyTest {
         assertTrue(done.answer.contains("newest note deleted"), done.answer)
     }
 
+    private fun markorExistingEditor(base: String, text: String) = screen(
+        markor,
+        ObservationNode(
+            ref = "editor",
+            type = EDIT,
+            id = markorId + "document__fragment__edit__highlighting_editor",
+            text = text,
+            clickable = true,
+            focused = true,
+        ),
+        ObservationNode(
+            ref = "save",
+            type = "TextView",
+            id = markorId + "action_save",
+            description = "Save",
+            clickable = true,
+        ),
+        ObservationNode(
+            type = "TextView",
+            id = markorId + "note__activity__text_note_title",
+            text = base,
+        ),
+    )
+
+    private fun markorRenameDialog(name: String) = screen(
+        markor,
+        ObservationNode(type = "TextView", id = markorId + "alertTitle", text = "Rename"),
+        ObservationNode(id = markorId + "dialog_message"),
+        ObservationNode(
+            ref = "new-name",
+            type = EDIT,
+            id = markorId + "new_name",
+            text = name,
+            clickable = true,
+            focused = true,
+        ),
+        ObservationNode(
+            type = BUTTON,
+            id = "android:id/button2",
+            text = "CANCEL",
+            clickable = true,
+        ),
+        ObservationNode(
+            ref = "ok",
+            type = BUTTON,
+            id = "android:id/button1",
+            text = "OK",
+            clickable = true,
+        ),
+    )
+
+    @Test
+    fun `markor change-content replaces the note, saves, and renames it`() {
+        val anchor = AnchorCatalog.load(listOf("markor")).single()
+        val goal = "Update the content of strong_jacket_h1hZ.txt to \"inNqu8UNNtyXBHCZpYp7\" in Markor " +
+            "and change its name to lively_fox_2023_03_22.md."
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+        assertEquals(
+            "ui.launch",
+            (
+                policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+                ).action.kind,
+        )
+        val open = policy.anchorOn(goal, markorListWithNotes("strong_jacket_h1hZ.txt", "noise.md")) as Decision.Act
+        assertEquals("ui.tap", open.action.kind)
+        assertEquals("first-row", open.action.ref)
+        val typeContent = policy.anchorOn(
+            goal,
+            markorExistingEditor("strong_jacket_h1hZ", "oldcontent"),
+        ) as Decision.Act
+        assertEquals("ui.type", typeContent.action.kind)
+        assertEquals("inNqu8UNNtyXBHCZpYp7", typeContent.action.text)
+        val save = policy.anchorOn(
+            goal,
+            markorExistingEditor("strong_jacket_h1hZ", "inNqu8UNNtyXBHCZpYp7"),
+        ) as Decision.Act
+        assertEquals("save", save.action.ref)
+        // Save leaves the same editor on screen; Back returns to the list.
+        assertEquals(
+            "ui.back",
+            (
+                policy.anchorOn(
+                    goal,
+                    markorExistingEditor("strong_jacket_h1hZ", "inNqu8UNNtyXBHCZpYp7"),
+                ) as Decision.Act
+                ).action.kind,
+        )
+        val reload = policy.anchorOn(goal, markorListWithNotes("strong_jacket_h1hZ.txt", "noise.md")) as Decision.Act
+        assertEquals("ui.longPress", reload.action.kind)
+        assertEquals("first-row", reload.action.ref)
+        val rename = policy.anchorOn(goal, markorSelected("strong_jacket_h1hZ.txt")) as Decision.Act
+        assertEquals("rename", rename.action.ref)
+        val typeName = policy.anchorOn(
+            goal,
+            markorRenameDialog("strong_jacket_h1hZ.txt"),
+        ) as Decision.Act
+        assertEquals("ui.type", typeName.action.kind)
+        assertEquals("lively_fox_2023_03_22.md", typeName.action.text)
+        val ok = policy.anchorOn(
+            goal,
+            markorRenameDialog("lively_fox_2023_03_22.md"),
+        ) as Decision.Act
+        assertEquals("ok", ok.action.ref)
+        val done = policy.anchorOn(
+            goal,
+            markorListWithNotes("lively_fox_2023_03_22.md", "noise.md"),
+        ) as Decision.Say
+        assertNull(done.error)
+        assertTrue(done.answer.contains("renamed note"), done.answer)
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

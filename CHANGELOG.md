@@ -68,6 +68,13 @@
   accepted only after the confirmation state (requires_typed s10). Benchmark:
   `MarkorDeleteNewestNote` passes with every step from `anchors` and no handoffs
   (1,874 / 1,887 planner tokens on seeds 30 / 123 vs 44,097 in model-only).
+- Markor **change-content mission** (`change_note_content`): "Update the content of
+  <old> to \"<text>\" in Markor and change its name to <new>." taps the note row to
+  open the editor, replaces the content, taps Save, goes Back, long-presses the note,
+  taps Rename, enters the new name and proves the renamed row with the old name gone
+  (requires the saved editor state s21). Benchmark: `MarkorChangeNoteContent` passes
+  with every step from `anchors` and no handoffs (6,784 / 6,578 planner tokens on
+  seeds 30 / 123 vs 86,773 in model-only).
 - **Clock stopwatch anchor** (`spec/anchors/clock`, missions `run_stopwatch` and
   `pause_stopwatch`): running or pausing the stopwatch opens the Stopwatch tab and uses
   the Start button (paused) or Pause/Lap landmarks (running) as states; `pause_stopwatch`

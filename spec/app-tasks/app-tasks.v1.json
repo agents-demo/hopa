@@ -1421,6 +1421,34 @@
           }
         },
         {
+          "id": "change_note_content",
+          "description": "Update an existing Markor note's content and rename it.",
+          "params": {
+            "original_name": {
+              "type": "text",
+              "required": true,
+              "description": "Existing note file name.",
+              "example": "note.md"
+            },
+            "updated_content": {
+              "type": "text",
+              "required": true,
+              "description": "New note content.",
+              "example": "new text"
+            },
+            "new_name": {
+              "type": "text",
+              "required": true,
+              "description": "New note file name.",
+              "example": "renamed.txt"
+            }
+          },
+          "anchor": {
+            "kind": "change_note_content",
+            "mission": "Update the content of {original_name} to \"{updated_content}\" in Markor and change its name to {new_name}."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

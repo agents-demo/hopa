@@ -430,6 +430,10 @@ def run(anchor: Anchor, mission: str, notes: list[str]) -> tuple[str, list[tuple
                     sh("shell", "input", "keyevent", "KEYCODE_DEL")
                 sh("shell", "input", "text", text.replace(" ", "%s"))
                 steps.append((actual, f"type {text!r} into the focused field"))
+            elif transition["op"] == "press":
+                key = transition.get("key", "BACK")
+                sh("shell", "input", "keyevent", f"KEYCODE_{key}")
+                steps.append((actual, f"press {key}"))
             elif transition["op"] == "swipe":
                 move = transition.get("move") or {}
                 if move.get("from") and move.get("to"):

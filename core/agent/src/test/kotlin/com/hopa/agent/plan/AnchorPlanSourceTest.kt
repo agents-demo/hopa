@@ -518,6 +518,20 @@ class AnchorPlanSourceTest {
     }
 
     @Test
+    fun `a markor change-content mission becomes the anchor step`() = runBlocking {
+        val goal = "Update the content of strong_jacket_h1hZ.txt to \"inNqu8UNNtyXBHCZpYp7\" in Markor " +
+            "and change its name to lively_fox_2023_03_22.md."
+        val model = ScriptedModel(listOf("markor: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("markor", step.app)
+        assertEquals(goal, step.mission)
+        assertTrue(model.requests.single().messages.first().content.contains("change_note_content"))
+    }
+
+    @Test
     fun `a markor delete-newest mission becomes the anchor step`() = runBlocking {
         val goal = "Delete the newest note in Markor."
         val model = ScriptedModel(listOf("markor: $goal"))

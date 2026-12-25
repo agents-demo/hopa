@@ -197,6 +197,18 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld change-note-content goal routes to the markor anchor`() {
+        assertEquals(
+            "Markor",
+            AnchorCatalog.target(
+                apps,
+                "Update the content of strong_jacket_h1hZ.txt to \"inNqu8UNNtyXBHCZpYp7\" in Markor " +
+                    "and change its name to lively_fox_2023_03_22.md.",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `an AndroidWorld delete-all-notes goal routes to the markor anchor`() {
         assertEquals("Markor", AnchorCatalog.target(apps, "Delete all my notes in Markor.")?.name)
     }
