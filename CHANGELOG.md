@@ -263,6 +263,12 @@
   Wi-Fi page) so the composite finishes with all-anchor steps. Benchmark:
   `TurnOnWifiAndOpenApp` passes with every step from `anchors` and no handoffs on seeds 30
   (settings) and 123 (contacts) (18,778 / 18,783 planner tokens).
+- **Markor create-note-and-SMS composite**: no new anchor code; the planner splits
+  "Create a new note in Markor named <file> with the following text: <text>. Share the
+  entire content of the note with the phone number <number> via SMS using Simple SMS
+  Messenger" into the Markor `create_note` anchor and the Simple SMS `send_sms` anchor.
+  Benchmark: `MarkorCreateNoteAndSms` passes with every step from `anchors` and no
+  handoffs on seeds 30 and 123 (20,753 / 20,698 planner tokens; `--benchmark-approval`).
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

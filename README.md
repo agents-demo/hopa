@@ -298,6 +298,8 @@ address in one tap.
 - On Android, **Broccoli** is covered by an anchor too: deleting a listed recipe opens its
   card (searches the title when the list is noisy), uses More options -> Delete and asks
   approval on the Delete this recipe? confirmation.
+- The composite **Markor create-note-and-SMS** task works through the planner splitting it
+  into the Markor create-note anchor and the Simple SMS send mission (no new anchor code).
 - On Android, **Simple SMS Messenger** is covered by an anchor too: sending a text to a
   number opens a new conversation, confirms the number, types the message, taps SMS send
   (the executor approval card gates the outward send) and proves the sent bubble;
