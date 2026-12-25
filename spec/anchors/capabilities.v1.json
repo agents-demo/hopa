@@ -833,6 +833,23 @@
           "examples": [
             "Delete the following expenses from pro expense: Rental Income."
           ]
+        },
+        {
+          "kind": "delete_expense_three",
+          "description": "Delete three named expenses from Pro Expense (asks approval before each CONFIRM).",
+          "fields": {
+            "e1": "text",
+            "e2": "text",
+            "e3": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Delete the following expenses from pro expense: {e1}, {e2}, {e3}."
+          ],
+          "examples": [
+            "Delete the following expenses from pro expense: Ride-Sharing, Flight Tickets, Taxi Fare."
+          ]
         }
       ],
       "tasks": [
@@ -897,6 +914,36 @@
               "values": [],
               "default": "",
               "example": "Team meal"
+            }
+          }
+        },
+        {
+          "id": "delete_expense_three",
+          "description": "Delete three named expenses from Pro Expense (asks approval before each CONFIRM).",
+          "params": {
+            "e1": {
+              "type": "text",
+              "required": true,
+              "description": "First expense name.",
+              "values": [],
+              "default": "",
+              "example": "Ride-Sharing"
+            },
+            "e2": {
+              "type": "text",
+              "required": true,
+              "description": "Second expense name.",
+              "values": [],
+              "default": "",
+              "example": "Flight Tickets"
+            },
+            "e3": {
+              "type": "text",
+              "required": true,
+              "description": "Third expense name.",
+              "values": [],
+              "default": "",
+              "example": "Taxi Fare"
             }
           }
         }

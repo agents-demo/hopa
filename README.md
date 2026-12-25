@@ -289,7 +289,7 @@ address in one tap.
   favorite and taps Save.
 - On Android, **Pro Expense** is covered by an anchor too: adding an expense fills the
   form (swiping the category row when needed), picks the category and note and saves;
-  deleting a named expense opens
+  deleting named expenses (one or three in order) opens
   its recent row, taps delete in the Expense Detail sheet and asks approval on the Delete
   Items CONFIRM.
 - On Android, **Broccoli** is covered by an anchor too: deleting a listed recipe opens its

@@ -4466,6 +4466,68 @@ class AnchorDecisionPolicyTest {
         assertTrue((done as Decision.Say).answer.contains("Timer set"), done.answer)
     }
 
+    private fun expenseHomeRows(vararg names: String) = screen(
+        expensePkg,
+        ObservationNode(id = expenseId + "rv_recent_lists"),
+        *names.map { name ->
+            ObservationNode(
+                ref = "row-$name",
+                type = "RelativeLayout",
+                id = expenseId + "cd_expense",
+                clickable = true,
+                children = listOf(
+                    ObservationNode(type = "TextView", id = expenseId + "tv_name", text = name),
+                ),
+            )
+        }.toTypedArray(),
+    )
+
+    @Test
+    fun `pro expense deletes three expenses with three approvals`() {
+        val anchor = AnchorCatalog.load(listOf("expense")).single()
+        val e1 = "Ride-Sharing"
+        val e2 = "Flight Tickets"
+        val e3 = "Taxi Fare"
+        val goal = "Delete the following expenses from pro expense: $e1, $e2, $e3."
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        assertEquals("delete_expense_three", parsed.kind)
+        val store = AnchorApprovalStore()
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed, approvals = store)
+        val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        assertEquals("row-$e1", (policy.anchorOn(goal, expenseHomeRows(e1, e2, e3)) as Decision.Act).action.ref)
+        assertEquals("delete", (policy.anchorOn(goal, expenseDetail(e1)) as Decision.Act).action.ref)
+        val ask1 = policy.anchorOn(goal, expenseConfirm()) as Decision.Ask
+        assertTrue(ask1.needsApproval)
+        var resumed = AnchorDecisionPolicy("Yes, go ahead", listOf(anchor), approvals = store)
+        val confirm1 = resumed.anchorOn("Yes, go ahead", expenseConfirm()) as Decision.Act
+        assertEquals("ui.tap", confirm1.action.kind)
+        assertEquals("confirm", confirm1.action.ref)
+        assertNull(confirm1.then)
+        val row2 = resumed.anchorOn("Yes, go ahead", expenseHomeRows(e2, e3)) as Decision.Act
+        assertEquals("row-$e2", row2.action.ref)
+        assertEquals("delete", (resumed.anchorOn("Yes, go ahead", expenseDetail(e2)) as Decision.Act).action.ref)
+        val ask2 = resumed.anchorOn("Yes, go ahead", expenseConfirm()) as Decision.Ask
+        assertTrue(ask2.needsApproval)
+        resumed = AnchorDecisionPolicy("Yes, go ahead", listOf(anchor), approvals = store)
+        val confirm2 = resumed.anchorOn("Yes, go ahead", expenseConfirm()) as Decision.Act
+        assertEquals("confirm", confirm2.action.ref)
+        assertNull(confirm2.then)
+        assertEquals(
+            "row-$e3",
+            (resumed.anchorOn("Yes, go ahead", expenseHomeRows(e3)) as Decision.Act).action.ref,
+        )
+        assertEquals("delete", (resumed.anchorOn("Yes, go ahead", expenseDetail(e3)) as Decision.Act).action.ref)
+        val ask3 = resumed.anchorOn("Yes, go ahead", expenseConfirm()) as Decision.Ask
+        assertTrue(ask3.needsApproval)
+        resumed = AnchorDecisionPolicy("Yes, go ahead", listOf(anchor), approvals = store)
+        val confirm3 = resumed.anchorOn("Yes, go ahead", expenseConfirm()) as Decision.Act
+        assertEquals("confirm", confirm3.action.ref)
+        assertNotNull(confirm3.then)
+        assertTrue(confirm3.then.orEmpty().contains("expenses deleted"), confirm3.then.orEmpty())
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

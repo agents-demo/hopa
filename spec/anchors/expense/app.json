@@ -4,7 +4,10 @@
   "home_state": "s0",
   "home_states": [
     "s0",
-    "s10"
+    "s10",
+    "s30",
+    "s33",
+    "s36"
   ],
   "strip_app_prefix": [
     "open pro expense and",
@@ -88,11 +91,24 @@
         "note": "text"
       },
       "engine_task": "add expense"
+    },
+    {
+      "kind": "delete_expense_three",
+      "pattern": "^(?:please\\s+)?delete\\s+the\\s+following\\s+expenses?\\s+from\\s+pro\\s+expense:\\s*(?P<e1>.+?),\\s*(?P<e2>.+?),\\s*(?P<e3>.+?)\\s*\\.?$",
+      "fields": {
+        "e1": "text",
+        "e2": "text",
+        "e3": "text"
+      },
+      "engine_task": "delete three expenses"
     }
   ],
   "mask_vars": [
     "amount",
     "category",
+    "e1",
+    "e2",
+    "e3",
     "name",
     "note"
   ],
@@ -113,6 +129,10 @@
     "add_expense_swipe2": [
       "add",
       "expense"
+    ],
+    "delete_expense_three": [
+      "delete",
+      "expense"
     ]
   },
   "finish_states": [],
@@ -120,7 +140,8 @@
     "delete_expense_one": "Deletes one expense opened from the home recent list; CONFIRM in the Delete Items sheet is approval-gated.",
     "add_expense": "Adds one expense through the Expense Entry form; category selection swipes horizontally based on the category group.",
     "add_expense_swipe": "Adds one expense through the Expense Entry form; category selection swipes horizontally based on the category group.",
-    "add_expense_swipe2": "Adds one expense through the Expense Entry form; category selection swipes horizontally based on the category group."
+    "add_expense_swipe2": "Adds one expense through the Expense Entry form; category selection swipes horizontally based on the category group.",
+    "delete_expense_three": "Deletes three named expenses in order from home rows, each CONFIRM approval-gated; the third confirm finishes with then."
   },
   "error_texts": [],
   "evidence_prefix": "expense"

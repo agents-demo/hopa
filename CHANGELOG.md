@@ -245,6 +245,12 @@
   variables, taps the keypad digits in order and proves the exact HHh MMm SSs display
   without starting. Benchmark: `ClockTimerEntry` passes with every step from `anchors`
   and no handoffs on seeds 30 and 123 (10,863 / 10,845 planner tokens).
+- **Pro Expense multi-delete mission** (`delete_expense_three`): "Delete the following
+  expenses from pro expense: <e1>, <e2>, <e3>." deletes the three named rows in order,
+  asking approval on each Delete Items CONFIRM (the third finishes with `then`). Benchmark:
+  `ExpenseDeleteMultiple` passes with every step from `anchors` and no handoffs on seeds 30
+  and 123 (3,555 / 3,574 planner tokens in the final approval turn vs 36,359 in model-only;
+  `--benchmark-approval`); `ExpenseDeleteSingle` re-verified.
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

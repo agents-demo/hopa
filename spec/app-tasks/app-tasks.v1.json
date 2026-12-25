@@ -2528,6 +2528,34 @@
           }
         },
         {
+          "id": "delete_expense_three",
+          "description": "Delete three named expenses from Pro Expense (asks approval before each CONFIRM).",
+          "params": {
+            "e1": {
+              "type": "text",
+              "required": true,
+              "description": "First expense name.",
+              "example": "Ride-Sharing"
+            },
+            "e2": {
+              "type": "text",
+              "required": true,
+              "description": "Second expense name.",
+              "example": "Flight Tickets"
+            },
+            "e3": {
+              "type": "text",
+              "required": true,
+              "description": "Third expense name.",
+              "example": "Taxi Fare"
+            }
+          },
+          "anchor": {
+            "kind": "delete_expense_three",
+            "mission": "Delete the following expenses from pro expense: {e1}, {e2}, {e3}."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

@@ -60,6 +60,168 @@
         "finish"
       ],
       "expected": "ask_model"
+    },
+    {
+      "id": "c3-open1",
+      "task": "Delete the following expenses from pro expense: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_expense_three",
+      "question": "",
+      "calls": [
+        "s30"
+      ],
+      "options": [
+        "s31",
+        "finish"
+      ],
+      "expected": "s31"
+    },
+    {
+      "id": "c3-del1",
+      "task": "Delete the following expenses from pro expense: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_expense_three",
+      "question": "",
+      "calls": [
+        "s30",
+        "s31"
+      ],
+      "options": [
+        "s32",
+        "finish"
+      ],
+      "expected": "s32"
+    },
+    {
+      "id": "c3-confirm1",
+      "task": "Delete the following expenses from pro expense: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_expense_three",
+      "question": "",
+      "calls": [
+        "s30",
+        "s31",
+        "s32"
+      ],
+      "options": [
+        "s33",
+        "finish"
+      ],
+      "expected": "s33"
+    },
+    {
+      "id": "c3-open2",
+      "task": "Delete the following expenses from pro expense: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_expense_three",
+      "question": "",
+      "calls": [
+        "s30",
+        "s31",
+        "s32",
+        "s33"
+      ],
+      "options": [
+        "s34",
+        "finish"
+      ],
+      "expected": "s34"
+    },
+    {
+      "id": "c3-del2",
+      "task": "Delete the following expenses from pro expense: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_expense_three",
+      "question": "",
+      "calls": [
+        "s30",
+        "s31",
+        "s32",
+        "s33",
+        "s34"
+      ],
+      "options": [
+        "s35",
+        "finish"
+      ],
+      "expected": "s35"
+    },
+    {
+      "id": "c3-confirm2",
+      "task": "Delete the following expenses from pro expense: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_expense_three",
+      "question": "",
+      "calls": [
+        "s30",
+        "s31",
+        "s32",
+        "s33",
+        "s34",
+        "s35"
+      ],
+      "options": [
+        "s36",
+        "finish"
+      ],
+      "expected": "s36"
+    },
+    {
+      "id": "c3-open3",
+      "task": "Delete the following expenses from pro expense: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_expense_three",
+      "question": "",
+      "calls": [
+        "s30",
+        "s31",
+        "s32",
+        "s33",
+        "s34",
+        "s35",
+        "s36"
+      ],
+      "options": [
+        "s37",
+        "finish"
+      ],
+      "expected": "s37"
+    },
+    {
+      "id": "c3-del3",
+      "task": "Delete the following expenses from pro expense: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_expense_three",
+      "question": "",
+      "calls": [
+        "s30",
+        "s31",
+        "s32",
+        "s33",
+        "s34",
+        "s35",
+        "s36",
+        "s37"
+      ],
+      "options": [
+        "s38",
+        "finish"
+      ],
+      "expected": "s38"
+    },
+    {
+      "id": "c3-confirm3",
+      "task": "Delete the following expenses from pro expense: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_expense_three",
+      "question": "",
+      "calls": [
+        "s30",
+        "s31",
+        "s32",
+        "s33",
+        "s34",
+        "s35",
+        "s36",
+        "s37",
+        "s38"
+      ],
+      "options": [
+        "s30",
+        "finish"
+      ],
+      "expected": "s30"
     }
   ]
 }

@@ -46,6 +46,16 @@
         "category": "Education",
         "note": "Fall term"
       }
+    },
+    {
+      "prompt": "Delete the following expenses from pro expense: Ride-Sharing, Flight Tickets, Taxi Fare.",
+      "status": "OK",
+      "kind": "delete_expense_three",
+      "vars": {
+        "e1": "Ride-Sharing",
+        "e2": "Flight Tickets",
+        "e3": "Taxi Fare"
+      }
     }
   ]
 }
