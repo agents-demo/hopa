@@ -2220,7 +2220,7 @@
       "missions": [
         {
           "kind": "add_event",
-          "description": "Create a calendar event in Simple Calendar Pro at a date/time with title, description and duration.",
+          "description": "Create a calendar event in Simple Calendar Pro on a date.",
           "fields": {
             "date": "text",
             "hour": "text",
@@ -2237,12 +2237,67 @@
             "In Simple Calendar Pro, create a calendar event on 2023-10-29 at 13h with the title 'Call with the Team' and the description 'We will understand upcoming project milestones.'. The event should last for 60 mins.",
             "In Simple Calendar Pro, create a calendar event on 2026-01-05 at 9h with the title 'Dentist' and the description 'Bring insurance card.'. The event should last for 30 mins."
           ]
+        },
+        {
+          "kind": "add_event_relative_day",
+          "description": "Create a calendar event in Simple Calendar Pro for this weekday.",
+          "fields": {
+            "dayofweek": "text",
+            "hour": "text",
+            "title": "text",
+            "description": "text",
+            "minutes": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "In Simple Calendar Pro, create a calendar event for this {dayofweek} at {hour}h with the title '{title}' and the description '{description}'. The event should last for {minutes} mins."
+          ],
+          "examples": [
+            "In Simple Calendar Pro, create a calendar event for this Monday at 14h with the title 'Standup' and the description 'Team sync.'. The event should last for 15 mins."
+          ]
+        },
+        {
+          "kind": "add_event_tomorrow",
+          "description": "Create a calendar event in Simple Calendar Pro for tomorrow.",
+          "fields": {
+            "hour": "text",
+            "title": "text",
+            "description": "text",
+            "minutes": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "In Simple Calendar Pro, create a calendar event for tomorrow at {hour}h with the title '{title}' and the description '{description}'. The event should last for {minutes} mins."
+          ],
+          "examples": [
+            "In Simple Calendar Pro, create a calendar event for tomorrow at 11h with the title 'Call with Bob' and the description 'Discuss roadmap.'. The event should last for 60 mins."
+          ]
+        },
+        {
+          "kind": "add_event_two_weeks",
+          "description": "Create a calendar event in Simple Calendar Pro in two weeks from today.",
+          "fields": {
+            "hour": "text",
+            "title": "text",
+            "description": "text",
+            "minutes": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "In Simple Calendar Pro, create a calendar event in two weeks from today at {hour}h with the title '{title}' and the description '{description}'. The event should last for {minutes} mins."
+          ],
+          "examples": [
+            "In Simple Calendar Pro, create a calendar event in two weeks from today at 9h with the title 'Review' and the description 'Quarterly review.'. The event should last for 30 mins."
+          ]
         }
       ],
       "tasks": [
         {
           "id": "add_event",
-          "description": "Create a calendar event in Simple Calendar Pro at a date/time with title, description and duration.",
+          "description": "Create a calendar event in Simple Calendar Pro on a date.",
           "params": {
             "date": {
               "type": "text",
@@ -2283,6 +2338,128 @@
               "values": [],
               "default": "",
               "example": "60"
+            }
+          }
+        },
+        {
+          "id": "add_event_tomorrow",
+          "description": "Create a calendar event in Simple Calendar Pro for tomorrow.",
+          "params": {
+            "hour": {
+              "type": "text",
+              "required": true,
+              "description": "Event start hour (24h).",
+              "values": [],
+              "default": "",
+              "example": "13"
+            },
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Event title.",
+              "values": [],
+              "default": "",
+              "example": "Call with the Team"
+            },
+            "description": {
+              "type": "text",
+              "required": true,
+              "description": "Event description.",
+              "values": [],
+              "default": "",
+              "example": "We will understand upcoming project milestones."
+            },
+            "minutes": {
+              "type": "text",
+              "required": true,
+              "description": "Duration in minutes.",
+              "values": [],
+              "default": "",
+              "example": "60"
+            }
+          }
+        },
+        {
+          "id": "add_event_two_weeks",
+          "description": "Create a calendar event in Simple Calendar Pro in two weeks from today.",
+          "params": {
+            "hour": {
+              "type": "text",
+              "required": true,
+              "description": "Event start hour (24h).",
+              "values": [],
+              "default": "",
+              "example": "13"
+            },
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Event title.",
+              "values": [],
+              "default": "",
+              "example": "Call with the Team"
+            },
+            "description": {
+              "type": "text",
+              "required": true,
+              "description": "Event description.",
+              "values": [],
+              "default": "",
+              "example": "We will understand upcoming project milestones."
+            },
+            "minutes": {
+              "type": "text",
+              "required": true,
+              "description": "Duration in minutes.",
+              "values": [],
+              "default": "",
+              "example": "60"
+            }
+          }
+        },
+        {
+          "id": "add_event_relative_day",
+          "description": "Create a calendar event in Simple Calendar Pro for this weekday.",
+          "params": {
+            "hour": {
+              "type": "text",
+              "required": true,
+              "description": "Event start hour (24h).",
+              "values": [],
+              "default": "",
+              "example": "13"
+            },
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Event title.",
+              "values": [],
+              "default": "",
+              "example": "Call with the Team"
+            },
+            "description": {
+              "type": "text",
+              "required": true,
+              "description": "Event description.",
+              "values": [],
+              "default": "",
+              "example": "We will understand upcoming project milestones."
+            },
+            "minutes": {
+              "type": "text",
+              "required": true,
+              "description": "Duration in minutes.",
+              "values": [],
+              "default": "",
+              "example": "60"
+            },
+            "dayofweek": {
+              "type": "text",
+              "required": true,
+              "description": "Weekday name.",
+              "values": [],
+              "default": "",
+              "example": "Monday"
             }
           }
         }

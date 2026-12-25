@@ -27,7 +27,7 @@ CATALOG = ROOT / "spec" / "app-tasks" / "app-tasks.v1.json"
 SCHEMA = ROOT / "spec" / "schemas" / "app-tasks.schema.json"
 ANCHORS = ROOT / "spec" / "anchors"
 
-BUILTINS = {"today_slash", "tomorrow_slash", "date_ymd", "event_start"}
+BUILTINS = {"today_slash", "tomorrow_slash", "date_ymd", "event_start", "two_weeks_date", "day_date"}
 ALLOWED_SCHEMES = ("https:", "http:", "mailto:", "whatsapp:")
 PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
@@ -57,6 +57,14 @@ def example_values(task: dict, today: str, tomorrow: str, compact: str) -> dict[
             values["event_start"] = f"{year:04d}-{month:02d}-{day:02d}T09:00"
     values.setdefault("date_ymd", compact)
     values.setdefault("event_start", "2027-02-07T09:00")
+    values.setdefault("two_weeks_date", "2026-12-13")
+    asked = values.get("dayofweek", "")
+    weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    if asked in weekdays:
+        # The check date 2026/11/29 is a Sunday; "this Monday" is the next day.
+        values["day_date"] = "2026-11-" + f"{30 + weekdays.index(asked):02d}"
+    else:
+        values.setdefault("day_date", "2026-11-30")
     for name, derived in task.get("derived", {}).items():
         source = derived["source"]
         values[name] = derived["values"].get(values.get(source, ""), "")

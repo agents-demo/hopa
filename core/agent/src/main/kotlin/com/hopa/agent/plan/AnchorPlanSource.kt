@@ -377,6 +377,11 @@ class AnchorPlanSource(
                 "order, state that same format instead of rewording it as simple lines.\n",
         )
         append(
+            "Copy every value literally from the GOAL into an anchor mission, including dates, " +
+                "24-hour times (5h stays 5h, never 17h), numbers, names and descriptions; never " +
+                "convert or reinterpret them.\n",
+        )
+        append(
             "If a SUCCESS step answer explicitly says the task is complete, reply " +
                 "\"done: <that answer>\" immediately; never plan a verification pass just to " +
                 "re-check the app.\n",
@@ -432,6 +437,11 @@ class AnchorPlanSource(
             "Preserve the GOAL's exact format and separators in each model step: if it asks for " +
                 "a blank line between merged notes, commas between titles, or a specific field " +
                 "order, state that same format instead of rewording it as simple lines.\n",
+        )
+        append(
+            "Copy every value literally from the GOAL into an anchor mission, including dates, " +
+                "24-hour times (5h stays 5h, never 17h), numbers, names and descriptions; never " +
+                "convert or reinterpret them.\n",
         )
         append(
             "If a SUCCESS step answer explicitly says the task is complete, reply " +

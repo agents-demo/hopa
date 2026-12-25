@@ -7,7 +7,10 @@
       "decision": "s2",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_event"
+        "add_event",
+        "add_event_tomorrow",
+        "add_event_two_weeks",
+        "add_event_relative_day"
       ],
       "progress_kind": "last_call",
       "progress_value": "s1",
@@ -19,7 +22,10 @@
       "decision": "s1",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_event"
+        "add_event",
+        "add_event_tomorrow",
+        "add_event_two_weeks",
+        "add_event_relative_day"
       ],
       "progress_kind": "last_call",
       "progress_value": "s2",

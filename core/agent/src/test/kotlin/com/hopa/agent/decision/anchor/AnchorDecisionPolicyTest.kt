@@ -3330,6 +3330,61 @@ class AnchorDecisionPolicyTest {
         assertTrue(confirm.then.orEmpty().contains("calendar event saved"), confirm.then.orEmpty())
     }
 
+    @Test
+    fun `simple calendar computes tomorrow, two-week and this-weekday event dates`() {
+        val anchor = AnchorCatalog.load(listOf("simplecalendarpro")).single()
+        val cases = listOf(
+            CalCase(
+                "In Simple Calendar Pro, create a calendar event for tomorrow at 11h with the title " +
+                    "'Call with Bob' and the description 'Discuss roadmap.'. The event should last for 60 mins.",
+                "Call with Bob|tomorrow 11:00|60m|Discuss roadmap.",
+                "Call with Bob",
+                "Discuss roadmap.",
+            ),
+            CalCase(
+                "In Simple Calendar Pro, create a calendar event in two weeks from today at 9h with the title " +
+                    "'Review' and the description 'Quarterly review.'. The event should last for 30 mins.",
+                "Review|2023-10-29T9:00|30m|Quarterly review.",
+                "Review",
+                "Quarterly review.",
+            ),
+            CalCase(
+                "In Simple Calendar Pro, create a calendar event for this Monday at 14h with the title " +
+                    "'Standup' and the description 'Team sync.'. The event should last for 15 mins.",
+                "Standup|2023-10-16T14:00|15m|Team sync.",
+                "Standup",
+                "Team sync.",
+            ),
+        )
+        for ((goal, expectedText, title, description) in cases) {
+            val parsed = MissionParser.parse(anchor, goal)
+            assertEquals("OK", parsed.status, parsed.reason)
+            val policy = AnchorDecisionPolicy(
+                goal,
+                listOf(anchor),
+                mission = parsed,
+                now = java.time.LocalDate.of(2023, 10, 15),
+            )
+            val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+            assertEquals("ui.launch", launch.action.kind)
+            val add = policy.anchorOn(goal, simpleCalMonth()) as Decision.Act
+            assertEquals("system.addEvent", add.action.kind, goal)
+            assertEquals(expectedText, add.action.text, goal)
+            val save = policy.anchorOn(goal, simpleCalEditor(title, description)) as Decision.Act
+            assertEquals("save", save.action.ref, goal)
+            val confirm = policy.anchorOn(goal, simpleCalDisclaimer()) as Decision.Act
+            assertEquals("ok", confirm.action.ref, goal)
+            assertTrue(confirm.then.orEmpty().contains("calendar event saved"), goal)
+        }
+    }
+
+    private data class CalCase(
+        val goal: String,
+        val text: String,
+        val title: String,
+        val description: String,
+    )
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

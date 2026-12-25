@@ -26,6 +26,40 @@
         "minutes": "text"
       },
       "engine_task": "create calendar event"
+    },
+    {
+      "kind": "add_event_tomorrow",
+      "pattern": "^(?:please\\s+)?in\\s+simple\\s+calendar\\s+pro,?\\s+create\\s+a\\s+calendar\\s+event\\s+for\\s+tomorrow\\s+at\\s+(?P<hour>\\d{1,2})h\\s+with\\s+the\\s+title\\s+'(?P<title>.+?)'\\s+and\\s+the\\s+description\\s+'(?P<description>.+?)'\\.\\s+the\\s+event\\s+should\\s+last\\s+for\\s+(?P<minutes>\\d+)\\s+mins?\\.?\\s*$",
+      "fields": {
+        "hour": "text",
+        "title": "text",
+        "description": "text",
+        "minutes": "text"
+      },
+      "engine_task": "create calendar event"
+    },
+    {
+      "kind": "add_event_two_weeks",
+      "pattern": "^(?:please\\s+)?in\\s+simple\\s+calendar\\s+pro,?\\s+create\\s+a\\s+calendar\\s+event\\s+in\\s+two\\s+weeks\\s+from\\s+today\\s+at\\s+(?P<hour>\\d{1,2})h\\s+with\\s+the\\s+title\\s+'(?P<title>.+?)'\\s+and\\s+the\\s+description\\s+'(?P<description>.+?)'\\.\\s+the\\s+event\\s+should\\s+last\\s+for\\s+(?P<minutes>\\d+)\\s+mins?\\.?\\s*$",
+      "fields": {
+        "hour": "text",
+        "title": "text",
+        "description": "text",
+        "minutes": "text"
+      },
+      "engine_task": "create calendar event"
+    },
+    {
+      "kind": "add_event_relative_day",
+      "pattern": "^(?:please\\s+)?in\\s+simple\\s+calendar\\s+pro,?\\s+create\\s+a\\s+calendar\\s+event\\s+for\\s+this\\s+(?P<dayofweek>Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\\s+at\\s+(?P<hour>\\d{1,2})h\\s+with\\s+the\\s+title\\s+'(?P<title>.+?)'\\s+and\\s+the\\s+description\\s+'(?P<description>.+?)'\\.\\s+the\\s+event\\s+should\\s+last\\s+for\\s+(?P<minutes>\\d+)\\s+mins?\\.?\\s*$",
+      "fields": {
+        "dayofweek": "text",
+        "hour": "text",
+        "title": "text",
+        "description": "text",
+        "minutes": "text"
+      },
+      "engine_task": "create calendar event"
     }
   ],
   "mask_vars": [

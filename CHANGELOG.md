@@ -133,9 +133,14 @@
   for <minutes> mins." resolves an app-tasks `system.addEvent` channel
   (`title|dateThour:00|minutem|description`) that opens the prefilled event editor
   (landing s1), then taps Save and confirms Disclaimer OK with a terminal answer. The
-  event-text parser now accepts single-digit ISO hours (`T9:00`). Benchmark:
-  `SimpleCalendarAddOneEvent` passes with every step from `anchors` and no handoffs
-  (7,974 / 7,969 planner tokens on seeds 30 / 123 vs 134,756 in model-only).
+  event-text parser now accepts single-digit ISO hours (`T9:00`). The same anchor also
+  covers `add_event_tomorrow`, `add_event_two_weeks` (new `two_weeks_date` builtin) and
+  `add_event_relative_day` (new `day_date` builtin from dayofweek), and the planner
+  prompt now requires dates/times to be copied literally so `5h` never becomes `17h`.
+  Benchmark: `SimpleCalendarAddOneEvent`, `...Tomorrow`, `...InTwoWeeks` and
+  `...RelativeDay` all pass with every step from `anchors` and no handoffs on seeds 30
+  and 123 (7,974 / 7,969; 8,791 / 8,773; 8,824 / 8,804; 13,374 / 8,935 planner tokens;
+  model-only AddOneEvent 134,756 tokens).
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

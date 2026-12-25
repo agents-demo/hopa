@@ -228,10 +228,24 @@ class AppTaskCatalog(
         val compact = DateTimeFormatter.ofPattern("yyyyMMdd")
         val isoTime = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")
         val out = LinkedHashMap<String, String>()
+        val isoDate = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+        val weekdays = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
         out["today_slash"] = now.format(slash)
         out["tomorrow_slash"] = now.plusDays(1).format(slash)
         out["today_ymd"] = now.format(compact)
         out["tomorrow_ymd"] = now.plusDays(1).format(compact)
+        out["two_weeks_date"] = now.plusDays(14).format(isoDate)
+        val askedDay = args["dayofweek"]?.trim()?.lowercase()
+        if (!askedDay.isNullOrEmpty()) {
+            val target = weekdays.indexOfFirst { it.lowercase() == askedDay }
+            if (target < 0) {
+                problems += "day_of_week '${args["dayofweek"]}' is not a weekday name"
+            } else {
+                var days = target + 1 - now.dayOfWeek.value
+                if (days <= 0) days += 7
+                out["day_date"] = now.plusDays(days.toLong()).format(isoDate)
+            }
+        }
         val date = args["date"]?.takeIf { it.isNotBlank() }?.let { AnchorDates.parseMissionDate(it) }
         if (date != null) {
             out["date_ymd"] = date.format(compact)

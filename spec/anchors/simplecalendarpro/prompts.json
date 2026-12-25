@@ -29,6 +29,40 @@
     {
       "prompt": "Create a recurring event in Simple Calendar Pro.",
       "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "In Simple Calendar Pro, create a calendar event for tomorrow at 11h with the title 'Call with Bob' and the description 'Discuss roadmap.'. The event should last for 60 mins.",
+      "status": "OK",
+      "kind": "add_event_tomorrow",
+      "vars": {
+        "hour": "11",
+        "title": "Call with Bob",
+        "description": "Discuss roadmap.",
+        "minutes": "60"
+      }
+    },
+    {
+      "prompt": "In Simple Calendar Pro, create a calendar event in two weeks from today at 9h with the title 'Review' and the description 'Quarterly review.'. The event should last for 30 mins.",
+      "status": "OK",
+      "kind": "add_event_two_weeks",
+      "vars": {
+        "hour": "9",
+        "title": "Review",
+        "description": "Quarterly review.",
+        "minutes": "30"
+      }
+    },
+    {
+      "prompt": "In Simple Calendar Pro, create a calendar event for this Monday at 14h with the title 'Standup' and the description 'Team sync.'. The event should last for 15 mins.",
+      "status": "OK",
+      "kind": "add_event_relative_day",
+      "vars": {
+        "hour": "14",
+        "title": "Standup",
+        "description": "Team sync.",
+        "minutes": "15",
+        "dayofweek": "Monday"
+      }
     }
   ]
 }

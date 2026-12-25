@@ -1860,7 +1860,7 @@
       "tasks": [
         {
           "id": "add_event",
-          "description": "Create a calendar event in Simple Calendar Pro at a date/time with title, description and duration.",
+          "description": "Create a calendar event in Simple Calendar Pro on a date.",
           "params": {
             "date": {
               "type": "text",
@@ -1906,6 +1906,144 @@
           "anchor": {
             "kind": "add_event",
             "mission": "In Simple Calendar Pro, create a calendar event on {date} at {hour}h with the title '{title}' and the description '{description}'. The event should last for {minutes} mins."
+          }
+        },
+        {
+          "id": "add_event_tomorrow",
+          "description": "Create a calendar event in Simple Calendar Pro for tomorrow.",
+          "params": {
+            "hour": {
+              "type": "text",
+              "required": true,
+              "description": "Event start hour (24h).",
+              "example": "13"
+            },
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Event title.",
+              "example": "Call with the Team"
+            },
+            "description": {
+              "type": "text",
+              "required": true,
+              "description": "Event description.",
+              "example": "We will understand upcoming project milestones."
+            },
+            "minutes": {
+              "type": "text",
+              "required": true,
+              "description": "Duration in minutes.",
+              "example": "60"
+            }
+          },
+          "channels": [
+            {
+              "type": "api",
+              "action": "system.addEvent",
+              "text": "{title}|tomorrow {hour}:00|{minutes}m|{description}",
+              "landing": [
+                "s1"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "add_event_tomorrow",
+            "mission": "In Simple Calendar Pro, create a calendar event for tomorrow at {hour}h with the title '{title}' and the description '{description}'. The event should last for {minutes} mins."
+          }
+        },
+        {
+          "id": "add_event_two_weeks",
+          "description": "Create a calendar event in Simple Calendar Pro in two weeks from today.",
+          "params": {
+            "hour": {
+              "type": "text",
+              "required": true,
+              "description": "Event start hour (24h).",
+              "example": "13"
+            },
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Event title.",
+              "example": "Call with the Team"
+            },
+            "description": {
+              "type": "text",
+              "required": true,
+              "description": "Event description.",
+              "example": "We will understand upcoming project milestones."
+            },
+            "minutes": {
+              "type": "text",
+              "required": true,
+              "description": "Duration in minutes.",
+              "example": "60"
+            }
+          },
+          "channels": [
+            {
+              "type": "api",
+              "action": "system.addEvent",
+              "text": "{title}|{two_weeks_date}T{hour}:00|{minutes}m|{description}",
+              "landing": [
+                "s1"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "add_event_two_weeks",
+            "mission": "In Simple Calendar Pro, create a calendar event in two weeks from today at {hour}h with the title '{title}' and the description '{description}'. The event should last for {minutes} mins."
+          }
+        },
+        {
+          "id": "add_event_relative_day",
+          "description": "Create a calendar event in Simple Calendar Pro for this weekday.",
+          "params": {
+            "hour": {
+              "type": "text",
+              "required": true,
+              "description": "Event start hour (24h).",
+              "example": "13"
+            },
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Event title.",
+              "example": "Call with the Team"
+            },
+            "description": {
+              "type": "text",
+              "required": true,
+              "description": "Event description.",
+              "example": "We will understand upcoming project milestones."
+            },
+            "minutes": {
+              "type": "text",
+              "required": true,
+              "description": "Duration in minutes.",
+              "example": "60"
+            },
+            "dayofweek": {
+              "type": "text",
+              "required": true,
+              "description": "Weekday name.",
+              "example": "Monday"
+            }
+          },
+          "channels": [
+            {
+              "type": "api",
+              "action": "system.addEvent",
+              "text": "{title}|{day_date}T{hour}:00|{minutes}m|{description}",
+              "landing": [
+                "s1"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "add_event_relative_day",
+            "mission": "In Simple Calendar Pro, create a calendar event for this {dayofweek} at {hour}h with the title '{title}' and the description '{description}'. The event should last for {minutes} mins."
           }
         },
         {
