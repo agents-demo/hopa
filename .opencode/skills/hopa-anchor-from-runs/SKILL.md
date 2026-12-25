@@ -42,6 +42,7 @@ Worked example: the Contacts `add_contact` anchor (`spec/anchors/contacts/`, com
 - Never force-stop the app under a live permission dialog: the denial then closes the dialog with no app behind it, which reads as "app not in front".
 - `uiautomator dump` omits `PopupWindow` content: Contacts' phone-label menu appeared in a screenshot and in HOPA's tree (`android:id/text1` CheckedTextViews) but never in the dump. Read popups from a screenshot plus the model run's `targetKey`s; select the option by its exact text, not by a class filter.
 - Do not key a state on a header that collapses when the list scrolls: DocumentsUI hides the entire `breadcrumb_text` bar after a swipe, so folder-list states must use the persistent `header_title` ("Files in <folder>"). Dump after the scroll, not only before it.
+- HOPA's accessibility tree keeps hidden nodes that `uiautomator dump` omits (Pixel Camera always has `mode_list_layout`, the Selector rows and `accessibility_affordances`; the text nodes are `visible=false`). `ScreenMatcher` ignores `visible`, so `none_id`/`none_text` on those containers can never match and may match the wrong mode. Use positive landmarks that differ between screens (progress_overlay vs settings_cling vs recording_time_rect), and dump HOPA's own tree when in doubt.
 - AndroidWorld clears the task app at init (Contacts: `pm clear com.android.providers.contacts`), so test contacts vanish on the next run.
 
 ## Review points

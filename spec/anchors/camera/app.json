@@ -1,6 +1,6 @@
 {
   "name": "Camera",
-  "package": "com.android.camera",
+  "package": "com.android.camera2",
   "home_state": "s2",
   "home_states": [
     "s2"

@@ -26,6 +26,12 @@
   `FilesDeleteFile` passes with every step from `anchors` (about 4.7k planner
   tokens across the approval turn vs 73,491 in model-only); the benchmark runner
   answers the suspended approval in its explicit `--benchmark-approval` mode.
+- Camera anchor updated for the AndroidWorld Pixel camera
+  (`com.android.camera2` 2.0.002): photo mode, the MODE LIST Camera/Video overlay
+  (via `settings_cling`), video idle (`recording_time_rect`), recording
+  (`recording_time` 00:0N timer), and the captured terminals. Benchmark:
+  `CameraTakePhoto` and `CameraTakeVideo` pass with every step from `anchors` and
+  no handoffs (4,493 / 4,523 planner tokens); model-only `CameraTakeVideo` failed.
 - Android **Act → How HOPA acts → Steps → Auto** now has a **Planner first**
   sub-option (on by default). When on, the configured planner runs before the
   deterministic recipe, hand-written graph and canonical-command rungs; turn it

@@ -248,6 +248,8 @@ address in one tap.
   folder in the storage area (including folders under the internal storage root)
   walks the Files list to the confirmation dialog, which still asks the person
   before deleting.
+- On Android, **Camera** is covered by an anchor too: taking one photo or recording
+  one video runs through the Pixel camera's photo/video modes without the model.
 - On Android, when a known-app anchor gets stuck, times out or cannot decide, the
   optional on-device decision model (mmBert, downloaded once from Settings)
   takes over the rest of the turn; if it cannot decide either, HOPA stops

@@ -1103,7 +1103,7 @@
     {
       "id": "camera",
       "name": "Camera",
-      "package": "com.android.camera",
+      "package": "com.android.camera2",
       "anchor": "camera",
       "tasks": [
         {

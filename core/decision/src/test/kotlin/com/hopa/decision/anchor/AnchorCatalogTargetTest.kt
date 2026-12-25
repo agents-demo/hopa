@@ -143,4 +143,10 @@ class AnchorCatalogTargetTest {
             )?.name,
         )
     }
+
+    @Test
+    fun `AndroidWorld camera capture goals route to the camera anchor`() {
+        assertEquals("Camera", AnchorCatalog.target(apps, "Take one photo.")?.name)
+        assertEquals("Camera", AnchorCatalog.target(apps, "Take one video.")?.name)
+    }
 }
