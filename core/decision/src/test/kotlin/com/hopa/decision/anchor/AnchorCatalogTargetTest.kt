@@ -229,6 +229,15 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld Broccoli delete-recipe goal routes to its anchor`() {
+        assertEquals(
+            "Broccoli",
+            AnchorCatalog.target(apps, "Delete the following recipes from Broccoli app: Thai Peanut Noodle Salad.")?.name,
+        )
+        assertNull(AnchorCatalog.target(apps, "Delete all duplicate recipes in Broccoli app."))
+    }
+
+    @Test
     fun `AndroidWorld settings toggle goals route to the settings anchor`() {
         for (goal in listOf(
             "Turn wifi on.",

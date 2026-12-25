@@ -2231,6 +2231,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "broccoli",
+      "name": "Broccoli",
+      "package": "com.flauschcode.broccoli",
+      "anchor": "broccoli",
+      "tasks": [
+        {
+          "id": "delete_recipe_one",
+          "description": "Delete one recipe from Broccoli by title (asks approval before DELETE).",
+          "params": {
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe title.",
+              "example": "Thai Peanut Noodle Salad"
+            }
+          },
+          "anchor": {
+            "kind": "delete_recipe_one",
+            "mission": "Delete the following recipes from Broccoli app: {title}."
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
     }
   ]
 }

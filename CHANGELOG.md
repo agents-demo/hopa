@@ -172,6 +172,13 @@
   s4/s5). Benchmark: `SimpleSmsReply` and `SimpleSmsReplyMostRecent` pass with every step
   from `anchors` and no handoffs on seeds 30 and 123 (9,059 / 8,991 and 9,035 / 9,003
   planner tokens; `--benchmark-approval`).
+- **Broccoli recipe anchor** (`spec/anchors/broccoli`, mission `delete_recipe_one`):
+  "Delete the following recipes from Broccoli app: <title>." opens the recipe card by
+  exact title, taps More options -> Delete, and asks approval on the "Delete this recipe?"
+  DELETE confirmation (terminal answer). Benchmark: `RecipeDeleteSingleRecipe` passes with
+  every step from `anchors` and no handoffs on seeds 30 and 123 (2,961 / 2,956 planner
+  tokens in the final approval turn vs 49,198 in model-only); the benchmark uses
+  `--benchmark-approval`.
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

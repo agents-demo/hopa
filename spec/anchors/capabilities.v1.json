@@ -169,6 +169,46 @@
       ]
     },
     {
+      "id": "broccoli",
+      "name": "Broccoli",
+      "package": "com.flauschcode.broccoli",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "delete_recipe_one",
+          "description": "Delete one recipe from Broccoli by title (asks approval before DELETE).",
+          "fields": {
+            "title": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Delete the following recipes from Broccoli app: {title}."
+          ],
+          "examples": [
+            "Delete the following recipes from Broccoli app: Thai Peanut Noodle Salad."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "delete_recipe_one",
+          "description": "Delete one recipe from Broccoli by title (asks approval before DELETE).",
+          "params": {
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe title.",
+              "values": [],
+              "default": "",
+              "example": "Thai Peanut Noodle Salad"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "calendar",
       "name": "Google Calendar",
       "package": "com.google.android.calendar",

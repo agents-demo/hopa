@@ -1,0 +1,43 @@
+{
+  "name": "Broccoli",
+  "package": "com.flauschcode.broccoli",
+  "home_state": "s0",
+  "home_states": [
+    "s0"
+  ],
+  "strip_app_prefix": [
+    "open broccoli app and",
+    "open the broccoli app and"
+  ],
+  "strip_app_suffix": [
+    "in broccoli app",
+    "in the broccoli app",
+    "in broccoli"
+  ],
+  "missions": [
+    {
+      "kind": "delete_recipe_one",
+      "pattern": "^(?:please\\s+)?delete\\s+the\\s+following\\s+recipes?\\s+from\\s+broccoli\\s+app:\\s*(?P<title>.+?)\\s*\\.?$",
+      "fields": {
+        "title": "text"
+      },
+      "engine_task": "delete recipe"
+    }
+  ],
+  "mask_vars": [
+    "title"
+  ],
+  "task_mask": true,
+  "label_cues": {
+    "delete_recipe_one": [
+      "delete",
+      "recipe"
+    ]
+  },
+  "finish_states": [],
+  "out_of_scope_vars": {
+    "delete_recipe_one": "Deletes one recipe opened from the card list; the DELETE confirmation is approval-gated."
+  },
+  "error_texts": [],
+  "evidence_prefix": "broccoli"
+}

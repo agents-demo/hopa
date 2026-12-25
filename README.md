@@ -277,6 +277,9 @@ address in one tap.
   and confirms the Disclaimer dialog; recurring events also pick Daily/Weekly in the
   repetition dialog before saving; deleting one event searches its exact title, selects
   the result and asks approval before confirming Yes.
+- On Android, **Broccoli** is covered by an anchor too: deleting a listed recipe opens its
+  card, uses More options -> Delete and asks approval on the Delete this recipe?
+  confirmation.
 - On Android, **Simple SMS Messenger** is covered by an anchor too: sending a text to a
   number opens a new conversation, confirms the number, types the message, taps SMS send
   (the executor approval card gates the outward send) and proves the sent bubble;

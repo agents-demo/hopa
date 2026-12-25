@@ -3741,6 +3741,85 @@ class AnchorDecisionPolicyTest {
         }
     }
 
+    private val broccoliPkg = "com.flauschcode.broccoli"
+    private val broccoliId = broccoliPkg + ":id/"
+
+    private fun broccoliList(title: String) = screen(
+        broccoliPkg,
+        ObservationNode(id = broccoliId + "recycler_view"),
+        ObservationNode(ref = "fab", type = "ImageButton", id = broccoliId + "fab_recipes", clickable = true),
+        ObservationNode(
+            ref = "recipe-card",
+            type = "CardView",
+            clickable = true,
+            children = listOf(
+                ObservationNode(type = "TextView", id = broccoliId + "card_text_view_title", text = title),
+            ),
+        ),
+    )
+
+    private fun broccoliDetail(title: String) = screen(
+        broccoliPkg,
+        ObservationNode(id = broccoliId + "toolbar"),
+        ObservationNode(type = "ImageView", id = broccoliId + "action_details_like", clickable = true),
+        ObservationNode(ref = "more", type = "ImageView", description = "More options", clickable = true),
+        ObservationNode(type = "TextView", id = broccoliId + "details_title", text = title),
+    )
+
+    private fun broccoliMenu() = screen(
+        broccoliPkg,
+        ObservationNode(
+            ref = "share",
+            type = "LinearLayout",
+            clickable = true,
+            children = listOf(ObservationNode(id = broccoliId + "title", text = "Share")),
+        ),
+        ObservationNode(
+            ref = "edit",
+            type = "LinearLayout",
+            clickable = true,
+            children = listOf(ObservationNode(id = broccoliId + "title", text = "Edit")),
+        ),
+        ObservationNode(
+            ref = "delete-item",
+            type = "LinearLayout",
+            clickable = true,
+            children = listOf(ObservationNode(id = broccoliId + "title", text = "Delete")),
+        ),
+    )
+
+    private fun broccoliConfirm() = screen(
+        broccoliPkg,
+        ObservationNode(type = "TextView", id = "android:id/message", text = "Delete this recipe?"),
+        ObservationNode(type = BUTTON, id = "android:id/button2", text = "CANCEL", clickable = true),
+        ObservationNode(ref = "delete", type = BUTTON, id = "android:id/button1", text = "DELETE", clickable = true),
+    )
+
+    @Test
+    fun `broccoli deletes one recipe and asks approval before DELETE`() {
+        val anchor = AnchorCatalog.load(listOf("broccoli")).single()
+        val title = "Thai Peanut Noodle Salad"
+        val goal = "Delete the following recipes from Broccoli app: $title."
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val store = AnchorApprovalStore()
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed, approvals = store)
+        val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        assertEquals(broccoliPkg, launch.action.app)
+        assertEquals("recipe-card", (policy.anchorOn(goal, broccoliList(title)) as Decision.Act).action.ref)
+        assertEquals("more", (policy.anchorOn(goal, broccoliDetail(title)) as Decision.Act).action.ref)
+        assertEquals("delete-item", (policy.anchorOn(goal, broccoliMenu()) as Decision.Act).action.ref)
+        val ask = policy.anchorOn(goal, broccoliConfirm()) as Decision.Ask
+        assertTrue(ask.needsApproval)
+        val resumed = AnchorDecisionPolicy("Yes, go ahead", listOf(anchor), approvals = store)
+        val yes = resumed.anchorOn("Yes, go ahead", broccoliConfirm()) as Decision.Act
+        assertEquals("ui.tap", yes.action.kind)
+        assertEquals("delete", yes.action.ref)
+        assertNotNull(yes.then)
+        assertTrue(yes.then.orEmpty().contains("recipe deleted"), yes.then.orEmpty())
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

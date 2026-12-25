@@ -1,0 +1,18 @@
+{
+  "name": "Broccoli - prompt parsing cases",
+  "provenance": "Prompts checked by AnchorFixturesTest; one listed recipe title is supported.",
+  "prompts": [
+    {
+      "prompt": "Delete the following recipes from Broccoli app: Thai Peanut Noodle Salad.",
+      "status": "OK",
+      "kind": "delete_recipe_one",
+      "vars": {
+        "title": "Thai Peanut Noodle Salad"
+      }
+    },
+    {
+      "prompt": "Delete all duplicate recipes in Broccoli app.",
+      "status": "NEEDS_MODEL"
+    }
+  ]
+}

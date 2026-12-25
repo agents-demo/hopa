@@ -1,0 +1,210 @@
+{
+  "meta": {
+    "app": "Broccoli",
+    "package": "com.flauschcode.broccoli",
+    "screen": "1080x2400",
+    "states": "4",
+    "transitions": "4",
+    "task": "Delete the following recipes from Broccoli app: ${title}.",
+    "note": "Shaped from the AndroidWorld RecipeDeleteSingleRecipe model run and live uiautomator dumps. Card -> detail -> More options -> Delete -> Delete this recipe? confirmation; DELETE is approval-gated and ends with then.",
+    "generated_from": "live uiautomator dumps of com.flauschcode.broccoli",
+    "synthetic_states": []
+  },
+  "states": [
+    {
+      "id": "s0",
+      "label": "Recipes list - recipe card '${title}' visible",
+      "final": false,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/recycler_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes"
+          },
+          {
+            "kind": "text",
+            "value": "${title}",
+            "id": "com.flauschcode.broccoli:id/card_text_view_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/recycler_view",
+          "com.flauschcode.broccoli:id/fab_recipes",
+          "com.flauschcode.broccoli:id/card_text_view_title",
+          "com.flauschcode.broccoli:id/card_text_view_description"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(the recipe card '${title}')",
+          "target": "recipe card titled '${title}'",
+          "find": {
+            "by": "text",
+            "value": "${title}",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/card_text_view_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Noise-free single-recipe tasks list only the target card; card_text_view_title is inside a clickable CardView."
+      ]
+    },
+    {
+      "id": "s1",
+      "label": "Recipe detail - '${title}' with More options",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/action_details_like"
+          },
+          {
+            "kind": "text",
+            "value": "${title}",
+            "id": "com.flauschcode.broccoli:id/details_title"
+          },
+          {
+            "kind": "desc",
+            "value": "More options"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/details_title",
+          "com.flauschcode.broccoli:id/action_details_like",
+          "com.flauschcode.broccoli:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(More options in the recipe toolbar)",
+          "target": "More options button in the recipe detail toolbar",
+          "find": {
+            "by": "desc",
+            "value": "More options",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Recipe detail shows title, servings, prep time, description, ingredients, directions and the More options menu."
+      ]
+    },
+    {
+      "id": "s2",
+      "label": "Recipe overflow menu - Share / Share as file / Edit / Delete",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete",
+            "id": "com.flauschcode.broccoli:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Edit",
+            "id": "com.flauschcode.broccoli:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Share",
+            "id": "com.flauschcode.broccoli:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3",
+          "op": "click",
+          "action": "ui.click(Delete in the overflow menu)",
+          "target": "Delete item in the recipe overflow menu",
+          "find": {
+            "by": "text",
+            "value": "Delete",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "The overflow menu lists Share, Share as file, Edit, Delete."
+      ]
+    },
+    {
+      "id": "s3",
+      "label": "Delete recipe confirmation - CANCEL / DELETE",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete this recipe?",
+            "id": "android:id/message"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button2"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/message",
+          "android:id/button1",
+          "android:id/button2"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s0",
+          "op": "click",
+          "action": "ui.click(DELETE in the confirmation)",
+          "target": "DELETE button of the Delete this recipe confirmation (approval-gated)",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          },
+          "approval": true,
+          "then": "Done: recipe deleted."
+        }
+      ],
+      "explored": [
+        "The dialog asks 'Delete this recipe?' with CANCEL and DELETE; DELETE removes the recipe from the DB."
+      ]
+    }
+  ]
+}
