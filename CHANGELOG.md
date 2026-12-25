@@ -205,6 +205,12 @@
   types the text, long-presses it, and taps Copy in the selection popup (requires_typed
   s2). Benchmark: `SystemCopyToClipboard` passes with every step from `anchors` and no
   handoffs on seeds 30 and 123 (9,657 / 9,650 planner tokens vs 37,780 in model-only).
+- **Pro Expense anchor** (`spec/anchors/expense`, mission `delete_expense_one`): "Delete
+  the following expenses from pro expense: <name>." taps the matching recent row, opens
+  the Expense Detail sheet, taps delete and asks approval on the Delete Items CONFIRM
+  (terminal answer). Benchmark: `ExpenseDeleteSingle` passes with every step from
+  `anchors` and no handoffs on seeds 30 and 123 (3,252 / 3,242 planner tokens in the final
+  approval turn vs 13,862 in model-only); the benchmark uses `--benchmark-approval`.
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

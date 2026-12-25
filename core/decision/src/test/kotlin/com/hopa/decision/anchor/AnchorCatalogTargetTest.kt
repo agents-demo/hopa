@@ -276,6 +276,15 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld Pro Expense delete goal routes to its anchor`() {
+        assertEquals(
+            "Pro Expense",
+            AnchorCatalog.target(apps, "Delete the following expenses from pro expense: Rental Income.")?.name,
+        )
+        assertNull(AnchorCatalog.target(apps, "Delete the following expenses from pro expense: Rent, Groceries."))
+    }
+
+    @Test
     fun `AndroidWorld settings toggle goals route to the settings anchor`() {
         for (goal in listOf(
             "Turn wifi on.",

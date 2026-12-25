@@ -1,0 +1,65 @@
+{
+  "name": "Pro Expense - next-state cases",
+  "provenance": "Cases cover delete_expense_one home row -> detail -> delete -> confirm.",
+  "cases": [
+    {
+      "id": "c01-open-expense",
+      "task": "Delete the following expenses from pro expense: ${name}.",
+      "kind": "delete_expense_one",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c02-delete-sheet",
+      "task": "Delete the following expenses from pro expense: ${name}.",
+      "kind": "delete_expense_one",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c03-confirm-delete",
+      "task": "Delete the following expenses from pro expense: ${name}.",
+      "kind": "delete_expense_one",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s0",
+        "finish"
+      ],
+      "expected": "s0"
+    },
+    {
+      "id": "c04-unrelated-abstains",
+      "task": "Add an expense of $5 in pro expense.",
+      "kind": "",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "ask_model"
+    }
+  ]
+}

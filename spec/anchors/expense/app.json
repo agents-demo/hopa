@@ -1,0 +1,42 @@
+{
+  "name": "Pro Expense",
+  "package": "com.arduia.expense",
+  "home_state": "s0",
+  "home_states": [
+    "s0"
+  ],
+  "strip_app_prefix": [
+    "open pro expense and",
+    "open the pro expense app and"
+  ],
+  "strip_app_suffix": [
+    "in pro expense",
+    "in the pro expense app"
+  ],
+  "missions": [
+    {
+      "kind": "delete_expense_one",
+      "pattern": "^(?:please\\s+)?delete\\s+the\\s+following\\s+expenses?\\s+from\\s+pro\\s+expense:\\s*(?P<name>[^,]+?)\\s*\\.?$",
+      "fields": {
+        "name": "text"
+      },
+      "engine_task": "delete expense"
+    }
+  ],
+  "mask_vars": [
+    "name"
+  ],
+  "task_mask": true,
+  "label_cues": {
+    "delete_expense_one": [
+      "delete",
+      "expense"
+    ]
+  },
+  "finish_states": [],
+  "out_of_scope_vars": {
+    "delete_expense_one": "Deletes one expense opened from the home recent list; CONFIRM in the Delete Items sheet is approval-gated."
+  },
+  "error_texts": [],
+  "evidence_prefix": "expense"
+}

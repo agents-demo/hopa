@@ -29,6 +29,7 @@ object AnchorCatalog {
         "simplecalendarpro",
         "simplesms",
         "broccoli",
+        "expense",
         "settings",
         "dialer",
         "chrome",

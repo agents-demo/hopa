@@ -4037,6 +4037,61 @@ class AnchorDecisionPolicyTest {
         assertTrue(copy.then.orEmpty().contains("text copied to the clipboard"), copy.then.orEmpty())
     }
 
+    private val expensePkg = "com.arduia.expense"
+    private val expenseId = expensePkg + ":id/"
+
+    private fun expenseHome(name: String) = screen(
+        expensePkg,
+        ObservationNode(id = expenseId + "rv_recent_lists"),
+        ObservationNode(
+            ref = "row",
+            type = "RelativeLayout",
+            id = expenseId + "cd_expense",
+            clickable = true,
+            children = listOf(
+                ObservationNode(type = "TextView", id = expenseId + "tv_name", text = name),
+            ),
+        ),
+    )
+
+    private fun expenseDetail(name: String) = screen(
+        expensePkg,
+        ObservationNode(id = expenseId + "tv_expense_detail", text = "Expense Detail"),
+        ObservationNode(id = expenseId + "tv_name_value", text = name),
+        ObservationNode(ref = "delete", type = "ImageView", id = expenseId + "btn_delete", clickable = true),
+    )
+
+    private fun expenseConfirm() = screen(
+        expensePkg,
+        ObservationNode(id = expenseId + "tv_delete_item", text = "Delete Items"),
+        ObservationNode(id = expenseId + "tv_delete_description", text = "will be deleted!"),
+        ObservationNode(ref = "confirm", type = BUTTON, id = expenseId + "btn_confirm", text = "CONFIRM", clickable = true),
+    )
+
+    @Test
+    fun `pro expense deletes one expense and asks approval before CONFIRM`() {
+        val anchor = AnchorCatalog.load(listOf("expense")).single()
+        val name = "Rental Income"
+        val goal = "Delete the following expenses from pro expense: $name."
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val store = AnchorApprovalStore()
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed, approvals = store)
+        val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        assertEquals(expensePkg, launch.action.app)
+        assertEquals("row", (policy.anchorOn(goal, expenseHome(name)) as Decision.Act).action.ref)
+        assertEquals("delete", (policy.anchorOn(goal, expenseDetail(name)) as Decision.Act).action.ref)
+        val ask = policy.anchorOn(goal, expenseConfirm()) as Decision.Ask
+        assertTrue(ask.needsApproval)
+        val resumed = AnchorDecisionPolicy("Yes, go ahead", listOf(anchor), approvals = store)
+        val yes = resumed.anchorOn("Yes, go ahead", expenseConfirm()) as Decision.Act
+        assertEquals("ui.tap", yes.action.kind)
+        assertEquals("confirm", yes.action.ref)
+        assertNotNull(yes.then)
+        assertTrue(yes.then.orEmpty().contains("expense deleted"), yes.then.orEmpty())
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

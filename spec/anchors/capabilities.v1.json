@@ -715,6 +715,46 @@
       ]
     },
     {
+      "id": "expense",
+      "name": "Pro Expense",
+      "package": "com.arduia.expense",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "delete_expense_one",
+          "description": "Delete one expense from Pro Expense by name (asks approval before CONFIRM).",
+          "fields": {
+            "name": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Delete the following expenses from pro expense: {name}."
+          ],
+          "examples": [
+            "Delete the following expenses from pro expense: Rental Income."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "delete_expense_one",
+          "description": "Delete one expense from Pro Expense by name (asks approval before CONFIRM).",
+          "params": {
+            "name": {
+              "type": "text",
+              "required": true,
+              "description": "Expense name.",
+              "values": [],
+              "default": "",
+              "example": "Rental Income"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "files",
       "name": "Files",
       "package": "com.google.android.documentsui",

@@ -282,6 +282,9 @@ address in one tap.
 - On Android, the **Camera, Clock, Contacts, Settings and Phone dialer** anchors also open
   their app from an "Open the <app> app." request and finish on the home screen without
   blindly allowing system permission prompts.
+- On Android, **Pro Expense** is covered by an anchor too: deleting a named expense opens
+  its recent row, taps delete in the Expense Detail sheet and asks approval on the Delete
+  Items CONFIRM.
 - On Android, **Broccoli** is covered by an anchor too: deleting a listed recipe opens its
   card (searches the title when the list is noisy), uses More options -> Delete and asks
   approval on the Delete this recipe? confirmation.

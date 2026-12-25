@@ -2391,6 +2391,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "expense",
+      "name": "Pro Expense",
+      "package": "com.arduia.expense",
+      "anchor": "expense",
+      "tasks": [
+        {
+          "id": "delete_expense_one",
+          "description": "Delete one expense from Pro Expense by name (asks approval before CONFIRM).",
+          "params": {
+            "name": {
+              "type": "text",
+              "required": true,
+              "description": "Expense name.",
+              "example": "Rental Income"
+            }
+          },
+          "anchor": {
+            "kind": "delete_expense_one",
+            "mission": "Delete the following expenses from pro expense: {name}."
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
     }
   ]
 }

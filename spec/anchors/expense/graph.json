@@ -1,0 +1,161 @@
+{
+  "meta": {
+    "app": "Pro Expense",
+    "package": "com.arduia.expense",
+    "screen": "1080x2400",
+    "states": "3",
+    "transitions": "3",
+    "task": "Delete the following expenses from pro expense: ${name}.",
+    "note": "Shaped from the AndroidWorld ExpenseDeleteSingle model run and live uiautomator dumps of com.arduia.expense. Home recent row -> detail sheet -> delete -> Delete Items CONFIRM (approval-gated then).",
+    "generated_from": "live uiautomator dumps of com.arduia.expense",
+    "synthetic_states": []
+  },
+  "states": [
+    {
+      "id": "s0",
+      "label": "Expense home - recent row '${name}' visible",
+      "final": false,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_recent_lists"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/cd_expense"
+          },
+          {
+            "kind": "text",
+            "value": "${name}",
+            "id": "com.arduia.expense:id/tv_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/rv_recent_lists",
+          "com.arduia.expense:id/cd_expense",
+          "com.arduia.expense:id/tv_name",
+          "com.arduia.expense:id/tv_amount"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(the expense row '${name}')",
+          "target": "the recent expense row named '${name}'",
+          "find": {
+            "by": "text",
+            "value": "${name}",
+            "match": "exact",
+            "within_ids": [
+              "com.arduia.expense:id/tv_name"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Home recent list shows cd_expense rows with tv_name and tv_amount; tapping the row opens the Expense Detail bottom sheet."
+      ]
+    },
+    {
+      "id": "s1",
+      "label": "Expense Detail bottom sheet - '${name}' with delete",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/tv_expense_detail"
+          },
+          {
+            "kind": "text",
+            "value": "${name}",
+            "id": "com.arduia.expense:id/tv_name_value"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/btn_delete"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/tv_expense_detail",
+          "com.arduia.expense:id/tv_name_value",
+          "com.arduia.expense:id/btn_delete",
+          "com.arduia.expense:id/btn_edit"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(delete this expense)",
+          "target": "delete button in the Expense Detail sheet",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/btn_delete",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "The bottom sheet shows the expense name, amount, date, note and a trash btn_delete beside EDIT."
+      ]
+    },
+    {
+      "id": "s2",
+      "label": "Delete Items confirmation sheet - CONFIRM",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete Items",
+            "id": "com.arduia.expense:id/tv_delete_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/btn_confirm"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/tv_delete_description"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/tv_delete_item",
+          "com.arduia.expense:id/btn_confirm",
+          "com.arduia.expense:id/tv_delete_description"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s0",
+          "op": "click",
+          "action": "ui.click(CONFIRM delete expense)",
+          "target": "CONFIRM button of the Delete Items sheet (approval-gated)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/btn_confirm",
+            "match": "exact"
+          },
+          "approval": true,
+          "then": "Done: expense deleted."
+        }
+      ],
+      "explored": [
+        "Delete opens the Delete Items sheet with a CONFIRM button; CONFIRM removes the expense from the DB and is approval-gated."
+      ]
+    }
+  ]
+}
