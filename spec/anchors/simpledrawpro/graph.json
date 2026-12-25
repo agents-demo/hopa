@@ -1,0 +1,450 @@
+{
+  "meta": {
+    "app": "Simple Draw Pro",
+    "package": "com.simplemobiletools.draw.pro",
+    "screen": "1080x2400",
+    "states": "8",
+    "transitions": "8",
+    "task": "Create a new drawing in Simple Draw Pro named ${file} and save it in Pictures",
+    "note": "Shaped from the AndroidWorld SimpleDrawProCreateDrawing model run and live uiautomator dumps. The drawing stays blank; the Save as dialog sets the base name and extension radio, the DocumentsUI picker walks Show roots -> internal storage -> Pictures and SAVE ends the turn with a then answer. uiautomator/picker ids match the Files anchor.",
+    "generated_from": "live uiautomator dumps of com.simplemobiletools.draw.pro and com.google.android.documentsui",
+    "synthetic_states": []
+  },
+  "states": [
+    {
+      "id": "s1",
+      "label": "Drawing editor - blank canvas with Save",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.draw.pro:id/menu_save"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.draw.pro:id/clear"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.draw.pro:id/my_canvas"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.draw.pro:id/menu_save",
+          "com.simplemobiletools.draw.pro:id/clear",
+          "com.simplemobiletools.draw.pro:id/my_canvas",
+          "com.simplemobiletools.draw.pro:id/menu_share"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(Save in the toolbar)",
+          "target": "Save button in the drawing toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.draw.pro:id/menu_save",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "The canvas starts blank; no stroke is needed, only saving the drawing."
+      ]
+    },
+    {
+      "id": "s2",
+      "label": "Save as dialog - filename field focused with the default name",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.draw.pro:id/save_image_filename"
+          },
+          {
+            "kind": "focused_id",
+            "value": "com.simplemobiletools.draw.pro:id/save_image_filename"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.draw.pro:id/save_image_radio_png"
+          },
+          {
+            "kind": "text",
+            "value": "Save as",
+            "id": "com.simplemobiletools.draw.pro:id/alertTitle"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.draw.pro:id/save_image_filename",
+          "com.simplemobiletools.draw.pro:id/save_image_radio_png",
+          "com.simplemobiletools.draw.pro:id/save_image_radio_svg",
+          "com.simplemobiletools.draw.pro:id/save_image_radio_jpg",
+          "android:id/button1"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3",
+          "op": "set_text",
+          "action": "ui.type(the drawing base name)",
+          "target": "the Save as filename field",
+          "find": null,
+          "text": "${base}"
+        }
+      ],
+      "explored": [
+        "The filename field is focused; the extension is chosen with the .png/.svg/.jpg radio buttons."
+      ]
+    },
+    {
+      "id": "s3",
+      "label": "Save as dialog - drawing base name typed",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.draw.pro:id/save_image_filename"
+          },
+          {
+            "kind": "focused_text",
+            "value": "${base}",
+            "id": "com.simplemobiletools.draw.pro:id/save_image_filename"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.draw.pro:id/save_image_radio_png"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.draw.pro:id/save_image_filename",
+          "com.simplemobiletools.draw.pro:id/save_image_radio_png",
+          "com.simplemobiletools.draw.pro:id/save_image_radio_svg",
+          "com.simplemobiletools.draw.pro:id/save_image_radio_jpg",
+          "android:id/button1"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "click",
+          "action": "ui.click(the .${ext} format radio)",
+          "target": "the format radio matching the requested extension",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.draw.pro:id/save_image_radio_${ext}",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Tapping the matching radio selects .png/.svg/.jpg."
+      ]
+    },
+    {
+      "id": "s4",
+      "label": "Save as dialog - requested format selected",
+      "final": false,
+      "identify": {
+        "priority": 55,
+        "conditions": [
+          {
+            "kind": "checked_id",
+            "value": "com.simplemobiletools.draw.pro:id/save_image_radio_${ext}"
+          },
+          {
+            "kind": "text",
+            "value": "${base}",
+            "id": "com.simplemobiletools.draw.pro:id/save_image_filename"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.draw.pro:id/save_image_filename",
+          "com.simplemobiletools.draw.pro:id/save_image_radio_png",
+          "com.simplemobiletools.draw.pro:id/save_image_radio_svg",
+          "com.simplemobiletools.draw.pro:id/save_image_radio_jpg",
+          "android:id/button1"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(OK in the Save as dialog)",
+          "target": "OK button of the Save as dialog",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "OK opens the DocumentsUI folder picker with the SAVE button."
+      ]
+    },
+    {
+      "id": "s5",
+      "label": "Save picker - folder list not Pictures",
+      "final": false,
+      "identify": {
+        "priority": 58,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/dir_list"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/container_save"
+          },
+          {
+            "kind": "text_contains",
+            "value": "save",
+            "id": "android:id/button1"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/roots_list"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/action_mode_bar"
+          },
+          {
+            "kind": "none_text",
+            "value": "Files in Pictures",
+            "id": "com.google.android.documentsui:id/header_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.documentsui:id/dir_list",
+          "com.google.android.documentsui:id/container_save",
+          "android:id/button1"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "click",
+          "action": "ui.click(Show roots)",
+          "target": "Show roots button in the save picker",
+          "find": {
+            "by": "desc",
+            "value": "Show roots",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "The picker opens on its last folder (usually Downloads); Show roots exposes the internal storage root."
+      ]
+    },
+    {
+      "id": "s6",
+      "label": "Save picker - roots drawer open",
+      "final": false,
+      "identify": {
+        "priority": 65,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/roots_list"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/drawer_roots"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/container_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.documentsui:id/roots_list",
+          "com.google.android.documentsui:id/drawer_roots",
+          "android:id/button1"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s7",
+          "op": "click",
+          "action": "ui.click(internal storage root 'sdk_gphone...')",
+          "target": "internal storage root row in the picker roots drawer",
+          "find": {
+            "by": "text",
+            "value": "sdk_gphone",
+            "match": "icontains",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "The picker drawer lists Downloads and the internal storage root."
+      ]
+    },
+    {
+      "id": "s7",
+      "label": "Save picker - internal storage root folder grid",
+      "final": false,
+      "identify": {
+        "priority": 62,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/dir_list"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/container_save"
+          },
+          {
+            "kind": "text_contains",
+            "value": "save",
+            "id": "android:id/button1"
+          },
+          {
+            "kind": "text_contains",
+            "value": "sdk_gphone",
+            "id": "com.google.android.documentsui:id/header_title"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/roots_list"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/action_mode_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.documentsui:id/dir_list",
+          "com.google.android.documentsui:id/header_title",
+          "android:id/button1"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5d",
+          "op": "click",
+          "action": "ui.click(folder Pictures under internal storage)",
+          "target": "Pictures folder row under the internal storage root",
+          "find": {
+            "by": "text",
+            "value": "Pictures",
+            "match": "exact",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "All AndroidWorld storage folders fit on the grid."
+      ]
+    },
+    {
+      "id": "s5d",
+      "label": "Save picker on Pictures with the requested filename ready to save",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/dir_list"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/container_save"
+          },
+          {
+            "kind": "text_contains",
+            "value": "save",
+            "id": "android:id/button1"
+          },
+          {
+            "kind": "text",
+            "value": "Files in Pictures",
+            "id": "com.google.android.documentsui:id/header_title"
+          },
+          {
+            "kind": "text",
+            "value": "${file}",
+            "id": "android:id/title"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/roots_list"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/action_mode_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.documentsui:id/dir_list",
+          "com.google.android.documentsui:id/header_title",
+          "android:id/button1"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(SAVE)",
+          "target": "SAVE button of the folder picker",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          },
+          "then": "Done: drawing saved in Pictures."
+        }
+      ],
+      "explored": [
+        "SAVE writes the file into Pictures and returns to the drawing editor; the then answer ends the turn after the save."
+      ]
+    }
+  ]
+}

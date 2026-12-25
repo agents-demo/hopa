@@ -614,6 +614,20 @@ class AnchorPlanSourceTest {
     }
 
     @Test
+    fun `a simple draw pro mission becomes the anchor step`() = runBlocking {
+        val goal = "Create a new drawing in Simple Draw Pro. Name it sketch.svg. Save it in the " +
+            "Pictures folder within the sdk_gphone_x86_64 storage area."
+        val model = ScriptedModel(listOf("simpledrawpro: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("simpledrawpro", step.app)
+        assertEquals(goal, step.mission)
+        assertTrue(model.requests.single().messages.first().content.contains("create_drawing"))
+    }
+
+    @Test
     fun `a files move mission becomes the anchor step`() = runBlocking {
         val goal = "Move the file holiday_photos.jpg from Podcasts within the sdk_gphone_x86_64 storage area " +
             "to the DCIM within the same sdk_gphone_x86_64 storage area in the Android filesystem."

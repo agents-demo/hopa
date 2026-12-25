@@ -449,6 +449,9 @@ def run(anchor: Anchor, mission: str, notes: list[str]) -> tuple[str, list[tuple
                 duration = int(move.get("duration_ms", 600))
                 sh("shell", "input", "swipe", str(x1), str(y1), str(x2), str(y2), str(duration))
                 steps.append((actual, f"swipe {x1},{y1} -> {x2},{y2}"))
+            if transition.get("then"):
+                steps.append((actual, "finish (" + transition["then"] + ")"))
+                return f"DONE on {actual} after {len(steps)} actions", steps
             expected = transition["to"]
             acted = True
             time.sleep(1.2)

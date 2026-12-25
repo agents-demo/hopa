@@ -104,6 +104,14 @@
   destination folder (requires_typed s40d). Benchmark: `MarkorMoveNote` passes with
   every step from `anchors` and no handoffs (7,970 / 8,006 planner tokens on seeds
   30 / 123 vs a failed 124,756-token model-only run).
+- **Simple Draw Pro anchor** (`spec/anchors/simpledrawpro`, mission `create_drawing`):
+  "Create a new drawing in Simple Draw Pro. Name it <file>. Save it in the Pictures
+  folder within the sdk_gphone_x86_64 storage area." opens the Save as dialog, types the
+  base name, taps the .png/.svg/.jpg radio matching the goal extension, confirms, walks
+  the DocumentsUI picker (Show roots -> internal storage -> Pictures) and taps SAVE with
+  a terminal `then` answer. Benchmark: `SimpleDrawProCreateDrawing` passes with every
+  step from `anchors` and no handoffs (6,946 / 6,934 planner tokens on seeds 30 / 123
+  vs 112,057 in model-only).
 - **Clock stopwatch anchor** (`spec/anchors/clock`, missions `run_stopwatch` and
   `pause_stopwatch`): running or pausing the stopwatch opens the Stopwatch tab and uses
   the Start button (paused) or Pause/Lap landmarks (running) as states; `pause_stopwatch`

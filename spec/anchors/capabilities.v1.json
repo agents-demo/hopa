@@ -2075,6 +2075,49 @@
       ]
     },
     {
+      "id": "simpledrawpro",
+      "name": "Simple Draw Pro",
+      "package": "com.simplemobiletools.draw.pro",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "create_drawing",
+          "description": "Create a new drawing and save it in the Pictures folder.",
+          "fields": {
+            "file": "text",
+            "base": "text",
+            "ext": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Create a new drawing in Simple Draw Pro. Name it {file_name}. Save it in the Pictures folder within the sdk_gphone_x86_64 storage area."
+          ],
+          "examples": [
+            "Create a new drawing in Simple Draw Pro. Name it adipiscing_fair_jelly_final.png. Save it in the Pictures folder within the sdk_gphone_x86_64 storage area.",
+            "Create a new drawing in Simple Draw Pro. Name it sketch.svg. Save it in the Pictures folder within the sdk_gphone_x86_64 storage area."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "create_drawing",
+          "description": "Create a new drawing and save it in the Pictures folder.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "Drawing file name with .png/.svg/.jpg extension.",
+              "values": [],
+              "default": "",
+              "example": "sketch.png"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "whatsapp",
       "name": "WhatsApp",
       "package": "com.whatsapp",

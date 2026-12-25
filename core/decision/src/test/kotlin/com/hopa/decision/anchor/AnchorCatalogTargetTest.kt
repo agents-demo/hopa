@@ -157,6 +157,14 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld Simple Draw Pro goal routes to its anchor`() {
+        val goal = "Create a new drawing in Simple Draw Pro. Name it sketch.svg. Save it in the " +
+            "Pictures folder within the sdk_gphone_x86_64 storage area."
+        assertEquals("Simple Draw Pro", AnchorCatalog.target(apps, goal)?.name)
+        assertNull(AnchorCatalog.target(apps, "Create a new drawing in Simple Draw Pro. Name it sketch.gif."))
+    }
+
+    @Test
     fun `AndroidWorld camera capture goals route to the camera anchor`() {
         assertEquals("Camera", AnchorCatalog.target(apps, "Take one photo.")?.name)
         assertEquals("Camera", AnchorCatalog.target(apps, "Take one video.")?.name)

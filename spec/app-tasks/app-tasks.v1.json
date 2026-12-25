@@ -1691,6 +1691,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "simpledrawpro",
+      "name": "Simple Draw Pro",
+      "package": "com.simplemobiletools.draw.pro",
+      "anchor": "simpledrawpro",
+      "tasks": [
+        {
+          "id": "create_drawing",
+          "description": "Create a new drawing and save it in the Pictures folder.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "Drawing file name with .png/.svg/.jpg extension.",
+              "example": "sketch.png"
+            }
+          },
+          "anchor": {
+            "kind": "create_drawing",
+            "mission": "Create a new drawing in Simple Draw Pro. Name it {file_name}. Save it in the Pictures folder within the sdk_gphone_x86_64 storage area."
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
     }
   ]
 }

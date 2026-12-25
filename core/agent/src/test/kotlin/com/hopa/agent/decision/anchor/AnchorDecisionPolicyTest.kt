@@ -2591,6 +2591,158 @@ class AnchorDecisionPolicyTest {
         assertTrue(done.answer.contains("Destination folder list"), done.answer)
     }
 
+    private val simplePkg = "com.simplemobiletools.draw.pro"
+    private val simpleId = simplePkg + ":id/"
+    private val docsPkg = "com.google.android.documentsui"
+    private val docsId = docsPkg + ":id/"
+
+    private fun simpleEditor() = screen(
+        simplePkg,
+        ObservationNode(
+            ref = "save-toolbar",
+            type = "Button",
+            id = simpleId + "menu_save",
+            description = "Save",
+            clickable = true,
+        ),
+        ObservationNode(type = "Button", id = simpleId + "clear", description = "Clear", clickable = true),
+        ObservationNode(type = "Button", id = simpleId + "my_canvas", clickable = true),
+    )
+
+    private fun simpleSaveDialog(name: String, focused: Boolean, checkedExt: String) = screen(
+        simplePkg,
+        ObservationNode(type = "TextView", id = simpleId + "alertTitle", text = "Save as"),
+        ObservationNode(
+            ref = "filename",
+            type = EDIT,
+            id = simpleId + "save_image_filename",
+            description = "filename",
+            text = name,
+            clickable = true,
+            focused = focused,
+        ),
+        ObservationNode(
+            ref = "radio-png",
+            type = "RadioButton",
+            id = simpleId + "save_image_radio_png",
+            text = ".png",
+            clickable = true,
+            checked = checkedExt == "png",
+        ),
+        ObservationNode(
+            ref = "radio-svg",
+            type = "RadioButton",
+            id = simpleId + "save_image_radio_svg",
+            text = ".svg",
+            clickable = true,
+            checked = checkedExt == "svg",
+        ),
+        ObservationNode(
+            ref = "radio-jpg",
+            type = "RadioButton",
+            id = simpleId + "save_image_radio_jpg",
+            text = ".jpg",
+            clickable = true,
+            checked = checkedExt == "jpg",
+        ),
+        ObservationNode(type = BUTTON, id = "android:id/button2", text = "Cancel", clickable = true),
+        ObservationNode(ref = "ok", type = BUTTON, id = "android:id/button1", text = "OK", clickable = true),
+    )
+
+    private fun docsRootsButton() = ObservationNode(
+        ref = "roots",
+        type = "Button",
+        description = "Show roots",
+        clickable = true,
+        bounds = listOf(0, 128, 147, 254),
+    )
+
+    private fun docsSaveButton() = ObservationNode(
+        ref = "save-picker",
+        type = "Button",
+        id = "android:id/button1",
+        text = "SAVE",
+        clickable = true,
+    )
+
+    private fun simplePickerFolder(header: String, file: String? = null) = screen(
+        docsPkg,
+        ObservationNode(id = docsId + "dir_list"),
+        ObservationNode(id = docsId + "container_save"),
+        ObservationNode(id = docsId + "header_title", text = header),
+        docsRootsButton(),
+        *if (file == null) emptyArray() else arrayOf(
+            ObservationNode(type = "TextView", id = "android:id/title", text = file),
+        ),
+        docsSaveButton(),
+    )
+
+    private fun simplePickerRoots() = screen(
+        docsPkg,
+        ObservationNode(id = docsId + "drawer_roots"),
+        ObservationNode(id = docsId + "roots_list"),
+        ObservationNode(id = docsId + "container_save"),
+        ObservationNode(
+            ref = "storage-root",
+            type = "LinearLayout",
+            clickable = true,
+            children = listOf(ObservationNode(id = "android:id/title", text = "sdk_gphone64_x86_64")),
+        ),
+        docsSaveButton(),
+    )
+
+    private fun simplePickerStorage() = screen(
+        docsPkg,
+        ObservationNode(id = docsId + "dir_list"),
+        ObservationNode(id = docsId + "container_save"),
+        ObservationNode(id = docsId + "header_title", text = "Files on sdk_gphone64_x86_64"),
+        ObservationNode(
+            ref = "pictures-row",
+            type = "LinearLayout",
+            clickable = true,
+            children = listOf(ObservationNode(id = "android:id/title", text = "Pictures")),
+        ),
+        docsSaveButton(),
+    )
+
+    @Test
+    fun `simple draw pro saves a named SVG drawing into Pictures`() {
+        val anchor = AnchorCatalog.load(listOf("simpledrawpro")).single()
+        val goal = "Create a new drawing in Simple Draw Pro. Name it sketch.svg. Save it in the " +
+            "Pictures folder within the sdk_gphone_x86_64 storage area."
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+        val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        assertEquals(simplePkg, launch.action.app)
+        assertEquals("save-toolbar", (policy.anchorOn(goal, simpleEditor()) as Decision.Act).action.ref)
+        val type = policy.anchorOn(goal, simpleSaveDialog("image_2023", focused = true, checkedExt = "png")) as Decision.Act
+        assertEquals("ui.type", type.action.kind)
+        assertEquals("sketch", type.action.text)
+        val format = policy.anchorOn(
+            goal,
+            simpleSaveDialog("sketch", focused = true, checkedExt = "png"),
+        ) as Decision.Act
+        assertEquals("ui.tap", format.action.kind)
+        assertEquals("radio-svg", format.action.ref)
+        val ok = policy.anchorOn(
+            goal,
+            simpleSaveDialog("sketch", focused = false, checkedExt = "svg"),
+        ) as Decision.Act
+        assertEquals("ok", ok.action.ref)
+        assertEquals("roots", (policy.anchorOn(goal, simplePickerFolder("Files in Downloads")) as Decision.Act).action.ref)
+        assertEquals("storage-root", (policy.anchorOn(goal, simplePickerRoots()) as Decision.Act).action.ref)
+        assertEquals("pictures-row", (policy.anchorOn(goal, simplePickerStorage()) as Decision.Act).action.ref)
+        val save = policy.anchorOn(
+            goal,
+            simplePickerFolder("Files in Pictures", file = "sketch.svg"),
+        ) as Decision.Act
+        assertEquals("save-picker", save.action.ref)
+        assertNotNull(save.then)
+        assertTrue(save.then.orEmpty().contains("drawing saved"), save.then.orEmpty())
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

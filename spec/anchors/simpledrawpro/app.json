@@ -1,0 +1,53 @@
+{
+  "name": "Simple Draw Pro",
+  "package": "com.simplemobiletools.draw.pro",
+  "ui_packages": [
+    "com.google.android.documentsui"
+  ],
+  "home_state": "s1",
+  "home_states": [
+    "s1"
+  ],
+  "strip_app_prefix": [
+    "open simple draw pro and",
+    "open the simple draw pro app and",
+    "open the simple draw pro app to",
+    "open simple draw pro to"
+  ],
+  "strip_app_suffix": [
+    "in the simple draw pro app",
+    "in simple draw pro",
+    "on simple draw pro"
+  ],
+  "missions": [
+    {
+      "kind": "create_drawing",
+      "pattern": "^(?:please\\s+)?create\\s+(?:a\\s+)?new\\s+drawing\\s+in\\s+simple\\s+draw\\s+pro\\.?\\s+name\\s+it\\s+(?P<file>(?P<base>[A-Za-z0-9_.\\- ]+?)\\.(?P<ext>png|svg|jpg))\\s*[.!]?\\s+save\\s+it\\s+in\\s+the\\s+pictures\\s+folder(?:\\s+within\\s+the\\s+sdk_gphone_[a-z0-9_]+\\s+storage\\s+area)?\\s*[.!]?$",
+      "fields": {
+        "file": "text",
+        "base": "text",
+        "ext": "text"
+      },
+      "engine_task": "create drawing"
+    }
+  ],
+  "mask_vars": [
+    "file",
+    "base",
+    "ext"
+  ],
+  "task_mask": true,
+  "label_cues": {
+    "create_drawing": [
+      "drawing",
+      "save",
+      "name"
+    ]
+  },
+  "finish_states": [],
+  "out_of_scope_vars": {
+    "file": "file name with a .png/.svg/.jpg extension; the dialog base name and format radio are set from the goal"
+  },
+  "error_texts": [],
+  "evidence_prefix": "simpledrawpro"
+}

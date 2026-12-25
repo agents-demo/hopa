@@ -1,0 +1,160 @@
+{
+  "name": "Simple Draw Pro - next-state cases",
+  "provenance": "Case inputs follow create_drawing; cases cover Save as dialog -> picker path -> Pictures SAVE and an unrelated mission abstaining.",
+  "cases": [
+    {
+      "id": "c01-editor-open-save-dialog",
+      "task": "Create a new drawing in Simple Draw Pro. Name it ${file}. Save it in the Pictures folder within the sdk_gphone_x86_64 storage area.",
+      "kind": "create_drawing",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c02-dialog-type-name",
+      "task": "Create a new drawing in Simple Draw Pro. Name it ${file}. Save it in the Pictures folder within the sdk_gphone_x86_64 storage area.",
+      "kind": "create_drawing",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c03-typed-choose-format",
+      "task": "Create a new drawing in Simple Draw Pro. Name it ${file}. Save it in the Pictures folder within the sdk_gphone_x86_64 storage area.",
+      "kind": "create_drawing",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c04-format-confirm-dialog",
+      "task": "Create a new drawing in Simple Draw Pro. Name it ${file}. Save it in the Pictures folder within the sdk_gphone_x86_64 storage area.",
+      "kind": "create_drawing",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c05-picker-show-roots",
+      "task": "Create a new drawing in Simple Draw Pro. Name it ${file}. Save it in the Pictures folder within the sdk_gphone_x86_64 storage area.",
+      "kind": "create_drawing",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "options": [
+        "s6",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c06-roots-pick-storage",
+      "task": "Create a new drawing in Simple Draw Pro. Name it ${file}. Save it in the Pictures folder within the sdk_gphone_x86_64 storage area.",
+      "kind": "create_drawing",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6"
+      ],
+      "options": [
+        "s7",
+        "finish"
+      ],
+      "expected": "s7"
+    },
+    {
+      "id": "c07-storage-open-pictures",
+      "task": "Create a new drawing in Simple Draw Pro. Name it ${file}. Save it in the Pictures folder within the sdk_gphone_x86_64 storage area.",
+      "kind": "create_drawing",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7"
+      ],
+      "options": [
+        "s5d",
+        "finish"
+      ],
+      "expected": "s5d"
+    },
+    {
+      "id": "c08-pictures-save",
+      "task": "Create a new drawing in Simple Draw Pro. Name it ${file}. Save it in the Pictures folder within the sdk_gphone_x86_64 storage area.",
+      "kind": "create_drawing",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s5d"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c09-unrelated-abstains",
+      "task": "Create a new drawing in Simple Draw Pro. Name it ${file}. Save it in the Pictures folder within the sdk_gphone_x86_64 storage area.",
+      "kind": "",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "ask_model"
+    }
+  ]
+}

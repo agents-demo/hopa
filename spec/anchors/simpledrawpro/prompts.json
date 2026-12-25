@@ -1,0 +1,34 @@
+{
+  "name": "Simple Draw Pro - prompt parsing cases",
+  "provenance": "Prompts and the parse_mission result checked by AnchorFixturesTest; only the PNG/SVG/JPG drawing save template is accepted.",
+  "prompts": [
+    {
+      "prompt": "Create a new drawing in Simple Draw Pro. Name it adipiscing_fair_jelly_final.png. Save it in the Pictures folder within the sdk_gphone_x86_64 storage area.",
+      "status": "OK",
+      "kind": "create_drawing",
+      "vars": {
+        "file": "adipiscing_fair_jelly_final.png",
+        "base": "adipiscing_fair_jelly_final",
+        "ext": "png"
+      }
+    },
+    {
+      "prompt": "Create a new drawing in Simple Draw Pro. Name it sketch.svg. Save it in the Pictures folder within the sdk_gphone_x86_64 storage area.",
+      "status": "OK",
+      "kind": "create_drawing",
+      "vars": {
+        "file": "sketch.svg",
+        "base": "sketch",
+        "ext": "svg"
+      }
+    },
+    {
+      "prompt": "Create a new drawing in Simple Draw Pro. Name it photo.gif. Save it in the Pictures folder.",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Open Simple Draw Pro",
+      "status": "NEEDS_MODEL"
+    }
+  ]
+}

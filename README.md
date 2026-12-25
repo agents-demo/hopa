@@ -265,6 +265,9 @@ address in one tap.
   a note from the clipboard pastes through the editor selection menu instead of typing;
   moving a note uses the selection overflow Move dialog, rejects decoy prefixes and
   proves the note in the destination folder.
+- On Android, **Simple Draw Pro** is covered by an anchor too: creating a new drawing
+  opens Save as, sets the filename and .png/.svg/.jpg format, walks the folder picker to
+  Pictures and saves it.
 - On Android, **Clock** is covered by an anchor too: running or pausing the stopwatch
   opens the Stopwatch tab and reads the Start/Pause/Lap landmarks.
 - On Android, **Audio Recorder** is covered by an anchor too: recording and saving a
