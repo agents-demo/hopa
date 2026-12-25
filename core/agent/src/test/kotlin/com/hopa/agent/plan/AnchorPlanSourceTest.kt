@@ -516,4 +516,19 @@ class AnchorPlanSourceTest {
         assertTrue(system.contains("clock"), system)
         assertTrue(system.contains("run_stopwatch"), system)
     }
+
+    @Test
+    fun `an audio recorder mission becomes the anchor step`() = runBlocking {
+        val goal = "Record an audio clip using Audio Recorder app and save it."
+        val model = ScriptedModel(listOf("audiorecorder: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("audiorecorder", step.app)
+        assertEquals(goal, step.mission)
+        val system = model.requests.single().messages.first().content
+        assertTrue(system.contains("audiorecorder"), system)
+        assertTrue(system.contains("record_audio"), system)
+    }
 }

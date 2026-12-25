@@ -1,0 +1,54 @@
+{
+  "name": "Audio Recorder - prompt parsing cases",
+  "provenance": "Prompts and the result parse_mission must give, checked offline by AnchorFixturesTest. Audio Recorder tasks; status OK (kind + vars must match), NEEDS_USER (ambiguous or invalid: ask the person), NEEDS_MODEL (no pattern covers it).",
+  "prompts": [
+    {
+      "prompt": "Record an audio clip using Audio Recorder app and save it.",
+      "status": "OK",
+      "kind": "record_audio",
+      "vars": {}
+    },
+    {
+      "prompt": "Record an audio clip and save it with name \"presentation_fGwr.m4a\" using Audio Recorder app.",
+      "status": "OK",
+      "kind": "record_audio_named",
+      "vars": {
+        "fileName": "presentation_fGwr.m4a"
+      }
+    },
+    {
+      "prompt": "Record an audio clip and save it with name \"meeting_notes.m4a\" using the audio recorder.",
+      "status": "OK",
+      "kind": "record_audio_named",
+      "vars": {
+        "fileName": "meeting_notes.m4a"
+      }
+    },
+    {
+      "prompt": "Record an audio clip and save it as lecture_final.",
+      "status": "OK",
+      "kind": "record_audio_named",
+      "vars": {
+        "fileName": "lecture_final"
+      }
+    },
+    {
+      "prompt": "Record two audio clips and save them.",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "Play the latest recording.",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "Record an audio clip and delete it.",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    }
+  ]
+}

@@ -1841,4 +1841,172 @@ class AnchorDecisionPolicyTest {
         assertNull(paused.error)
         assertTrue(paused.answer.contains("Stopwatch paused"), paused.answer)
     }
+
+    private val audioPkg = "com.dimowner.audiorecorder"
+    private val audioId = "com.dimowner.audiorecorder:id/"
+
+    private fun audioWelcome() = screen(
+        audioPkg,
+        ObservationNode(
+            id = audioId + "txt_details",
+            text = "Welcome to a simple and fast application",
+        ),
+        ObservationNode(
+            ref = "get-started",
+            type = BUTTON,
+            id = audioId + "btn_action",
+            text = "Get started",
+            clickable = true,
+            bounds = listOf(356, 2085, 723, 2211),
+        ),
+    )
+
+    private fun audioSetup() = screen(
+        audioPkg,
+        ObservationNode(text = "Setup"),
+        ObservationNode(
+            ref = "apply",
+            type = BUTTON,
+            id = audioId + "btn_apply",
+            text = "Apply",
+            clickable = true,
+            bounds = listOf(556, 2190, 1059, 2316),
+        ),
+        ObservationNode(id = audioId + "name_format"),
+    )
+
+    private fun audioMain() = screen(
+        audioPkg,
+        ObservationNode(id = audioId + "placeholder"),
+        ObservationNode(
+            ref = "record",
+            type = "ImageButton",
+            id = audioId + "btn_record",
+            description = "Recording: %s",
+            clickable = true,
+            bounds = listOf(429, 2074, 650, 2295),
+        ),
+        ObservationNode(ref = "records", id = audioId + "btn_records_list", clickable = true),
+        ObservationNode(ref = "settings", id = audioId + "btn_settings", clickable = true),
+    )
+
+    private fun audioPermissionAsk() = screen(
+        "com.android.permissioncontroller",
+        ObservationNode(id = "com.android.permissioncontroller:id/grant_dialog"),
+        ObservationNode(
+            id = "com.android.permissioncontroller:id/permission_message",
+            text = "Allow Audio Recorder to send you notifications?",
+        ),
+        ObservationNode(
+            ref = "deny",
+            type = BUTTON,
+            id = "com.android.permissioncontroller:id/permission_deny_button",
+            text = "Don\u2019t allow",
+            clickable = true,
+            bounds = listOf(133, 1388, 947, 1535),
+        ),
+    )
+
+    private fun audioRecording() = screen(
+        audioPkg,
+        ObservationNode(
+            ref = "stop",
+            type = "ImageButton",
+            id = audioId + "btn_record_stop",
+            clickable = true,
+            bounds = listOf(671, 2113, 813, 2255),
+        ),
+        ObservationNode(ref = "delete", id = audioId + "btn_record_delete", clickable = true),
+        ObservationNode(id = audioId + "txt_name", text = "Recording\u2026"),
+        ObservationNode(id = audioId + "txt_record_info", text = "0.15 Mb, M4a, 44.1kHz"),
+    )
+
+    private fun audioSaveDialog(name: String = "Record-1") = screen(
+        audioPkg,
+        ObservationNode(id = audioId + "dialog_title", text = "New name"),
+        ObservationNode(
+            ref = "input",
+            type = EDIT,
+            id = audioId + "input_name",
+            text = name,
+            clickable = true,
+            focused = true,
+            bounds = listOf(123, 681, 957, 799),
+        ),
+        ObservationNode(
+            ref = "save",
+            type = BUTTON,
+            id = audioId + "dialog_positive_btn",
+            text = "Save",
+            clickable = true,
+            bounds = listOf(705, 936, 936, 1062),
+        ),
+    )
+
+    private fun audioSaved(name: String = "Record-1") = screen(
+        audioPkg,
+        ObservationNode(id = audioId + "txt_name", text = name),
+        ObservationNode(ref = "play", id = audioId + "btn_play", clickable = true),
+        ObservationNode(id = audioId + "btn_record", clickable = true),
+        ObservationNode(id = audioId + "btn_records_list", clickable = true),
+    )
+
+    @Test
+    fun `audio recorder missions record, optionally name, and save the clip`() {
+        val anchor = AnchorCatalog.load(listOf("audiorecorder")).single()
+        val launcher = screen("com.android.launcher", ObservationNode(text = "Home"))
+        val cases = listOf(
+            Pair(
+                "Record an audio clip using Audio Recorder app and save it.",
+                "",
+            ),
+            Pair(
+                "Record an audio clip and save it with name \"presentation_fGwr.m4a\" using Audio Recorder app.",
+                "presentation_fGwr.m4a",
+            ),
+        )
+        for ((goal, fileName) in cases) {
+            val parsed = MissionParser.parse(anchor, goal)
+            assertEquals("OK", parsed.status, parsed.reason)
+            var now = 0L
+            val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed, clock = { now })
+            assertEquals(
+                "ui.launch",
+                (policy.cameraOn(goal, launcher) as Decision.Act).action.kind,
+            )
+            assertEquals("get-started", (policy.cameraOn(goal, audioWelcome()) as Decision.Act).action.ref)
+            assertEquals("apply", (policy.cameraOn(goal, audioSetup()) as Decision.Act).action.ref)
+            val start = policy.cameraOn(goal, audioMain()) as Decision.Act
+            assertEquals("record", start.action.ref)
+            val wait = policy.cameraOn(goal, audioPermissionAsk()) as Decision.Act
+            assertEquals("ui.wait", wait.action.kind)
+            assertEquals(1500, wait.action.timeoutMs)
+            now += 1500
+            val afterWait = policy.cameraOn(goal, audioPermissionAsk())
+            val deny = (if ((afterWait as? Decision.Act)?.action?.kind == "ui.observe") {
+                policy.cameraOn(goal, audioPermissionAsk()) as Decision.Act
+            } else {
+                afterWait as Decision.Act
+            })
+            assertEquals("deny", deny.action.ref)
+            val stop = policy.cameraOn(goal, audioRecording()) as Decision.Act
+            assertEquals("stop", stop.action.ref)
+            if (fileName.isEmpty()) {
+                val save = policy.cameraOn(goal, audioSaveDialog()) as Decision.Act
+                assertEquals("save", save.action.ref)
+                val done = policy.cameraOn(goal, audioSaved()) as Decision.Say
+                assertNull(done.error)
+                assertTrue(done.answer.contains("Recording saved"), done.answer)
+            } else {
+                val type = policy.cameraOn(goal, audioSaveDialog()) as Decision.Act
+                assertEquals("ui.type", type.action.kind)
+                assertEquals(fileName, type.action.text)
+                val save = policy.cameraOn(goal, audioSaveDialog(fileName)) as Decision.Act
+                assertEquals("save", save.action.ref)
+                val done = policy.cameraOn(goal, audioSaved(fileName)) as Decision.Say
+                assertNull(done.error)
+                assertTrue(done.answer.contains("Recording saved"), done.answer)
+            }
+        }
+    }
 }

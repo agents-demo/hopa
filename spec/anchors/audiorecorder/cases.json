@@ -1,0 +1,176 @@
+{
+  "name": "Audio Recorder - next-state cases",
+  "provenance": "Case inputs follow the Audio Recorder missions in app.json. calls is the UI history (last element = current state in graph.json); options are that state's graph transitions plus finish; expected is the next state the rules must produce, or ask_model when the engine must fall back. Illustrative, NOT held-out evaluation data.",
+  "cases": [
+    {
+      "id": "c01-record-welcome-get-started",
+      "task": "Record an audio clip using Audio Recorder app and save it.",
+      "kind": "record_audio",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c02-record-setup-apply",
+      "task": "Record an audio clip using Audio Recorder app and save it.",
+      "kind": "record_audio",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c03-record-main-tap-record",
+      "task": "Record an audio clip using Audio Recorder app and save it.",
+      "kind": "record_audio",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c04-record-permission-deny",
+      "task": "Record an audio clip using Audio Recorder app and save it.",
+      "kind": "record_audio",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "sperm"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c05-record-recording-stop",
+      "task": "Record an audio clip using Audio Recorder app and save it.",
+      "kind": "record_audio",
+      "question": "",
+      "calls": [
+        "s4"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c06-record-dialog-save-default",
+      "task": "Record an audio clip using Audio Recorder app and save it.",
+      "kind": "record_audio",
+      "question": "",
+      "calls": [
+        "s4",
+        "s5"
+      ],
+      "options": [
+        "s5t",
+        "s6",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c07-record-saved-done",
+      "task": "Record an audio clip using Audio Recorder app and save it.",
+      "kind": "record_audio",
+      "question": "",
+      "calls": [
+        "s4",
+        "s5",
+        "s6"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c08-named-dialog-type-name",
+      "task": "Record an audio clip and save it with name \"presentation_fGwr.m4a\" using Audio Recorder app.",
+      "kind": "record_audio_named",
+      "question": "",
+      "calls": [
+        "s4",
+        "s5"
+      ],
+      "options": [
+        "s5t",
+        "s6",
+        "finish"
+      ],
+      "expected": "s5t"
+    },
+    {
+      "id": "c09-named-typed-save",
+      "task": "Record an audio clip and save it with name \"presentation_fGwr.m4a\" using Audio Recorder app.",
+      "kind": "record_audio_named",
+      "question": "",
+      "calls": [
+        "s4",
+        "s5",
+        "s5t"
+      ],
+      "options": [
+        "s6",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c10-named-saved-done",
+      "task": "Record an audio clip and save it with name \"presentation_fGwr.m4a\" using Audio Recorder app.",
+      "kind": "record_audio_named",
+      "question": "",
+      "calls": [
+        "s4",
+        "s5",
+        "s5t",
+        "s6"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c11-unknown-kind-home-abstains",
+      "task": "Play the latest recording.",
+      "kind": "",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "ask_model"
+    }
+  ]
+}

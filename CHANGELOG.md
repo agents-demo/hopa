@@ -49,6 +49,14 @@
   finishes on the paused screen and also pauses a running stopwatch. Benchmark:
   `ClockStopWatchRunning` and `ClockStopWatchPausedVerify` pass with every step from
   `anchors` (4,948 / 4,987 planner tokens vs 27,651 / 20,845 in model-only).
+- **Audio Recorder anchor** (`spec/anchors/audiorecorder`, missions `record_audio` and
+  `record_audio_named`): welcome Get started -> setup Apply -> record (waits 1.5 s,
+  denies the notification ask) -> stop -> New name dialog -> Save. The named mission
+  types the requested filename so the app's `.m4a` suffix yields the evaluator's
+  expected file. Benchmark: `AudioRecorderRecordAudio` and
+  `AudioRecorderRecordAudioWithFileName` pass with every step from `anchors`
+  (5,361 / 5,430 planner tokens vs 56,932 in model-only / a failed 145,932-token
+  model-only named run).
 - Android **Act → How HOPA acts → Steps → Auto** now has a **Planner first**
   sub-option (on by default). When on, the configured planner runs before the
   deterministic recipe, hand-written graph and canonical-command rungs; turn it

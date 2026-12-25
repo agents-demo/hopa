@@ -1,0 +1,77 @@
+{
+  "name": "Audio Recorder",
+  "package": "com.dimowner.audiorecorder",
+  "ui_packages": [
+    "com.google.android.permissioncontroller",
+    "com.android.permissioncontroller"
+  ],
+  "home_state": "s1",
+  "home_states": [
+    "s1",
+    "s2",
+    "s3"
+  ],
+  "strip_app_prefix": [
+    "open audio recorder and",
+    "open the audio recorder app and",
+    "in audio recorder,"
+  ],
+  "strip_app_suffix": [
+    "using the audio recorder app",
+    "using audio recorder app",
+    "using audio recorder",
+    "in the audio recorder app"
+  ],
+  "missions": [
+    {
+      "kind": "record_audio",
+      "pattern": "^(?:please\\s+)?record\\s+(?:an?\\s+)?audio\\s+clip\\s+using\\s+(?:the\\s+)?audio\\s+recorder(?:\\s+app)?\\s+and\\s+save\\s+it\\s*[.!]?$",
+      "fields": {}
+    },
+    {
+      "kind": "record_audio_named",
+      "pattern": "^(?:please\\s+)?record\\s+(?:an?\\s+)?audio\\s+clip\\s+and\\s+save\\s+it\\s+with\\s+name\\s+\"(?P<fileName>[^\"]+)\"\\s+using\\s+(?:the\\s+)?audio\\s+recorder(?:\\s+app)?\\s*[.!]?$",
+      "fields": {
+        "fileName": "text"
+      }
+    },
+    {
+      "kind": "record_audio_named",
+      "pattern": "^(?:please\\s+)?record\\s+(?:an?\\s+)?audio\\s+clip\\s+and\\s+save\\s+it\\s+as\\s+(?P<fileName>[A-Za-z0-9_. -]+?)\\s*[.!]?$",
+      "fields": {
+        "fileName": "text"
+      }
+    }
+  ],
+  "mask_vars": [
+    "fileName"
+  ],
+  "label_cues": {
+    "record_audio": [
+      "audio",
+      "record"
+    ],
+    "record_audio_named": [
+      "audio",
+      "record",
+      "name"
+    ]
+  },
+  "kind_terminals": {
+    "record_audio": [
+      "s6"
+    ],
+    "record_audio_named": [
+      "s6"
+    ]
+  },
+  "finish_states": [
+    "s6"
+  ],
+  "out_of_scope_vars": {},
+  "error_texts": [
+    "Recording failed",
+    "Can't start recording"
+  ],
+  "evidence_prefix": "audio"
+}

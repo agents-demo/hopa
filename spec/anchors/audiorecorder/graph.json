@@ -1,0 +1,318 @@
+{
+  "meta": {
+    "app": "Audio Recorder",
+    "package": "com.dimowner.audiorecorder",
+    "device": "medium_phone (emulator-5554)",
+    "screen": "1080x2400",
+    "app_version": "0.9.26",
+    "task": "Record one audio clip and save it, optionally with a requested filename"
+  },
+  "states": [
+    {
+      "id": "s1",
+      "label": "Welcome screen - Get started",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Welcome to a simple and fast application",
+            "id": "com.dimowner.audiorecorder:id/txt_details"
+          },
+          {
+            "kind": "text",
+            "value": "Get started",
+            "id": "com.dimowner.audiorecorder:id/btn_action"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(text='Get started')",
+          "target": "Get started on the welcome screen",
+          "find": {
+            "by": "resource-id",
+            "value": "com.dimowner.audiorecorder:id/btn_action",
+            "match": "exact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "label": "Setup screen - Apply",
+      "final": false,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Setup"
+          },
+          {
+            "kind": "text",
+            "value": "Apply",
+            "id": "com.dimowner.audiorecorder:id/btn_apply"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/name_format"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3",
+          "op": "click",
+          "action": "ui.click(text='Apply')",
+          "target": "Apply the default setup",
+          "find": {
+            "by": "resource-id",
+            "value": "com.dimowner.audiorecorder:id/btn_apply",
+            "match": "exact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "label": "Main recorder - empty, ready to record",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/placeholder"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/btn_record"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/btn_records_list"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/btn_settings"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "click",
+          "action": "ui.click(desc='Recording: %s')",
+          "target": "the record button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.dimowner.audiorecorder:id/btn_record",
+            "match": "exact"
+          },
+          "wait_ms": 1500
+        }
+      ]
+    },
+    {
+      "id": "sperm",
+      "label": "Notification permission ask - Don't allow",
+      "final": false,
+      "identify": {
+        "priority": 90,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.permissioncontroller:id/grant_dialog"
+          },
+          {
+            "kind": "text_contains",
+            "value": "Audio Recorder",
+            "id": "com.android.permissioncontroller:id/permission_message"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.android.permissioncontroller:id/permission_deny_button"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "click",
+          "action": "ui.click(text=\"Don't allow\")",
+          "target": "Don't allow the notification permission ask",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.permissioncontroller:id/permission_deny_button",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s4",
+          "op": "click",
+          "action": "ui.click(text=\"Don't allow\")",
+          "target": "Don't allow and stop future notification asks",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.permissioncontroller:id/permission_deny_and_dont_ask_again_button",
+            "match": "exact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "label": "Recording in progress - stop button shown",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/btn_record_stop"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/btn_record_delete"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/txt_name"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/txt_record_info"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(stop recording)",
+          "target": "the stop-recording button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.dimowner.audiorecorder:id/btn_record_stop",
+            "match": "exact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "label": "New name dialog - default Record-1 focused, Save ready",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/dialog_title"
+          },
+          {
+            "kind": "text",
+            "value": "New name",
+            "id": "com.dimowner.audiorecorder:id/dialog_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/input_name"
+          },
+          {
+            "kind": "text",
+            "value": "Save",
+            "id": "com.dimowner.audiorecorder:id/dialog_positive_btn"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "click",
+          "action": "ui.click(text='Save')",
+          "target": "Save the recording with its default name",
+          "find": {
+            "by": "resource-id",
+            "value": "com.dimowner.audiorecorder:id/dialog_positive_btn",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s5t",
+          "op": "set_text",
+          "action": "ui.type(file name)",
+          "target": "the recording name field",
+          "text": "${fileName}"
+        }
+      ]
+    },
+    {
+      "id": "s5t",
+      "label": "New name dialog - requested filename typed",
+      "final": false,
+      "identify": {
+        "priority": 62,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/input_name"
+          },
+          {
+            "kind": "focused_text",
+            "value": "${fileName}",
+            "id": "com.dimowner.audiorecorder:id/input_name"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/dialog_positive_btn"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "click",
+          "action": "ui.click(text='Save')",
+          "target": "Save the recording with the requested filename",
+          "find": {
+            "by": "resource-id",
+            "value": "com.dimowner.audiorecorder:id/dialog_positive_btn",
+            "match": "exact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s6",
+      "label": "Recording saved - the saved clip screen",
+      "final": true,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/txt_name"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/btn_play"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/btn_record"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/btn_records_list"
+          }
+        ]
+      },
+      "transitions": []
+    }
+  ]
+}

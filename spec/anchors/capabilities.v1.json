@@ -110,6 +110,65 @@
       "tasks": []
     },
     {
+      "id": "audiorecorder",
+      "name": "Audio Recorder",
+      "package": "com.dimowner.audiorecorder",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "record_audio",
+          "description": "Record an audio clip and save it.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Record an audio clip using Audio Recorder app and save it."
+          ],
+          "examples": [
+            "Record an audio clip using Audio Recorder app and save it."
+          ]
+        },
+        {
+          "kind": "record_audio_named",
+          "description": "Record an audio clip and save it with a requested file name.",
+          "fields": {
+            "fileName": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Record an audio clip and save it with name \"{file_name}\" using Audio Recorder app."
+          ],
+          "examples": [
+            "Record an audio clip and save it with name \"presentation_fGwr.m4a\" using Audio Recorder app.",
+            "Record an audio clip and save it with name \"meeting_notes.m4a\" using the audio recorder."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "record_audio",
+          "description": "Record an audio clip and save it.",
+          "params": {}
+        },
+        {
+          "id": "record_audio_named",
+          "description": "Record an audio clip and save it with a requested file name.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "Requested recording file name.",
+              "values": [],
+              "default": "",
+              "example": "presentation_fGwr.m4a"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "calendar",
       "name": "Google Calendar",
       "package": "com.google.android.calendar",

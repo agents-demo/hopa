@@ -1433,6 +1433,54 @@
           }
         }
       ]
+    },
+    {
+      "id": "audiorecorder",
+      "name": "Audio Recorder",
+      "package": "com.dimowner.audiorecorder",
+      "anchor": "audiorecorder",
+      "tasks": [
+        {
+          "id": "record_audio",
+          "description": "Record an audio clip and save it.",
+          "anchor": {
+            "kind": "record_audio",
+            "mission": "Record an audio clip using Audio Recorder app and save it."
+          }
+        },
+        {
+          "id": "record_audio_named",
+          "description": "Record an audio clip and save it with a requested file name.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "Requested recording file name.",
+              "example": "presentation_fGwr.m4a"
+            }
+          },
+          "anchor": {
+            "kind": "record_audio_named",
+            "mission": "Record an audio clip and save it with name \"{file_name}\" using Audio Recorder app."
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
     }
   ]
 }

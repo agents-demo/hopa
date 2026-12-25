@@ -202,4 +202,20 @@ class AnchorCatalogTargetTest {
         assertEquals("Clock", AnchorCatalog.target(apps, "Pause the stopwatch.")?.name)
         assertNull(AnchorCatalog.target(apps, "Set an alarm for 7 AM."))
     }
+
+    @Test
+    fun `AndroidWorld audio recorder goals route to the audiorecorder anchor`() {
+        assertEquals(
+            "Audio Recorder",
+            AnchorCatalog.target(apps, "Record an audio clip using Audio Recorder app and save it.")?.name,
+        )
+        assertEquals(
+            "Audio Recorder",
+            AnchorCatalog.target(
+                apps,
+                "Record an audio clip and save it with name \"presentation_fGwr.m4a\" using Audio Recorder app.",
+            )?.name,
+        )
+        assertNull(AnchorCatalog.target(apps, "Play the latest recording."))
+    }
 }
