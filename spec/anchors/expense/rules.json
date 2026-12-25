@@ -1,6 +1,6 @@
 {
   "name": "Pro Expense - next-state rules",
-  "provenance": "Hand-written rules for delete_expense_one (home row -> detail -> delete -> approval-gated CONFIRM then).",
+  "provenance": "Hand-written rules for delete_expense_one (home row -> detail -> delete -> approval-gated CONFIRM then). add_expense missions walk s10 -> s11 -> s12 -> s13 -> s14 -> (s15|s17->s15a|s17->s19->s15b) -> s16 -> s22 -> Save then.",
   "rules": [
     {
       "id": "r01-open-expense",
@@ -37,6 +37,187 @@
       "progress_value": "s2",
       "probability": 0.95,
       "description": "Delete Items sheet -> CONFIRM (approval-gated then)"
+    },
+    {
+      "id": "r04-add-open-form",
+      "decision": "s11",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense",
+        "add_expense_swipe",
+        "add_expense_swipe2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10",
+      "probability": 0.95,
+      "description": "home FAB -> Expense Entry"
+    },
+    {
+      "id": "r05-add-type-name",
+      "decision": "s12",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense",
+        "add_expense_swipe",
+        "add_expense_swipe2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s11",
+      "probability": 0.95,
+      "description": "empty form -> type name"
+    },
+    {
+      "id": "r06-add-focus-amount",
+      "decision": "s13",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense",
+        "add_expense_swipe",
+        "add_expense_swipe2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s12",
+      "probability": 0.95,
+      "description": "name filled -> tap amount"
+    },
+    {
+      "id": "r07-add-type-amount",
+      "decision": "s14",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense",
+        "add_expense_swipe",
+        "add_expense_swipe2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s13",
+      "probability": 0.95,
+      "description": "amount focused -> type amount"
+    },
+    {
+      "id": "r08-add-visible-category",
+      "decision": "s15",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s14",
+      "probability": 0.95,
+      "description": "initial category row -> click visible category"
+    },
+    {
+      "id": "r09-add-swipe1",
+      "decision": "s17",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_swipe",
+        "add_expense_swipe2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s14",
+      "probability": 0.95,
+      "description": "category off initial row -> swipe once"
+    },
+    {
+      "id": "r10-add-pick-swipe1",
+      "decision": "s15a",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_swipe"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s17",
+      "probability": 0.95,
+      "description": "one swipe -> click category"
+    },
+    {
+      "id": "r11-add-swipe2",
+      "decision": "s19",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_swipe2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s17",
+      "probability": 0.95,
+      "description": "category needs second swipe -> swipe again"
+    },
+    {
+      "id": "r12-add-pick-swipe2",
+      "decision": "s15b",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_swipe2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s19",
+      "probability": 0.95,
+      "description": "two swipes -> click category"
+    },
+    {
+      "id": "r13-add-note-initial",
+      "decision": "s16",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s15",
+      "probability": 0.95,
+      "description": "initial category selected -> tap note"
+    },
+    {
+      "id": "r14-add-note-swipe1",
+      "decision": "s16",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_swipe"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s15a",
+      "probability": 0.95,
+      "description": "scrolled category selected -> tap note"
+    },
+    {
+      "id": "r15-add-note-swipe2",
+      "decision": "s16",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_swipe2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s15b",
+      "probability": 0.95,
+      "description": "twice-scrolled category selected -> tap note"
+    },
+    {
+      "id": "r16-add-type-note",
+      "decision": "s22",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense",
+        "add_expense_swipe",
+        "add_expense_swipe2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s16",
+      "probability": 0.95,
+      "description": "note focused -> type note"
+    },
+    {
+      "id": "r17-add-save",
+      "decision": "s10",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense",
+        "add_expense_swipe",
+        "add_expense_swipe2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s22",
+      "probability": 0.95,
+      "description": "note filled -> tap SAVE (then)"
     }
   ]
 }

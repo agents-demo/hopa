@@ -296,6 +296,14 @@ class AnchorCatalogTargetTest {
             AnchorCatalog.target(apps, "Delete the following expenses from pro expense: Rental Income.")?.name,
         )
         assertNull(AnchorCatalog.target(apps, "Delete the following expenses from pro expense: Rent, Groceries."))
+        assertEquals(
+            "Pro Expense",
+            AnchorCatalog.target(
+                apps,
+                "Add the following expenses into the pro expense:\nExpense: Therapy Sessions\n" +
+                    " amount_dollars: $307.01\n category_name: Health Care\n note: I may repeat this\n",
+            )?.name,
+        )
     }
 
     @Test

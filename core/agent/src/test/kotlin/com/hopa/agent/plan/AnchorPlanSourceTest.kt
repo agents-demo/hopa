@@ -762,6 +762,20 @@ class AnchorPlanSourceTest {
     }
 
     @Test
+    fun `a pro expense add mission becomes the anchor step`() = runBlocking {
+        val goal = "Add the following expenses into the pro expense:\nExpense: Therapy Sessions\n" +
+            " amount_dollars: $307.01\n category_name: Health Care\n note: I may repeat this\n"
+        val model = ScriptedModel(listOf("expense: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("expense", step.app)
+        assertEquals(goal.trim(), step.mission)
+        assertTrue(model.requests.single().messages.first().content.contains("add_expense_swipe"))
+    }
+
+    @Test
     fun `a settings toggle mission becomes the anchor step`() = runBlocking {
         val goal = "Turn wifi on."
         val model = ScriptedModel(listOf("settings: $goal"))

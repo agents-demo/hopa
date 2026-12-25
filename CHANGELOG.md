@@ -231,6 +231,14 @@
   executor approval card (`then`). Benchmark: `SimpleSmsSendReceivedAddress` passes with
   every step from `anchors` and no handoffs on seeds 30 and 123 (11,284 / 11,442 planner
   tokens vs 142,790 in model-only; `--benchmark-approval`).
+- **Pro Expense add missions** (`add_expense`, `add_expense_swipe`,
+  `add_expense_swipe2`): parses the AndroidWorld text-block or CSV goal, fills Expense
+  Entry name/amount, swipes the category row 0–2 times based on the category group, taps
+  the exact category chip, fills the note and saves (`then`). Planner anchor replies may
+  continue copied-record missions on following lines (joined-text validation/parsing).
+  Benchmark: `ExpenseAddSingle` passes with every step from `anchors` and no handoffs on
+  seeds 30 (text block, Health Care) and 123 (CSV, Entertainment) (10,903 / 10,871
+  planner tokens vs 82,003 in model-only).
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

@@ -149,7 +149,8 @@ class AnchorPlanSource(
                     error = HopaError(ErrorCodes.MODEL, "the planner model call failed"),
                 )
             }
-            val line = firstLine(reply.text)
+            val trimmed = reply.text.trim()
+            val line = firstLine(trimmed)
                 ?: return PlanDecision(
                     step = null,
                     usage = usage,
@@ -188,19 +189,22 @@ class AnchorPlanSource(
             // general loop and burning tokens there.
             val target = line.substringBefore(':').trim()
             val text = line.substringAfter(':', "").trim()
+            val continuation = trimmed.lineSequence()
+                .dropWhile { it.trim().isEmpty() || it.trim() == line }
+                .joinToString("\n") { it.trimEnd() }
+                .trim()
+            val joined = listOf(text, continuation).filter { it.isNotEmpty() }.joinToString("\n")
             val capability = available.firstOrNull {
                 it.id.equals(target, ignoreCase = true) || it.name.equals(target, ignoreCase = true)
             }
             if (capability != null && corrections < MAX_CORRECTIONS) {
                 val app = apps.firstOrNull { matches(capability, it) }
-                val probe = text.replace(RESULT_SLOT, "a value")
-                val parsed = if (app != null && text.isNotBlank()) {
-                    MissionParser.parse(app, probe)
-                } else {
-                    null
+                val valid = app != null && listOf(text, joined).distinct().any { candidate ->
+                    if (candidate.isBlank()) return@any false
+                    val parsed = MissionParser.parse(app, candidate.replace(RESULT_SLOT, "a value"))
+                    parsed.status == "OK" &&
+                        parsed.kind?.let { kind -> capability.missions.any { it.kind == kind } } == true
                 }
-                val valid = parsed?.status == "OK" &&
-                    parsed.kind?.let { kind -> capability.missions.any { it.kind == kind } } == true
                 if (!valid) {
                     corrections += 1
                     messages += ModelMessage("assistant", line)
@@ -320,15 +324,19 @@ class AnchorPlanSource(
             it.id.equals(target, ignoreCase = true) || it.name.equals(target, ignoreCase = true)
         } ?: return PlannedStep.Model(goal)
         val app = apps.firstOrNull { matches(capability, it) } ?: return PlannedStep.Model(goal)
-        if (text.isBlank()) return PlannedStep.Model(goal)
-        val probe = text.replace(RESULT_SLOT, "a value")
-        val parsed = MissionParser.parse(app, probe)
-        val knownKind = parsed.kind?.let { kind -> capability.missions.any { it.kind == kind } } == true
-        return if (parsed.status == "OK" && knownKind) {
-            PlannedStep.Anchor(app = app.id.ifBlank { app.name }, mission = text)
-        } else {
-            PlannedStep.Model(text)
+        if (firstText.isBlank()) return PlannedStep.Model(goal)
+        // An anchor mission carrying copied records (an expense/recipe text block)
+        // may continue on following lines; try the one-line mission first, then
+        // the joined reply with its continuation lines preserved.
+        for (candidate in listOf(firstText, joined).distinct()) {
+            if (candidate.isBlank()) continue
+            val parsed = MissionParser.parse(app, candidate.replace(RESULT_SLOT, "a value"))
+            val knownKind = parsed.kind?.let { kind -> capability.missions.any { it.kind == kind } } == true
+            if (parsed.status == "OK" && knownKind) {
+                return PlannedStep.Anchor(app = app.id.ifBlank { app.name }, mission = candidate)
+            }
         }
+        return PlannedStep.Model(text)
     }
 
     private fun systemExternal(capabilities: List<AnchorCapability>): String = buildString {
@@ -393,8 +401,8 @@ class AnchorPlanSource(
         append(
             "Reply with exactly one line: either \"lookup: <app id>\" or " +
                 "\"<target>: <text>\", where target is one of the app ids below, \"model\" or \"done\". " +
-                "A model step that carries copied records may continue its text on following lines; " +
-                "they are read as part of the same step.\n\n",
+                "A model step or an anchor mission that carries copied records may continue its " +
+                "text on following lines; they are read as part of the same step.\n\n",
         )
         append("SUPPORTED ANCHOR APPS:\n")
         append(AnchorCapabilityCatalog.compactDigest(capabilities))

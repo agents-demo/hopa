@@ -4282,6 +4282,139 @@ class AnchorDecisionPolicyTest {
         assertNotNull(send.then)
     }
 
+    private fun expenseCat(name: String, checked: Boolean = false) = ObservationNode(
+        ref = "cat-$name",
+        type = "CardView",
+        id = expenseId + "cd_category",
+        clickable = true,
+        checked = checked,
+        children = listOf(
+            ObservationNode(type = "TextView", id = expenseId + "tv_name", text = name),
+        ),
+    )
+
+    private fun expenseForm(
+        name: String,
+        amount: String,
+        note: String,
+        nameFocused: Boolean = false,
+        amountFocused: Boolean = false,
+        noteFocused: Boolean = false,
+        categories: List<Pair<String, Boolean>> = listOf(
+            "Food" to false,
+            "Income" to false,
+            "Housing" to false,
+            "Social" to false,
+            "Entertainment" to false,
+        ),
+    ) = screen(
+        expensePkg,
+        ObservationNode(id = expenseId + "edl_name"),
+        ObservationNode(
+            ref = "name",
+            type = EDIT,
+            id = expenseId + "edt_name",
+            text = name,
+            focused = nameFocused,
+            clickable = true,
+        ),
+        ObservationNode(
+            ref = "amount",
+            type = EDIT,
+            id = expenseId + "edt_amount",
+            text = amount,
+            focused = amountFocused,
+            clickable = true,
+        ),
+        ObservationNode(
+            ref = "categories",
+            type = "RecyclerView",
+            id = expenseId + "rv_category",
+            children = categories.map { (cat, checked) -> expenseCat(cat, checked) },
+        ),
+        ObservationNode(
+            ref = "note",
+            type = EDIT,
+            id = expenseId + "edt_note",
+            text = note,
+            focused = noteFocused,
+            clickable = true,
+        ),
+        ObservationNode(ref = "save", type = BUTTON, id = expenseId + "btn_save", text = "SAVE", clickable = true),
+    )
+
+    @Test
+    fun `pro expense adds one expense with a category swipe`() {
+        val anchor = AnchorCatalog.load(listOf("expense")).single()
+        val goal = "Add the following expenses into the pro expense:\nExpense: Therapy Sessions\n" +
+            " amount_dollars: $307.01\n category_name: Health Care\n note: I may repeat this\n"
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        assertEquals("add_expense_swipe", parsed.kind)
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+        val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        val home = screen(
+            expensePkg,
+            ObservationNode(id = expenseId + "rv_home"),
+            ObservationNode(ref = "fab", type = "ImageButton", id = expenseId + "fb_main_add", clickable = true),
+        )
+        assertEquals("fab", (policy.anchorOn(goal, home) as Decision.Act).action.ref)
+        val empty = expenseForm("Name", "Amount", "Note", nameFocused = true)
+        val typeName = policy.anchorOn(goal, empty) as Decision.Act
+        assertEquals("ui.type", typeName.action.kind)
+        assertEquals("Therapy Sessions", typeName.action.text)
+        val named = expenseForm("Therapy Sessions", "Amount", "Note")
+        assertEquals("amount", (policy.anchorOn(goal, named) as Decision.Act).action.ref)
+        val amountFocused = expenseForm("Therapy Sessions", "Amount", "Note", amountFocused = true)
+        val typeAmount = policy.anchorOn(goal, amountFocused) as Decision.Act
+        assertEquals("ui.type", typeAmount.action.kind)
+        assertEquals("307.01", typeAmount.action.text)
+        val initialCats = expenseForm("Therapy Sessions", "307.01", "Note")
+        val swipe = policy.anchorOn(goal, initialCats) as Decision.Act
+        assertEquals("ui.swipe", swipe.action.kind)
+        val scrolled = expenseForm(
+            "Therapy Sessions",
+            "307.01",
+            "Note",
+            categories = listOf(
+                "Entertainment" to false,
+                "Transportation" to false,
+                "Clothes" to false,
+                "Health Care" to false,
+                "Education" to false,
+            ),
+        )
+        val pick = policy.anchorOn(goal, scrolled) as Decision.Act
+        assertEquals("ui.tap", pick.action.kind)
+        assertEquals("cat-Health Care", pick.action.ref)
+        val selected = expenseForm(
+            "Therapy Sessions",
+            "307.01",
+            "Note",
+            categories = listOf(
+                "Entertainment" to false,
+                "Transportation" to false,
+                "Clothes" to false,
+                "Health Care" to true,
+                "Education" to false,
+            ),
+        )
+        val clickNote = policy.anchorOn(goal, selected) as Decision.Act
+        assertEquals("ui.tap", clickNote.action.kind)
+        assertEquals("note", clickNote.action.ref)
+        val noteFocused = expenseForm("Therapy Sessions", "307.01", "Note", noteFocused = true)
+        val typeNote = policy.anchorOn(goal, noteFocused) as Decision.Act
+        assertEquals("ui.type", typeNote.action.kind)
+        assertEquals("I may repeat this", typeNote.action.text)
+        val filled = expenseForm("Therapy Sessions", "307.01", "I may repeat this", noteFocused = true)
+        val save = policy.anchorOn(goal, filled) as Decision.Act
+        assertEquals("ui.tap", save.action.kind)
+        assertEquals("save", save.action.ref)
+        assertNotNull(save.then)
+        assertTrue(save.then.orEmpty().contains("expense saved"), save.then.orEmpty())
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

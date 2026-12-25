@@ -2453,6 +2453,53 @@
           }
         },
         {
+          "id": "add_expense",
+          "description": "Add one expense in Pro Expense.",
+          "params": {
+            "name": {
+              "type": "text",
+              "required": true,
+              "description": "Expense name.",
+              "example": "Lunch"
+            },
+            "amount": {
+              "type": "text",
+              "required": true,
+              "description": "Amount in dollars, digits only.",
+              "example": "12.50"
+            },
+            "category": {
+              "type": "enum",
+              "required": true,
+              "values": [
+                "Food",
+                "Income",
+                "Housing",
+                "Social",
+                "Entertainment",
+                "Transportation",
+                "Clothes",
+                "Health Care",
+                "Education",
+                "Donation",
+                "Others"
+              ],
+              "description": "Category name.",
+              "example": "Food"
+            },
+            "note": {
+              "type": "text",
+              "required": true,
+              "description": "Note.",
+              "example": "Team meal"
+            }
+          },
+          "anchor": {
+            "kind": "add_expense",
+            "mission": "Add the following expenses into the pro expense:\nExpense: {name}\n amount_dollars: ${amount}\n category_name: {category}\n note: {note}\n"
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

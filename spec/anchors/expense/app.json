@@ -3,7 +3,8 @@
   "package": "com.arduia.expense",
   "home_state": "s0",
   "home_states": [
-    "s0"
+    "s0",
+    "s10"
   ],
   "strip_app_prefix": [
     "open pro expense and",
@@ -21,21 +22,105 @@
         "name": "text"
       },
       "engine_task": "delete expense"
+    },
+    {
+      "kind": "add_expense",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+expenses\\s+into\\s+the\\s+pro\\s+expense:\\s*expense:\\s*(?P<name>.+?)\\s+amount_dollars:\\s*\\$?(?P<amount>[0-9]+(?:\\.[0-9]+)?)\\s+category_name:\\s*(?P<category>Food|Income|Housing|Social|Entertainment)\\s+note:\\s*(?P<note>.+?)\\s*$",
+      "fields": {
+        "name": "text",
+        "amount": "text",
+        "category": "text",
+        "note": "text"
+      },
+      "engine_task": "add expense"
+    },
+    {
+      "kind": "add_expense",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+expenses\\s+into\\s+the\\s+pro\\s+expense:\\s*name\\|amount_dollars\\|category_name\\|note\\s+(?P<name>.+?)\\|\\$?(?P<amount>[0-9]+(?:\\.[0-9]+)?)\\|(?P<category>Food|Income|Housing|Social|Entertainment)\\|(?P<note>.+?)\\s*$",
+      "fields": {
+        "name": "text",
+        "amount": "text",
+        "category": "text",
+        "note": "text"
+      },
+      "engine_task": "add expense"
+    },
+    {
+      "kind": "add_expense_swipe",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+expenses\\s+into\\s+the\\s+pro\\s+expense:\\s*expense:\\s*(?P<name>.+?)\\s+amount_dollars:\\s*\\$?(?P<amount>[0-9]+(?:\\.[0-9]+)?)\\s+category_name:\\s*(?P<category>Transportation|Clothes|Health Care)\\s+note:\\s*(?P<note>.+?)\\s*$",
+      "fields": {
+        "name": "text",
+        "amount": "text",
+        "category": "text",
+        "note": "text"
+      },
+      "engine_task": "add expense"
+    },
+    {
+      "kind": "add_expense_swipe",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+expenses\\s+into\\s+the\\s+pro\\s+expense:\\s*name\\|amount_dollars\\|category_name\\|note\\s+(?P<name>.+?)\\|\\$?(?P<amount>[0-9]+(?:\\.[0-9]+)?)\\|(?P<category>Transportation|Clothes|Health Care)\\|(?P<note>.+?)\\s*$",
+      "fields": {
+        "name": "text",
+        "amount": "text",
+        "category": "text",
+        "note": "text"
+      },
+      "engine_task": "add expense"
+    },
+    {
+      "kind": "add_expense_swipe2",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+expenses\\s+into\\s+the\\s+pro\\s+expense:\\s*expense:\\s*(?P<name>.+?)\\s+amount_dollars:\\s*\\$?(?P<amount>[0-9]+(?:\\.[0-9]+)?)\\s+category_name:\\s*(?P<category>Education|Donation|Others)\\s+note:\\s*(?P<note>.+?)\\s*$",
+      "fields": {
+        "name": "text",
+        "amount": "text",
+        "category": "text",
+        "note": "text"
+      },
+      "engine_task": "add expense"
+    },
+    {
+      "kind": "add_expense_swipe2",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+expenses\\s+into\\s+the\\s+pro\\s+expense:\\s*name\\|amount_dollars\\|category_name\\|note\\s+(?P<name>.+?)\\|\\$?(?P<amount>[0-9]+(?:\\.[0-9]+)?)\\|(?P<category>Education|Donation|Others)\\|(?P<note>.+?)\\s*$",
+      "fields": {
+        "name": "text",
+        "amount": "text",
+        "category": "text",
+        "note": "text"
+      },
+      "engine_task": "add expense"
     }
   ],
   "mask_vars": [
-    "name"
+    "amount",
+    "category",
+    "name",
+    "note"
   ],
   "task_mask": true,
   "label_cues": {
     "delete_expense_one": [
       "delete",
       "expense"
+    ],
+    "add_expense": [
+      "add",
+      "expense"
+    ],
+    "add_expense_swipe": [
+      "add",
+      "expense"
+    ],
+    "add_expense_swipe2": [
+      "add",
+      "expense"
     ]
   },
   "finish_states": [],
   "out_of_scope_vars": {
-    "delete_expense_one": "Deletes one expense opened from the home recent list; CONFIRM in the Delete Items sheet is approval-gated."
+    "delete_expense_one": "Deletes one expense opened from the home recent list; CONFIRM in the Delete Items sheet is approval-gated.",
+    "add_expense": "Adds one expense through the Expense Entry form; category selection swipes horizontally based on the category group.",
+    "add_expense_swipe": "Adds one expense through the Expense Entry form; category selection swipes horizontally based on the category group.",
+    "add_expense_swipe2": "Adds one expense through the Expense Entry form; category selection swipes horizontally based on the category group."
   },
   "error_texts": [],
   "evidence_prefix": "expense"

@@ -722,6 +722,56 @@
       "values": [],
       "missions": [
         {
+          "kind": "add_expense",
+          "description": "Add one expense in Pro Expense.",
+          "fields": {
+            "name": "text",
+            "amount": "text",
+            "category": "text",
+            "note": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Add the following expenses into the pro expense: Expense: {name} amount_dollars: ${amount} category_name: {category} note: {note}"
+          ],
+          "examples": [
+            "Add the following expenses into the pro expense:\nname|amount_dollars|category_name|note\nLunch|$12.50|Food|Team meal"
+          ]
+        },
+        {
+          "kind": "add_expense_swipe",
+          "description": "Add expense swipe",
+          "fields": {
+            "name": "text",
+            "amount": "text",
+            "category": "text",
+            "note": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Add the following expenses into the pro expense:\nExpense: Therapy Sessions\n amount_dollars: $307.01\n category_name: Health Care\n note: I may repeat this\n"
+          ]
+        },
+        {
+          "kind": "add_expense_swipe2",
+          "description": "Add expense swipe2",
+          "fields": {
+            "name": "text",
+            "amount": "text",
+            "category": "text",
+            "note": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [],
+          "examples": [
+            "Add the following expenses into the pro expense:\nExpense: Course\n amount_dollars: $100.00\n category_name: Education\n note: Fall term\n"
+          ]
+        },
+        {
           "kind": "delete_expense_one",
           "description": "Delete one expense from Pro Expense by name (asks approval before CONFIRM).",
           "fields": {
@@ -749,6 +799,56 @@
               "values": [],
               "default": "",
               "example": "Rental Income"
+            }
+          }
+        },
+        {
+          "id": "add_expense",
+          "description": "Add one expense in Pro Expense.",
+          "params": {
+            "name": {
+              "type": "text",
+              "required": true,
+              "description": "Expense name.",
+              "values": [],
+              "default": "",
+              "example": "Lunch"
+            },
+            "amount": {
+              "type": "text",
+              "required": true,
+              "description": "Amount in dollars, digits only.",
+              "values": [],
+              "default": "",
+              "example": "12.50"
+            },
+            "category": {
+              "type": "enum",
+              "required": true,
+              "description": "Category name.",
+              "values": [
+                "Food",
+                "Income",
+                "Housing",
+                "Social",
+                "Entertainment",
+                "Transportation",
+                "Clothes",
+                "Health Care",
+                "Education",
+                "Donation",
+                "Others"
+              ],
+              "default": "",
+              "example": "Food"
+            },
+            "note": {
+              "type": "text",
+              "required": true,
+              "description": "Note.",
+              "values": [],
+              "default": "",
+              "example": "Team meal"
             }
           }
         }
