@@ -2108,6 +2108,32 @@
           ]
         },
         {
+          "kind": "brightness_max",
+          "description": "Turn the screen brightness to the maximum value.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Turn brightness to the max value."
+          ],
+          "examples": [
+            "Turn brightness to the max value."
+          ]
+        },
+        {
+          "kind": "brightness_min",
+          "description": "Turn the screen brightness to the minimum value.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Turn brightness to the min value."
+          ],
+          "examples": [
+            "Turn brightness to the min value."
+          ]
+        },
+        {
           "kind": "wifi_off",
           "description": "Turn Wi-Fi off in Settings.",
           "fields": {},
@@ -2153,6 +2179,16 @@
         {
           "id": "bluetooth_off",
           "description": "Turn Bluetooth off in Settings.",
+          "params": {}
+        },
+        {
+          "id": "brightness_max",
+          "description": "Turn the screen brightness to the maximum value.",
+          "params": {}
+        },
+        {
+          "id": "brightness_min",
+          "description": "Turn the screen brightness to the minimum value.",
           "params": {}
         }
       ]

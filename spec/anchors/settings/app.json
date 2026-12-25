@@ -40,6 +40,18 @@
       "pattern": "^(?:please\\s+)?turn\\s+bluetooth\\s+off\\s*[.!]?$",
       "fields": {},
       "engine_task": "turn bluetooth off"
+    },
+    {
+      "kind": "brightness_max",
+      "pattern": "^(?:please\\s+)?turn\\s+(?:the\\s+)?brightness\\s+(?:to\\s+)?(?:the\\s+)?max(?:imum)?(?:\\s+value)?\\s*[.!]?$",
+      "fields": {},
+      "engine_task": "brightness max"
+    },
+    {
+      "kind": "brightness_min",
+      "pattern": "^(?:please\\s+)?turn\\s+(?:the\\s+)?brightness\\s+(?:to\\s+)?(?:the\\s+)?min(?:imum)?(?:\\s+value)?\\s*[.!]?$",
+      "fields": {},
+      "engine_task": "brightness min"
     }
   ],
   "mask_vars": [],
@@ -60,6 +72,14 @@
     "bluetooth_off": [
       "bluetooth",
       "off"
+    ],
+    "brightness_max": [
+      "brightness",
+      "max"
+    ],
+    "brightness_min": [
+      "brightness",
+      "min"
     ]
   },
   "kind_terminals": {
@@ -74,6 +94,12 @@
     ],
     "bluetooth_off": [
       "s7off"
+    ],
+    "brightness_max": [
+      "s12max"
+    ],
+    "brightness_min": [
+      "s12min"
     ]
   },
   "requires_typed": {},
@@ -81,12 +107,19 @@
     "s3on",
     "s3off",
     "s7on",
-    "s7off"
+    "s7off",
+    "s12max",
+    "s12min"
   ],
   "out_of_scope_vars": {
     "wifi": "Wi-Fi switch on Settings > Network & internet > Internet; the anchor detects checked/unchecked and only taps when needed",
-    "bluetooth": "Bluetooth switch on Settings > Connected devices > Connection preferences > Bluetooth; the anchor detects checked/unchecked and only taps when needed"
+    "bluetooth": "Bluetooth switch on Settings > Connected devices > Connection preferences > Bluetooth; the anchor detects checked/unchecked and only taps when needed",
+    "brightness": "Opens Settings search -> Brightness level -> Display -> brightness slider and swipes the slider to the exact max/min coordinates; idempotent for Verify tasks."
   },
   "error_texts": [],
-  "evidence_prefix": "settings"
+  "evidence_prefix": "settings",
+  "ui_packages": [
+    "com.google.android.settings.intelligence",
+    "com.android.systemui"
+  ]
 }

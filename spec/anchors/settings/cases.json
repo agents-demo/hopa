@@ -207,6 +207,108 @@
         "finish"
       ],
       "expected": "ask_model"
+    },
+    {
+      "id": "c20-brightness-search",
+      "task": "Turn brightness to the max value.",
+      "kind": "brightness_max",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "s5",
+        "s8",
+        "finish"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c21-brightness-type",
+      "task": "Turn brightness to the max value.",
+      "kind": "brightness_max",
+      "question": "",
+      "calls": [
+        "s1",
+        "s8"
+      ],
+      "options": [
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c22-brightness-result",
+      "task": "Turn brightness to the max value.",
+      "kind": "brightness_max",
+      "question": "",
+      "calls": [
+        "s1",
+        "s8",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c23-brightness-slider",
+      "task": "Turn brightness to the max value.",
+      "kind": "brightness_max",
+      "question": "",
+      "calls": [
+        "s1",
+        "s8",
+        "s9",
+        "s10"
+      ],
+      "options": [
+        "s11",
+        "finish"
+      ],
+      "expected": "s11"
+    },
+    {
+      "id": "c24-brightness-max",
+      "task": "Turn brightness to the max value.",
+      "kind": "brightness_max",
+      "question": "",
+      "calls": [
+        "s1",
+        "s8",
+        "s9",
+        "s10",
+        "s11"
+      ],
+      "options": [
+        "s12max",
+        "s12min",
+        "finish"
+      ],
+      "expected": "s12max"
+    },
+    {
+      "id": "c25-brightness-min",
+      "task": "Turn brightness to the min value.",
+      "kind": "brightness_min",
+      "question": "",
+      "calls": [
+        "s1",
+        "s8",
+        "s9",
+        "s10",
+        "s11"
+      ],
+      "options": [
+        "s12max",
+        "s12min",
+        "finish"
+      ],
+      "expected": "s12min"
     }
   ]
 }

@@ -2939,7 +2939,7 @@ class AnchorDecisionPolicyTest {
         settingsPkg,
         ObservationNode(id = "settings_homepage_container"),
         ObservationNode(id = "homepage_title", text = "Settings"),
-        ObservationNode(id = "search_action_bar", clickable = true),
+        ObservationNode(ref = "search", id = "com.android.settings:id/search_action_bar", clickable = true),
         ObservationNode(
             ref = "net-row",
             type = "LinearLayout",
@@ -3087,6 +3087,108 @@ class AnchorDecisionPolicyTest {
     }
 
     private data class Quad(val goal: String, val targetOn: Boolean, val wifi: Boolean)
+
+    private val intelligencePkg = "com.google.android.settings.intelligence"
+    private val systemUiPkg = "com.android.systemui"
+
+    private fun settingsSearchOverlay(text: String = "", focused: Boolean = true) = screen(
+        intelligencePkg,
+        ObservationNode(
+            ref = "search-field",
+            type = EDIT,
+            id = "open_search_view_edit_text",
+            text = text,
+            focused = focused,
+            clickable = true,
+        ),
+    )
+
+    private fun settingsSearchBrightness() = screen(
+        intelligencePkg,
+        ObservationNode(id = "open_search_view_edit_text", text = "brightness"),
+        ObservationNode(
+            ref = "brightness-row",
+            type = "LinearLayout",
+            clickable = true,
+            children = listOf(ObservationNode(id = "android:id/title", text = "Brightness level")),
+        ),
+    )
+
+    private fun settingsDisplayPage() = screen(
+        settingsPkg,
+        ObservationNode(id = "android:id/action_bar"),
+        ObservationNode(description = "Display"),
+        ObservationNode(
+            ref = "brightness-level-row",
+            type = "LinearLayout",
+            clickable = true,
+            children = listOf(ObservationNode(id = "android:id/title", text = "Brightness level")),
+        ),
+        ObservationNode(type = "TextView", id = "android:id/title", text = "Dark theme"),
+    )
+
+    private fun settingsBrightnessOverlay() = screen(
+        systemUiPkg,
+        ObservationNode(
+            id = systemUiPkg + ":id/brightness_slider",
+            description = "Display brightness",
+        ),
+        ObservationNode(
+            type = "SeekBar",
+            id = systemUiPkg + ":id/slider",
+            description = "Display brightness",
+        ),
+    )
+
+    @Test
+    fun `settings brightness max and min swipe the SystemUI slider to the edge`() {
+        val anchor = AnchorCatalog.load(listOf("settings")).single()
+        for ((goal, max) in listOf(
+            Pair("Turn brightness to the max value.", true),
+            Pair("Turn brightness to the min value.", false),
+        )) {
+            val parsed = MissionParser.parse(anchor, goal)
+            assertEquals("OK", parsed.status, parsed.reason)
+            val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+            assertEquals(
+                "ui.launch",
+                (
+                    policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+                    ).action.kind,
+            )
+            assertEquals("search", (policy.anchorOn(goal, settingsHome()) as Decision.Act).action.ref)
+            val type = policy.anchorOn(goal, settingsSearchOverlay()) as Decision.Act
+            assertEquals("ui.type", type.action.kind)
+            assertEquals("brightness", type.action.text)
+            assertEquals(
+                "brightness-row",
+                (
+                    policy.anchorOn(goal, settingsSearchBrightness()) as Decision.Act
+                    ).action.ref,
+            )
+            assertEquals(
+                "brightness-level-row",
+                (
+                    policy.anchorOn(goal, settingsDisplayPage()) as Decision.Act
+                    ).action.ref,
+            )
+            val swipe = policy.anchorOn(goal, settingsBrightnessOverlay()) as Decision.Act
+            assertEquals("ui.swipe", swipe.action.kind)
+            if (max) {
+                assertEquals(60, swipe.action.x)
+                assertEquals(212, swipe.action.y)
+                assertEquals(1079, swipe.action.toX)
+                assertEquals(212, swipe.action.toY)
+                assertTrue(swipe.then.orEmpty().contains("max"), swipe.then.orEmpty())
+            } else {
+                assertEquals(1030, swipe.action.x)
+                assertEquals(212, swipe.action.y)
+                assertEquals(40, swipe.action.toX)
+                assertEquals(212, swipe.action.toY)
+                assertTrue(swipe.then.orEmpty().contains("min"), swipe.then.orEmpty())
+            }
+        }
+    }
 
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"

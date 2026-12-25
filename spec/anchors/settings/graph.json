@@ -3,10 +3,10 @@
     "app": "Settings",
     "package": "com.android.settings",
     "screen": "1080x2400",
-    "states": "8",
-    "transitions": "9",
+    "states": "14",
+    "transitions": "15",
     "task": "Turn wifi/bluetooth on or off through the Settings switches",
-    "note": "Captured from live uiautomator dumps of com.android.settings. Wi-Fi path: home -> Network & internet -> Internet -> switch_widget. Bluetooth path: home -> Connected devices -> Connection preferences -> Bluetooth -> switch_widget. Checked/unchecked states are terminals for on/off; the opposite state taps the switch and lands in the target terminal, so Verify tasks that start already in the target state finish immediately.",
+    "note": "Captured from live uiautomator dumps of com.android.settings. Wi-Fi path: home -> Network & internet -> Internet -> switch_widget. Bluetooth path: home -> Connected devices -> Connection preferences -> Bluetooth -> switch_widget. Checked/unchecked states are terminals for on/off; the opposite state taps the switch and lands in the target terminal, so Verify tasks that start already in the target state finish immediately. Brightness path: home search -> Brightness level result -> Display -> Brightness level -> SystemUI slider overlay swipe max/min with then answer.",
     "generated_from": "live uiautomator dumps of com.android.settings",
     "synthetic_states": []
   },
@@ -72,6 +72,17 @@
             "value": "Connected devices",
             "match": "exact",
             "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s8",
+          "op": "click",
+          "action": "ui.click(Search settings)",
+          "target": "Search settings bar on the Settings home",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.settings:id/search_action_bar",
+            "match": "exact"
           }
         }
       ],
@@ -419,6 +430,259 @@
       "explored": [
         "Bluetooth is off when the Use Bluetooth switch is unchecked."
       ]
+    },
+    {
+      "id": "s8",
+      "label": "Settings search overlay - search field focused",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "open_search_view_edit_text"
+          },
+          {
+            "kind": "focused_id",
+            "value": "open_search_view_edit_text"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "open_search_view_edit_text",
+          "open_search_view_clear_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s9",
+          "op": "set_text",
+          "action": "ui.type(brightness)",
+          "target": "the Settings search field",
+          "find": null,
+          "text": "brightness"
+        }
+      ],
+      "explored": [
+        "Tapping Search settings opens the SettingsIntelligence search overlay with the EditText focused."
+      ]
+    },
+    {
+      "id": "s9",
+      "label": "Settings search results - Brightness level row",
+      "final": false,
+      "identify": {
+        "priority": 55,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "open_search_view_edit_text"
+          },
+          {
+            "kind": "text",
+            "value": "brightness",
+            "id": "open_search_view_edit_text"
+          },
+          {
+            "kind": "text",
+            "value": "Brightness level",
+            "id": "android:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "open_search_view_edit_text",
+          "android:id/title",
+          "layout_results"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(Brightness level result)",
+          "target": "Brightness level search result",
+          "find": {
+            "by": "text",
+            "value": "Brightness level",
+            "match": "exact",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Search results show Brightness level; tapping opens Display."
+      ]
+    },
+    {
+      "id": "s10",
+      "label": "Display page - Brightness level row",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "desc",
+            "value": "Display"
+          },
+          {
+            "kind": "text",
+            "value": "Brightness level",
+            "id": "android:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Dark theme",
+            "id": "android:id/title"
+          },
+          {
+            "kind": "has_id",
+            "value": "action_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar",
+          "recycler_view",
+          "android:id/title",
+          "android:id/summary"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s11",
+          "op": "click",
+          "action": "ui.click(Brightness level)",
+          "target": "Brightness level row on the Display page",
+          "find": {
+            "by": "text",
+            "value": "Brightness level",
+            "match": "exact",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Display page shows Brightness level summary percent and opens the SystemUI brightness slider overlay."
+      ]
+    },
+    {
+      "id": "s11",
+      "label": "SystemUI brightness slider overlay",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.systemui:id/brightness_slider"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.android.systemui:id/slider"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.systemui:id/brightness_slider",
+          "com.android.systemui:id/slider"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s12max",
+          "op": "swipe",
+          "action": "ui.swipe(brightness slider to max)",
+          "target": "the brightness SeekBar dragged to the right edge (max)",
+          "find": null,
+          "move": {
+            "from": [
+              60,
+              212
+            ],
+            "to": [
+              1079,
+              212
+            ],
+            "duration_ms": 500
+          },
+          "then": "Done: brightness set to max."
+        },
+        {
+          "to": "s12min",
+          "op": "swipe",
+          "action": "ui.swipe(brightness slider to min)",
+          "target": "the brightness SeekBar dragged to the left edge (min)",
+          "find": null,
+          "move": {
+            "from": [
+              1030,
+              212
+            ],
+            "to": [
+              40,
+              212
+            ],
+            "duration_ms": 500
+          },
+          "then": "Done: brightness set to min."
+        }
+      ],
+      "explored": [
+        "The slider bounds are [42,149][1038,275] on the 1080x2400 emulator; swipe 60->1079 sets 255 and 1030->40 sets 1."
+      ]
+    },
+    {
+      "id": "s12max",
+      "label": "Brightness slider set to max",
+      "final": true,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.systemui:id/brightness_slider"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.systemui:id/brightness_slider"
+        ]
+      },
+      "transitions": [],
+      "explored": []
+    },
+    {
+      "id": "s12min",
+      "label": "Brightness slider set to min",
+      "final": true,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.systemui:id/brightness_slider"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.systemui:id/brightness_slider"
+        ]
+      },
+      "transitions": [],
+      "explored": []
     }
   ]
 }

@@ -114,6 +114,13 @@
   `SystemBluetoothOnVerify`, `SystemBluetoothTurnOff`, `SystemBluetoothOffVerify` all
   pass with every step from `anchors` and no handoffs on seeds 30 and 123 (~7.1k planner
   tokens each; model-only `SystemWifiTurnOn` was 36,045 tokens).
+- Settings **brightness missions** (`brightness_max`, `brightness_min`): "Turn
+  brightness to the max/min value." opens Settings search, opens Brightness level on
+  the Display page and drags the SystemUI brightness SeekBar to the exact max/min edge
+  (60,212 -> 1079,212 / 1030,212 -> 40,212 on 1080x2400) with a terminal answer.
+  Benchmark: `SystemBrightnessMax`, `SystemBrightnessMaxVerify`, `SystemBrightnessMin`
+  and `SystemBrightnessMinVerify` pass with every step from `anchors` and no handoffs
+  on seeds 30 and 123 (~7.4k planner tokens each; model-only brightness failed).
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

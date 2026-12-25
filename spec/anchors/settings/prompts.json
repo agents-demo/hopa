@@ -29,6 +29,22 @@
     {
       "prompt": "Turn airplane mode on.",
       "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Turn brightness to the max value.",
+      "status": "OK",
+      "kind": "brightness_max",
+      "vars": {}
+    },
+    {
+      "prompt": "Turn brightness to the min value.",
+      "status": "OK",
+      "kind": "brightness_min",
+      "vars": {}
+    },
+    {
+      "prompt": "Turn auto-rotate on.",
+      "status": "NEEDS_MODEL"
     }
   ]
 }

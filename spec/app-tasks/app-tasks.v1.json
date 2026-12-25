@@ -1811,6 +1811,22 @@
           }
         },
         {
+          "id": "brightness_max",
+          "description": "Turn the screen brightness to the maximum value.",
+          "anchor": {
+            "kind": "brightness_max",
+            "mission": "Turn brightness to the max value."
+          }
+        },
+        {
+          "id": "brightness_min",
+          "description": "Turn the screen brightness to the minimum value.",
+          "anchor": {
+            "kind": "brightness_min",
+            "mission": "Turn brightness to the min value."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

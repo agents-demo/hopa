@@ -614,6 +614,19 @@ class AnchorPlanSourceTest {
     }
 
     @Test
+    fun `a settings brightness mission becomes the anchor step`() = runBlocking {
+        val goal = "Turn brightness to the max value."
+        val model = ScriptedModel(listOf("settings: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("settings", step.app)
+        assertEquals(goal, step.mission)
+        assertTrue(model.requests.single().messages.first().content.contains("brightness_max"))
+    }
+
+    @Test
     fun `a settings toggle mission becomes the anchor step`() = runBlocking {
         val goal = "Turn wifi on."
         val model = ScriptedModel(listOf("settings: $goal"))

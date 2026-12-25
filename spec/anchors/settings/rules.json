@@ -1,6 +1,6 @@
 {
   "name": "Settings - next-state rules",
-  "provenance": "Hand-written rules for wifi_on/off and bluetooth_on/off through the Settings switches; probabilities illustrative.",
+  "provenance": "Hand-written rules for wifi_on/off and bluetooth_on/off through the Settings switches; probabilities illustrative. Brightness walks s1 -> s8 -> s9 -> s10 -> s11 -> s12max/s12min with then.",
   "rules": [
     {
       "id": "r01-wifi-network",
@@ -162,6 +162,82 @@
       "progress_value": "s7off",
       "probability": 0.95,
       "description": "Bluetooth switch OFF on bluetooth_off -> done"
+    },
+    {
+      "id": "r14-brightness-search",
+      "decision": "s8",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "brightness_max",
+        "brightness_min"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "brightness mission at Settings home -> tap Search settings"
+    },
+    {
+      "id": "r15-brightness-type",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "brightness_max",
+        "brightness_min"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s8",
+      "probability": 0.95,
+      "description": "search overlay focused -> type brightness"
+    },
+    {
+      "id": "r16-brightness-open-result",
+      "decision": "s10",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "brightness_max",
+        "brightness_min"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s9",
+      "probability": 0.95,
+      "description": "search results -> open Brightness level"
+    },
+    {
+      "id": "r17-brightness-open-slider",
+      "decision": "s11",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "brightness_max",
+        "brightness_min"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10",
+      "probability": 0.95,
+      "description": "Display page -> tap Brightness level to open the SystemUI slider"
+    },
+    {
+      "id": "r18-brightness-max",
+      "decision": "s12max",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "brightness_max"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s11",
+      "probability": 0.95,
+      "description": "slider overlay -> swipe to max"
+    },
+    {
+      "id": "r19-brightness-min",
+      "decision": "s12min",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "brightness_min"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s11",
+      "probability": 0.95,
+      "description": "slider overlay -> swipe to min"
     }
   ]
 }
