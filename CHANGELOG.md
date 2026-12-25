@@ -239,6 +239,12 @@
   Benchmark: `ExpenseAddSingle` passes with every step from `anchors` and no handoffs on
   seeds 30 (text block, Health Care) and 123 (CSV, Entertainment) (10,903 / 10,871
   planner tokens vs 82,003 in model-only).
+- **Clock timer anchor** (`set_timer` plus optional mission `pad`/`split_digits`):
+  "Create a timer with <hours> hours, <minutes> minutes, and <seconds> seconds. Do not
+  start the timer." pads the three values to HHMMSS, splits the six digits into selector
+  variables, taps the keypad digits in order and proves the exact HHh MMm SSs display
+  without starting. Benchmark: `ClockTimerEntry` passes with every step from `anchors`
+  and no handoffs on seeds 30 and 123 (10,863 / 10,845 planner tokens).
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

@@ -86,6 +86,15 @@ object MissionParser {
             for ((field, value) in spec.defaults) {
                 if (variables[field].isNullOrBlank()) variables[field] = value
             }
+            for ((field, width) in spec.pad) {
+                variables[field]?.let { if (it.length < width) variables[field] = it.padStart(width, '0') }
+            }
+            for ((target, template) in spec.splitDigits) {
+                val resolved = Regex("""\$\{(\w+)\}""").replace(template) { m ->
+                    variables[m.groupValues[1]] ?: m.value
+                }
+                resolved.forEachIndexed { i, ch -> variables["$target${i + 1}"] = ch.toString() }
+            }
             val problems = spec.fields.mapNotNull { (field, kind) ->
                 checkField(field, variables[field].orEmpty(), kind)
             }.toMutableList()

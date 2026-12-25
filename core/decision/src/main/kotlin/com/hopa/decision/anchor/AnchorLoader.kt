@@ -136,6 +136,9 @@ object AnchorLoader {
             },
             fill = obj.obj("fill").mapValues { it.value.text() },
             defaults = obj.obj("defaults").mapValues { it.value.text() },
+            pad = obj.obj("pad").mapValues { (_, v) -> (v as? JsonPrimitive)?.intOrNull ?: 0 }
+                .filterValues { it > 0 },
+            splitDigits = obj.obj("split_digits").mapValues { it.value.text() },
             engineTask = obj["engine_task"]?.text()?.takeIf { it.isNotBlank() },
         )
     }

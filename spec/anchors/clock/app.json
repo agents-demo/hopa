@@ -33,6 +33,24 @@
       "pattern": "^(?:please\\s+)?open\\s+(?:the\\s+)?clock\\s+app\\.?(?:\\s+clear\\s+any\\s+pop-?ups\\s+that\\s+may\\s+appear\\s+by\\s+granting\\s+all\\s+permissions\\s+that\\s+are\\s+required\\.?)?\\s*$",
       "fields": {},
       "engine_task": "open app"
+    },
+    {
+      "kind": "set_timer",
+      "pattern": "^(?:please\\s+)?create\\s+a\\s+timer\\s+with\\s+(?P<hours>\\d{1,2})\\s+hours?,\\s*(?P<minutes>\\d{1,2})\\s+minutes?,\\s*and\\s+(?P<seconds>\\d{1,2})\\s+seconds?\\.?\\s*do\\s+not\\s+start\\s+the\\s+timer\\.?$",
+      "fields": {
+        "hours": "text",
+        "minutes": "text",
+        "seconds": "text"
+      },
+      "pad": {
+        "hours": 2,
+        "minutes": 2,
+        "seconds": 2
+      },
+      "split_digits": {
+        "d": "${hours}${minutes}${seconds}"
+      },
+      "engine_task": "set a timer"
     }
   ],
   "label_cues": {
@@ -45,6 +63,10 @@
     "open_app": [
       "open",
       "app"
+    ],
+    "set_timer": [
+      "timer",
+      "create"
     ]
   },
   "kind_terminals": {
@@ -56,6 +78,9 @@
     ],
     "open_app": [
       "s1"
+    ],
+    "set_timer": [
+      "s10"
     ]
   },
   "finish_states": [
@@ -63,10 +88,14 @@
     "s3"
   ],
   "out_of_scope_vars": {
-    "open_app": "Opens the clock app to its home screen; no permission prompt is auto-allowed."
+    "open_app": "Opens the clock app to its home screen; no permission prompt is auto-allowed.",
+    "set_timer": "Creates (but does not start) a timer by tapping the six HHMMSS keypad digits; the final display text proves the exact hours/minutes/seconds."
   },
   "error_texts": [
     "Clock keeps stopping"
   ],
-  "evidence_prefix": "clock"
+  "evidence_prefix": "clock",
+  "requires_typed": {
+    "set_timer": "s9"
+  }
 }

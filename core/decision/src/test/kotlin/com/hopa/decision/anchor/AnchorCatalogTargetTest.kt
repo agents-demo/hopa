@@ -263,6 +263,17 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld Clock timer goal routes to its anchor`() {
+        assertEquals(
+            "Clock",
+            AnchorCatalog.target(
+                apps,
+                "Create a timer with 0 hours, 1 minutes, and 3 seconds. Do not start the timer.",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `AndroidWorld open-app goals route to their anchors`() {
         val expected = mapOf(
             "camera" to "Camera",

@@ -1651,6 +1651,34 @@
           }
         },
         {
+          "id": "set_timer",
+          "description": "Create a timer with the given hours, minutes and seconds without starting it.",
+          "params": {
+            "hours": {
+              "type": "text",
+              "required": true,
+              "description": "Hours (0-23).",
+              "example": "0"
+            },
+            "minutes": {
+              "type": "text",
+              "required": true,
+              "description": "Minutes (0-59).",
+              "example": "1"
+            },
+            "seconds": {
+              "type": "text",
+              "required": true,
+              "description": "Seconds (0-59).",
+              "example": "3"
+            }
+          },
+          "anchor": {
+            "kind": "set_timer",
+            "mission": "Create a timer with {hours} hours, {minutes} minutes, and {seconds} seconds. Do not start the timer."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

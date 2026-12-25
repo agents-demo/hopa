@@ -33,12 +33,6 @@
       "vars": {}
     },
     {
-      "prompt": "Create a timer with 1 hours, 2 minutes, and 3 seconds. Do not start the timer.",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
       "prompt": "Set an alarm for 7 AM.",
       "status": "NEEDS_MODEL",
       "kind": "",
@@ -55,6 +49,38 @@
       "status": "OK",
       "kind": "open_app",
       "vars": {}
+    },
+    {
+      "prompt": "Create a timer with 0 hours, 1 minutes, and 3 seconds. Do not start the timer.",
+      "status": "OK",
+      "kind": "set_timer",
+      "vars": {
+        "hours": "00",
+        "minutes": "01",
+        "seconds": "03",
+        "d1": "0",
+        "d2": "0",
+        "d3": "0",
+        "d4": "1",
+        "d5": "0",
+        "d6": "3"
+      }
+    },
+    {
+      "prompt": "Create a timer with 12 hours, 34 minutes, and 56 seconds. Do not start the timer.",
+      "status": "OK",
+      "kind": "set_timer",
+      "vars": {
+        "hours": "12",
+        "minutes": "34",
+        "seconds": "56",
+        "d1": "1",
+        "d2": "2",
+        "d3": "3",
+        "d4": "4",
+        "d5": "5",
+        "d6": "6"
+      }
     }
   ]
 }

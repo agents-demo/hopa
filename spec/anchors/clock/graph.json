@@ -5,7 +5,10 @@
     "device": "medium_phone (emulator-5554)",
     "screen": "1080x2400",
     "app_version": "7.4 (504317960)",
-    "task": "Run or pause the stopwatch"
+    "task": "Run or pause the stopwatch",
+    "states": "10",
+    "transitions": "10",
+    "note": " set_timer: Clock home s1 -> Timer tab s4 -> six tracked keypad states s4..s9 tapping d1..d6 -> final exact-time display s10 (not started)."
   },
   "states": [
     {
@@ -35,6 +38,17 @@
           "find": {
             "by": "resource-id",
             "value": "com.google.android.deskclock:id/tab_menu_stopwatch",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s4",
+          "op": "click",
+          "action": "ui.click(desc='Timer')",
+          "target": "the Timer tab in the bottom navigation",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.deskclock:id/tab_menu_timer",
             "match": "exact"
           }
         }
@@ -119,6 +133,311 @@
             "match": "exact"
           }
         }
+      ]
+    },
+    {
+      "id": "s4",
+      "label": "Timer keypad - digit 1 entering",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Timer",
+            "id": "com.google.android.deskclock:id/action_bar_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.deskclock:id/timer_setup_time"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.deskclock:id/timer_setup_digits"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.deskclock:id/action_bar_title",
+          "com.google.android.deskclock:id/timer_setup_time",
+          "com.google.android.deskclock:id/timer_setup_digits"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(timer keypad digit 1)",
+          "target": "the timer keypad digit ${d1} (HHMMSS position 1)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.deskclock:id/timer_setup_digit_${d1}",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Clock timer keypad fills 6-digit HHMMSS from the right; leading zeros keep the same time."
+      ]
+    },
+    {
+      "id": "s5",
+      "label": "Timer keypad - digit 2 entering",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Timer",
+            "id": "com.google.android.deskclock:id/action_bar_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.deskclock:id/timer_setup_time"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.deskclock:id/timer_setup_digits"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.deskclock:id/action_bar_title",
+          "com.google.android.deskclock:id/timer_setup_time",
+          "com.google.android.deskclock:id/timer_setup_digits"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "click",
+          "action": "ui.click(timer keypad digit 2)",
+          "target": "the timer keypad digit ${d2} (HHMMSS position 2)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.deskclock:id/timer_setup_digit_${d2}",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Clock timer keypad fills 6-digit HHMMSS from the right; leading zeros keep the same time."
+      ]
+    },
+    {
+      "id": "s6",
+      "label": "Timer keypad - digit 3 entering",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Timer",
+            "id": "com.google.android.deskclock:id/action_bar_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.deskclock:id/timer_setup_time"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.deskclock:id/timer_setup_digits"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.deskclock:id/action_bar_title",
+          "com.google.android.deskclock:id/timer_setup_time",
+          "com.google.android.deskclock:id/timer_setup_digits"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s7",
+          "op": "click",
+          "action": "ui.click(timer keypad digit 3)",
+          "target": "the timer keypad digit ${d3} (HHMMSS position 3)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.deskclock:id/timer_setup_digit_${d3}",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Clock timer keypad fills 6-digit HHMMSS from the right; leading zeros keep the same time."
+      ]
+    },
+    {
+      "id": "s7",
+      "label": "Timer keypad - digit 4 entering",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Timer",
+            "id": "com.google.android.deskclock:id/action_bar_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.deskclock:id/timer_setup_time"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.deskclock:id/timer_setup_digits"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.deskclock:id/action_bar_title",
+          "com.google.android.deskclock:id/timer_setup_time",
+          "com.google.android.deskclock:id/timer_setup_digits"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s8",
+          "op": "click",
+          "action": "ui.click(timer keypad digit 4)",
+          "target": "the timer keypad digit ${d4} (HHMMSS position 4)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.deskclock:id/timer_setup_digit_${d4}",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Clock timer keypad fills 6-digit HHMMSS from the right; leading zeros keep the same time."
+      ]
+    },
+    {
+      "id": "s8",
+      "label": "Timer keypad - digit 5 entering",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Timer",
+            "id": "com.google.android.deskclock:id/action_bar_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.deskclock:id/timer_setup_time"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.deskclock:id/timer_setup_digits"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.deskclock:id/action_bar_title",
+          "com.google.android.deskclock:id/timer_setup_time",
+          "com.google.android.deskclock:id/timer_setup_digits"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(timer keypad digit 5)",
+          "target": "the timer keypad digit ${d5} (HHMMSS position 5)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.deskclock:id/timer_setup_digit_${d5}",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Clock timer keypad fills 6-digit HHMMSS from the right; leading zeros keep the same time."
+      ]
+    },
+    {
+      "id": "s9",
+      "label": "Timer keypad - last digit entering",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Timer",
+            "id": "com.google.android.deskclock:id/action_bar_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.deskclock:id/timer_setup_time"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.deskclock:id/timer_setup_digits"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.deskclock:id/action_bar_title",
+          "com.google.android.deskclock:id/timer_setup_time",
+          "com.google.android.deskclock:id/timer_setup_digits"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(timer keypad digit 6)",
+          "target": "the timer keypad digit ${d6} (HHMMSS position 6)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.deskclock:id/timer_setup_digit_${d6}",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Clock timer keypad fills 6-digit HHMMSS from the right; leading zeros keep the same time."
+      ]
+    },
+    {
+      "id": "s10",
+      "label": "Timer set - exact requested time displayed (not started)",
+      "final": true,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.deskclock:id/timer_setup_time"
+          },
+          {
+            "kind": "text",
+            "value": "${hours}h ${minutes}m ${seconds}s",
+            "id": "com.google.android.deskclock:id/timer_setup_time"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.deskclock:id/timer_setup_time",
+          "com.google.android.deskclock:id/timer_setup_digits"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "The timer setup display shows HHh MMm SSs after all 6 digits; Do not start the timer."
       ]
     }
   ]

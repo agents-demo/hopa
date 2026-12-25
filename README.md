@@ -279,6 +279,8 @@ address in one tap.
   the result and asks approval before confirming Yes.
 - On Android, **Chrome** is covered by an anchor too: copying a requested text to the
   clipboard focuses the address bar, types the text, long-presses it and taps Copy.
+- On Android, **Clock** also covers creating a timer without starting it by tapping the
+  six-digit HHMMSS keypad and proving the final display.
 - On Android, the **Camera, Clock, Contacts, Settings and Phone dialer** anchors also open
   their app from an "Open the <app> app." request and finish on the home screen without
   blindly allowing system permission prompts.

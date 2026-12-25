@@ -143,6 +143,10 @@ data class MissionSpec(
     val fill: Map<String, String> = emptyMap(),
     /** Values for fields the pattern leaves optional (e.g. camera video defaults seconds to 30). */
     val defaults: Map<String, String> = emptyMap(),
+    /** Field name -> minimum width, left-padded with zeros (Clock timer HHMMSS keypad). */
+    val pad: Map<String, Int> = emptyMap(),
+    /** Target name -> template whose resolved characters become target1..targetN variables. */
+    val splitDigits: Map<String, String> = emptyMap(),
     /** The task template the rules see verbatim; when absent the policy masks the mission. */
     val engineTask: String? = null,
 )

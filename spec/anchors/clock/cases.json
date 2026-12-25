@@ -105,6 +105,145 @@
         "finish"
       ],
       "expected": "ask_model"
+    },
+    {
+      "id": "c-timer-tab",
+      "task": "Create a timer with ${hours} hours, ${minutes} minutes, and ${seconds} seconds. Do not start the timer.",
+      "kind": "set_timer",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c-timer-digit-1",
+      "task": "Create a timer with ${hours} hours, ${minutes} minutes, and ${seconds} seconds. Do not start the timer.",
+      "kind": "set_timer",
+      "question": "",
+      "calls": [
+        "s1",
+        "s4"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c-timer-digit-2",
+      "task": "Create a timer with ${hours} hours, ${minutes} minutes, and ${seconds} seconds. Do not start the timer.",
+      "kind": "set_timer",
+      "question": "",
+      "calls": [
+        "s1",
+        "s4",
+        "s5"
+      ],
+      "options": [
+        "s6",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c-timer-digit-3",
+      "task": "Create a timer with ${hours} hours, ${minutes} minutes, and ${seconds} seconds. Do not start the timer.",
+      "kind": "set_timer",
+      "question": "",
+      "calls": [
+        "s1",
+        "s4",
+        "s5",
+        "s6"
+      ],
+      "options": [
+        "s7",
+        "finish"
+      ],
+      "expected": "s7"
+    },
+    {
+      "id": "c-timer-digit-4",
+      "task": "Create a timer with ${hours} hours, ${minutes} minutes, and ${seconds} seconds. Do not start the timer.",
+      "kind": "set_timer",
+      "question": "",
+      "calls": [
+        "s1",
+        "s4",
+        "s5",
+        "s6",
+        "s7"
+      ],
+      "options": [
+        "s8",
+        "finish"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c-timer-digit-5",
+      "task": "Create a timer with ${hours} hours, ${minutes} minutes, and ${seconds} seconds. Do not start the timer.",
+      "kind": "set_timer",
+      "question": "",
+      "calls": [
+        "s1",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8"
+      ],
+      "options": [
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c-timer-digit-6",
+      "task": "Create a timer with ${hours} hours, ${minutes} minutes, and ${seconds} seconds. Do not start the timer.",
+      "kind": "set_timer",
+      "question": "",
+      "calls": [
+        "s1",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c-timer-done",
+      "task": "Create a timer with ${hours} hours, ${minutes} minutes, and ${seconds} seconds. Do not start the timer.",
+      "kind": "set_timer",
+      "question": "",
+      "calls": [
+        "s1",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9",
+        "s10"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

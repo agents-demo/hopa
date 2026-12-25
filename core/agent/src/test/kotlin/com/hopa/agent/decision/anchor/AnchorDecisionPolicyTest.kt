@@ -4415,6 +4415,57 @@ class AnchorDecisionPolicyTest {
         assertTrue(save.then.orEmpty().contains("expense saved"), save.then.orEmpty())
     }
 
+    private fun clockTimerScreen(display: String = "00h 00m 00s") = screen(
+        "com.google.android.deskclock",
+        ObservationNode(
+            id = "com.google.android.deskclock:id/action_bar_title",
+            text = "Timer",
+        ),
+        ObservationNode(id = "com.google.android.deskclock:id/timer_setup_time", text = display),
+        ObservationNode(id = "com.google.android.deskclock:id/timer_setup_digits"),
+        *('0'..'9').map { d ->
+            ObservationNode(
+                ref = "digit$d",
+                type = BUTTON,
+                id = "com.google.android.deskclock:id/timer_setup_digit_$d",
+                text = d.toString(),
+                clickable = true,
+            )
+        }.toTypedArray(),
+    )
+
+    @Test
+    fun `clock timer mission taps the six HHMMSS keypad digits without starting`() {
+        val anchor = AnchorCatalog.load(listOf("clock")).single()
+        val goal = "Create a timer with 0 hours, 1 minutes, and 3 seconds. Do not start the timer."
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+        val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        val home = screen(
+            "com.google.android.deskclock",
+            ObservationNode(id = "com.google.android.deskclock:id/action_bar_title", text = "Clock"),
+            ObservationNode(id = "com.google.android.deskclock:id/tab_menu_stopwatch"),
+            ObservationNode(
+                ref = "timer",
+                type = "FrameLayout",
+                id = "com.google.android.deskclock:id/tab_menu_timer",
+                clickable = true,
+            ),
+        )
+        assertEquals("timer", (policy.anchorOn(goal, home) as Decision.Act).action.ref)
+        val expected = listOf("0", "0", "0", "1", "0", "3")
+        for (i in expected.indices) {
+            val act = policy.anchorOn(goal, clockTimerScreen()) as Decision.Act
+            assertEquals("ui.tap", act.action.kind, "digit ${i + 1}")
+            assertEquals("digit${expected[i]}", act.action.ref, "digit ${i + 1}")
+        }
+        val done = policy.anchorOn(goal, clockTimerScreen("00h 01m 03s"))
+        assertTrue(done is Decision.Say, "done=$done")
+        assertTrue((done as Decision.Say).answer.contains("Timer set"), done.answer)
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

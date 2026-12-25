@@ -523,6 +523,24 @@
             "Run the stopwatch.",
             "Start the stopwatch"
           ]
+        },
+        {
+          "kind": "set_timer",
+          "description": "Create a timer with the given hours, minutes and seconds without starting it.",
+          "fields": {
+            "hours": "text",
+            "minutes": "text",
+            "seconds": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Create a timer with {hours} hours, {minutes} minutes, and {seconds} seconds. Do not start the timer."
+          ],
+          "examples": [
+            "Create a timer with 0 hours, 1 minutes, and 3 seconds. Do not start the timer.",
+            "Create a timer with 12 hours, 34 minutes, and 56 seconds. Do not start the timer."
+          ]
         }
       ],
       "tasks": [
@@ -540,6 +558,36 @@
           "id": "open_app",
           "description": "Open the Clock app and clear required permission pop-ups.",
           "params": {}
+        },
+        {
+          "id": "set_timer",
+          "description": "Create a timer with the given hours, minutes and seconds without starting it.",
+          "params": {
+            "hours": {
+              "type": "text",
+              "required": true,
+              "description": "Hours (0-23).",
+              "values": [],
+              "default": "",
+              "example": "0"
+            },
+            "minutes": {
+              "type": "text",
+              "required": true,
+              "description": "Minutes (0-59).",
+              "values": [],
+              "default": "",
+              "example": "1"
+            },
+            "seconds": {
+              "type": "text",
+              "required": true,
+              "description": "Seconds (0-59).",
+              "values": [],
+              "default": "",
+              "example": "3"
+            }
+          }
         }
       ]
     },
