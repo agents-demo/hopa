@@ -276,7 +276,9 @@ address in one tap.
   `system.addEvent` channel to prefill title/description/time/duration, then taps Save
   and confirms the Disclaimer dialog; recurring events also pick Daily/Weekly in the
   repetition dialog before saving; deleting one event searches its exact title, selects
-  the result and asks approval before confirming Yes.
+  the result and asks approval before confirming Yes; deleting all events on a relative
+  weekday or an absolute October date taps the fixed week-grid cell by day index, then
+  loops event editor -> Delete -> approval Yes until the day page is empty.
 - On Android, **Chrome** is covered by an anchor too: copying a requested text to the
   clipboard focuses the address bar, types the text, long-presses it and taps Copy.
 - On Android, **Clock** also covers creating a timer without starting it by tapping the
@@ -290,9 +292,6 @@ address in one tap.
 - On Android, **OsmAnd** is covered by an anchor too: adding a favorite location marker
   searches the map for the location or coordinates, opens the result, taps Add, names the
   favorite and taps Save; adding a location marker uses the same search and taps Marker.
-- On Android, **Simple Calendar Pro** also deletes all events on a relative weekday by
-  tapping the week-grid cell and looping event Delete approvals until the day list is
-  empty.
 - On Android, **Pro Expense** is covered by an anchor too: adding an expense fills the
   form (swiping the category row when needed), picks the category and note and saves;
   deleting named expenses (one or three in order) opens

@@ -283,6 +283,13 @@
   with every step from `anchors` and no handoffs on seeds 30 and 123 (3,690 / 3,703
   planner tokens in the final approval turn vs 69,003 in model-only; `--benchmark-approval`);
   add-event and delete-one-event re-verified.
+- **Simple Calendar Pro absolute-date delete mission** (`delete_date_events`): "In Simple
+  Calendar Pro, delete all the calendar events on <2023-10-D>" maps the date to its fixed
+  October 2023 week-grid cell index (`d + 6`), taps the day cell, and reuses the
+  event-editor delete approval loop until the day list is empty. Benchmark:
+  `SimpleCalendarDeleteEvents` passes with every step from `anchors` and no handoffs on
+  seeds 30 and 123 (3,740 / 3,731 planner tokens in the final approval turn vs a
+  122,568-token failed model-only baseline; `--benchmark-approval`).
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single
