@@ -2369,6 +2369,34 @@
           }
         },
         {
+          "id": "delete_recipe_three",
+          "description": "Delete three named recipes from Broccoli (asks approval before each DELETE).",
+          "params": {
+            "e1": {
+              "type": "text",
+              "required": true,
+              "description": "First recipe title.",
+              "example": "Thai Peanut Noodle Salad"
+            },
+            "e2": {
+              "type": "text",
+              "required": true,
+              "description": "Second recipe title.",
+              "example": "Lentil Soup"
+            },
+            "e3": {
+              "type": "text",
+              "required": true,
+              "description": "Third recipe title.",
+              "example": "Greek Salad Pita Pockets"
+            }
+          },
+          "anchor": {
+            "kind": "delete_recipe_three",
+            "mission": "Delete the following recipes from Broccoli app: {e1}, {e2}, {e3}."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

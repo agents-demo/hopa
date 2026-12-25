@@ -269,6 +269,12 @@
   Messenger" into the Markor `create_note` anchor and the Simple SMS `send_sms` anchor.
   Benchmark: `MarkorCreateNoteAndSms` passes with every step from `anchors` and no
   handoffs on seeds 30 and 123 (20,753 / 20,698 planner tokens; `--benchmark-approval`).
+- **Broccoli multi-delete mission** (`delete_recipe_three`): "Delete the following recipes
+  from Broccoli app: <e1>, <e2>, <e3>." opens each named card, uses More options -> Delete
+  and asks approval on each Delete this recipe? DELETE (third finishes with `then`).
+  Benchmark: `RecipeDeleteMultipleRecipes` passes with every step from `anchors` and no
+  handoffs on seeds 30 and 123 (3,659 / 3,659 planner tokens in the final approval turn;
+  `--benchmark-approval`); `RecipeDeleteSingleRecipe` re-verified.
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

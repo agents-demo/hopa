@@ -4,6 +4,9 @@
   "home_state": "s0",
   "home_states": [
     "s0",
+    "s10",
+    "s11",
+    "s12",
     "s4"
   ],
   "strip_app_prefix": [
@@ -18,14 +21,27 @@
   "missions": [
     {
       "kind": "delete_recipe_one",
-      "pattern": "^(?:please\\s+)?delete\\s+the\\s+following\\s+recipes?\\s+from\\s+broccoli\\s+app:\\s*(?P<title>.+?)\\s*\\.?$",
+      "pattern": "^(?:please\\s+)?delete\\s+the\\s+following\\s+recipes?\\s+from\\s+broccoli\\s+app:\\s*(?P<title>[^,]+?)\\s*\\.?$",
       "fields": {
         "title": "text"
       },
       "engine_task": "delete recipe"
+    },
+    {
+      "kind": "delete_recipe_three",
+      "pattern": "^(?:please\\s+)?delete\\s+the\\s+following\\s+recipes?\\s+from\\s+broccoli\\s+app:\\s*(?P<e1>.+?),\\s*(?P<e2>.+?),\\s*(?P<e3>.+?)\\s*\\.?$",
+      "fields": {
+        "e1": "text",
+        "e2": "text",
+        "e3": "text"
+      },
+      "engine_task": "delete three recipes"
     }
   ],
   "mask_vars": [
+    "e1",
+    "e2",
+    "e3",
     "title"
   ],
   "task_mask": true,
@@ -33,11 +49,16 @@
     "delete_recipe_one": [
       "delete",
       "recipe"
+    ],
+    "delete_recipe_three": [
+      "delete",
+      "recipe"
     ]
   },
   "finish_states": [],
   "out_of_scope_vars": {
-    "delete_recipe_one": "Deletes one recipe opened from the card list; the DELETE confirmation is approval-gated."
+    "delete_recipe_one": "Deletes one recipe opened from the card list; the DELETE confirmation is approval-gated.",
+    "delete_recipe_three": "Deletes three named recipe cards in order, each More options -> Delete -> DELETE confirmation approval-gated; third ends with then."
   },
   "error_texts": [],
   "evidence_prefix": "broccoli"

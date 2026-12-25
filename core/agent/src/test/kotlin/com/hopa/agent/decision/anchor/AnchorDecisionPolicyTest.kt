@@ -4604,6 +4604,59 @@ class AnchorDecisionPolicyTest {
         assertTrue(done is Decision.Say, "done=$done")
     }
 
+    private fun broccoliHomeMany(vararg titles: String) = screen(
+        broccoliPkg,
+        ObservationNode(id = broccoliId + "recycler_view"),
+        ObservationNode(id = broccoliId + "fab_recipes"),
+        *titles.map { title ->
+            ObservationNode(
+                ref = "card-$title",
+                type = "CardView",
+                clickable = true,
+                children = listOf(
+                    ObservationNode(type = "TextView", id = broccoliId + "card_text_view_title", text = title),
+                ),
+            )
+        }.toTypedArray(),
+    )
+
+    @Test
+    fun `broccoli deletes three recipes with three approvals`() {
+        val anchor = AnchorCatalog.load(listOf("broccoli")).single()
+        val titles = listOf("Thai Peanut Noodle Salad", "Lentil Soup", "Greek Salad Pita Pockets")
+        val goal = "Delete the following recipes from Broccoli app: ${titles.joinToString(", ")}."
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        assertEquals("delete_recipe_three", parsed.kind)
+        val store = AnchorApprovalStore()
+        var goalNow = goal
+        var policy = AnchorDecisionPolicy(goalNow, listOf(anchor), mission = parsed, approvals = store)
+        val launch = policy.anchorOn(goalNow, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        for (i in titles.indices) {
+            val remaining = titles.drop(i)
+            val home = broccoliHomeMany(*remaining.toTypedArray())
+            val open = policy.anchorOn(goalNow, home) as Decision.Act
+            assertEquals("card-${titles[i]}", open.action.ref, "open ${titles[i]}")
+            assertEquals("more", (policy.anchorOn(goalNow, broccoliDetail(titles[i])) as Decision.Act).action.ref)
+            assertEquals("delete-item", (policy.anchorOn(goalNow, broccoliMenu()) as Decision.Act).action.ref)
+            val ask = policy.anchorOn(goalNow, broccoliConfirm()) as Decision.Ask
+            assertTrue(ask.needsApproval, "ask ${titles[i]}")
+            val yesGoal = "Yes, go ahead"
+            val resumed = AnchorDecisionPolicy(yesGoal, listOf(anchor), approvals = store)
+            val yes = resumed.anchorOn(yesGoal, broccoliConfirm()) as Decision.Act
+            assertEquals("delete", yes.action.ref, "confirm ${titles[i]}")
+            if (i < 2) {
+                assertNull(yes.then)
+                policy = resumed
+                goalNow = yesGoal
+            } else {
+                assertNotNull(yes.then)
+                assertTrue(yes.then.orEmpty().contains("recipes deleted"), yes.then.orEmpty())
+            }
+        }
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

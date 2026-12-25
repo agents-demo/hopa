@@ -248,6 +248,13 @@ class AnchorCatalogTargetTest {
             "Broccoli",
             AnchorCatalog.target(apps, "Delete the following recipes from Broccoli app: Thai Peanut Noodle Salad.")?.name,
         )
+        assertEquals(
+            "Broccoli",
+            AnchorCatalog.target(
+                apps,
+                "Delete the following recipes from Broccoli app: Thai Peanut Noodle Salad, Lentil Soup, Greek Salad Pita Pockets.",
+            )?.name,
+        )
         assertNull(AnchorCatalog.target(apps, "Delete all duplicate recipes in Broccoli app."))
     }
 

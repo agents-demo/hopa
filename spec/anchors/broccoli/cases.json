@@ -122,6 +122,240 @@
         "finish"
       ],
       "expected": "s1"
+    },
+    {
+      "id": "c3-step-1",
+      "task": "Delete the following recipes from Broccoli app: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_recipe_three",
+      "question": "",
+      "calls": [
+        "s10"
+      ],
+      "options": [
+        "s20",
+        "finish"
+      ],
+      "expected": "s20"
+    },
+    {
+      "id": "c3-step-2",
+      "task": "Delete the following recipes from Broccoli app: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_recipe_three",
+      "question": "",
+      "calls": [
+        "s10",
+        "s20"
+      ],
+      "options": [
+        "s30",
+        "finish"
+      ],
+      "expected": "s30"
+    },
+    {
+      "id": "c3-step-3",
+      "task": "Delete the following recipes from Broccoli app: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_recipe_three",
+      "question": "",
+      "calls": [
+        "s10",
+        "s20",
+        "s30"
+      ],
+      "options": [
+        "s40",
+        "finish"
+      ],
+      "expected": "s40"
+    },
+    {
+      "id": "c3-step-4",
+      "task": "Delete the following recipes from Broccoli app: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_recipe_three",
+      "question": "",
+      "calls": [
+        "s10",
+        "s20",
+        "s30",
+        "s40"
+      ],
+      "options": [
+        "s11",
+        "finish"
+      ],
+      "expected": "s11"
+    },
+    {
+      "id": "c3-step-5",
+      "task": "Delete the following recipes from Broccoli app: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_recipe_three",
+      "question": "",
+      "calls": [
+        "s10",
+        "s20",
+        "s30",
+        "s40",
+        "s11"
+      ],
+      "options": [
+        "s21",
+        "finish"
+      ],
+      "expected": "s21"
+    },
+    {
+      "id": "c3-step-6",
+      "task": "Delete the following recipes from Broccoli app: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_recipe_three",
+      "question": "",
+      "calls": [
+        "s10",
+        "s20",
+        "s30",
+        "s40",
+        "s11",
+        "s21"
+      ],
+      "options": [
+        "s31",
+        "finish"
+      ],
+      "expected": "s31"
+    },
+    {
+      "id": "c3-step-7",
+      "task": "Delete the following recipes from Broccoli app: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_recipe_three",
+      "question": "",
+      "calls": [
+        "s10",
+        "s20",
+        "s30",
+        "s40",
+        "s11",
+        "s21",
+        "s31"
+      ],
+      "options": [
+        "s41",
+        "finish"
+      ],
+      "expected": "s41"
+    },
+    {
+      "id": "c3-step-8",
+      "task": "Delete the following recipes from Broccoli app: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_recipe_three",
+      "question": "",
+      "calls": [
+        "s10",
+        "s20",
+        "s30",
+        "s40",
+        "s11",
+        "s21",
+        "s31",
+        "s41"
+      ],
+      "options": [
+        "s12",
+        "finish"
+      ],
+      "expected": "s12"
+    },
+    {
+      "id": "c3-step-9",
+      "task": "Delete the following recipes from Broccoli app: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_recipe_three",
+      "question": "",
+      "calls": [
+        "s10",
+        "s20",
+        "s30",
+        "s40",
+        "s11",
+        "s21",
+        "s31",
+        "s41",
+        "s12"
+      ],
+      "options": [
+        "s22",
+        "finish"
+      ],
+      "expected": "s22"
+    },
+    {
+      "id": "c3-step-10",
+      "task": "Delete the following recipes from Broccoli app: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_recipe_three",
+      "question": "",
+      "calls": [
+        "s10",
+        "s20",
+        "s30",
+        "s40",
+        "s11",
+        "s21",
+        "s31",
+        "s41",
+        "s12",
+        "s22"
+      ],
+      "options": [
+        "s32",
+        "finish"
+      ],
+      "expected": "s32"
+    },
+    {
+      "id": "c3-step-11",
+      "task": "Delete the following recipes from Broccoli app: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_recipe_three",
+      "question": "",
+      "calls": [
+        "s10",
+        "s20",
+        "s30",
+        "s40",
+        "s11",
+        "s21",
+        "s31",
+        "s41",
+        "s12",
+        "s22",
+        "s32"
+      ],
+      "options": [
+        "s42",
+        "finish"
+      ],
+      "expected": "s42"
+    },
+    {
+      "id": "c3-step-12",
+      "task": "Delete the following recipes from Broccoli app: ${e1}, ${e2}, ${e3}.",
+      "kind": "delete_recipe_three",
+      "question": "",
+      "calls": [
+        "s10",
+        "s20",
+        "s30",
+        "s40",
+        "s11",
+        "s21",
+        "s31",
+        "s41",
+        "s12",
+        "s22",
+        "s32",
+        "s42"
+      ],
+      "options": [
+        "s10",
+        "finish"
+      ],
+      "expected": "s10"
     }
   ]
 }

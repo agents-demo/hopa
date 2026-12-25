@@ -3,10 +3,10 @@
     "app": "Broccoli",
     "package": "com.flauschcode.broccoli",
     "screen": "1080x2400",
-    "states": "7",
-    "transitions": "7",
+    "states": "19",
+    "transitions": "19",
     "task": "Delete the following recipes from Broccoli app: ${title}.",
-    "note": "Shaped from the AndroidWorld RecipeDeleteSingleRecipe model run and live uiautomator dumps. Card -> detail -> More options -> Delete -> Delete this recipe? confirmation; DELETE is approval-gated and ends with then. Noise path adds s4 list -> s5 search focused -> s6 filtered card -> s1 detail.",
+    "note": "Shaped from the AndroidWorld RecipeDeleteSingleRecipe model run and live uiautomator dumps. Card -> detail -> More options -> Delete -> Delete this recipe? confirmation; DELETE is approval-gated and ends with then. Noise path adds s4 list -> s5 search focused -> s6 filtered card -> s1 detail. delete_recipe_three walks s10->s20->s30->s40(approval)->s11->s21->s31->s41(approval)->s12->s22->s32->s42(approval then).",
     "generated_from": "live uiautomator dumps of com.flauschcode.broccoli",
     "synthetic_states": []
   },
@@ -332,6 +332,589 @@
       ],
       "explored": [
         "Search filters the list to the matching recipe card."
+      ]
+    },
+    {
+      "id": "s10",
+      "label": "Recipes list - recipe card '${e1}' visible",
+      "final": false,
+      "identify": {
+        "priority": 33,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/recycler_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes"
+          },
+          {
+            "kind": "text",
+            "value": "${e1}",
+            "id": "com.flauschcode.broccoli:id/card_text_view_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/recycler_view",
+          "com.flauschcode.broccoli:id/fab_recipes",
+          "com.flauschcode.broccoli:id/card_text_view_title",
+          "com.flauschcode.broccoli:id/card_text_view_description"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s20",
+          "op": "click",
+          "action": "ui.click(the recipe card '${e1}')",
+          "target": "recipe card titled '${e1}'",
+          "find": {
+            "by": "text",
+            "value": "${e1}",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/card_text_view_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Recipe list shows the target card; tap opens its detail."
+      ]
+    },
+    {
+      "id": "s20",
+      "label": "Recipe detail - '${e1}' with More options",
+      "final": false,
+      "identify": {
+        "priority": 45,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/action_details_like"
+          },
+          {
+            "kind": "text",
+            "value": "${e1}",
+            "id": "com.flauschcode.broccoli:id/details_title"
+          },
+          {
+            "kind": "desc",
+            "value": "More options"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/details_title",
+          "com.flauschcode.broccoli:id/action_details_like",
+          "com.flauschcode.broccoli:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s30",
+          "op": "click",
+          "action": "ui.click(More options in the recipe toolbar)",
+          "target": "More options button in the recipe detail toolbar",
+          "find": {
+            "by": "desc",
+            "value": "More options",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Recipe detail exposes More options for the overflow menu."
+      ]
+    },
+    {
+      "id": "s30",
+      "label": "Recipe overflow menu - Delete for expense 1",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete",
+            "id": "com.flauschcode.broccoli:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Edit",
+            "id": "com.flauschcode.broccoli:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Share",
+            "id": "com.flauschcode.broccoli:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s40",
+          "op": "click",
+          "action": "ui.click(Delete in the overflow menu)",
+          "target": "Delete item in the recipe overflow menu",
+          "find": {
+            "by": "text",
+            "value": "Delete",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Overflow menu lists Share, Share as file, Edit, Delete."
+      ]
+    },
+    {
+      "id": "s40",
+      "label": "Delete recipe confirmation - recipe 1 DELETE",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete this recipe?",
+            "id": "android:id/message"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button2"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/message",
+          "android:id/button1",
+          "android:id/button2"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s11",
+          "op": "click",
+          "action": "ui.click(DELETE in the confirmation)",
+          "target": "DELETE button of the Delete this recipe confirmation (approval-gated)",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          },
+          "approval": true
+        }
+      ],
+      "explored": [
+        "DELETE removes the recipe; each of three deletions is approval-gated."
+      ]
+    },
+    {
+      "id": "s11",
+      "label": "Recipes list - recipe card '${e2}' visible",
+      "final": false,
+      "identify": {
+        "priority": 32,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/recycler_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes"
+          },
+          {
+            "kind": "text",
+            "value": "${e2}",
+            "id": "com.flauschcode.broccoli:id/card_text_view_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/recycler_view",
+          "com.flauschcode.broccoli:id/fab_recipes",
+          "com.flauschcode.broccoli:id/card_text_view_title",
+          "com.flauschcode.broccoli:id/card_text_view_description"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s21",
+          "op": "click",
+          "action": "ui.click(the recipe card '${e2}')",
+          "target": "recipe card titled '${e2}'",
+          "find": {
+            "by": "text",
+            "value": "${e2}",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/card_text_view_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Recipe list shows the target card; tap opens its detail."
+      ]
+    },
+    {
+      "id": "s21",
+      "label": "Recipe detail - '${e2}' with More options",
+      "final": false,
+      "identify": {
+        "priority": 44,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/action_details_like"
+          },
+          {
+            "kind": "text",
+            "value": "${e2}",
+            "id": "com.flauschcode.broccoli:id/details_title"
+          },
+          {
+            "kind": "desc",
+            "value": "More options"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/details_title",
+          "com.flauschcode.broccoli:id/action_details_like",
+          "com.flauschcode.broccoli:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s31",
+          "op": "click",
+          "action": "ui.click(More options in the recipe toolbar)",
+          "target": "More options button in the recipe detail toolbar",
+          "find": {
+            "by": "desc",
+            "value": "More options",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Recipe detail exposes More options for the overflow menu."
+      ]
+    },
+    {
+      "id": "s31",
+      "label": "Recipe overflow menu - Delete for expense 2",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete",
+            "id": "com.flauschcode.broccoli:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Edit",
+            "id": "com.flauschcode.broccoli:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Share",
+            "id": "com.flauschcode.broccoli:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s41",
+          "op": "click",
+          "action": "ui.click(Delete in the overflow menu)",
+          "target": "Delete item in the recipe overflow menu",
+          "find": {
+            "by": "text",
+            "value": "Delete",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Overflow menu lists Share, Share as file, Edit, Delete."
+      ]
+    },
+    {
+      "id": "s41",
+      "label": "Delete recipe confirmation - recipe 2 DELETE",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete this recipe?",
+            "id": "android:id/message"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button2"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/message",
+          "android:id/button1",
+          "android:id/button2"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s12",
+          "op": "click",
+          "action": "ui.click(DELETE in the confirmation)",
+          "target": "DELETE button of the Delete this recipe confirmation (approval-gated)",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          },
+          "approval": true
+        }
+      ],
+      "explored": [
+        "DELETE removes the recipe; each of three deletions is approval-gated."
+      ]
+    },
+    {
+      "id": "s12",
+      "label": "Recipes list - recipe card '${e3}' visible",
+      "final": false,
+      "identify": {
+        "priority": 31,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/recycler_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes"
+          },
+          {
+            "kind": "text",
+            "value": "${e3}",
+            "id": "com.flauschcode.broccoli:id/card_text_view_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/recycler_view",
+          "com.flauschcode.broccoli:id/fab_recipes",
+          "com.flauschcode.broccoli:id/card_text_view_title",
+          "com.flauschcode.broccoli:id/card_text_view_description"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s22",
+          "op": "click",
+          "action": "ui.click(the recipe card '${e3}')",
+          "target": "recipe card titled '${e3}'",
+          "find": {
+            "by": "text",
+            "value": "${e3}",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/card_text_view_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Recipe list shows the target card; tap opens its detail."
+      ]
+    },
+    {
+      "id": "s22",
+      "label": "Recipe detail - '${e3}' with More options",
+      "final": false,
+      "identify": {
+        "priority": 43,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/action_details_like"
+          },
+          {
+            "kind": "text",
+            "value": "${e3}",
+            "id": "com.flauschcode.broccoli:id/details_title"
+          },
+          {
+            "kind": "desc",
+            "value": "More options"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/details_title",
+          "com.flauschcode.broccoli:id/action_details_like",
+          "com.flauschcode.broccoli:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s32",
+          "op": "click",
+          "action": "ui.click(More options in the recipe toolbar)",
+          "target": "More options button in the recipe detail toolbar",
+          "find": {
+            "by": "desc",
+            "value": "More options",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Recipe detail exposes More options for the overflow menu."
+      ]
+    },
+    {
+      "id": "s32",
+      "label": "Recipe overflow menu - Delete for expense 3",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete",
+            "id": "com.flauschcode.broccoli:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Edit",
+            "id": "com.flauschcode.broccoli:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Share",
+            "id": "com.flauschcode.broccoli:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s42",
+          "op": "click",
+          "action": "ui.click(Delete in the overflow menu)",
+          "target": "Delete item in the recipe overflow menu",
+          "find": {
+            "by": "text",
+            "value": "Delete",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Overflow menu lists Share, Share as file, Edit, Delete."
+      ]
+    },
+    {
+      "id": "s42",
+      "label": "Delete recipe confirmation - recipe 3 DELETE",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Delete this recipe?",
+            "id": "android:id/message"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button2"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/message",
+          "android:id/button1",
+          "android:id/button2"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(DELETE in the confirmation)",
+          "target": "DELETE button of the Delete this recipe confirmation (approval-gated)",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          },
+          "approval": true,
+          "then": "Done: recipes deleted."
+        }
+      ],
+      "explored": [
+        "Third DELETE confirmation finishes with then."
       ]
     }
   ]

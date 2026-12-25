@@ -13,6 +13,16 @@
     {
       "prompt": "Delete all duplicate recipes in Broccoli app.",
       "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Delete the following recipes from Broccoli app: Thai Peanut Noodle Salad, Lentil Soup, Greek Salad Pita Pockets.",
+      "status": "OK",
+      "kind": "delete_recipe_three",
+      "vars": {
+        "e1": "Thai Peanut Noodle Salad",
+        "e2": "Lentil Soup",
+        "e3": "Greek Salad Pita Pockets"
+      }
     }
   ]
 }

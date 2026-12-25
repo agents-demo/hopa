@@ -1,6 +1,6 @@
 {
   "name": "Broccoli - next-state rules",
-  "provenance": "Hand-written rules for delete_recipe_one (card -> detail -> overflow -> Delete -> confirm DELETE). Noise path s4 -> s5 -> s6 -> s1.",
+  "provenance": "Hand-written rules for delete_recipe_one (card -> detail -> overflow -> Delete -> confirm DELETE). Noise path s4 -> s5 -> s6 -> s1. delete_recipe_three uses s10..s42 with three approval-gated DELETEs.",
   "rules": [
     {
       "id": "r01-open-recipe",
@@ -85,6 +85,150 @@
       "progress_value": "s6",
       "probability": 0.97,
       "description": "filtered recipe card -> open detail (beats direct s0 open)"
+    },
+    {
+      "id": "r11-recipe3-open1",
+      "decision": "s20",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10",
+      "probability": 0.95,
+      "description": "delete_recipe_three s10 -> s20"
+    },
+    {
+      "id": "r12-recipe3-more1",
+      "decision": "s30",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s20",
+      "probability": 0.95,
+      "description": "delete_recipe_three s20 -> s30"
+    },
+    {
+      "id": "r13-recipe3-delete1",
+      "decision": "s40",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s30",
+      "probability": 0.95,
+      "description": "delete_recipe_three s30 -> s40"
+    },
+    {
+      "id": "r14-recipe3-confirm1",
+      "decision": "s11",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s40",
+      "probability": 0.95,
+      "description": "delete_recipe_three s40 -> s11"
+    },
+    {
+      "id": "r15-recipe3-open2",
+      "decision": "s21",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s11",
+      "probability": 0.95,
+      "description": "delete_recipe_three s11 -> s21"
+    },
+    {
+      "id": "r16-recipe3-more2",
+      "decision": "s31",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s21",
+      "probability": 0.95,
+      "description": "delete_recipe_three s21 -> s31"
+    },
+    {
+      "id": "r17-recipe3-delete2",
+      "decision": "s41",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s31",
+      "probability": 0.95,
+      "description": "delete_recipe_three s31 -> s41"
+    },
+    {
+      "id": "r18-recipe3-confirm2",
+      "decision": "s12",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s41",
+      "probability": 0.95,
+      "description": "delete_recipe_three s41 -> s12"
+    },
+    {
+      "id": "r19-recipe3-open3",
+      "decision": "s22",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s12",
+      "probability": 0.95,
+      "description": "delete_recipe_three s12 -> s22"
+    },
+    {
+      "id": "r20-recipe3-more3",
+      "decision": "s32",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s22",
+      "probability": 0.95,
+      "description": "delete_recipe_three s22 -> s32"
+    },
+    {
+      "id": "r21-recipe3-delete3",
+      "decision": "s42",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s32",
+      "probability": 0.95,
+      "description": "delete_recipe_three s32 -> s42"
+    },
+    {
+      "id": "r22-recipe3-confirm3",
+      "decision": "s10",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipe_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s42",
+      "probability": 0.95,
+      "description": "delete_recipe_three s42 -> s10"
     }
   ]
 }

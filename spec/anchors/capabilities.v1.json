@@ -189,6 +189,23 @@
           "examples": [
             "Delete the following recipes from Broccoli app: Thai Peanut Noodle Salad."
           ]
+        },
+        {
+          "kind": "delete_recipe_three",
+          "description": "Delete three named recipes from Broccoli (asks approval before each DELETE).",
+          "fields": {
+            "e1": "text",
+            "e2": "text",
+            "e3": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Delete the following recipes from Broccoli app: {e1}, {e2}, {e3}."
+          ],
+          "examples": [
+            "Delete the following recipes from Broccoli app: Thai Peanut Noodle Salad, Lentil Soup, Greek Salad Pita Pockets."
+          ]
         }
       ],
       "tasks": [
@@ -203,6 +220,36 @@
               "values": [],
               "default": "",
               "example": "Thai Peanut Noodle Salad"
+            }
+          }
+        },
+        {
+          "id": "delete_recipe_three",
+          "description": "Delete three named recipes from Broccoli (asks approval before each DELETE).",
+          "params": {
+            "e1": {
+              "type": "text",
+              "required": true,
+              "description": "First recipe title.",
+              "values": [],
+              "default": "",
+              "example": "Thai Peanut Noodle Salad"
+            },
+            "e2": {
+              "type": "text",
+              "required": true,
+              "description": "Second recipe title.",
+              "values": [],
+              "default": "",
+              "example": "Lentil Soup"
+            },
+            "e3": {
+              "type": "text",
+              "required": true,
+              "description": "Third recipe title.",
+              "values": [],
+              "default": "",
+              "example": "Greek Salad Pita Pockets"
             }
           }
         }
