@@ -3,10 +3,10 @@
     "app": "Broccoli",
     "package": "com.flauschcode.broccoli",
     "screen": "1080x2400",
-    "states": "4",
-    "transitions": "4",
+    "states": "7",
+    "transitions": "7",
     "task": "Delete the following recipes from Broccoli app: ${title}.",
-    "note": "Shaped from the AndroidWorld RecipeDeleteSingleRecipe model run and live uiautomator dumps. Card -> detail -> More options -> Delete -> Delete this recipe? confirmation; DELETE is approval-gated and ends with then.",
+    "note": "Shaped from the AndroidWorld RecipeDeleteSingleRecipe model run and live uiautomator dumps. Card -> detail -> More options -> Delete -> Delete this recipe? confirmation; DELETE is approval-gated and ends with then. Noise path adds s4 list -> s5 search focused -> s6 filtered card -> s1 detail.",
     "generated_from": "live uiautomator dumps of com.flauschcode.broccoli",
     "synthetic_states": []
   },
@@ -204,6 +204,134 @@
       ],
       "explored": [
         "The dialog asks 'Delete this recipe?' with CANCEL and DELETE; DELETE removes the recipe from the DB."
+      ]
+    },
+    {
+      "id": "s4",
+      "label": "Recipes list - any folder/recipe list (target not visible yet)",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/recycler_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/action_search"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/recycler_view",
+          "com.flauschcode.broccoli:id/fab_recipes",
+          "com.flauschcode.broccoli:id/action_search"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(Search in recipes)",
+          "target": "Search button in the Recipes toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/action_search",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Noisy recipe lists may push the target below the fold; the toolbar search filters recipes by title."
+      ]
+    },
+    {
+      "id": "s5",
+      "label": "Recipe search active - search field focused",
+      "final": false,
+      "identify": {
+        "priority": 35,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/search_src_text"
+          },
+          {
+            "kind": "focused_id",
+            "value": "com.flauschcode.broccoli:id/search_src_text"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/search_src_text",
+          "com.flauschcode.broccoli:id/recycler_view"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "set_text",
+          "action": "ui.type(the recipe title in search)",
+          "target": "the focused recipe search field",
+          "find": null,
+          "text": "${title}"
+        }
+      ],
+      "explored": [
+        "Tapping Search expands the toolbar into a focused search_src_text field."
+      ]
+    },
+    {
+      "id": "s6",
+      "label": "Recipe search results - target card '${title}' visible",
+      "final": false,
+      "identify": {
+        "priority": 36,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/search_src_text"
+          },
+          {
+            "kind": "text",
+            "value": "${title}",
+            "id": "com.flauschcode.broccoli:id/card_text_view_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/search_src_text",
+          "com.flauschcode.broccoli:id/recycler_view",
+          "com.flauschcode.broccoli:id/card_text_view_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(the recipe card '${title}')",
+          "target": "recipe card titled '${title}' in search results",
+          "find": {
+            "by": "text",
+            "value": "${title}",
+            "match": "exact",
+            "within_ids": [
+              "com.flauschcode.broccoli:id/card_text_view_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Search filters the list to the matching recipe card."
       ]
     }
   ]

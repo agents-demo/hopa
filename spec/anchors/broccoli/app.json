@@ -3,7 +3,8 @@
   "package": "com.flauschcode.broccoli",
   "home_state": "s0",
   "home_states": [
-    "s0"
+    "s0",
+    "s4"
   ],
   "strip_app_prefix": [
     "open broccoli app and",

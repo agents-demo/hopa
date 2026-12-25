@@ -179,6 +179,13 @@
   every step from `anchors` and no handoffs on seeds 30 and 123 (2,961 / 2,956 planner
   tokens in the final approval turn vs 49,198 in model-only); the benchmark uses
   `--benchmark-approval`.
+- **Broccoli noisy-list search** (`delete_recipe_one`): when the target recipe card is not
+  visible in a noisy list, the anchor opens toolbar search, types the exact title, and
+  opens the filtered card before More options -> Delete -> approval-gated DELETE.
+  Benchmark: `RecipeDeleteSingleWithRecipeWithNoise` passes with every step from
+  `anchors` and no handoffs on seeds 30 and 123 (2,951 / 2,932 planner tokens in the final
+  approval turn; `--benchmark-approval`), and `RecipeDeleteSingleRecipe` re-verified
+  (2,961 / 2,952).
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

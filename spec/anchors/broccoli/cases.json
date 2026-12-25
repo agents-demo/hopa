@@ -77,6 +77,51 @@
         "finish"
       ],
       "expected": "ask_model"
+    },
+    {
+      "id": "c06-noise-open-search",
+      "task": "Delete the following recipes from Broccoli app: ${title}.",
+      "kind": "delete_recipe_one",
+      "question": "",
+      "calls": [
+        "s4"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c07-noise-type-title",
+      "task": "Delete the following recipes from Broccoli app: ${title}.",
+      "kind": "delete_recipe_one",
+      "question": "",
+      "calls": [
+        "s4",
+        "s5"
+      ],
+      "options": [
+        "s6",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c08-noise-open-result",
+      "task": "Delete the following recipes from Broccoli app: ${title}.",
+      "kind": "delete_recipe_one",
+      "question": "",
+      "calls": [
+        "s4",
+        "s5",
+        "s6"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
     }
   ]
 }

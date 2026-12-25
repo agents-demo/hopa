@@ -3820,6 +3820,60 @@ class AnchorDecisionPolicyTest {
         assertTrue(yes.then.orEmpty().contains("recipe deleted"), yes.then.orEmpty())
     }
 
+    private fun broccoliSearchList() = screen(
+        broccoliPkg,
+        ObservationNode(id = broccoliId + "recycler_view"),
+        ObservationNode(id = broccoliId + "fab_recipes"),
+        ObservationNode(ref = "search", id = broccoliId + "action_search", clickable = true),
+    )
+
+    private fun broccoliSearchFocused() = screen(
+        broccoliPkg,
+        ObservationNode(id = broccoliId + "recycler_view"),
+        ObservationNode(
+            ref = "search",
+            type = EDIT,
+            id = broccoliId + "search_src_text",
+            text = "Search in ALL RECIPES",
+            focused = true,
+            clickable = true,
+        ),
+    )
+
+    private fun broccoliSearchResult(title: String) = screen(
+        broccoliPkg,
+        ObservationNode(id = broccoliId + "search_src_text", text = title),
+        ObservationNode(id = broccoliId + "recycler_view"),
+        ObservationNode(
+            ref = "recipe-card",
+            type = "CardView",
+            clickable = true,
+            children = listOf(
+                ObservationNode(type = "TextView", id = broccoliId + "card_text_view_title", text = title),
+            ),
+        ),
+    )
+
+    @Test
+    fun `broccoli noisy recipe list reaches the card through search`() {
+        val anchor = AnchorCatalog.load(listOf("broccoli")).single()
+        val title = "Thai Peanut Noodle Salad"
+        val goal = "Delete the following recipes from Broccoli app: $title."
+        val parsed = MissionParser.parse(anchor, goal)
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+        val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        assertEquals("search", (policy.anchorOn(goal, broccoliSearchList()) as Decision.Act).action.ref)
+        val type = policy.anchorOn(goal, broccoliSearchFocused()) as Decision.Act
+        assertEquals("ui.type", type.action.kind)
+        assertEquals(title, type.action.text)
+        assertEquals(
+            "recipe-card",
+            (policy.anchorOn(goal, broccoliSearchResult(title)) as Decision.Act).action.ref,
+        )
+        assertEquals("more", (policy.anchorOn(goal, broccoliDetail(title)) as Decision.Act).action.ref)
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 
