@@ -157,6 +157,13 @@
   `SimpleCalendarDeleteOneEvent` passes with every step from `anchors` and no handoffs on
   seeds 30 and 123 (2,790 / 2,784 planner tokens in the final approval turn vs 54,018 in
   model-only); the benchmark answers the approval with `--benchmark-approval`.
+- **Simple SMS Messenger anchor** (`spec/anchors/simplesms`, mission `send_sms`): "Send a
+  text message using Simple SMS Messenger to <number> with message: <message>" opens the
+  new conversation screen, types the number and confirms, types the message in the
+  thread, taps SMS send (the executor's approval card gates the outward send) and proves
+  the sent message bubble with requires_typed s4. Benchmark: `SimpleSmsSend` passes with
+  every step from `anchors` and no handoffs on seeds 30 and 123 (8,565 / 8,517 planner
+  tokens vs 55,968 in model-only); the benchmark uses `--benchmark-approval`.
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

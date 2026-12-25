@@ -27,6 +27,7 @@ object AnchorCatalog {
         "simpledrawpro",
         "simplegallerypro",
         "simplecalendarpro",
+        "simplesms",
         "settings",
     )
 

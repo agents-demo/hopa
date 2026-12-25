@@ -3561,6 +3561,102 @@ class AnchorDecisionPolicyTest {
         assertTrue(yes.then.orEmpty().contains("calendar event deleted"), yes.then.orEmpty())
     }
 
+    private val smsPkg = "com.simplemobiletools.smsmessenger"
+    private val smsId = smsPkg + ":id/"
+
+    private fun smsHome() = screen(
+        smsPkg,
+        ObservationNode(
+            ref = "start",
+            type = "TextView",
+            id = smsId + "no_conversations_placeholder_2",
+            text = "Start a conversation",
+            clickable = true,
+        ),
+    )
+
+    private fun smsNewConversation(number: String? = null) = screen(
+        smsPkg,
+        ObservationNode(id = smsId + "new_conversation_coordinator"),
+        ObservationNode(
+            ref = "address",
+            type = EDIT,
+            id = smsId + "new_conversation_address",
+            text = number ?: "Add contact or number\u2026",
+            focused = number == null,
+            clickable = true,
+        ),
+        *if (number == null) emptyArray() else arrayOf(
+            ObservationNode(
+                ref = "confirm",
+                type = "ImageView",
+                id = smsId + "new_conversation_confirm",
+                clickable = true,
+            ),
+        ),
+    )
+
+    private fun smsThread(number: String, typed: String? = null, sent: String? = null) = screen(
+        smsPkg,
+        ObservationNode(id = smsId + "thread_coordinator"),
+        ObservationNode(type = "TextView", text = number),
+        *if (sent == null) emptyArray() else arrayOf(
+            ObservationNode(ref = "bubble", type = "TextView", id = smsId + "thread_message_body", text = sent),
+        ),
+        ObservationNode(
+            ref = "message",
+            type = EDIT,
+            id = smsId + "thread_type_message",
+            text = typed ?: "Type a message\u2026",
+            focused = typed != null,
+            clickable = true,
+        ),
+        ObservationNode(
+            ref = "send",
+            type = "Button",
+            id = smsId + "thread_send_message",
+            text = "SMS",
+            description = "OK",
+            clickable = true,
+        ),
+    )
+
+    @Test
+    fun `simple sms sends a new conversation message and proves the sent bubble`() {
+        val anchor = AnchorCatalog.load(listOf("simplesms")).single()
+        val number = "+16597910719"
+        val message = "Beauty is in the eye of the beholder."
+        val goal = "Send a text message using Simple SMS Messenger to $number with message: $message"
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        var now = 0L
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed, clock = { now })
+        val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        assertEquals(smsPkg, launch.action.app)
+        assertEquals("start", (policy.anchorOn(goal, smsHome()) as Decision.Act).action.ref)
+        val typeNumber = policy.anchorOn(goal, smsNewConversation()) as Decision.Act
+        assertEquals("ui.type", typeNumber.action.kind)
+        assertEquals(number, typeNumber.action.text)
+        assertEquals("confirm", (policy.anchorOn(goal, smsNewConversation(number)) as Decision.Act).action.ref)
+        val typeMessage = policy.anchorOn(goal, smsThread(number)) as Decision.Act
+        assertEquals("ui.type", typeMessage.action.kind)
+        assertEquals(message, typeMessage.action.text)
+        val send = policy.anchorOn(goal, smsThread(number, typed = message)) as Decision.Act
+        assertEquals("ui.tap", send.action.kind)
+        assertEquals("send", send.action.ref)
+        var done = policy.anchorOn(goal, smsThread(number, sent = message))
+        var guard = 0
+        while (done is Decision.Act && guard++ < 3 &&
+            (done.action.kind == "ui.wait" || done.action.kind == "ui.observe")
+        ) {
+            if (done.action.kind == "ui.wait") now += done.action.timeoutMs.toLong()
+            done = policy.anchorOn(goal, smsThread(number, sent = message))
+        }
+        assertTrue(done is Decision.Say, "done=$done")
+        assertTrue((done as Decision.Say).answer.contains("sent message bubble"), done.answer)
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

@@ -1,0 +1,56 @@
+{
+  "name": "Simple SMS Messenger",
+  "package": "com.simplemobiletools.smsmessenger",
+  "home_state": "s0",
+  "home_states": [
+    "s0"
+  ],
+  "strip_app_prefix": [
+    "open simple sms messenger and",
+    "open the simple sms messenger app and"
+  ],
+  "strip_app_suffix": [
+    "in simple sms messenger",
+    "using simple sms messenger",
+    "on simple sms messenger"
+  ],
+  "missions": [
+    {
+      "kind": "send_sms",
+      "pattern": "^(?:please\\s+)?send\\s+a\\s+text\\s+message\\s+using\\s+simple\\s+sms\\s+messenger\\s+to\\s+(?P<number>\\+?[0-9 ]+?)\\s+with\\s+message:\\s*(?P<message>.+?)\\s*$",
+      "fields": {
+        "number": "text",
+        "message": "text"
+      },
+      "engine_task": "send text message"
+    }
+  ],
+  "mask_vars": [
+    "number",
+    "message"
+  ],
+  "task_mask": true,
+  "label_cues": {
+    "send_sms": [
+      "send",
+      "message",
+      "sms"
+    ]
+  },
+  "kind_terminals": {
+    "send_sms": [
+      "s5"
+    ]
+  },
+  "requires_typed": {
+    "send_sms": "s4"
+  },
+  "finish_states": [
+    "s5"
+  ],
+  "out_of_scope_vars": {
+    "send_sms": "New-conversation SMS send to a raw number; the executor approval card gates the Send tap and the sent thread bubble proves the result."
+  },
+  "error_texts": [],
+  "evidence_prefix": "simplesms"
+}

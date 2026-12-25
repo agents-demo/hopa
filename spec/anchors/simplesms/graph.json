@@ -1,0 +1,271 @@
+{
+  "meta": {
+    "app": "Simple SMS Messenger",
+    "package": "com.simplemobiletools.smsmessenger",
+    "screen": "1080x2400",
+    "states": "6",
+    "transitions": "5",
+    "task": "Send a text message using Simple SMS Messenger to ${number} with message: ${message}",
+    "note": "Shaped from the AndroidWorld SimpleSmsSend model run and live uiautomator dumps. Empty home -> Start a conversation -> address EditText + confirm -> thread compose -> message field -> SMS send (executor approval card) -> sent bubble terminal; requires_typed s4.",
+    "generated_from": "live uiautomator dumps of com.simplemobiletools.smsmessenger",
+    "synthetic_states": []
+  },
+  "states": [
+    {
+      "id": "s0",
+      "label": "SMS home with no conversations - Start a conversation",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/no_conversations_placeholder_2"
+          },
+          {
+            "kind": "text",
+            "value": "Start a conversation",
+            "id": "com.simplemobiletools.smsmessenger:id/no_conversations_placeholder_2"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.smsmessenger:id/no_conversations_placeholder",
+          "com.simplemobiletools.smsmessenger:id/no_conversations_placeholder_2",
+          "com.simplemobiletools.smsmessenger:id/conversations_fab"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(Start a conversation)",
+          "target": "Start a conversation placeholder",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.smsmessenger:id/no_conversations_placeholder_2",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Fresh SMS installs/task init show the Start a conversation placeholder; tapping it opens the new-conversation address screen."
+      ]
+    },
+    {
+      "id": "s1",
+      "label": "New conversation screen - address field empty",
+      "final": false,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/new_conversation_coordinator"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/new_conversation_address"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.smsmessenger:id/new_conversation_address",
+          "com.simplemobiletools.smsmessenger:id/new_conversation_confirm"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "set_text",
+          "action": "ui.type(the recipient number)",
+          "target": "the new conversation address field",
+          "find": null,
+          "text": "${number}"
+        }
+      ],
+      "explored": [
+        "The address EditText is focused when the new-conversation screen opens; the confirm ImageView accepts it."
+      ]
+    },
+    {
+      "id": "s2",
+      "label": "New conversation screen - number typed",
+      "final": false,
+      "identify": {
+        "priority": 35,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/new_conversation_address"
+          },
+          {
+            "kind": "text",
+            "value": "${number}",
+            "id": "com.simplemobiletools.smsmessenger:id/new_conversation_address"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/new_conversation_confirm"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.smsmessenger:id/new_conversation_address",
+          "com.simplemobiletools.smsmessenger:id/new_conversation_confirm"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3",
+          "op": "click",
+          "action": "ui.click(confirm the new conversation)",
+          "target": "confirm button of the new conversation screen",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.smsmessenger:id/new_conversation_confirm",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Confirm opens the message thread for the number."
+      ]
+    },
+    {
+      "id": "s3",
+      "label": "Thread compose - empty message box for the recipient",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_coordinator"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_type_message"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_send_message"
+          },
+          {
+            "kind": "text",
+            "value": "${number}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.smsmessenger:id/thread_coordinator",
+          "com.simplemobiletools.smsmessenger:id/thread_type_message",
+          "com.simplemobiletools.smsmessenger:id/thread_send_message"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "set_text",
+          "action": "ui.type(the message text)",
+          "target": "the thread message field",
+          "find": null,
+          "text": "${message}"
+        }
+      ],
+      "explored": [
+        "The thread toolbar shows the recipient number; the message field starts with the Type a message hint."
+      ]
+    },
+    {
+      "id": "s4",
+      "label": "Thread compose - message typed, SMS ready to send",
+      "final": false,
+      "identify": {
+        "priority": 45,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_coordinator"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_type_message"
+          },
+          {
+            "kind": "text",
+            "value": "${message}",
+            "id": "com.simplemobiletools.smsmessenger:id/thread_type_message"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_send_message"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.smsmessenger:id/thread_coordinator",
+          "com.simplemobiletools.smsmessenger:id/thread_type_message",
+          "com.simplemobiletools.smsmessenger:id/thread_send_message"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(SMS send)",
+          "target": "SMS send button (the executor's approval card gates the outward send)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_send_message",
+            "match": "exact"
+          },
+          "wait_ms": 1000
+        }
+      ],
+      "explored": [
+        "The send button is id thread_send_message, desc OK, text SMS; ActionClassifier asks approval before the tap."
+      ]
+    },
+    {
+      "id": "s5",
+      "label": "Thread shows the sent message bubble",
+      "final": true,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_coordinator"
+          },
+          {
+            "kind": "text",
+            "value": "${message}",
+            "id": "com.simplemobiletools.smsmessenger:id/thread_message_body"
+          },
+          {
+            "kind": "text",
+            "value": "${number}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.smsmessenger:id/thread_coordinator",
+          "com.simplemobiletools.smsmessenger:id/thread_messages_list",
+          "com.simplemobiletools.smsmessenger:id/thread_message_holder",
+          "com.simplemobiletools.smsmessenger:id/thread_message_body"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "After sending, the thread lists the message bubble (thread_message_body) and the toolbar still shows the recipient number."
+      ]
+    }
+  ]
+}

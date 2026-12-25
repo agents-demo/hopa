@@ -1,0 +1,78 @@
+{
+  "name": "Simple SMS Messenger - next-state rules",
+  "provenance": "Hand-written rules for send_sms (new conversation -> number -> confirm -> message -> send -> sent bubble terminal).",
+  "rules": [
+    {
+      "id": "r01-start-conversation",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "send_sms"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s0",
+      "probability": 0.95,
+      "description": "empty SMS home -> tap Start a conversation"
+    },
+    {
+      "id": "r02-type-number",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "send_sms"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "new conversation -> type recipient number"
+    },
+    {
+      "id": "r03-confirm-number",
+      "decision": "s3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "send_sms"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.95,
+      "description": "number typed -> tap confirm to open the thread"
+    },
+    {
+      "id": "r04-type-message",
+      "decision": "s4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "send_sms"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3",
+      "probability": 0.95,
+      "description": "thread compose -> type the message"
+    },
+    {
+      "id": "r05-send-sms",
+      "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "send_sms"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s4",
+      "probability": 0.95,
+      "description": "message typed -> tap SMS send (executor approval)"
+    },
+    {
+      "id": "r06-sms-sent",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "send_sms"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s5",
+      "probability": 0.95,
+      "description": "sent message bubble in the thread -> done"
+    }
+  ]
+}

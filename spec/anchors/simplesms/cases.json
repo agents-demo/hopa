@@ -1,0 +1,118 @@
+{
+  "name": "Simple SMS Messenger - next-state cases",
+  "provenance": "Case inputs follow send_sms; cases cover empty home -> conversation -> thread -> send -> done plus an unrelated reply mission abstaining.",
+  "cases": [
+    {
+      "id": "c01-sms-start",
+      "task": "Send a text message using Simple SMS Messenger to ${number} with message: ${message}",
+      "kind": "send_sms",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c02-sms-type-number",
+      "task": "Send a text message using Simple SMS Messenger to ${number} with message: ${message}",
+      "kind": "send_sms",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c03-sms-confirm",
+      "task": "Send a text message using Simple SMS Messenger to ${number} with message: ${message}",
+      "kind": "send_sms",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c04-sms-type-message",
+      "task": "Send a text message using Simple SMS Messenger to ${number} with message: ${message}",
+      "kind": "send_sms",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c05-sms-send",
+      "task": "Send a text message using Simple SMS Messenger to ${number} with message: ${message}",
+      "kind": "send_sms",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c06-sms-done",
+      "task": "Send a text message using Simple SMS Messenger to ${number} with message: ${message}",
+      "kind": "send_sms",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c07-unrelated-abstains",
+      "task": "Reply to the most recent text message using Simple SMS Messenger with message: Hi",
+      "kind": "",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "ask_model"
+    }
+  ]
+}

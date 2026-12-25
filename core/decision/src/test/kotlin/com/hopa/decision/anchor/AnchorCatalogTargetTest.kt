@@ -203,6 +203,24 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld Simple SMS send goal routes to its anchor`() {
+        assertEquals(
+            "Simple SMS Messenger",
+            AnchorCatalog.target(
+                apps,
+                "Send a text message using Simple SMS Messenger to +16597910719 with message: " +
+                    "Beauty is in the eye of the beholder.",
+            )?.name,
+        )
+        assertNull(
+            AnchorCatalog.target(
+                apps,
+                "Reply to the most recent text message using Simple SMS Messenger with message: Hi",
+            ),
+        )
+    }
+
+    @Test
     fun `AndroidWorld settings toggle goals route to the settings anchor`() {
         for (goal in listOf(
             "Turn wifi on.",

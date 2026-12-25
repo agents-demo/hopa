@@ -642,6 +642,20 @@ class AnchorPlanSourceTest {
     }
 
     @Test
+    fun `a simple sms send mission becomes the anchor step`() = runBlocking {
+        val goal = "Send a text message using Simple SMS Messenger to +16597910719 with message: " +
+            "Beauty is in the eye of the beholder."
+        val model = ScriptedModel(listOf("simplesms: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("simplesms", step.app)
+        assertEquals(goal, step.mission)
+        assertTrue(model.requests.single().messages.first().content.contains("send_sms"))
+    }
+
+    @Test
     fun `a settings toggle mission becomes the anchor step`() = runBlocking {
         val goal = "Turn wifi on."
         val model = ScriptedModel(listOf("settings: $goal"))

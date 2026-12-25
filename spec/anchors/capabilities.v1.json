@@ -2671,6 +2671,56 @@
       ]
     },
     {
+      "id": "simplesms",
+      "name": "Simple SMS Messenger",
+      "package": "com.simplemobiletools.smsmessenger",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "send_sms",
+          "description": "Send a text message to a raw number in Simple SMS Messenger.",
+          "fields": {
+            "number": "text",
+            "message": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Send a text message using Simple SMS Messenger to {number} with message: {message}"
+          ],
+          "examples": [
+            "Send a text message using Simple SMS Messenger to +16597910719 with message: Beauty is in the eye of the beholder.",
+            "Send a text message using Simple SMS Messenger to 5551234 with message: Hi"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "send_sms",
+          "description": "Send a text message to a raw number in Simple SMS Messenger.",
+          "params": {
+            "number": {
+              "type": "text",
+              "required": true,
+              "description": "Recipient phone number.",
+              "values": [],
+              "default": "",
+              "example": "+16597910719"
+            },
+            "message": {
+              "type": "text",
+              "required": true,
+              "description": "Message body.",
+              "values": [],
+              "default": "",
+              "example": "Beauty is in the eye of the beholder."
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "whatsapp",
       "name": "WhatsApp",
       "package": "com.whatsapp",

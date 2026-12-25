@@ -1,0 +1,28 @@
+{
+  "name": "Simple SMS Messenger - prompt parsing cases",
+  "provenance": "Prompts checked by AnchorFixturesTest; the AndroidWorld send template is supported.",
+  "prompts": [
+    {
+      "prompt": "Send a text message using Simple SMS Messenger to +16597910719 with message: Beauty is in the eye of the beholder.",
+      "status": "OK",
+      "kind": "send_sms",
+      "vars": {
+        "number": "+16597910719",
+        "message": "Beauty is in the eye of the beholder."
+      }
+    },
+    {
+      "prompt": "Send a text message using Simple SMS Messenger to 5551234 with message: Hi",
+      "status": "OK",
+      "kind": "send_sms",
+      "vars": {
+        "number": "5551234",
+        "message": "Hi"
+      }
+    },
+    {
+      "prompt": "Reply to the most recent text message using Simple SMS Messenger with message: Hi",
+      "status": "NEEDS_MODEL"
+    }
+  ]
+}
