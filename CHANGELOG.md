@@ -97,6 +97,13 @@
   `MarkorCreateNoteFromClipboard` passes with every step from `anchors` and no handoffs
   (13,032 / 7,816 planner tokens on seeds 30 / 123 vs a failed 117,209-token
   model-only run).
+- Markor **move-note mission** (`move_note`): "In Markor, move the note <file> from
+  <source> to <destination>." opens the source folder, scrolls to the exact row
+  (rejecting decoy prefixes), uses More options -> Move -> folder dialog (.. to root ->
+  destination folder -> SELECT THIS FOLDER), backs to root and proves the note in the
+  destination folder (requires_typed s40d). Benchmark: `MarkorMoveNote` passes with
+  every step from `anchors` and no handoffs (7,970 / 8,006 planner tokens on seeds
+  30 / 123 vs a failed 124,756-token model-only run).
 - **Clock stopwatch anchor** (`spec/anchors/clock`, missions `run_stopwatch` and
   `pause_stopwatch`): running or pausing the stopwatch opens the Stopwatch tab and uses
   the Start button (paused) or Pause/Lap landmarks (running) as states; `pause_stopwatch`

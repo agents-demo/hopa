@@ -1821,6 +1821,24 @@
           "examples": [
             "Edit note_SiFbv.txt in Markor. Add to the top of the note Hello, World!"
           ]
+        },
+        {
+          "kind": "move_note",
+          "description": "Move a Markor note from one root folder to another.",
+          "fields": {
+            "name": "text",
+            "source": "text",
+            "destination": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "In Markor, move the note {file_name} from {source_folder} to {destination_folder}."
+          ],
+          "examples": [
+            "In Markor, move the note shy_king_copy.md from StudyGuides to MeetingMinutes.",
+            "Move the note notes.md from a to b in Markor"
+          ]
         }
       ],
       "tasks": [
@@ -2021,6 +2039,36 @@
               "values": [],
               "default": "",
               "example": "note.txt"
+            }
+          }
+        },
+        {
+          "id": "move_note",
+          "description": "Move a Markor note from one root folder to another.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "Note file name.",
+              "values": [],
+              "default": "",
+              "example": "note.md"
+            },
+            "source_folder": {
+              "type": "text",
+              "required": true,
+              "description": "Source folder.",
+              "values": [],
+              "default": "",
+              "example": "StudyGuides"
+            },
+            "destination_folder": {
+              "type": "text",
+              "required": true,
+              "description": "Destination folder.",
+              "values": [],
+              "default": "",
+              "example": "MeetingMinutes"
             }
           }
         }

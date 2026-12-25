@@ -1,6 +1,6 @@
 {
   "name": "Markor - next-state rules",
-  "provenance": "Rules hand-written for the Markor create_folder, create_note and delete_note missions in app.json. Folder: s1/s12 -> s2 -> s3 -> s4 -> s5. Note: s1/s12 -> s2 -> s3 -> s4 -> s4e -> s4t -> s6 -> s7 -> s8. Delete: s12 (scroll loop) -> s13 -> s9 -> s10 -> s14. Probabilities are ILLUSTRATIVE. finish is the synthetic goal-reached state. delete_all_notes loops s15 -> s9 -> s10 -> s15 until s16 (no file rows remain). delete_newest_note picks the first file row (s17 -> s9), deletes and confirms via s10 -> s17. change_note_content walks s22 -> s19 -> s20 -> s21 -> s22 -> s9 -> s24 -> s25 -> s26. add_note_header walks s22 -> s19 -> s27 (header + ${current_text}) -> s28 -> s22 -> s9 -> s24 -> s25 -> s26. edit_note kinds walk s22 -> s19 -> typed -> saved terminal. create_note_from_clipboard reuses create_note then s6 -> s35 -> s6 -> s38.",
+  "provenance": "Rules hand-written for the Markor create_folder, create_note and delete_note missions in app.json. Folder: s1/s12 -> s2 -> s3 -> s4 -> s5. Note: s1/s12 -> s2 -> s3 -> s4 -> s4e -> s4t -> s6 -> s7 -> s8. Delete: s12 (scroll loop) -> s13 -> s9 -> s10 -> s14. Probabilities are ILLUSTRATIVE. finish is the synthetic goal-reached state. delete_all_notes loops s15 -> s9 -> s10 -> s15 until s16 (no file rows remain). delete_newest_note picks the first file row (s17 -> s9), deletes and confirms via s10 -> s17. change_note_content walks s22 -> s19 -> s20 -> s21 -> s22 -> s9 -> s24 -> s25 -> s26. add_note_header walks s22 -> s19 -> s27 (header + ${current_text}) -> s28 -> s22 -> s9 -> s24 -> s25 -> s26. edit_note kinds walk s22 -> s19 -> typed -> saved terminal. create_note_from_clipboard reuses create_note then s6 -> s35 -> s6 -> s38. move_note walks s41 -> s43/s45 -> s9 -> s39 -> s40 -> s40r -> s40d -> s45 -> s41 -> s42.",
   "rules": [
     {
       "id": "r01-home-open-new-item-dialog",
@@ -603,6 +603,138 @@
       "progress_value": "s38",
       "probability": 0.95,
       "description": "clipboard note saved -> done"
+    },
+    {
+      "id": "r50-move-open-source",
+      "decision": "s43",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_note"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s41",
+      "probability": 0.95,
+      "description": "root list -> open source folder"
+    },
+    {
+      "id": "r51-move-scroll-reveal",
+      "decision": "s45",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_note"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s45",
+      "probability": 0.95,
+      "description": "source folder target below fold before move -> scroll to reveal"
+    },
+    {
+      "id": "r52-move-select-target",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_note"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s43",
+      "probability": 0.95,
+      "description": "source target visible -> long-press target row"
+    },
+    {
+      "id": "r53-move-open-overflow",
+      "decision": "s39",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_note"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s9",
+      "probability": 0.95,
+      "description": "selection toolbar -> More options menu"
+    },
+    {
+      "id": "r54-move-menu-move",
+      "decision": "s40",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_note"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s39",
+      "probability": 0.95,
+      "description": "overflow menu -> Move"
+    },
+    {
+      "id": "r55-move-up-root",
+      "decision": "s40r",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_note"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s40",
+      "probability": 0.95,
+      "description": "Move dialog on source -> tap .. to root"
+    },
+    {
+      "id": "r56-move-pick-destination",
+      "decision": "s40d",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_note"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s40r",
+      "probability": 0.95,
+      "description": "Move dialog root -> open destination folder"
+    },
+    {
+      "id": "r57-move-confirm",
+      "decision": "s45",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_note"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s40d",
+      "probability": 0.95,
+      "description": "Move dialog on destination -> SELECT THIS FOLDER"
+    },
+    {
+      "id": "r58-move-after-back-root",
+      "decision": "s41",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_note"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "s40d",
+      "probability": 0.97,
+      "description": "after move -> Back from source folder to root"
+    },
+    {
+      "id": "r59-move-open-destination",
+      "decision": "s42",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_note"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "s40d",
+      "probability": 0.97,
+      "description": "after move at root -> open destination folder to prove the file"
+    },
+    {
+      "id": "r60-move-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "move_note"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s42",
+      "probability": 0.95,
+      "description": "destination folder lists the moved note -> done"
     }
   ]
 }

@@ -6,9 +6,9 @@
     "screen": "1080x2400",
     "app_version": "2.10.9",
     "task": "Create a folder or a note with text in Markor",
-    "states": "35",
-    "transitions": "38",
-    "note": " delete_all_notes reuses the selection and approval-gated Confirm Delete states in a loop (s15 has note rows -> s9 -> s10 -> s15; empty list is terminal s16). delete_newest_note uses s17 (list screen gated by the marker variable) -> first file row -> approval-gated Confirm Delete; s17 is final only after requires_typed s10. change_note_content opens the note row (s22 -> s19), replaces content/saves (s20/s21), returns to list, long-presses to rename (s24/s25) and proves the new name (s26). add_note_header uses s19 -> s27 (set_text header + blank line + ${current_text}) -> s28 -> s22 -> rename states s9/s24/s25 -> s26. edit_note_{top,bottom,replace} use s19 -> s29/s31/s33 -> s30/s32/s34 (${current_text} preserves existing editor content for top/bottom). create_note_from_clipboard reuses the create_note path, then s6 -> s35 (Paste popup) -> s6 -> s38 Save (requires_typed s35)."
+    "states": "43",
+    "transitions": "48",
+    "note": " delete_all_notes reuses the selection and approval-gated Confirm Delete states in a loop (s15 has note rows -> s9 -> s10 -> s15; empty list is terminal s16). delete_newest_note uses s17 (list screen gated by the marker variable) -> first file row -> approval-gated Confirm Delete; s17 is final only after requires_typed s10. change_note_content opens the note row (s22 -> s19), replaces content/saves (s20/s21), returns to list, long-presses to rename (s24/s25) and proves the new name (s26). add_note_header uses s19 -> s27 (set_text header + blank line + ${current_text}) -> s28 -> s22 -> rename states s9/s24/s25 -> s26. edit_note_{top,bottom,replace} use s19 -> s29/s31/s33 -> s30/s32/s34 (${current_text} preserves existing editor content for top/bottom). create_note_from_clipboard reuses the create_note path, then s6 -> s35 (Paste popup) -> s6 -> s38 Save (requires_typed s35). move_note walks root s41 -> source s43/s45 -> selection s9 -> overflow s39 -> Move dialog s40/s40r/s40d -> source after move s45 -> root s41 -> destination proof s42."
   },
   "states": [
     {
@@ -440,6 +440,17 @@
           "find": {
             "by": "resource-id",
             "value": "net.gsantner.markor:id/action_rename_selected_item",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s39",
+          "op": "click",
+          "action": "ui.click(More options in the selection toolbar)",
+          "target": "More options button in the selection toolbar",
+          "find": {
+            "by": "desc",
+            "value": "More options",
             "match": "exact"
           }
         }
@@ -1629,6 +1640,485 @@
       "transitions": [],
       "explored": [
         "Saved editor state; requires_typed s35 proves the Paste popup step ran."
+      ]
+    },
+    {
+      "id": "s41",
+      "label": "Markor root list - source and destination folders visible",
+      "final": false,
+      "identify": {
+        "priority": 78,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/fab_add_new_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__list"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/nav_notebook"
+          },
+          {
+            "kind": "text",
+            "value": "Markor"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "Folder ${source}"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "Folder ${destination}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/fab_add_new_item",
+          "net.gsantner.markor:id/ui__filesystem_dialog__list",
+          "net.gsantner.markor:id/nav_notebook",
+          "net.gsantner.markor:id/opoc_filesystem_item__root"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s43",
+          "op": "click",
+          "action": "ui.click(folder '${source}')",
+          "target": "source folder row '${source}' at the Markor root",
+          "find": {
+            "by": "text",
+            "value": "${source}",
+            "match": "exact",
+            "within_ids": [
+              "net.gsantner.markor:id/opoc_filesystem_item__title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s42",
+          "op": "click",
+          "action": "ui.click(folder '${destination}')",
+          "target": "destination folder row '${destination}' at the Markor root",
+          "find": {
+            "by": "text",
+            "value": "${destination}",
+            "match": "exact",
+            "within_ids": [
+              "net.gsantner.markor:id/opoc_filesystem_item__title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "The Markor root lists the folders created for the move task."
+      ]
+    },
+    {
+      "id": "s43",
+      "label": "Source folder list - target note '${name}' visible",
+      "final": false,
+      "identify": {
+        "priority": 85,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/fab_add_new_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__list"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/nav_notebook"
+          },
+          {
+            "kind": "text",
+            "value": "> ${source}"
+          },
+          {
+            "kind": "text",
+            "value": "${name}",
+            "id": "net.gsantner.markor:id/opoc_filesystem_item__title"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "File ${name}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/fab_add_new_item",
+          "net.gsantner.markor:id/ui__filesystem_dialog__list",
+          "net.gsantner.markor:id/nav_notebook",
+          "net.gsantner.markor:id/opoc_filesystem_item__root"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s9",
+          "op": "long_press",
+          "action": "ui.longPress(the note row '${name}')",
+          "target": "the target note row '${name}' in its source folder (long-press selects it)",
+          "find": {
+            "by": "text",
+            "value": "${name}",
+            "match": "exact",
+            "within_ids": [
+              "net.gsantner.markor:id/opoc_filesystem_item__title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "A decoy whose name contains the target (BlJB_shy_king_copy.md) is rejected by exact title + File name description prefix."
+      ]
+    },
+    {
+      "id": "s45",
+      "label": "Source folder list - target note not visible (scroll to reveal, or back to root after move)",
+      "final": false,
+      "identify": {
+        "priority": 84,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/fab_add_new_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__list"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/nav_notebook"
+          },
+          {
+            "kind": "text",
+            "value": "> ${source}"
+          },
+          {
+            "kind": "none_text",
+            "value": "${name}",
+            "id": "net.gsantner.markor:id/opoc_filesystem_item__title"
+          },
+          {
+            "kind": "none_desc_prefix",
+            "value": "File ${name}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/fab_add_new_item",
+          "net.gsantner.markor:id/ui__filesystem_dialog__list",
+          "net.gsantner.markor:id/nav_notebook",
+          "net.gsantner.markor:id/opoc_filesystem_item__root"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s45",
+          "op": "swipe",
+          "action": "ui.swipe(file list up to reveal more rows)",
+          "target": "scroll the source folder list down to reveal the target note row",
+          "find": null,
+          "move": {
+            "from": [
+              540,
+              1800
+            ],
+            "to": [
+              540,
+              900
+            ],
+            "duration_ms": 600
+          }
+        },
+        {
+          "to": "s41",
+          "op": "press",
+          "key": "BACK",
+          "action": "ui.back(to the Markor root list)",
+          "target": "Back to the Markor root list after the move",
+          "find": null
+        }
+      ],
+      "explored": [
+        "Before the move this state scrolls until the target row shows; after the move (history_has s40d) it goes Back to the root."
+      ]
+    },
+    {
+      "id": "s39",
+      "label": "Selection overflow menu - Move / Copy / Share items",
+      "final": false,
+      "identify": {
+        "priority": 93,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Move",
+            "id": "net.gsantner.markor:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Copy",
+            "id": "net.gsantner.markor:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s40",
+          "op": "click",
+          "action": "ui.click(Move in the overflow menu)",
+          "target": "Move item in the selection overflow menu",
+          "find": {
+            "by": "text",
+            "value": "Move",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "The overflow menu also has Copy, Create shortcut, Share, and Clipboard."
+      ]
+    },
+    {
+      "id": "s40",
+      "label": "Move folder dialog - currently in the source folder",
+      "final": false,
+      "identify": {
+        "priority": 90,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__button_ok"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__button_cancel"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__list"
+          },
+          {
+            "kind": "text_prefix",
+            "value": "Move",
+            "id": "net.gsantner.markor:id/ui__filesystem_dialog__title"
+          },
+          {
+            "kind": "text_contains",
+            "value": "${source}",
+            "id": "net.gsantner.markor:id/ui__filesystem_dialog__title"
+          },
+          {
+            "kind": "none_desc_prefix",
+            "value": "Folder ${destination}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/ui__filesystem_dialog__root",
+          "net.gsantner.markor:id/ui__filesystem_dialog__title",
+          "net.gsantner.markor:id/ui__filesystem_dialog__button_ok"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s40r",
+          "op": "click",
+          "action": "ui.click(folder .. to go to the parent)",
+          "target": "the parent (..) row in the Move folder dialog",
+          "find": {
+            "by": "text",
+            "value": "..",
+            "match": "exact",
+            "within_ids": [
+              "net.gsantner.markor:id/opoc_filesystem_item__title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "The Move dialog opens on the source folder and lists .. to go to the Markor root."
+      ]
+    },
+    {
+      "id": "s40r",
+      "label": "Move folder dialog - at the Markor root (destination folder row visible)",
+      "final": false,
+      "identify": {
+        "priority": 91,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__button_ok"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__button_cancel"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__list"
+          },
+          {
+            "kind": "text_prefix",
+            "value": "Move",
+            "id": "net.gsantner.markor:id/ui__filesystem_dialog__title"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "Folder ${destination}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/ui__filesystem_dialog__root",
+          "net.gsantner.markor:id/ui__filesystem_dialog__title",
+          "net.gsantner.markor:id/ui__filesystem_dialog__button_ok"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s40d",
+          "op": "click",
+          "action": "ui.click(folder '${destination}' in the Move dialog)",
+          "target": "destination folder row '${destination}' in the Move folder dialog",
+          "find": {
+            "by": "text",
+            "value": "${destination}",
+            "match": "exact",
+            "within_ids": [
+              "net.gsantner.markor:id/opoc_filesystem_item__title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "The root Move dialog lists .app, source and destination folders."
+      ]
+    },
+    {
+      "id": "s40d",
+      "label": "Move folder dialog - inside destination folder '${destination}'",
+      "final": false,
+      "identify": {
+        "priority": 92,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__button_ok"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__button_cancel"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__list"
+          },
+          {
+            "kind": "text_prefix",
+            "value": "Move",
+            "id": "net.gsantner.markor:id/ui__filesystem_dialog__title"
+          },
+          {
+            "kind": "text_contains",
+            "value": "${destination}",
+            "id": "net.gsantner.markor:id/ui__filesystem_dialog__title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/ui__filesystem_dialog__root",
+          "net.gsantner.markor:id/ui__filesystem_dialog__title",
+          "net.gsantner.markor:id/ui__filesystem_dialog__button_ok"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s45",
+          "op": "click",
+          "action": "ui.click(SELECT THIS FOLDER)",
+          "target": "SELECT THIS FOLDER button of the Move dialog",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__button_ok",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "SELECT THIS FOLDER confirms the move and returns to the source folder list without the target."
+      ]
+    },
+    {
+      "id": "s42",
+      "label": "Destination folder list with the moved note visible",
+      "final": true,
+      "identify": {
+        "priority": 85,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/fab_add_new_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__list"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/nav_notebook"
+          },
+          {
+            "kind": "text",
+            "value": "> ${destination}"
+          },
+          {
+            "kind": "text",
+            "value": "${name}",
+            "id": "net.gsantner.markor:id/opoc_filesystem_item__title"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "File ${name}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/fab_add_new_item",
+          "net.gsantner.markor:id/ui__filesystem_dialog__list",
+          "net.gsantner.markor:id/nav_notebook",
+          "net.gsantner.markor:id/opoc_filesystem_item__root"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "The target row in the destination folder is the terminal proof; requires_typed s40d proves the Move dialog selected the destination."
       ]
     }
   ]

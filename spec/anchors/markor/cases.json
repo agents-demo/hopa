@@ -1109,6 +1109,205 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "c70-move-note-open-source",
+      "task": "In Markor, move the note ${name} from ${source} to ${destination}.",
+      "kind": "move_note",
+      "question": "",
+      "calls": [
+        "s41"
+      ],
+      "options": [
+        "s43",
+        "s42",
+        "finish"
+      ],
+      "expected": "s43"
+    },
+    {
+      "id": "c71-move-note-reveal",
+      "task": "In Markor, move the note ${name} from ${source} to ${destination}.",
+      "kind": "move_note",
+      "question": "",
+      "calls": [
+        "s41",
+        "s43",
+        "s45"
+      ],
+      "options": [
+        "s43",
+        "s45",
+        "s41",
+        "finish"
+      ],
+      "expected": "s45"
+    },
+    {
+      "id": "c72-move-note-select",
+      "task": "In Markor, move the note ${name} from ${source} to ${destination}.",
+      "kind": "move_note",
+      "question": "",
+      "calls": [
+        "s43"
+      ],
+      "options": [
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c73-move-note-overflow",
+      "task": "In Markor, move the note ${name} from ${source} to ${destination}.",
+      "kind": "move_note",
+      "question": "",
+      "calls": [
+        "s43",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "s24",
+        "s39",
+        "finish"
+      ],
+      "expected": "s39"
+    },
+    {
+      "id": "c74-move-note-menu-move",
+      "task": "In Markor, move the note ${name} from ${source} to ${destination}.",
+      "kind": "move_note",
+      "question": "",
+      "calls": [
+        "s43",
+        "s9",
+        "s39"
+      ],
+      "options": [
+        "s40",
+        "finish"
+      ],
+      "expected": "s40"
+    },
+    {
+      "id": "c75-move-note-up-root",
+      "task": "In Markor, move the note ${name} from ${source} to ${destination}.",
+      "kind": "move_note",
+      "question": "",
+      "calls": [
+        "s43",
+        "s9",
+        "s39",
+        "s40"
+      ],
+      "options": [
+        "s40r",
+        "finish"
+      ],
+      "expected": "s40r"
+    },
+    {
+      "id": "c76-move-note-destination",
+      "task": "In Markor, move the note ${name} from ${source} to ${destination}.",
+      "kind": "move_note",
+      "question": "",
+      "calls": [
+        "s43",
+        "s9",
+        "s39",
+        "s40",
+        "s40r"
+      ],
+      "options": [
+        "s40d",
+        "finish"
+      ],
+      "expected": "s40d"
+    },
+    {
+      "id": "c77-move-note-confirm",
+      "task": "In Markor, move the note ${name} from ${source} to ${destination}.",
+      "kind": "move_note",
+      "question": "",
+      "calls": [
+        "s43",
+        "s9",
+        "s39",
+        "s40",
+        "s40r",
+        "s40d"
+      ],
+      "options": [
+        "s45",
+        "finish"
+      ],
+      "expected": "s45"
+    },
+    {
+      "id": "c78-move-note-after-back-root",
+      "task": "In Markor, move the note ${name} from ${source} to ${destination}.",
+      "kind": "move_note",
+      "question": "",
+      "calls": [
+        "s43",
+        "s9",
+        "s39",
+        "s40",
+        "s40r",
+        "s40d",
+        "s45"
+      ],
+      "options": [
+        "s41",
+        "s45",
+        "s43",
+        "finish"
+      ],
+      "expected": "s41"
+    },
+    {
+      "id": "c79-move-note-open-destination",
+      "task": "In Markor, move the note ${name} from ${source} to ${destination}.",
+      "kind": "move_note",
+      "question": "",
+      "calls": [
+        "s43",
+        "s9",
+        "s39",
+        "s40",
+        "s40r",
+        "s40d",
+        "s45",
+        "s41"
+      ],
+      "options": [
+        "s42",
+        "s43",
+        "finish"
+      ],
+      "expected": "s42"
+    },
+    {
+      "id": "c80-move-note-done",
+      "task": "In Markor, move the note ${name} from ${source} to ${destination}.",
+      "kind": "move_note",
+      "question": "",
+      "calls": [
+        "s43",
+        "s9",
+        "s39",
+        "s40",
+        "s40r",
+        "s40d",
+        "s45",
+        "s41",
+        "s42"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

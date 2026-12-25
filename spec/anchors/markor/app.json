@@ -10,7 +10,9 @@
     "s16",
     "s17",
     "s22",
-    "s26"
+    "s26",
+    "s41",
+    "s42"
   ],
   "strip_app_prefix": [
     "open markor and",
@@ -136,11 +138,21 @@
         "name": "text",
         "ext": "text"
       }
+    },
+    {
+      "kind": "move_note",
+      "pattern": "^(?:in\\s+markor,?\\s+)?(?:please\\s+)?move\\s+(?:the\\s+)?note\\s+(?P<name>[^\\s\"]+?)\\s+from\\s+(?P<source>[^\\s\"]+?)\\s+to\\s+(?P<destination>[^\\s\"]+?)\\s*[.!]?$",
+      "fields": {
+        "name": "text",
+        "source": "text",
+        "destination": "text"
+      }
     }
   ],
   "mask_vars": [
     "base",
     "content",
+    "destination",
     "ext",
     "footer",
     "header",
@@ -150,6 +162,7 @@
     "original",
     "replacement",
     "scope",
+    "source",
     "text"
   ],
   "label_cues": {
@@ -200,6 +213,10 @@
       "create",
       "note",
       "paste"
+    ],
+    "move_note": [
+      "move",
+      "note"
     ]
   },
   "kind_terminals": {
@@ -235,6 +252,9 @@
     ],
     "create_note_from_clipboard": [
       "s38"
+    ],
+    "move_note": [
+      "s42"
     ]
   },
   "finish_states": [
@@ -247,7 +267,8 @@
     "s30",
     "s32",
     "s34",
-    "s38"
+    "s38",
+    "s42"
   ],
   "out_of_scope_vars": {
     "name": "the dialog field accepts plain ASCII names; quotes and non-ASCII names go to the general model",
@@ -260,7 +281,8 @@
     "change_content": "Updates an existing root note (content replaced in the editor, saved, then renamed from the selection toolbar); the original file must be in the Markor root.",
     "add_header": "Prepends the requested header plus a blank line to the existing note content (preserved via the editor field text) and renames it.",
     "edit_note": "Edits an existing root note in place (top prepend, bottom append, or replace) and saves it; no rename.",
-    "create_note_from_clipboard": "Creates a note with the requested name/extension, pastes the system clipboard via the editor selection menu and saves; the pasted text is never typed or inspected."
+    "create_note_from_clipboard": "Creates a note with the requested name/extension, pastes the system clipboard via the editor selection menu and saves; the pasted text is never typed or inspected.",
+    "move_note": "Moves one note between root folders in Markor through the selection overflow Move dialog; the destination folder list with the target row is the terminal proof."
   },
   "error_texts": [
     "Folder could not be created",
@@ -276,6 +298,7 @@
     "edit_note_replace": "s33",
     "edit_note_top": "s29",
     "edit_note_bottom": "s31",
-    "create_note_from_clipboard": "s35"
+    "create_note_from_clipboard": "s35",
+    "move_note": "s40d"
   }
 }

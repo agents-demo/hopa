@@ -225,6 +225,14 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld markor move-note goal routes to the markor anchor`() {
+        assertEquals(
+            "Markor",
+            AnchorCatalog.target(apps, "In Markor, move the note shy_king_copy.md from StudyGuides to MeetingMinutes.")?.name,
+        )
+    }
+
+    @Test
     fun `an AndroidWorld clipboard-note goal routes to the markor anchor`() {
         assertEquals(
             "Markor",

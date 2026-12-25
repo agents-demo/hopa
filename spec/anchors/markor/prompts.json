@@ -123,20 +123,6 @@
       }
     },
     {
-      "prompt": "Remove the note old_note in Markor.",
-      "status": "OK",
-      "kind": "delete_note",
-      "vars": {
-        "name": "old_note"
-      }
-    },
-    {
-      "prompt": "In Markor, move the note alpha.md from Work to Archive.",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
       "prompt": "Delete the note in Markor named café.",
       "status": "NEEDS_USER",
       "kind": "",
@@ -252,6 +238,26 @@
       "vars": {
         "name": "2023_09_08_active_umbrella",
         "ext": "txt"
+      }
+    },
+    {
+      "prompt": "In Markor, move the note shy_king_copy.md from StudyGuides to MeetingMinutes.",
+      "status": "OK",
+      "kind": "move_note",
+      "vars": {
+        "name": "shy_king_copy.md",
+        "source": "StudyGuides",
+        "destination": "MeetingMinutes"
+      }
+    },
+    {
+      "prompt": "Move the note notes.md from a to b in Markor",
+      "status": "OK",
+      "kind": "move_note",
+      "vars": {
+        "name": "notes.md",
+        "source": "a",
+        "destination": "b"
       }
     }
   ]

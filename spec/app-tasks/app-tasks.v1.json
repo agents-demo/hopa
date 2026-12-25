@@ -1559,6 +1559,34 @@
           }
         },
         {
+          "id": "move_note",
+          "description": "Move a Markor note from one root folder to another.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "Note file name.",
+              "example": "note.md"
+            },
+            "source_folder": {
+              "type": "text",
+              "required": true,
+              "description": "Source folder.",
+              "example": "StudyGuides"
+            },
+            "destination_folder": {
+              "type": "text",
+              "required": true,
+              "description": "Destination folder.",
+              "example": "MeetingMinutes"
+            }
+          },
+          "anchor": {
+            "kind": "move_note",
+            "mission": "In Markor, move the note {file_name} from {source_folder} to {destination_folder}."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

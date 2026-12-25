@@ -1693,6 +1693,13 @@ class AnchorDecisionPolicyTest {
             clickable = true,
             bounds = listOf(555, 138, 660, 264),
         ),
+        ObservationNode(
+            ref = "more",
+            type = "ImageView",
+            description = "More options",
+            clickable = true,
+            bounds = listOf(975, 138, 1080, 264),
+        ),
         // The target row is still listed under the selection toolbar; s9's
         // higher priority must keep the selection state in charge.
         ObservationNode(
@@ -2380,6 +2387,208 @@ class AnchorDecisionPolicyTest {
         val done = policy.anchorOn(goal, markorEditor(name, "ILRmaKdNIH")) as Decision.Say
         assertNull(done.error)
         assertTrue(done.answer.contains("clipboard note saved"), done.answer)
+    }
+
+    private fun markorFolderRow(ref: String, name: String) = ObservationNode(
+        ref = ref,
+        type = "LinearLayout",
+        id = markorId + "opoc_filesystem_item__root",
+        description = "Folder $name ",
+        clickable = true,
+        bounds = listOf(0, 563, 1080, 683),
+        children = listOf(
+            ObservationNode(type = "TextView", id = markorId + "opoc_filesystem_item__title", text = name),
+        ),
+    )
+
+    private fun markorRootFolders(source: String, destination: String) = screen(
+        markor,
+        ObservationNode(text = "Markor"),
+        ObservationNode(ref = "fab", type = "ImageButton", id = markorId + "fab_add_new_item"),
+        ObservationNode(id = markorId + "ui__filesystem_dialog__list"),
+        ObservationNode(id = markorId + "nav_notebook"),
+        markorFolderRow("source-folder", source),
+        markorFolderRow("dest-folder", destination),
+    )
+
+    private fun markorFolderList(folder: String, target: String?, decoy: String? = null) = screen(
+        markor,
+        ObservationNode(ref = "fab", type = "ImageButton", id = markorId + "fab_add_new_item"),
+        ObservationNode(id = markorId + "ui__filesystem_dialog__list"),
+        ObservationNode(id = markorId + "nav_notebook"),
+        ObservationNode(type = "TextView", text = "> $folder"),
+        *if (target == null) emptyArray() else arrayOf(
+            ObservationNode(
+                ref = "file-row",
+                type = "LinearLayout",
+                id = markorId + "opoc_filesystem_item__root",
+                description = "File $target 10/15/2023, 15:35",
+                clickable = true,
+                bounds = listOf(0, 707, 1080, 827),
+                children = listOf(
+                    ObservationNode(
+                        type = "TextView",
+                        id = markorId + "opoc_filesystem_item__title",
+                        text = target,
+                    ),
+                ),
+            ),
+        ),
+        *if (decoy == null) emptyArray() else arrayOf(
+            ObservationNode(
+                ref = "decoy-row",
+                type = "LinearLayout",
+                id = markorId + "opoc_filesystem_item__root",
+                description = "File $decoy 10/15/2023, 15:34",
+                clickable = true,
+                bounds = listOf(0, 419, 1080, 539),
+                children = listOf(
+                    ObservationNode(
+                        type = "TextView",
+                        id = markorId + "opoc_filesystem_item__title",
+                        text = decoy,
+                    ),
+                ),
+            ),
+        ),
+    )
+
+    private fun markorSelectionMenu() = screen(
+        markor,
+        ObservationNode(
+            ref = "move-item",
+            type = "LinearLayout",
+            clickable = true,
+            children = listOf(ObservationNode(type = "TextView", id = markorId + "title", text = "Move")),
+        ),
+        ObservationNode(
+            ref = "copy-item",
+            type = "LinearLayout",
+            clickable = true,
+            children = listOf(ObservationNode(type = "TextView", id = markorId + "title", text = "Copy")),
+        ),
+    )
+
+    private fun markorMoveDialog(title: String, rows: List<Pair<String, String>>) = screen(
+        markor,
+        ObservationNode(id = markorId + "ui__filesystem_dialog__root"),
+        ObservationNode(type = "TextView", id = markorId + "ui__filesystem_dialog__title", text = title),
+        ObservationNode(id = markorId + "ui__filesystem_dialog__list"),
+        *rows.map { (ref, name) ->
+            ObservationNode(
+                ref = ref,
+                type = "LinearLayout",
+                id = markorId + "opoc_filesystem_item__root",
+                description = "Folder $name ",
+                clickable = true,
+                children = listOf(
+                    ObservationNode(type = "TextView", id = markorId + "opoc_filesystem_item__title", text = name),
+                ),
+            )
+        }.toTypedArray(),
+        ObservationNode(
+            ref = "cancel",
+            type = "Button",
+            id = markorId + "ui__filesystem_dialog__button_cancel",
+            text = "CANCEL",
+            clickable = true,
+        ),
+        ObservationNode(
+            ref = "ok",
+            type = "Button",
+            id = markorId + "ui__filesystem_dialog__button_ok",
+            text = "SELECT THIS FOLDER",
+            clickable = true,
+        ),
+    )
+
+    @Test
+    fun `markor move-note reveals the exact row, uses the Move dialog, and proves the destination`() {
+        val anchor = AnchorCatalog.load(listOf("markor")).single()
+        val goal = "In Markor, move the note shy_king_copy.md from StudyGuides to MeetingMinutes."
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+        assertEquals(
+            "ui.launch",
+            (
+                policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+                ).action.kind,
+        )
+        assertEquals(
+            "source-folder",
+            (
+                policy.anchorOn(goal, markorRootFolders("StudyGuides", "MeetingMinutes")) as Decision.Act
+                ).action.ref,
+        )
+        // Decoy prefix row is rejected; the anchor scrolls to reveal the exact row.
+        val noTarget = markorFolderList("StudyGuides", target = null, decoy = "BlJB_shy_king_copy.md")
+        val afterOpen = policy.anchorOn(goal, noTarget)
+        val scroll = if ((afterOpen as? Decision.Act)?.action?.kind == "ui.observe") {
+            policy.anchorOn(goal, noTarget) as Decision.Act
+        } else {
+            afterOpen as Decision.Act
+        }
+        assertEquals("ui.swipe", scroll.action.kind)
+        val revealed = markorFolderList(
+            "StudyGuides",
+            target = "shy_king_copy.md",
+            decoy = "BlJB_shy_king_copy.md",
+        )
+        val afterSwipe = policy.anchorOn(goal, revealed)
+        val select = if ((afterSwipe as? Decision.Act)?.action?.kind == "ui.observe") {
+            policy.anchorOn(goal, revealed) as Decision.Act
+        } else {
+            afterSwipe as Decision.Act
+        }
+        assertEquals("ui.longPress", select.action.kind)
+        assertEquals("file-row", select.action.ref)
+        assertEquals("more", (policy.anchorOn(goal, markorSelected("shy_king_copy.md")) as Decision.Act).action.ref)
+        assertEquals("move-item", (policy.anchorOn(goal, markorSelectionMenu()) as Decision.Act).action.ref)
+        assertEquals(
+            "up-row",
+            (
+                policy.anchorOn(
+                    goal,
+                    markorMoveDialog("Move \u2192 StudyGuides", listOf("up-row" to "..")),
+                ) as Decision.Act
+                ).action.ref,
+        )
+        assertEquals(
+            "dest-folder",
+            (
+                policy.anchorOn(
+                    goal,
+                    markorMoveDialog(
+                        "Move \u2192 markor",
+                        listOf("up-row" to "..", "dest-folder" to "MeetingMinutes"),
+                    ),
+                ) as Decision.Act
+                ).action.ref,
+        )
+        assertEquals(
+            "ok",
+            (
+                policy.anchorOn(
+                    goal,
+                    markorMoveDialog("Move \u2192 MeetingMinutes", listOf("up-row" to "..")),
+                ) as Decision.Act
+                ).action.ref,
+        )
+        assertEquals(
+            "ui.back",
+            (
+                policy.anchorOn(goal, markorFolderList("StudyGuides", target = null)) as Decision.Act
+                ).action.kind,
+        )
+        val reopen = policy.anchorOn(goal, markorRootFolders("StudyGuides", "MeetingMinutes")) as Decision.Act
+        assertEquals("dest-folder", reopen.action.ref)
+        val done = policy.anchorOn(
+            goal,
+            markorFolderList("MeetingMinutes", target = "shy_king_copy.md"),
+        ) as Decision.Say
+        assertNull(done.error)
+        assertTrue(done.answer.contains("Destination folder list"), done.answer)
     }
 
     private val filesPkg = "com.google.android.documentsui"
