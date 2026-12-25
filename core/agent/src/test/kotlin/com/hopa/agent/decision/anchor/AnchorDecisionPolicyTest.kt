@@ -2328,6 +2328,60 @@ class AnchorDecisionPolicyTest {
         }
     }
 
+    private fun markorPastePopup() = screen(
+        markor,
+        ObservationNode(
+            ref = "paste",
+            type = "LinearLayout",
+            description = "Paste",
+            clickable = true,
+        ),
+    )
+
+    @Test
+    fun `markor clipboard note creates the file, pastes, and saves`() {
+        val anchor = AnchorCatalog.load(listOf("markor")).single()
+        val goal = "Create a note in Markor named 2023_09_08_active_umbrella.txt. " +
+            "Perform a paste operation in the note and save the note."
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+        assertEquals(
+            "ui.launch",
+            (
+                policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+                ).action.kind,
+        )
+        assertEquals("fab", (policy.anchorOn(goal, markorFiles()) as Decision.Act).action.ref)
+        val name = parsed.variables["name"].orEmpty()
+        val focus = policy.anchorOn(goal, markorDialog()) as Decision.Act
+        assertEquals("name", focus.action.ref)
+        val typeName = policy.anchorOn(goal, markorDialog(focused = true)) as Decision.Act
+        assertEquals("ui.type", typeName.action.kind)
+        assertEquals(name, typeName.action.text)
+        val focusExt = policy.anchorOn(goal, markorDialog(name = name, focused = true)) as Decision.Act
+        assertEquals("ext", focusExt.action.ref)
+        val typeExt = policy.anchorOn(goal, markorDialog(name = name, extFocused = true)) as Decision.Act
+        assertEquals(".txt", typeExt.action.text)
+        val ok = policy.anchorOn(
+            goal,
+            markorDialog(name = name, ext = ".txt", extFocused = true),
+        ) as Decision.Act
+        assertEquals("ok", ok.action.ref)
+        val longPress = policy.anchorOn(goal, markorEditor(name)) as Decision.Act
+        assertEquals("ui.longPress", longPress.action.kind)
+        assertEquals("editor", longPress.action.ref)
+        val paste = policy.anchorOn(goal, markorPastePopup()) as Decision.Act
+        assertEquals("ui.tap", paste.action.kind)
+        assertEquals("paste", paste.action.ref)
+        val save = policy.anchorOn(goal, markorEditor(name, "ILRmaKdNIH")) as Decision.Act
+        assertEquals("ui.tap", save.action.kind)
+        assertEquals("save", save.action.ref)
+        val done = policy.anchorOn(goal, markorEditor(name, "ILRmaKdNIH")) as Decision.Say
+        assertNull(done.error)
+        assertTrue(done.answer.contains("clipboard note saved"), done.answer)
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

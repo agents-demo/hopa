@@ -1005,6 +1005,110 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "c61-clipboard-create-dialog",
+      "task": "Create a note in Markor named ${name}.txt. Perform a paste operation in the note and save the note.",
+      "kind": "create_note_from_clipboard",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c62-clipboard-typed-ext-ok",
+      "task": "Create a note in Markor named ${name}.txt. Perform a paste operation in the note and save the note.",
+      "kind": "create_note_from_clipboard",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s4e",
+        "s4t"
+      ],
+      "options": [
+        "s6",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c63-clipboard-longpress",
+      "task": "Create a note in Markor named ${name}.txt. Perform a paste operation in the note and save the note.",
+      "kind": "create_note_from_clipboard",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s4e",
+        "s4t",
+        "s6"
+      ],
+      "options": [
+        "s7",
+        "s35",
+        "s38",
+        "finish"
+      ],
+      "expected": "s35"
+    },
+    {
+      "id": "c64-clipboard-paste",
+      "task": "Create a note in Markor named ${name}.txt. Perform a paste operation in the note and save the note.",
+      "kind": "create_note_from_clipboard",
+      "question": "",
+      "calls": [
+        "s6",
+        "s35"
+      ],
+      "options": [
+        "s6",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c65-clipboard-save-after-paste",
+      "task": "Create a note in Markor named ${name}.txt. Perform a paste operation in the note and save the note.",
+      "kind": "create_note_from_clipboard",
+      "question": "",
+      "calls": [
+        "s6",
+        "s35",
+        "s6"
+      ],
+      "options": [
+        "s7",
+        "s35",
+        "s38",
+        "finish"
+      ],
+      "expected": "s38"
+    },
+    {
+      "id": "c66-clipboard-done",
+      "task": "Create a note in Markor named ${name}.txt. Perform a paste operation in the note and save the note.",
+      "kind": "create_note_from_clipboard",
+      "question": "",
+      "calls": [
+        "s6",
+        "s35",
+        "s6",
+        "s38"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

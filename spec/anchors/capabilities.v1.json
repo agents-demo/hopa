@@ -1704,6 +1704,22 @@
           ]
         },
         {
+          "kind": "create_note_from_clipboard",
+          "description": "Create a Markor note and paste the clipboard content into it.",
+          "fields": {
+            "name": "text",
+            "ext": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Create a note in Markor named {file_name}. Perform a paste operation in the note and save the note."
+          ],
+          "examples": [
+            "Create a note in Markor named 2023_09_08_active_umbrella.txt. Perform a paste operation in the note and save the note."
+          ]
+        },
+        {
           "kind": "delete_all_notes",
           "description": "Delete all notes in the Markor root folder (each deletion asks for approval).",
           "fields": {
@@ -1991,6 +2007,20 @@
               "values": [],
               "default": "",
               "example": "Hello, World!"
+            }
+          }
+        },
+        {
+          "id": "create_note_from_clipboard",
+          "description": "Create a Markor note and paste the clipboard content into it.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "Note file name including .md or .txt.",
+              "values": [],
+              "default": "",
+              "example": "note.txt"
             }
           }
         }

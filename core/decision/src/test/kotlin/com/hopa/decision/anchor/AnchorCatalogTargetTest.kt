@@ -225,6 +225,18 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld clipboard-note goal routes to the markor anchor`() {
+        assertEquals(
+            "Markor",
+            AnchorCatalog.target(
+                apps,
+                "Create a note in Markor named 2023_09_08_active_umbrella.txt. " +
+                    "Perform a paste operation in the note and save the note.",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `an AndroidWorld edit-note goal routes to the markor anchor`() {
         assertEquals(
             "Markor",

@@ -6,9 +6,9 @@
     "screen": "1080x2400",
     "app_version": "2.10.9",
     "task": "Create a folder or a note with text in Markor",
-    "states": "33",
-    "transitions": "35",
-    "note": " delete_all_notes reuses the selection and approval-gated Confirm Delete states in a loop (s15 has note rows -> s9 -> s10 -> s15; empty list is terminal s16). delete_newest_note uses s17 (list screen gated by the marker variable) -> first file row -> approval-gated Confirm Delete; s17 is final only after requires_typed s10. change_note_content opens the note row (s22 -> s19), replaces content/saves (s20/s21), returns to list, long-presses to rename (s24/s25) and proves the new name (s26). add_note_header uses s19 -> s27 (set_text header + blank line + ${current_text}) -> s28 -> s22 -> rename states s9/s24/s25 -> s26. edit_note_{top,bottom,replace} use s19 -> s29/s31/s33 -> s30/s32/s34 (${current_text} preserves existing editor content for top/bottom)."
+    "states": "35",
+    "transitions": "38",
+    "note": " delete_all_notes reuses the selection and approval-gated Confirm Delete states in a loop (s15 has note rows -> s9 -> s10 -> s15; empty list is terminal s16). delete_newest_note uses s17 (list screen gated by the marker variable) -> first file row -> approval-gated Confirm Delete; s17 is final only after requires_typed s10. change_note_content opens the note row (s22 -> s19), replaces content/saves (s20/s21), returns to list, long-presses to rename (s24/s25) and proves the new name (s26). add_note_header uses s19 -> s27 (set_text header + blank line + ${current_text}) -> s28 -> s22 -> rename states s9/s24/s25 -> s26. edit_note_{top,bottom,replace} use s19 -> s29/s31/s33 -> s30/s32/s34 (${current_text} preserves existing editor content for top/bottom). create_note_from_clipboard reuses the create_note path, then s6 -> s35 (Paste popup) -> s6 -> s38 Save (requires_typed s35)."
   },
   "states": [
     {
@@ -273,6 +273,28 @@
           "action": "ui.type(note text)",
           "target": "the note editor",
           "text": "${text}"
+        },
+        {
+          "to": "s35",
+          "op": "long_press",
+          "action": "ui.longPress(the note editor)",
+          "target": "the note editor (opens the text selection Paste menu)",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s38",
+          "op": "click",
+          "action": "ui.click(Save in the note toolbar)",
+          "target": "Save button in the note toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/action_save",
+            "match": "exact"
+          }
         }
       ]
     },
@@ -1536,6 +1558,78 @@
       },
       "transitions": [],
       "explored": []
+    },
+    {
+      "id": "s35",
+      "label": "Note editor - text selection popup open (Paste item)",
+      "final": false,
+      "identify": {
+        "priority": 82,
+        "conditions": [
+          {
+            "kind": "clickable_desc",
+            "value": [
+              "Paste",
+              "paste",
+              "PASTE"
+            ]
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "click",
+          "action": "ui.click(Paste in the text selection menu)",
+          "target": "Paste item in the selection menu",
+          "find": {
+            "by": "desc",
+            "value": "paste",
+            "match": "icontains",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Long-pressing the editor opens the text selection popup; the popup is only in HOPA's accessibility tree, not uiautomator."
+      ]
+    },
+    {
+      "id": "s38",
+      "label": "Note editor - clipboard note saved",
+      "final": true,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "text",
+            "value": "${name}",
+            "id": "net.gsantner.markor:id/note__activity__text_note_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "net.gsantner.markor:id/action_save",
+          "net.gsantner.markor:id/note__activity__text_note_title"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "Saved editor state; requires_typed s35 proves the Paste popup step ran."
+      ]
     }
   ]
 }

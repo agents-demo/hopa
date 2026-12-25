@@ -90,6 +90,13 @@
   saves, and finishes on the saved editor state. Benchmark: `MarkorEditNote` passes
   with every step from `anchors` and no handoffs on seed 30 (top: 7,504 planner tokens
   vs 37,252 model-only) and seed 123 (bottom: 7,522 vs 46,123).
+- Markor **clipboard-note mission** (`create_note_from_clipboard`): "Create a note in
+  Markor named <file>. Perform a paste operation in the note and save the note." sets
+  the name/extension, long-presses the editor, taps Paste in the selection popup and
+  saves; the terminal requires the paste popup state (requires_typed s35). Benchmark:
+  `MarkorCreateNoteFromClipboard` passes with every step from `anchors` and no handoffs
+  (13,032 / 7,816 planner tokens on seeds 30 / 123 vs a failed 117,209-token
+  model-only run).
 - **Clock stopwatch anchor** (`spec/anchors/clock`, missions `run_stopwatch` and
   `pause_stopwatch`): running or pausing the stopwatch opens the Stopwatch tab and uses
   the Start button (paused) or Pause/Lap landmarks (running) as states; `pause_stopwatch`

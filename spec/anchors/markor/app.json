@@ -128,6 +128,14 @@
         "base": "text",
         "replacement": "text"
       }
+    },
+    {
+      "kind": "create_note_from_clipboard",
+      "pattern": "^(?:please\\s+)?create\\s+(?:a\\s+)?(?:new\\s+)?note\\s+(?:in\\s+markor\\s+)?named\\s+(?P<name>[A-Za-z0-9_. -]+?)\\.(?P<ext>md|txt)\\.\\s*perform\\s+a\\s+paste\\s+operation\\s+in\\s+the\\s+note\\s+and\\s+save\\s+the\\s+note\\.?\\s*$",
+      "fields": {
+        "name": "text",
+        "ext": "text"
+      }
     }
   ],
   "mask_vars": [
@@ -187,6 +195,11 @@
     "edit_note_bottom": [
       "edit",
       "note"
+    ],
+    "create_note_from_clipboard": [
+      "create",
+      "note",
+      "paste"
     ]
   },
   "kind_terminals": {
@@ -219,6 +232,9 @@
     ],
     "edit_note_bottom": [
       "s32"
+    ],
+    "create_note_from_clipboard": [
+      "s38"
     ]
   },
   "finish_states": [
@@ -230,7 +246,8 @@
     "s26",
     "s30",
     "s32",
-    "s34"
+    "s34",
+    "s38"
   ],
   "out_of_scope_vars": {
     "name": "the dialog field accepts plain ASCII names; quotes and non-ASCII names go to the general model",
@@ -242,7 +259,8 @@
     "delete_newest": "Deletes the newest note (first file row in Markor's date-sorted list), approval-gated on Confirm Delete.",
     "change_content": "Updates an existing root note (content replaced in the editor, saved, then renamed from the selection toolbar); the original file must be in the Markor root.",
     "add_header": "Prepends the requested header plus a blank line to the existing note content (preserved via the editor field text) and renames it.",
-    "edit_note": "Edits an existing root note in place (top prepend, bottom append, or replace) and saves it; no rename."
+    "edit_note": "Edits an existing root note in place (top prepend, bottom append, or replace) and saves it; no rename.",
+    "create_note_from_clipboard": "Creates a note with the requested name/extension, pastes the system clipboard via the editor selection menu and saves; the pasted text is never typed or inspected."
   },
   "error_texts": [
     "Folder could not be created",
@@ -257,6 +275,7 @@
     "add_note_header": "s28",
     "edit_note_replace": "s33",
     "edit_note_top": "s29",
-    "edit_note_bottom": "s31"
+    "edit_note_bottom": "s31",
+    "create_note_from_clipboard": "s35"
   }
 }

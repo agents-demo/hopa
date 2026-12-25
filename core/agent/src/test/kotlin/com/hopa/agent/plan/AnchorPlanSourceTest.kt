@@ -518,6 +518,20 @@ class AnchorPlanSourceTest {
     }
 
     @Test
+    fun `a markor clipboard-note mission becomes the anchor step`() = runBlocking {
+        val goal = "Create a note in Markor named 2023_09_08_active_umbrella.txt. " +
+            "Perform a paste operation in the note and save the note."
+        val model = ScriptedModel(listOf("markor: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("markor", step.app)
+        assertEquals(goal, step.mission)
+        assertTrue(model.requests.single().messages.first().content.contains("create_note_from_clipboard"))
+    }
+
+    @Test
     fun `a markor edit-note mission becomes the anchor step`() = runBlocking {
         val goal = "Edit note_SiFbv.txt in Markor. Add to the top of the note Hello, World!"
         val model = ScriptedModel(listOf("markor: $goal"))

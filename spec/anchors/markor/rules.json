@@ -1,6 +1,6 @@
 {
   "name": "Markor - next-state rules",
-  "provenance": "Rules hand-written for the Markor create_folder, create_note and delete_note missions in app.json. Folder: s1/s12 -> s2 -> s3 -> s4 -> s5. Note: s1/s12 -> s2 -> s3 -> s4 -> s4e -> s4t -> s6 -> s7 -> s8. Delete: s12 (scroll loop) -> s13 -> s9 -> s10 -> s14. Probabilities are ILLUSTRATIVE. finish is the synthetic goal-reached state. delete_all_notes loops s15 -> s9 -> s10 -> s15 until s16 (no file rows remain). delete_newest_note picks the first file row (s17 -> s9), deletes and confirms via s10 -> s17. change_note_content walks s22 -> s19 -> s20 -> s21 -> s22 -> s9 -> s24 -> s25 -> s26. add_note_header walks s22 -> s19 -> s27 (header + ${current_text}) -> s28 -> s22 -> s9 -> s24 -> s25 -> s26. edit_note kinds walk s22 -> s19 -> typed -> saved terminal.",
+  "provenance": "Rules hand-written for the Markor create_folder, create_note and delete_note missions in app.json. Folder: s1/s12 -> s2 -> s3 -> s4 -> s5. Note: s1/s12 -> s2 -> s3 -> s4 -> s4e -> s4t -> s6 -> s7 -> s8. Delete: s12 (scroll loop) -> s13 -> s9 -> s10 -> s14. Probabilities are ILLUSTRATIVE. finish is the synthetic goal-reached state. delete_all_notes loops s15 -> s9 -> s10 -> s15 until s16 (no file rows remain). delete_newest_note picks the first file row (s17 -> s9), deletes and confirms via s10 -> s17. change_note_content walks s22 -> s19 -> s20 -> s21 -> s22 -> s9 -> s24 -> s25 -> s26. add_note_header walks s22 -> s19 -> s27 (header + ${current_text}) -> s28 -> s22 -> s9 -> s24 -> s25 -> s26. edit_note kinds walk s22 -> s19 -> typed -> saved terminal. create_note_from_clipboard reuses create_note then s6 -> s35 -> s6 -> s38.",
   "rules": [
     {
       "id": "r01-home-open-new-item-dialog",
@@ -8,7 +8,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "create_folder",
-        "create_note"
+        "create_note",
+        "create_note_from_clipboard"
       ],
       "progress_kind": "last_call",
       "progress_value": "s1",
@@ -21,7 +22,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "create_folder",
-        "create_note"
+        "create_note",
+        "create_note_from_clipboard"
       ],
       "progress_kind": "last_call",
       "progress_value": "s12",
@@ -34,7 +36,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "create_folder",
-        "create_note"
+        "create_note",
+        "create_note_from_clipboard"
       ],
       "progress_kind": "last_call",
       "progress_value": "s2",
@@ -47,7 +50,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "create_folder",
-        "create_note"
+        "create_note",
+        "create_note_from_clipboard"
       ],
       "progress_kind": "last_call",
       "progress_value": "s3",
@@ -71,7 +75,8 @@
       "decision": "s4e",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_note"
+        "create_note",
+        "create_note_from_clipboard"
       ],
       "progress_kind": "last_call",
       "progress_value": "s4",
@@ -83,7 +88,8 @@
       "decision": "s4t",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_note"
+        "create_note",
+        "create_note_from_clipboard"
       ],
       "progress_kind": "last_call",
       "progress_value": "s4e",
@@ -95,7 +101,8 @@
       "decision": "s6",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_note"
+        "create_note",
+        "create_note_from_clipboard"
       ],
       "progress_kind": "last_call",
       "progress_value": "s4t",
@@ -548,6 +555,54 @@
       "progress_value": "s34",
       "probability": 0.95,
       "description": "saved replacement -> done"
+    },
+    {
+      "id": "r46-clipboard-longpress",
+      "decision": "s35",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_note_from_clipboard"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s6",
+      "probability": 0.95,
+      "description": "blank clipboard note editor -> long-press to open the Paste menu"
+    },
+    {
+      "id": "r47-clipboard-paste",
+      "decision": "s6",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_note_from_clipboard"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s35",
+      "probability": 0.95,
+      "description": "Paste menu open -> tap Paste (returns to the editor)"
+    },
+    {
+      "id": "r48-clipboard-save",
+      "decision": "s38",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_note_from_clipboard"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "s35",
+      "probability": 0.97,
+      "description": "after Paste -> tap Save (beats reopening the Paste menu)"
+    },
+    {
+      "id": "r49-clipboard-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_note_from_clipboard"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s38",
+      "probability": 0.95,
+      "description": "clipboard note saved -> done"
     }
   ]
 }

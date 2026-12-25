@@ -244,6 +244,15 @@
         "base": "note_X36Lr",
         "replacement": "New content."
       }
+    },
+    {
+      "prompt": "Create a note in Markor named 2023_09_08_active_umbrella.txt. Perform a paste operation in the note and save the note.",
+      "status": "OK",
+      "kind": "create_note_from_clipboard",
+      "vars": {
+        "name": "2023_09_08_active_umbrella",
+        "ext": "txt"
+      }
     }
   ]
 }

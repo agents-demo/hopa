@@ -261,7 +261,8 @@ address in one tap.
   asks approval once; updating a note replaces its editor content, saves, then renames
   it through the selection toolbar; adding a header prepends it plus a blank line to
   the visible existing content before the same save/rename flow; editing a note
-  prepends/appends text around the visible content or replaces it and saves.
+  prepends/appends text around the visible content or replaces it and saves; creating
+  a note from the clipboard pastes through the editor selection menu instead of typing.
 - On Android, **Clock** is covered by an anchor too: running or pausing the stopwatch
   opens the Stopwatch tab and reads the Start/Pause/Lap landmarks.
 - On Android, **Audio Recorder** is covered by an anchor too: recording and saving a

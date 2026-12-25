@@ -1543,6 +1543,22 @@
           }
         },
         {
+          "id": "create_note_from_clipboard",
+          "description": "Create a Markor note and paste the clipboard content into it.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "Note file name including .md or .txt.",
+              "example": "note.txt"
+            }
+          },
+          "anchor": {
+            "kind": "create_note_from_clipboard",
+            "mission": "Create a note in Markor named {file_name}. Perform a paste operation in the note and save the note."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {
