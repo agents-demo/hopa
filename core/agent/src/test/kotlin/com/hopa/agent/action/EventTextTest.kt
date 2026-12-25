@@ -34,6 +34,17 @@ class EventTextTest {
     }
 
     @Test
+    fun `an ISO local date-time accepts a single-digit hour`() {
+        val event = EventText.parse("Coffee|2023-10-29T9:00|60m", now)!!
+
+        assertEquals(
+            LocalDateTime.of(2023, 10, 29, 9, 0)
+                .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(),
+            event.startMillis,
+        )
+    }
+
+    @Test
     fun `duration and description are carried into the draft`() {
         val event = EventText.parse(
             "Call with the Team|2023-10-29T13:00|60m|We will understand upcoming project milestones.",

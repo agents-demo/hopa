@@ -1,0 +1,150 @@
+{
+  "meta": {
+    "app": "Simple Calendar Pro",
+    "package": "com.simplemobiletools.calendar.pro",
+    "screen": "1080x2400",
+    "states": "3",
+    "transitions": "2",
+    "task": "Create a calendar event on ${date} at ${hour}h titled ${title} with description ${description} lasting ${minutes} mins",
+    "note": "Built from live uiautomator dumps after an ACTION_INSERT event intent with title/beginTime/endTime/description; the app-tasks catalog supplies the system.addEvent channel that prefills the editor, then the anchor taps Save -> Disclaimer OK and ends with then.",
+    "generated_from": "live uiautomator dumps of com.simplemobiletools.calendar.pro",
+    "synthetic_states": []
+  },
+  "states": [
+    {
+      "id": "s0",
+      "label": "Month view home - calendar grid with New Event FAB",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/month_calendar_holder"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/month_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/calendar_fab"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/month_calendar_holder",
+          "com.simplemobiletools.calendar.pro:id/month_view",
+          "com.simplemobiletools.calendar.pro:id/calendar_fab"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "Default launch opens the month calendar with the New Event FAB; the add_event channel then opens the prefilled editor."
+      ]
+    },
+    {
+      "id": "s1",
+      "label": "Event editor - prefilled title, description, date/time and duration",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/event_coordinator"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/save"
+          },
+          {
+            "kind": "text",
+            "value": "${title}",
+            "id": "com.simplemobiletools.calendar.pro:id/event_title"
+          },
+          {
+            "kind": "text",
+            "value": "${description}",
+            "id": "com.simplemobiletools.calendar.pro:id/event_description"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/event_coordinator",
+          "com.simplemobiletools.calendar.pro:id/save",
+          "com.simplemobiletools.calendar.pro:id/event_title",
+          "com.simplemobiletools.calendar.pro:id/event_description",
+          "com.simplemobiletools.calendar.pro:id/event_start_date",
+          "com.simplemobiletools.calendar.pro:id/event_start_time"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(Save in the event toolbar)",
+          "target": "Save button in the event toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/save",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "The system.addEvent channel opens EventActivity with title, description, start/end time and a 10-minute reminder prefilled."
+      ]
+    },
+    {
+      "id": "s2",
+      "label": "Disclaimer dialog after Save",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Disclaimer",
+            "id": "com.simplemobiletools.calendar.pro:id/alertTitle"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "text",
+            "value": "OK",
+            "id": "android:id/button1"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/alertTitle",
+          "android:id/button1",
+          "com.simplemobiletools.calendar.pro:id/reminder_warning"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(OK in the Disclaimer dialog)",
+          "target": "OK button of the Disclaimer dialog",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          },
+          "then": "Done: calendar event saved."
+        }
+      ],
+      "explored": [
+        "OK closes the editor back to the app/launcher after the event is stored."
+      ]
+    }
+  ]
+}

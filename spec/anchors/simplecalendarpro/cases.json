@@ -1,0 +1,49 @@
+{
+  "name": "Simple Calendar Pro - next-state cases",
+  "provenance": "Case inputs follow add_event; cases cover Save -> Disclaimer OK and an unrelated mission abstaining.",
+  "cases": [
+    {
+      "id": "c01-add-event-save",
+      "task": "In Simple Calendar Pro, create a calendar event on ${date} at ${hour}h with the title '${title}' and the description '${description}'. The event should last for ${minutes} mins.",
+      "kind": "add_event",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c02-add-event-disclaimer",
+      "task": "In Simple Calendar Pro, create a calendar event on ${date} at ${hour}h with the title '${title}' and the description '${description}'. The event should last for ${minutes} mins.",
+      "kind": "add_event",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c03-unrelated-abstains",
+      "task": "Create a recurring event in Simple Calendar Pro.",
+      "kind": "",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "ask_model"
+    }
+  ]
+}

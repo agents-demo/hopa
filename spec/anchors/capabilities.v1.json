@@ -2212,6 +2212,83 @@
       ]
     },
     {
+      "id": "simplecalendarpro",
+      "name": "Simple Calendar Pro",
+      "package": "com.simplemobiletools.calendar.pro",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "add_event",
+          "description": "Create a calendar event in Simple Calendar Pro at a date/time with title, description and duration.",
+          "fields": {
+            "date": "text",
+            "hour": "text",
+            "title": "text",
+            "description": "text",
+            "minutes": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "In Simple Calendar Pro, create a calendar event on {date} at {hour}h with the title '{title}' and the description '{description}'. The event should last for {minutes} mins."
+          ],
+          "examples": [
+            "In Simple Calendar Pro, create a calendar event on 2023-10-29 at 13h with the title 'Call with the Team' and the description 'We will understand upcoming project milestones.'. The event should last for 60 mins.",
+            "In Simple Calendar Pro, create a calendar event on 2026-01-05 at 9h with the title 'Dentist' and the description 'Bring insurance card.'. The event should last for 30 mins."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "add_event",
+          "description": "Create a calendar event in Simple Calendar Pro at a date/time with title, description and duration.",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Event date yyyy-MM-dd.",
+              "values": [],
+              "default": "",
+              "example": "2023-10-29"
+            },
+            "hour": {
+              "type": "text",
+              "required": true,
+              "description": "Event start hour (24h).",
+              "values": [],
+              "default": "",
+              "example": "13"
+            },
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Event title.",
+              "values": [],
+              "default": "",
+              "example": "Call with the Team"
+            },
+            "description": {
+              "type": "text",
+              "required": true,
+              "description": "Event description.",
+              "values": [],
+              "default": "",
+              "example": "We will understand upcoming project milestones."
+            },
+            "minutes": {
+              "type": "text",
+              "required": true,
+              "description": "Duration in minutes.",
+              "values": [],
+              "default": "",
+              "example": "60"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "simpledrawpro",
       "name": "Simple Draw Pro",
       "package": "com.simplemobiletools.draw.pro",

@@ -1,0 +1,52 @@
+{
+  "name": "Simple Calendar Pro",
+  "package": "com.simplemobiletools.calendar.pro",
+  "home_state": "s0",
+  "home_states": [
+    "s0"
+  ],
+  "strip_app_prefix": [
+    "open simple calendar pro and",
+    "open the simple calendar pro app and"
+  ],
+  "strip_app_suffix": [
+    "in the simple calendar pro app",
+    "in simple calendar pro",
+    "on simple calendar pro"
+  ],
+  "missions": [
+    {
+      "kind": "add_event",
+      "pattern": "^(?:please\\s+)?in\\s+simple\\s+calendar\\s+pro,?\\s+create\\s+a\\s+calendar\\s+event\\s+on\\s+(?P<date>\\d{4}-\\d{2}-\\d{2})\\s+at\\s+(?P<hour>\\d{1,2})h\\s+with\\s+the\\s+title\\s+'(?P<title>.+?)'\\s+and\\s+the\\s+description\\s+'(?P<description>.+?)'\\.\\s+the\\s+event\\s+should\\s+last\\s+for\\s+(?P<minutes>\\d+)\\s+mins?\\.?\\s*$",
+      "fields": {
+        "date": "text",
+        "hour": "text",
+        "title": "text",
+        "description": "text",
+        "minutes": "text"
+      },
+      "engine_task": "create calendar event"
+    }
+  ],
+  "mask_vars": [
+    "date",
+    "hour",
+    "title",
+    "description",
+    "minutes"
+  ],
+  "task_mask": true,
+  "label_cues": {
+    "add_event": [
+      "calendar",
+      "event",
+      "create"
+    ]
+  },
+  "finish_states": [],
+  "out_of_scope_vars": {
+    "add_event": "AndroidWorld SimpleCalendarAddOneEvent goal shape only; the event editor is prefilled through the system.addEvent channel."
+  },
+  "error_texts": [],
+  "evidence_prefix": "simplecalendarpro"
+}

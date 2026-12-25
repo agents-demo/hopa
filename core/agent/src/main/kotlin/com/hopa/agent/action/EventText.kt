@@ -73,6 +73,9 @@ object EventText {
             lower.startsWith("tomorrow") -> now.toLocalDate().plusDays(1)
             lower.startsWith("today") -> now.toLocalDate()
             else -> return runCatching { LocalDateTime.parse(normalized) }.getOrNull()
+                ?: runCatching {
+                    LocalDateTime.parse(normalized, DateTimeFormatter.ofPattern("yyyy-MM-dd'T'H:mm"))
+                }.getOrNull()
         }
         val clock = lower
             .removePrefix("tomorrow")

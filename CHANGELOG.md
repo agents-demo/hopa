@@ -127,6 +127,15 @@
   Benchmark: `SystemBrightnessMax`, `SystemBrightnessMaxVerify`, `SystemBrightnessMin`
   and `SystemBrightnessMinVerify` pass with every step from `anchors` and no handoffs
   on seeds 30 and 123 (~7.4k planner tokens each; model-only brightness failed).
+- **Simple Calendar Pro anchor** (`spec/anchors/simplecalendarpro`, mission
+  `add_event`): "In Simple Calendar Pro, create a calendar event on <date> at <hour>h
+  with the title '<title>' and the description '<description>'. The event should last
+  for <minutes> mins." resolves an app-tasks `system.addEvent` channel
+  (`title|dateThour:00|minutem|description`) that opens the prefilled event editor
+  (landing s1), then taps Save and confirms Disclaimer OK with a terminal answer. The
+  event-text parser now accepts single-digit ISO hours (`T9:00`). Benchmark:
+  `SimpleCalendarAddOneEvent` passes with every step from `anchors` and no handoffs
+  (7,974 / 7,969 planner tokens on seeds 30 / 123 vs 134,756 in model-only).
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

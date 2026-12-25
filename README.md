@@ -271,6 +271,9 @@ address in one tap.
   then enabling Bluetooth chains both paths with Back navigation; setting screen
   brightness to max/min searches Brightness level and drags the SystemUI slider to its
   edge.
+- On Android, **Simple Calendar Pro** is covered by an anchor too: creating a dated event
+  uses the `system.addEvent` channel to prefill title/description/time/duration, then
+  taps Save and confirms the Disclaimer dialog.
 - On Android, **Simple Gallery Pro** is covered by an anchor too: copying a named DCIM
   file to Download searches DCIM, long-presses, opens Copy to -> Other folder -> Internal
   -> Download, confirms with OK and proves the copied selection state.

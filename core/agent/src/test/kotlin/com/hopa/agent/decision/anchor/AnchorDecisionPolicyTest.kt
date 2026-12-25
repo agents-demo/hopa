@@ -3256,6 +3256,80 @@ class AnchorDecisionPolicyTest {
         assertTrue(done.answer.contains("ON"), done.answer)
     }
 
+    private val calPkg = "com.simplemobiletools.calendar.pro"
+    private val calId = calPkg + ":id/"
+
+    private fun simpleCalMonth() = screen(
+        calPkg,
+        ObservationNode(id = calId + "month_calendar_holder"),
+        ObservationNode(id = calId + "month_view"),
+        ObservationNode(ref = "fab", type = "ImageButton", id = calId + "calendar_fab", clickable = true),
+    )
+
+    private fun simpleCalEditor(title: String, description: String) = screen(
+        calPkg,
+        ObservationNode(id = calId + "event_coordinator"),
+        ObservationNode(
+            ref = "save",
+            type = "ImageButton",
+            id = calId + "save",
+            description = "Save",
+            clickable = true,
+        ),
+        ObservationNode(
+            type = EDIT,
+            id = calId + "event_title",
+            text = title,
+            clickable = true,
+        ),
+        ObservationNode(
+            type = EDIT,
+            id = calId + "event_description",
+            text = description,
+        ),
+    )
+
+    private fun simpleCalDisclaimer() = screen(
+        calPkg,
+        ObservationNode(type = "TextView", id = calId + "alertTitle", text = "Disclaimer"),
+        ObservationNode(id = calId + "reminder_warning"),
+        ObservationNode(ref = "ok", type = BUTTON, id = "android:id/button1", text = "OK", clickable = true),
+    )
+
+    @Test
+    fun `simple calendar add-event uses the addEvent channel and saves the prefilled event`() {
+        val anchor = AnchorCatalog.load(listOf("simplecalendarpro")).single()
+        val goal = "In Simple Calendar Pro, create a calendar event on 2023-10-29 at 13h with the title " +
+            "'Call with the Team' and the description 'We will understand upcoming project milestones.'. " +
+            "The event should last for 60 mins."
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+        val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        assertEquals(calPkg, launch.action.app)
+        val add = policy.anchorOn(goal, simpleCalMonth()) as Decision.Act
+        assertEquals("system.addEvent", add.action.kind)
+        assertEquals(
+            "Call with the Team|2023-10-29T13:00|60m|We will understand upcoming project milestones.",
+            add.action.text,
+        )
+        val save = policy.anchorOn(
+            goal,
+            simpleCalEditor(
+                "Call with the Team",
+                "We will understand upcoming project milestones.",
+            ),
+        ) as Decision.Act
+        assertEquals("ui.tap", save.action.kind)
+        assertEquals("save", save.action.ref)
+        val confirm = policy.anchorOn(goal, simpleCalDisclaimer()) as Decision.Act
+        assertEquals("ui.tap", confirm.action.kind)
+        assertEquals("ok", confirm.action.ref)
+        assertNotNull(confirm.then)
+        assertTrue(confirm.then.orEmpty().contains("calendar event saved"), confirm.then.orEmpty())
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

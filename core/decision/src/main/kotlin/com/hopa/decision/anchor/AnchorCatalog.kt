@@ -26,6 +26,7 @@ object AnchorCatalog {
         "audiorecorder",
         "simpledrawpro",
         "simplegallerypro",
+        "simplecalendarpro",
         "settings",
     )
 

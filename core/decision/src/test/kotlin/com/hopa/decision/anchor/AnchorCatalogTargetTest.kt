@@ -157,6 +157,19 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld Simple Calendar add-event goal routes to its anchor`() {
+        assertEquals(
+            "Simple Calendar Pro",
+            AnchorCatalog.target(
+                apps,
+                "In Simple Calendar Pro, create a calendar event on 2023-10-29 at 13h with the title " +
+                    "'Call with the Team' and the description 'We will understand upcoming project milestones.'. " +
+                    "The event should last for 60 mins.",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `AndroidWorld settings toggle goals route to the settings anchor`() {
         for (goal in listOf(
             "Turn wifi on.",

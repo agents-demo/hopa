@@ -627,6 +627,21 @@ class AnchorPlanSourceTest {
     }
 
     @Test
+    fun `a simple calendar add-event mission becomes the anchor step`() = runBlocking {
+        val goal = "In Simple Calendar Pro, create a calendar event on 2023-10-29 at 13h with the title " +
+            "'Call with the Team' and the description 'We will understand upcoming project milestones.'. " +
+            "The event should last for 60 mins."
+        val model = ScriptedModel(listOf("simplecalendarpro: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("simplecalendarpro", step.app)
+        assertEquals(goal, step.mission)
+        assertTrue(model.requests.single().messages.first().content.contains("add_event"))
+    }
+
+    @Test
     fun `a settings toggle mission becomes the anchor step`() = runBlocking {
         val goal = "Turn wifi on."
         val model = ScriptedModel(listOf("settings: $goal"))
