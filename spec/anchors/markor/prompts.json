@@ -1,6 +1,6 @@
 {
   "name": "Markor - prompt parsing cases",
-  "provenance": "Prompts and the result parse_mission must give, checked offline by AnchorFixturesTest. Markor folder and note templates; status OK (kind + vars must match), NEEDS_USER (ambiguous or invalid: ask the person), NEEDS_MODEL (no pattern covers it).",
+  "provenance": "Prompts and the result parse_mission must give, checked offline by AnchorFixturesTest. Markor folder, note and delete templates; status OK (kind + vars must match), NEEDS_USER (ambiguous or invalid: ask the person), NEEDS_MODEL (no pattern covers it).",
   "prompts": [
     {
       "prompt": "Create a new folder in Markor named folder_20261225_093427.",
@@ -83,12 +83,6 @@
       }
     },
     {
-      "prompt": "Delete the note in Markor named alpha_note.md.",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
       "prompt": "Edit alpha_note.md in Markor. Add to the top of the note hello",
       "status": "NEEDS_MODEL",
       "kind": "",
@@ -114,6 +108,54 @@
     },
     {
       "prompt": "Create a new folder in Markor named café.",
+      "status": "NEEDS_USER",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "Delete the note in Markor named bold_king_edited.",
+      "status": "OK",
+      "kind": "delete_note",
+      "vars": {
+        "name": "bold_king_edited"
+      }
+    },
+    {
+      "prompt": "Please delete the note in Markor named grocery_list_weekly.md.",
+      "status": "OK",
+      "kind": "delete_note",
+      "vars": {
+        "name": "grocery_list_weekly.md"
+      }
+    },
+    {
+      "prompt": "Remove the note old_note in Markor.",
+      "status": "OK",
+      "kind": "delete_note",
+      "vars": {
+        "name": "old_note"
+      }
+    },
+    {
+      "prompt": "Delete all my notes in Markor.",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "Delete the newest note in Markor.",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "In Markor, move the note alpha.md from Work to Archive.",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "Delete the note in Markor named café.",
       "status": "NEEDS_USER",
       "kind": "",
       "vars": {}

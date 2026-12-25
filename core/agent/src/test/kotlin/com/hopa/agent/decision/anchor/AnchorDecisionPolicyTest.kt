@@ -1511,7 +1511,7 @@ class AnchorDecisionPolicyTest {
         assertEquals("ui.tap", create.action.kind)
         assertEquals("folder", create.action.ref)
 
-        val done = policy.cameraOn(goal, markorFiles()) as Decision.Say
+        val done = policy.cameraOn(goal, markorFilesWithFolder("WorkNotes")) as Decision.Say
         assertNull(done.error)
         assertTrue(done.answer.contains("Folder created"), done.answer)
     }
@@ -1572,5 +1572,193 @@ class AnchorDecisionPolicyTest {
             assertNull(done.error)
             assertTrue(done.answer.contains("Note saved"), done.answer)
         }
+    }
+
+    private fun markorListWithNote(name: String) = screen(
+        markor,
+        ObservationNode(text = "Markor"),
+        ObservationNode(
+            ref = "fab",
+            type = "ImageButton",
+            id = markorId + "fab_add_new_item",
+            description = "Create a new file or folder",
+            clickable = true,
+            bounds = listOf(891, 2001, 1038, 2148),
+        ),
+        ObservationNode(id = markorId + "ui__filesystem_dialog__list"),
+        ObservationNode(id = markorId + "nav_notebook"),
+        ObservationNode(
+            ref = "row",
+            type = "LinearLayout",
+            id = markorId + "opoc_filesystem_item__root",
+            description = "File $name ",
+            clickable = true,
+            bounds = listOf(0, 563, 1080, 683),
+            children = listOf(
+                ObservationNode(
+                    ref = "title",
+                    type = "TextView",
+                    id = markorId + "opoc_filesystem_item__title",
+                    text = name,
+                ),
+            ),
+        ),
+    )
+
+    private fun markorFilesWithFolder(name: String) = screen(
+        markor,
+        ObservationNode(text = "Markor"),
+        ObservationNode(
+            ref = "fab",
+            type = "ImageButton",
+            id = markorId + "fab_add_new_item",
+            description = "Create a new file or folder",
+            clickable = true,
+            bounds = listOf(891, 2001, 1038, 2148),
+        ),
+        ObservationNode(id = markorId + "ui__filesystem_dialog__list"),
+        ObservationNode(id = markorId + "nav_notebook"),
+        ObservationNode(
+            ref = "folder-row",
+            type = "LinearLayout",
+            id = markorId + "opoc_filesystem_item__root",
+            description = "Folder $name ",
+            clickable = true,
+            bounds = listOf(0, 563, 1080, 683),
+            children = listOf(
+                ObservationNode(
+                    ref = "folder-title",
+                    type = "TextView",
+                    id = markorId + "opoc_filesystem_item__title",
+                    text = name,
+                ),
+            ),
+        ),
+    )
+
+    private fun markorListWithDecoy(decoy: String) = screen(
+        markor,
+        ObservationNode(text = "Markor"),
+        ObservationNode(
+            ref = "fab",
+            type = "ImageButton",
+            id = markorId + "fab_add_new_item",
+            description = "Create a new file or folder",
+            clickable = true,
+            bounds = listOf(891, 2001, 1038, 2148),
+        ),
+        ObservationNode(id = markorId + "ui__filesystem_dialog__list"),
+        ObservationNode(id = markorId + "nav_notebook"),
+        ObservationNode(
+            ref = "decoy-row",
+            type = "LinearLayout",
+            id = markorId + "opoc_filesystem_item__root",
+            description = "File $decoy ",
+            clickable = true,
+            bounds = listOf(0, 563, 1080, 683),
+            children = listOf(
+                ObservationNode(
+                    ref = "decoy-title",
+                    type = "TextView",
+                    id = markorId + "opoc_filesystem_item__title",
+                    text = decoy,
+                ),
+            ),
+        ),
+    )
+
+    private fun markorSelected() = screen(
+        markor,
+        ObservationNode(
+            ref = "delete",
+            type = "TextView",
+            id = markorId + "action_delete_selected_items",
+            description = "Delete",
+            clickable = true,
+            bounds = listOf(870, 138, 975, 264),
+        ),
+        ObservationNode(
+            ref = "rename",
+            type = "TextView",
+            id = markorId + "action_rename_selected_item",
+            description = "Rename",
+            clickable = true,
+            bounds = listOf(660, 138, 765, 264),
+        ),
+        ObservationNode(
+            ref = "favourite",
+            type = "TextView",
+            id = markorId + "action_favourite",
+            description = "Favourite",
+            clickable = true,
+            bounds = listOf(555, 138, 660, 264),
+        ),
+    )
+
+    private fun markorConfirmDelete(name: String) = screen(
+        markor,
+        ObservationNode(
+            type = "TextView",
+            id = markorId + "alertTitle",
+            text = "Confirm Delete",
+        ),
+        ObservationNode(
+            type = "TextView",
+            id = "android:id/message",
+            text = "Do you really want to delete this Document?\n/storage/emulated/0/Documents/Markor/$name",
+        ),
+        ObservationNode(
+            ref = "ok",
+            type = BUTTON,
+            id = "android:id/button1",
+            text = "OK",
+            clickable = true,
+            bounds = listOf(718, 1406, 886, 1548),
+        ),
+        ObservationNode(
+            type = BUTTON,
+            id = "android:id/button2",
+            text = "CANCEL",
+            clickable = true,
+            bounds = listOf(516, 1406, 718, 1548),
+        ),
+    )
+
+    @Test
+    fun `markor delete-note mission long-presses the note and confirms`() {
+        val anchor = AnchorCatalog.load(listOf("markor")).single()
+        val goal = "Delete the note in Markor named bold_king_edited."
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+        assertEquals(
+            "ui.launch",
+            (policy.cameraOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act)
+                .action.kind,
+        )
+        // A decoy whose name contains the target is not the target; the hidden
+        // target row keeps the anchor scrolling until the exact title shows.
+        val scroll = policy.cameraOn(
+            goal,
+            markorListWithDecoy("2023_04_18_bold_king_edited.md"),
+        ) as Decision.Act
+        assertEquals("ui.swipe", scroll.action.kind)
+        val afterScroll = policy.cameraOn(goal, markorListWithNote("bold_king_edited"))
+        val pick = (if ((afterScroll as? Decision.Act)?.action?.kind == "ui.observe") {
+            policy.cameraOn(goal, markorListWithNote("bold_king_edited")) as Decision.Act
+        } else {
+            afterScroll as Decision.Act
+        })
+        assertEquals("ui.longPress", pick.action.kind)
+        assertEquals("row", pick.action.ref)
+        val delete = policy.cameraOn(goal, markorSelected()) as Decision.Act
+        assertEquals("ui.tap", delete.action.kind)
+        assertEquals("delete", delete.action.ref)
+        val confirm = policy.cameraOn(goal, markorConfirmDelete("bold_king_edited")) as Decision.Act
+        assertEquals("ui.tap", confirm.action.kind)
+        assertEquals("ok", confirm.action.ref)
+        val done = policy.cameraOn(goal, markorFiles()) as Decision.Say
+        assertNull(done.error)
+        assertTrue(done.answer.contains("Note deleted"), done.answer)
     }
 }

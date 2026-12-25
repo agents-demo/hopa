@@ -1509,6 +1509,22 @@
             "Create a new note in Markor named 2023_01_26_wise_yacht.md with the following text: Ignorance is bliss.",
             "Create a new note in Markor named lunch.md with the following text: soup"
           ]
+        },
+        {
+          "kind": "delete_note",
+          "description": "Delete a named note from the Markor root folder.",
+          "fields": {
+            "name": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Delete the note in Markor named {file_name}."
+          ],
+          "examples": [
+            "Delete the note in Markor named bold_king_edited.",
+            "Please delete the note in Markor named grocery_list_weekly.md."
+          ]
         }
       ],
       "tasks": [
@@ -1545,6 +1561,20 @@
               "values": [],
               "default": "",
               "example": "Hello world"
+            }
+          }
+        },
+        {
+          "id": "delete_note",
+          "description": "Delete a named note from the Markor root folder.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "Note name as shown in Markor.",
+              "values": [],
+              "default": "",
+              "example": "bold_king_edited"
             }
           }
         }

@@ -3,7 +3,9 @@
   "package": "net.gsantner.markor",
   "home_state": "s1",
   "home_states": [
-    "s1"
+    "s1",
+    "s12",
+    "s13"
   ],
   "strip_app_prefix": [
     "open markor and",
@@ -40,6 +42,20 @@
         "ext": "text",
         "text": "text"
       }
+    },
+    {
+      "kind": "delete_note",
+      "pattern": "^(?:please\\s+)?(?:delete|remove)\\s+(?:the\\s+)?(?:note|file)\\s+(?:in\\s+markor\\s+)?named\\s+(?P<name>[A-Za-z0-9_. -]+?)\\s*[.!]?$",
+      "fields": {
+        "name": "text"
+      }
+    },
+    {
+      "kind": "delete_note",
+      "pattern": "^(?:please\\s+)?(?:delete|remove)\\s+(?:the\\s+)?(?:note|file)\\s+(?P<name>[A-Za-z0-9_. -]+?)\\s+in\\s+markor\\s*[.!]?$",
+      "fields": {
+        "name": "text"
+      }
     }
   ],
   "mask_vars": [
@@ -53,6 +69,10 @@
     ],
     "create_note": [
       "note"
+    ],
+    "delete_note": [
+      "delete",
+      "note"
     ]
   },
   "kind_terminals": {
@@ -61,20 +81,28 @@
     ],
     "create_note": [
       "s8"
+    ],
+    "delete_note": [
+      "s14"
     ]
   },
   "finish_states": [
     "s5",
-    "s8"
+    "s8",
+    "s14"
   ],
   "out_of_scope_vars": {
     "name": "the dialog field accepts plain ASCII names; quotes and non-ASCII names go to the general model",
     "ext": "only .md and .txt notes are supported; other extensions go to the general model",
-    "text": "the editor text must be plain typable ASCII without double quotes"
+    "text": "the editor text must be plain typable ASCII without double quotes",
+    "delete": "only one named note/file in the Markor root is deleted; delete-all and newest-note go to the general model"
   },
   "error_texts": [
     "Folder could not be created",
     "Error"
   ],
-  "evidence_prefix": "markor"
+  "evidence_prefix": "markor",
+  "requires_typed": {
+    "delete_note": "s10"
+  }
 }

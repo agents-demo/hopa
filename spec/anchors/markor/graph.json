@@ -369,6 +369,233 @@
         ]
       },
       "transitions": []
+    },
+    {
+      "id": "s9",
+      "label": "Files list - one note selected (selection toolbar)",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_delete_selected_items"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_rename_selected_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_favourite"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(desc='Delete')",
+          "target": "Delete in the selection toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/action_delete_selected_items",
+            "match": "exact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s10",
+      "label": "Confirm Delete dialog for the selected note",
+      "final": false,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/alertTitle"
+          },
+          {
+            "kind": "text",
+            "value": "Confirm Delete",
+            "id": "net.gsantner.markor:id/alertTitle"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "text",
+            "value": "OK",
+            "id": "android:id/button1"
+          },
+          {
+            "kind": "text_contains",
+            "value": "${name}",
+            "id": "android:id/message"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s14",
+          "op": "click",
+          "action": "ui.click(text='OK')",
+          "target": "OK in the Confirm Delete dialog",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s12",
+      "label": "Files list - target note not visible yet (scroll to reveal; also the deleted-list terminal)",
+      "final": false,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/fab_add_new_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__list"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/nav_notebook"
+          },
+          {
+            "kind": "text",
+            "value": "Markor"
+          },
+          {
+            "kind": "none_text",
+            "value": "${name}",
+            "id": "net.gsantner.markor:id/opoc_filesystem_item__title"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(desc='Create a new file or folder')",
+          "target": "the create-new-item button at the bottom right",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/fab_add_new_item",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s12",
+          "op": "swipe",
+          "action": "ui.swipe(file list up to reveal more rows)",
+          "target": "scroll the file list down to reveal the target note row",
+          "find": null,
+          "move": {
+            "from": [
+              540,
+              1800
+            ],
+            "to": [
+              540,
+              900
+            ],
+            "duration_ms": 600
+          }
+        }
+      ]
+    },
+    {
+      "id": "s13",
+      "label": "Files list - the target note '${name}' is visible",
+      "final": false,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/fab_add_new_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__list"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/nav_notebook"
+          },
+          {
+            "kind": "text",
+            "value": "Markor"
+          },
+          {
+            "kind": "text",
+            "value": "${name}",
+            "id": "net.gsantner.markor:id/opoc_filesystem_item__title"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "File ${name}"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s9",
+          "op": "long_press",
+          "action": "ui.longPress(note '${name}')",
+          "target": "the row of the note named ${name} (long-press enters selection mode)",
+          "find": {
+            "by": "text",
+            "value": "${name}",
+            "match": "exact",
+            "within_ids": [
+              "net.gsantner.markor:id/opoc_filesystem_item__title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s14",
+      "label": "Note deleted - back on the Files list without the note",
+      "final": true,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/fab_add_new_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__list"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/nav_notebook"
+          },
+          {
+            "kind": "text",
+            "value": "Markor"
+          },
+          {
+            "kind": "none_text",
+            "value": "${name}",
+            "id": "net.gsantner.markor:id/opoc_filesystem_item__title"
+          }
+        ]
+      },
+      "transitions": []
     }
   ]
 }

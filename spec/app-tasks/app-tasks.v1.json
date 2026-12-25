@@ -1361,6 +1361,22 @@
           }
         },
         {
+          "id": "delete_note",
+          "description": "Delete a named note from the Markor root folder.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "Note name as shown in Markor.",
+              "example": "bold_king_edited"
+            }
+          },
+          "anchor": {
+            "kind": "delete_note",
+            "mission": "Delete the note in Markor named {file_name}."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

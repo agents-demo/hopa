@@ -311,6 +311,86 @@
         "finish"
       ],
       "expected": "ask_model"
+    },
+    {
+      "id": "c19-delete_note-list-scroll-loop",
+      "task": "Delete the note in Markor named bold_king_edited.",
+      "kind": "delete_note",
+      "question": "",
+      "calls": [
+        "s12"
+      ],
+      "options": [
+        "s2",
+        "s12",
+        "finish"
+      ],
+      "expected": "s12"
+    },
+    {
+      "id": "c20-delete_note-target-visible-long-press",
+      "task": "Delete the note in Markor named bold_king_edited.",
+      "kind": "delete_note",
+      "question": "",
+      "calls": [
+        "s12",
+        "s13"
+      ],
+      "options": [
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c21-delete_note-selected-tap-delete",
+      "task": "Delete the note in Markor named bold_king_edited.",
+      "kind": "delete_note",
+      "question": "",
+      "calls": [
+        "s12",
+        "s13",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c22-delete_note-confirm-ok",
+      "task": "Delete the note in Markor named bold_king_edited.",
+      "kind": "delete_note",
+      "question": "",
+      "calls": [
+        "s12",
+        "s13",
+        "s9",
+        "s10"
+      ],
+      "options": [
+        "s14",
+        "finish"
+      ],
+      "expected": "s14"
+    },
+    {
+      "id": "c23-delete_note-done",
+      "task": "Delete the note in Markor named bold_king_edited.",
+      "kind": "delete_note",
+      "question": "",
+      "calls": [
+        "s12",
+        "s13",
+        "s9",
+        "s10",
+        "s14"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

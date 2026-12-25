@@ -32,15 +32,17 @@
   (`recording_time` 00:0N timer), and the captured terminals. Benchmark:
   `CameraTakePhoto` and `CameraTakeVideo` pass with every step from `anchors` and
   no handoffs (4,493 / 4,523 planner tokens); model-only `CameraTakeVideo` failed.
-- **Markor anchor** (`spec/anchors/markor`, missions `create_folder` and
-  `create_note`): "Create a new folder in Markor named <name>." opens the new-item
+- **Markor anchor** (`spec/anchors/markor`, missions `create_folder`, `create_note`
+  and `delete_note`): "Create a new folder in Markor named <name>." opens the new-item
   dialog, focuses the Name field, replaces the default with the requested folder name
   and taps FOLDER. "Create a new note in Markor named <name>.md|.txt with the following
   text: <text>" also sets the extension explicitly (so a remembered `.txt` default
-  cannot change a `.md` note), types the text in the editor and taps Save. Benchmark:
-  `MarkorCreateFolder` and `MarkorCreateNote` pass with every step from `anchors`
-  (4,649 / 4,943 planner tokens vs 65,879 / 82,342 in model-only); the mirror dry-run
-  walks both `.md` and `.txt` notes to `DONE on s8`.
+  cannot change a `.md` note), types the text in the editor and taps Save. "Delete the
+  note in Markor named <name>." scrolls the list to the exact title (a generated
+  prefix decoy is not the target), long-presses it, taps Delete and confirms. Benchmark:
+  `MarkorCreateFolder`, `MarkorCreateNote` and `MarkorDeleteNote` pass with every step
+  from `anchors` (4,649 / 4,943 / 5,088 planner tokens vs 65,879 / 82,342 / 45,046 in
+  model-only); the mirror dry-run walks all three to their terminals.
 - Android **Act → How HOPA acts → Steps → Auto** now has a **Planner first**
   sub-option (on by default). When on, the configured planner runs before the
   deterministic recipe, hand-written graph and canonical-command rungs; turn it

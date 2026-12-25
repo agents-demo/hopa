@@ -200,7 +200,7 @@ def check_field(field: str, value: str, kind: str) -> bool:
 
 
 def resolve(selector: dict, nodes: list[dict], variables: dict[str, str]) -> dict | None:
-    """Mirror of ScreenMatcher.resolve: exactly one node, never a guess."""
+    """Mirror of ScreenMatcher.resolve + tapAncestor: exactly one node, never a guess."""
     field = {"resource-id": "id", "text": "text", "desc": "desc"}[selector["by"]]
     value = fill(selector["value"], variables)
     hits = [
@@ -208,11 +208,30 @@ def resolve(selector: dict, nodes: list[dict], variables: dict[str, str]) -> dic
         for n in nodes
         if normalize(n[field]) == value and n["bounds"][2] > n["bounds"][0] and n["bounds"][3] > n["bounds"][1]
     ]
+    within = selector.get("within_ids") or []
+    if within:
+        hits = [n for n in hits if any(n["id"].endswith(w) for w in within)]
     if len(hits) > 1:
         clickable = [n for n in hits if n["clickable"]]
         if len(clickable) == 1:
             hits = clickable
-    return hits[0] if len(hits) == 1 else None
+    if len(hits) != 1:
+        return None
+    hit = hits[0]
+    if selector.get("tap") == "clickable_ancestor" and not hit["clickable"]:
+        containing = [
+            n
+            for n in nodes
+            if n["clickable"]
+            and n["bounds"][0] <= hit["bounds"][0]
+            and n["bounds"][1] <= hit["bounds"][1]
+            and n["bounds"][2] >= hit["bounds"][2]
+            and n["bounds"][3] >= hit["bounds"][3]
+        ]
+        if containing:
+            # The innermost clickable container is the row.
+            hit = min(containing, key=lambda n: (n["bounds"][2] - n["bounds"][0]) * (n["bounds"][3] - n["bounds"][1]))
+    return hit
 
 
 def observe(ui_packages: set[str], notes: list[str]) -> list[dict]:
@@ -351,14 +370,18 @@ def run(anchor: Anchor, mission: str, notes: list[str]) -> tuple[str, list[tuple
             return f"FAIL: the rules abstain at {actual}", steps
         acted = False
         for transition in [t for t in state["transitions"] if t["to"] == following]:
-            if transition["op"] == "click":
+            if transition["op"] in ("click", "long_press"):
                 hit = resolve(transition["find"], nodes, variables)
                 if hit is None:
                     continue
                 x = (hit["bounds"][0] + hit["bounds"][2]) // 2
                 y = (hit["bounds"][1] + hit["bounds"][3]) // 2
-                sh("shell", "input", "tap", str(x), str(y))
-                steps.append((actual, f"click {transition['find']['value'].split('/')[-1]} at {x},{y}"))
+                if transition["op"] == "long_press":
+                    sh("shell", "input", "swipe", str(x), str(y), str(x), str(y), "800")
+                    steps.append((actual, f"long-press {transition['find']['value'].split('/')[-1]} at {x},{y}"))
+                else:
+                    sh("shell", "input", "tap", str(x), str(y))
+                    steps.append((actual, f"click {transition['find']['value'].split('/')[-1]} at {x},{y}"))
             elif transition["op"] == "set_text":
                 focused = next((n for n in nodes if n["focused"] and n["cls"].endswith("EditText")), None)
                 if focused is None:
@@ -371,6 +394,15 @@ def run(anchor: Anchor, mission: str, notes: list[str]) -> tuple[str, list[tuple
                     sh("shell", "input", "keyevent", "KEYCODE_DEL")
                 sh("shell", "input", "text", text.replace(" ", "%s"))
                 steps.append((actual, f"type {text!r} into the focused field"))
+            elif transition["op"] == "swipe":
+                move = transition.get("move") or {}
+                if move.get("from") and move.get("to"):
+                    (x1, y1), (x2, y2) = move["from"], move["to"]
+                else:
+                    x1, y1, x2, y2 = 540, 1800, 540, 900
+                duration = int(move.get("duration_ms", 600))
+                sh("shell", "input", "swipe", str(x1), str(y1), str(x2), str(y2), str(duration))
+                steps.append((actual, f"swipe {x1},{y1} -> {x2},{y2}"))
             expected = transition["to"]
             acted = True
             time.sleep(1.2)
