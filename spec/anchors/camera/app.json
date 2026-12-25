@@ -38,6 +38,12 @@
         "seconds": "30"
       },
       "engine_task": "take video"
+    },
+    {
+      "kind": "open_app",
+      "pattern": "^(?:please\\s+)?open\\s+(?:the\\s+)?camera\\s+app\\.?(?:\\s+clear\\s+any\\s+pop-?ups\\s+that\\s+may\\s+appear\\s+by\\s+granting\\s+all\\s+permissions\\s+that\\s+are\\s+required\\.?)?\\s*$",
+      "fields": {},
+      "engine_task": "open app"
     }
   ],
   "label_cues": {
@@ -50,6 +56,10 @@
     "video": [
       "video",
       "record"
+    ],
+    "open_app": [
+      "open",
+      "app"
     ]
   },
   "kind_terminals": {
@@ -58,13 +68,18 @@
     ],
     "take_video": [
       "s3"
+    ],
+    "open_app": [
+      "s2"
     ]
   },
   "finish_states": [
     "s1",
     "s3"
   ],
-  "out_of_scope_vars": {},
+  "out_of_scope_vars": {
+    "open_app": "Opens the camera app to its home screen; no permission prompt is auto-allowed."
+  },
   "error_texts": [],
   "evidence_prefix": "cam"
 }

@@ -277,6 +277,9 @@ address in one tap.
   and confirms the Disclaimer dialog; recurring events also pick Daily/Weekly in the
   repetition dialog before saving; deleting one event searches its exact title, selects
   the result and asks approval before confirming Yes.
+- On Android, the **Camera, Clock, Contacts, Settings and Phone dialer** anchors also open
+  their app from an "Open the <app> app." request and finish on the home screen without
+  blindly allowing system permission prompts.
 - On Android, **Broccoli** is covered by an anchor too: deleting a listed recipe opens its
   card (searches the title when the list is noisy), uses More options -> Delete and asks
   approval on the Delete this recipe? confirmation.

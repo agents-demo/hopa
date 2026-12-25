@@ -3912,6 +3912,75 @@ class AnchorDecisionPolicyTest {
         assertTrue(send.then.orEmpty().contains("sent clipboard message bubble"), send.then.orEmpty())
     }
 
+    @Test
+    fun `open app missions launch each AndroidWorld app and finish on its home`() {
+        val goals = mapOf(
+            "camera" to "com.android.camera2",
+            "clock" to "com.google.android.deskclock",
+            "contacts" to "com.google.android.contacts",
+            "settings" to "com.android.settings",
+            "dialer" to "com.google.android.dialer",
+        )
+        for ((app, pkg) in goals) {
+            val anchor = AnchorCatalog.load(listOf(app)).single()
+            val goal = "Open the $app app. Clear any pop-ups that may appear by granting all " +
+                "permissions that are required."
+            val parsed = MissionParser.parse(anchor, goal)
+            assertEquals("OK", parsed.status, "$app ${parsed.reason}")
+            val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+            val launch = policy.anchorOn(
+                goal,
+                screen("com.android.launcher", ObservationNode(text = "Home")),
+            ) as Decision.Act
+            assertEquals("ui.launch", launch.action.kind, app)
+            assertEquals(pkg, launch.action.app, app)
+            val home = when (app) {
+                "camera" -> screen(
+                    pkg,
+                    ObservationNode(id = "com.android.camera2:id/preview_content"),
+                    ObservationNode(
+                        id = "com.android.camera2:id/shutter_button",
+                        description = "Shutter",
+                    ),
+                    ObservationNode(id = "com.android.camera2:id/progress_overlay"),
+                )
+                "clock" -> screen(
+                    pkg,
+                    ObservationNode(
+                        id = "com.google.android.deskclock:id/action_bar_title",
+                        text = "Clock",
+                    ),
+                    ObservationNode(id = "com.google.android.deskclock:id/tab_menu_stopwatch"),
+                )
+                "contacts" -> screen(
+                    pkg,
+                    ObservationNode(id = "com.google.android.contacts:id/floating_action_button"),
+                    ObservationNode(id = "com.google.android.contacts:id/open_search_bar"),
+                    ObservationNode(id = "com.google.android.contacts:id/nav_manage"),
+                )
+                "settings" -> screen(
+                    pkg,
+                    ObservationNode(id = "com.android.settings:id/settings_homepage_container"),
+                    ObservationNode(id = "com.android.settings:id/homepage_title", text = "Settings"),
+                    ObservationNode(id = "com.android.settings:id/search_action_bar"),
+                    ObservationNode(text = "Network & internet"),
+                    ObservationNode(text = "Connected devices"),
+                )
+                else -> screen(
+                    pkg,
+                    ObservationNode(id = "com.google.android.dialer:id/dialpad_fab"),
+                    ObservationNode(id = "com.google.android.dialer:id/tab_speed_dial"),
+                    ObservationNode(id = "com.google.android.dialer:id/tab_call_history"),
+                    ObservationNode(id = "com.google.android.dialer:id/tab_contacts"),
+                    ObservationNode(id = "com.google.android.dialer:id/open_search_bar"),
+                )
+            }
+            val done = policy.anchorOn(goal, home)
+            assertTrue(done is Decision.Say, "$app done=$done")
+            assertTrue((done as Decision.Say).answer.startsWith("Done:"), "$app ${done.answer}")
+        }
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

@@ -1,6 +1,6 @@
 {
   "name": "Contacts - next-state rules",
-  "provenance": "DRAFT, not yet reviewed or shipped. Rules written for the Contacts missions 'Create a new contact for ${firstname} ${lastname}. Their number is ${number}.' and the draft task 'Go to the new contact screen and enter the following details: First Name: ${firstname}, Last Name: ${lastname}, Phone: ${number}, Phone Label: ${label}. Do NOT hit save.' against graph.json, which was drafted from four HOPA model runs of AndroidWorld ContactsAddContact and one model run of ContactsNewContactDraft (2026-12-24) plus live uiautomator dumps of com.google.android.contacts 4.1.505591926 on the AndroidWorld emulator (Android 13). Both missions share the list and editor walk (s1 -> s4 -> s5/s6 -> s7/s8 -> s9/s10); add_contact taps Save to s11, while draft_contact opens the phone label popup to s12, picks ${label} to s13, and stops without saving. Two first-run screens lead back to the list: s2 (Google Account prompt, Skip) and s3 (notification permission ask, Don't allow). The rules key on the mission kind only, never on the concrete names, number or label, so any values behave identically. Probabilities are ILLUSTRATIVE: assigned by hand from the graph's transition structure, not estimated from a held-out evaluation. 'finish' is the synthetic 'goal reached, stay' state; no rule votes for it because s11 and s13 are reached as final states, not by a vote.",
+  "provenance": "DRAFT, not yet reviewed or shipped. Rules written for the Contacts missions 'Create a new contact for ${firstname} ${lastname}. Their number is ${number}.' and the draft task 'Go to the new contact screen and enter the following details: First Name: ${firstname}, Last Name: ${lastname}, Phone: ${number}, Phone Label: ${label}. Do NOT hit save.' against graph.json, which was drafted from four HOPA model runs of AndroidWorld ContactsAddContact and one model run of ContactsNewContactDraft (2026-12-24) plus live uiautomator dumps of com.google.android.contacts 4.1.505591926 on the AndroidWorld emulator (Android 13). Both missions share the list and editor walk (s1 -> s4 -> s5/s6 -> s7/s8 -> s9/s10); add_contact taps Save to s11, while draft_contact opens the phone label popup to s12, picks ${label} to s13, and stops without saving. Two first-run screens lead back to the list: s2 (Google Account prompt, Skip) and s3 (notification permission ask, Don't allow). The rules key on the mission kind only, never on the concrete names, number or label, so any values behave identically. Probabilities are ILLUSTRATIVE: assigned by hand from the graph's transition structure, not estimated from a held-out evaluation. 'finish' is the synthetic 'goal reached, stay' state; no rule votes for it because s11 and s13 are reached as final states, not by a vote. open_app finishes at s1.",
   "rules": [
     {
       "id": "r01-skip-sign-in-prompt",
@@ -154,6 +154,18 @@
       "progress_value": "s12",
       "probability": 0.97,
       "description": "label popup open -> tap the wanted Home/Work label; s13 (editor filled, not saved) is the final state"
+    },
+    {
+      "id": "r-openapp-finish",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_app"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "contacts app home shown -> goal reached"
     }
   ]
 }

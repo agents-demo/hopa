@@ -1,6 +1,6 @@
 {
   "name": "Camera - next-state rules",
-  "provenance": "Rules hand-written for the AndroidWorld Pixel Camera app com.android.camera2 2.0.002 on the AndroidWorld emulator (Android 13), from HOPA model runs of CameraTakePhoto / CameraTakeVideo and live uiautomator dumps. Flow: photo mode s2 -> mode list s6 -> video idle s4 -> recording s5 -> video saved s3; taking a photo is s2 -> s1. The start-recording transition waits ${seconds} seconds (default 30 when the prompt gives no duration). Probabilities are ILLUSTRATIVE. finish is the synthetic goal-reached state.",
+  "provenance": "Rules hand-written for the AndroidWorld Pixel Camera app com.android.camera2 2.0.002 on the AndroidWorld emulator (Android 13), from HOPA model runs of CameraTakePhoto / CameraTakeVideo and live uiautomator dumps. Flow: photo mode s2 -> mode list s6 -> video idle s4 -> recording s5 -> video saved s3; taking a photo is s2 -> s1. The start-recording transition waits ${seconds} seconds (default 30 when the prompt gives no duration). Probabilities are ILLUSTRATIVE. finish is the synthetic goal-reached state. open_app finishes at s2.",
   "rules": [
     {
       "id": "r01-photo-open-mode-list",
@@ -97,6 +97,18 @@
       "progress_value": "s3",
       "probability": 0.95,
       "description": "Video captured state after stopping -> goal reached"
+    },
+    {
+      "id": "r-openapp-finish",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "open_app"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.95,
+      "description": "camera app home shown -> goal reached"
     }
   ]
 }

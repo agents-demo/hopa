@@ -145,6 +145,12 @@
     {
       "prompt": "Go to the new contact screen and enter the following details: First Name: Grace, Last Name: Taylor, Phone: 799-802-1530, Phone Label: Work. Then tap Save.",
       "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Open the contacts app. Clear any pop-ups that may appear by granting all permissions that are required.",
+      "status": "OK",
+      "kind": "open_app",
+      "vars": {}
     }
   ]
 }

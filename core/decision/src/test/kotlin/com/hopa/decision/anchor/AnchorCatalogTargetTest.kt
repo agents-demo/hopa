@@ -249,6 +249,22 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `AndroidWorld open-app goals route to their anchors`() {
+        val expected = mapOf(
+            "camera" to "Camera",
+            "clock" to "Clock",
+            "contacts" to "Contacts",
+            "settings" to "Settings",
+            "dialer" to "Phone dialer",
+        )
+        for ((app, name) in expected) {
+            val goal = "Open the $app app. Clear any pop-ups that may appear by granting all " +
+                "permissions that are required."
+            assertEquals(name, AnchorCatalog.target(apps, goal)?.name, goal)
+        }
+    }
+
+    @Test
     fun `AndroidWorld settings toggle goals route to the settings anchor`() {
         for (goal in listOf(
             "Turn wifi on.",

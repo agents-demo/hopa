@@ -1160,6 +1160,14 @@
           }
         },
         {
+          "id": "open_app",
+          "description": "Open the Camera app and clear required permission pop-ups.",
+          "anchor": {
+            "kind": "open_app",
+            "mission": "Open the camera app. Clear any pop-ups that may appear by granting all permissions that are required."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {
@@ -1324,6 +1332,14 @@
           "anchor": {
             "kind": "draft_contact",
             "mission": "Go to the new contact screen and enter the following details: First Name: {firstname}, Last Name: {lastname}, Phone: {number}, Phone Label: {label}. Do NOT hit save."
+          }
+        },
+        {
+          "id": "open_app",
+          "description": "Open the Contacts app and clear required permission pop-ups.",
+          "anchor": {
+            "kind": "open_app",
+            "mission": "Open the contacts app. Clear any pop-ups that may appear by granting all permissions that are required."
           }
         },
         {
@@ -1627,6 +1643,14 @@
           }
         },
         {
+          "id": "open_app",
+          "description": "Open the Clock app and clear required permission pop-ups.",
+          "anchor": {
+            "kind": "open_app",
+            "mission": "Open the clock app. Clear any pop-ups that may appear by granting all permissions that are required."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {
@@ -1832,6 +1856,14 @@
           "anchor": {
             "kind": "wifi_off_bt_on",
             "mission": "Turn off WiFi, then enable bluetooth"
+          }
+        },
+        {
+          "id": "open_app",
+          "description": "Open the Settings app and clear required permission pop-ups.",
+          "anchor": {
+            "kind": "open_app",
+            "mission": "Open the settings app. Clear any pop-ups that may appear by granting all permissions that are required."
           }
         },
         {
@@ -2268,6 +2300,38 @@
           "anchor": {
             "kind": "delete_recipe_one",
             "mission": "Delete the following recipes from Broccoli app: {title}."
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "dialer",
+      "name": "Phone dialer",
+      "package": "com.google.android.dialer",
+      "anchor": "dialer",
+      "tasks": [
+        {
+          "id": "open_app",
+          "description": "Open the Phone dialer app.",
+          "anchor": {
+            "kind": "open_app",
+            "mission": "Open the dialer app. Clear any pop-ups that may appear by granting all permissions that are required."
           }
         },
         {

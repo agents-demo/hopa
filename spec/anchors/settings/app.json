@@ -58,6 +58,12 @@
       "pattern": "^(?:please\\s+)?turn\\s+off\\s+(?:wi-?fi|wifi),?\\s+then\\s+(?:enable|turn\\s+on)\\s+bluetooth\\s*[.!]?$",
       "fields": {},
       "engine_task": "turn off wifi then enable bluetooth"
+    },
+    {
+      "kind": "open_app",
+      "pattern": "^(?:please\\s+)?open\\s+(?:the\\s+)?settings\\s+app\\.?(?:\\s+clear\\s+any\\s+pop-?ups\\s+that\\s+may\\s+appear\\s+by\\s+granting\\s+all\\s+permissions\\s+that\\s+are\\s+required\\.?)?\\s*$",
+      "fields": {},
+      "engine_task": "open app"
     }
   ],
   "mask_vars": [],
@@ -92,6 +98,10 @@
       "off",
       "bluetooth",
       "on"
+    ],
+    "open_app": [
+      "open",
+      "app"
     ]
   },
   "kind_terminals": {
@@ -115,6 +125,9 @@
     ],
     "wifi_off_bt_on": [
       "s7on"
+    ],
+    "open_app": [
+      "s1"
     ]
   },
   "requires_typed": {
@@ -131,7 +144,8 @@
   "out_of_scope_vars": {
     "wifi": "Wi-Fi switch on Settings > Network & internet > Internet; the anchor detects checked/unchecked and only taps when needed",
     "bluetooth": "Bluetooth switch on Settings > Connected devices > Connection preferences > Bluetooth; the anchor detects checked/unchecked and only taps when needed",
-    "brightness": "Opens Settings search -> Brightness level -> Display -> brightness slider and swipes the slider to the exact max/min coordinates; idempotent for Verify tasks."
+    "brightness": "Opens Settings search -> Brightness level -> Display -> brightness slider and swipes the slider to the exact max/min coordinates; idempotent for Verify tasks.",
+    "open_app": "Opens the settings app to its home screen; no permission prompt is auto-allowed."
   },
   "error_texts": [],
   "evidence_prefix": "settings",

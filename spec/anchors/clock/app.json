@@ -27,6 +27,12 @@
       "kind": "pause_stopwatch",
       "pattern": "^(?:please\\s+)?(?:pause|stop)\\s+(?:the\\s+)?stopwatch\\s*[.!]?$",
       "fields": {}
+    },
+    {
+      "kind": "open_app",
+      "pattern": "^(?:please\\s+)?open\\s+(?:the\\s+)?clock\\s+app\\.?(?:\\s+clear\\s+any\\s+pop-?ups\\s+that\\s+may\\s+appear\\s+by\\s+granting\\s+all\\s+permissions\\s+that\\s+are\\s+required\\.?)?\\s*$",
+      "fields": {},
+      "engine_task": "open app"
     }
   ],
   "label_cues": {
@@ -35,6 +41,10 @@
     ],
     "pause_stopwatch": [
       "stopwatch"
+    ],
+    "open_app": [
+      "open",
+      "app"
     ]
   },
   "kind_terminals": {
@@ -43,13 +53,18 @@
     ],
     "pause_stopwatch": [
       "s2"
+    ],
+    "open_app": [
+      "s1"
     ]
   },
   "finish_states": [
     "s2",
     "s3"
   ],
-  "out_of_scope_vars": {},
+  "out_of_scope_vars": {
+    "open_app": "Opens the clock app to its home screen; no permission prompt is auto-allowed."
+  },
   "error_texts": [
     "Clock keeps stopping"
   ],

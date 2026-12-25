@@ -682,6 +682,20 @@ class AnchorPlanSourceTest {
     }
 
     @Test
+    fun `an open-app mission becomes the anchor step`() = runBlocking {
+        val goal = "Open the contacts app. Clear any pop-ups that may appear by granting all " +
+            "permissions that are required."
+        val model = ScriptedModel(listOf("contacts: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("contacts", step.app)
+        assertEquals(goal, step.mission)
+        assertTrue(model.requests.single().messages.first().content.contains("open_app"))
+    }
+
+    @Test
     fun `a settings toggle mission becomes the anchor step`() = runBlocking {
         val goal = "Turn wifi on."
         val model = ScriptedModel(listOf("settings: $goal"))

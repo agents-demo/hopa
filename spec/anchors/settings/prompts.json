@@ -55,6 +55,12 @@
     {
       "prompt": "Turn off bluetooth, then enable wifi",
       "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Open the settings app. Clear any pop-ups that may appear by granting all permissions that are required.",
+      "status": "OK",
+      "kind": "open_app",
+      "vars": {}
     }
   ]
 }

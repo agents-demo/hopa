@@ -69,6 +69,12 @@
           "work": "Work"
         }
       }
+    },
+    {
+      "kind": "open_app",
+      "pattern": "^(?:please\\s+)?open\\s+(?:the\\s+)?contacts\\s+app\\.?(?:\\s+clear\\s+any\\s+pop-?ups\\s+that\\s+may\\s+appear\\s+by\\s+granting\\s+all\\s+permissions\\s+that\\s+are\\s+required\\.?)?\\s*$",
+      "fields": {},
+      "engine_task": "open app"
     }
   ],
   "mask_vars": [
@@ -85,6 +91,10 @@
     "draft_contact": [
       "contact",
       "draft"
+    ],
+    "open_app": [
+      "open",
+      "app"
     ]
   },
   "kind_terminals": {
@@ -93,6 +103,9 @@
     ],
     "draft_contact": [
       "s13"
+    ],
+    "open_app": [
+      "s1"
     ]
   },
   "finish_states": [
@@ -102,7 +115,8 @@
   "out_of_scope_vars": {
     "firstname": "a contact needs both a first and a last name in these patterns; a single name goes to the general model",
     "number": "the number is typed as written; a number with spaces matches no pattern and goes to the general model",
-    "label": "the draft task handles only the Home and Work phone labels; any other label goes to the general model"
+    "label": "the draft task handles only the Home and Work phone labels; any other label goes to the general model",
+    "open_app": "Opens the contacts app to its home screen; no permission prompt is auto-allowed."
   },
   "error_texts": [
     "Couldn't save contact",

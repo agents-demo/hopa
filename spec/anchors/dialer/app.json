@@ -1,0 +1,44 @@
+{
+  "name": "Phone dialer",
+  "package": "com.google.android.dialer",
+  "home_state": "s1",
+  "home_states": [
+    "s1"
+  ],
+  "strip_app_prefix": [
+    "open the dialer app and",
+    "open dialer and"
+  ],
+  "strip_app_suffix": [
+    "in the dialer app",
+    "in dialer"
+  ],
+  "missions": [
+    {
+      "kind": "open_app",
+      "pattern": "^(?:please\\s+)?open\\s+(?:the\\s+)?(?:dialer|phone)\\s+app\\.?(?:\\s+clear\\s+any\\s+pop-?ups\\s+that\\s+may\\s+appear\\s+by\\s+granting\\s+all\\s+permissions\\s+that\\s+are\\s+required\\.?)?\\s*$",
+      "fields": {},
+      "engine_task": "open app"
+    }
+  ],
+  "mask_vars": [],
+  "task_mask": true,
+  "label_cues": {
+    "open_app": [
+      "open",
+      "dialer",
+      "app"
+    ]
+  },
+  "kind_terminals": {
+    "open_app": [
+      "s1"
+    ]
+  },
+  "finish_states": [],
+  "out_of_scope_vars": {
+    "open_app": "Opens the Phone dialer to its Favorites/dialpad home screen; no permission prompt is auto-allowed."
+  },
+  "error_texts": [],
+  "evidence_prefix": "dialer"
+}

@@ -1,0 +1,58 @@
+{
+  "meta": {
+    "app": "Phone dialer",
+    "package": "com.google.android.dialer",
+    "screen": "1080x2400",
+    "states": "1",
+    "transitions": "0",
+    "task": "Open the dialer app. Clear any pop-ups that may appear by granting all permissions that are required.",
+    "note": "Shaped from the AndroidWorld OpenAppTaskEval model run and live uiautomator dump of com.google.android.dialer. Launching to the home screen is enough; no system permissions are granted blindly.",
+    "generated_from": "live uiautomator dump of com.google.android.dialer",
+    "synthetic_states": []
+  },
+  "states": [
+    {
+      "id": "s1",
+      "label": "Phone dialer home - Favorites tab, search and dialpad FAB",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.dialer:id/dialpad_fab"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.dialer:id/tab_speed_dial"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.dialer:id/tab_call_history"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.dialer:id/tab_contacts"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.dialer:id/open_search_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.dialer:id/dialpad_fab",
+          "com.google.android.dialer:id/tab_speed_dial",
+          "com.google.android.dialer:id/tab_call_history",
+          "com.google.android.dialer:id/tab_contacts",
+          "com.google.android.dialer:id/open_search_bar"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "Launched com.google.android.dialer shows Favorites empty state with dialpad FAB and bottom tabs; OpenAppTaskEval only needs the package active."
+      ]
+    }
+  ]
+}
