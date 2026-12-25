@@ -101,6 +101,58 @@
         }
       },
       "engine_task": "delete events on relative day"
+    },
+    {
+      "kind": "delete_date_events",
+      "pattern": "^(?:please\\s+)?in\\s+simple\\s+calendar\\s+pro,?\\s+delete\\s+all\\s+the\\s+calendar\\s+events\\s+on\\s+(?P<date>\\d{4}-\\d{1,2}-\\d{1,2})\\s*$",
+      "fields": {
+        "date": "text"
+      },
+      "choices": {
+        "date": {
+          "2023-10-01": "7",
+          "2023-10-1": "7",
+          "2023-10-02": "8",
+          "2023-10-2": "8",
+          "2023-10-03": "9",
+          "2023-10-3": "9",
+          "2023-10-04": "10",
+          "2023-10-4": "10",
+          "2023-10-05": "11",
+          "2023-10-5": "11",
+          "2023-10-06": "12",
+          "2023-10-6": "12",
+          "2023-10-07": "13",
+          "2023-10-7": "13",
+          "2023-10-08": "14",
+          "2023-10-8": "14",
+          "2023-10-09": "15",
+          "2023-10-9": "15",
+          "2023-10-10": "16",
+          "2023-10-11": "17",
+          "2023-10-12": "18",
+          "2023-10-13": "19",
+          "2023-10-14": "20",
+          "2023-10-15": "21",
+          "2023-10-16": "22",
+          "2023-10-17": "23",
+          "2023-10-18": "24",
+          "2023-10-19": "25",
+          "2023-10-20": "26",
+          "2023-10-21": "27",
+          "2023-10-22": "28",
+          "2023-10-23": "29",
+          "2023-10-24": "30",
+          "2023-10-25": "31",
+          "2023-10-26": "32",
+          "2023-10-27": "33",
+          "2023-10-28": "34",
+          "2023-10-29": "35",
+          "2023-10-30": "36",
+          "2023-10-31": "37"
+        }
+      },
+      "engine_task": "delete events on date"
     }
   ],
   "mask_vars": [
@@ -127,6 +179,11 @@
       "delete",
       "events",
       "calendar"
+    ],
+    "delete_date_events": [
+      "delete",
+      "events",
+      "calendar"
     ]
   },
   "finish_states": [
@@ -135,12 +192,16 @@
   "out_of_scope_vars": {
     "add_event": "AndroidWorld SimpleCalendarAddOneEvent goal shape only; the event editor is prefilled through the system.addEvent channel.",
     "delete_event_one": "Deletes one calendar event found by exact title search; Confirm Yes is approval-gated.",
-    "delete_day_events": "Deletes every event shown in the day list for this Monday-Saturday: taps the fixed October 2023 week-grid cell by day index, then loops event editor -> Delete -> approval Yes until the day event list is empty."
+    "delete_day_events": "Deletes every event shown in the day list for this Monday-Saturday: taps the fixed October 2023 week-grid cell by day index, then loops event editor -> Delete -> approval Yes until the day event list is empty.",
+    "delete_date_events": "Deletes every event shown in the day list for a 2023-10 date: maps the date to its fixed October 2023 week-grid cell index, then loops event editor -> Delete -> approval Yes until the day event list is empty."
   },
   "error_texts": [],
   "evidence_prefix": "simplecalendarpro",
   "kind_terminals": {
     "delete_day_events": [
+      "s14empty"
+    ],
+    "delete_date_events": [
       "s14empty"
     ]
   }

@@ -197,8 +197,9 @@ class AnchorCatalogTargetTest {
                     "'Workshop on Project X'",
             )?.name,
         )
-        assertNull(
-            AnchorCatalog.target(apps, "In Simple Calendar Pro, delete all the calendar events on 2023-10-24"),
+        assertEquals(
+            "Simple Calendar Pro",
+            AnchorCatalog.target(apps, "In Simple Calendar Pro, delete all the calendar events on 2023-10-24")?.name,
         )
     }
 
@@ -356,6 +357,17 @@ class AnchorCatalogTargetTest {
             AnchorCatalog.target(
                 apps,
                 "In Simple Calendar Pro, delete all events scheduled for this Monday.",
+            )?.name,
+        )
+    }
+
+    @Test
+    fun `an AndroidWorld Simple Calendar absolute-date delete goal routes to its anchor`() {
+        assertEquals(
+            "Simple Calendar Pro",
+            AnchorCatalog.target(
+                apps,
+                "In Simple Calendar Pro, delete all the calendar events on 2023-10-27",
             )?.name,
         )
     }

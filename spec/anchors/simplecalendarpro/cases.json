@@ -272,6 +272,89 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "c-date-open",
+      "task": "In Simple Calendar Pro, delete all the calendar events on ${date}",
+      "kind": "delete_date_events",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "s10",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c-date-event",
+      "task": "In Simple Calendar Pro, delete all the calendar events on ${date}",
+      "kind": "delete_date_events",
+      "question": "",
+      "calls": [
+        "s10"
+      ],
+      "options": [
+        "s11",
+        "finish"
+      ],
+      "expected": "s11"
+    },
+    {
+      "id": "c-date-delete",
+      "task": "In Simple Calendar Pro, delete all the calendar events on ${date}",
+      "kind": "delete_date_events",
+      "question": "",
+      "calls": [
+        "s11"
+      ],
+      "options": [
+        "s12",
+        "finish"
+      ],
+      "expected": "s12"
+    },
+    {
+      "id": "c-date-confirm",
+      "task": "In Simple Calendar Pro, delete all the calendar events on ${date}",
+      "kind": "delete_date_events",
+      "question": "",
+      "calls": [
+        "s12"
+      ],
+      "options": [
+        "s13events",
+        "finish"
+      ],
+      "expected": "s13events"
+    },
+    {
+      "id": "c-date-loop",
+      "task": "In Simple Calendar Pro, delete all the calendar events on ${date}",
+      "kind": "delete_date_events",
+      "question": "",
+      "calls": [
+        "s13events"
+      ],
+      "options": [
+        "s11",
+        "finish"
+      ],
+      "expected": "s11"
+    },
+    {
+      "id": "c-date-done",
+      "task": "In Simple Calendar Pro, delete all the calendar events on ${date}",
+      "kind": "delete_date_events",
+      "question": "",
+      "calls": [
+        "s14empty"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

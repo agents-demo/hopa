@@ -6,7 +6,7 @@
     "states": "14",
     "transitions": "15",
     "task": "Create a calendar event on ${date} at ${hour}h titled ${title} with description ${description} lasting ${minutes} mins",
-    "note": "Built from live uiautomator dumps after an ACTION_INSERT event intent with title/beginTime/endTime/description; the app-tasks catalog supplies the system.addEvent channel that prefills the editor, then the anchor taps Save -> Disclaimer OK and ends with then. add_event_repeating adds s1 -> s4 repetition picker -> s3 selected repetition -> Save s2 -> Disclaimer OK. delete_event_one searches the exact title (s0 -> s5 -> s6), long-presses result -> selection s7 -> delete confirm s8 -> approval-gated Yes then answer. delete_day_events taps month_view_background child_index_template ${dayofweek} (22..27) -> s10 event list -> s11 editor -> s12 approval delete -> s13events loop or s14empty finish.",
+    "note": "Built from live uiautomator dumps after an ACTION_INSERT event intent with title/beginTime/endTime/description; the app-tasks catalog supplies the system.addEvent channel that prefills the editor, then the anchor taps Save -> Disclaimer OK and ends with then. add_event_repeating adds s1 -> s4 repetition picker -> s3 selected repetition -> Save s2 -> Disclaimer OK. delete_event_one searches the exact title (s0 -> s5 -> s6), long-presses result -> selection s7 -> delete confirm s8 -> approval-gated Yes then answer. delete_day_events taps month_view_background child_index_template ${dayofweek} (22..27) -> s10 event list -> s11 editor -> s12 approval delete -> s13events loop or s14empty finish. delete_date_events reuses s10..s14empty via child_index_template ${date}.",
     "generated_from": "live uiautomator dumps of com.simplemobiletools.calendar.pro",
     "synthetic_states": []
   },
@@ -61,6 +61,18 @@
             "value": "com.simplemobiletools.calendar.pro:id/month_view_background",
             "match": "exact",
             "child_index_template": "${dayofweek}"
+          }
+        },
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(the calendar day cell for the date index)",
+          "target": "the calendar month day cell for the requested October date",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/month_view_background",
+            "match": "exact",
+            "child_index_template": "${date}"
           }
         }
       ],

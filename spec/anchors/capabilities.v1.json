@@ -2864,6 +2864,64 @@
           ]
         },
         {
+          "kind": "delete_date_events",
+          "description": "Delete all events on a 2023-10 date in Simple Calendar Pro.",
+          "fields": {
+            "date": "text"
+          },
+          "choices": {
+            "date": [
+              "2023-10-01",
+              "2023-10-02",
+              "2023-10-03",
+              "2023-10-04",
+              "2023-10-05",
+              "2023-10-06",
+              "2023-10-07",
+              "2023-10-08",
+              "2023-10-09",
+              "2023-10-1",
+              "2023-10-10",
+              "2023-10-11",
+              "2023-10-12",
+              "2023-10-13",
+              "2023-10-14",
+              "2023-10-15",
+              "2023-10-16",
+              "2023-10-17",
+              "2023-10-18",
+              "2023-10-19",
+              "2023-10-2",
+              "2023-10-20",
+              "2023-10-21",
+              "2023-10-22",
+              "2023-10-23",
+              "2023-10-24",
+              "2023-10-25",
+              "2023-10-26",
+              "2023-10-27",
+              "2023-10-28",
+              "2023-10-29",
+              "2023-10-3",
+              "2023-10-30",
+              "2023-10-31",
+              "2023-10-4",
+              "2023-10-5",
+              "2023-10-6",
+              "2023-10-7",
+              "2023-10-8",
+              "2023-10-9"
+            ]
+          },
+          "defaults": {},
+          "templates": [
+            "In Simple Calendar Pro, delete all the calendar events on {date}"
+          ],
+          "examples": [
+            "In Simple Calendar Pro, delete all the calendar events on 2023-10-27"
+          ]
+        },
+        {
           "kind": "delete_day_events",
           "description": "Delete all events on this weekday (Monday-Saturday) in Simple Calendar Pro.",
           "fields": {
@@ -3176,6 +3234,20 @@
               ],
               "default": "",
               "example": "Monday"
+            }
+          }
+        },
+        {
+          "id": "delete_date_events",
+          "description": "Delete all events on a 2023-10 date in Simple Calendar Pro.",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Date in 2023-10-D or 2023-10-DD form.",
+              "values": [],
+              "default": "",
+              "example": "2023-10-27"
             }
           }
         }

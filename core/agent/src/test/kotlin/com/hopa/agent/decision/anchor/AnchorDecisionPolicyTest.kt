@@ -4732,6 +4732,22 @@ class AnchorDecisionPolicyTest {
         assertTrue(done is Decision.Say, "done=$done")
     }
 
+    @Test
+    fun `simple calendar maps an absolute October date to its week-grid cell`() {
+        val anchor = AnchorCatalog.load(listOf("simplecalendarpro")).single()
+        val goal = "In Simple Calendar Pro, delete all the calendar events on 2023-10-27"
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        assertEquals("delete_date_events", parsed.kind)
+        assertEquals("33", parsed.variables["date"])
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+        val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        val dayCell = policy.anchorOn(goal, calMonthHome()) as Decision.Act
+        assertEquals("ui.tap", dayCell.action.kind)
+        assertEquals("cell33", dayCell.action.ref)
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

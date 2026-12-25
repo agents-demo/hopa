@@ -2215,6 +2215,22 @@
           }
         },
         {
+          "id": "delete_date_events",
+          "description": "Delete all events on a 2023-10 date in Simple Calendar Pro.",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Date in 2023-10-D or 2023-10-DD form.",
+              "example": "2023-10-27"
+            }
+          },
+          "anchor": {
+            "kind": "delete_date_events",
+            "mission": "In Simple Calendar Pro, delete all the calendar events on {date}"
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {
