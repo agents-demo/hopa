@@ -45,6 +45,16 @@
     {
       "prompt": "Turn auto-rotate on.",
       "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Turn off WiFi, then enable bluetooth",
+      "status": "OK",
+      "kind": "wifi_off_bt_on",
+      "vars": {}
+    },
+    {
+      "prompt": "Turn off bluetooth, then enable wifi",
+      "status": "NEEDS_MODEL"
     }
   ]
 }

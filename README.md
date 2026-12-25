@@ -267,7 +267,8 @@ address in one tap.
   proves the note in the destination folder.
 - On Android, **Settings** is covered by an anchor too: turning Wi-Fi or Bluetooth on/off
   follows the Settings switches and reads their checked state, so an already-correct
-  state finishes without flipping the switch (Verify tasks included); setting screen
+  state finishes without flipping the switch (Verify tasks included); turning Wi-Fi off
+  then enabling Bluetooth chains both paths with Back navigation; setting screen
   brightness to max/min searches Brightness level and drags the SystemUI slider to its
   edge.
 - On Android, **Simple Gallery Pro** is covered by an anchor too: copying a named DCIM

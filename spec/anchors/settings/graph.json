@@ -4,9 +4,9 @@
     "package": "com.android.settings",
     "screen": "1080x2400",
     "states": "14",
-    "transitions": "15",
+    "transitions": "17",
     "task": "Turn wifi/bluetooth on or off through the Settings switches",
-    "note": "Captured from live uiautomator dumps of com.android.settings. Wi-Fi path: home -> Network & internet -> Internet -> switch_widget. Bluetooth path: home -> Connected devices -> Connection preferences -> Bluetooth -> switch_widget. Checked/unchecked states are terminals for on/off; the opposite state taps the switch and lands in the target terminal, so Verify tasks that start already in the target state finish immediately. Brightness path: home search -> Brightness level result -> Display -> Brightness level -> SystemUI slider overlay swipe max/min with then answer.",
+    "note": "Captured from live uiautomator dumps of com.android.settings. Wi-Fi path: home -> Network & internet -> Internet -> switch_widget. Bluetooth path: home -> Connected devices -> Connection preferences -> Bluetooth -> switch_widget. Checked/unchecked states are terminals for on/off; the opposite state taps the switch and lands in the target terminal, so Verify tasks that start already in the target state finish immediately. Brightness path: home search -> Brightness level result -> Display -> Brightness level -> SystemUI slider overlay swipe max/min with then answer. Composite wifi_off_bt_on: s3off -> Back s2 -> Back s1 (history_has s3off) -> s5 -> s6 -> s7on.",
     "generated_from": "live uiautomator dumps of com.android.settings",
     "synthetic_states": []
   },
@@ -136,6 +136,14 @@
             ],
             "tap": "clickable_ancestor"
           }
+        },
+        {
+          "to": "s1",
+          "op": "press",
+          "key": "BACK",
+          "action": "ui.back(to Settings home)",
+          "target": "Back from Network & internet to Settings home",
+          "find": null
         }
       ],
       "explored": [
@@ -179,10 +187,13 @@
           "action": "ui.click(the Wi-Fi switch)",
           "target": "Wi-Fi switch (turns Wi-Fi off)",
           "find": {
-            "by": "resource-id",
-            "value": "android:id/switch_widget",
-            "match": "exact"
-          }
+            "by": "point",
+            "value": [
+              965,
+              889
+            ]
+          },
+          "wait_ms": 1500
         }
       ],
       "explored": [
@@ -226,10 +237,21 @@
           "action": "ui.click(the Wi-Fi switch)",
           "target": "Wi-Fi switch (turns Wi-Fi on)",
           "find": {
-            "by": "resource-id",
-            "value": "android:id/switch_widget",
-            "match": "exact"
-          }
+            "by": "point",
+            "value": [
+              965,
+              889
+            ]
+          },
+          "wait_ms": 1500
+        },
+        {
+          "to": "s2",
+          "op": "press",
+          "key": "BACK",
+          "action": "ui.back(to Network & internet)",
+          "target": "Back from Internet to Network & internet after turning Wi-Fi off",
+          "find": null
         }
       ],
       "explored": [
@@ -375,9 +397,11 @@
           "action": "ui.click(the Use Bluetooth switch)",
           "target": "Use Bluetooth switch (turns Bluetooth off)",
           "find": {
-            "by": "resource-id",
-            "value": "android:id/switch_widget",
-            "match": "exact"
+            "by": "point",
+            "value": [
+              912,
+              738
+            ]
           }
         }
       ],
@@ -421,9 +445,11 @@
           "action": "ui.click(the Use Bluetooth switch)",
           "target": "Use Bluetooth switch (turns Bluetooth on)",
           "find": {
-            "by": "resource-id",
-            "value": "android:id/switch_widget",
-            "match": "exact"
+            "by": "point",
+            "value": [
+              912,
+              738
+            ]
           }
         }
       ],

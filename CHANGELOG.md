@@ -114,6 +114,12 @@
   `SystemBluetoothOnVerify`, `SystemBluetoothTurnOff`, `SystemBluetoothOffVerify` all
   pass with every step from `anchors` and no handoffs on seeds 30 and 123 (~7.1k planner
   tokens each; model-only `SystemWifiTurnOn` was 36,045 tokens).
+- Settings **composite Wi-Fi/Bluetooth mission** (`wifi_off_bt_on`): "Turn off WiFi, then
+  enable bluetooth" turns the Internet Wi-Fi switch off (coordinate tap 965,889 with a
+  1.5 s settle wait), goes Back to Network & internet and Settings home, then follows
+  Connected devices -> Connection preferences -> Bluetooth -> Use Bluetooth on
+  (coordinate 912,738). Benchmark: `TurnOffWifiAndTurnOnBluetooth` passes with every step
+  from `anchors` and no handoffs (7,962 / 7,901 planner tokens on seeds 30 / 123).
 - Settings **brightness missions** (`brightness_max`, `brightness_min`): "Turn
   brightness to the max/min value." opens Settings search, opens Brightness level on
   the Display page and drags the SystemUI brightness SeekBar to the exact max/min edge

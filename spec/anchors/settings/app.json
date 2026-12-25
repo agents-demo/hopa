@@ -52,6 +52,12 @@
       "pattern": "^(?:please\\s+)?turn\\s+(?:the\\s+)?brightness\\s+(?:to\\s+)?(?:the\\s+)?min(?:imum)?(?:\\s+value)?\\s*[.!]?$",
       "fields": {},
       "engine_task": "brightness min"
+    },
+    {
+      "kind": "wifi_off_bt_on",
+      "pattern": "^(?:please\\s+)?turn\\s+off\\s+(?:wi-?fi|wifi),?\\s+then\\s+(?:enable|turn\\s+on)\\s+bluetooth\\s*[.!]?$",
+      "fields": {},
+      "engine_task": "turn off wifi then enable bluetooth"
     }
   ],
   "mask_vars": [],
@@ -80,6 +86,12 @@
     "brightness_min": [
       "brightness",
       "min"
+    ],
+    "wifi_off_bt_on": [
+      "wifi",
+      "off",
+      "bluetooth",
+      "on"
     ]
   },
   "kind_terminals": {
@@ -100,9 +112,14 @@
     ],
     "brightness_min": [
       "s12min"
+    ],
+    "wifi_off_bt_on": [
+      "s7on"
     ]
   },
-  "requires_typed": {},
+  "requires_typed": {
+    "wifi_off_bt_on": "s3off"
+  },
   "finish_states": [
     "s3on",
     "s3off",

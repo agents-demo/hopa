@@ -2147,6 +2147,19 @@
           ]
         },
         {
+          "kind": "wifi_off_bt_on",
+          "description": "Turn off Wi-Fi and then enable Bluetooth in Settings.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Turn off WiFi, then enable bluetooth"
+          ],
+          "examples": [
+            "Turn off WiFi, then enable bluetooth"
+          ]
+        },
+        {
           "kind": "wifi_on",
           "description": "Turn Wi-Fi on in Settings.",
           "fields": {},
@@ -2189,6 +2202,11 @@
         {
           "id": "brightness_min",
           "description": "Turn the screen brightness to the minimum value.",
+          "params": {}
+        },
+        {
+          "id": "wifi_off_on_bluetooth",
+          "description": "Turn off Wi-Fi and then enable Bluetooth in Settings.",
           "params": {}
         }
       ]

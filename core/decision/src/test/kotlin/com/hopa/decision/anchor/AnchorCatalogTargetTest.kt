@@ -165,6 +165,7 @@ class AnchorCatalogTargetTest {
             "Turn bluetooth off.",
             "Turn brightness to the max value.",
             "Turn brightness to the min value.",
+            "Turn off WiFi, then enable bluetooth",
         )) {
             assertEquals("Settings", AnchorCatalog.target(apps, goal)?.name, goal)
         }

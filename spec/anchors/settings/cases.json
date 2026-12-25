@@ -309,6 +309,155 @@
         "finish"
       ],
       "expected": "s12min"
+    },
+    {
+      "id": "c30-composite-open-network",
+      "task": "Turn off WiFi, then enable bluetooth",
+      "kind": "wifi_off_bt_on",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "s5",
+        "s8",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c31-composite-open-internet",
+      "task": "Turn off WiFi, then enable bluetooth",
+      "kind": "wifi_off_bt_on",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3on",
+        "s1",
+        "finish"
+      ],
+      "expected": "s3on"
+    },
+    {
+      "id": "c32-composite-wifi-off",
+      "task": "Turn off WiFi, then enable bluetooth",
+      "kind": "wifi_off_bt_on",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3on"
+      ],
+      "options": [
+        "s3off",
+        "finish"
+      ],
+      "expected": "s3off"
+    },
+    {
+      "id": "c33-composite-back-network",
+      "task": "Turn off WiFi, then enable bluetooth",
+      "kind": "wifi_off_bt_on",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3on",
+        "s3off"
+      ],
+      "options": [
+        "s2",
+        "s3on",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c34-composite-back-home",
+      "task": "Turn off WiFi, then enable bluetooth",
+      "kind": "wifi_off_bt_on",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3on",
+        "s3off",
+        "s2"
+      ],
+      "options": [
+        "s1",
+        "s3on",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c35-composite-open-connected",
+      "task": "Turn off WiFi, then enable bluetooth",
+      "kind": "wifi_off_bt_on",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3on",
+        "s3off",
+        "s2",
+        "s1"
+      ],
+      "options": [
+        "s5",
+        "s2",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c36-composite-bt-flip",
+      "task": "Turn off WiFi, then enable bluetooth",
+      "kind": "wifi_off_bt_on",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3on",
+        "s3off",
+        "s2",
+        "s1",
+        "s5",
+        "s6",
+        "s7off"
+      ],
+      "options": [
+        "s7on",
+        "finish"
+      ],
+      "expected": "s7on"
+    },
+    {
+      "id": "c37-composite-done",
+      "task": "Turn off WiFi, then enable bluetooth",
+      "kind": "wifi_off_bt_on",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3on",
+        "s3off",
+        "s2",
+        "s1",
+        "s5",
+        "s6",
+        "s7off",
+        "s7on"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

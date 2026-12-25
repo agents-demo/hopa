@@ -1827,6 +1827,14 @@
           }
         },
         {
+          "id": "wifi_off_on_bluetooth",
+          "description": "Turn off Wi-Fi and then enable Bluetooth in Settings.",
+          "anchor": {
+            "kind": "wifi_off_bt_on",
+            "mission": "Turn off WiFi, then enable bluetooth"
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

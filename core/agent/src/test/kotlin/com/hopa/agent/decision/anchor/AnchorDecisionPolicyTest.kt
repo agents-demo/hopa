@@ -3022,10 +3022,14 @@ class AnchorDecisionPolicyTest {
             Quad("Turn bluetooth on.", true, false),
             Quad("Turn bluetooth off.", false, false),
         )
+        val now = longArrayOf(0)
         fun settle(p: AnchorDecisionPolicy, goal: String, obs: Observation): Decision {
             var decision = p.anchorOn(goal, obs)
-            // A transition targets the ON state; an OFF screen is one settling observation away.
-            if ((decision as? Decision.Act)?.action?.kind == "ui.observe") {
+            var rounds = 0
+            while (decision is Decision.Act && rounds++ < 4 &&
+                (decision.action.kind == "ui.observe" || decision.action.kind == "ui.wait")
+            ) {
+                if (decision.action.kind == "ui.wait") now[0] += decision.action.timeoutMs.toLong()
                 decision = p.anchorOn(goal, obs)
             }
             return decision
@@ -3033,7 +3037,7 @@ class AnchorDecisionPolicyTest {
         for ((goal, targetOn, wifi) in cases) {
             val parsed = MissionParser.parse(anchor, goal)
             assertEquals("OK", parsed.status, parsed.reason)
-            val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+            val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed, clock = { now[0] })
             assertEquals(
                 "ui.launch",
                 (
@@ -3049,8 +3053,9 @@ class AnchorDecisionPolicyTest {
                 )
                 val flip = settle(policy, goal, settingsWifiSwitch(checked = !targetOn)) as Decision.Act
                 assertEquals("ui.tap", flip.action.kind, goal)
-                assertEquals("switch", flip.action.ref, goal)
-                val done = policy.anchorOn(goal, settingsWifiSwitch(checked = targetOn)) as Decision.Say
+                assertEquals(965, flip.action.x, goal)
+                assertEquals(889, flip.action.y, goal)
+                val done = settle(policy, goal, settingsWifiSwitch(checked = targetOn)) as Decision.Say
                 assertNull(done.error, goal)
                 assertTrue(done.answer.contains(if (targetOn) "ON" else "OFF"), "$goal answer=${done.answer}")
             } else {
@@ -3064,13 +3069,14 @@ class AnchorDecisionPolicyTest {
                 )
                 val flip = settle(policy, goal, settingsBluetoothSwitch(checked = !targetOn)) as Decision.Act
                 assertEquals("ui.tap", flip.action.kind, goal)
-                assertEquals("switch", flip.action.ref, goal)
+                assertEquals(912, flip.action.x, goal)
+                assertEquals(738, flip.action.y, goal)
                 val done = policy.anchorOn(goal, settingsBluetoothSwitch(checked = targetOn)) as Decision.Say
                 assertNull(done.error, goal)
                 assertTrue(done.answer.contains(if (targetOn) "ON" else "OFF"), "$goal answer=${done.answer}")
             }
             // Verify variant: already in the target state -> finish without tapping the switch.
-            val verify = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+            val verify = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed, clock = { now[0] })
             verify.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home")))
             verify.anchorOn(goal, settingsHome())
             if (wifi) {
@@ -3188,6 +3194,66 @@ class AnchorDecisionPolicyTest {
                 assertTrue(swipe.then.orEmpty().contains("min"), swipe.then.orEmpty())
             }
         }
+    }
+
+    @Test
+    fun `settings turns wifi off then enables bluetooth through the back stack`() {
+        val anchor = AnchorCatalog.load(listOf("settings")).single()
+        val goal = "Turn off WiFi, then enable bluetooth"
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        var now = 0L
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed, clock = { now })
+        fun advance(obs: Observation): Decision {
+            var decision = policy.anchorOn(goal, obs)
+            var rounds = 0
+            while (decision is Decision.Act && rounds++ < 4 &&
+                (decision.action.kind == "ui.observe" || decision.action.kind == "ui.wait")
+            ) {
+                if (decision.action.kind == "ui.wait") now += decision.action.timeoutMs.toLong()
+                decision = policy.anchorOn(goal, obs)
+            }
+            return decision
+        }
+        assertEquals(
+            "ui.launch",
+            (
+                policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+                ).action.kind,
+        )
+        assertEquals("net-row", (policy.anchorOn(goal, settingsHome()) as Decision.Act).action.ref)
+        assertEquals("internet-row", (policy.anchorOn(goal, settingsNetwork()) as Decision.Act).action.ref)
+        val off = policy.anchorOn(goal, settingsWifiSwitch(checked = true)) as Decision.Act
+        assertEquals("ui.tap", off.action.kind)
+        assertEquals(965, off.action.x)
+        assertEquals(889, off.action.y)
+        // After the WiFi switch is OFF, Back to Network, Back to home, then Bluetooth.
+        assertEquals(
+            "ui.back",
+            (advance(settingsWifiSwitch(checked = false)) as Decision.Act).action.kind,
+        )
+        assertEquals(
+            "ui.back",
+            (policy.anchorOn(goal, settingsNetwork()) as Decision.Act).action.kind,
+        )
+        assertEquals(
+            "connected-row",
+            (policy.anchorOn(goal, settingsHome()) as Decision.Act).action.ref,
+        )
+        assertEquals("prefs-row", (policy.anchorOn(goal, settingsConnected()) as Decision.Act).action.ref)
+        assertEquals("bt-row", (policy.anchorOn(goal, settingsConnPrefs()) as Decision.Act).action.ref)
+        val afterBtPage = policy.anchorOn(goal, settingsBluetoothSwitch(checked = false))
+        val on = if ((afterBtPage as? Decision.Act)?.action?.kind == "ui.observe") {
+            policy.anchorOn(goal, settingsBluetoothSwitch(checked = false)) as Decision.Act
+        } else {
+            afterBtPage as Decision.Act
+        }
+        assertEquals("ui.tap", on.action.kind)
+        assertEquals(912, on.action.x)
+        assertEquals(738, on.action.y)
+        val done = policy.anchorOn(goal, settingsBluetoothSwitch(checked = true)) as Decision.Say
+        assertNull(done.error)
+        assertTrue(done.answer.contains("ON"), done.answer)
     }
 
     private val filesPkg = "com.google.android.documentsui"
