@@ -518,6 +518,22 @@ class AnchorPlanSourceTest {
     }
 
     @Test
+    fun `a files move mission becomes the anchor step`() = runBlocking {
+        val goal = "Move the file holiday_photos.jpg from Podcasts within the sdk_gphone_x86_64 storage area " +
+            "to the DCIM within the same sdk_gphone_x86_64 storage area in the Android filesystem."
+        val model = ScriptedModel(listOf("files: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("files", step.app)
+        assertEquals(goal, step.mission)
+        val system = model.requests.single().messages.first().content
+        assertTrue(system.contains("files"), system)
+        assertTrue(system.contains("move_file"), system)
+    }
+
+    @Test
     fun `an audio recorder mission becomes the anchor step`() = runBlocking {
         val goal = "Record an audio clip using Audio Recorder app and save it."
         val model = ScriptedModel(listOf("audiorecorder: $goal"))

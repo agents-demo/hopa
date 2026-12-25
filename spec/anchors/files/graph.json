@@ -4,10 +4,10 @@
     "package": "com.google.android.documentsui",
     "device": "Xiaomi M2102J20SG (Android 12, API 31)",
     "screen": "1080x2179",
-    "states": "6",
-    "transitions": "5",
-    "task": "Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder",
-    "note": "Captured from live uiautomator dumps of the Android Files app (com.google.android.documentsui) on the connected test devices (Android 12 and the AndroidWorld Android 13 emulator). Selectors only, no coordinates. The delete confirmation dialog names the file and its OK button is approval-gated: the anchor never deletes without a person's yes. A folder list for another folder opens the roots drawer: direct roots (Documents/Downloads) are tapped from the drawer (delete_file); the AndroidWorld goal names a folder in the storage area, so delete_file_storage opens the internal storage root first and then taps the requested folder. A cold launch opens Downloads directly.",
+    "states": "13",
+    "transitions": "17",
+    "task": "Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder / Move the file ${filename} from ${source} within the storage area to ${destination}",
+    "note": "Captured from live uiautomator dumps of the Android Files app (com.google.android.documentsui) on the connected test devices (Android 12 and the AndroidWorld Android 13 emulator). Selectors only, no coordinates. The delete confirmation dialog names the file and its OK button is approval-gated: the anchor never deletes without a person's yes. A folder list for another folder opens the roots drawer: direct roots (Documents/Downloads) are tapped from the drawer (delete_file); the AndroidWorld goal names a folder in the storage area, so delete_file_storage opens the internal storage root first and then taps the requested folder. A cold launch opens Downloads directly. move_file adds the selection overflow menu (Move to…), destination picker states s10/s11/s12/s10d and the post-move destination state s8 (source folder after MOVE is the existing scroll/reveal state s6); the destination file state is the terminal and requires the MOVE picker state (requires_typed s10d).",
     "generated_from": "live uiautomator dumps of com.google.android.documentsui",
     "templating": "${filename} = exact file name as shown in the folder (e.g. sample.pdf), ${subfolder} = exact root folder label in the roots drawer (e.g. Downloads, Documents)",
     "synthetic_states": [
@@ -130,7 +130,10 @@
             "by": "text",
             "value": "sdk_gphone",
             "match": "icontains",
-            "tap": "clickable_ancestor"
+            "tap": "clickable_ancestor",
+            "within_ids": [
+              "android:id/title"
+            ]
           }
         }
       ],
@@ -152,7 +155,10 @@
           },
           {
             "kind": "text_contains",
-            "value": "${subfolder}",
+            "value": [
+              "${subfolder}",
+              "${source}"
+            ],
             "id": "com.google.android.documentsui:id/header_title"
           },
           {
@@ -272,6 +278,19 @@
             "match": "exact"
           },
           "wait_ms": 500
+        },
+        {
+          "to": "s13",
+          "op": "click",
+          "action": "ui.click(More options in the selection bar)",
+          "target": "More options button in the selection bar (opens Copy to / Move to menu)",
+          "find": {
+            "by": "point",
+            "value": [
+              1017,
+              191
+            ]
+          }
         }
       ],
       "explored": [
@@ -405,6 +424,36 @@
             ],
             "tap": "clickable_ancestor"
           }
+        },
+        {
+          "to": "s3",
+          "op": "click",
+          "action": "ui.click(folder '${source}' under internal storage)",
+          "target": "source folder row '${source}' under the internal storage root",
+          "find": {
+            "by": "text",
+            "value": "${source}",
+            "match": "exact",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s8",
+          "op": "click",
+          "action": "ui.click(folder '${destination}' under internal storage)",
+          "target": "destination folder row '${destination}' under the internal storage root",
+          "find": {
+            "by": "text",
+            "value": "${destination}",
+            "match": "exact",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
         }
       ],
       "explored": [
@@ -413,7 +462,7 @@
     },
     {
       "id": "s6",
-      "label": "Requested folder list after deletion - target file '${filename}' is no longer listed",
+      "label": "Source folder list without the target visible - scroll to reveal it, or after delete/move",
       "final": true,
       "identify": {
         "priority": 75,
@@ -424,7 +473,10 @@
           },
           {
             "kind": "text_contains",
-            "value": "${subfolder}",
+            "value": [
+              "${subfolder}",
+              "${source}"
+            ],
             "id": "com.google.android.documentsui:id/header_title"
           },
           {
@@ -480,11 +532,398 @@
             ],
             "duration_ms": 600
           }
+        },
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(desc='Show roots')",
+          "target": "Show roots button",
+          "find": {
+            "by": "desc",
+            "value": "Show roots",
+            "match": "exact"
+          }
         }
       ],
       "explored": [
         "The target file can be below the fold before deletion; s6 matches a folder list where it is not yet visible, so this state scrolls once to bring it into view (s3) or finishes when requires_typed s5 proves the deletion",
         "After a confirmed deletion the folder list is the final state"
+      ]
+    },
+    {
+      "id": "s8",
+      "label": "Destination folder list with the moved file visible",
+      "final": true,
+      "identify": {
+        "priority": 84,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/dir_list"
+          },
+          {
+            "kind": "text",
+            "value": "Files in ${destination}",
+            "id": "com.google.android.documentsui:id/header_title"
+          },
+          {
+            "kind": "text",
+            "value": "${filename}",
+            "id": "android:id/title"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/search_src_text"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/roots_list"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/action_mode_bar"
+          },
+          {
+            "kind": "none_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/pick_button_overlay"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "android:id/title",
+          "com.google.android.documentsui:id/action_bar_root",
+          "com.google.android.documentsui:id/breadcrumb_text",
+          "com.google.android.documentsui:id/dir_list",
+          "com.google.android.documentsui:id/drawer_layout",
+          "com.google.android.documentsui:id/header_title",
+          "com.google.android.documentsui:id/item_root",
+          "com.google.android.documentsui:id/option_menu_search",
+          "com.google.android.documentsui:id/refresh_layout",
+          "com.google.android.documentsui:id/toolbar"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "The move returns to the source folder; the destination folder lists the moved file only after the MOVE action."
+      ]
+    },
+    {
+      "id": "s13",
+      "label": "Selection overflow menu - Copy to... / Move to... / Delete items",
+      "final": false,
+      "identify": {
+        "priority": 93,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Move to…",
+            "id": "com.google.android.documentsui:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Copy to…",
+            "id": "com.google.android.documentsui:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/content",
+          "android:id/title",
+          "com.google.android.documentsui:id/action_mode_bar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(text='Move to…')",
+          "target": "Move to… menu item",
+          "find": {
+            "by": "text",
+            "value": "Move to…",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Copy to… opens the same destination picker but copies; Delete removes the selection."
+      ]
+    },
+    {
+      "id": "s10",
+      "label": "Move destination picker - folder list with MOVE/CANCEL buttons (not yet on the destination folder)",
+      "final": false,
+      "identify": {
+        "priority": 86,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/dir_list"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button2"
+          },
+          {
+            "kind": "text_contains",
+            "value": "move",
+            "id": "android:id/button1"
+          },
+          {
+            "kind": "text_contains",
+            "value": "cancel",
+            "id": "android:id/button2"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/search_src_text"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/roots_list"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/action_mode_bar"
+          },
+          {
+            "kind": "none_text",
+            "value": "Files in ${destination}",
+            "id": "com.google.android.documentsui:id/header_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/button1",
+          "android:id/button2",
+          "android:id/content",
+          "com.google.android.documentsui:id/pick_button_overlay",
+          "com.google.android.documentsui:id/dir_list",
+          "com.google.android.documentsui:id/header_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s11",
+          "op": "click",
+          "action": "ui.click(desc='Show roots')",
+          "target": "Show roots button in the picker",
+          "find": {
+            "by": "desc",
+            "value": "Show roots",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "The picker opens in Downloads; Show roots exposes the internal storage root."
+      ]
+    },
+    {
+      "id": "s11",
+      "label": "Move destination picker - roots drawer open",
+      "final": false,
+      "identify": {
+        "priority": 88,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/roots_list"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/drawer_roots"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "text_contains",
+            "value": "move",
+            "id": "android:id/button1"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/button1",
+          "android:id/button2",
+          "com.google.android.documentsui:id/drawer_roots",
+          "com.google.android.documentsui:id/roots_list",
+          "com.google.android.documentsui:id/pick_button_overlay"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s12",
+          "op": "click",
+          "action": "ui.click(internal storage root 'sdk_gphone...')",
+          "target": "internal storage root row in the picker roots drawer",
+          "find": {
+            "by": "text",
+            "value": "sdk_gphone",
+            "match": "icontains",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "The picker drawer lists Downloads and the internal storage root; tapping outside closes it."
+      ]
+    },
+    {
+      "id": "s12",
+      "label": "Move destination picker - internal storage root list",
+      "final": false,
+      "identify": {
+        "priority": 87,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/dir_list"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button2"
+          },
+          {
+            "kind": "text_contains",
+            "value": "move",
+            "id": "android:id/button1"
+          },
+          {
+            "kind": "text_contains",
+            "value": "sdk_gphone",
+            "id": "com.google.android.documentsui:id/header_title"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/roots_list"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/action_mode_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/button1",
+          "android:id/button2",
+          "com.google.android.documentsui:id/breadcrumb_text",
+          "com.google.android.documentsui:id/dir_list",
+          "com.google.android.documentsui:id/header_title",
+          "com.google.android.documentsui:id/pick_button_overlay"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s10d",
+          "op": "click",
+          "action": "ui.click(folder '${destination}' under internal storage)",
+          "target": "destination folder row '${destination}' under the internal storage root",
+          "find": {
+            "by": "text",
+            "value": "${destination}",
+            "match": "exact",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "All AndroidWorld folders fit on the storage root grid."
+      ]
+    },
+    {
+      "id": "s10d",
+      "label": "Move destination picker on destination folder '${destination}' with MOVE/CANCEL",
+      "final": false,
+      "identify": {
+        "priority": 89,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/dir_list"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button2"
+          },
+          {
+            "kind": "text_contains",
+            "value": "move",
+            "id": "android:id/button1"
+          },
+          {
+            "kind": "text_contains",
+            "value": "cancel",
+            "id": "android:id/button2"
+          },
+          {
+            "kind": "text",
+            "value": "Files in ${destination}",
+            "id": "com.google.android.documentsui:id/header_title"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/roots_list"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/action_mode_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/button1",
+          "android:id/button2",
+          "com.google.android.documentsui:id/breadcrumb_text",
+          "com.google.android.documentsui:id/dir_list",
+          "com.google.android.documentsui:id/header_title",
+          "com.google.android.documentsui:id/pick_button_overlay"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "click",
+          "action": "ui.click(MOVE)",
+          "target": "MOVE button of the destination picker",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "MOVE moves the selected file into this folder and returns to the source folder list."
       ]
     }
   ]

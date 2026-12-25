@@ -2142,4 +2142,263 @@ class ScenarioOrchestratorTest {
             assertTrue(outcome.answer.contains("Recording saved"), "$goal answer=${outcome.answer}")
         }
     }
+
+    /** The Android Files screens of a move-file run (source -> picker -> destination). */
+    private inner class FilesMoveDevice : DevicePort {
+        private val pkg = "com.google.android.documentsui"
+        private val f = "com.google.android.documentsui:id/"
+        private var index = 0
+        val taps = mutableListOf<String>()
+
+        private fun rootsButton() = ObservationNode(
+            ref = "roots",
+            type = "Button",
+            description = "Show roots",
+            clickable = true,
+            bounds = listOf(0, 128, 147, 254),
+        )
+
+        private fun row(ref: String, name: String) = ObservationNode(
+            ref = ref,
+            type = "LinearLayout",
+            id = f + "item_root",
+            clickable = true,
+            bounds = listOf(64, 678, 529, 805),
+            children = listOf(
+                ObservationNode(id = "android:id/title", text = name),
+            ),
+        )
+
+        private fun pickerButtons() = arrayOf(
+            ObservationNode(
+                ref = "cancel",
+                type = "Button",
+                id = "android:id/button2",
+                text = "CANCEL",
+                clickable = true,
+            ),
+            ObservationNode(id = f + "pick_button_overlay", clickable = true),
+            ObservationNode(
+                ref = "move",
+                type = "Button",
+                id = "android:id/button1",
+                text = "MOVE",
+                clickable = true,
+            ),
+        )
+
+        private val downloads = screen(
+            pkg,
+            ObservationNode(id = f + "dir_list"),
+            ObservationNode(id = f + "breadcrumb_text", text = "Downloads"),
+            ObservationNode(id = f + "header_title", text = "Files in Downloads"),
+            rootsButton(),
+        )
+
+        private val roots = screen(
+            pkg,
+            ObservationNode(id = f + "drawer_roots"),
+            ObservationNode(id = f + "roots_list"),
+            ObservationNode(
+                ref = "storage",
+                type = "LinearLayout",
+                clickable = true,
+                bounds = listOf(0, 1245, 735, 1350),
+                children = listOf(ObservationNode(id = "android:id/title", text = "sdk_gphone64_x86_64")),
+            ),
+        )
+
+        private val storage = screen(
+            pkg,
+            ObservationNode(id = f + "dir_list"),
+            ObservationNode(id = f + "breadcrumb_text", text = "sdk_gphone64_x86_64"),
+            ObservationNode(id = f + "header_title", text = "Files on sdk_gphone64_x86_64"),
+            row("source-row", "Podcasts"),
+            row("dest-row", "DCIM"),
+        )
+
+        private val source = screen(
+            pkg,
+            ObservationNode(id = f + "dir_list"),
+            ObservationNode(id = f + "breadcrumb_text", text = "sdk_gphone64_x86_64"),
+            ObservationNode(id = f + "header_title", text = "Files in Podcasts"),
+            row("file-row", "holiday_photos.jpg"),
+            rootsButton(),
+        )
+
+        private val selected = screen(
+            pkg,
+            ObservationNode(id = f + "action_mode_bar"),
+            ObservationNode(id = f + "action_menu_delete"),
+            ObservationNode(id = f + "icon_check"),
+            ObservationNode(id = f + "action_bar_title", text = "1 selected"),
+            ObservationNode(id = f + "dir_list"),
+        )
+
+        private val menu = screen(
+            pkg,
+            ObservationNode(
+                ref = "copy-to",
+                type = "LinearLayout",
+                clickable = true,
+                children = listOf(ObservationNode(id = f + "title", text = "Copy to\u2026")),
+            ),
+            ObservationNode(
+                ref = "move-to",
+                type = "LinearLayout",
+                clickable = true,
+                children = listOf(ObservationNode(id = f + "title", text = "Move to\u2026")),
+            ),
+        )
+
+        private fun pickerFolder(header: String, folder: ObservationNode?) = screen(
+            pkg,
+            ObservationNode(id = f + "dir_list"),
+            ObservationNode(id = f + "breadcrumb_text", text = header.removePrefix("Files in ")),
+            ObservationNode(id = f + "header_title", text = header),
+            *if (folder == null) emptyArray() else arrayOf(folder),
+            rootsButton(),
+            *pickerButtons(),
+        )
+
+        private val pickerRoots = screen(
+            pkg,
+            ObservationNode(id = f + "drawer_roots"),
+            ObservationNode(id = f + "roots_list"),
+            ObservationNode(
+                ref = "picker-storage",
+                type = "LinearLayout",
+                clickable = true,
+                bounds = listOf(0, 254, 735, 620),
+                children = listOf(ObservationNode(id = "android:id/title", text = "sdk_gphone64_x86_64")),
+            ),
+            *pickerButtons(),
+        )
+
+        private val pickerStorage = screen(
+            pkg,
+            ObservationNode(id = f + "dir_list"),
+            ObservationNode(id = f + "breadcrumb_text", text = "sdk_gphone64_x86_64"),
+            ObservationNode(id = f + "header_title", text = "Files on sdk_gphone64_x86_64"),
+            row("picker-dest", "DCIM"),
+            *pickerButtons(),
+        )
+
+        private val sourceAfter = screen(
+            pkg,
+            ObservationNode(id = f + "dir_list"),
+            ObservationNode(id = f + "breadcrumb_text", text = "sdk_gphone64_x86_64"),
+            ObservationNode(id = f + "header_title", text = "Files in Podcasts"),
+            rootsButton(),
+        )
+
+        private val destination = screen(
+            pkg,
+            ObservationNode(id = f + "dir_list"),
+            ObservationNode(id = f + "breadcrumb_text", text = "DCIM"),
+            ObservationNode(id = f + "header_title", text = "Files in DCIM"),
+            row("dest-file", "holiday_photos.jpg"),
+            rootsButton(),
+        )
+
+        private val screens = listOf(
+            screen("com.android.launcher", ObservationNode(text = "Home")),
+            downloads,
+            roots,
+            storage,
+            source,
+            selected,
+            menu,
+            pickerFolder("Files in Downloads", null),
+            pickerRoots,
+            pickerStorage,
+            pickerFolder("Files in DCIM", null),
+            sourceAfter,
+            roots,
+            storage,
+            destination,
+        )
+
+        override suspend fun observe(): Observation = screens[index]
+
+        override suspend fun tap(ref: String?, x: Int?, y: Int?) {
+            taps += if (ref != null) ref else "point:$x,$y"
+            when {
+                index == 1 && ref == "roots" -> index = 2
+                index == 2 && ref == "storage" -> index = 3
+                index == 3 && ref == "source-row" -> index = 4
+                index == 4 && ref == "file-row" -> index = 5
+                index == 5 && ref == null && x == 1017 && y == 191 -> index = 6
+                index == 6 && ref == "move-to" -> index = 7
+                index == 7 && ref == "roots" -> index = 8
+                index == 8 && ref == "picker-storage" -> index = 9
+                index == 9 && ref == "picker-dest" -> index = 10
+                index == 10 && ref == "move" -> index = 11
+                index == 11 && ref == "roots" -> index = 12
+                index == 12 && ref == "storage" -> index = 13
+                index == 13 && ref == "dest-row" -> index = 14
+            }
+        }
+
+        override suspend fun type(text: String, ref: String?) = Unit
+        override suspend fun swipe(fromX: Int, fromY: Int, toX: Int, toY: Int, velocity: Int) = Unit
+        override suspend fun pressBack() = Unit
+        override suspend fun pressHome() = Unit
+
+        override suspend fun launch(packageName: String) {
+            if (packageName == pkg) index = 1
+        }
+
+        override suspend fun stop(packageName: String) = Unit
+        override suspend fun foreground(): String = screens[index].app
+        override suspend fun screenshot(): ByteArray? = null
+        override suspend fun apps(): List<InstalledApp> = emptyList()
+    }
+
+    @Test
+    fun `the planner hands a files move mission to the files anchor`() = runBlocking {
+        val files = AnchorCatalog.load(listOf("files")).single()
+        val device = FilesMoveDevice()
+        val harness = Harness(device, listOf(files))
+        val goal = "Move the file holiday_photos.jpg from Podcasts within the sdk_gphone_x86_64 storage area " +
+            "to the DCIM within the same sdk_gphone_x86_64 storage area in the Android filesystem."
+        val planner = StepPlanner { _, results, _ ->
+            when (results.size) {
+                0 -> com.hopa.agent.plan.PlanDecision(
+                    PlannedStep.Anchor(app = "files", mission = goal),
+                )
+                else -> com.hopa.agent.plan.PlanDecision(PlannedStep.Done("done"))
+            }
+        }
+
+        val outcome = harness.orchestrator(planner = planner).run(
+            harness.request(goal),
+            MissionPlan(goal = goal, steps = emptyList()),
+        )
+
+        assertNull(outcome.error)
+        assertEquals(1, outcome.steps.size)
+        assertEquals("SUCCESS", outcome.steps[0].status)
+        assertEquals(
+            listOf(
+                "roots",
+                "storage",
+                "source-row",
+                "file-row",
+                "point:1017,191",
+                "move-to",
+                "roots",
+                "picker-storage",
+                "picker-dest",
+                "move",
+                "roots",
+                "storage",
+                "dest-row",
+            ),
+            device.taps,
+        )
+        assertEquals(setOf("anchors"), outcome.stepSources.values.toSet())
+        assertTrue(harness.modelGoals.isEmpty(), "the model loop ran: ${harness.modelGoals}")
+        assertTrue(outcome.answer.contains("Destination folder list"), outcome.answer)
+    }
 }

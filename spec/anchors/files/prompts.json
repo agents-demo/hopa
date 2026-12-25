@@ -1,6 +1,6 @@
 {
   "name": "Files - prompt parsing cases",
-  "provenance": "Prompts and the result parse_mission must give, checked offline by test_anchor_replay.py and AnchorFixturesTest. The validate cases include the shared scenario template 'Delete the file {file_name} from the Android filesystem located in the {subfolder} folder' and the AndroidWorld template '... folder within the sdk_gphone_x86_64 storage area.' with example values. status: OK (kind + vars must match), NEEDS_USER (ambiguous or invalid: ask the person), NEEDS_MODEL (no pattern covers it).",
+  "provenance": "Prompts and the result parse_mission must give, checked offline by test_anchor_replay.py and AnchorFixturesTest. The validate cases include the shared scenario template 'Delete the file {file_name} from the Android filesystem located in the {subfolder} folder' and the AndroidWorld template '... folder within the sdk_gphone_x86_64 storage area.' with example values. status: OK (kind + vars must match), NEEDS_USER (ambiguous or invalid: ask the person), NEEDS_MODEL (no pattern covers it). Move prompts cover the AndroidWorld FilesMoveFile template and a quoted-name variant; shorter move requests abstain (NEEDS_MODEL).",
   "prompts": [
     {
       "prompt": "Delete the file sample.pdf from the Android filesystem located in the Downloads folder",
@@ -69,6 +69,34 @@
         "subfolder": "Notifications",
         "file_name": "q2a8_fancy_banana.mp3"
       }
+    },
+    {
+      "prompt": "Move the file holiday_photos.jpg from Podcasts within the sdk_gphone_x86_64 storage area to the DCIM within the same sdk_gphone_x86_64 storage area in the Android filesystem.",
+      "status": "OK",
+      "kind": "move_file",
+      "vars": {
+        "filename": "holiday_photos.jpg",
+        "source": "Podcasts",
+        "destination": "DCIM"
+      }
+    },
+    {
+      "prompt": "Move the file \"my notes.txt\" from Documents within the sdk_gphone_x86_64 storage area to the Downloads within the same sdk_gphone_x86_64 storage area in the Android filesystem.",
+      "status": "OK",
+      "kind": "move_file",
+      "vars": {
+        "filename": "my notes.txt",
+        "source": "Documents",
+        "destination": "Downloads"
+      }
+    },
+    {
+      "prompt": "Move the file holiday_photos.jpg to DCIM",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Move the Podcasts folder to DCIM",
+      "status": "NEEDS_MODEL"
     }
   ]
 }

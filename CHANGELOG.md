@@ -26,6 +26,16 @@
   `FilesDeleteFile` passes with every step from `anchors` (about 4.7k planner
   tokens across the approval turn vs 73,491 in model-only); the benchmark runner
   answers the suspended approval in its explicit `--benchmark-approval` mode.
+- Files **move mission** (`move_file`): "Move the file <name> from <source> within
+  the sdk_gphone_x86_64 storage area to the <destination> within the same
+  sdk_gphone_x86_64 storage area in the Android filesystem." walks source folder
+  selection (scrolling a below-fold file into view), the selection overflow menu's
+  Move to… picker (roots drawer -> internal storage -> destination folder -> MOVE),
+  then returns to the source folder and opens the destination folder to prove the file
+  is there (the destination state is the terminal and requires the MOVE picker
+  state). Broad Maps navigate patterns no longer claim move-the-file goals.
+  Benchmark: `FilesMoveFile` passes with every step from `anchors` and no handoffs
+  (6,023 / 6,014 planner tokens on seeds 30 / 123 vs 145,124 in model-only).
 - Camera anchor updated for the AndroidWorld Pixel camera
   (`com.android.camera2` 2.0.002): photo mode, the MODE LIST Camera/Video overlay
   (via `settings_cling`), video idle (`recording_time_rect`), recording

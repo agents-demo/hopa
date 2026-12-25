@@ -1,6 +1,6 @@
 {
   "name": "Files - next-state cases",
-  "provenance": "Case inputs follow the Files mission template in app.json ('Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder'). 'calls' is the UI history (last element = current state in graph.json); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must produce, or 'ask_model' when the engine must fall back to the model. The rules key on the mission kind, never on the concrete file or folder text, so any values behave identically. The delete action is approval-gated at the confirmation dialog. Illustrative, NOT held-out evaluation data.",
+  "provenance": "Case inputs follow the Files mission template in app.json ('Delete the file ${filename} from the Android filesystem located in the ${subfolder} folder'). 'calls' is the UI history (last element = current state in graph.json); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must produce, or 'ask_model' when the engine must fall back to the model. The rules key on the mission kind, never on the concrete file or folder text, so any values behave identically. The delete action is approval-gated at the confirmation dialog. Illustrative, NOT held-out evaluation data. Move-file cases cover source selection -> overflow menu -> destination picker -> MOVE -> post-move source folder -> destination folder with the file (s8 terminal). move_file adds the Move to… picker flow (s13 -> s10 -> s11 -> s12 -> s10d -> s6) and the post-move destination proof s6/s2/s7 -> s8; the source folder scroll/reveal state handles a target below the fold before the move.",
   "cases": [
     {
       "id": "c01-other-folder-open-roots",
@@ -194,6 +194,263 @@
         "finish"
       ],
       "expected": "s3"
+    },
+    {
+      "id": "c12-move-other-folder-open-roots",
+      "task": "Move the file ${filename} from ${source} within the sdk_gphone_x86_64 storage area to the ${destination} within the same sdk_gphone_x86_64 storage area in the Android filesystem.",
+      "kind": "move_file",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c13-move-reveal-below-fold",
+      "task": "Move the file ${filename} from ${source} within the sdk_gphone_x86_64 storage area to the ${destination} within the same sdk_gphone_x86_64 storage area in the Android filesystem.",
+      "kind": "move_file",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s7",
+        "s3",
+        "s6"
+      ],
+      "options": [
+        "s3",
+        "s2",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c14-move-source-select-file",
+      "task": "Move the file ${filename} from ${source} within the sdk_gphone_x86_64 storage area to the ${destination} within the same sdk_gphone_x86_64 storage area in the Android filesystem.",
+      "kind": "move_file",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s7",
+        "s3"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c15-move-selection-menu",
+      "task": "Move the file ${filename} from ${source} within the sdk_gphone_x86_64 storage area to the ${destination} within the same sdk_gphone_x86_64 storage area in the Android filesystem.",
+      "kind": "move_file",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s7",
+        "s3",
+        "s4"
+      ],
+      "options": [
+        "s5",
+        "s13",
+        "finish"
+      ],
+      "expected": "s13"
+    },
+    {
+      "id": "c16-move-menu-to-picker",
+      "task": "Move the file ${filename} from ${source} within the sdk_gphone_x86_64 storage area to the ${destination} within the same sdk_gphone_x86_64 storage area in the Android filesystem.",
+      "kind": "move_file",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s7",
+        "s3",
+        "s4",
+        "s13"
+      ],
+      "options": [
+        "s10",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c17-move-picker-open-roots",
+      "task": "Move the file ${filename} from ${source} within the sdk_gphone_x86_64 storage area to the ${destination} within the same sdk_gphone_x86_64 storage area in the Android filesystem.",
+      "kind": "move_file",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s7",
+        "s3",
+        "s4",
+        "s13",
+        "s10"
+      ],
+      "options": [
+        "s11",
+        "finish"
+      ],
+      "expected": "s11"
+    },
+    {
+      "id": "c18-move-picker-storage-root",
+      "task": "Move the file ${filename} from ${source} within the sdk_gphone_x86_64 storage area to the ${destination} within the same sdk_gphone_x86_64 storage area in the Android filesystem.",
+      "kind": "move_file",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s7",
+        "s3",
+        "s4",
+        "s13",
+        "s10",
+        "s11"
+      ],
+      "options": [
+        "s12",
+        "finish"
+      ],
+      "expected": "s12"
+    },
+    {
+      "id": "c19-move-picker-destination",
+      "task": "Move the file ${filename} from ${source} within the sdk_gphone_x86_64 storage area to the ${destination} within the same sdk_gphone_x86_64 storage area in the Android filesystem.",
+      "kind": "move_file",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s7",
+        "s3",
+        "s4",
+        "s13",
+        "s10",
+        "s11",
+        "s12"
+      ],
+      "options": [
+        "s10d",
+        "finish"
+      ],
+      "expected": "s10d"
+    },
+    {
+      "id": "c20-move-confirm",
+      "task": "Move the file ${filename} from ${source} within the sdk_gphone_x86_64 storage area to the ${destination} within the same sdk_gphone_x86_64 storage area in the Android filesystem.",
+      "kind": "move_file",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s7",
+        "s3",
+        "s4",
+        "s13",
+        "s10",
+        "s11",
+        "s12",
+        "s10d"
+      ],
+      "options": [
+        "s6",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c21-move-after-source-roots",
+      "task": "Move the file ${filename} from ${source} within the sdk_gphone_x86_64 storage area to the ${destination} within the same sdk_gphone_x86_64 storage area in the Android filesystem.",
+      "kind": "move_file",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s7",
+        "s3",
+        "s4",
+        "s13",
+        "s10",
+        "s11",
+        "s12",
+        "s10d",
+        "s6"
+      ],
+      "options": [
+        "s2",
+        "s3",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c22-move-before-storage-root-source",
+      "task": "Move the file ${filename} from ${source} within the sdk_gphone_x86_64 storage area to the ${destination} within the same sdk_gphone_x86_64 storage area in the Android filesystem.",
+      "kind": "move_file",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s7"
+      ],
+      "options": [
+        "s3",
+        "s8",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c23-move-after-storage-root-destination",
+      "task": "Move the file ${filename} from ${source} within the sdk_gphone_x86_64 storage area to the ${destination} within the same sdk_gphone_x86_64 storage area in the Android filesystem.",
+      "kind": "move_file",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s7",
+        "s3",
+        "s4",
+        "s13",
+        "s10",
+        "s11",
+        "s12",
+        "s10d",
+        "s6",
+        "s2",
+        "s7"
+      ],
+      "options": [
+        "s3",
+        "s8",
+        "finish"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c24-move-unrelated-abstains",
+      "task": "Move the file ${filename} from ${source} within the sdk_gphone_x86_64 storage area to the ${destination} within the same sdk_gphone_x86_64 storage area in the Android filesystem.",
+      "kind": "",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "ask_model"
     }
   ]
 }

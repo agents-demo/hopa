@@ -118,7 +118,9 @@ class Anchor:
 
     def holds(self, condition: dict, nodes: list[dict], variables: dict[str, str]) -> bool:
         """Mirror of ScreenMatcher.holds for the condition kinds anchors use."""
-        values = [fill(condition["value"], variables)]
+        raw_value = condition["value"]
+        raw_values = raw_value if isinstance(raw_value, list) else [raw_value]
+        values = [fill(v, variables) for v in raw_values]
         scoped = [n for n in nodes if not condition.get("id") or n["id"].endswith(condition["id"])]
         kind = condition["kind"]
         squash = lambda text: re.sub(r"\s+", "", normalize(text)).lower()
@@ -174,13 +176,18 @@ class Anchor:
         """Mirror of AnchorEngine.predict for mission_kind rules."""
         raw: dict[str, float] = {}
         for rule in self.rules:
-            if (
-                rule["intent_kind"] == "mission_kind"
-                and kind in rule["intent_value"]
-                and calls
-                and calls[-1] == rule["progress_value"]
-                and rule["decision"] in options
-            ):
+            if rule["intent_kind"] != "mission_kind" or kind not in rule["intent_value"]:
+                continue
+            progress = rule["progress_kind"]
+            if progress == "last_call":
+                matched = bool(calls) and calls[-1] == rule["progress_value"]
+            elif progress == "history_has":
+                matched = rule["progress_value"] in calls
+            elif progress == "no_calls":
+                matched = not calls
+            else:
+                matched = False
+            if matched and rule["decision"] in options:
                 raw[rule["decision"]] = max(raw.get(rule["decision"], -1.0), rule["probability"])
         top = max(raw.values(), default=0.0)
         leaders = [decision for decision, vote in raw.items() if vote == top]
@@ -201,16 +208,41 @@ def check_field(field: str, value: str, kind: str) -> bool:
 
 def resolve(selector: dict, nodes: list[dict], variables: dict[str, str]) -> dict | None:
     """Mirror of ScreenMatcher.resolve + tapAncestor: exactly one node, never a guess."""
+    if selector["by"] == "point" or isinstance(selector.get("value"), list):
+        x, y = selector["value"]
+        return {
+            "cls": "View", "id": "", "text": "", "desc": "", "clickable": True,
+            "checked": False, "focused": False, "bounds": [x - 10, y - 10, x + 10, y + 10], "pkg": "",
+        }
     field = {"resource-id": "id", "text": "text", "desc": "desc"}[selector["by"]]
     value = fill(selector["value"], variables)
+    match = selector.get("match", "exact")
+    def matches(node: dict) -> bool:
+        value_at = node[field]
+        if match == "exact":
+            return value_at == value
+        if match == "prefix":
+            return value_at.startswith(value)
+        if match == "endswith":
+            return value_at.endswith(value)
+        if match == "icontains":
+            return bool(value) and value.lower() in value_at.lower()
+        return bool(value) and value in value_at
     hits = [
         n
         for n in nodes
-        if normalize(n[field]) == value and n["bounds"][2] > n["bounds"][0] and n["bounds"][3] > n["bounds"][1]
+        if matches(n) and n["bounds"][2] > n["bounds"][0] and n["bounds"][3] > n["bounds"][1]
     ]
+    if selector.get("min_y") is not None:
+        hits = [n for n in hits if n["bounds"][1] >= selector["min_y"]]
+    if selector.get("max_y") is not None:
+        hits = [n for n in hits if n["bounds"][1] < selector["max_y"]]
     within = selector.get("within_ids") or []
     if within:
         hits = [n for n in hits if any(n["id"].endswith(w) for w in within)]
+    if selector.get("child_index") is not None:
+        i = selector["child_index"]
+        hits = [hits[i]] if len(hits) > i else []
     if len(hits) > 1:
         clickable = [n for n in hits if n["clickable"]]
         if len(clickable) == 1:
@@ -349,7 +381,10 @@ def run(anchor: Anchor, mission: str, notes: list[str]) -> tuple[str, list[tuple
         # Like AnchorDecisionPolicy.finishAccepted: a final state ends the mission only
         # when it is a terminal of this mission kind; otherwise the rules keep going
         # (Clock's paused stopwatch is terminal for pause_stopwatch, not run_stopwatch).
-        if state["final"] and actual in anchor.app.get("kind_terminals", {}).get(kind, []):
+        required = anchor.app.get("requires_typed", {}).get(kind)
+        if state["final"] and actual in anchor.app.get("kind_terminals", {}).get(kind, []) and (
+            required is None or required in calls or required == actual
+        ):
             steps.append((actual, "finish"))
             return f"DONE on {actual} after {len(steps)} actions", steps
         if not home_reached and actual not in home:
@@ -379,10 +414,10 @@ def run(anchor: Anchor, mission: str, notes: list[str]) -> tuple[str, list[tuple
                 y = (hit["bounds"][1] + hit["bounds"][3]) // 2
                 if transition["op"] == "long_press":
                     sh("shell", "input", "swipe", str(x), str(y), str(x), str(y), "800")
-                    steps.append((actual, f"long-press {transition['find']['value'].split('/')[-1]} at {x},{y}"))
+                    steps.append((actual, f"long-press {str(transition['find']['value']).split('/')[-1]} at {x},{y}"))
                 else:
                     sh("shell", "input", "tap", str(x), str(y))
-                    steps.append((actual, f"click {transition['find']['value'].split('/')[-1]} at {x},{y}"))
+                    steps.append((actual, f"click {str(transition['find']['value']).split('/')[-1]} at {x},{y}"))
             elif transition["op"] == "set_text":
                 focused = next((n for n in nodes if n["focused"] and n["cls"].endswith("EditText")), None)
                 if focused is None:

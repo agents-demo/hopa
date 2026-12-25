@@ -1083,6 +1083,34 @@
           }
         },
         {
+          "id": "move_file",
+          "description": "Move a file between folders under the device storage area in the Android Files app.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "File name as shown in the source folder.",
+              "example": "holiday_photos.jpg"
+            },
+            "source_folder": {
+              "type": "text",
+              "required": true,
+              "description": "Folder under the internal storage root that holds the file.",
+              "example": "Podcasts"
+            },
+            "destination_folder": {
+              "type": "text",
+              "required": true,
+              "description": "Folder under the internal storage root to move the file into.",
+              "example": "DCIM"
+            }
+          },
+          "anchor": {
+            "kind": "move_file",
+            "mission": "Move the file {file_name} from {source_folder} within the sdk_gphone_x86_64 storage area to the {destination_folder} within the same sdk_gphone_x86_64 storage area in the Android filesystem."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

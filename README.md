@@ -247,7 +247,9 @@ address in one tap.
 - On Android, **Files** is covered by an anchor too: deleting a named file from a
   folder in the storage area (including folders under the internal storage root)
   walks the Files list to the confirmation dialog, which still asks the person
-  before deleting.
+  before deleting; moving a named file between two storage folders uses the
+  selection overflow menu's Move to… picker and proves the file in the destination
+  folder.
 - On Android, **Camera** is covered by an anchor too: taking one photo or recording
   one video runs through the Pixel camera's photo/video modes without the model.
 - On Android, **Markor** is covered by an anchor too: creating a named folder or a

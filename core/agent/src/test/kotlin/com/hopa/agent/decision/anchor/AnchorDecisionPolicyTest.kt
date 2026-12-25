@@ -1986,6 +1986,220 @@ class AnchorDecisionPolicyTest {
         ObservationNode(id = audioId + "btn_records_list", clickable = true),
     )
 
+    private val filesPkg = "com.google.android.documentsui"
+    private val filesId = "com.google.android.documentsui:id/"
+
+    private fun filesRootsButton() = ObservationNode(
+        ref = "roots",
+        type = BUTTON,
+        description = "Show roots",
+        clickable = true,
+        bounds = listOf(0, 128, 147, 254),
+    )
+
+    private fun filesFolderRow(ref: String, name: String) = ObservationNode(
+        ref = ref,
+        type = "LinearLayout",
+        id = filesId + "item_root",
+        clickable = true,
+        bounds = listOf(64, 678, 529, 805),
+        children = listOf(
+            ObservationNode(ref = "$ref-title", id = "android:id/title", text = name),
+        ),
+    )
+
+    private fun filesPickerButtons() = listOf(
+        ObservationNode(ref = "cancel", type = BUTTON, id = "android:id/button2", text = "CANCEL", clickable = true),
+        ObservationNode(id = filesId + "pick_button_overlay", clickable = true),
+        ObservationNode(ref = "move", type = BUTTON, id = "android:id/button1", text = "MOVE", clickable = true),
+    )
+
+    private fun filesDownloads() = screen(
+        filesPkg,
+        ObservationNode(id = filesId + "dir_list"),
+        ObservationNode(id = filesId + "breadcrumb_text", text = "Downloads"),
+        ObservationNode(id = filesId + "header_title", text = "Files in Downloads"),
+        filesRootsButton(),
+    )
+
+    private fun filesRootsDrawer() = screen(
+        filesPkg,
+        ObservationNode(id = filesId + "drawer_roots"),
+        ObservationNode(id = filesId + "roots_list"),
+        ObservationNode(
+            ref = "storage",
+            type = "LinearLayout",
+            clickable = true,
+            bounds = listOf(0, 1245, 735, 1350),
+            children = listOf(
+                ObservationNode(id = "android:id/title", text = "sdk_gphone64_x86_64"),
+            ),
+        ),
+    )
+
+    private fun filesStorageRoot() = screen(
+        filesPkg,
+        ObservationNode(id = filesId + "dir_list"),
+        ObservationNode(id = filesId + "breadcrumb_text", text = "sdk_gphone64_x86_64"),
+        ObservationNode(id = filesId + "header_title", text = "Files on sdk_gphone64_x86_64"),
+        filesFolderRow("source-row", "Podcasts"),
+        filesFolderRow("dest-row", "DCIM"),
+    )
+
+    private fun filesSourceFolder(hasFile: Boolean = true, selected: Boolean = false): Observation {
+        val nodes = mutableListOf(
+            ObservationNode(id = filesId + "dir_list"),
+            ObservationNode(id = filesId + "breadcrumb_text", text = "sdk_gphone64_x86_64"),
+            ObservationNode(id = filesId + "header_title", text = "Files in Podcasts"),
+        )
+        if (hasFile) {
+            nodes += ObservationNode(
+                ref = "file-row",
+                type = "LinearLayout",
+                id = filesId + "item_root",
+                clickable = true,
+                bounds = listOf(64, 678, 529, 1279),
+                children = listOf(
+                    ObservationNode(ref = "file-title", id = "android:id/title", text = "holiday_photos.jpg"),
+                ),
+            )
+        }
+        if (!selected) nodes += filesRootsButton()
+        return screen(filesPkg, *nodes.toTypedArray())
+    }
+
+    private fun filesSelection() = screen(
+        filesPkg,
+        ObservationNode(id = filesId + "action_mode_bar"),
+        ObservationNode(id = filesId + "action_menu_delete"),
+        ObservationNode(id = filesId + "icon_check"),
+        ObservationNode(id = filesId + "action_bar_title", text = "1 selected"),
+        ObservationNode(id = filesId + "dir_list"),
+    )
+
+    private fun filesMenu() = screen(
+        filesPkg,
+        ObservationNode(
+            ref = "copy-to",
+            type = "LinearLayout",
+            clickable = true,
+            children = listOf(
+                ObservationNode(
+                    id = filesId + "title",
+                    text = "Copy to\u2026",
+                    clickable = false,
+                ),
+            ),
+        ),
+        ObservationNode(
+            ref = "move-to",
+            type = "LinearLayout",
+            clickable = true,
+            children = listOf(
+                ObservationNode(
+                    id = filesId + "title",
+                    text = "Move to\u2026",
+                    clickable = false,
+                ),
+            ),
+        ),
+    )
+
+    private fun filesPickerFolder(header: String) = screen(
+        filesPkg,
+        ObservationNode(id = filesId + "dir_list"),
+        ObservationNode(id = filesId + "breadcrumb_text", text = header.removePrefix("Files in ")),
+        ObservationNode(id = filesId + "header_title", text = header),
+        filesRootsButton(),
+        *filesPickerButtons().toTypedArray(),
+    )
+
+    private fun filesPickerRoots() = screen(
+        filesPkg,
+        ObservationNode(id = filesId + "drawer_roots"),
+        ObservationNode(id = filesId + "roots_list"),
+        ObservationNode(
+            ref = "picker-storage",
+            type = "LinearLayout",
+            clickable = true,
+            bounds = listOf(0, 254, 735, 620),
+            children = listOf(
+                ObservationNode(id = "android:id/title", text = "sdk_gphone64_x86_64"),
+            ),
+        ),
+        *filesPickerButtons().toTypedArray(),
+    )
+
+    private fun filesPickerStorage() = screen(
+        filesPkg,
+        ObservationNode(id = filesId + "dir_list"),
+        ObservationNode(id = filesId + "breadcrumb_text", text = "sdk_gphone64_x86_64"),
+        ObservationNode(id = filesId + "header_title", text = "Files on sdk_gphone64_x86_64"),
+        filesFolderRow("picker-dest", "DCIM"),
+        *filesPickerButtons().toTypedArray(),
+    )
+
+    private fun filesDestinationFolder(withFile: Boolean = true): Observation {
+        val nodes = mutableListOf(
+            ObservationNode(id = filesId + "dir_list"),
+            ObservationNode(id = filesId + "breadcrumb_text", text = "DCIM"),
+            ObservationNode(id = filesId + "header_title", text = "Files in DCIM"),
+            filesRootsButton(),
+        )
+        if (withFile) {
+            nodes += ObservationNode(
+                ref = "dest-file-row",
+                type = "LinearLayout",
+                id = filesId + "item_root",
+                clickable = true,
+                children = listOf(
+                    ObservationNode(id = "android:id/title", text = "holiday_photos.jpg"),
+                ),
+            )
+        }
+        return screen(filesPkg, *nodes.toTypedArray())
+    }
+
+    @Test
+    fun `files move mission walks the picker and proves the file in the destination folder`() {
+        val files = AnchorCatalog.load(listOf("files")).single()
+        val goal = "Move the file holiday_photos.jpg from Podcasts within the sdk_gphone_x86_64 storage area " +
+            "to the DCIM within the same sdk_gphone_x86_64 storage area in the Android filesystem."
+        val parsed = MissionParser.parse(files, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        var now = 0L
+        val policy = AnchorDecisionPolicy(goal, listOf(files), mission = parsed, clock = { now })
+        fun advance(obs: Observation): Decision {
+            var decision = policy.anchorOn(goal, obs)
+            var guard = 0
+            while (decision is Decision.Act && decision.action.kind == "ui.wait" && guard++ < 5) {
+                now += decision.action.timeoutMs.toLong()
+                decision = policy.anchorOn(goal, obs)
+            }
+            return decision
+        }
+
+        assertEquals("roots", (advance(filesDownloads()) as Decision.Act).action.ref)
+        assertEquals("storage", (advance(filesRootsDrawer()) as Decision.Act).action.ref)
+        assertEquals("source-row", (advance(filesStorageRoot()) as Decision.Act).action.ref)
+        assertEquals("file-row", (advance(filesSourceFolder()) as Decision.Act).action.ref)
+        val menuTap = advance(filesSelection()) as Decision.Act
+        assertEquals("ui.tap", menuTap.action.kind)
+        assertEquals(1017, menuTap.action.x)
+        assertEquals(191, menuTap.action.y)
+        assertEquals("move-to", (advance(filesMenu()) as Decision.Act).action.ref)
+        assertEquals("roots", (advance(filesPickerFolder("Files in Downloads")) as Decision.Act).action.ref)
+        assertEquals("picker-storage", (advance(filesPickerRoots()) as Decision.Act).action.ref)
+        assertEquals("picker-dest", (advance(filesPickerStorage()) as Decision.Act).action.ref)
+        assertEquals("move", (advance(filesPickerFolder("Files in DCIM")) as Decision.Act).action.ref)
+        assertEquals("roots", (advance(filesSourceFolder(hasFile = false)) as Decision.Act).action.ref)
+        assertEquals("storage", (advance(filesRootsDrawer()) as Decision.Act).action.ref)
+        assertEquals("dest-row", (advance(filesStorageRoot()) as Decision.Act).action.ref)
+        val done = advance(filesDestinationFolder()) as Decision.Say
+        assertNull(done.error)
+        assertTrue(done.answer.contains("Destination folder list"), done.answer)
+    }
+
     @Test
     fun `audio recorder missions record, optionally name, and save the clip`() {
         val anchor = AnchorCatalog.load(listOf("audiorecorder")).single()
