@@ -1449,6 +1449,34 @@
           }
         },
         {
+          "id": "add_note_header",
+          "description": "Prepend a header and a blank line to an existing Markor note and rename it.",
+          "params": {
+            "original_name": {
+              "type": "text",
+              "required": true,
+              "description": "Existing note file name.",
+              "example": "note.md"
+            },
+            "header": {
+              "type": "text",
+              "required": true,
+              "description": "Header text to prepend.",
+              "example": "Header"
+            },
+            "new_name": {
+              "type": "text",
+              "required": true,
+              "description": "New note file name.",
+              "example": "renamed.md"
+            }
+          },
+          "anchor": {
+            "kind": "add_note_header",
+            "mission": "Update the Markor note {original_name} by adding the following text, along with a new blank line before the existing content: \"{header}\", and rename it to {new_name}."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

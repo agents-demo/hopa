@@ -667,6 +667,171 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "c40-header-open-note",
+      "task": "Update the Markor note ${original} by adding the following text, along with a new blank line before the existing content: \"${header}\", and rename it to ${new}.",
+      "kind": "add_note_header",
+      "question": "",
+      "calls": [
+        "s22"
+      ],
+      "options": [
+        "s19",
+        "s9",
+        "finish"
+      ],
+      "expected": "s19"
+    },
+    {
+      "id": "c41-header-type",
+      "task": "Update the Markor note ${original} by adding the following text, along with a new blank line before the existing content: \"${header}\", and rename it to ${new}.",
+      "kind": "add_note_header",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19"
+      ],
+      "options": [
+        "s20",
+        "s27",
+        "finish"
+      ],
+      "expected": "s27"
+    },
+    {
+      "id": "c42-header-save",
+      "task": "Update the Markor note ${original} by adding the following text, along with a new blank line before the existing content: \"${header}\", and rename it to ${new}.",
+      "kind": "add_note_header",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19",
+        "s27"
+      ],
+      "options": [
+        "s28",
+        "finish"
+      ],
+      "expected": "s28"
+    },
+    {
+      "id": "c43-header-back",
+      "task": "Update the Markor note ${original} by adding the following text, along with a new blank line before the existing content: \"${header}\", and rename it to ${new}.",
+      "kind": "add_note_header",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19",
+        "s27",
+        "s28"
+      ],
+      "options": [
+        "s22",
+        "finish"
+      ],
+      "expected": "s22"
+    },
+    {
+      "id": "c44-header-rename-after-save",
+      "task": "Update the Markor note ${original} by adding the following text, along with a new blank line before the existing content: \"${header}\", and rename it to ${new}.",
+      "kind": "add_note_header",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19",
+        "s27",
+        "s28",
+        "s22"
+      ],
+      "options": [
+        "s19",
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c45-header-open-rename",
+      "task": "Update the Markor note ${original} by adding the following text, along with a new blank line before the existing content: \"${header}\", and rename it to ${new}.",
+      "kind": "add_note_header",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19",
+        "s27",
+        "s28",
+        "s22",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "s24",
+        "finish"
+      ],
+      "expected": "s24"
+    },
+    {
+      "id": "c46-header-type-new-name",
+      "task": "Update the Markor note ${original} by adding the following text, along with a new blank line before the existing content: \"${header}\", and rename it to ${new}.",
+      "kind": "add_note_header",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19",
+        "s27",
+        "s28",
+        "s22",
+        "s9",
+        "s24"
+      ],
+      "options": [
+        "s25",
+        "finish"
+      ],
+      "expected": "s25"
+    },
+    {
+      "id": "c47-header-confirm-rename",
+      "task": "Update the Markor note ${original} by adding the following text, along with a new blank line before the existing content: \"${header}\", and rename it to ${new}.",
+      "kind": "add_note_header",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19",
+        "s27",
+        "s28",
+        "s22",
+        "s9",
+        "s24",
+        "s25"
+      ],
+      "options": [
+        "s26",
+        "finish"
+      ],
+      "expected": "s26"
+    },
+    {
+      "id": "c48-header-done",
+      "task": "Update the Markor note ${original} by adding the following text, along with a new blank line before the existing content: \"${header}\", and rename it to ${new}.",
+      "kind": "add_note_header",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19",
+        "s27",
+        "s28",
+        "s22",
+        "s9",
+        "s24",
+        "s25",
+        "s26"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

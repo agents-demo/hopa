@@ -1118,9 +1118,17 @@ class AnchorDecisionPolicy(
             }
             "set_text" -> {
                 val focused = nodes.firstOrNull { it.node.focused && it.node.type.endsWith("EditText") }
+                val template = tr.text.orEmpty()
+                // ${current_text} carries the focused field's visible value so a
+                // transition can prepend/append around existing note content.
+                val filled = if (template.contains("\${current_text}")) {
+                    ScreenMatcher.fill(template, variables + ("current_text" to focused?.node?.text.orEmpty()))
+                } else {
+                    ScreenMatcher.fill(template, variables)
+                }
                 Action(
                     kind = "ui.type",
-                    text = ScreenMatcher.fill(tr.text.orEmpty(), variables),
+                    text = filled,
                     ref = focused?.node?.ref?.takeIf { it.isNotBlank() },
                 )
             }

@@ -422,13 +422,19 @@ def run(anchor: Anchor, mission: str, notes: list[str]) -> tuple[str, list[tuple
                 focused = next((n for n in nodes if n["focused"] and n["cls"].endswith("EditText")), None)
                 if focused is None:
                     continue
-                text = fill(transition["text"], variables)
+                template = transition["text"]
+                text = fill(template, {**variables, "current_text": focused["text"]})
                 # HOPA's ui.type uses ACTION_SET_TEXT (replaces the whole value); `input text`
                 # appends, so clear the focused field first to mirror the replacement.
                 sh("shell", "input", "keyevent", "KEYCODE_MOVE_END")
                 for _ in range(len(focused["text"])):
                     sh("shell", "input", "keyevent", "KEYCODE_DEL")
-                sh("shell", "input", "text", text.replace(" ", "%s"))
+                parts = text.split("\n")
+                for i, part in enumerate(parts):
+                    if part:
+                        sh("shell", "input", "text", part.replace(" ", "%s"))
+                    if i < len(parts) - 1:
+                        sh("shell", "input", "keyevent", "KEYCODE_ENTER")
                 steps.append((actual, f"type {text!r} into the focused field"))
             elif transition["op"] == "press":
                 key = transition.get("key", "BACK")

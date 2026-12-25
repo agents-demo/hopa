@@ -205,6 +205,21 @@
     {
       "prompt": "Update the content of note.md to \"new text\" in Markor.",
       "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Update the Markor note 2023_08_10_neat_wolf.txt by adding the following text, along with a new blank line before the existing content: \"RnI8sP34yDzJQbvkfplR\", and rename it to busy_wolf_2023_07_23.txt.",
+      "status": "OK",
+      "kind": "add_note_header",
+      "vars": {
+        "original": "2023_08_10_neat_wolf.txt",
+        "base": "2023_08_10_neat_wolf",
+        "header": "RnI8sP34yDzJQbvkfplR",
+        "new": "busy_wolf_2023_07_23.txt"
+      }
+    },
+    {
+      "prompt": "Update the Markor note draft.md by adding text \"Header\" and rename it to final.md.",
+      "status": "NEEDS_MODEL"
     }
   ]
 }

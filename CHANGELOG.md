@@ -75,6 +75,14 @@
   (requires the saved editor state s21). Benchmark: `MarkorChangeNoteContent` passes
   with every step from `anchors` and no handoffs (6,784 / 6,578 planner tokens on
   seeds 30 / 123 vs 86,773 in model-only).
+- Markor **add-header mission** (`add_note_header`): "Update the Markor note <old> by
+  adding the following text, along with a new blank line before the existing content:
+  \"<header>\", and rename it to <new>." opens the note, replaces the editor with the
+  header plus a blank line prepended to the field's visible text (the generic
+  `${current_text}` set_text token), saves, goes Back, renames through the selection
+  toolbar and proves the renamed row. Benchmark: `MarkorAddNoteHeader` passes with
+  every step from `anchors` and no handoffs (6,992 / 15,913 planner tokens on seeds
+  30 / 123 vs a failed 104,490-token model-only run).
 - **Clock stopwatch anchor** (`spec/anchors/clock`, missions `run_stopwatch` and
   `pause_stopwatch`): running or pausing the stopwatch opens the Stopwatch tab and uses
   the Start button (paused) or Pause/Lap landmarks (running) as states; `pause_stopwatch`

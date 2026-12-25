@@ -518,6 +518,21 @@ class AnchorPlanSourceTest {
     }
 
     @Test
+    fun `a markor add-header mission becomes the anchor step`() = runBlocking {
+        val goal = "Update the Markor note 2023_08_10_neat_wolf.txt by adding the following text, along with a " +
+            "new blank line before the existing content: \"RnI8sP34yDzJQbvkfplR\", and rename it to " +
+            "busy_wolf_2023_07_23.txt."
+        val model = ScriptedModel(listOf("markor: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("markor", step.app)
+        assertEquals(goal, step.mission)
+        assertTrue(model.requests.single().messages.first().content.contains("add_note_header"))
+    }
+
+    @Test
     fun `a markor change-content mission becomes the anchor step`() = runBlocking {
         val goal = "Update the content of strong_jacket_h1hZ.txt to \"inNqu8UNNtyXBHCZpYp7\" in Markor " +
             "and change its name to lively_fox_2023_03_22.md."

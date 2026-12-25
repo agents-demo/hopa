@@ -225,6 +225,19 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld add-note-header goal routes to the markor anchor`() {
+        assertEquals(
+            "Markor",
+            AnchorCatalog.target(
+                apps,
+                "Update the Markor note 2023_08_10_neat_wolf.txt by adding the following text, along with a " +
+                    "new blank line before the existing content: \"RnI8sP34yDzJQbvkfplR\", and rename it to " +
+                    "busy_wolf_2023_07_23.txt.",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `an AndroidWorld delete-newest-note goal routes to the markor anchor`() {
         assertEquals("Markor", AnchorCatalog.target(apps, "Delete the newest note in Markor.")?.name)
     }

@@ -2210,6 +2210,78 @@ class AnchorDecisionPolicyTest {
         assertTrue(done.answer.contains("renamed note"), done.answer)
     }
 
+    @Test
+    fun `markor add-header prepends the header to the visible note text and renames`() {
+        val anchor = AnchorCatalog.load(listOf("markor")).single()
+        val goal = "Update the Markor note 2023_08_10_neat_wolf.txt by adding the following text, along with a " +
+            "new blank line before the existing content: \"RnI8sP34yDzJQbvkfplR\", and rename it to " +
+            "busy_wolf_2023_07_23.txt."
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+        assertEquals(
+            "ui.launch",
+            (
+                policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+                ).action.kind,
+        )
+        val open = policy.anchorOn(
+            goal,
+            markorListWithNotes("2023_08_10_neat_wolf.txt", "noise.md"),
+        ) as Decision.Act
+        assertEquals("ui.tap", open.action.kind)
+        val old = "Weekend plans: Hiking trip to Blue Mountain.\n"
+        val type = policy.anchorOn(
+            goal,
+            markorExistingEditor("2023_08_10_neat_wolf", old),
+        ) as Decision.Act
+        assertEquals("ui.type", type.action.kind)
+        assertEquals("RnI8sP34yDzJQbvkfplR\n\n$old", type.action.text)
+        val prepended = "RnI8sP34yDzJQbvkfplR\n\n$old"
+        val save = policy.anchorOn(
+            goal,
+            markorExistingEditor("2023_08_10_neat_wolf", prepended),
+        ) as Decision.Act
+        assertEquals("save", save.action.ref)
+        assertEquals(
+            "ui.back",
+            (
+                policy.anchorOn(
+                    goal,
+                    markorExistingEditor("2023_08_10_neat_wolf", prepended),
+                ) as Decision.Act
+                ).action.kind,
+        )
+        val reload = policy.anchorOn(
+            goal,
+            markorListWithNotes("2023_08_10_neat_wolf.txt", "noise.md"),
+        ) as Decision.Act
+        assertEquals("ui.longPress", reload.action.kind)
+        assertEquals(
+            "rename",
+            (policy.anchorOn(
+                goal,
+                markorSelected("2023_08_10_neat_wolf.txt"),
+            ) as Decision.Act).action.ref,
+        )
+        val typeName = policy.anchorOn(
+            goal,
+            markorRenameDialog("2023_08_10_neat_wolf.txt"),
+        ) as Decision.Act
+        assertEquals("busy_wolf_2023_07_23.txt", typeName.action.text)
+        val ok = policy.anchorOn(
+            goal,
+            markorRenameDialog("busy_wolf_2023_07_23.txt"),
+        ) as Decision.Act
+        assertEquals("ok", ok.action.ref)
+        val done = policy.anchorOn(
+            goal,
+            markorListWithNotes("busy_wolf_2023_07_23.txt", "noise.md"),
+        ) as Decision.Say
+        assertNull(done.error)
+        assertTrue(done.answer.contains("renamed note"), done.answer)
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 
