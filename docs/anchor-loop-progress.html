@@ -54,7 +54,7 @@
   .stat.blue .num { color: var(--blue); }
   .stat.violet .num { color: var(--violet); }
   .progress { height: 9px; border-radius: 999px; background: #ece6d8; overflow: hidden; margin-top: 16px; }
-  .progress > div { height: 100%; width: 49.1%; background: linear-gradient(90deg, #2a8f66, #73c9a0); }
+  .progress > div { height: 100%; width: 50.0%; background: linear-gradient(90deg, #2a8f66, #73c9a0); }
   .tag { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; border: 1px solid transparent; }
   .tag.done { color: var(--green); background: var(--green-soft); border-color: #b8e6d4; }
   .tag.pending { color: var(--amber); background: var(--amber-soft); border-color: #f0d794; }
@@ -98,16 +98,16 @@
     <span class="kicker">Progress tracker · AndroidWorld</span>
     <h1>Model-only → anchor → planner+anchor</h1>
     <p class="lede">Tracking the loop over the AndroidWorld task suite: capture a <strong>model-only</strong> baseline, turn the run into an anchor with the <code>hopa-anchor-from-runs</code> workflow, then verify the same task with the <strong>planner first + anchor</strong> path.</p>
-    <p class="meta">Updated 2026-12-25 · 57 of 116 tasks anchored and verified · AndroidWorld apps installed on AndroidWorldAvd (24 app setups OK)</p>
+    <p class="meta">Updated 2026-12-25 · 58 of 116 tasks anchored and verified · AndroidWorld apps installed on AndroidWorldAvd (24 app setups OK)</p>
   </header>
 
   <div class="stats">
-    <div class="card stat green"><div class="num">57</div><div class="label">Tasks operating with new / verified anchors</div></div>
+    <div class="card stat green"><div class="num">58</div><div class="label">Tasks operating with new / verified anchors</div></div>
     <div class="card stat blue"><div class="num">116</div><div class="label">AndroidWorld tasks in the backlog</div></div>
-    <div class="card stat violet"><div class="num">49.1%</div><div class="label">Loop coverage</div></div>
-    <div class="card stat"><div class="num">59</div><div class="label">Pending tasks</div></div>
+    <div class="card stat violet"><div class="num">50.0%</div><div class="label">Loop coverage</div></div>
+    <div class="card stat"><div class="num">58</div><div class="label">Pending tasks</div></div>
   </div>
-  <div class="progress" aria-label="49.1% complete"><div></div></div>
+  <div class="progress" aria-label="50.0% complete"><div></div></div>
 
   <section class="card section">
     <h2>How the loop runs</h2>
@@ -645,6 +645,19 @@
       </article>
       <article class="done-card">
         <div class="done-head">
+          <div><span class="tag done">Anchor verified</span><h3>TurnOnWifiAndOpenApp</h3></div>
+          <span class="commit">570cb7dc</span>
+        </div>
+        <div class="app-line">Settings + target app · <code>settings wifi_on + app open_app (composite)</code></div>
+        <div class="pipeline">
+          <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
+          <div class="arrow">→</div>
+          <div><span class="phase-label">Planner + anchor</span><strong>18,778 / 18,783 tokens · 10 steps · reward 1.0</strong></div>
+        </div>
+        <p class="done-note">Planner splits into Settings wifi_on then target open_app; Settings open_app also finishes on s3on/s3off (already-open Wi-Fi page). Verified seeds 30 (settings) and 123 (contacts) all anchors, no handoffs.</p>
+      </article>
+      <article class="done-card">
+        <div class="done-head">
           <div><span class="tag done">Anchor verified</span><h3>OsmAndMarker</h3></div>
           <span class="commit">c3fb9005</span>
         </div>
@@ -872,8 +885,8 @@
     <p class="sub">All 116 tasks from the AndroidWorld metadata; completed rows are highlighted. The page is a static tracker — edit this file as tasks complete.</p>
     <div class="toolbar">
       <button class="active" data-filter="all">All (116)</button>
-      <button data-filter="done">Done (57)</button>
-      <button data-filter="pending">Pending (59)</button>
+      <button data-filter="done">Done (58)</button>
+      <button data-filter="pending">Pending (58)</button>
       <input id="search" type="search" placeholder="Filter task or group…" aria-label="Filter tasks" />
     </div>
     <div class="table-wrap">
@@ -1671,13 +1684,13 @@
         <td class="center">medium</td>
         <td class="center">5</td>
         <td class="center"><span class="tag done">Done</span></td>
-      </tr>      <tr data-status="pending" data-group="System (composite)">
-        <td><strong>TurnOnWifiAndOpenApp</strong></td>
+      </tr>      <tr data-status="done" data-group="System (composite)">
+        <td><strong>TurnOnWifiAndOpenApp</strong><div class="row-detail">settings wifi_on + app open_app (composite) · 18,778 / 18,783 tokens · 10 steps · reward 1.0</div></td>
         <td>System (composite)</td>
         <td class="template">Turn on Wifi, then open the {app_name} app</td>
         <td class="center">easy</td>
         <td class="center">4</td>
-        <td class="center"><span class="tag pending">Pending</span></td>
+        <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="pending" data-group="VLC">
         <td><strong>VlcCreatePlaylist</strong></td>
         <td>VLC</td>
