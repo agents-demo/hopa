@@ -518,6 +518,19 @@ class AnchorPlanSourceTest {
     }
 
     @Test
+    fun `a markor delete-newest mission becomes the anchor step`() = runBlocking {
+        val goal = "Delete the newest note in Markor."
+        val model = ScriptedModel(listOf("markor: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("markor", step.app)
+        assertEquals(goal, step.mission)
+        assertTrue(model.requests.single().messages.first().content.contains("delete_newest_note"))
+    }
+
+    @Test
     fun `a markor delete-all mission becomes the anchor step`() = runBlocking {
         val goal = "Delete all my notes in Markor."
         val model = ScriptedModel(listOf("markor: $goal"))

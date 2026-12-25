@@ -7,7 +7,8 @@
     "s12",
     "s13",
     "s15",
-    "s16"
+    "s16",
+    "s17"
   ],
   "strip_app_prefix": [
     "open markor and",
@@ -68,10 +69,21 @@
       "defaults": {
         "scope": "Markor"
       }
+    },
+    {
+      "kind": "delete_newest_note",
+      "pattern": "^(?:please\\s+)?(?:delete|remove)\\s+(?:the\\s+)?newest\\s+(?:note|file)(?:\\s+in\\s+markor)?\\s*[.!]?$",
+      "fields": {
+        "marker": "text"
+      },
+      "defaults": {
+        "marker": "Markor"
+      }
     }
   ],
   "mask_vars": [
     "ext",
+    "marker",
     "name",
     "scope",
     "text"
@@ -91,6 +103,11 @@
       "delete",
       "notes",
       "all"
+    ],
+    "delete_newest_note": [
+      "delete",
+      "newest",
+      "note"
     ]
   },
   "kind_terminals": {
@@ -105,13 +122,17 @@
     ],
     "delete_all_notes": [
       "s16"
+    ],
+    "delete_newest_note": [
+      "s17"
     ]
   },
   "finish_states": [
     "s5",
     "s8",
     "s14",
-    "s16"
+    "s16",
+    "s17"
   ],
   "out_of_scope_vars": {
     "name": "the dialog field accepts plain ASCII names; quotes and non-ASCII names go to the general model",
@@ -119,7 +140,8 @@
     "text": "the editor text must be plain typable ASCII without double quotes",
     "delete": "only one named note/file in the Markor root is deleted; delete-all and newest-note go to the general model The Confirm Delete OK is approval-gated; the person must say yes.",
     "create_existing": "creating a note with the name of an existing note would let Markor truncate it; creating a folder over an existing note abstains (s13)",
-    "delete_all": "Delete all notes deletes the visible note rows one at a time, approval-gated on each Confirm Delete; a list with no note rows at the start cannot prove a deletion (requires_typed s10)."
+    "delete_all": "Delete all notes deletes the visible note rows one at a time, approval-gated on each Confirm Delete; a list with no note rows at the start cannot prove a deletion (requires_typed s10).",
+    "delete_newest": "Deletes the newest note (first file row in Markor's date-sorted list), approval-gated on Confirm Delete."
   },
   "error_texts": [
     "Folder could not be created",
@@ -128,6 +150,7 @@
   "evidence_prefix": "markor",
   "requires_typed": {
     "delete_note": "s10",
-    "delete_all_notes": "s10"
+    "delete_all_notes": "s10",
+    "delete_newest_note": "s10"
   }
 }

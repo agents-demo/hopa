@@ -62,6 +62,12 @@
   stay). Benchmark: `MarkorDeleteAllNotes` passes with every step from `anchors` and
   no handoffs (final approval turn 1,840 planner tokens vs 120,905 in model-only),
   verified on seeds 30 (3 notes) and 123.
+- Markor **delete-newest-note mission** (`delete_newest_note`): "Delete the newest
+  note in Markor." long-presses the first file row (Markor's list puts the newest
+  note first), taps Delete and asks approval on Confirm Delete; the final screen is
+  accepted only after the confirmation state (requires_typed s10). Benchmark:
+  `MarkorDeleteNewestNote` passes with every step from `anchors` and no handoffs
+  (1,874 / 1,887 planner tokens on seeds 30 / 123 vs 44,097 in model-only).
 - **Clock stopwatch anchor** (`spec/anchors/clock`, missions `run_stopwatch` and
   `pause_stopwatch`): running or pausing the stopwatch opens the Stopwatch tab and uses
   the Start button (paused) or Pause/Lap landmarks (running) as states; `pause_stopwatch`

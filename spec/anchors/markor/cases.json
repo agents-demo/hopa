@@ -456,6 +456,38 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "c28-delete_newest-pick-first",
+      "task": "Delete the newest note in Markor.",
+      "kind": "delete_newest_note",
+      "question": "",
+      "calls": [
+        "s17"
+      ],
+      "options": [
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c29-delete_newest-confirm",
+      "task": "Delete the newest note in Markor.",
+      "kind": "delete_newest_note",
+      "question": "",
+      "calls": [
+        "s17",
+        "s9",
+        "s10"
+      ],
+      "options": [
+        "s14",
+        "s15",
+        "s17",
+        "finish"
+      ],
+      "expected": "s17"
     }
   ]
 }

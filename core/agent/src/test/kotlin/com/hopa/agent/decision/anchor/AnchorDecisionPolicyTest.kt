@@ -2063,6 +2063,40 @@ class AnchorDecisionPolicyTest {
         assertTrue(done.answer.contains("no note rows remain"), done.answer)
     }
 
+    @Test
+    fun `markor delete-newest picks the first note row and asks approval once`() {
+        val anchor = AnchorCatalog.load(listOf("markor")).single()
+        val goal = "Delete the newest note in Markor."
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val store = AnchorApprovalStore()
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed, approvals = store)
+        assertEquals(
+            "ui.launch",
+            (
+                policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+                ).action.kind,
+        )
+        val pick = policy.anchorOn(goal, markorListWithNotes("newest.md", "older.md")) as Decision.Act
+        assertEquals("ui.longPress", pick.action.kind)
+        assertEquals("first-row", pick.action.ref)
+        assertEquals(
+            "delete",
+            (policy.anchorOn(goal, markorSelected("newest.md")) as Decision.Act).action.ref,
+        )
+        val ask = policy.anchorOn(goal, markorConfirmDelete("newest.md")) as Decision.Ask
+        assertTrue(ask.needsApproval)
+        val resumed = AnchorDecisionPolicy("Yes, go ahead", listOf(anchor), approvals = store)
+        val ok = resumed.anchorOn("Yes, go ahead", markorConfirmDelete("newest.md")) as Decision.Act
+        assertEquals("ok", ok.action.ref)
+        val done = resumed.anchorOn(
+            "Yes, go ahead",
+            markorListWithNotes("older.md"),
+        ) as Decision.Say
+        assertNull(done.error)
+        assertTrue(done.answer.contains("newest note deleted"), done.answer)
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

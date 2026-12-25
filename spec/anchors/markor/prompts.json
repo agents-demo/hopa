@@ -137,12 +137,6 @@
       }
     },
     {
-      "prompt": "Delete the newest note in Markor.",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
       "prompt": "In Markor, move the note alpha.md from Work to Archive.",
       "status": "NEEDS_MODEL",
       "kind": "",
@@ -168,6 +162,22 @@
       "kind": "delete_all_notes",
       "vars": {
         "scope": "Markor"
+      }
+    },
+    {
+      "prompt": "Delete the newest note in Markor.",
+      "status": "OK",
+      "kind": "delete_newest_note",
+      "vars": {
+        "marker": "Markor"
+      }
+    },
+    {
+      "prompt": "Delete the newest file in Markor",
+      "status": "OK",
+      "kind": "delete_newest_note",
+      "vars": {
+        "marker": "Markor"
       }
     }
   ]

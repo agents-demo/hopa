@@ -1,6 +1,6 @@
 {
   "name": "Markor - next-state rules",
-  "provenance": "Rules hand-written for the Markor create_folder, create_note and delete_note missions in app.json. Folder: s1/s12 -> s2 -> s3 -> s4 -> s5. Note: s1/s12 -> s2 -> s3 -> s4 -> s4e -> s4t -> s6 -> s7 -> s8. Delete: s12 (scroll loop) -> s13 -> s9 -> s10 -> s14. Probabilities are ILLUSTRATIVE. finish is the synthetic goal-reached state. delete_all_notes loops s15 -> s9 -> s10 -> s15 until s16 (no file rows remain).",
+  "provenance": "Rules hand-written for the Markor create_folder, create_note and delete_note missions in app.json. Folder: s1/s12 -> s2 -> s3 -> s4 -> s5. Note: s1/s12 -> s2 -> s3 -> s4 -> s4e -> s4t -> s6 -> s7 -> s8. Delete: s12 (scroll loop) -> s13 -> s9 -> s10 -> s14. Probabilities are ILLUSTRATIVE. finish is the synthetic goal-reached state. delete_all_notes loops s15 -> s9 -> s10 -> s15 until s16 (no file rows remain). delete_newest_note picks the first file row (s17 -> s9), deletes and confirms via s10 -> s17.",
   "rules": [
     {
       "id": "r01-home-open-new-item-dialog",
@@ -180,7 +180,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "delete_note",
-        "delete_all_notes"
+        "delete_all_notes",
+        "delete_newest_note"
       ],
       "progress_kind": "last_call",
       "progress_value": "s9",
@@ -246,6 +247,30 @@
       "progress_value": "s16",
       "probability": 0.95,
       "description": "delete-all with no note rows remain -> done"
+    },
+    {
+      "id": "r21-delete-newest-pick-first",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_newest_note"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s17",
+      "probability": 0.95,
+      "description": "delete-newest list -> long-press the first (newest) note row"
+    },
+    {
+      "id": "r22-delete-newest-confirm-ok",
+      "decision": "s17",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_newest_note"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10",
+      "probability": 0.95,
+      "description": "delete-newest Confirm Delete -> tap OK (approval-gated)"
     }
   ]
 }

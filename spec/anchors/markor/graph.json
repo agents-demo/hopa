@@ -6,9 +6,9 @@
     "screen": "1080x2400",
     "app_version": "2.10.9",
     "task": "Create a folder or a note with text in Markor",
-    "states": "17",
-    "transitions": "16",
-    "note": " delete_all_notes reuses the selection and approval-gated Confirm Delete states in a loop (s15 has note rows -> s9 -> s10 -> s15; empty list is terminal s16)."
+    "states": "18",
+    "transitions": "18",
+    "note": " delete_all_notes reuses the selection and approval-gated Confirm Delete states in a loop (s15 has note rows -> s9 -> s10 -> s15; empty list is terminal s16). delete_newest_note uses s17 (list screen gated by the marker variable) -> first file row -> approval-gated Confirm Delete; s17 is final only after requires_typed s10."
   },
   "states": [
     {
@@ -441,7 +441,8 @@
             "kind": "text_contains",
             "value": [
               "${name}",
-              "${scope}"
+              "${scope}",
+              "${marker}"
             ],
             "id": "android:id/message"
           }
@@ -465,6 +466,18 @@
           "op": "click",
           "action": "ui.click(OK in the Confirm Delete dialog)",
           "target": "OK button of Confirm Delete (approval-gated; continues with the remaining notes)",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          },
+          "approval": true
+        },
+        {
+          "to": "s17",
+          "op": "click",
+          "action": "ui.click(OK in the Confirm Delete dialog)",
+          "target": "OK button of Confirm Delete (approval-gated; finishes delete-newest)",
           "find": {
             "by": "resource-id",
             "value": "android:id/button1",
@@ -716,6 +729,58 @@
       "transitions": [],
       "explored": [
         "Only the .. and .app folder rows remain; the terminal proof for delete_all_notes."
+      ]
+    },
+    {
+      "id": "s17",
+      "label": "Files list - newest note deleted (one file row removed)",
+      "final": true,
+      "identify": {
+        "priority": 84,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/fab_add_new_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__list"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/nav_notebook"
+          },
+          {
+            "kind": "text",
+            "value": "${marker}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/fab_add_new_item",
+          "net.gsantner.markor:id/ui__filesystem_dialog__list",
+          "net.gsantner.markor:id/nav_notebook",
+          "net.gsantner.markor:id/opoc_filesystem_item__root"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s9",
+          "op": "long_press",
+          "action": "ui.longPress(the first visible note row)",
+          "target": "the newest note row (first file row in Markor's date-sorted list)",
+          "find": {
+            "by": "desc",
+            "value": "File ",
+            "match": "prefix",
+            "child_index": 0,
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Markor sorts by date newest first; the first file row is the newest note. The final state is accepted only after s10 (Confirm Delete) is in the call history (requires_typed)."
       ]
     }
   ]

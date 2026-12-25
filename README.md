@@ -257,7 +257,8 @@ address in one tap.
   the note text in the editor and taps Save; deleting a named note scrolls the list
   (never matching a decoy prefix) and asks for approval before Delete; deleting all
   notes repeats the selection/Delete/Confirm loop, asking for approval on each note
-  until no file rows remain.
+  until no file rows remain; deleting the newest note selects the first file row and
+  asks approval once.
 - On Android, **Clock** is covered by an anchor too: running or pausing the stopwatch
   opens the Stopwatch tab and reads the Start/Pause/Lap landmarks.
 - On Android, **Audio Recorder** is covered by an anchor too: recording and saving a

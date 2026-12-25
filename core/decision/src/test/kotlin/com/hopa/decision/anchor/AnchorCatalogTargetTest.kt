@@ -209,7 +209,12 @@ class AnchorCatalogTargetTest {
                 "Create a new note in Markor named lunch.pdf with the following text: soup",
             ),
         )
-        assertNull(AnchorCatalog.target(apps, "Delete the newest note in Markor."))
+        assertNull(AnchorCatalog.target(apps, "Delete the newest 3 notes in Markor."))
+    }
+
+    @Test
+    fun `an AndroidWorld delete-newest-note goal routes to the markor anchor`() {
+        assertEquals("Markor", AnchorCatalog.target(apps, "Delete the newest note in Markor.")?.name)
     }
 
     @Test

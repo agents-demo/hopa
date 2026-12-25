@@ -1413,6 +1413,14 @@
           }
         },
         {
+          "id": "delete_newest_note",
+          "description": "Delete the newest note in the Markor root folder (asks for approval).",
+          "anchor": {
+            "kind": "delete_newest_note",
+            "mission": "Delete the newest note in Markor."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

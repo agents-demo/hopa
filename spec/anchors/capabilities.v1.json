@@ -1685,6 +1685,24 @@
           ]
         },
         {
+          "kind": "delete_newest_note",
+          "description": "Delete the newest note in the Markor root folder (asks for approval).",
+          "fields": {
+            "marker": "text"
+          },
+          "choices": {},
+          "defaults": {
+            "marker": "Markor"
+          },
+          "templates": [
+            "Delete the newest note in Markor."
+          ],
+          "examples": [
+            "Delete the newest note in Markor.",
+            "Delete the newest file in Markor"
+          ]
+        },
+        {
           "kind": "delete_note",
           "description": "Delete a named note from the Markor root folder (deletion asks for approval).",
           "fields": {
@@ -1755,6 +1773,11 @@
         {
           "id": "delete_all_notes",
           "description": "Delete all notes in the Markor root folder (each deletion asks for approval).",
+          "params": {}
+        },
+        {
+          "id": "delete_newest_note",
+          "description": "Delete the newest note in the Markor root folder (asks for approval).",
           "params": {}
         }
       ]
