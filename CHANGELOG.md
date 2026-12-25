@@ -35,14 +35,17 @@
 - **Markor anchor** (`spec/anchors/markor`, missions `create_folder`, `create_note`
   and `delete_note`): "Create a new folder in Markor named <name>." opens the new-item
   dialog, focuses the Name field, replaces the default with the requested folder name
-  and taps FOLDER. "Create a new note in Markor named <name>.md|.txt with the following
-  text: <text>" also sets the extension explicitly (so a remembered `.txt` default
-  cannot change a `.md` note), types the text in the editor and taps Save. "Delete the
-  note in Markor named <name>." scrolls the list to the exact title (a generated
-  prefix decoy is not the target), long-presses it, taps Delete and confirms. Benchmark:
+  and taps FOLDER (and checks the created folder row is visible). "Create a new note in
+  Markor named <name>.md|.txt with the following text: <text>" also sets the extension
+  explicitly (so a remembered `.txt` default cannot change a `.md` note), types the
+  text in the editor and taps Save. "Delete the note in Markor named <name>." scrolls
+  the list to the exact title (a generated prefix decoy is not the target), long-presses
+  it, taps Delete and asks for approval before Confirm Delete. Benchmark:
   `MarkorCreateFolder`, `MarkorCreateNote` and `MarkorDeleteNote` pass with every step
-  from `anchors` (4,649 / 4,943 / 5,088 planner tokens vs 65,879 / 82,342 / 45,046 in
-  model-only); the mirror dry-run walks all three to their terminals.
+  from `anchors` (4,649 / 4,943 / ~5,088 planner tokens across approval turns vs
+  65,879 / 82,342 / 45,046 in model-only); the mirror dry-run walks all three to their
+  terminals, and the delete benchmark answers the approval question with
+  `--benchmark-approval`.
 - **Clock stopwatch anchor** (`spec/anchors/clock`, missions `run_stopwatch` and
   `pause_stopwatch`): running or pausing the stopwatch opens the Stopwatch tab and uses
   the Start button (paused) or Pause/Lap landmarks (running) as states; `pause_stopwatch`
@@ -51,9 +54,11 @@
   `anchors` (4,948 / 4,987 planner tokens vs 27,651 / 20,845 in model-only).
 - **Audio Recorder anchor** (`spec/anchors/audiorecorder`, missions `record_audio` and
   `record_audio_named`): welcome Get started -> setup Apply -> record (waits 1.5 s,
-  denies the notification ask) -> stop -> New name dialog -> Save. The named mission
-  types the requested filename so the app's `.m4a` suffix yields the evaluator's
-  expected file. Benchmark: `AudioRecorderRecordAudio` and
+  denies the notification-only permission ask, never a microphone ask) -> stop -> New
+  name dialog -> Save. The named mission types the requested filename so the app's
+  `.m4a` suffix yields the evaluator's expected file. Saved screens require the mission's
+  recorded/typed state before finishing, and a previously saved clip screen starts a new
+  recording instead of looking done. Benchmark: `AudioRecorderRecordAudio` and
   `AudioRecorderRecordAudioWithFileName` pass with every step from `anchors`
   (5,361 / 5,430 planner tokens vs 56,932 in model-only / a failed 145,932-token
   model-only named run).

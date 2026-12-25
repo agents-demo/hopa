@@ -1620,7 +1620,7 @@
         },
         {
           "kind": "delete_note",
-          "description": "Delete a named note from the Markor root folder.",
+          "description": "Delete a named note from the Markor root folder (deletion asks for approval).",
           "fields": {
             "name": "text"
           },
@@ -1674,7 +1674,7 @@
         },
         {
           "id": "delete_note",
-          "description": "Delete a named note from the Markor root folder.",
+          "description": "Delete a named note from the Markor root folder (deletion asks for approval).",
           "params": {
             "file_name": {
               "type": "text",

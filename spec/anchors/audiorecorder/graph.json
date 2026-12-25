@@ -118,7 +118,7 @@
       ]
     },
     {
-      "id": "sperm",
+      "id": "s7",
       "label": "Notification permission ask - Don't allow",
       "final": false,
       "identify": {
@@ -130,7 +130,7 @@
           },
           {
             "kind": "text_contains",
-            "value": "Audio Recorder",
+            "value": "notifications",
             "id": "com.android.permissioncontroller:id/permission_message"
           },
           {
@@ -284,6 +284,46 @@
             "value": "com.dimowner.audiorecorder:id/dialog_positive_btn",
             "match": "exact"
           }
+        }
+      ]
+    },
+    {
+      "id": "s6a",
+      "label": "Saved clip screen from a previous session (used install) - record starts a new clip",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/txt_name"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/btn_play"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/btn_record"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.dimowner.audiorecorder:id/btn_records_list"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "click",
+          "action": "ui.click(desc='Recording: %s')",
+          "target": "the record button on a previously saved clip screen",
+          "find": {
+            "by": "resource-id",
+            "value": "com.dimowner.audiorecorder:id/btn_record",
+            "match": "exact"
+          },
+          "wait_ms": 1500
         }
       ]
     },

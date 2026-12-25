@@ -57,7 +57,7 @@
         "s2",
         "s3",
         "s4",
-        "sperm"
+        "s7"
       ],
       "options": [
         "s4",
@@ -171,6 +171,34 @@
         "finish"
       ],
       "expected": "ask_model"
+    },
+    {
+      "id": "c12-record-used-screen-starts-new",
+      "task": "Record an audio clip using Audio Recorder app and save it.",
+      "kind": "record_audio",
+      "question": "",
+      "calls": [
+        "s6a"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c13-named-used-screen-starts-new",
+      "task": "Record an audio clip and save it with name \"presentation_fGwr.m4a\" using Audio Recorder app.",
+      "kind": "record_audio_named",
+      "question": "",
+      "calls": [
+        "s6a"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
     }
   ]
 }

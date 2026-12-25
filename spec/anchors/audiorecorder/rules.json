@@ -42,6 +42,19 @@
       "description": "Main recorder -> tap Record"
     },
     {
+      "id": "r03b-start-from-used-screen",
+      "decision": "s4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "record_audio",
+        "record_audio_named"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s6a",
+      "probability": 0.95,
+      "description": "Previously saved clip screen (a used install) -> tap Record to start a new recording"
+    },
+    {
       "id": "r04-deny-notification-ask",
       "decision": "s4",
       "intent_kind": "mission_kind",
@@ -50,9 +63,9 @@
         "record_audio_named"
       ],
       "progress_kind": "last_call",
-      "progress_value": "sperm",
+      "progress_value": "s7",
       "probability": 0.95,
-      "description": "Notification permission ask -> Don't allow, back to the recording screen"
+      "description": "Notification permission ask (notifications only) -> Don't allow, back to the recording screen"
     },
     {
       "id": "r05-stop-recording",

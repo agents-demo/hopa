@@ -9,7 +9,9 @@
   "home_states": [
     "s1",
     "s2",
-    "s3"
+    "s3",
+    "s6a",
+    "s6"
   ],
   "strip_app_prefix": [
     "open audio recorder and",
@@ -73,5 +75,9 @@
     "Recording failed",
     "Can't start recording"
   ],
-  "evidence_prefix": "audio"
+  "evidence_prefix": "audio",
+  "requires_typed": {
+    "record_audio": "s4",
+    "record_audio_named": "s5t"
+  }
 }

@@ -1653,4 +1653,493 @@ class ScenarioOrchestratorTest {
         assertTrue(harness.modelGoals.isEmpty(), "the model loop ran: ${harness.modelGoals}")
         assertTrue(outcome.answer.contains("Note saved"), outcome.answer)
     }
+
+    /** The Markor screens of a delete-note run with the approval question. */
+    private inner class MarkorDeleteDevice : DevicePort {
+        private val pkg = "net.gsantner.markor"
+        private val m = "net.gsantner.markor:id/"
+        private var index = 0
+        val taps = mutableListOf<String>()
+
+        private fun files(withNote: Boolean): Observation = screen(
+            pkg,
+            ObservationNode(text = "Markor"),
+            ObservationNode(
+                ref = "fab",
+                type = "ImageButton",
+                id = m + "fab_add_new_item",
+                description = "Create a new file or folder",
+                clickable = true,
+                bounds = listOf(891, 2001, 1038, 2148),
+            ),
+            ObservationNode(id = m + "ui__filesystem_dialog__list"),
+            ObservationNode(id = m + "nav_notebook"),
+            *if (withNote) {
+                arrayOf(
+                    ObservationNode(
+                        ref = "row",
+                        type = "LinearLayout",
+                        id = m + "opoc_filesystem_item__root",
+                        description = "File bold_king_edited ",
+                        clickable = true,
+                        bounds = listOf(0, 563, 1080, 683),
+                        children = listOf(
+                            ObservationNode(
+                                ref = "title",
+                                type = "TextView",
+                                id = m + "opoc_filesystem_item__title",
+                                text = "bold_king_edited",
+                            ),
+                        ),
+                    ),
+                )
+            } else {
+                emptyArray<ObservationNode>()
+            },
+        )
+
+        private val selected = screen(
+            pkg,
+            ObservationNode(
+                ref = "delete",
+                type = "TextView",
+                id = m + "action_delete_selected_items",
+                description = "Delete",
+                clickable = true,
+                bounds = listOf(870, 138, 975, 264),
+            ),
+            ObservationNode(
+                ref = "rename",
+                type = "TextView",
+                id = m + "action_rename_selected_item",
+                description = "Rename",
+                clickable = true,
+                bounds = listOf(660, 138, 765, 264),
+            ),
+            ObservationNode(
+                ref = "favourite",
+                type = "TextView",
+                id = m + "action_favourite",
+                description = "Favourite",
+                clickable = true,
+                bounds = listOf(555, 138, 660, 264),
+            ),
+        )
+
+        private val confirm = screen(
+            pkg,
+            ObservationNode(
+                type = "TextView",
+                id = m + "alertTitle",
+                text = "Confirm Delete",
+            ),
+            ObservationNode(
+                type = "TextView",
+                id = "android:id/message",
+                text = "Do you really want to delete this Document?\n/storage/emulated/0/Documents/Markor/bold_king_edited",
+            ),
+            ObservationNode(
+                ref = "ok",
+                type = "Button",
+                id = "android:id/button1",
+                text = "OK",
+                clickable = true,
+                bounds = listOf(718, 1406, 886, 1548),
+            ),
+            ObservationNode(
+                type = "Button",
+                id = "android:id/button2",
+                text = "CANCEL",
+                clickable = true,
+                bounds = listOf(516, 1406, 718, 1548),
+            ),
+        )
+
+        private val screens = listOf(
+            screen("com.android.launcher", ObservationNode(text = "Home")),
+            files(withNote = true),
+            selected,
+            confirm,
+            files(withNote = false),
+        )
+
+        override suspend fun observe(): Observation = screens[index]
+
+        override suspend fun tap(ref: String?, x: Int?, y: Int?) {
+            taps += ref.orEmpty()
+            when {
+                index == 1 && ref == "row" -> index = 2
+                index == 2 && ref == "delete" -> index = 3
+                index == 3 && ref == "ok" -> index = 4
+            }
+        }
+
+        override suspend fun type(text: String, ref: String?) = Unit
+        override suspend fun swipe(fromX: Int, fromY: Int, toX: Int, toY: Int, velocity: Int) = Unit
+        override suspend fun pressBack() = Unit
+        override suspend fun pressHome() = Unit
+
+        override suspend fun launch(packageName: String) {
+            if (packageName == pkg) index = 1
+        }
+
+        override suspend fun stop(packageName: String) = Unit
+        override suspend fun foreground(): String = screens[index].app
+        override suspend fun screenshot(): ByteArray? = null
+        override suspend fun apps(): List<InstalledApp> = emptyList()
+    }
+
+    @Test
+    fun `the planner hands a markor delete mission to the markor anchor with approval`() = runBlocking {
+        val markor = AnchorCatalog.load(listOf("markor")).single()
+        val device = MarkorDeleteDevice()
+        val harness = Harness(device, listOf(markor))
+        val goal = "Delete the note in Markor named bold_king_edited."
+        val asked = mutableListOf<String>()
+        val planner = StepPlanner { _, results, _ ->
+            when (results.size) {
+                0 -> com.hopa.agent.plan.PlanDecision(
+                    PlannedStep.Anchor(app = "markor", mission = goal),
+                )
+                else -> com.hopa.agent.plan.PlanDecision(PlannedStep.Done("done"))
+            }
+        }
+
+        val outcome = harness.orchestrator(
+            ask = { question, options ->
+                asked += question
+                options.first()
+            },
+            planner = planner,
+        ).run(
+            harness.request(goal),
+            MissionPlan(goal = goal, steps = emptyList()),
+        )
+
+        assertNull(outcome.error)
+        assertEquals(1, outcome.steps.size)
+        assertEquals("SUCCESS", outcome.steps[0].status)
+        assertEquals(1, asked.size, "the delete question is asked once: $asked")
+        assertTrue(asked.single().contains("Confirm Delete"), asked.single())
+        assertEquals(listOf("row", "delete", "ok"), device.taps)
+        assertEquals(setOf("anchors"), outcome.stepSources.values.toSet())
+        assertTrue(harness.modelGoals.isEmpty(), "the model loop ran: ${harness.modelGoals}")
+        assertTrue(outcome.answer.contains("Note deleted"), outcome.answer)
+    }
+
+    /** The Clock screens of a stopwatch run/pause. */
+    private inner class ClockDevice : DevicePort {
+        private val pkg = "com.google.android.deskclock"
+        private val c = "com.google.android.deskclock:id/"
+        private var index = 0
+        val taps = mutableListOf<String>()
+
+        private val home = screen(
+            pkg,
+            ObservationNode(id = c + "action_bar_title", text = "Clock"),
+            ObservationNode(
+                ref = "stopwatch-tab",
+                type = "FrameLayout",
+                id = c + "tab_menu_stopwatch",
+                description = "Stopwatch",
+                clickable = true,
+                bounds = listOf(648, 2127, 864, 2337),
+            ),
+        )
+
+        private val paused = screen(
+            pkg,
+            ObservationNode(id = c + "action_bar_title", text = "Stopwatch"),
+            ObservationNode(id = c + "stopwatch_time_wrapper"),
+            ObservationNode(
+                ref = "fab",
+                type = "Button",
+                id = c + "fab",
+                description = "Start",
+                clickable = true,
+                bounds = listOf(414, 1833, 666, 2085),
+            ),
+        )
+
+        private val running = screen(
+            pkg,
+            ObservationNode(id = c + "action_bar_title", text = "Stopwatch"),
+            ObservationNode(id = c + "stopwatch_time_wrapper"),
+            ObservationNode(
+                ref = "fab",
+                type = "Button",
+                id = c + "fab",
+                description = "Pause",
+                clickable = true,
+                bounds = listOf(414, 1833, 666, 2085),
+            ),
+            ObservationNode(description = "Lap", clickable = true),
+        )
+
+        private val screens = listOf(
+            screen("com.android.launcher", ObservationNode(text = "Home")),
+            home,
+            paused,
+            running,
+        )
+
+        override suspend fun observe(): Observation = screens[index]
+
+        override suspend fun tap(ref: String?, x: Int?, y: Int?) {
+            taps += ref.orEmpty()
+            when {
+                index == 1 && ref == "stopwatch-tab" -> index = 2
+                index == 2 && ref == "fab" -> index = 3
+            }
+        }
+
+        override suspend fun type(text: String, ref: String?) = Unit
+        override suspend fun swipe(fromX: Int, fromY: Int, toX: Int, toY: Int, velocity: Int) = Unit
+        override suspend fun pressBack() = Unit
+        override suspend fun pressHome() = Unit
+
+        override suspend fun launch(packageName: String) {
+            if (packageName == pkg) index = 1
+        }
+
+        override suspend fun stop(packageName: String) = Unit
+        override suspend fun foreground(): String = screens[index].app
+        override suspend fun screenshot(): ByteArray? = null
+        override suspend fun apps(): List<InstalledApp> = emptyList()
+    }
+
+    @Test
+    fun `the planner hands clock stopwatch missions to the clock anchor`() = runBlocking {
+        val clock = AnchorCatalog.load(listOf("clock")).single()
+        val cases = listOf(
+            Triple("Run the stopwatch.", listOf("stopwatch-tab", "fab"), "Stopwatch running"),
+            Triple("Pause the stopwatch.", listOf("stopwatch-tab"), "Stopwatch paused"),
+        )
+        for ((goal, expectedTaps, expectedAnswer) in cases) {
+            val device = ClockDevice()
+            val harness = Harness(device, listOf(clock))
+            val planner = StepPlanner { _, results, _ ->
+                when (results.size) {
+                    0 -> com.hopa.agent.plan.PlanDecision(
+                        PlannedStep.Anchor(app = "clock", mission = goal),
+                    )
+                    else -> com.hopa.agent.plan.PlanDecision(PlannedStep.Done("done"))
+                }
+            }
+
+            val outcome = harness.orchestrator(planner = planner).run(
+                harness.request(goal),
+                MissionPlan(goal = goal, steps = emptyList()),
+            )
+
+            assertNull(outcome.error, goal)
+            assertEquals(1, outcome.steps.size, goal)
+            assertEquals("SUCCESS", outcome.steps[0].status, goal)
+            assertEquals(expectedTaps, device.taps, goal)
+            assertEquals(setOf("anchors"), outcome.stepSources.values.toSet(), goal)
+            assertTrue(harness.modelGoals.isEmpty(), "$goal model ran: ${harness.modelGoals}")
+            assertTrue(outcome.answer.contains(expectedAnswer), "$goal answer=${outcome.answer}")
+        }
+    }
+
+    /** The Audio Recorder screens of a record-and-save run, with the notification ask. */
+    private inner class AudioRecorderDevice(private val fileName: String) : DevicePort {
+        private val pkg = "com.dimowner.audiorecorder"
+        private val a = "com.dimowner.audiorecorder:id/"
+        private val permission = "com.android.permissioncontroller"
+        private var index = 0
+        val taps = mutableListOf<String>()
+        val typed = mutableListOf<Pair<String, String?>>()
+
+        private val welcome = screen(
+            pkg,
+            ObservationNode(id = a + "txt_details", text = "Welcome to a simple and fast application"),
+            ObservationNode(
+                ref = "get-started",
+                type = "Button",
+                id = a + "btn_action",
+                text = "Get started",
+                clickable = true,
+                bounds = listOf(356, 2085, 723, 2211),
+            ),
+        )
+
+        private val setup = screen(
+            pkg,
+            ObservationNode(text = "Setup"),
+            ObservationNode(
+                ref = "apply",
+                type = "Button",
+                id = a + "btn_apply",
+                text = "Apply",
+                clickable = true,
+                bounds = listOf(556, 2190, 1059, 2316),
+            ),
+            ObservationNode(id = a + "name_format"),
+        )
+
+        private val main = screen(
+            pkg,
+            ObservationNode(id = a + "placeholder"),
+            ObservationNode(
+                ref = "record",
+                type = "ImageButton",
+                id = a + "btn_record",
+                description = "Recording: %s",
+                clickable = true,
+                bounds = listOf(429, 2074, 650, 2295),
+            ),
+            ObservationNode(id = a + "btn_records_list", clickable = true),
+            ObservationNode(id = a + "btn_settings", clickable = true),
+        )
+
+        private val permissionAsk = screen(
+            permission,
+            ObservationNode(id = "com.android.permissioncontroller:id/grant_dialog"),
+            ObservationNode(
+                id = "com.android.permissioncontroller:id/permission_message",
+                text = "Allow Audio Recorder to send you notifications?",
+            ),
+            ObservationNode(
+                ref = "deny",
+                type = "Button",
+                id = "com.android.permissioncontroller:id/permission_deny_button",
+                text = "Don\u2019t allow",
+                clickable = true,
+                bounds = listOf(133, 1388, 947, 1535),
+            ),
+        )
+
+        private val recording = screen(
+            pkg,
+            ObservationNode(
+                ref = "stop",
+                type = "ImageButton",
+                id = a + "btn_record_stop",
+                clickable = true,
+                bounds = listOf(671, 2113, 813, 2255),
+            ),
+            ObservationNode(id = a + "btn_record_delete", clickable = true),
+            ObservationNode(id = a + "txt_name", text = "Recording\u2026"),
+            ObservationNode(id = a + "txt_record_info", text = "0.15 Mb, M4a, 44.1kHz"),
+        )
+
+        private fun saveDialog(name: String) = screen(
+            pkg,
+            ObservationNode(id = a + "dialog_title", text = "New name"),
+            ObservationNode(
+                ref = "input",
+                type = "EditText",
+                id = a + "input_name",
+                text = name,
+                clickable = true,
+                focused = true,
+                bounds = listOf(123, 681, 957, 799),
+            ),
+            ObservationNode(
+                ref = "save",
+                type = "Button",
+                id = a + "dialog_positive_btn",
+                text = "Save",
+                clickable = true,
+                bounds = listOf(705, 936, 936, 1062),
+            ),
+        )
+
+        private val saved = screen(
+            pkg,
+            ObservationNode(id = a + "txt_name", text = fileName.ifBlank { "Record-1" }),
+            ObservationNode(ref = "play", id = a + "btn_play", clickable = true),
+            ObservationNode(
+                ref = "record",
+                id = a + "btn_record",
+                clickable = true,
+                bounds = listOf(429, 2074, 650, 2295),
+            ),
+            ObservationNode(id = a + "btn_records_list", clickable = true),
+        )
+
+        private val screens = listOf(
+            screen("com.android.launcher", ObservationNode(text = "Home")),
+            welcome,
+            setup,
+            main,
+            permissionAsk,
+            recording,
+            saveDialog("Record-1"),
+            saveDialog(fileName),
+            saved,
+        )
+
+        override suspend fun observe(): Observation = screens[index]
+
+        override suspend fun tap(ref: String?, x: Int?, y: Int?) {
+            taps += ref.orEmpty()
+            when {
+                index == 1 && ref == "get-started" -> index = 2
+                index == 2 && ref == "apply" -> index = 3
+                index == 3 && ref == "record" -> index = 4
+                index == 4 && ref == "deny" -> index = 5
+                index == 5 && ref == "stop" -> index = 6
+                index == 6 && ref == "save" -> index = 8
+                index == 7 && ref == "save" -> index = 8
+            }
+        }
+
+        override suspend fun type(text: String, ref: String?) {
+            typed += text to ref
+            if (index == 6 && fileName.isNotBlank() && text == fileName) index = 7
+        }
+
+        override suspend fun swipe(fromX: Int, fromY: Int, toX: Int, toY: Int, velocity: Int) = Unit
+        override suspend fun pressBack() = Unit
+        override suspend fun pressHome() = Unit
+
+        override suspend fun launch(packageName: String) {
+            if (packageName == pkg) index = 1
+        }
+
+        override suspend fun stop(packageName: String) = Unit
+        override suspend fun foreground(): String = screens[index].app
+        override suspend fun screenshot(): ByteArray? = null
+        override suspend fun apps(): List<InstalledApp> = emptyList()
+    }
+
+    @Test
+    fun `the planner hands audio recorder missions to the audiorecorder anchor`() = runBlocking {
+        val anchor = AnchorCatalog.load(listOf("audiorecorder")).single()
+        val cases = listOf(
+            Pair("Record an audio clip using Audio Recorder app and save it.", ""),
+            Pair(
+                "Record an audio clip and save it with name \"presentation_fGwr.m4a\" using Audio Recorder app.",
+                "presentation_fGwr.m4a",
+            ),
+        )
+        for ((goal, fileName) in cases) {
+            val device = AudioRecorderDevice(fileName)
+            val harness = Harness(device, listOf(anchor))
+            val planner = StepPlanner { _, results, _ ->
+                when (results.size) {
+                    0 -> com.hopa.agent.plan.PlanDecision(
+                        PlannedStep.Anchor(app = "audiorecorder", mission = goal),
+                    )
+                    else -> com.hopa.agent.plan.PlanDecision(PlannedStep.Done("done"))
+                }
+            }
+
+            val outcome = harness.orchestrator(planner = planner).run(
+                harness.request(goal),
+                MissionPlan(goal = goal, steps = emptyList()),
+            )
+
+            assertNull(outcome.error, goal)
+            assertEquals(1, outcome.steps.size, goal)
+            assertEquals("SUCCESS", outcome.steps[0].status, goal)
+            assertEquals(listOf("get-started", "apply", "record", "deny", "stop", "save"), device.taps, goal)
+            assertEquals(if (fileName.isBlank()) emptyList() else listOf(fileName), device.typed.map { it.first }, goal)
+            assertEquals(setOf("anchors"), outcome.stepSources.values.toSet(), goal)
+            assertTrue(harness.modelGoals.isEmpty(), "$goal model ran: ${harness.modelGoals}")
+            assertTrue(outcome.answer.contains("Recording saved"), "$goal answer=${outcome.answer}")
+        }
+    }
 }

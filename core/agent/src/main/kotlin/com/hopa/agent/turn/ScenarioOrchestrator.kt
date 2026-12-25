@@ -553,6 +553,8 @@ class ScenarioOrchestrator(
                 now = now,
                 approvals = approvals,
                 mission = parsed,
+                // Use the same clock as ActionExecutor so waits/settle are
+                // deterministic in tests and monotonic with the loop in production.
                 clock = { clock.nowMillis() },
                 entriesFor = { candidate, mission, vars, mode, date ->
                     taskTool?.resolveForAnchor(

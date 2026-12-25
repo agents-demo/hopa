@@ -365,6 +365,10 @@
           {
             "kind": "text",
             "value": "Markor"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "Folder ${name}"
           }
         ]
       },
@@ -375,7 +379,7 @@
       "label": "Files list - one note selected (selection toolbar)",
       "final": false,
       "identify": {
-        "priority": 60,
+        "priority": 85,
         "conditions": [
           {
             "kind": "has_id",
@@ -447,7 +451,8 @@
             "by": "resource-id",
             "value": "android:id/button1",
             "match": "exact"
-          }
+          },
+          "approval": true
         }
       ]
     },

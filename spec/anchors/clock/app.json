@@ -3,7 +3,9 @@
   "package": "com.google.android.deskclock",
   "home_state": "s1",
   "home_states": [
-    "s1"
+    "s1",
+    "s2",
+    "s3"
   ],
   "strip_app_prefix": [
     "open the clock app and",

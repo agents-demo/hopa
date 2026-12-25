@@ -1325,7 +1325,7 @@ class AnchorDecisionPolicyTest {
         ObservationNode(id = camId + "recording_time", text = "00:07"),
     )
 
-    private fun AnchorDecisionPolicy.cameraOn(goal: String, observation: Observation): Decision = runBlocking {
+    private fun AnchorDecisionPolicy.anchorOn(goal: String, observation: Observation): Decision = runBlocking {
         decide(DecisionInput(context = TurnContext(goal = goal), observation = observation, step = 0)).decision
     }
 
@@ -1339,10 +1339,10 @@ class AnchorDecisionPolicyTest {
         assertEquals("OK", photoMission.status, photoMission.reason)
         var now = 0L
         val photo = AnchorDecisionPolicy(photoGoal, listOf(camera), mission = photoMission, clock = { now })
-        val launch = photo.cameraOn(photoGoal, launcher) as Decision.Act
+        val launch = photo.anchorOn(photoGoal, launcher) as Decision.Act
         assertEquals("ui.launch", launch.action.kind)
         assertEquals(cam, launch.action.app)
-        val shotDecision = photo.cameraOn(photoGoal, cameraPhoto())
+        val shotDecision = photo.anchorOn(photoGoal, cameraPhoto())
         assertTrue(shotDecision is Decision.Act, "reason=${photo.lastReason}")
         val shot = shotDecision as Decision.Act
         assertEquals("ui.tap", shot.action.kind)
@@ -1351,11 +1351,11 @@ class AnchorDecisionPolicyTest {
         assertNull(shot.action.ref)
         assertEquals(540, shot.action.x)
         assertEquals(2179, shot.action.y)
-        val shotWait = photo.cameraOn(photoGoal, cameraPhoto()) as Decision.Act
+        val shotWait = photo.anchorOn(photoGoal, cameraPhoto()) as Decision.Act
         assertEquals("ui.wait", shotWait.action.kind)
         assertEquals(1500, shotWait.action.timeoutMs)
         now += 1500
-        val photoDone = photo.cameraOn(photoGoal, cameraPhoto()) as Decision.Say
+        val photoDone = photo.anchorOn(photoGoal, cameraPhoto()) as Decision.Say
         assertNull(photoDone.error)
         assertTrue(photoDone.answer.contains("Photo captured"), photoDone.answer)
 
@@ -1364,36 +1364,36 @@ class AnchorDecisionPolicyTest {
         assertEquals("OK", videoMission.status, videoMission.reason)
         var videoNow = 0L
         val video = AnchorDecisionPolicy(videoGoal, listOf(camera), mission = videoMission, clock = { videoNow })
-        assertEquals("ui.launch", (video.cameraOn(videoGoal, launcher) as Decision.Act).action.kind)
-        val toggle = video.cameraOn(videoGoal, cameraPhoto()) as Decision.Act
+        assertEquals("ui.launch", (video.anchorOn(videoGoal, launcher) as Decision.Act).action.kind)
+        val toggle = video.anchorOn(videoGoal, cameraPhoto()) as Decision.Act
         assertEquals("ui.tap", toggle.action.kind)
         assertEquals("mode-toggle", toggle.action.ref)
-        val pick = video.cameraOn(videoGoal, cameraModeList()) as Decision.Act
+        val pick = video.anchorOn(videoGoal, cameraModeList()) as Decision.Act
         assertEquals("ui.tap", pick.action.kind)
         assertEquals("video-row", pick.action.ref)
-        val switchWait = video.cameraOn(videoGoal, cameraVideo()) as Decision.Act
+        val switchWait = video.anchorOn(videoGoal, cameraVideo()) as Decision.Act
         assertEquals("ui.wait", switchWait.action.kind)
         assertEquals(4000, switchWait.action.timeoutMs)
         videoNow += 4000
-        val start = video.cameraOn(videoGoal, cameraVideo()) as Decision.Act
+        val start = video.anchorOn(videoGoal, cameraVideo()) as Decision.Act
         assertEquals("ui.tap", start.action.kind)
         assertNull(start.action.ref)
         assertEquals(540, start.action.x)
         assertEquals(2179, start.action.y)
-        val recordWait = video.cameraOn(videoGoal, cameraRecording()) as Decision.Act
+        val recordWait = video.anchorOn(videoGoal, cameraRecording()) as Decision.Act
         assertEquals("ui.wait", recordWait.action.kind)
         assertEquals(7000, recordWait.action.timeoutMs)
         videoNow += 7000
-        val stop = video.cameraOn(videoGoal, cameraRecording()) as Decision.Act
+        val stop = video.anchorOn(videoGoal, cameraRecording()) as Decision.Act
         assertEquals("ui.tap", stop.action.kind)
         assertNull(stop.action.ref)
         assertEquals(540, stop.action.x)
         assertEquals(2179, stop.action.y)
-        val stopWait = video.cameraOn(videoGoal, cameraVideo()) as Decision.Act
+        val stopWait = video.anchorOn(videoGoal, cameraVideo()) as Decision.Act
         assertEquals("ui.wait", stopWait.action.kind)
         assertEquals(2500, stopWait.action.timeoutMs)
         videoNow += 2500
-        val videoDone = video.cameraOn(videoGoal, cameraVideo()) as Decision.Say
+        val videoDone = video.anchorOn(videoGoal, cameraVideo()) as Decision.Say
         assertNull(videoDone.error)
         assertTrue(videoDone.answer.contains("Video captured"), videoDone.answer)
     }
@@ -1491,27 +1491,27 @@ class AnchorDecisionPolicyTest {
         val parsed = MissionParser.parse(anchor, goal)
         assertEquals("OK", parsed.status, parsed.reason)
         val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
-        val launch = policy.cameraOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
         assertEquals("ui.launch", launch.action.kind)
         assertEquals(markor, launch.action.app)
 
-        val open = policy.cameraOn(goal, markorFiles()) as Decision.Act
+        val open = policy.anchorOn(goal, markorFiles()) as Decision.Act
         assertEquals("ui.tap", open.action.kind)
         assertEquals("fab", open.action.ref)
 
-        val focus = policy.cameraOn(goal, markorDialog()) as Decision.Act
+        val focus = policy.anchorOn(goal, markorDialog()) as Decision.Act
         assertEquals("ui.tap", focus.action.kind)
         assertEquals("name", focus.action.ref)
 
-        val type = policy.cameraOn(goal, markorDialog(focused = true)) as Decision.Act
+        val type = policy.anchorOn(goal, markorDialog(focused = true)) as Decision.Act
         assertEquals("ui.type", type.action.kind)
         assertEquals("WorkNotes", type.action.text)
 
-        val create = policy.cameraOn(goal, markorDialog(name = "WorkNotes", focused = true)) as Decision.Act
+        val create = policy.anchorOn(goal, markorDialog(name = "WorkNotes", focused = true)) as Decision.Act
         assertEquals("ui.tap", create.action.kind)
         assertEquals("folder", create.action.ref)
 
-        val done = policy.cameraOn(goal, markorFilesWithFolder("WorkNotes")) as Decision.Say
+        val done = policy.anchorOn(goal, markorFilesWithFolder("WorkNotes")) as Decision.Say
         assertNull(done.error)
         assertTrue(done.answer.contains("Folder created"), done.answer)
     }
@@ -1535,40 +1535,40 @@ class AnchorDecisionPolicyTest {
             val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
             assertEquals(
                 "ui.launch",
-                (policy.cameraOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act)
+                (policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act)
                     .action.kind,
             )
-            assertEquals("fab", (policy.cameraOn(goal, markorFiles()) as Decision.Act).action.ref)
+            assertEquals("fab", (policy.anchorOn(goal, markorFiles()) as Decision.Act).action.ref)
             val name = parsed.variables["name"].orEmpty()
-            val afterOpen = policy.cameraOn(goal, markorDialog(focused = true))
+            val afterOpen = policy.anchorOn(goal, markorDialog(focused = true))
             val nameTyped = if ((afterOpen as? Decision.Act)?.action?.kind == "ui.observe") {
                 // Expected s2 but the live dialog already focuses Name (s3): one settle look.
-                policy.cameraOn(goal, markorDialog(focused = true)) as Decision.Act
+                policy.anchorOn(goal, markorDialog(focused = true)) as Decision.Act
             } else {
                 afterOpen as Decision.Act
             }
             assertEquals("ui.type", nameTyped.action.kind)
             assertEquals(name, nameTyped.action.text)
-            val focusExt = policy.cameraOn(goal, markorDialog(name = name, focused = true)) as Decision.Act
+            val focusExt = policy.anchorOn(goal, markorDialog(name = name, focused = true)) as Decision.Act
             assertEquals("ui.tap", focusExt.action.kind)
             assertEquals("ext", focusExt.action.ref)
             val extTyped =
-                (policy.cameraOn(goal, markorDialog(name = name, extFocused = true)) as Decision.Act)
+                (policy.anchorOn(goal, markorDialog(name = name, extFocused = true)) as Decision.Act)
             assertEquals("ui.type", extTyped.action.kind)
             assertEquals(expected.first, extTyped.action.text)
-            val ok = policy.cameraOn(
+            val ok = policy.anchorOn(
                 goal,
                 markorDialog(name = name, ext = expected.first, extFocused = true),
             ) as Decision.Act
             assertEquals("ui.tap", ok.action.kind)
             assertEquals("ok", ok.action.ref)
-            val textTyped = (policy.cameraOn(goal, markorEditor(name)) as Decision.Act)
+            val textTyped = (policy.anchorOn(goal, markorEditor(name)) as Decision.Act)
             assertEquals("ui.type", textTyped.action.kind)
             assertEquals(expected.second, textTyped.action.text)
-            val save = policy.cameraOn(goal, markorEditor(name, expected.second)) as Decision.Act
+            val save = policy.anchorOn(goal, markorEditor(name, expected.second)) as Decision.Act
             assertEquals("ui.tap", save.action.kind)
             assertEquals("save", save.action.ref)
-            val done = policy.cameraOn(goal, markorEditor(name, expected.second)) as Decision.Say
+            val done = policy.anchorOn(goal, markorEditor(name, expected.second)) as Decision.Say
             assertNull(done.error)
             assertTrue(done.answer.contains("Note saved"), done.answer)
         }
@@ -1667,7 +1667,7 @@ class AnchorDecisionPolicyTest {
         ),
     )
 
-    private fun markorSelected() = screen(
+    private fun markorSelected(name: String) = screen(
         markor,
         ObservationNode(
             ref = "delete",
@@ -1692,6 +1692,24 @@ class AnchorDecisionPolicyTest {
             description = "Favourite",
             clickable = true,
             bounds = listOf(555, 138, 660, 264),
+        ),
+        // The target row is still listed under the selection toolbar; s9's
+        // higher priority must keep the selection state in charge.
+        ObservationNode(
+            ref = "row",
+            type = "LinearLayout",
+            id = markorId + "opoc_filesystem_item__root",
+            description = "File $name ",
+            clickable = true,
+            bounds = listOf(0, 563, 1080, 683),
+            children = listOf(
+                ObservationNode(
+                    ref = "title",
+                    type = "TextView",
+                    id = markorId + "opoc_filesystem_item__title",
+                    text = name,
+                ),
+            ),
         ),
     )
 
@@ -1730,34 +1748,46 @@ class AnchorDecisionPolicyTest {
         val goal = "Delete the note in Markor named bold_king_edited."
         val parsed = MissionParser.parse(anchor, goal)
         assertEquals("OK", parsed.status, parsed.reason)
-        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+        val store = AnchorApprovalStore()
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed, approvals = store)
         assertEquals(
             "ui.launch",
-            (policy.cameraOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act)
-                .action.kind,
+            (
+                policy.anchorOn(
+                    goal,
+                    screen("com.android.launcher", ObservationNode(text = "Home")),
+                ) as Decision.Act
+                ).action.kind,
         )
         // A decoy whose name contains the target is not the target; the hidden
         // target row keeps the anchor scrolling until the exact title shows.
-        val scroll = policy.cameraOn(
+        val scroll = policy.anchorOn(
             goal,
             markorListWithDecoy("2023_04_18_bold_king_edited.md"),
         ) as Decision.Act
         assertEquals("ui.swipe", scroll.action.kind)
-        val afterScroll = policy.cameraOn(goal, markorListWithNote("bold_king_edited"))
-        val pick = (if ((afterScroll as? Decision.Act)?.action?.kind == "ui.observe") {
-            policy.cameraOn(goal, markorListWithNote("bold_king_edited")) as Decision.Act
+        val afterScroll = policy.anchorOn(goal, markorListWithNote("bold_king_edited"))
+        val pick = if ((afterScroll as? Decision.Act)?.action?.kind == "ui.observe") {
+            policy.anchorOn(goal, markorListWithNote("bold_king_edited")) as Decision.Act
         } else {
             afterScroll as Decision.Act
-        })
+        }
         assertEquals("ui.longPress", pick.action.kind)
         assertEquals("row", pick.action.ref)
-        val delete = policy.cameraOn(goal, markorSelected()) as Decision.Act
+        val delete = policy.anchorOn(goal, markorSelected("bold_king_edited")) as Decision.Act
         assertEquals("ui.tap", delete.action.kind)
         assertEquals("delete", delete.action.ref)
-        val confirm = policy.cameraOn(goal, markorConfirmDelete("bold_king_edited")) as Decision.Act
-        assertEquals("ui.tap", confirm.action.kind)
-        assertEquals("ok", confirm.action.ref)
-        val done = policy.cameraOn(goal, markorFiles()) as Decision.Say
+        // Deleting is approval-gated: no tap until the person says yes.
+        val confirm = policy.anchorOn(goal, markorConfirmDelete("bold_king_edited"))
+        val ask = confirm as Decision.Ask
+        assertTrue(ask.needsApproval)
+        assertTrue(ask.answer.contains("Confirm Delete"), ask.answer)
+        assertEquals(listOf("Yes, go ahead", "No, cancel"), ask.options)
+        val resumed = AnchorDecisionPolicy("Yes, go ahead", listOf(anchor), approvals = store)
+        val ok = resumed.anchorOn("Yes, go ahead", markorConfirmDelete("bold_king_edited")) as Decision.Act
+        assertEquals("ui.tap", ok.action.kind)
+        assertEquals("ok", ok.action.ref)
+        val done = resumed.anchorOn("Yes, go ahead", markorFiles()) as Decision.Say
         assertNull(done.error)
         assertTrue(done.answer.contains("Note deleted"), done.answer)
     }
@@ -1818,15 +1848,15 @@ class AnchorDecisionPolicyTest {
         val run = AnchorDecisionPolicy(runGoal, listOf(anchor), mission = runParsed)
         assertEquals(
             "ui.launch",
-            (run.cameraOn(runGoal, launcher) as Decision.Act).action.kind,
+            (run.anchorOn(runGoal, launcher) as Decision.Act).action.kind,
         )
-        val tab = run.cameraOn(runGoal, clockHome()) as Decision.Act
+        val tab = run.anchorOn(runGoal, clockHome()) as Decision.Act
         assertEquals("ui.tap", tab.action.kind)
         assertEquals("stopwatch-tab", tab.action.ref)
-        val start = run.cameraOn(runGoal, clockPaused()) as Decision.Act
+        val start = run.anchorOn(runGoal, clockPaused()) as Decision.Act
         assertEquals("ui.tap", start.action.kind)
         assertEquals("fab", start.action.ref)
-        val running = run.cameraOn(runGoal, clockRunning()) as Decision.Say
+        val running = run.anchorOn(runGoal, clockRunning()) as Decision.Say
         assertNull(running.error)
         assertTrue(running.answer.contains("Stopwatch running"), running.answer)
 
@@ -1834,10 +1864,10 @@ class AnchorDecisionPolicyTest {
         val pauseParsed = MissionParser.parse(anchor, pauseGoal)
         assertEquals("OK", pauseParsed.status, pauseParsed.reason)
         val pause = AnchorDecisionPolicy(pauseGoal, listOf(anchor), mission = pauseParsed)
-        assertEquals("ui.launch", (pause.cameraOn(pauseGoal, launcher) as Decision.Act).action.kind)
-        val pauseTab = pause.cameraOn(pauseGoal, clockHome()) as Decision.Act
+        assertEquals("ui.launch", (pause.anchorOn(pauseGoal, launcher) as Decision.Act).action.kind)
+        val pauseTab = pause.anchorOn(pauseGoal, clockHome()) as Decision.Act
         assertEquals("stopwatch-tab", pauseTab.action.ref)
-        val paused = pause.cameraOn(pauseGoal, clockPaused()) as Decision.Say
+        val paused = pause.anchorOn(pauseGoal, clockPaused()) as Decision.Say
         assertNull(paused.error)
         assertTrue(paused.answer.contains("Stopwatch paused"), paused.answer)
     }
@@ -1947,7 +1977,12 @@ class AnchorDecisionPolicyTest {
         audioPkg,
         ObservationNode(id = audioId + "txt_name", text = name),
         ObservationNode(ref = "play", id = audioId + "btn_play", clickable = true),
-        ObservationNode(id = audioId + "btn_record", clickable = true),
+        ObservationNode(
+            ref = "record",
+            id = audioId + "btn_record",
+            clickable = true,
+            bounds = listOf(429, 2074, 650, 2295),
+        ),
         ObservationNode(id = audioId + "btn_records_list", clickable = true),
     )
 
@@ -1968,42 +2003,48 @@ class AnchorDecisionPolicyTest {
         for ((goal, fileName) in cases) {
             val parsed = MissionParser.parse(anchor, goal)
             assertEquals("OK", parsed.status, parsed.reason)
+            // A used install opens on the saved-clip screen; it must not look done
+            // until this mission actually recorded (requires_typed).
+            val used = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+            val usedStart = used.anchorOn(goal, audioSaved("old_clip")) as Decision.Act
+            assertEquals("ui.tap", usedStart.action.kind)
+            assertEquals("record", usedStart.action.ref)
             var now = 0L
             val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed, clock = { now })
             assertEquals(
                 "ui.launch",
-                (policy.cameraOn(goal, launcher) as Decision.Act).action.kind,
+                (policy.anchorOn(goal, launcher) as Decision.Act).action.kind,
             )
-            assertEquals("get-started", (policy.cameraOn(goal, audioWelcome()) as Decision.Act).action.ref)
-            assertEquals("apply", (policy.cameraOn(goal, audioSetup()) as Decision.Act).action.ref)
-            val start = policy.cameraOn(goal, audioMain()) as Decision.Act
+            assertEquals("get-started", (policy.anchorOn(goal, audioWelcome()) as Decision.Act).action.ref)
+            assertEquals("apply", (policy.anchorOn(goal, audioSetup()) as Decision.Act).action.ref)
+            val start = policy.anchorOn(goal, audioMain()) as Decision.Act
             assertEquals("record", start.action.ref)
-            val wait = policy.cameraOn(goal, audioPermissionAsk()) as Decision.Act
+            val wait = policy.anchorOn(goal, audioPermissionAsk()) as Decision.Act
             assertEquals("ui.wait", wait.action.kind)
             assertEquals(1500, wait.action.timeoutMs)
             now += 1500
-            val afterWait = policy.cameraOn(goal, audioPermissionAsk())
-            val deny = (if ((afterWait as? Decision.Act)?.action?.kind == "ui.observe") {
-                policy.cameraOn(goal, audioPermissionAsk()) as Decision.Act
+            val afterWait = policy.anchorOn(goal, audioPermissionAsk())
+            val deny = if ((afterWait as? Decision.Act)?.action?.kind == "ui.observe") {
+                policy.anchorOn(goal, audioPermissionAsk()) as Decision.Act
             } else {
                 afterWait as Decision.Act
-            })
+            }
             assertEquals("deny", deny.action.ref)
-            val stop = policy.cameraOn(goal, audioRecording()) as Decision.Act
+            val stop = policy.anchorOn(goal, audioRecording()) as Decision.Act
             assertEquals("stop", stop.action.ref)
             if (fileName.isEmpty()) {
-                val save = policy.cameraOn(goal, audioSaveDialog()) as Decision.Act
+                val save = policy.anchorOn(goal, audioSaveDialog()) as Decision.Act
                 assertEquals("save", save.action.ref)
-                val done = policy.cameraOn(goal, audioSaved()) as Decision.Say
+                val done = policy.anchorOn(goal, audioSaved()) as Decision.Say
                 assertNull(done.error)
                 assertTrue(done.answer.contains("Recording saved"), done.answer)
             } else {
-                val type = policy.cameraOn(goal, audioSaveDialog()) as Decision.Act
+                val type = policy.anchorOn(goal, audioSaveDialog()) as Decision.Act
                 assertEquals("ui.type", type.action.kind)
                 assertEquals(fileName, type.action.text)
-                val save = policy.cameraOn(goal, audioSaveDialog(fileName)) as Decision.Act
+                val save = policy.anchorOn(goal, audioSaveDialog(fileName)) as Decision.Act
                 assertEquals("save", save.action.ref)
-                val done = policy.cameraOn(goal, audioSaved(fileName)) as Decision.Say
+                val done = policy.anchorOn(goal, audioSaved(fileName)) as Decision.Say
                 assertNull(done.error)
                 assertTrue(done.answer.contains("Recording saved"), done.answer)
             }
