@@ -1386,13 +1386,44 @@ class ScenarioOrchestratorTest {
             ObservationNode(type = "Button", id = "android:id/button1", text = "OK", clickable = true),
         )
 
+        private fun filesWithFolder(name: String) = screen(
+            pkg,
+            ObservationNode(text = "Markor"),
+            ObservationNode(
+                ref = "fab",
+                type = "ImageButton",
+                id = m + "fab_add_new_item",
+                description = "Create a new file or folder",
+                clickable = true,
+                bounds = listOf(891, 2001, 1038, 2148),
+            ),
+            ObservationNode(id = m + "ui__filesystem_dialog__list"),
+            ObservationNode(id = m + "nav_notebook"),
+            ObservationNode(
+                ref = "folder-row",
+                type = "LinearLayout",
+                id = m + "opoc_filesystem_item__root",
+                description = "Folder $name ",
+                clickable = true,
+                bounds = listOf(0, 563, 1080, 683),
+                children = listOf(
+                    ObservationNode(
+                        ref = "folder-title",
+                        type = "TextView",
+                        id = m + "opoc_filesystem_item__title",
+                        text = name,
+                    ),
+                ),
+            ),
+        )
+
         private val screens = listOf(
             screen("com.android.launcher", ObservationNode(text = "Home")),
             files(),
             dialog(),
             dialog(focused = true),
             dialog(name = "WorkNotes", focused = true),
-            files(),
+            filesWithFolder("WorkNotes"),
         )
 
         override suspend fun observe(): Observation = screens[index]
