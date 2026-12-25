@@ -696,6 +696,19 @@ class AnchorPlanSourceTest {
     }
 
     @Test
+    fun `a copy-to-clipboard mission becomes the anchor step`() = runBlocking {
+        val goal = "Copy the following text to the clipboard: Tracking #: 5K672F4C"
+        val model = ScriptedModel(listOf("chrome: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("chrome", step.app)
+        assertEquals(goal, step.mission)
+        assertTrue(model.requests.single().messages.first().content.contains("copy_clipboard"))
+    }
+
+    @Test
     fun `a settings toggle mission becomes the anchor step`() = runBlocking {
         val goal = "Turn wifi on."
         val model = ScriptedModel(listOf("settings: $goal"))

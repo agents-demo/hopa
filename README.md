@@ -277,6 +277,8 @@ address in one tap.
   and confirms the Disclaimer dialog; recurring events also pick Daily/Weekly in the
   repetition dialog before saving; deleting one event searches its exact title, selects
   the result and asks approval before confirming Yes.
+- On Android, **Chrome** is covered by an anchor too: copying a requested text to the
+  clipboard focuses the address bar, types the text, long-presses it and taps Copy.
 - On Android, the **Camera, Clock, Contacts, Settings and Phone dialer** anchors also open
   their app from an "Open the <app> app." request and finish on the home screen without
   blindly allowing system permission prompts.

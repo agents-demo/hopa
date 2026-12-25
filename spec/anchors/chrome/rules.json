@@ -1,0 +1,54 @@
+{
+  "name": "Chrome - next-state rules",
+  "provenance": "Hand-written rules for copy_clipboard (home -> focused URL bar -> typed -> long-press selection popup -> Copy then).",
+  "rules": [
+    {
+      "id": "r01-copy-open-urlbar",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "copy_clipboard"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s0",
+      "probability": 0.95,
+      "description": "Chrome home -> tap search box to focus url_bar"
+    },
+    {
+      "id": "r02-copy-type-text",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "copy_clipboard"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "focused URL bar -> type the text to copy"
+    },
+    {
+      "id": "r03-copy-longpress",
+      "decision": "s3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "copy_clipboard"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.95,
+      "description": "typed URL bar -> long-press for selection menu"
+    },
+    {
+      "id": "r04-copy-tap-copy",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "copy_clipboard"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3",
+      "probability": 0.95,
+      "description": "selection popup -> tap Copy (then finishes)"
+    }
+  ]
+}

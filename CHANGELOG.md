@@ -200,6 +200,11 @@
   `OpenAppTaskEval` passes with every step from `anchors` and no handoffs on seeds 30
   (contacts) and 123 (dialer) (10,057 / 9,610 planner tokens vs 35,656 / 27,914 in
   model-only).
+- **Chrome copy-to-clipboard anchor** (`spec/anchors/chrome`, mission `copy_clipboard`):
+  "Copy the following text to the clipboard: <text>" opens Chrome's focusable address bar,
+  types the text, long-presses it, and taps Copy in the selection popup (requires_typed
+  s2). Benchmark: `SystemCopyToClipboard` passes with every step from `anchors` and no
+  handoffs on seeds 30 and 123 (9,657 / 9,650 planner tokens vs 37,780 in model-only).
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

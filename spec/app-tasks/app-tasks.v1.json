@@ -2351,6 +2351,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "chrome",
+      "name": "Chrome",
+      "package": "com.android.chrome",
+      "anchor": "chrome",
+      "tasks": [
+        {
+          "id": "copy_clipboard",
+          "description": "Copy the given text to the system clipboard via Chrome's address bar.",
+          "params": {
+            "text": {
+              "type": "text",
+              "required": true,
+              "description": "Text to copy.",
+              "example": "Tracking #: 5K672F4C"
+            }
+          },
+          "anchor": {
+            "kind": "copy_clipboard",
+            "mission": "Copy the following text to the clipboard: {text}"
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
     }
   ]
 }

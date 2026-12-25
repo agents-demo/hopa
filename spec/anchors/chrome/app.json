@@ -1,0 +1,52 @@
+{
+  "name": "Chrome",
+  "package": "com.android.chrome",
+  "home_state": "s0",
+  "home_states": [
+    "s0"
+  ],
+  "strip_app_prefix": [
+    "open chrome and",
+    "open the chrome app and"
+  ],
+  "strip_app_suffix": [
+    "in chrome",
+    "using chrome",
+    "in the chrome app"
+  ],
+  "missions": [
+    {
+      "kind": "copy_clipboard",
+      "pattern": "^(?:please\\s+)?copy\\s+the\\s+following\\s+text\\s+to\\s+the\\s+clipboard:\\s*(?P<text>.+?)\\s*$",
+      "fields": {
+        "text": "text"
+      },
+      "engine_task": "copy text to clipboard"
+    }
+  ],
+  "mask_vars": [
+    "text"
+  ],
+  "task_mask": true,
+  "label_cues": {
+    "copy_clipboard": [
+      "copy",
+      "clipboard",
+      "text"
+    ]
+  },
+  "kind_terminals": {
+    "copy_clipboard": [
+      "s2"
+    ]
+  },
+  "requires_typed": {
+    "copy_clipboard": "s2"
+  },
+  "finish_states": [],
+  "out_of_scope_vars": {
+    "copy_clipboard": "Copies the requested text via Chrome's address-bar selection Copy action; clipboard contents are never read by the anchor."
+  },
+  "error_texts": [],
+  "evidence_prefix": "chrome"
+}

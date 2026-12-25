@@ -1,0 +1,18 @@
+{
+  "name": "Chrome - prompt parsing cases",
+  "provenance": "Prompts checked by AnchorFixturesTest.",
+  "prompts": [
+    {
+      "prompt": "Copy the following text to the clipboard: Tracking #: 5K672F4C",
+      "status": "OK",
+      "kind": "copy_clipboard",
+      "vars": {
+        "text": "Tracking #: 5K672F4C"
+      }
+    },
+    {
+      "prompt": "Open the camera app.",
+      "status": "NEEDS_MODEL"
+    }
+  ]
+}

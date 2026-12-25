@@ -436,6 +436,46 @@
       ]
     },
     {
+      "id": "chrome",
+      "name": "Chrome",
+      "package": "com.android.chrome",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "copy_clipboard",
+          "description": "Copy the given text to the system clipboard via Chrome's address bar.",
+          "fields": {
+            "text": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Copy the following text to the clipboard: {text}"
+          ],
+          "examples": [
+            "Copy the following text to the clipboard: Tracking #: 5K672F4C"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "copy_clipboard",
+          "description": "Copy the given text to the system clipboard via Chrome's address bar.",
+          "params": {
+            "text": {
+              "type": "text",
+              "required": true,
+              "description": "Text to copy.",
+              "values": [],
+              "default": "",
+              "example": "Tracking #: 5K672F4C"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "clock",
       "name": "Clock",
       "package": "com.google.android.deskclock",

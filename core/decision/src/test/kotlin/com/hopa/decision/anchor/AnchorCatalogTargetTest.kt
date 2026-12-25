@@ -265,6 +265,17 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld copy-to-clipboard goal routes to the Chrome anchor`() {
+        assertEquals(
+            "Chrome",
+            AnchorCatalog.target(
+                apps,
+                "Copy the following text to the clipboard: Tracking #: 5K672F4C",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `AndroidWorld settings toggle goals route to the settings anchor`() {
         for (goal in listOf(
             "Turn wifi on.",

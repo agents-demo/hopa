@@ -3981,6 +3981,62 @@ class AnchorDecisionPolicyTest {
         }
     }
 
+    @Test
+    fun `chrome copies requested text to the clipboard`() {
+        val anchor = AnchorCatalog.load(listOf("chrome")).single()
+        val text = "Tracking #: 5K672F4C"
+        val goal = "Copy the following text to the clipboard: $text"
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+        val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        assertEquals("com.android.chrome", launch.action.app)
+        val home = screen(
+            "com.android.chrome",
+            ObservationNode(id = "com.android.chrome:id/search_box"),
+            ObservationNode(ref = "search", id = "com.android.chrome:id/search_box_text", clickable = true),
+        )
+        assertEquals("search", (policy.anchorOn(goal, home) as Decision.Act).action.ref)
+        val focused = screen(
+            "com.android.chrome",
+            ObservationNode(
+                ref = "url",
+                type = EDIT,
+                id = "com.android.chrome:id/url_bar",
+                text = "Search or type web address",
+                focused = true,
+                clickable = true,
+            ),
+        )
+        val type = policy.anchorOn(goal, focused) as Decision.Act
+        assertEquals("ui.type", type.action.kind)
+        assertEquals(text, type.action.text)
+        val typed = screen(
+            "com.android.chrome",
+            ObservationNode(
+                ref = "url",
+                type = EDIT,
+                id = "com.android.chrome:id/url_bar",
+                text = text,
+                focused = true,
+                clickable = true,
+            ),
+        )
+        val longPress = policy.anchorOn(goal, typed) as Decision.Act
+        assertEquals("ui.longPress", longPress.action.kind)
+        assertEquals("url", longPress.action.ref)
+        val popup = screen(
+            "com.android.chrome",
+            ObservationNode(ref = "copy", type = "LinearLayout", description = "copy", clickable = true),
+        )
+        val copy = policy.anchorOn(goal, popup) as Decision.Act
+        assertEquals("ui.tap", copy.action.kind)
+        assertEquals("copy", copy.action.ref)
+        assertNotNull(copy.then)
+        assertTrue(copy.then.orEmpty().contains("text copied to the clipboard"), copy.then.orEmpty())
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

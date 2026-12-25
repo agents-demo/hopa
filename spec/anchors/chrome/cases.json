@@ -1,0 +1,68 @@
+{
+  "name": "Chrome - next-state cases",
+  "provenance": "Cases cover copy_clipboard home -> focused -> typed -> selection popup -> Copy then.",
+  "cases": [
+    {
+      "id": "c01-copy-open-urlbar",
+      "task": "Copy the following text to the clipboard: ${text}",
+      "kind": "copy_clipboard",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c02-copy-type-text",
+      "task": "Copy the following text to the clipboard: ${text}",
+      "kind": "copy_clipboard",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c03-copy-longpress",
+      "task": "Copy the following text to the clipboard: ${text}",
+      "kind": "copy_clipboard",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c04-copy-tap-copy",
+      "task": "Copy the following text to the clipboard: ${text}",
+      "kind": "copy_clipboard",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    }
+  ]
+}

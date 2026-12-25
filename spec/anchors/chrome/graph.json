@@ -1,0 +1,175 @@
+{
+  "meta": {
+    "app": "Chrome",
+    "package": "com.android.chrome",
+    "screen": "1080x2400",
+    "states": "4",
+    "transitions": "4",
+    "task": "Copy the following text to the clipboard: ${text}",
+    "note": "Shaped from the AndroidWorld SystemCopyToClipboard model run and live uiautomator dumps of com.android.chrome: search box -> focused url_bar -> typed text -> long-press -> selection Copy menu.",
+    "generated_from": "live uiautomator dumps of com.android.chrome",
+    "synthetic_states": []
+  },
+  "states": [
+    {
+      "id": "s0",
+      "label": "Chrome home - search box ready",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/search_box"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/search_box_text"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.android.chrome:id/url_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.chrome:id/search_box",
+          "com.android.chrome:id/search_box_text",
+          "com.android.chrome:id/feed_stream_recycler_view"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(Chrome search box)",
+          "target": "the Chrome home search box",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.chrome:id/search_box_text",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Fresh Chrome home shows the search_box_text field; tapping it focuses the URL bar."
+      ]
+    },
+    {
+      "id": "s1",
+      "label": "Chrome URL bar focused - ready for the text",
+      "final": false,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/url_bar"
+          },
+          {
+            "kind": "focused_id",
+            "value": "com.android.chrome:id/url_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.chrome:id/url_bar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "set_text",
+          "action": "ui.type(the text to copy)",
+          "target": "the focused URL bar",
+          "find": null,
+          "text": "${text}"
+        }
+      ],
+      "explored": [
+        "After tapping the search box the url_bar is focused and accepts text."
+      ]
+    },
+    {
+      "id": "s2",
+      "label": "Chrome URL bar - requested text typed",
+      "final": false,
+      "identify": {
+        "priority": 35,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/url_bar"
+          },
+          {
+            "kind": "text",
+            "value": "${text}",
+            "id": "com.android.chrome:id/url_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.chrome:id/url_bar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3",
+          "op": "long_press",
+          "action": "ui.longPress(the URL bar text)",
+          "target": "the URL bar containing the text (opens selection Copy menu)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.chrome:id/url_bar",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Typed text stays in url_bar; long-pressing opens the text selection Copy item."
+      ]
+    },
+    {
+      "id": "s3",
+      "label": "Chrome text selection popup open (Copy item)",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "clickable_desc",
+            "value": [
+              "Copy",
+              "copy",
+              "COPY"
+            ]
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(Copy in the text selection menu)",
+          "target": "Copy item in the selection menu",
+          "find": {
+            "by": "desc",
+            "value": "copy",
+            "match": "icontains",
+            "tap": "clickable_ancestor"
+          },
+          "then": "Done: text copied to the clipboard."
+        }
+      ],
+      "explored": [
+        "The selection popup exposes a clickable item with description copy; tapping it copies the URL bar text and then finishes."
+      ]
+    }
+  ]
+}
