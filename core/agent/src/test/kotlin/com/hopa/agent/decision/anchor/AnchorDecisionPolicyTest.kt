@@ -4193,6 +4193,47 @@ class AnchorDecisionPolicyTest {
         assertTrue(save.then.orEmpty().contains("favorite location saved"), save.then.orEmpty())
     }
 
+    private fun smsActionMode() = screen(
+        smsPkg,
+        ObservationNode(ref = "copy", type = BUTTON, id = smsId + "cab_copy_to_clipboard", clickable = true),
+        ObservationNode(ref = "done", type = "ImageView", id = smsId + "action_mode_close_button", clickable = true),
+    )
+
+    @Test
+    fun `simple sms resends the last sent message by copy, paste and approval send`() {
+        val anchor = AnchorCatalog.load(listOf("simplesms")).single()
+        val name = "Noa Mohammed"
+        val sent = "Inconceivable!"
+        val goal = "Resend the message I just sent to $name in Simple SMS Messenger"
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+        val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        assertEquals("recent-frame", (policy.anchorOn(goal, smsHomeConversations(name)) as Decision.Act).action.ref)
+        val thread = smsThread(name, sent = sent)
+        val longPressBubble = policy.anchorOn(goal, thread) as Decision.Act
+        assertEquals("ui.longPress", longPressBubble.action.kind)
+        assertEquals("bubble", longPressBubble.action.ref)
+        val copy = policy.anchorOn(goal, smsActionMode()) as Decision.Act
+        assertEquals("ui.tap", copy.action.kind)
+        assertEquals("copy", copy.action.ref)
+        val done = policy.anchorOn(goal, smsActionMode()) as Decision.Act
+        assertEquals("ui.tap", done.action.kind)
+        assertEquals("done", done.action.ref)
+        val pasteOpen = policy.anchorOn(goal, thread) as Decision.Act
+        assertEquals("ui.longPress", pasteOpen.action.kind)
+        assertEquals("message", pasteOpen.action.ref)
+        val paste = policy.anchorOn(goal, smsPastePopup()) as Decision.Act
+        assertEquals("ui.tap", paste.action.kind)
+        assertEquals("paste", paste.action.ref)
+        val send = policy.anchorOn(goal, smsThread(name, typed = sent)) as Decision.Act
+        assertEquals("ui.tap", send.action.kind)
+        assertEquals("send", send.action.ref)
+        assertNotNull(send.then)
+        assertTrue(send.then.orEmpty().contains("sent clipboard message bubble"), send.then.orEmpty())
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

@@ -21,10 +21,6 @@
       }
     },
     {
-      "prompt": "Resend the message I just sent to Mike in Simple SMS Messenger",
-      "status": "NEEDS_MODEL"
-    },
-    {
       "prompt": "Reply to +16597910719 with message: On my way. in Simple SMS Messenger",
       "status": "OK",
       "kind": "reply_number",
@@ -47,6 +43,14 @@
       "kind": "send_sms_clipboard",
       "vars": {
         "number": "+15459061746"
+      }
+    },
+    {
+      "prompt": "Resend the message I just sent to Mike in Simple SMS Messenger",
+      "status": "OK",
+      "kind": "resend_last",
+      "vars": {
+        "name": "Mike"
       }
     }
   ]

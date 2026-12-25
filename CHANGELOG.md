@@ -217,6 +217,13 @@
   menu, types the favorite name and taps Save (terminal answer). Benchmark:
   `OsmAndFavorite` passes with every step from `anchors` and no handoffs on seeds 30 and
   123 (13,764 / 10,045 planner tokens vs 60,666 in model-only).
+- **Simple SMS resend mission** (`resend_last`): "Resend the message I just sent to
+  <name> in Simple SMS Messenger" opens the named/first conversation, long-presses the
+  last sent bubble, copies it via the selection action bar, closes selection (tracked
+  clone states s11/s11copy and s7copy), long-presses the message field, pastes, and sends
+  with the executor approval card (`then`). Benchmark: `SimpleSmsResend` passes with every
+  step from `anchors` and no handoffs on seeds 30 and 123 (10,651 / 10,727 planner tokens
+  vs 92,505 in model-only; `--benchmark-approval`); send/reply re-verified.
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

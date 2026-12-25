@@ -226,6 +226,13 @@ class AnchorCatalogTargetTest {
                 "Reply to +16597910719 with message: On my way. in Simple SMS Messenger",
             )?.name,
         )
+        assertEquals(
+            "Simple SMS Messenger",
+            AnchorCatalog.target(
+                apps,
+                "Resend the message I just sent to Noa Mohammed in Simple SMS Messenger",
+            )?.name,
+        )
     }
 
     @Test

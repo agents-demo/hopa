@@ -3,10 +3,10 @@
     "app": "Simple SMS Messenger",
     "package": "com.simplemobiletools.smsmessenger",
     "screen": "1080x2400",
-    "states": "11",
-    "transitions": "11",
+    "states": "14",
+    "transitions": "16",
     "task": "Send a text message using Simple SMS Messenger to ${number} with message: ${message}",
-    "note": "Shaped from the AndroidWorld SimpleSmsSend model run and live uiautomator dumps. Empty home -> Start a conversation -> address EditText + confirm -> thread compose -> message field -> SMS send (executor approval card) -> sent bubble terminal; requires_typed s4. reply tasks use s6 conversations list -> s7 existing thread -> shared typed s4 -> approval-gated send -> shared sent bubble s5. send_sms_clipboard reuses s0->s1->s2->s3, then s3 longPress -> s8 Paste popup -> s9 pasted -> approval-gated send -> s10 sent bubble.",
+    "note": "Shaped from the AndroidWorld SimpleSmsSend model run and live uiautomator dumps. Empty home -> Start a conversation -> address EditText + confirm -> thread compose -> message field -> SMS send (executor approval card) -> sent bubble terminal; requires_typed s4. reply tasks use s6 conversations list -> s7 existing thread -> shared typed s4 -> approval-gated send -> shared sent bubble s5. send_sms_clipboard reuses s0->s1->s2->s3, then s3 longPress -> s8 Paste popup -> s9 pasted -> approval-gated send -> s10 sent bubble. resend_last uses s6 conversation row -> s7 longPress sent bubble -> s11/s11copy Copy/Done tracked clones -> s7copy longPress field -> s8/s9 paste -> approval-gated send (then).",
     "generated_from": "live uiautomator dumps of com.simplemobiletools.smsmessenger",
     "synthetic_states": []
   },
@@ -322,6 +322,21 @@
         {
           "to": "s7",
           "op": "click",
+          "action": "ui.click(the conversation row for '${name}')",
+          "target": "conversation row whose address matches '${name}'",
+          "find": {
+            "by": "text",
+            "value": "${name}",
+            "match": "exact",
+            "within_ids": [
+              "com.simplemobiletools.smsmessenger:id/conversation_address"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s7",
+          "op": "click",
           "action": "ui.click(the first conversation row)",
           "target": "the most recent (first) conversation row",
           "find": {
@@ -373,10 +388,67 @@
           "target": "the thread message field",
           "find": null,
           "text": "${message}"
+        },
+        {
+          "to": "s11",
+          "op": "long_press",
+          "action": "ui.longPress(the last sent message bubble)",
+          "target": "the first (sent) message bubble in the thread",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_message_body",
+            "match": "exact",
+            "child_index": 0
+          }
         }
       ],
       "explored": [
         "Opening a conversation shows its existing messages and the compose bar."
+      ]
+    },
+    {
+      "id": "s7copy",
+      "label": "Existing thread - sent message copied, message box ready",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_coordinator"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_type_message"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_send_message"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.smsmessenger:id/thread_coordinator",
+          "com.simplemobiletools.smsmessenger:id/thread_type_message",
+          "com.simplemobiletools.smsmessenger:id/thread_send_message"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s8",
+          "op": "long_press",
+          "action": "ui.longPress(the thread message field)",
+          "target": "the thread message field (opens the Paste menu with the copied message)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_type_message",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Tracked clone of s7 after Copy -> Done so the next long press pastes the copied sent message."
       ]
     },
     {
@@ -495,6 +567,86 @@
       "transitions": [],
       "explored": [
         "Sent clipboard text appears as a thread_message_body bubble and the input resets to its placeholder; requires_typed s9 proves the Paste popup step ran."
+      ]
+    },
+    {
+      "id": "s11",
+      "label": "Sent message selected - action bar Copy to clipboard",
+      "final": false,
+      "identify": {
+        "priority": 56,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/cab_copy_to_clipboard"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/action_mode_close_button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.smsmessenger:id/cab_copy_to_clipboard",
+          "com.simplemobiletools.smsmessenger:id/action_mode_close_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s11copy",
+          "op": "click",
+          "action": "ui.click(Copy to clipboard in the selection action bar)",
+          "target": "Copy to clipboard button in the message selection action bar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.smsmessenger:id/cab_copy_to_clipboard",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Long-pressing the sent bubble opens a selection action bar with Done and Copy to clipboard."
+      ]
+    },
+    {
+      "id": "s11copy",
+      "label": "Sent message copied - close the selection action bar",
+      "final": false,
+      "identify": {
+        "priority": 56,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/cab_copy_to_clipboard"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/action_mode_close_button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.smsmessenger:id/cab_copy_to_clipboard",
+          "com.simplemobiletools.smsmessenger:id/action_mode_close_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s7copy",
+          "op": "click",
+          "action": "ui.click(Done in the selection action bar)",
+          "target": "Done button closing the message selection action bar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.smsmessenger:id/action_mode_close_button",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Tracked clone of s11 after Copy; tapping Done returns to the thread with the message on the clipboard."
       ]
     }
   ]

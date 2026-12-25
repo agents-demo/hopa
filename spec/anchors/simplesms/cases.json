@@ -261,6 +261,145 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "c17-resend-open",
+      "task": "Resend the message I just sent to ${name} in Simple SMS Messenger",
+      "kind": "resend_last",
+      "question": "",
+      "calls": [
+        "s6"
+      ],
+      "options": [
+        "s7",
+        "finish"
+      ],
+      "expected": "s7"
+    },
+    {
+      "id": "c18-resend-longpress",
+      "task": "Resend the message I just sent to ${name} in Simple SMS Messenger",
+      "kind": "resend_last",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7"
+      ],
+      "options": [
+        "s11",
+        "finish"
+      ],
+      "expected": "s11"
+    },
+    {
+      "id": "c19-resend-copy",
+      "task": "Resend the message I just sent to ${name} in Simple SMS Messenger",
+      "kind": "resend_last",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11"
+      ],
+      "options": [
+        "s11copy",
+        "finish"
+      ],
+      "expected": "s11copy"
+    },
+    {
+      "id": "c20-resend-close",
+      "task": "Resend the message I just sent to ${name} in Simple SMS Messenger",
+      "kind": "resend_last",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy"
+      ],
+      "options": [
+        "s7copy",
+        "finish"
+      ],
+      "expected": "s7copy"
+    },
+    {
+      "id": "c21-resend-paste-open",
+      "task": "Resend the message I just sent to ${name} in Simple SMS Messenger",
+      "kind": "resend_last",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy"
+      ],
+      "options": [
+        "s8",
+        "finish"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c22-resend-paste",
+      "task": "Resend the message I just sent to ${name} in Simple SMS Messenger",
+      "kind": "resend_last",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy",
+        "s8"
+      ],
+      "options": [
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c23-resend-send",
+      "task": "Resend the message I just sent to ${name} in Simple SMS Messenger",
+      "kind": "resend_last",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy",
+        "s8",
+        "s9"
+      ],
+      "options": [
+        "s10",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "c24-resend-done",
+      "task": "Resend the message I just sent to ${name} in Simple SMS Messenger",
+      "kind": "resend_last",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s11",
+        "s11copy",
+        "s7copy",
+        "s8",
+        "s9",
+        "s10"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

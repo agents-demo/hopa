@@ -2971,6 +2971,21 @@
           ]
         },
         {
+          "kind": "resend_last",
+          "description": "Resend the last message sent to a named contact in Simple SMS Messenger (Send asks approval).",
+          "fields": {
+            "name": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Resend the message I just sent to {name} in Simple SMS Messenger"
+          ],
+          "examples": [
+            "Resend the message I just sent to Mike in Simple SMS Messenger"
+          ]
+        },
+        {
           "kind": "send_sms",
           "description": "Send a text message to a raw number in Simple SMS Messenger.",
           "fields": {
@@ -3073,6 +3088,20 @@
               "values": [],
               "default": "",
               "example": "+15459061746"
+            }
+          }
+        },
+        {
+          "id": "resend_last",
+          "description": "Resend the last message sent to a named contact in Simple SMS Messenger (Send asks approval).",
+          "params": {
+            "name": {
+              "type": "text",
+              "required": true,
+              "description": "Contact name.",
+              "values": [],
+              "default": "",
+              "example": "Mike"
             }
           }
         }

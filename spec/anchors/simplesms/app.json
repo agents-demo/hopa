@@ -49,11 +49,20 @@
         "number": "text"
       },
       "engine_task": "send clipboard message"
+    },
+    {
+      "kind": "resend_last",
+      "pattern": "^(?:please\\s+)?resend\\s+the\\s+message\\s+i\\s+just\\s+sent\\s+to\\s+(?P<name>[A-Za-z][A-Za-z .'-]{0,59}?)(?:\\s+in\\s+simple\\s+sms\\s+messenger)?\\s*$",
+      "fields": {
+        "name": "text"
+      },
+      "engine_task": "resend last message"
     }
   ],
   "mask_vars": [
-    "number",
-    "message"
+    "message",
+    "name",
+    "number"
   ],
   "task_mask": true,
   "label_cues": {
@@ -77,6 +86,11 @@
       "message",
       "clipboard",
       "sms"
+    ],
+    "resend_last": [
+      "resend",
+      "message",
+      "sms"
     ]
   },
   "kind_terminals": {
@@ -91,13 +105,17 @@
     ],
     "send_sms_clipboard": [
       "s10"
+    ],
+    "resend_last": [
+      "s10"
     ]
   },
   "requires_typed": {
     "send_sms": "s4",
     "reply_number": "s4",
     "reply_most_recent": "s4",
-    "send_sms_clipboard": "s9"
+    "send_sms_clipboard": "s9",
+    "resend_last": "s9"
   },
   "finish_states": [
     "s5",
@@ -107,7 +125,8 @@
     "send_sms": "New-conversation SMS send to a raw number; the executor approval card gates the Send tap and the sent thread bubble proves the result.",
     "reply_number": "Replies to an existing thread (number match or the first/most recent conversation), approval-gated send and sent bubble proof.",
     "reply_most_recent": "Replies to an existing thread (number match or the first/most recent conversation), approval-gated send and sent bubble proof.",
-    "send_sms_clipboard": "New-conversation SMS whose body is pasted from the system clipboard via long-press Paste; the send tap is approval-gated and the pasted-then-sent thread proves the result."
+    "send_sms_clipboard": "New-conversation SMS whose body is pasted from the system clipboard via long-press Paste; the send tap is approval-gated and the pasted-then-sent thread proves the result.",
+    "resend_last": "Opens the named conversation, copies the first (last sent) message bubble via the action bar, pastes it back into the message field, and sends with approval (then)."
   },
   "error_texts": [],
   "evidence_prefix": "simplesms"

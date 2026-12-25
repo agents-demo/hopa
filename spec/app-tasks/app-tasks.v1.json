@@ -2263,6 +2263,22 @@
           }
         },
         {
+          "id": "resend_last",
+          "description": "Resend the last message sent to a named contact in Simple SMS Messenger (Send asks approval).",
+          "params": {
+            "name": {
+              "type": "text",
+              "required": true,
+              "description": "Contact name.",
+              "example": "Mike"
+            }
+          },
+          "anchor": {
+            "kind": "resend_last",
+            "mission": "Resend the message I just sent to {name} in Simple SMS Messenger"
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {
