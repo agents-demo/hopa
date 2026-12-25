@@ -281,6 +281,9 @@ address in one tap.
   clipboard focuses the address bar, types the text, long-presses it and taps Copy.
 - On Android, **Clock** also covers creating a timer without starting it by tapping the
   six-digit HHMMSS keypad and proving the final display.
+- On Android, **Turn on Wifi, then open an app** is handled by the planner as a Settings
+  Wi-Fi step followed by the target app's open-app mission; the Settings open-app mission
+  also accepts its already-open Wi-Fi page.
 - On Android, the **Camera, Clock, Contacts, Settings and Phone dialer** anchors also open
   their app from an "Open the <app> app." request and finish on the home screen without
   blindly allowing system permission prompts.

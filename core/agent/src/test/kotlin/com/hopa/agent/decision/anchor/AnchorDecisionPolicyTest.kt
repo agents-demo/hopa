@@ -4587,6 +4587,23 @@ class AnchorDecisionPolicyTest {
         assertTrue(tap.then.orEmpty().contains("location marker added"), tap.then.orEmpty())
     }
 
+    @Test
+    fun `settings open-app mission finishes when Settings is already on the Wi-Fi page`() {
+        val anchor = AnchorCatalog.load(listOf("settings")).single()
+        val goal = "Open the settings app. Clear any pop-ups that may appear by granting all " +
+            "permissions that are required."
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+        val wifiOn = screen(
+            "com.android.settings",
+            ObservationNode(id = "android:id/switch_widget", checked = true),
+            ObservationNode(id = "android:id/title", text = "Wi-Fi"),
+        )
+        val done = policy.anchorOn(goal, wifiOn)
+        assertTrue(done is Decision.Say, "done=$done")
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 

@@ -127,7 +127,9 @@
       "s7on"
     ],
     "open_app": [
-      "s1"
+      "s1",
+      "s3on",
+      "s3off"
     ]
   },
   "requires_typed": {

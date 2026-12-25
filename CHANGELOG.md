@@ -257,6 +257,12 @@
   context menu (finishes with `then`). Benchmark: `OsmAndMarker` passes with every step
   from `anchors` and no handoffs on seeds 30 and 123 (15,452 / 11,215 planner tokens vs a
   179,648-token failed model-only baseline).
+- **Turn on Wifi then open an app**: the planner splits "Turn on Wifi, then open the
+  <app> app" into the Settings `wifi_on` mission followed by the target app's `open_app`
+  mission; `open_app` on Settings also accepts states s3on/s3off (already open on its
+  Wi-Fi page) so the composite finishes with all-anchor steps. Benchmark:
+  `TurnOnWifiAndOpenApp` passes with every step from `anchors` and no handoffs on seeds 30
+  (settings) and 123 (contacts) (18,778 / 18,783 planner tokens).
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single
