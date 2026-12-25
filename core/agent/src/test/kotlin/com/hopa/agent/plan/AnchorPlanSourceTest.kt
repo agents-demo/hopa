@@ -501,4 +501,19 @@ class AnchorPlanSourceTest {
         assertTrue(system.contains("markor"), system)
         assertTrue(system.contains("create_folder"), system)
     }
+
+    @Test
+    fun `a clock stopwatch mission becomes the anchor step`() = runBlocking {
+        val goal = "Run the stopwatch."
+        val model = ScriptedModel(listOf("clock: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("clock", step.app)
+        assertEquals(goal, step.mission)
+        val system = model.requests.single().messages.first().content
+        assertTrue(system.contains("clock"), system)
+        assertTrue(system.contains("run_stopwatch"), system)
+    }
 }

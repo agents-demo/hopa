@@ -1761,4 +1761,84 @@ class AnchorDecisionPolicyTest {
         assertNull(done.error)
         assertTrue(done.answer.contains("Note deleted"), done.answer)
     }
+
+    private val clockPkg = "com.google.android.deskclock"
+    private val clockId = "com.google.android.deskclock:id/"
+
+    private fun clockHome() = screen(
+        clockPkg,
+        ObservationNode(id = clockId + "action_bar_title", text = "Clock"),
+        ObservationNode(
+            ref = "stopwatch-tab",
+            type = "FrameLayout",
+            id = clockId + "tab_menu_stopwatch",
+            description = "Stopwatch",
+            clickable = true,
+            bounds = listOf(648, 2127, 864, 2337),
+        ),
+    )
+
+    private fun clockPaused() = screen(
+        clockPkg,
+        ObservationNode(id = clockId + "action_bar_title", text = "Stopwatch"),
+        ObservationNode(id = clockId + "stopwatch_time_wrapper"),
+        ObservationNode(
+            ref = "fab",
+            type = BUTTON,
+            id = clockId + "fab",
+            description = "Start",
+            clickable = true,
+            bounds = listOf(414, 1833, 666, 2085),
+        ),
+    )
+
+    private fun clockRunning() = screen(
+        clockPkg,
+        ObservationNode(id = clockId + "action_bar_title", text = "Stopwatch"),
+        ObservationNode(id = clockId + "stopwatch_time_wrapper"),
+        ObservationNode(
+            ref = "fab",
+            type = BUTTON,
+            id = clockId + "fab",
+            description = "Pause",
+            clickable = true,
+            bounds = listOf(414, 1833, 666, 2085),
+        ),
+        ObservationNode(description = "Lap", clickable = true),
+    )
+
+    @Test
+    fun `clock stopwatch missions open the tab, start or pause`() {
+        val anchor = AnchorCatalog.load(listOf("clock")).single()
+        val launcher = screen("com.android.launcher", ObservationNode(text = "Home"))
+
+        val runGoal = "Run the stopwatch."
+        val runParsed = MissionParser.parse(anchor, runGoal)
+        assertEquals("OK", runParsed.status, runParsed.reason)
+        val run = AnchorDecisionPolicy(runGoal, listOf(anchor), mission = runParsed)
+        assertEquals(
+            "ui.launch",
+            (run.cameraOn(runGoal, launcher) as Decision.Act).action.kind,
+        )
+        val tab = run.cameraOn(runGoal, clockHome()) as Decision.Act
+        assertEquals("ui.tap", tab.action.kind)
+        assertEquals("stopwatch-tab", tab.action.ref)
+        val start = run.cameraOn(runGoal, clockPaused()) as Decision.Act
+        assertEquals("ui.tap", start.action.kind)
+        assertEquals("fab", start.action.ref)
+        val running = run.cameraOn(runGoal, clockRunning()) as Decision.Say
+        assertNull(running.error)
+        assertTrue(running.answer.contains("Stopwatch running"), running.answer)
+
+        val pauseGoal = "Pause the stopwatch."
+        val pauseParsed = MissionParser.parse(anchor, pauseGoal)
+        assertEquals("OK", pauseParsed.status, pauseParsed.reason)
+        val pause = AnchorDecisionPolicy(pauseGoal, listOf(anchor), mission = pauseParsed)
+        assertEquals("ui.launch", (pause.cameraOn(pauseGoal, launcher) as Decision.Act).action.kind)
+        val pauseTab = pause.cameraOn(pauseGoal, clockHome()) as Decision.Act
+        assertEquals("stopwatch-tab", pauseTab.action.ref)
+        val paused = pause.cameraOn(pauseGoal, clockPaused()) as Decision.Say
+        assertNull(paused.error)
+        assertTrue(paused.answer.contains("Stopwatch paused"), paused.answer)
+    }
 }

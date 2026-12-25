@@ -43,6 +43,12 @@
   `MarkorCreateFolder`, `MarkorCreateNote` and `MarkorDeleteNote` pass with every step
   from `anchors` (4,649 / 4,943 / 5,088 planner tokens vs 65,879 / 82,342 / 45,046 in
   model-only); the mirror dry-run walks all three to their terminals.
+- **Clock stopwatch anchor** (`spec/anchors/clock`, missions `run_stopwatch` and
+  `pause_stopwatch`): running or pausing the stopwatch opens the Stopwatch tab and uses
+  the Start button (paused) or Pause/Lap landmarks (running) as states; `pause_stopwatch`
+  finishes on the paused screen and also pauses a running stopwatch. Benchmark:
+  `ClockStopWatchRunning` and `ClockStopWatchPausedVerify` pass with every step from
+  `anchors` (4,948 / 4,987 planner tokens vs 27,651 / 20,845 in model-only).
 - Android **Act → How HOPA acts → Steps → Auto** now has a **Planner first**
   sub-option (on by default). When on, the configured planner runs before the
   deterministic recipe, hand-written graph and canonical-command rungs; turn it

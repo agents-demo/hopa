@@ -319,6 +319,55 @@
       ]
     },
     {
+      "id": "clock",
+      "name": "Clock",
+      "package": "com.google.android.deskclock",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "pause_stopwatch",
+          "description": "Pause the Clock stopwatch.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Pause the stopwatch."
+          ],
+          "examples": [
+            "Pause the stopwatch.",
+            "Stop the stopwatch"
+          ]
+        },
+        {
+          "kind": "run_stopwatch",
+          "description": "Run the Clock stopwatch.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Run the stopwatch."
+          ],
+          "examples": [
+            "Run the stopwatch.",
+            "Start the stopwatch"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "run_stopwatch",
+          "description": "Run the Clock stopwatch.",
+          "params": {}
+        },
+        {
+          "id": "pause_stopwatch",
+          "description": "Pause the Clock stopwatch.",
+          "params": {}
+        }
+      ]
+    },
+    {
       "id": "contacts",
       "name": "Contacts",
       "package": "com.google.android.contacts",

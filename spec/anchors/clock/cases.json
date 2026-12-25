@@ -1,0 +1,110 @@
+{
+  "name": "Clock - next-state cases",
+  "provenance": "Case inputs follow the Clock stopwatch missions in app.json. calls is the UI history (last element = current state in graph.json); options are that state's graph transitions plus finish; expected is the next state the rules must produce, or ask_model when the engine must fall back. Illustrative, NOT held-out evaluation data.",
+  "cases": [
+    {
+      "id": "c01-run-home-open-stopwatch",
+      "task": "Run the stopwatch.",
+      "kind": "run_stopwatch",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c02-run-paused-start",
+      "task": "Run the stopwatch.",
+      "kind": "run_stopwatch",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "c03-run-running-done",
+      "task": "Run the stopwatch.",
+      "kind": "run_stopwatch",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c04-pause-home-open-stopwatch",
+      "task": "Pause the stopwatch.",
+      "kind": "pause_stopwatch",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c05-pause-paused-done",
+      "task": "Pause the stopwatch.",
+      "kind": "pause_stopwatch",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c06-pause-running-taps-pause",
+      "task": "Pause the stopwatch.",
+      "kind": "pause_stopwatch",
+      "question": "",
+      "calls": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c07-unknown-kind-home-abstains",
+      "task": "Open the clock app.",
+      "kind": "",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "ask_model"
+    }
+  ]
+}

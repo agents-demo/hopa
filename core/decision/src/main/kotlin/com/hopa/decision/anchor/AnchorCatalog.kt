@@ -22,6 +22,7 @@ object AnchorCatalog {
         "gemini",
         "contacts",
         "markor",
+        "clock",
     )
 
     fun load(names: List<String> = APPS): List<AnchorApp> = names.mapNotNull { name ->

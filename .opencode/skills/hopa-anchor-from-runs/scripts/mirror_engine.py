@@ -346,11 +346,12 @@ def run(anchor: Anchor, mission: str, notes: list[str]) -> tuple[str, list[tuple
                 continue
             return "FAIL: unknown screen", steps
         state = anchor.states[actual]
-        if state["final"]:
-            if actual in anchor.app.get("kind_terminals", {}).get(kind, []):
-                steps.append((actual, "finish"))
-                return f"DONE on {actual} after {len(steps)} actions", steps
-            return "FAIL: the final state is not a terminal of this mission kind", steps
+        # Like AnchorDecisionPolicy.finishAccepted: a final state ends the mission only
+        # when it is a terminal of this mission kind; otherwise the rules keep going
+        # (Clock's paused stopwatch is terminal for pause_stopwatch, not run_stopwatch).
+        if state["final"] and actual in anchor.app.get("kind_terminals", {}).get(kind, []):
+            steps.append((actual, "finish"))
+            return f"DONE on {actual} after {len(steps)} actions", steps
         if not home_reached and actual not in home:
             if back_home_rounds < HOME_BACK_ROUNDS:
                 back_home_rounds += 1

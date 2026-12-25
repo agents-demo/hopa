@@ -1,0 +1,55 @@
+{
+  "name": "Clock",
+  "package": "com.google.android.deskclock",
+  "home_state": "s1",
+  "home_states": [
+    "s1"
+  ],
+  "strip_app_prefix": [
+    "open the clock app and",
+    "open the clock and",
+    "open clock and",
+    "in clock,"
+  ],
+  "strip_app_suffix": [
+    "in the clock app",
+    "in clock"
+  ],
+  "missions": [
+    {
+      "kind": "run_stopwatch",
+      "pattern": "^(?:please\\s+)?(?:run|start)\\s+(?:the\\s+)?stopwatch\\s*[.!]?$",
+      "fields": {}
+    },
+    {
+      "kind": "pause_stopwatch",
+      "pattern": "^(?:please\\s+)?(?:pause|stop)\\s+(?:the\\s+)?stopwatch\\s*[.!]?$",
+      "fields": {}
+    }
+  ],
+  "label_cues": {
+    "run_stopwatch": [
+      "stopwatch"
+    ],
+    "pause_stopwatch": [
+      "stopwatch"
+    ]
+  },
+  "kind_terminals": {
+    "run_stopwatch": [
+      "s3"
+    ],
+    "pause_stopwatch": [
+      "s2"
+    ]
+  },
+  "finish_states": [
+    "s2",
+    "s3"
+  ],
+  "out_of_scope_vars": {},
+  "error_texts": [
+    "Clock keeps stopping"
+  ],
+  "evidence_prefix": "clock"
+}

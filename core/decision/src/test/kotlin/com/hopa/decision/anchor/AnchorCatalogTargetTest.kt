@@ -195,4 +195,11 @@ class AnchorCatalogTargetTest {
         assertNull(AnchorCatalog.target(apps, "Delete all my notes in Markor."))
         assertNull(AnchorCatalog.target(apps, "Delete the newest note in Markor."))
     }
+
+    @Test
+    fun `AndroidWorld stopwatch goals route to the clock anchor`() {
+        assertEquals("Clock", AnchorCatalog.target(apps, "Run the stopwatch.")?.name)
+        assertEquals("Clock", AnchorCatalog.target(apps, "Pause the stopwatch.")?.name)
+        assertNull(AnchorCatalog.target(apps, "Set an alarm for 7 AM."))
+    }
 }

@@ -1,0 +1,125 @@
+{
+  "meta": {
+    "app": "Clock",
+    "package": "com.google.android.deskclock",
+    "device": "medium_phone (emulator-5554)",
+    "screen": "1080x2400",
+    "app_version": "7.4 (504317960)",
+    "task": "Run or pause the stopwatch"
+  },
+  "states": [
+    {
+      "id": "s1",
+      "label": "Clock home - Clock tab active",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Clock",
+            "id": "com.google.android.deskclock:id/action_bar_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.deskclock:id/tab_menu_stopwatch"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(desc='Stopwatch')",
+          "target": "the Stopwatch tab in the bottom navigation",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.deskclock:id/tab_menu_stopwatch",
+            "match": "exact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "label": "Stopwatch paused - Start button ready at 00:00",
+      "final": true,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Stopwatch",
+            "id": "com.google.android.deskclock:id/action_bar_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.deskclock:id/stopwatch_time_wrapper"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.deskclock:id/fab"
+          },
+          {
+            "kind": "desc",
+            "value": "Start",
+            "id": "com.google.android.deskclock:id/fab"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s3",
+          "op": "click",
+          "action": "ui.click(desc='Start')",
+          "target": "Start on the stopwatch",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.deskclock:id/fab",
+            "match": "exact"
+          }
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "label": "Stopwatch running - Pause and Lap shown",
+      "final": true,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Stopwatch",
+            "id": "com.google.android.deskclock:id/action_bar_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.deskclock:id/stopwatch_time_wrapper"
+          },
+          {
+            "kind": "desc",
+            "value": "Pause"
+          },
+          {
+            "kind": "desc",
+            "value": "Lap"
+          }
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(desc='Pause')",
+          "target": "Pause on the running stopwatch",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.deskclock:id/fab",
+            "match": "exact"
+          }
+        }
+      ]
+    }
+  ]
+}

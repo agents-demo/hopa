@@ -254,6 +254,8 @@ address in one tap.
   `.md`/`.txt` note opens the new-item dialog, replaces the name (and extension), types
   the note text in the editor and taps Save; deleting a named note scrolls the list
   (never matching a decoy prefix) and confirms Delete.
+- On Android, **Clock** is covered by an anchor too: running or pausing the stopwatch
+  opens the Stopwatch tab and reads the Start/Pause/Lap landmarks.
 - On Android, when a known-app anchor gets stuck, times out or cannot decide, the
   optional on-device decision model (mmBert, downloaded once from Settings)
   takes over the rest of the turn; if it cannot decide either, HOPA stops

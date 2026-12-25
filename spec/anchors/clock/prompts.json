@@ -1,0 +1,54 @@
+{
+  "name": "Clock - prompt parsing cases",
+  "provenance": "Prompts and the result parse_mission must give, checked offline by AnchorFixturesTest. Clock stopwatch missions; status OK (kind + vars must match), NEEDS_USER (ambiguous or invalid: ask the person), NEEDS_MODEL (no pattern covers it).",
+  "prompts": [
+    {
+      "prompt": "Run the stopwatch.",
+      "status": "OK",
+      "kind": "run_stopwatch",
+      "vars": {}
+    },
+    {
+      "prompt": "Start the stopwatch",
+      "status": "OK",
+      "kind": "run_stopwatch",
+      "vars": {}
+    },
+    {
+      "prompt": "Open the clock app and run the stopwatch.",
+      "status": "OK",
+      "kind": "run_stopwatch",
+      "vars": {}
+    },
+    {
+      "prompt": "Pause the stopwatch.",
+      "status": "OK",
+      "kind": "pause_stopwatch",
+      "vars": {}
+    },
+    {
+      "prompt": "Stop the stopwatch",
+      "status": "OK",
+      "kind": "pause_stopwatch",
+      "vars": {}
+    },
+    {
+      "prompt": "Create a timer with 1 hours, 2 minutes, and 3 seconds. Do not start the timer.",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "Set an alarm for 7 AM.",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "Open the clock app.",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    }
+  ]
+}

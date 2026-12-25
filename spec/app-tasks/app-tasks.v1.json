@@ -1393,6 +1393,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "clock",
+      "name": "Clock",
+      "package": "com.google.android.deskclock",
+      "anchor": "clock",
+      "tasks": [
+        {
+          "id": "run_stopwatch",
+          "description": "Run the Clock stopwatch.",
+          "anchor": {
+            "kind": "run_stopwatch",
+            "mission": "Run the stopwatch."
+          }
+        },
+        {
+          "id": "pause_stopwatch",
+          "description": "Pause the Clock stopwatch.",
+          "anchor": {
+            "kind": "pause_stopwatch",
+            "mission": "Pause the stopwatch."
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
     }
   ]
 }

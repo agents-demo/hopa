@@ -1,0 +1,78 @@
+{
+  "name": "Clock - next-state rules",
+  "provenance": "Rules hand-written for the Clock stopwatch missions in app.json. Flow: Clock home s1 -> Stopwatch tab s2 (paused at 00:00 with Start) -> Start -> s3 (running with Pause and Lap). Pause stops at s2; run stops at s3. Probabilities are ILLUSTRATIVE. finish is the synthetic goal-reached state.",
+  "rules": [
+    {
+      "id": "r01-run-open-stopwatch",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "run_stopwatch"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "Clock home, run-stopwatch mission -> open the Stopwatch tab"
+    },
+    {
+      "id": "r02-run-start",
+      "decision": "s3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "run_stopwatch"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.95,
+      "description": "Stopwatch paused -> tap Start"
+    },
+    {
+      "id": "r03-run-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "run_stopwatch"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3",
+      "probability": 0.95,
+      "description": "Stopwatch running (Pause and Lap visible) -> goal reached"
+    },
+    {
+      "id": "r04-pause-open-stopwatch",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "pause_stopwatch"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "Clock home, pause-stopwatch mission -> open the Stopwatch tab"
+    },
+    {
+      "id": "r05-pause-done-when-paused",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "pause_stopwatch"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.95,
+      "description": "Stopwatch paused (Start visible) -> goal reached"
+    },
+    {
+      "id": "r06-pause-if-running",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "pause_stopwatch"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3",
+      "probability": 0.95,
+      "description": "Stopwatch running -> tap Pause"
+    }
+  ]
+}
