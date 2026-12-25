@@ -1477,6 +1477,72 @@
           }
         },
         {
+          "id": "edit_note_top",
+          "description": "Edit an existing Markor note by adding a header at the top.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "Existing note file name.",
+              "example": "note.md"
+            },
+            "header": {
+              "type": "text",
+              "required": true,
+              "description": "Edit an existing Markor note by adding a header at the top.",
+              "example": "Hello, World!"
+            }
+          },
+          "anchor": {
+            "kind": "edit_note_top",
+            "mission": "Edit {file_name} in Markor. Add to the top of the note {header}"
+          }
+        },
+        {
+          "id": "edit_note_bottom",
+          "description": "Edit an existing Markor note by adding a footer at the bottom.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "Existing note file name.",
+              "example": "note.md"
+            },
+            "footer": {
+              "type": "text",
+              "required": true,
+              "description": "Edit an existing Markor note by adding a footer at the bottom.",
+              "example": "Hello, World!"
+            }
+          },
+          "anchor": {
+            "kind": "edit_note_bottom",
+            "mission": "Edit {file_name} in Markor. Add to the bottom of the note {footer}"
+          }
+        },
+        {
+          "id": "edit_note_replace",
+          "description": "Edit an existing Markor note by replacing its text.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "Existing note file name.",
+              "example": "note.md"
+            },
+            "replacement": {
+              "type": "text",
+              "required": true,
+              "description": "Edit an existing Markor note by replacing its text.",
+              "example": "Hello, World!"
+            }
+          },
+          "anchor": {
+            "kind": "edit_note_replace",
+            "mission": "Edit {file_name} in Markor. Replace the text with {replacement}"
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

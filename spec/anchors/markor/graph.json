@@ -6,9 +6,9 @@
     "screen": "1080x2400",
     "app_version": "2.10.9",
     "task": "Create a folder or a note with text in Markor",
-    "states": "27",
-    "transitions": "29",
-    "note": " delete_all_notes reuses the selection and approval-gated Confirm Delete states in a loop (s15 has note rows -> s9 -> s10 -> s15; empty list is terminal s16). delete_newest_note uses s17 (list screen gated by the marker variable) -> first file row -> approval-gated Confirm Delete; s17 is final only after requires_typed s10. change_note_content opens the note row (s22 -> s19), replaces content/saves (s20/s21), returns to list, long-presses to rename (s24/s25) and proves the new name (s26). add_note_header uses s19 -> s27 (set_text header + blank line + ${current_text}) -> s28 -> s22 -> rename states s9/s24/s25 -> s26."
+    "states": "33",
+    "transitions": "35",
+    "note": " delete_all_notes reuses the selection and approval-gated Confirm Delete states in a loop (s15 has note rows -> s9 -> s10 -> s15; empty list is terminal s16). delete_newest_note uses s17 (list screen gated by the marker variable) -> first file row -> approval-gated Confirm Delete; s17 is final only after requires_typed s10. change_note_content opens the note row (s22 -> s19), replaces content/saves (s20/s21), returns to list, long-presses to rename (s24/s25) and proves the new name (s26). add_note_header uses s19 -> s27 (set_text header + blank line + ${current_text}) -> s28 -> s22 -> rename states s9/s24/s25 -> s26. edit_note_{top,bottom,replace} use s19 -> s29/s31/s33 -> s30/s32/s34 (${current_text} preserves existing editor content for top/bottom)."
   },
   "states": [
     {
@@ -842,6 +842,30 @@
           "target": "the note editor (prepends the header before the existing content)",
           "find": null,
           "text": "${header}\n\n${current_text}"
+        },
+        {
+          "to": "s29",
+          "op": "set_text",
+          "action": "ui.type(header + newline + existing content)",
+          "target": "the note editor (adds the header at the top)",
+          "find": null,
+          "text": "${header}\n${current_text}"
+        },
+        {
+          "to": "s31",
+          "op": "set_text",
+          "action": "ui.type(existing content + newline + footer)",
+          "target": "the note editor (adds the footer at the bottom)",
+          "find": null,
+          "text": "${current_text}\n${footer}"
+        },
+        {
+          "to": "s33",
+          "op": "set_text",
+          "action": "ui.type(replacement text)",
+          "target": "the note editor (replaces the content)",
+          "find": null,
+          "text": "${replacement}"
         }
       ],
       "explored": [
@@ -1254,6 +1278,264 @@
           "find": null
         }
       ]
+    },
+    {
+      "id": "s29",
+      "label": "Note editor - s29 edit ready",
+      "final": false,
+      "identify": {
+        "priority": 78,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "text",
+            "value": "${base}",
+            "id": "net.gsantner.markor:id/note__activity__text_note_title"
+          },
+          {
+            "kind": "text_prefix",
+            "value": "${header}",
+            "id": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "net.gsantner.markor:id/action_save",
+          "net.gsantner.markor:id/note__activity__text_note_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s30",
+          "op": "click",
+          "action": "ui.click(Save in the note toolbar)",
+          "target": "Save button in the note toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/action_save",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s30",
+      "label": "Note editor - header added at the top and saved",
+      "final": true,
+      "identify": {
+        "priority": 78,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "text",
+            "value": "${base}",
+            "id": "net.gsantner.markor:id/note__activity__text_note_title"
+          },
+          {
+            "kind": "text_prefix",
+            "value": "${header}",
+            "id": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "net.gsantner.markor:id/action_save",
+          "net.gsantner.markor:id/note__activity__text_note_title"
+        ]
+      },
+      "transitions": [],
+      "explored": []
+    },
+    {
+      "id": "s31",
+      "label": "Note editor - s31 edit ready",
+      "final": false,
+      "identify": {
+        "priority": 78,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "text",
+            "value": "${base}",
+            "id": "net.gsantner.markor:id/note__activity__text_note_title"
+          },
+          {
+            "kind": "text_contains",
+            "value": "${footer}",
+            "id": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "net.gsantner.markor:id/action_save",
+          "net.gsantner.markor:id/note__activity__text_note_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s32",
+          "op": "click",
+          "action": "ui.click(Save in the note toolbar)",
+          "target": "Save button in the note toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/action_save",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s32",
+      "label": "Note editor - footer added at the bottom and saved",
+      "final": true,
+      "identify": {
+        "priority": 78,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "text",
+            "value": "${base}",
+            "id": "net.gsantner.markor:id/note__activity__text_note_title"
+          },
+          {
+            "kind": "text_contains",
+            "value": "${footer}",
+            "id": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "net.gsantner.markor:id/action_save",
+          "net.gsantner.markor:id/note__activity__text_note_title"
+        ]
+      },
+      "transitions": [],
+      "explored": []
+    },
+    {
+      "id": "s33",
+      "label": "Note editor - s33 edit ready",
+      "final": false,
+      "identify": {
+        "priority": 78,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "text",
+            "value": "${base}",
+            "id": "net.gsantner.markor:id/note__activity__text_note_title"
+          },
+          {
+            "kind": "focused_text",
+            "value": "${replacement}",
+            "id": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "net.gsantner.markor:id/action_save",
+          "net.gsantner.markor:id/note__activity__text_note_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s34",
+          "op": "click",
+          "action": "ui.click(Save in the note toolbar)",
+          "target": "Save button in the note toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/action_save",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s34",
+      "label": "Note editor - content replaced and saved",
+      "final": true,
+      "identify": {
+        "priority": 78,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "text",
+            "value": "${base}",
+            "id": "net.gsantner.markor:id/note__activity__text_note_title"
+          },
+          {
+            "kind": "focused_text",
+            "value": "${replacement}",
+            "id": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "net.gsantner.markor:id/action_save",
+          "net.gsantner.markor:id/note__activity__text_note_title"
+        ]
+      },
+      "transitions": [],
+      "explored": []
     }
   ]
 }

@@ -101,17 +101,46 @@
         "header": "text",
         "new": "text"
       }
+    },
+    {
+      "kind": "edit_note_top",
+      "pattern": "^(?:please\\s+)?edit\\s+(?P<original>(?P<base>[^.\\s\"]+)\\.[^\"\\s]+)\\s+in\\s+markor\\.?\\s+add\\s+to\\s+the\\s+top\\s+of\\s+the\\s+note\\s+(?P<header>.+?)\\s*$",
+      "fields": {
+        "original": "text",
+        "base": "text",
+        "header": "text"
+      }
+    },
+    {
+      "kind": "edit_note_bottom",
+      "pattern": "^(?:please\\s+)?edit\\s+(?P<original>(?P<base>[^.\\s\"]+)\\.[^\"\\s]+)\\s+in\\s+markor\\.?\\s+add\\s+to\\s+the\\s+bottom\\s+of\\s+the\\s+note\\s+(?P<footer>.+?)\\s*$",
+      "fields": {
+        "original": "text",
+        "base": "text",
+        "footer": "text"
+      }
+    },
+    {
+      "kind": "edit_note_replace",
+      "pattern": "^(?:please\\s+)?edit\\s+(?P<original>(?P<base>[^.\\s\"]+)\\.[^\"\\s]+)\\s+in\\s+markor\\.?\\s+replace\\s+the\\s+text\\s+with\\s+(?P<replacement>.+?)\\s*$",
+      "fields": {
+        "original": "text",
+        "base": "text",
+        "replacement": "text"
+      }
     }
   ],
   "mask_vars": [
     "base",
     "content",
     "ext",
+    "footer",
     "header",
     "marker",
     "name",
     "new",
     "original",
+    "replacement",
     "scope",
     "text"
   ],
@@ -146,6 +175,18 @@
       "adding",
       "header",
       "rename"
+    ],
+    "edit_note_replace": [
+      "edit",
+      "note"
+    ],
+    "edit_note_top": [
+      "edit",
+      "note"
+    ],
+    "edit_note_bottom": [
+      "edit",
+      "note"
     ]
   },
   "kind_terminals": {
@@ -169,6 +210,15 @@
     ],
     "add_note_header": [
       "s26"
+    ],
+    "edit_note_replace": [
+      "s34"
+    ],
+    "edit_note_top": [
+      "s30"
+    ],
+    "edit_note_bottom": [
+      "s32"
     ]
   },
   "finish_states": [
@@ -177,7 +227,10 @@
     "s14",
     "s16",
     "s17",
-    "s26"
+    "s26",
+    "s30",
+    "s32",
+    "s34"
   ],
   "out_of_scope_vars": {
     "name": "the dialog field accepts plain ASCII names; quotes and non-ASCII names go to the general model",
@@ -188,7 +241,8 @@
     "delete_all": "Delete all notes deletes the visible note rows one at a time, approval-gated on each Confirm Delete; a list with no note rows at the start cannot prove a deletion (requires_typed s10).",
     "delete_newest": "Deletes the newest note (first file row in Markor's date-sorted list), approval-gated on Confirm Delete.",
     "change_content": "Updates an existing root note (content replaced in the editor, saved, then renamed from the selection toolbar); the original file must be in the Markor root.",
-    "add_header": "Prepends the requested header plus a blank line to the existing note content (preserved via the editor field text) and renames it."
+    "add_header": "Prepends the requested header plus a blank line to the existing note content (preserved via the editor field text) and renames it.",
+    "edit_note": "Edits an existing root note in place (top prepend, bottom append, or replace) and saves it; no rename."
   },
   "error_texts": [
     "Folder could not be created",
@@ -200,6 +254,9 @@
     "delete_all_notes": "s10",
     "delete_newest_note": "s10",
     "change_note_content": "s21",
-    "add_note_header": "s28"
+    "add_note_header": "s28",
+    "edit_note_replace": "s33",
+    "edit_note_top": "s29",
+    "edit_note_bottom": "s31"
   }
 }

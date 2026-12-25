@@ -83,12 +83,6 @@
       }
     },
     {
-      "prompt": "Edit alpha_note.md in Markor. Add to the top of the note hello",
-      "status": "NEEDS_MODEL",
-      "kind": "",
-      "vars": {}
-    },
-    {
       "prompt": "Create a new note in Markor named lunch.pdf with the following text: soup",
       "status": "NEEDS_MODEL",
       "kind": "",
@@ -220,6 +214,36 @@
     {
       "prompt": "Update the Markor note draft.md by adding text \"Header\" and rename it to final.md.",
       "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Edit note_SiFbv.txt in Markor. Add to the top of the note Hello, World!",
+      "status": "OK",
+      "kind": "edit_note_top",
+      "vars": {
+        "original": "note_SiFbv.txt",
+        "base": "note_SiFbv",
+        "header": "Hello, World!"
+      }
+    },
+    {
+      "prompt": "Edit note_X36Lr.txt in Markor. Add to the bottom of the note It's a bird, it's a plane.",
+      "status": "OK",
+      "kind": "edit_note_bottom",
+      "vars": {
+        "original": "note_X36Lr.txt",
+        "base": "note_X36Lr",
+        "footer": "It's a bird, it's a plane."
+      }
+    },
+    {
+      "prompt": "Edit note_X36Lr.txt in Markor. Replace the text with New content.",
+      "status": "OK",
+      "kind": "edit_note_replace",
+      "vars": {
+        "original": "note_X36Lr.txt",
+        "base": "note_X36Lr",
+        "replacement": "New content."
+      }
     }
   ]
 }

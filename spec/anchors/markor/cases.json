@@ -832,6 +832,179 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "c50-edit-top-open",
+      "task": "Edit ${original} in Markor. Add to the top of the note ${header}",
+      "kind": "edit_note_top",
+      "question": "",
+      "calls": [
+        "s22"
+      ],
+      "options": [
+        "s19",
+        "s9",
+        "finish"
+      ],
+      "expected": "s19"
+    },
+    {
+      "id": "c51-edit-top-type",
+      "task": "Edit ${original} in Markor. Add to the top of the note ${header}",
+      "kind": "edit_note_top",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19"
+      ],
+      "options": [
+        "s20",
+        "s27",
+        "s29",
+        "finish"
+      ],
+      "expected": "s29"
+    },
+    {
+      "id": "c52-edit-top-save",
+      "task": "Edit ${original} in Markor. Add to the top of the note ${header}",
+      "kind": "edit_note_top",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19",
+        "s29"
+      ],
+      "options": [
+        "s30",
+        "finish"
+      ],
+      "expected": "s30"
+    },
+    {
+      "id": "c53-edit-top-done",
+      "task": "Edit ${original} in Markor. Add to the top of the note ${header}",
+      "kind": "edit_note_top",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19",
+        "s29",
+        "s30"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c54-edit-bottom-open",
+      "task": "Edit ${original} in Markor. Add to the bottom of the note ${footer}",
+      "kind": "edit_note_bottom",
+      "question": "",
+      "calls": [
+        "s22"
+      ],
+      "options": [
+        "s19",
+        "s9",
+        "finish"
+      ],
+      "expected": "s19"
+    },
+    {
+      "id": "c55-edit-bottom-type",
+      "task": "Edit ${original} in Markor. Add to the bottom of the note ${footer}",
+      "kind": "edit_note_bottom",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19"
+      ],
+      "options": [
+        "s31",
+        "finish"
+      ],
+      "expected": "s31"
+    },
+    {
+      "id": "c56-edit-bottom-save",
+      "task": "Edit ${original} in Markor. Add to the bottom of the note ${footer}",
+      "kind": "edit_note_bottom",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19",
+        "s31"
+      ],
+      "options": [
+        "s32",
+        "finish"
+      ],
+      "expected": "s32"
+    },
+    {
+      "id": "c57-edit-bottom-done",
+      "task": "Edit ${original} in Markor. Add to the bottom of the note ${footer}",
+      "kind": "edit_note_bottom",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19",
+        "s31",
+        "s32"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c58-edit-replace-type",
+      "task": "Edit ${original} in Markor. Replace the text with ${replacement}",
+      "kind": "edit_note_replace",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19"
+      ],
+      "options": [
+        "s33",
+        "finish"
+      ],
+      "expected": "s33"
+    },
+    {
+      "id": "c59-edit-replace-save",
+      "task": "Edit ${original} in Markor. Replace the text with ${replacement}",
+      "kind": "edit_note_replace",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19",
+        "s33"
+      ],
+      "options": [
+        "s34",
+        "finish"
+      ],
+      "expected": "s34"
+    },
+    {
+      "id": "c60-edit-replace-done",
+      "task": "Edit ${original} in Markor. Replace the text with ${replacement}",
+      "kind": "edit_note_replace",
+      "question": "",
+      "calls": [
+        "s22",
+        "s19",
+        "s33",
+        "s34"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

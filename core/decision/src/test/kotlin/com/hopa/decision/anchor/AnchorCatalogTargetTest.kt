@@ -225,6 +225,25 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld edit-note goal routes to the markor anchor`() {
+        assertEquals(
+            "Markor",
+            AnchorCatalog.target(apps, "Edit note_SiFbv.txt in Markor. Add to the top of the note Hello, World!")?.name,
+        )
+        assertEquals(
+            "Markor",
+            AnchorCatalog.target(
+                apps,
+                "Edit note_X36Lr.txt in Markor. Add to the bottom of the note It's a bird, it's a plane.",
+            )?.name,
+        )
+        assertEquals(
+            "Markor",
+            AnchorCatalog.target(apps, "Edit note_X36Lr.txt in Markor. Replace the text with New content.")?.name,
+        )
+    }
+
+    @Test
     fun `an AndroidWorld add-note-header goal routes to the markor anchor`() {
         assertEquals(
             "Markor",

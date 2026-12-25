@@ -1754,6 +1754,57 @@
             "Delete the note in Markor named bold_king_edited.",
             "Please delete the note in Markor named grocery_list_weekly.md."
           ]
+        },
+        {
+          "kind": "edit_note_bottom",
+          "description": "Edit an existing Markor note by adding a footer at the bottom.",
+          "fields": {
+            "original": "text",
+            "base": "text",
+            "footer": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Edit {file_name} in Markor. Add to the bottom of the note {footer}"
+          ],
+          "examples": [
+            "Edit note_X36Lr.txt in Markor. Add to the bottom of the note It's a bird, it's a plane."
+          ]
+        },
+        {
+          "kind": "edit_note_replace",
+          "description": "Edit an existing Markor note by replacing its text.",
+          "fields": {
+            "original": "text",
+            "base": "text",
+            "replacement": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Edit {file_name} in Markor. Replace the text with {replacement}"
+          ],
+          "examples": [
+            "Edit note_X36Lr.txt in Markor. Replace the text with New content."
+          ]
+        },
+        {
+          "kind": "edit_note_top",
+          "description": "Edit an existing Markor note by adding a header at the top.",
+          "fields": {
+            "original": "text",
+            "base": "text",
+            "header": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Edit {file_name} in Markor. Add to the top of the note {header}"
+          ],
+          "examples": [
+            "Edit note_SiFbv.txt in Markor. Add to the top of the note Hello, World!"
+          ]
         }
       ],
       "tasks": [
@@ -1874,6 +1925,72 @@
               "values": [],
               "default": "",
               "example": "renamed.md"
+            }
+          }
+        },
+        {
+          "id": "edit_note_top",
+          "description": "Edit an existing Markor note by adding a header at the top.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "Existing note file name.",
+              "values": [],
+              "default": "",
+              "example": "note.md"
+            },
+            "header": {
+              "type": "text",
+              "required": true,
+              "description": "Edit an existing Markor note by adding a header at the top.",
+              "values": [],
+              "default": "",
+              "example": "Hello, World!"
+            }
+          }
+        },
+        {
+          "id": "edit_note_bottom",
+          "description": "Edit an existing Markor note by adding a footer at the bottom.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "Existing note file name.",
+              "values": [],
+              "default": "",
+              "example": "note.md"
+            },
+            "footer": {
+              "type": "text",
+              "required": true,
+              "description": "Edit an existing Markor note by adding a footer at the bottom.",
+              "values": [],
+              "default": "",
+              "example": "Hello, World!"
+            }
+          }
+        },
+        {
+          "id": "edit_note_replace",
+          "description": "Edit an existing Markor note by replacing its text.",
+          "params": {
+            "file_name": {
+              "type": "text",
+              "required": true,
+              "description": "Existing note file name.",
+              "values": [],
+              "default": "",
+              "example": "note.md"
+            },
+            "replacement": {
+              "type": "text",
+              "required": true,
+              "description": "Edit an existing Markor note by replacing its text.",
+              "values": [],
+              "default": "",
+              "example": "Hello, World!"
             }
           }
         }

@@ -83,6 +83,13 @@
   toolbar and proves the renamed row. Benchmark: `MarkorAddNoteHeader` passes with
   every step from `anchors` and no handoffs (6,992 / 15,913 planner tokens on seeds
   30 / 123 vs a failed 104,490-token model-only run).
+- Markor **edit-note mission** (`edit_note_top`, `edit_note_bottom`,
+  `edit_note_replace`): "Edit <file> in Markor. Add to the top/bottom of the note
+  <text>" or "Replace the text with <text>" opens the note, preserves the visible
+  editor content around the inserted text via `${current_text}` (or replaces it),
+  saves, and finishes on the saved editor state. Benchmark: `MarkorEditNote` passes
+  with every step from `anchors` and no handoffs on seed 30 (top: 7,504 planner tokens
+  vs 37,252 model-only) and seed 123 (bottom: 7,522 vs 46,123).
 - **Clock stopwatch anchor** (`spec/anchors/clock`, missions `run_stopwatch` and
   `pause_stopwatch`): running or pausing the stopwatch opens the Stopwatch tab and uses
   the Start button (paused) or Pause/Lap landmarks (running) as states; `pause_stopwatch`

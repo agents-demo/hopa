@@ -2282,6 +2282,52 @@ class AnchorDecisionPolicyTest {
         assertTrue(done.answer.contains("renamed note"), done.answer)
     }
 
+    @Test
+    fun `markor edit-note edits top bottom or replaces and saves`() {
+        val anchor = AnchorCatalog.load(listOf("markor")).single()
+        val old = "Actions speak louder than words.\n"
+        val cases = listOf(
+            Triple(
+                "Edit note_SiFbv.txt in Markor. Add to the top of the note Hello, World!",
+                "Hello, World!\n$old",
+                "Hello, World!\n$old",
+            ),
+            Triple(
+                "Edit note_X36Lr.txt in Markor. Add to the bottom of the note It's a bird, it's a plane.",
+                "$old\nIt's a bird, it's a plane.",
+                "$old\nIt's a bird, it's a plane.",
+            ),
+            Triple(
+                "Edit note_X36Lr.txt in Markor. Replace the text with New content.",
+                "New content.",
+                "New content.",
+            ),
+        )
+        for ((goal, expectedType, typedText) in cases) {
+            val parsed = MissionParser.parse(anchor, goal)
+            assertEquals("OK", parsed.status, parsed.reason)
+            val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed)
+            assertEquals(
+                "ui.launch",
+                (
+                    policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+                    ).action.kind,
+            )
+            val fileName = if (goal.contains("SiFbv")) "note_SiFbv.txt" else "note_X36Lr.txt"
+            val base = fileName.removeSuffix(".txt")
+            val open = policy.anchorOn(goal, markorListWithNotes(fileName, "noise.md")) as Decision.Act
+            assertEquals("ui.tap", open.action.kind)
+            val type = policy.anchorOn(goal, markorExistingEditor(base, old)) as Decision.Act
+            assertEquals("ui.type", type.action.kind)
+            assertEquals(expectedType, type.action.text)
+            val save = policy.anchorOn(goal, markorExistingEditor(base, typedText)) as Decision.Act
+            assertEquals("save", save.action.ref)
+            val done = policy.anchorOn(goal, markorExistingEditor(base, typedText)) as Decision.Say
+            assertNull(done.error, goal)
+            assertTrue(done.answer.contains("Note editor"), "$goal answer=${done.answer}")
+        }
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 
