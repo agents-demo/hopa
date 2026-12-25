@@ -21,8 +21,25 @@
       }
     },
     {
-      "prompt": "Reply to the most recent text message using Simple SMS Messenger with message: Hi",
+      "prompt": "Resend the message I just sent to Mike in Simple SMS Messenger",
       "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Reply to +16597910719 with message: On my way. in Simple SMS Messenger",
+      "status": "OK",
+      "kind": "reply_number",
+      "vars": {
+        "number": "+16597910719",
+        "message": "On my way."
+      }
+    },
+    {
+      "prompt": "Reply to the most recent text message using Simple SMS Messenger with message: Thanks!",
+      "status": "OK",
+      "kind": "reply_most_recent",
+      "vars": {
+        "message": "Thanks!"
+      }
     }
   ]
 }

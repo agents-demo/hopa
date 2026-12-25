@@ -2177,6 +2177,44 @@
           }
         },
         {
+          "id": "reply_number",
+          "description": "Reply to a number's SMS thread in Simple SMS Messenger (Send asks approval).",
+          "params": {
+            "number": {
+              "type": "text",
+              "required": true,
+              "description": "Recipient number.",
+              "example": "+16597910719"
+            },
+            "message": {
+              "type": "text",
+              "required": true,
+              "description": "Reply body.",
+              "example": "On my way."
+            }
+          },
+          "anchor": {
+            "kind": "reply_number",
+            "mission": "Reply to {number} with message: {message} in Simple SMS Messenger"
+          }
+        },
+        {
+          "id": "reply_most_recent",
+          "description": "Reply to the most recent SMS thread in Simple SMS Messenger (Send asks approval).",
+          "params": {
+            "message": {
+              "type": "text",
+              "required": true,
+              "description": "Reply body.",
+              "example": "Thanks!"
+            }
+          },
+          "anchor": {
+            "kind": "reply_most_recent",
+            "mission": "Reply to the most recent text message using Simple SMS Messenger with message: {message}"
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

@@ -3,7 +3,8 @@
   "package": "com.simplemobiletools.smsmessenger",
   "home_state": "s0",
   "home_states": [
-    "s0"
+    "s0",
+    "s6"
   ],
   "strip_app_prefix": [
     "open simple sms messenger and",
@@ -23,6 +24,23 @@
         "message": "text"
       },
       "engine_task": "send text message"
+    },
+    {
+      "kind": "reply_number",
+      "pattern": "^(?:please\\s+)?reply\\s+to\\s+(?P<number>\\+?[0-9 ]+?)\\s+with\\s+message:\\s*(?P<message>.+?)(?:\\s+in\\s+simple\\s+sms\\s+messenger)?\\s*$",
+      "fields": {
+        "number": "text",
+        "message": "text"
+      },
+      "engine_task": "reply to number"
+    },
+    {
+      "kind": "reply_most_recent",
+      "pattern": "^(?:please\\s+)?reply\\s+to\\s+(?:the\\s+)?most\\s+recent\\s+text\\s+message(?:\\s+using\\s+simple\\s+sms\\s+messenger)?\\s+with\\s+message:\\s*(?P<message>.+?)\\s*$",
+      "fields": {
+        "message": "text"
+      },
+      "engine_task": "reply to most recent"
     }
   ],
   "mask_vars": [
@@ -35,21 +53,41 @@
       "send",
       "message",
       "sms"
+    ],
+    "reply_number": [
+      "reply",
+      "message",
+      "sms"
+    ],
+    "reply_most_recent": [
+      "reply",
+      "message",
+      "sms"
     ]
   },
   "kind_terminals": {
     "send_sms": [
       "s5"
+    ],
+    "reply_number": [
+      "s5"
+    ],
+    "reply_most_recent": [
+      "s5"
     ]
   },
   "requires_typed": {
-    "send_sms": "s4"
+    "send_sms": "s4",
+    "reply_number": "s4",
+    "reply_most_recent": "s4"
   },
   "finish_states": [
     "s5"
   ],
   "out_of_scope_vars": {
-    "send_sms": "New-conversation SMS send to a raw number; the executor approval card gates the Send tap and the sent thread bubble proves the result."
+    "send_sms": "New-conversation SMS send to a raw number; the executor approval card gates the Send tap and the sent thread bubble proves the result.",
+    "reply_number": "Replies to an existing thread (number match or the first/most recent conversation), approval-gated send and sent bubble proof.",
+    "reply_most_recent": "Replies to an existing thread (number match or the first/most recent conversation), approval-gated send and sent bubble proof."
   },
   "error_texts": [],
   "evidence_prefix": "simplesms"

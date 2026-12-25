@@ -164,6 +164,14 @@
   the sent message bubble with requires_typed s4. Benchmark: `SimpleSmsSend` passes with
   every step from `anchors` and no handoffs on seeds 30 and 123 (8,565 / 8,517 planner
   tokens vs 55,968 in model-only); the benchmark uses `--benchmark-approval`.
+- Simple SMS Messenger **reply missions** (`reply_number`, `reply_most_recent`): "Reply
+  to <number> with message: <message> in Simple SMS Messenger" / "Reply to the most
+  recent text message using Simple SMS Messenger with message: <message>" opens the
+  matching conversation row (or the first/most recent one), types the reply, sends with
+  the executor approval card and proves the sent bubble (shared typed/sent states
+  s4/s5). Benchmark: `SimpleSmsReply` and `SimpleSmsReplyMostRecent` pass with every step
+  from `anchors` and no handoffs on seeds 30 and 123 (9,059 / 8,991 and 9,035 / 9,003
+  planner tokens; `--benchmark-approval`).
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

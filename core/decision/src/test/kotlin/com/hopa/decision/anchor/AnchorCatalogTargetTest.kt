@@ -212,11 +212,19 @@ class AnchorCatalogTargetTest {
                     "Beauty is in the eye of the beholder.",
             )?.name,
         )
-        assertNull(
+        assertEquals(
+            "Simple SMS Messenger",
             AnchorCatalog.target(
                 apps,
                 "Reply to the most recent text message using Simple SMS Messenger with message: Hi",
-            ),
+            )?.name,
+        )
+        assertEquals(
+            "Simple SMS Messenger",
+            AnchorCatalog.target(
+                apps,
+                "Reply to +16597910719 with message: On my way. in Simple SMS Messenger",
+            )?.name,
         )
     }
 

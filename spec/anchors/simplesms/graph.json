@@ -3,10 +3,10 @@
     "app": "Simple SMS Messenger",
     "package": "com.simplemobiletools.smsmessenger",
     "screen": "1080x2400",
-    "states": "6",
-    "transitions": "5",
+    "states": "8",
+    "transitions": "8",
     "task": "Send a text message using Simple SMS Messenger to ${number} with message: ${message}",
-    "note": "Shaped from the AndroidWorld SimpleSmsSend model run and live uiautomator dumps. Empty home -> Start a conversation -> address EditText + confirm -> thread compose -> message field -> SMS send (executor approval card) -> sent bubble terminal; requires_typed s4.",
+    "note": "Shaped from the AndroidWorld SimpleSmsSend model run and live uiautomator dumps. Empty home -> Start a conversation -> address EditText + confirm -> thread compose -> message field -> SMS send (executor approval card) -> sent bubble terminal; requires_typed s4. reply tasks use s6 conversations list -> s7 existing thread -> shared typed s4 -> approval-gated send -> shared sent bubble s5.",
     "generated_from": "live uiautomator dumps of com.simplemobiletools.smsmessenger",
     "synthetic_states": []
   },
@@ -247,10 +247,6 @@
             "kind": "text",
             "value": "${message}",
             "id": "com.simplemobiletools.smsmessenger:id/thread_message_body"
-          },
-          {
-            "kind": "text",
-            "value": "${number}"
           }
         ]
       },
@@ -265,6 +261,111 @@
       "transitions": [],
       "explored": [
         "After sending, the thread lists the message bubble (thread_message_body) and the toolbar still shows the recipient number."
+      ]
+    },
+    {
+      "id": "s6",
+      "label": "SMS home with conversations list",
+      "final": false,
+      "identify": {
+        "priority": 25,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/conversations_list"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/conversation_frame"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/conversation_holder"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.smsmessenger:id/conversations_list",
+          "com.simplemobiletools.smsmessenger:id/conversation_frame",
+          "com.simplemobiletools.smsmessenger:id/conversation_holder",
+          "com.simplemobiletools.smsmessenger:id/conversation_address"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s7",
+          "op": "click",
+          "action": "ui.click(the conversation row for '${number}')",
+          "target": "conversation row whose address matches '${number}'",
+          "find": {
+            "by": "text",
+            "value": "${number}",
+            "match": "exact",
+            "within_ids": [
+              "com.simplemobiletools.smsmessenger:id/conversation_address"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s7",
+          "op": "click",
+          "action": "ui.click(the first conversation row)",
+          "target": "the most recent (first) conversation row",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.smsmessenger:id/conversation_frame",
+            "match": "exact",
+            "child_index": 0,
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Conversation rows are clickable conversation_frame containers with conversation_address/body/date children."
+      ]
+    },
+    {
+      "id": "s7",
+      "label": "Existing thread - message box ready",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_coordinator"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_type_message"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.smsmessenger:id/thread_send_message"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.smsmessenger:id/thread_coordinator",
+          "com.simplemobiletools.smsmessenger:id/thread_type_message",
+          "com.simplemobiletools.smsmessenger:id/thread_send_message"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "set_text",
+          "action": "ui.type(the reply message text)",
+          "target": "the thread message field",
+          "find": null,
+          "text": "${message}"
+        }
+      ],
+      "explored": [
+        "Opening a conversation shows its existing messages and the compose bar."
       ]
     }
   ]

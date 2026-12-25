@@ -113,6 +113,81 @@
         "finish"
       ],
       "expected": "ask_model"
+    },
+    {
+      "id": "c08-reply-number-open",
+      "task": "Reply to ${number} with message: ${message} in Simple SMS Messenger",
+      "kind": "reply_number",
+      "question": "",
+      "calls": [
+        "s6"
+      ],
+      "options": [
+        "s7",
+        "finish"
+      ],
+      "expected": "s7"
+    },
+    {
+      "id": "c09-reply-recent-open",
+      "task": "Reply to the most recent text message using Simple SMS Messenger with message: ${message}",
+      "kind": "reply_most_recent",
+      "question": "",
+      "calls": [
+        "s6"
+      ],
+      "options": [
+        "s7",
+        "finish"
+      ],
+      "expected": "s7"
+    },
+    {
+      "id": "c10-reply-type",
+      "task": "Reply to the most recent text message using Simple SMS Messenger with message: ${message}",
+      "kind": "reply_most_recent",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c11-reply-send",
+      "task": "Reply to the most recent text message using Simple SMS Messenger with message: ${message}",
+      "kind": "reply_most_recent",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s4"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c12-reply-done",
+      "task": "Reply to the most recent text message using Simple SMS Messenger with message: ${message}",
+      "kind": "reply_most_recent",
+      "question": "",
+      "calls": [
+        "s6",
+        "s7",
+        "s4",
+        "s5"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

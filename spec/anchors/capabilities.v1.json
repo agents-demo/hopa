@@ -2678,6 +2678,37 @@
       "values": [],
       "missions": [
         {
+          "kind": "reply_most_recent",
+          "description": "Reply to the most recent SMS thread in Simple SMS Messenger (Send asks approval).",
+          "fields": {
+            "message": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Reply to the most recent text message using Simple SMS Messenger with message: {message}"
+          ],
+          "examples": [
+            "Reply to the most recent text message using Simple SMS Messenger with message: Thanks!"
+          ]
+        },
+        {
+          "kind": "reply_number",
+          "description": "Reply to a number's SMS thread in Simple SMS Messenger (Send asks approval).",
+          "fields": {
+            "number": "text",
+            "message": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Reply to {number} with message: {message} in Simple SMS Messenger"
+          ],
+          "examples": [
+            "Reply to +16597910719 with message: On my way. in Simple SMS Messenger"
+          ]
+        },
+        {
           "kind": "send_sms",
           "description": "Send a text message to a raw number in Simple SMS Messenger.",
           "fields": {
@@ -2715,6 +2746,42 @@
               "values": [],
               "default": "",
               "example": "Beauty is in the eye of the beholder."
+            }
+          }
+        },
+        {
+          "id": "reply_number",
+          "description": "Reply to a number's SMS thread in Simple SMS Messenger (Send asks approval).",
+          "params": {
+            "number": {
+              "type": "text",
+              "required": true,
+              "description": "Recipient number.",
+              "values": [],
+              "default": "",
+              "example": "+16597910719"
+            },
+            "message": {
+              "type": "text",
+              "required": true,
+              "description": "Reply body.",
+              "values": [],
+              "default": "",
+              "example": "On my way."
+            }
+          }
+        },
+        {
+          "id": "reply_most_recent",
+          "description": "Reply to the most recent SMS thread in Simple SMS Messenger (Send asks approval).",
+          "params": {
+            "message": {
+              "type": "text",
+              "required": true,
+              "description": "Reply body.",
+              "values": [],
+              "default": "",
+              "example": "Thanks!"
             }
           }
         }

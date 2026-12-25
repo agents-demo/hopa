@@ -3657,6 +3657,90 @@ class AnchorDecisionPolicyTest {
         assertTrue((done as Decision.Say).answer.contains("sent message bubble"), done.answer)
     }
 
+    private fun smsHomeConversations(number: String) = screen(
+        smsPkg,
+        ObservationNode(id = smsId + "conversations_list"),
+        ObservationNode(
+            ref = "conv-recent",
+            type = "FrameLayout",
+            id = smsId + "conversation_holder",
+            clickable = true,
+            children = listOf(
+                ObservationNode(
+                    ref = "recent-frame",
+                    type = "FrameLayout",
+                    id = smsId + "conversation_frame",
+                    clickable = true,
+                    children = listOf(
+                        ObservationNode(type = "TextView", id = smsId + "conversation_address", text = number),
+                    ),
+                ),
+            ),
+        ),
+        ObservationNode(
+            ref = "conv-other",
+            type = "FrameLayout",
+            id = smsId + "conversation_holder",
+            clickable = true,
+            children = listOf(
+                ObservationNode(
+                    ref = "other-frame",
+                    type = "FrameLayout",
+                    id = smsId + "conversation_frame",
+                    clickable = true,
+                    children = listOf(
+                        ObservationNode(type = "TextView", id = smsId + "conversation_address", text = "+15550001111"),
+                    ),
+                ),
+            ),
+        ),
+    )
+
+    @Test
+    fun `simple sms replies to a number or the most recent conversation`() {
+        val anchor = AnchorCatalog.load(listOf("simplesms")).single()
+        val cases = listOf(
+            Triple(
+                "Reply to +16597910719 with message: On my way. in Simple SMS Messenger",
+                "+16597910719",
+                "recent-frame",
+            ),
+            Triple(
+                "Reply to the most recent text message using Simple SMS Messenger with message: Thanks!",
+                "+16597910719",
+                "conv-recent",
+            ),
+        )
+        for ((goal, number, expectedRow) in cases) {
+            val parsed = MissionParser.parse(anchor, goal)
+            assertEquals("OK", parsed.status, parsed.reason)
+            val message = parsed.variables["message"].orEmpty()
+            var now = 0L
+            val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed, clock = { now })
+            val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+            assertEquals("ui.launch", launch.action.kind)
+            val open = policy.anchorOn(goal, smsHomeConversations(number)) as Decision.Act
+            assertEquals("ui.tap", open.action.kind, goal)
+            assertEquals(expectedRow, open.action.ref, goal)
+            val type = policy.anchorOn(goal, smsThread(number)) as Decision.Act
+            assertEquals("ui.type", type.action.kind, goal)
+            assertEquals(message, type.action.text, goal)
+            val send = policy.anchorOn(goal, smsThread(number, typed = message)) as Decision.Act
+            assertEquals("ui.tap", send.action.kind, goal)
+            assertEquals("send", send.action.ref, goal)
+            var done = policy.anchorOn(goal, smsThread(number, sent = message))
+            var guard = 0
+            while (done is Decision.Act && guard++ < 3 &&
+                (done.action.kind == "ui.wait" || done.action.kind == "ui.observe")
+            ) {
+                if (done.action.kind == "ui.wait") now += done.action.timeoutMs.toLong()
+                done = policy.anchorOn(goal, smsThread(number, sent = message))
+            }
+            assertTrue(done is Decision.Say, "$goal done=$done")
+            assertTrue((done as Decision.Say).answer.contains("sent message bubble"), done.answer)
+        }
+    }
+
     private val filesPkg = "com.google.android.documentsui"
     private val filesId = "com.google.android.documentsui:id/"
 
