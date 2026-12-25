@@ -3263,6 +3263,13 @@ class AnchorDecisionPolicyTest {
         calPkg,
         ObservationNode(id = calId + "month_calendar_holder"),
         ObservationNode(id = calId + "month_view"),
+        ObservationNode(
+            ref = "search",
+            type = "TextView",
+            id = calId + "top_toolbar_search",
+            text = "Search",
+            clickable = true,
+        ),
         ObservationNode(ref = "fab", type = "ImageButton", id = calId + "calendar_fab", clickable = true),
     )
 
@@ -3470,6 +3477,88 @@ class AnchorDecisionPolicyTest {
         val confirm = policy.anchorOn(goal, simpleCalDisclaimer()) as Decision.Act
         assertEquals("ok", confirm.action.ref)
         assertTrue(confirm.then.orEmpty().contains("calendar event saved"))
+    }
+
+    private fun simpleCalSearchFocused() = screen(
+        calPkg,
+        ObservationNode(id = calId + "search_holder"),
+        ObservationNode(
+            ref = "search",
+            type = EDIT,
+            id = calId + "top_toolbar_search",
+            text = "Search",
+            focused = true,
+            clickable = true,
+        ),
+    )
+
+    private fun simpleCalSearchResult(title: String) = screen(
+        calPkg,
+        ObservationNode(id = calId + "search_results_list"),
+        ObservationNode(
+            ref = "event-row",
+            type = "LinearLayout",
+            id = calId + "event_item_holder",
+            clickable = true,
+            children = listOf(
+                ObservationNode(type = "TextView", id = calId + "event_item_title", text = title),
+            ),
+        ),
+        ObservationNode(type = "TextView", id = calId + "event_item_time", text = "23:00 - 23:30"),
+    )
+
+    private fun simpleCalSearchSelected(title: String) = screen(
+        calPkg,
+        ObservationNode(id = calId + "search_results_list"),
+        ObservationNode(type = EDIT, id = calId + "top_toolbar_search", text = title),
+        ObservationNode(id = calId + "action_mode_bar"),
+        ObservationNode(id = calId + "action_mode_close_button"),
+        ObservationNode(ref = "delete", type = "Button", id = calId + "cab_delete", clickable = true),
+        ObservationNode(id = calId + "cab_share", clickable = true),
+    )
+
+    private fun simpleCalDeleteConfirm() = screen(
+        calPkg,
+        ObservationNode(
+            type = "TextView",
+            id = calId + "delete_event_description",
+            text = "Are you sure you want to proceed with the deletion?",
+        ),
+        ObservationNode(type = BUTTON, id = "android:id/button2", text = "No", clickable = true),
+        ObservationNode(ref = "yes", type = BUTTON, id = "android:id/button1", text = "Yes", clickable = true),
+    )
+
+    @Test
+    fun `simple calendar delete-one searches the exact title and asks approval before Yes`() {
+        val anchor = AnchorCatalog.load(listOf("simplecalendarpro")).single()
+        val goal = "In Simple Calendar Pro, delete the calendar event on 2023-10-24 at 23h with the title " +
+            "'Workshop on Project X'"
+        val parsed = MissionParser.parse(anchor, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val store = AnchorApprovalStore()
+        val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed, approvals = store)
+        val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        assertEquals(calPkg, launch.action.app)
+        assertEquals("search", (policy.anchorOn(goal, simpleCalMonth()) as Decision.Act).action.ref)
+        val type = policy.anchorOn(goal, simpleCalSearchFocused()) as Decision.Act
+        assertEquals("ui.type", type.action.kind)
+        assertEquals("Workshop on Project X", type.action.text)
+        val select = policy.anchorOn(goal, simpleCalSearchResult("Workshop on Project X")) as Decision.Act
+        assertEquals("ui.longPress", select.action.kind)
+        assertEquals("event-row", select.action.ref)
+        assertEquals(
+            "delete",
+            (policy.anchorOn(goal, simpleCalSearchSelected("Workshop on Project X")) as Decision.Act).action.ref,
+        )
+        val ask = policy.anchorOn(goal, simpleCalDeleteConfirm()) as Decision.Ask
+        assertTrue(ask.needsApproval)
+        val resumed = AnchorDecisionPolicy("Yes, go ahead", listOf(anchor), approvals = store)
+        val yes = resumed.anchorOn("Yes, go ahead", simpleCalDeleteConfirm()) as Decision.Act
+        assertEquals("ui.tap", yes.action.kind)
+        assertEquals("yes", yes.action.ref)
+        assertNotNull(yes.then)
+        assertTrue(yes.then.orEmpty().contains("calendar event deleted"), yes.then.orEmpty())
     }
 
     private val filesPkg = "com.google.android.documentsui"

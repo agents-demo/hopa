@@ -150,6 +150,13 @@
   and Disclaimer OK. Benchmark: `SimpleCalendarAddRepeatingEvent` passes with every step
   from `anchors` and no handoffs (9,385 / 9,404 planner tokens on seeds 30 / 123 vs a
   failed 300,780-token model-only run).
+- Simple Calendar **delete-one-event mission** (`delete_event_one`): "In Simple
+  Calendar Pro, delete the calendar event on <date> at <hour>h with the title '<title>'"
+  opens the calendar search, types the exact title, long-presses the single matching
+  result, taps Delete and asks approval on the Yes confirmation (then answer). Benchmark:
+  `SimpleCalendarDeleteOneEvent` passes with every step from `anchors` and no handoffs on
+  seeds 30 and 123 (2,790 / 2,784 planner tokens in the final approval turn vs 54,018 in
+  model-only); the benchmark answers the approval with `--benchmark-approval`.
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

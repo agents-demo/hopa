@@ -2313,6 +2313,23 @@
           "examples": [
             "In Simple Calendar Pro, create a calendar event in two weeks from today at 9h with the title 'Review' and the description 'Quarterly review.'. The event should last for 30 mins."
           ]
+        },
+        {
+          "kind": "delete_event_one",
+          "description": "Delete one calendar event by exact title search (asks approval before Yes).",
+          "fields": {
+            "date": "text",
+            "hour": "text",
+            "title": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "In Simple Calendar Pro, delete the calendar event on {date} at {hour}h with the title '{title}'"
+          ],
+          "examples": [
+            "In Simple Calendar Pro, delete the calendar event on 2023-10-24 at 23h with the title 'Workshop on Project X'"
+          ]
         }
       ],
       "tasks": [
@@ -2535,6 +2552,36 @@
               "values": [],
               "default": "",
               "example": "We will understand business objectives."
+            }
+          }
+        },
+        {
+          "id": "delete_event_one",
+          "description": "Delete one calendar event by exact title search (asks approval before Yes).",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Event date yyyy-MM-dd.",
+              "values": [],
+              "default": "",
+              "example": "2023-10-24"
+            },
+            "hour": {
+              "type": "text",
+              "required": true,
+              "description": "Event hour (24h).",
+              "values": [],
+              "default": "",
+              "example": "23"
+            },
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Event title.",
+              "values": [],
+              "default": "",
+              "example": "Workshop on Project X"
             }
           }
         }

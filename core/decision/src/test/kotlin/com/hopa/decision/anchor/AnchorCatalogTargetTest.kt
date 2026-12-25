@@ -188,6 +188,21 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld Simple Calendar delete-one-event goal routes to the anchor`() {
+        assertEquals(
+            "Simple Calendar Pro",
+            AnchorCatalog.target(
+                apps,
+                "In Simple Calendar Pro, delete the calendar event on 2023-10-24 at 23h with the title " +
+                    "'Workshop on Project X'",
+            )?.name,
+        )
+        assertNull(
+            AnchorCatalog.target(apps, "In Simple Calendar Pro, delete all the calendar events on 2023-10-24"),
+        )
+    }
+
+    @Test
     fun `AndroidWorld settings toggle goals route to the settings anchor`() {
         for (goal in listOf(
             "Turn wifi on.",

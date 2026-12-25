@@ -275,7 +275,8 @@ address in one tap.
   (absolute date, tomorrow, two weeks from today, or this weekday) uses the
   `system.addEvent` channel to prefill title/description/time/duration, then taps Save
   and confirms the Disclaimer dialog; recurring events also pick Daily/Weekly in the
-  repetition dialog before saving.
+  repetition dialog before saving; deleting one event searches its exact title, selects
+  the result and asks approval before confirming Yes.
 - On Android, **Simple Gallery Pro** is covered by an anchor too: copying a named DCIM
   file to Download searches DCIM, long-presses, opens Copy to -> Other folder -> Internal
   -> Download, confirms with OK and proves the copied selection state.

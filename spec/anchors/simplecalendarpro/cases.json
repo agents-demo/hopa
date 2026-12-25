@@ -109,6 +109,86 @@
         "finish"
       ],
       "expected": "s1"
+    },
+    {
+      "id": "c08-delete-one-open-search",
+      "task": "In Simple Calendar Pro, delete the calendar event on ${date} at ${hour}h with the title '${title}'",
+      "kind": "delete_event_one",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c09-delete-one-type-title",
+      "task": "In Simple Calendar Pro, delete the calendar event on ${date} at ${hour}h with the title '${title}'",
+      "kind": "delete_event_one",
+      "question": "",
+      "calls": [
+        "s0",
+        "s5"
+      ],
+      "options": [
+        "s6",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "c10-delete-one-select-result",
+      "task": "In Simple Calendar Pro, delete the calendar event on ${date} at ${hour}h with the title '${title}'",
+      "kind": "delete_event_one",
+      "question": "",
+      "calls": [
+        "s0",
+        "s5",
+        "s6"
+      ],
+      "options": [
+        "s7",
+        "finish"
+      ],
+      "expected": "s7"
+    },
+    {
+      "id": "c11-delete-one-tap-delete",
+      "task": "In Simple Calendar Pro, delete the calendar event on ${date} at ${hour}h with the title '${title}'",
+      "kind": "delete_event_one",
+      "question": "",
+      "calls": [
+        "s0",
+        "s5",
+        "s6",
+        "s7"
+      ],
+      "options": [
+        "s8",
+        "finish"
+      ],
+      "expected": "s8"
+    },
+    {
+      "id": "c12-delete-one-confirm",
+      "task": "In Simple Calendar Pro, delete the calendar event on ${date} at ${hour}h with the title '${title}'",
+      "kind": "delete_event_one",
+      "question": "",
+      "calls": [
+        "s0",
+        "s5",
+        "s6",
+        "s7",
+        "s8"
+      ],
+      "options": [
+        "s6",
+        "finish"
+      ],
+      "expected": "s6"
     }
   ]
 }

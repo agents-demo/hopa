@@ -89,6 +89,20 @@
         "minutes": "15",
         "description": "Daily sync."
       }
+    },
+    {
+      "prompt": "In Simple Calendar Pro, delete the calendar event on 2023-10-24 at 23h with the title 'Workshop on Project X'",
+      "status": "OK",
+      "kind": "delete_event_one",
+      "vars": {
+        "date": "2023-10-24",
+        "hour": "23",
+        "title": "Workshop on Project X"
+      }
+    },
+    {
+      "prompt": "In Simple Calendar Pro, delete all the calendar events on 2023-10-24",
+      "status": "NEEDS_MODEL"
     }
   ]
 }

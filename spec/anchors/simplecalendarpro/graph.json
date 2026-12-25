@@ -3,10 +3,10 @@
     "app": "Simple Calendar Pro",
     "package": "com.simplemobiletools.calendar.pro",
     "screen": "1080x2400",
-    "states": "5",
-    "transitions": "5",
+    "states": "9",
+    "transitions": "10",
     "task": "Create a calendar event on ${date} at ${hour}h titled ${title} with description ${description} lasting ${minutes} mins",
-    "note": "Built from live uiautomator dumps after an ACTION_INSERT event intent with title/beginTime/endTime/description; the app-tasks catalog supplies the system.addEvent channel that prefills the editor, then the anchor taps Save -> Disclaimer OK and ends with then. add_event_repeating adds s1 -> s4 repetition picker -> s3 selected repetition -> Save s2 -> Disclaimer OK.",
+    "note": "Built from live uiautomator dumps after an ACTION_INSERT event intent with title/beginTime/endTime/description; the app-tasks catalog supplies the system.addEvent channel that prefills the editor, then the anchor taps Save -> Disclaimer OK and ends with then. add_event_repeating adds s1 -> s4 repetition picker -> s3 selected repetition -> Save s2 -> Disclaimer OK. delete_event_one searches the exact title (s0 -> s5 -> s6), long-presses result -> selection s7 -> delete confirm s8 -> approval-gated Yes then answer.",
     "generated_from": "live uiautomator dumps of com.simplemobiletools.calendar.pro",
     "synthetic_states": []
   },
@@ -39,7 +39,19 @@
           "com.simplemobiletools.calendar.pro:id/calendar_fab"
         ]
       },
-      "transitions": [],
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(Search in calendar)",
+          "target": "the search field in the calendar toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/top_toolbar_search",
+            "match": "exact"
+          }
+        }
+      ],
       "explored": [
         "Default launch opens the month calendar with the New Event FAB; the add_event channel then opens the prefilled editor."
       ]
@@ -265,6 +277,194 @@
       ],
       "explored": [
         "After choosing a repetition, the editor shows Weekly/Daily, the repeat-on weekday row, and Forever as the repeat limit."
+      ]
+    },
+    {
+      "id": "s5",
+      "label": "Calendar event search - search field focused",
+      "final": false,
+      "identify": {
+        "priority": 45,
+        "conditions": [
+          {
+            "kind": "focused_id",
+            "value": "com.simplemobiletools.calendar.pro:id/top_toolbar_search"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/search_holder",
+          "com.simplemobiletools.calendar.pro:id/top_toolbar_search",
+          "com.simplemobiletools.calendar.pro:id/search_results_list"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "set_text",
+          "action": "ui.type(the event title in search)",
+          "target": "the focused calendar search field",
+          "find": null,
+          "text": "${title}"
+        }
+      ],
+      "explored": [
+        "Tapping the toolbar search turns it into a focused EditText and shows search_holder."
+      ]
+    },
+    {
+      "id": "s6",
+      "label": "Search results - exactly one event row titled '${title}'",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/search_results_list"
+          },
+          {
+            "kind": "text",
+            "value": "${title}",
+            "id": "com.simplemobiletools.calendar.pro:id/event_item_title"
+          },
+          {
+            "kind": "exactly_one_id",
+            "value": "event_item_holder"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/search_results_list",
+          "com.simplemobiletools.calendar.pro:id/event_item_holder",
+          "com.simplemobiletools.calendar.pro:id/event_item_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s7",
+          "op": "long_press",
+          "action": "ui.longPress(the event result row)",
+          "target": "the single event result row titled '${title}'",
+          "find": {
+            "by": "text",
+            "value": "${title}",
+            "match": "exact",
+            "within_ids": [
+              "com.simplemobiletools.calendar.pro:id/event_item_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Search rows show the event title, time range and description; long-press selects the row."
+      ]
+    },
+    {
+      "id": "s7",
+      "label": "Search results - event selected (selection toolbar with Delete)",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/action_mode_bar"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/action_mode_close_button"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/cab_delete"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/cab_share"
+          },
+          {
+            "kind": "text",
+            "value": "${title}",
+            "id": "com.simplemobiletools.calendar.pro:id/top_toolbar_search"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/action_mode_bar",
+          "com.simplemobiletools.calendar.pro:id/action_mode_close_button",
+          "com.simplemobiletools.calendar.pro:id/cab_delete",
+          "com.simplemobiletools.calendar.pro:id/cab_share"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s8",
+          "op": "click",
+          "action": "ui.click(Delete in the selection bar)",
+          "target": "Delete button in the search selection toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/cab_delete",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "The search selection toolbar has Done, Share and Delete."
+      ]
+    },
+    {
+      "id": "s8",
+      "label": "Delete event confirmation dialog - No / Yes",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/delete_event_description"
+          },
+          {
+            "kind": "text",
+            "value": "Yes",
+            "id": "android:id/button1"
+          },
+          {
+            "kind": "text",
+            "value": "No",
+            "id": "android:id/button2"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/delete_event_description",
+          "android:id/button1",
+          "android:id/button2"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "click",
+          "action": "ui.click(Yes in the delete confirmation)",
+          "target": "Yes button of the delete event confirmation (approval-gated)",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          },
+          "approval": true,
+          "then": "Done: calendar event deleted."
+        }
+      ],
+      "explored": [
+        "The confirmation says 'Are you sure you want to proceed with the deletion?' with No and Yes; Yes removes the event from the DB."
       ]
     }
   ]

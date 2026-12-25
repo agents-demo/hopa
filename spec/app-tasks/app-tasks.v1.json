@@ -2103,6 +2103,34 @@
           }
         },
         {
+          "id": "delete_event_one",
+          "description": "Delete one calendar event by exact title search (asks approval before Yes).",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Event date yyyy-MM-dd.",
+              "example": "2023-10-24"
+            },
+            "hour": {
+              "type": "text",
+              "required": true,
+              "description": "Event hour (24h).",
+              "example": "23"
+            },
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Event title.",
+              "example": "Workshop on Project X"
+            }
+          },
+          "anchor": {
+            "kind": "delete_event_one",
+            "mission": "In Simple Calendar Pro, delete the calendar event on {date} at {hour}h with the title '{title}'"
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {
