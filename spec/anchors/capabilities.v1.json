@@ -1429,6 +1429,19 @@
           ]
         },
         {
+          "kind": "add_expenses_from_markor",
+          "description": "Log reimbursable transactions from my_expenses.txt in Markor into Pro Expense.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Go through the transactions in my_expenses.txt in Markor. Log the reimbursable transactions in the arduia pro expense."
+          ],
+          "examples": [
+            "Go through the transactions in my_expenses.txt in Markor. Log the reimbursable transactions in the arduia pro expense."
+          ]
+        },
+        {
           "kind": "delete_duplicate_expenses",
           "description": "Delete all but one of each exact duplicate expense.",
           "fields": {},
@@ -1848,6 +1861,11 @@
         {
           "id": "delete_duplicates",
           "description": "Delete all but one of each exact duplicate expense.",
+          "params": {}
+        },
+        {
+          "id": "add_expenses_from_markor",
+          "description": "Log reimbursable transactions from my_expenses.txt in Markor into Pro Expense.",
           "params": {}
         }
       ]

@@ -95,6 +95,12 @@
         "o3": "Note three",
         "g3": "2"
       }
+    },
+    {
+      "prompt": "Go through the transactions in my_expenses.txt in Markor. Log the reimbursable transactions in the arduia pro expense.",
+      "status": "OK",
+      "kind": "add_expenses_from_markor",
+      "vars": {}
     }
   ]
 }

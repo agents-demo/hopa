@@ -310,6 +310,8 @@ data class Selector(
     val patternAny: Boolean = false,
     /** 1-based match of the pattern to read (for repeated records). */
     val occurrence: Int = 1,
+    /** Map a captured value through this lowercase-key table (categories -> group). */
+    val mapValues: Map<String, String> = emptyMap(),
     /** Scroll while the selector is off screen: "down", "up", or "both". */
     val scroll: String? = null,
     /** Most scroll gestures per direction before giving up. */

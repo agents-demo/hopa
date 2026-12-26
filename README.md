@@ -315,7 +315,10 @@ address in one tap.
   Expense Logs, scrolling with read-only swipes until each target row is visible) opens
   the Expense Detail sheet, taps delete and asks approval on the Delete Items CONFIRM.
   Exact-duplicate cleanup opens Expense Logs, finds a row with an identical row
-  signature, opens its detail sheet, and deletes the extra copy with approval.
+  signature, opens its detail sheet, and deletes the extra copy with approval. Markor
+  reimbursable-expense goals launch Markor, parse `my_expenses.txt` CSV rows whose note
+  ends with `Reimbursable.`, map each category to its swipe group, strip the suffix from
+  the note, and save the two expenses in Pro Expense.
 
 - On Android, **Tasks** is covered by anchors for due-date and priority questions: due-date
   questions open the My Tasks list and match each row's due-date widget against the

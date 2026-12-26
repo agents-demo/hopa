@@ -583,9 +583,14 @@ class AnchorDecisionPolicy(
                         }
                     }
                 }
-                if (text.isNotEmpty()) {
+                val finalText = if (selector.mapValues.isNotEmpty()) {
+                    selector.mapValues[text.trim().lowercase()] ?: text
+                } else {
+                    text
+                }
+                if (finalText.isNotEmpty()) {
                     val previous = if (selector.append) variables[name].orEmpty() else ""
-                    variables[name] = if (previous.isBlank()) text else "$previous, $text"
+                    variables[name] = if (previous.isBlank()) finalText else "$previous, $finalText"
                 }
             }
         }

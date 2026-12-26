@@ -3389,6 +3389,15 @@
           }
         },
         {
+          "id": "add_expenses_from_markor",
+          "description": "Log reimbursable transactions from my_expenses.txt in Markor into Pro Expense.",
+          "params": {},
+          "anchor": {
+            "kind": "add_expenses_from_markor",
+            "mission": "Go through the transactions in my_expenses.txt in Markor. Log the reimbursable transactions in the arduia pro expense."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

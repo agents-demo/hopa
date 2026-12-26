@@ -3,8 +3,8 @@
     "app": "Pro Expense",
     "package": "com.arduia.expense",
     "screen": "1080x2400",
-    "states": "59",
-    "transitions": "72",
+    "states": "61",
+    "transitions": "75",
     "task": "Delete the following expenses from pro expense: ${name}.",
     "note": "Shaped from the AndroidWorld ExpenseDeleteSingle model run and live uiautomator dumps of com.arduia.expense. Home recent row -> detail sheet -> delete -> Delete Items CONFIRM (approval-gated then). add_expense missions fill Expense Entry name/amount, swipe category row 0-2 times by category group, pick category by exact text, fill note, Save (then). delete_expense_three walks s30->s31->s32(approval)->s33->s34->s35(approval)->s36->s37->s38(approval then). add_expense_three sequences three add flows s300..s350 with derived category groups g1/g2/g3. delete_expense_three opens Expense Logs from the drawer and scrolls for each target row; confirmations return to s41.",
     "generated_from": "live uiautomator dumps of com.arduia.expense",
@@ -216,6 +216,15 @@
             ],
             "match": "exact"
           }
+        },
+        {
+          "to": "mFiles",
+          "op": "launch",
+          "action": "ui.launch(Markor to read my_expenses.txt)",
+          "target": "launch Markor to read my_expenses.txt",
+          "find": null,
+          "text": "net.gsantner.markor",
+          "wait_ms": 500
         }
       ],
       "explored": [
@@ -2967,6 +2976,199 @@
       ],
       "explored": [
         "Duplicate expense detail sheet with delete button."
+      ]
+    },
+    {
+      "id": "mFiles",
+      "label": "Markor file list - my_expenses.txt visible",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/fab_add_new_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/opoc_filesystem_item__title"
+          },
+          {
+            "kind": "text",
+            "value": "my_expenses.txt",
+            "id": "net.gsantner.markor:id/opoc_filesystem_item__title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/opoc_filesystem_item__title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "mEditor",
+          "op": "click",
+          "action": "ui.click(my_expenses.txt in Markor)",
+          "target": "the my_expenses.txt file row in Markor",
+          "find": {
+            "by": "text",
+            "value": "my_expenses.txt",
+            "match": "exact",
+            "within_ids": [
+              "net.gsantner.markor:id/opoc_filesystem_item__title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Markor root shows my_expenses.txt; tap opens its CSV content."
+      ]
+    },
+    {
+      "id": "mEditor",
+      "label": "Markor note editor - my_expenses.txt content visible",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+        ]
+      },
+      "capture": {
+        "n1": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?mi)^(?!name\\|amount_dollars\\|)([^|\\r\\n]+)\\|(?:\\$)?[0-9]+(?:\\.[0-9]+)?\\|[^|\\r\\n]+\\|[^|\\r\\n]*Reimbursable\\.[^|\\r\\n]*$",
+          "occurrence": 1,
+          "overwrite": true
+        },
+        "a1": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?mi)^(?!name\\|amount_dollars\\|)[^|\\r\\n]+\\|(?:\\$)?([0-9]+(?:\\.[0-9]+)?)\\|[^|\\r\\n]+\\|[^|\\r\\n]*Reimbursable\\.[^|\\r\\n]*$",
+          "occurrence": 1,
+          "overwrite": true
+        },
+        "c1": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?mi)^(?!name\\|amount_dollars\\|)[^|\\r\\n]+\\|(?:\\$)?[0-9]+(?:\\.[0-9]+)?\\|([^|\\r\\n]+)\\|[^|\\r\\n]*Reimbursable\\.[^|\\r\\n]*$",
+          "occurrence": 1,
+          "overwrite": true
+        },
+        "o1": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?mi)^(?!name\\|amount_dollars\\|)[^|\\r\\n]+\\|(?:\\$)?[0-9]+(?:\\.[0-9]+)?\\|[^|\\r\\n]+\\|([^|\\r\\n]*?)(?:\\.\\s*Reimbursable\\.)$",
+          "occurrence": 1,
+          "overwrite": true
+        },
+        "g1": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?mi)^(?!name\\|amount_dollars\\|)[^|\\r\\n]+\\|(?:\\$)?[0-9]+(?:\\.[0-9]+)?\\|([^|\\r\\n]+)\\|[^|\\r\\n]*Reimbursable\\.[^|\\r\\n]*$",
+          "occurrence": 1,
+          "map_values": {
+            "food": "0",
+            "income": "0",
+            "housing": "0",
+            "social": "0",
+            "entertainment": "0",
+            "transportation": "1",
+            "clothes": "1",
+            "health care": "1",
+            "education": "2",
+            "donation": "2",
+            "others": "2"
+          },
+          "overwrite": true
+        },
+        "n2": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?mi)^(?!name\\|amount_dollars\\|)([^|\\r\\n]+)\\|(?:\\$)?[0-9]+(?:\\.[0-9]+)?\\|[^|\\r\\n]+\\|[^|\\r\\n]*Reimbursable\\.[^|\\r\\n]*$",
+          "occurrence": 2,
+          "overwrite": true
+        },
+        "a2": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?mi)^(?!name\\|amount_dollars\\|)[^|\\r\\n]+\\|(?:\\$)?([0-9]+(?:\\.[0-9]+)?)\\|[^|\\r\\n]+\\|[^|\\r\\n]*Reimbursable\\.[^|\\r\\n]*$",
+          "occurrence": 2,
+          "overwrite": true
+        },
+        "c2": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?mi)^(?!name\\|amount_dollars\\|)[^|\\r\\n]+\\|(?:\\$)?[0-9]+(?:\\.[0-9]+)?\\|([^|\\r\\n]+)\\|[^|\\r\\n]*Reimbursable\\.[^|\\r\\n]*$",
+          "occurrence": 2,
+          "overwrite": true
+        },
+        "o2": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?mi)^(?!name\\|amount_dollars\\|)[^|\\r\\n]+\\|(?:\\$)?[0-9]+(?:\\.[0-9]+)?\\|[^|\\r\\n]+\\|([^|\\r\\n]*?)(?:\\.\\s*Reimbursable\\.)$",
+          "occurrence": 2,
+          "overwrite": true
+        },
+        "g2": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?mi)^(?!name\\|amount_dollars\\|)[^|\\r\\n]+\\|(?:\\$)?[0-9]+(?:\\.[0-9]+)?\\|([^|\\r\\n]+)\\|[^|\\r\\n]*Reimbursable\\.[^|\\r\\n]*$",
+          "occurrence": 2,
+          "map_values": {
+            "food": "0",
+            "income": "0",
+            "housing": "0",
+            "social": "0",
+            "entertainment": "0",
+            "transportation": "1",
+            "clothes": "1",
+            "health care": "1",
+            "education": "2",
+            "donation": "2",
+            "others": "2"
+          },
+          "overwrite": true
+        }
+      },
+      "transitions": [
+        {
+          "to": "s10",
+          "op": "launch",
+          "action": "ui.launch(Pro Expense after reading Markor)",
+          "target": "launch Pro Expense to enter the reimbursable rows",
+          "find": null,
+          "text": "com.arduia.expense",
+          "wait_ms": 500
+        }
+      ],
+      "explored": [
+        "Markor editor exposes CSV expense rows; regex capture filters rows with note ending Reimbursable. and maps categories to swipe groups."
       ]
     }
   ]

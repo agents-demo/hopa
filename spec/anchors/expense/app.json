@@ -250,6 +250,12 @@
       "pattern": "^delete\\s+all\\s+but\\s+one\\s+of\\s+any\\s+expenses\\s+in\\s+(?:arduia\\s+)?pro\\s+expense\\s+that\\s+are\\s+exact\\s+duplicates,?\\s+ensuring\\s+at\\s+least\\s+one\\s+instance\\s+of\\s+each\\s+unique\\s+expense\\s+remains\\.?$",
       "fields": {},
       "engine_task": "delete duplicate expenses"
+    },
+    {
+      "kind": "add_expenses_from_markor",
+      "pattern": "^(?:please\\s+)?go\\s+through\\s+the\\s+transactions\\s+in\\s+my_expenses\\.txt\\s+in\\s+markor\\.?\\s+log\\s+the\\s+reimbursable\\s+transactions\\s+in\\s+the\\s+(?:arduia\\s+)?pro\\s+expense\\.?$",
+      "fields": {},
+      "engine_task": "log reimbursable expenses from Markor"
     }
   ],
   "mask_vars": [
@@ -306,6 +312,12 @@
       "delete",
       "duplicates",
       "expense"
+    ],
+    "add_expenses_from_markor": [
+      "transactions",
+      "markor",
+      "reimbursable",
+      "pro expense"
     ]
   },
   "finish_states": [],
@@ -316,8 +328,20 @@
     "add_expense_swipe2": "Adds one expense through the Expense Entry form; category selection swipes horizontally based on the category group.",
     "delete_expense_three": "Deletes three named expenses in order via Home drawer -> Expense Logs, scrolling/listening each target row; each CONFIRM is approval-gated and the third finishes with then.",
     "add_expense_three": "Adds three expenses sequentially through Expense Entry forms; category row swipes are selected from derived category groups.",
-    "delete_duplicate_expenses": "Opens Expense Logs, finds a row with an identical row signature, opens its detail sheet and deletes it with approval."
+    "delete_duplicate_expenses": "Opens Expense Logs, finds a row with an identical row signature, opens its detail sheet and deletes it with approval.",
+    "add_expenses_from_markor": "Reads my_expenses.txt in Markor, filters rows whose note ends with Reimbursable., captures both rows' fields, and adds them in Pro Expense."
   },
   "error_texts": [],
-  "evidence_prefix": "expense"
+  "evidence_prefix": "expense",
+  "ui_packages": [
+    "net.gsantner.markor"
+  ],
+  "kind_terminals": {
+    "add_expenses_from_markor": [
+      "s331"
+    ]
+  },
+  "outcomes": {
+    "s331:add_expenses_from_markor": "=Done: expenses added."
+  }
 }

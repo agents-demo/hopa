@@ -2,6 +2,12 @@
 
 ## Unreleased - app
 
+- **Pro Expense Markor reimbursable-expense anchor** (`add_expenses_from_markor`, with
+  selector `map_values`): launches Markor, parses `my_expenses.txt` CSV rows whose note ends
+  with `Reimbursable.`, maps category names to the expense form's swipe groups, strips the
+  suffix from the note, and saves both expenses. Benchmark:
+  `ExpenseAddMultipleFromMarkor` passes with every step from `anchors` and no handoffs on
+  seeds 30 and 123 (26 / 24 steps, 19,428 / 19,448 planner tokens), reward 1.0.
 - **Broccoli Markor recipe-import anchors** (`add_recipes_from_markor` and
   `add_recipes_from_markor_prep`, with selector `occurrence` and `pattern_any` capture
   parsing): reads `recipes.txt` from the Markor editor, parses either text-block or CSV

@@ -237,6 +237,7 @@ object AnchorLoader {
             pattern = it["pattern"]?.text()?.takeIf { t -> t.isNotBlank() },
             patternAny = it["pattern_any"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             occurrence = (it["occurrence"] as? JsonPrimitive)?.intOrNull ?: 1,
+            mapValues = stringMap(it["map_values"]),
             scroll = when (val raw = it["scroll"]) {
                 null -> null
                 is JsonPrimitive -> if (raw.booleanOrNull == true) "both" else raw.text().takeIf { d -> d.isNotBlank() }
@@ -315,4 +316,7 @@ object AnchorLoader {
     private fun JsonObject.array(key: String): List<JsonElement> = (this[key] as? JsonArray).orEmpty()
 
     private fun JsonObject.obj(key: String): Map<String, JsonElement> = (this[key] as? JsonObject).orEmpty()
+
+    private fun stringMap(element: JsonElement?): Map<String, String> =
+        (element as? JsonObject)?.map { (key, value) -> key.lowercase() to value.text() }?.toMap().orEmpty()
 }

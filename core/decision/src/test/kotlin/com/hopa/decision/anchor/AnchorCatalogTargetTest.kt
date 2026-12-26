@@ -244,6 +244,26 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld Markor reimbursable-expense goal routes to the expense anchor`() {
+        assertEquals(
+            "Pro Expense",
+            AnchorCatalog.target(
+                apps,
+                "Go through the transactions in my_expenses.txt in Markor. Log the reimbursable " +
+                    "transactions in the pro expense.",
+            )?.name,
+        )
+        assertEquals(
+            "Pro Expense",
+            AnchorCatalog.target(
+                apps,
+                "Go through the transactions in my_expenses.txt in Markor. Log the reimbursable " +
+                    "transactions in the arduia pro expense.",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `an AndroidWorld Tasks completed-for-date goal routes to its anchor`() {
         assertEquals(
             "Tasks",

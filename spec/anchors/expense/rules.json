@@ -368,7 +368,8 @@
       "decision": "s301",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_markor"
       ],
       "progress_kind": "last_call",
       "progress_value": "s300",
@@ -380,7 +381,8 @@
       "decision": "s302",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_markor"
       ],
       "progress_kind": "last_call",
       "progress_value": "s301",
@@ -392,7 +394,8 @@
       "decision": "s303",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_markor"
       ],
       "progress_kind": "last_call",
       "progress_value": "s302",
@@ -404,7 +407,8 @@
       "decision": "s303",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_markor"
       ],
       "progress_kind": "last_call",
       "progress_value": "s302",
@@ -443,7 +447,8 @@
       "decision": "s303",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_markor"
       ],
       "progress_kind": "last_call",
       "progress_value": "s302",
@@ -494,7 +499,8 @@
       "decision": "s309",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_markor"
       ],
       "progress_kind": "last_call",
       "progress_value": "s306",
@@ -506,7 +512,8 @@
       "decision": "s309",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_markor"
       ],
       "progress_kind": "last_call",
       "progress_value": "s307",
@@ -518,7 +525,8 @@
       "decision": "s309",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_markor"
       ],
       "progress_kind": "last_call",
       "progress_value": "s308",
@@ -530,7 +538,8 @@
       "decision": "s310",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_markor"
       ],
       "progress_kind": "last_call",
       "progress_value": "s309",
@@ -542,7 +551,8 @@
       "decision": "s311",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_markor"
       ],
       "progress_kind": "last_call",
       "progress_value": "s310",
@@ -554,7 +564,8 @@
       "decision": "s320",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_markor"
       ],
       "progress_kind": "last_call",
       "progress_value": "s311",
@@ -566,7 +577,8 @@
       "decision": "s321",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_markor"
       ],
       "progress_kind": "last_call",
       "progress_value": "s320",
@@ -578,7 +590,8 @@
       "decision": "s322",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_markor"
       ],
       "progress_kind": "last_call",
       "progress_value": "s321",
@@ -590,7 +603,8 @@
       "decision": "s323",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_markor"
       ],
       "progress_kind": "last_call",
       "progress_value": "s322",
@@ -668,7 +682,8 @@
       "decision": "s329",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_markor"
       ],
       "progress_kind": "last_call",
       "progress_value": "s326",
@@ -680,7 +695,8 @@
       "decision": "s329",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_markor"
       ],
       "progress_kind": "last_call",
       "progress_value": "s327",
@@ -692,7 +708,8 @@
       "decision": "s329",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_markor"
       ],
       "progress_kind": "last_call",
       "progress_value": "s328",
@@ -704,7 +721,8 @@
       "decision": "s330",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_markor"
       ],
       "progress_kind": "last_call",
       "progress_value": "s329",
@@ -716,7 +734,8 @@
       "decision": "s331",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_markor"
       ],
       "progress_kind": "last_call",
       "progress_value": "s330",
@@ -956,6 +975,66 @@
       "progress_value": "s2",
       "probability": 0.97,
       "description": "Delete Items -> confirm (approval then done)"
+    },
+    {
+      "id": "r-em-launch-markor",
+      "decision": "mFiles",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expenses_from_markor"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "s10:1",
+      "probability": 0.97,
+      "description": "Open Markor from Pro Expense home"
+    },
+    {
+      "id": "r-em-open-file",
+      "decision": "mEditor",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expenses_from_markor"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mFiles",
+      "probability": 0.97,
+      "description": "Open my_expenses.txt in Markor"
+    },
+    {
+      "id": "r-em-back-expense",
+      "decision": "s10",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expenses_from_markor"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mEditor",
+      "probability": 0.97,
+      "description": "Launch Pro Expense after capturing reimbursable rows"
+    },
+    {
+      "id": "r-em-open1",
+      "decision": "s300",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expenses_from_markor"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "s10:2",
+      "probability": 0.97,
+      "description": "Open first expense form after Markor"
+    },
+    {
+      "id": "r-em-finish",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expenses_from_markor"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s331",
+      "probability": 0.97,
+      "description": "Finish after saving both expenses"
     }
   ]
 }

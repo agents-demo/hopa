@@ -495,6 +495,125 @@
         "finish"
       ],
       "expected": "s0"
+    },
+    {
+      "id": "em1-launch-markor",
+      "task": "Go through the transactions in my_expenses.txt in Markor. Log the reimbursable transactions in the arduia pro expense.",
+      "kind": "add_expenses_from_markor",
+      "question": "",
+      "calls": [
+        "s10"
+      ],
+      "options": [
+        "mFiles",
+        "s300",
+        "finish"
+      ],
+      "expected": "mFiles"
+    },
+    {
+      "id": "em2-open-file",
+      "task": "Go through the transactions in my_expenses.txt in Markor. Log the reimbursable transactions in the arduia pro expense.",
+      "kind": "add_expenses_from_markor",
+      "question": "",
+      "calls": [
+        "s10",
+        "mFiles"
+      ],
+      "options": [
+        "mEditor",
+        "finish"
+      ],
+      "expected": "mEditor"
+    },
+    {
+      "id": "em3-back",
+      "task": "Go through the transactions in my_expenses.txt in Markor. Log the reimbursable transactions in the arduia pro expense.",
+      "kind": "add_expenses_from_markor",
+      "question": "",
+      "calls": [
+        "s10",
+        "mFiles",
+        "mEditor"
+      ],
+      "options": [
+        "s10",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "em4-open1",
+      "task": "Go through the transactions in my_expenses.txt in Markor. Log the reimbursable transactions in the arduia pro expense.",
+      "kind": "add_expenses_from_markor",
+      "question": "",
+      "calls": [
+        "s10",
+        "mFiles",
+        "mEditor",
+        "s10"
+      ],
+      "options": [
+        "s300",
+        "finish"
+      ],
+      "expected": "s300"
+    },
+    {
+      "id": "em5-open2",
+      "task": "Go through the transactions in my_expenses.txt in Markor. Log the reimbursable transactions in the arduia pro expense.",
+      "kind": "add_expenses_from_markor",
+      "question": "",
+      "calls": [
+        "s10",
+        "mFiles",
+        "mEditor",
+        "s10",
+        "s300",
+        "s301",
+        "s302",
+        "s303",
+        "s306",
+        "s309",
+        "s310",
+        "s311"
+      ],
+      "options": [
+        "s320"
+      ],
+      "expected": "s320"
+    },
+    {
+      "id": "em6-finish",
+      "task": "Go through the transactions in my_expenses.txt in Markor. Log the reimbursable transactions in the arduia pro expense.",
+      "kind": "add_expenses_from_markor",
+      "question": "",
+      "calls": [
+        "s10",
+        "mFiles",
+        "mEditor",
+        "s10",
+        "s300",
+        "s301",
+        "s302",
+        "s303",
+        "s306",
+        "s309",
+        "s310",
+        "s311",
+        "s320",
+        "s321",
+        "s322",
+        "s323",
+        "s326",
+        "s329",
+        "s330",
+        "s331"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }
