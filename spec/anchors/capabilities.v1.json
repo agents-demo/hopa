@@ -3465,6 +3465,119 @@
       ]
     },
     {
+      "id": "opentracks",
+      "name": "OpenTracks",
+      "package": "de.dennisguse.opentracks",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "activities_count",
+          "description": "Count category activities done this week.",
+          "fields": {
+            "category": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "How many {category} activities did I do this week in the OpenTracks app? Assume the week starts from Monday. Express your answer as a single integer."
+          ],
+          "examples": [
+            "How many skiing activities did I do this week in the OpenTracks app? Assume the week starts from Monday. Express your answer as a single integer."
+          ]
+        },
+        {
+          "kind": "activity_duration",
+          "description": "Answer the duration in minutes of a category activity on a date.",
+          "fields": {
+            "category": "text",
+            "date": "text"
+          },
+          "choices": {
+            "date": [
+              "friday",
+              "monday",
+              "october 10",
+              "october 10 2023",
+              "october 11",
+              "october 11 2023",
+              "october 12",
+              "october 12 2023",
+              "october 13",
+              "october 13 2023",
+              "october 14",
+              "october 14 2023",
+              "october 15",
+              "october 15 2023",
+              "october 5",
+              "october 5 2023",
+              "october 6",
+              "october 6 2023",
+              "october 7",
+              "october 7 2023",
+              "october 8",
+              "october 8 2023",
+              "october 9",
+              "october 9 2023",
+              "saturday",
+              "sunday",
+              "thursday",
+              "today",
+              "tuesday",
+              "wednesday",
+              "yesterday"
+            ]
+          },
+          "defaults": {},
+          "templates": [
+            "How long was my {category} activity {date} in the OpenTracks app? Express your answer in minutes as a single integer."
+          ],
+          "examples": [
+            "How long was my skiing activity October 12 2023 in the OpenTracks app? Express your answer in minutes as a single integer.",
+            "How long was my mountain biking activity Thursday in the OpenTracks app? Express your answer in minutes as a single integer."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "activity_duration",
+          "description": "Answer the duration in minutes of a category activity on a date.",
+          "params": {
+            "category": {
+              "type": "text",
+              "required": true,
+              "description": "Activity category.",
+              "values": [],
+              "default": "",
+              "example": "skiing"
+            },
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Activity date.",
+              "values": [],
+              "default": "",
+              "example": "October 12 2023"
+            }
+          }
+        },
+        {
+          "id": "activities_count",
+          "description": "Count category activities done this week.",
+          "params": {
+            "category": {
+              "type": "text",
+              "required": true,
+              "description": "Activity category.",
+              "values": [],
+              "default": "",
+              "example": "skiing"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "osmand",
       "name": "OsmAnd",
       "package": "net.osmand",

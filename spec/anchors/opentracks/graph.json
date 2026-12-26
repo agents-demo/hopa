@@ -1,0 +1,213 @@
+{
+  "meta": {
+    "app": "OpenTracks",
+    "package": "de.dennisguse.opentracks",
+    "screen": "1080x2400",
+    "states": "5",
+    "transitions": "4",
+    "note": "OpenTracks search and duration capture."
+  },
+  "states": [
+    {
+      "id": "sOnboard",
+      "label": "OpenTracks onboarding pages",
+      "final": false,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "text_regex",
+            "value": "(?i)(privacy|does not provide a map)"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "sOnboard",
+          "op": "click",
+          "action": "ui.click(onboarding next arrow)",
+          "target": "the onboarding next arrow",
+          "find": {
+            "by": "point",
+            "value": [
+              943,
+              2017
+            ],
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "OpenTracks onboarding pages with next arrow."
+      ]
+    },
+    {
+      "id": "sList",
+      "label": "OpenTracks track list with Search",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "de.dennisguse.opentracks:id/track_list_fab_action"
+          },
+          {
+            "kind": "has_id",
+            "value": "de.dennisguse.opentracks:id/search_button"
+          },
+          {
+            "kind": "has_id",
+            "value": "de.dennisguse.opentracks:id/track_list_item_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "de.dennisguse.opentracks:id/search_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sSearch",
+          "op": "click",
+          "action": "ui.click(Search tracks)",
+          "target": "the OpenTracks Search button",
+          "find": {
+            "by": "resource-id",
+            "value": "de.dennisguse.opentracks:id/search_button",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Track list main screen with Search button."
+      ]
+    },
+    {
+      "id": "sSearch",
+      "label": "OpenTracks search field active",
+      "final": false,
+      "identify": {
+        "priority": 35,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "de.dennisguse.opentracks:id/search_src_text"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "de.dennisguse.opentracks:id/search_src_text"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sQuery",
+          "op": "set_text",
+          "action": "ui.type(activity category in search)",
+          "target": "the OpenTracks search field",
+          "find": null,
+          "text": "${category}",
+          "wait_ms": 300
+        }
+      ],
+      "explored": [
+        "Search field active after tapping Search."
+      ]
+    },
+    {
+      "id": "sQuery",
+      "label": "OpenTracks search query entered",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "de.dennisguse.opentracks:id/search_src_text"
+          },
+          {
+            "kind": "text",
+            "value": "${category}",
+            "id": "de.dennisguse.opentracks:id/search_src_text"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "de.dennisguse.opentracks:id/search_src_text"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sResults",
+          "op": "click",
+          "action": "ui.click(submit search query)",
+          "target": "the Submit query button",
+          "find": {
+            "by": "resource-id",
+            "value": "de.dennisguse.opentracks:id/search_go_btn",
+            "match": "exact"
+          },
+          "wait_ms": 1200
+        }
+      ],
+      "explored": [
+        "Search query visible; submit filters the track list."
+      ]
+    },
+    {
+      "id": "sResults",
+      "label": "OpenTracks filtered track list",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "de.dennisguse.opentracks:id/track_list_fab_action"
+          },
+          {
+            "kind": "has_id",
+            "value": "de.dennisguse.opentracks:id/search_button"
+          },
+          {
+            "kind": "has_id",
+            "value": "de.dennisguse.opentracks:id/track_list_item_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "de.dennisguse.opentracks:id/track_list_item_name"
+        ]
+      },
+      "capture": {
+        "minutes": {
+          "by": "resource-id",
+          "value": "de.dennisguse.opentracks:id/track_list_item_time_distance",
+          "match": "exact",
+          "row_text": "${date}",
+          "row_text_id": "de.dennisguse.opentracks:id/track_list_item_date",
+          "duration_minutes": true
+        },
+        "week_count": {
+          "by": "resource-id",
+          "value": "de.dennisguse.opentracks:id/track_list_item_name",
+          "match": "exact",
+          "row_text_regex": "(?i)^(Today|Yesterday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)$",
+          "count": true
+        }
+      },
+      "transitions": [],
+      "explored": [
+        "Filtered track list; capture duration row matching date label."
+      ]
+    }
+  ]
+}

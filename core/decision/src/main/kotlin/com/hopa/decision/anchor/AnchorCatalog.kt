@@ -37,6 +37,7 @@ object AnchorCatalog {
         "joplin",
         "vlc",
         "retro",
+        "opentracks",
         "tasks",
     )
 

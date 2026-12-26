@@ -4168,6 +4168,68 @@
           }
         }
       ]
+    },
+    {
+      "id": "opentracks",
+      "name": "OpenTracks",
+      "package": "de.dennisguse.opentracks",
+      "anchor": "opentracks",
+      "tasks": [
+        {
+          "id": "activity_duration",
+          "description": "Answer the duration in minutes of a category activity on a date.",
+          "params": {
+            "category": {
+              "type": "text",
+              "required": true,
+              "description": "Activity category.",
+              "example": "skiing"
+            },
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Activity date.",
+              "example": "October 12 2023"
+            }
+          },
+          "anchor": {
+            "kind": "activity_duration",
+            "mission": "How long was my {category} activity {date} in the OpenTracks app? Express your answer in minutes as a single integer."
+          }
+        },
+        {
+          "id": "activities_count",
+          "description": "Count category activities done this week.",
+          "params": {
+            "category": {
+              "type": "text",
+              "required": true,
+              "description": "Activity category.",
+              "example": "skiing"
+            }
+          },
+          "anchor": {
+            "kind": "activities_count",
+            "mission": "How many {category} activities did I do this week in the OpenTracks app? Assume the week starts from Monday. Express your answer as a single integer."
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
     }
   ]
 }

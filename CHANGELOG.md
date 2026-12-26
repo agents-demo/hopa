@@ -2,6 +2,14 @@
 
 ## Unreleased - app
 
+- **OpenTracks activity-duration and weekly-count anchors** (`activity_duration`,
+  `activities_count`, with `duration_minutes` capture parsing and onboarding home states):
+  skips the two onboarding pages, searches and submits the requested activity category, then
+  matches the row date label to convert `H:MM:SS`/`MM:SS` into minutes or counts distinct
+  result rows whose date labels are in the current week. Benchmark:
+  `SportsTrackerActivityDuration` (9 steps, 16,907 / 23,237 planner tokens) and
+  `SportsTrackerActivitiesCountForWeek` (9 steps, 23,598 / 23,670 planner tokens) pass with
+  every step from `anchors` and no handoffs on seeds 30 and 123, reward 1.0.
 - **Broccoli exact-duplicate cleanup anchor** (`delete_duplicate_recipes`, reusing the
   `duplicate_row` selector with the recipe card list): selects the second card whose
   title+description row signature matches another card, opens its detail page, taps More

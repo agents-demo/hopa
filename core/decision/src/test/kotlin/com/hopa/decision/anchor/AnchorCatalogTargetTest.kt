@@ -801,6 +801,13 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `AndroidWorld OpenTracks duration goals route to the OpenTracks anchor`() {
+        assertEquals("OpenTracks", AnchorCatalog.target(apps, "How long was my skiing activity October 12 2023 in the OpenTracks app? Express your answer in minutes as a single integer.")?.name)
+        assertEquals("OpenTracks", AnchorCatalog.target(apps, "How long was my mountain biking activity Thursday in the OpenTracks app? Express your answer in minutes as a single integer.")?.name)
+        assertEquals("OpenTracks", AnchorCatalog.target(apps, "How many skiing activities did I do this week in the OpenTracks app? Assume the week starts from Monday. Express your answer as a single integer.")?.name)
+    }
+
+    @Test
     fun `AndroidWorld stopwatch goals route to the clock anchor`() {
         assertEquals("Clock", AnchorCatalog.target(apps, "Run the stopwatch.")?.name)
         assertEquals("Clock", AnchorCatalog.target(apps, "Pause the stopwatch.")?.name)

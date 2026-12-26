@@ -552,14 +552,15 @@ class AnchorDecisionPolicy(
                 }
                 val values = if (selector.first) rawValues.take(1) else rawValues
                 val pattern = selector.pattern
-                val text = if (selector.count && selector.unique) {
-                    val seen = captureSeen.getOrPut(name) { LinkedHashSet() }
-                    rawValues.forEach { seen += it }
-                    seen.size.toString()
-                } else if (selector.count) {
-                    rawValues.size.toString()
-                } else {
-                    values.joinToString(", ") { raw ->
+                val text = when {
+                    selector.count && selector.unique -> {
+                        val seen = captureSeen.getOrPut(name) { LinkedHashSet() }
+                        rawValues.forEach { seen += it }
+                        seen.size.toString()
+                    }
+                    selector.count -> rawValues.size.toString()
+                    selector.durationMinutes -> durationMinutes(values.firstOrNull().orEmpty())
+                    else -> values.joinToString(", ") { raw ->
                         if (pattern != null && raw.isNotEmpty()) {
                             runCatching {
                                 Regex(ScreenMatcher.fill(pattern, variables))
@@ -1174,6 +1175,14 @@ class AnchorDecisionPolicy(
         } else {
             Action(kind = "ui.swipe", x = 540, y = 800, toX = 540, toY = 1800)
         }
+    }
+
+    private fun durationMinutes(raw: String): String {
+        val m = Regex("""(?:(\d+):)?(\d+):(\d+)""").find(raw) ?: return ""
+        val h = m.groupValues[1].toIntOrNull() ?: 0
+        val min = m.groupValues[2].toIntOrNull() ?: return ""
+        val sec = m.groupValues[3].toIntOrNull() ?: 0
+        return (h * 60 + min + if (sec >= 30) 1 else 0).toString()
     }
 
     private fun transition(tr: AnchorTransition, nodes: List<FlatNode>): Action? {

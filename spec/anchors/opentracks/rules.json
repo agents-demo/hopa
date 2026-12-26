@@ -1,0 +1,71 @@
+{
+  "name": "OpenTracks - rules",
+  "provenance": "Rules for OpenTracks activity duration.",
+  "rules": [
+    {
+      "id": "rot-onboard",
+      "decision": "sOnboard",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "activity_duration",
+        "activities_count"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sOnboard",
+      "probability": 0.95,
+      "description": "Onboarding next arrow"
+    },
+    {
+      "id": "rot-search",
+      "decision": "sSearch",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "activity_duration",
+        "activities_count"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sList",
+      "probability": 0.95,
+      "description": "Open track search"
+    },
+    {
+      "id": "rot-type",
+      "decision": "sQuery",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "activity_duration",
+        "activities_count"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sSearch",
+      "probability": 0.95,
+      "description": "Type track category query"
+    },
+    {
+      "id": "rot-submit",
+      "decision": "sResults",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "activity_duration",
+        "activities_count"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sQuery",
+      "probability": 0.96,
+      "description": "Submit track search"
+    },
+    {
+      "id": "rot-finish",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "activity_duration",
+        "activities_count"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sResults",
+      "probability": 0.97,
+      "description": "Duration captured -> answer minutes"
+    }
+  ]
+}

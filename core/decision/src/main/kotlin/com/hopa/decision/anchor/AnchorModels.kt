@@ -284,6 +284,8 @@ data class Selector(
     val overwrite: Boolean = false,
     /** For a count capture, keep a distinct set of matched values across screens. */
     val unique: Boolean = false,
+    /** Parse a clock duration (H:MM:SS or MM:SS) into whole minutes. */
+    val durationMinutes: Boolean = false,
     /** The node must follow the nearest earlier node whose id ends with this suffix. */
     val precedingId: String? = null,
     /** Regex the [precedingId] node's text must match. */

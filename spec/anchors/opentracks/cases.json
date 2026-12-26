@@ -1,0 +1,80 @@
+{
+  "name": "OpenTracks - cases",
+  "provenance": "Cases.",
+  "cases": [
+    {
+      "id": "ot1-onboard",
+      "task": "How long was my skiing activity October 12 2023 in the OpenTracks app? Express your answer in minutes as a single integer.",
+      "kind": "activity_duration",
+      "question": "",
+      "calls": [
+        "sOnboard"
+      ],
+      "options": [
+        "sOnboard",
+        "finish"
+      ],
+      "expected": "sOnboard"
+    },
+    {
+      "id": "ot2-search",
+      "task": "How long was my skiing activity October 12 2023 in the OpenTracks app? Express your answer in minutes as a single integer.",
+      "kind": "activity_duration",
+      "question": "",
+      "calls": [
+        "sList"
+      ],
+      "options": [
+        "sSearch",
+        "finish"
+      ],
+      "expected": "sSearch"
+    },
+    {
+      "id": "ot3-finish",
+      "task": "How long was my skiing activity October 12 2023 in the OpenTracks app? Express your answer in minutes as a single integer.",
+      "kind": "activity_duration",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSearch",
+        "sQuery",
+        "sResults"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "ot4-count",
+      "task": "How many skiing activities did I do this week in the OpenTracks app? Assume the week starts from Monday. Express your answer as a single integer.",
+      "kind": "activities_count",
+      "question": "",
+      "calls": [
+        "sList"
+      ],
+      "options": [
+        "sSearch",
+        "finish"
+      ],
+      "expected": "sSearch"
+    },
+    {
+      "id": "ot5-count-finish",
+      "task": "How many skiing activities did I do this week in the OpenTracks app? Assume the week starts from Monday. Express your answer as a single integer.",
+      "kind": "activities_count",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSearch",
+        "sQuery",
+        "sResults"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    }
+  ]
+}
