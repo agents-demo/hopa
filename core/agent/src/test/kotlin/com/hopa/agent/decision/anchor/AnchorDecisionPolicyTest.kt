@@ -4468,6 +4468,9 @@ class AnchorDecisionPolicyTest {
 
     private fun expenseHomeRows(vararg names: String) = screen(
         expensePkg,
+        ObservationNode(ref = "drawer", type = "android.widget.ImageButton", bounds = listOf(0, 0, 147, 147), clickable = true),
+        ObservationNode(id = expenseId + "rv_home"),
+        ObservationNode(ref = "fab-main-add", id = expenseId + "fb_main_add", clickable = true),
         ObservationNode(id = expenseId + "rv_recent_lists"),
         *names.map { name ->
             ObservationNode(
@@ -4477,6 +4480,35 @@ class AnchorDecisionPolicyTest {
                 clickable = true,
                 children = listOf(
                     ObservationNode(type = "TextView", id = expenseId + "tv_name", text = name),
+                ),
+            )
+        }.toTypedArray(),
+    )
+
+    private fun expenseDrawer() = screen(
+        expensePkg,
+        ObservationNode(id = expenseId + "design_navigation_view"),
+        ObservationNode(
+            ref = "nav-logs",
+            id = expenseId + "dest_expense_logs",
+            clickable = true,
+            children = listOf(
+                ObservationNode(id = expenseId + "design_menu_item_text", text = "Expense Logs"),
+            ),
+        ),
+    )
+
+    private fun expenseLogs(vararg names: String) = screen(
+        expensePkg,
+        ObservationNode(id = expenseId + "rv_expense"),
+        ObservationNode(ref = "filter", id = expenseId + "filter", clickable = true),
+        *names.map { name ->
+            ObservationNode(
+                ref = "log-$name",
+                id = expenseId + "cd_expense",
+                clickable = true,
+                children = listOf(
+                    ObservationNode(id = expenseId + "tv_name", text = name),
                 ),
             )
         }.toTypedArray(),
@@ -4496,7 +4528,15 @@ class AnchorDecisionPolicyTest {
         val policy = AnchorDecisionPolicy(goal, listOf(anchor), mission = parsed, approvals = store)
         val launch = policy.anchorOn(goal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
         assertEquals("ui.launch", launch.action.kind)
-        assertEquals("row-$e1", (policy.anchorOn(goal, expenseHomeRows(e1, e2, e3)) as Decision.Act).action.ref)
+        val drawer = policy.anchorOn(goal, expenseHomeRows()) as Decision.Act
+        assertEquals("ui.tap", drawer.action.kind)
+        assertEquals(70, drawer.action.x)
+        assertEquals(200, drawer.action.y)
+        assertEquals("nav-logs", (policy.anchorOn(goal, expenseDrawer()) as Decision.Act).action.ref)
+        // The target row is off screen first: the anchor scrolls read-only before tapping it.
+        val scroll = policy.anchorOn(goal, expenseLogs("Noise")) as Decision.Act
+        assertEquals("ui.swipe", scroll.action.kind)
+        assertEquals("log-$e1", (policy.anchorOn(goal, expenseLogs(e3, e2, e1)) as Decision.Act).action.ref)
         assertEquals("delete", (policy.anchorOn(goal, expenseDetail(e1)) as Decision.Act).action.ref)
         val ask1 = policy.anchorOn(goal, expenseConfirm()) as Decision.Ask
         assertTrue(ask1.needsApproval)
@@ -4505,8 +4545,7 @@ class AnchorDecisionPolicyTest {
         assertEquals("ui.tap", confirm1.action.kind)
         assertEquals("confirm", confirm1.action.ref)
         assertNull(confirm1.then)
-        val row2 = resumed.anchorOn("Yes, go ahead", expenseHomeRows(e2, e3)) as Decision.Act
-        assertEquals("row-$e2", row2.action.ref)
+        assertEquals("log-$e2", (resumed.anchorOn("Yes, go ahead", expenseLogs(e3, e1, e2)) as Decision.Act).action.ref)
         assertEquals("delete", (resumed.anchorOn("Yes, go ahead", expenseDetail(e2)) as Decision.Act).action.ref)
         val ask2 = resumed.anchorOn("Yes, go ahead", expenseConfirm()) as Decision.Ask
         assertTrue(ask2.needsApproval)
@@ -4515,8 +4554,8 @@ class AnchorDecisionPolicyTest {
         assertEquals("confirm", confirm2.action.ref)
         assertNull(confirm2.then)
         assertEquals(
-            "row-$e3",
-            (resumed.anchorOn("Yes, go ahead", expenseHomeRows(e3)) as Decision.Act).action.ref,
+            "log-$e3",
+            (resumed.anchorOn("Yes, go ahead", expenseLogs(e2, e1, e3)) as Decision.Act).action.ref,
         )
         assertEquals("delete", (resumed.anchorOn("Yes, go ahead", expenseDetail(e3)) as Decision.Act).action.ref)
         val ask3 = resumed.anchorOn("Yes, go ahead", expenseConfirm()) as Decision.Ask

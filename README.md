@@ -295,9 +295,9 @@ address in one tap.
 - On Android, **Pro Expense** is covered by an anchor too: adding one or three expenses
   fills each Expense Entry form (swiping the category row per derived category group),
   picks the category and note and saves;
-  deleting named expenses (one or three in order) opens
-  its recent row, taps delete in the Expense Detail sheet and asks approval on the Delete
-  Items CONFIRM.
+  deleting named expenses (one via its recent row; three in order via Home drawer ->
+  Expense Logs, scrolling with read-only swipes until each target row is visible) opens
+  the Expense Detail sheet, taps delete and asks approval on the Delete Items CONFIRM.
 - On Android, **Broccoli** is covered by an anchor too: adding one or three recipes fills
   each New Recipe form directly (preserving multiline text-block/CSV record boundaries)
   and saves; deleting listed recipes (one or three in order)

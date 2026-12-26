@@ -199,6 +199,12 @@ object AnchorLoader {
             maxY = (it["max_y"] as? JsonPrimitive)?.intOrNull,
             point = point,
             tapPoint = tapPoint,
+            scroll = when (val raw = it["scroll"]) {
+                null -> null
+                is JsonPrimitive -> if (raw.booleanOrNull == true) "both" else raw.text().takeIf { d -> d.isNotBlank() }
+                else -> null
+            },
+            scrollMax = (it["scroll_max"] as? JsonPrimitive)?.intOrNull ?: 6,
         )
     }
 

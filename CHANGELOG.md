@@ -2,6 +2,14 @@
 
 ## Unreleased - app
 
+- **Scroll-into-view anchor selectors** (`find.scroll: down|up|both`, `scroll_max`):
+  a rule's transition selector can start off screen; the anchor emits bounded read-only
+  `ui.swipe` steps (overlapping rows, without changing the expected graph state) until
+  the row is visible and then taps it. Pro Expense multi-delete now uses Home drawer ->
+  Expense Logs with this scroll search, returning to the list after each approval-gated
+  delete. Benchmark: `ExpenseDeleteMultiple2` (50 noise rows) passes with every step from
+  `anchors` and no handoffs on seeds 30 and 123 (3,900 / 3,891 planner tokens, three
+  approvals each, reward 1.0); `ExpenseDeleteMultiple` re-verified on both seeds.
 - **Pro Expense multi-add anchor** (`add_expense_three`, with optional mission `derive`
   lookups and variable-aware rule decisions): parses three-expense text-block or CSV
   goals, fills each Expense Entry form, swipes the category row per derived category

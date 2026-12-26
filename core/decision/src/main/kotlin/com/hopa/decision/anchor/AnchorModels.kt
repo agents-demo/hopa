@@ -252,6 +252,10 @@ data class Selector(
      * touch consumer, the lower half reacts). [fx, fy] in 0..1.
      */
     val tapPoint: Pair<Float, Float>? = null,
+    /** Scroll while the selector is off screen: "down", "up", or "both". */
+    val scroll: String? = null,
+    /** Most scroll gestures per direction before giving up. */
+    val scrollMax: Int = 6,
 )
 
 data class AnchorPrediction(

@@ -115,6 +115,9 @@ class AnchorDecisionPolicy(
     private val calls = ArrayList<String>()
     private var current: String? = null
     private var launched = false
+    /** Scroll-to-find bookkeeping for a selector that starts off screen. */
+    private var scrollKey: String? = null
+    private var scrollAttempts = 0
 
     /** The deeplink/intent/api channels planned for this mission, tried in order before the UI graph. */
     private var plannedIntents: List<AnchorIntent> = emptyList()
@@ -617,6 +620,7 @@ class AnchorDecisionPolicy(
                     return pass("the draft's recipient does not match the mission's")
                 }
             }
+            scrollToFind(actual, tr, nodes)?.let { return act(it) }
             val action = transition(tr, nodes)
             if (action != null) {
                 if (tr.outward) {
@@ -1070,6 +1074,45 @@ class AnchorDecisionPolicy(
         val target = ScreenMatcher.tapTarget(hit, nodes, selector.tapAncestor)
         if (target.node.ref.isBlank()) return null
         return Action(kind = "ui.tap", ref = target.node.ref)
+    }
+
+    /**
+     * A transition whose selector is off screen can ask to scroll until the row
+     * is visible. The gesture is a read-only step and does not touch the
+     * graph's expected state; rules run again on the next observation.
+     */
+    private fun scrollToFind(actual: String, tr: AnchorTransition, nodes: List<FlatNode>): Action? {
+        val find = tr.find ?: return null
+        val mode = find.scroll ?: return null
+        if (find.by == "recipient" || find.point != null) return null
+        if (ScreenMatcher.resolve(find, nodes, variables).first != null) {
+            scrollKey = null
+            scrollAttempts = 0
+            return null
+        }
+        val key = "$actual|${tr.to}|${find.by}|${find.value}|${find.ancestorText.orEmpty()}"
+        if (scrollKey != key) {
+            scrollKey = key
+            scrollAttempts = 0
+        }
+        val perDirection = find.scrollMax.coerceIn(0, 8)
+        val max = if (mode == "both") perDirection * 2 else perDirection
+        if (scrollAttempts >= max) {
+            lastReason = "could not find '${ScreenMatcher.fill(find.value, variables)}' after scrolling"
+            return null
+        }
+        val direction = when (mode) {
+            "up" -> "up"
+            "down" -> "down"
+            "both" -> if (scrollAttempts < perDirection) "down" else "up"
+            else -> "down"
+        }
+        scrollAttempts++
+        return if (direction == "down") {
+            Action(kind = "ui.swipe", x = 540, y = 2050, toX = 540, toY = 1050)
+        } else {
+            Action(kind = "ui.swipe", x = 540, y = 1050, toX = 540, toY = 2050)
+        }
     }
 
     private fun transition(tr: AnchorTransition, nodes: List<FlatNode>): Action? {

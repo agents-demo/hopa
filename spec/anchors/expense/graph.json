@@ -3,10 +3,10 @@
     "app": "Pro Expense",
     "package": "com.arduia.expense",
     "screen": "1080x2400",
-    "states": "59",
-    "transitions": "68",
+    "states": "58",
+    "transitions": "70",
     "task": "Delete the following expenses from pro expense: ${name}.",
-    "note": "Shaped from the AndroidWorld ExpenseDeleteSingle model run and live uiautomator dumps of com.arduia.expense. Home recent row -> detail sheet -> delete -> Delete Items CONFIRM (approval-gated then). add_expense missions fill Expense Entry name/amount, swipe category row 0-2 times by category group, pick category by exact text, fill note, Save (then). delete_expense_three walks s30->s31->s32(approval)->s33->s34->s35(approval)->s36->s37->s38(approval then). add_expense_three sequences three add flows s300..s350 with derived category groups g1/g2/g3.",
+    "note": "Shaped from the AndroidWorld ExpenseDeleteSingle model run and live uiautomator dumps of com.arduia.expense. Home recent row -> detail sheet -> delete -> Delete Items CONFIRM (approval-gated then). add_expense missions fill Expense Entry name/amount, swipe category row 0-2 times by category group, pick category by exact text, fill note, Save (then). delete_expense_three walks s30->s31->s32(approval)->s33->s34->s35(approval)->s36->s37->s38(approval then). add_expense_three sequences three add flows s300..s350 with derived category groups g1/g2/g3. delete_expense_three opens Expense Logs from the drawer and scrolls for each target row; confirmations return to s41.",
     "generated_from": "live uiautomator dumps of com.arduia.expense",
     "synthetic_states": []
   },
@@ -200,6 +200,20 @@
           "find": {
             "by": "resource-id",
             "value": "com.arduia.expense:id/fb_main_add",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s40",
+          "op": "click",
+          "action": "ui.click(open navigation drawer)",
+          "target": "the navigation drawer button in the Home toolbar",
+          "find": {
+            "by": "point",
+            "value": [
+              70,
+              200
+            ],
             "match": "exact"
           }
         }
@@ -761,57 +775,6 @@
       ]
     },
     {
-      "id": "s30",
-      "label": "Expense home - recent row '${e1}' visible",
-      "final": false,
-      "identify": {
-        "priority": 32,
-        "conditions": [
-          {
-            "kind": "has_id",
-            "value": "com.arduia.expense:id/rv_recent_lists"
-          },
-          {
-            "kind": "has_id",
-            "value": "com.arduia.expense:id/cd_expense"
-          },
-          {
-            "kind": "text",
-            "value": "${e1}",
-            "id": "com.arduia.expense:id/tv_name"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.arduia.expense:id/rv_recent_lists",
-          "com.arduia.expense:id/cd_expense",
-          "com.arduia.expense:id/tv_name",
-          "com.arduia.expense:id/tv_amount"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s31",
-          "op": "click",
-          "action": "ui.click(the expense row '${e1}')",
-          "target": "the recent expense row named '${e1}'",
-          "find": {
-            "by": "text",
-            "value": "${e1}",
-            "match": "exact",
-            "within_ids": [
-              "com.arduia.expense:id/tv_name"
-            ],
-            "tap": "clickable_ancestor"
-          }
-        }
-      ],
-      "explored": [
-        "Home recent list shows expense rows; the requested row is tapped by exact name."
-      ]
-    },
-    {
       "id": "s31",
       "label": "Expense Detail bottom sheet - '${e1}' with delete",
       "final": false,
@@ -889,7 +852,7 @@
       },
       "transitions": [
         {
-          "to": "s33",
+          "to": "s41",
           "op": "click",
           "action": "ui.click(CONFIRM delete expense 1)",
           "target": "CONFIRM button of the Delete Items sheet (approval-gated)",
@@ -903,57 +866,6 @@
       ],
       "explored": [
         "Delete opens the Delete Items sheet with CONFIRM; CONFIRM removes the row."
-      ]
-    },
-    {
-      "id": "s33",
-      "label": "Expense home - recent row '${e2}' visible",
-      "final": false,
-      "identify": {
-        "priority": 31,
-        "conditions": [
-          {
-            "kind": "has_id",
-            "value": "com.arduia.expense:id/rv_recent_lists"
-          },
-          {
-            "kind": "has_id",
-            "value": "com.arduia.expense:id/cd_expense"
-          },
-          {
-            "kind": "text",
-            "value": "${e2}",
-            "id": "com.arduia.expense:id/tv_name"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.arduia.expense:id/rv_recent_lists",
-          "com.arduia.expense:id/cd_expense",
-          "com.arduia.expense:id/tv_name",
-          "com.arduia.expense:id/tv_amount"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s34",
-          "op": "click",
-          "action": "ui.click(the expense row '${e2}')",
-          "target": "the recent expense row named '${e2}'",
-          "find": {
-            "by": "text",
-            "value": "${e2}",
-            "match": "exact",
-            "within_ids": [
-              "com.arduia.expense:id/tv_name"
-            ],
-            "tap": "clickable_ancestor"
-          }
-        }
-      ],
-      "explored": [
-        "Home recent list shows expense rows; the requested row is tapped by exact name."
       ]
     },
     {
@@ -1034,7 +946,7 @@
       },
       "transitions": [
         {
-          "to": "s36",
+          "to": "s41",
           "op": "click",
           "action": "ui.click(CONFIRM delete expense 2)",
           "target": "CONFIRM button of the Delete Items sheet (approval-gated)",
@@ -1048,57 +960,6 @@
       ],
       "explored": [
         "Delete opens the Delete Items sheet with CONFIRM; CONFIRM removes the row."
-      ]
-    },
-    {
-      "id": "s36",
-      "label": "Expense home - recent row '${e3}' visible",
-      "final": false,
-      "identify": {
-        "priority": 30,
-        "conditions": [
-          {
-            "kind": "has_id",
-            "value": "com.arduia.expense:id/rv_recent_lists"
-          },
-          {
-            "kind": "has_id",
-            "value": "com.arduia.expense:id/cd_expense"
-          },
-          {
-            "kind": "text",
-            "value": "${e3}",
-            "id": "com.arduia.expense:id/tv_name"
-          }
-        ]
-      },
-      "signature": {
-        "resource_ids": [
-          "com.arduia.expense:id/rv_recent_lists",
-          "com.arduia.expense:id/cd_expense",
-          "com.arduia.expense:id/tv_name",
-          "com.arduia.expense:id/tv_amount"
-        ]
-      },
-      "transitions": [
-        {
-          "to": "s37",
-          "op": "click",
-          "action": "ui.click(the expense row '${e3}')",
-          "target": "the recent expense row named '${e3}'",
-          "find": {
-            "by": "text",
-            "value": "${e3}",
-            "match": "exact",
-            "within_ids": [
-              "com.arduia.expense:id/tv_name"
-            ],
-            "tap": "clickable_ancestor"
-          }
-        }
-      ],
-      "explored": [
-        "Home recent list shows expense rows; the requested row is tapped by exact name."
       ]
     },
     {
@@ -1179,7 +1040,7 @@
       },
       "transitions": [
         {
-          "to": "s30",
+          "to": "s41",
           "op": "click",
           "action": "ui.click(CONFIRM delete expense 3)",
           "target": "CONFIRM button of the Delete Items sheet (approval-gated)",
@@ -2924,6 +2785,131 @@
       ],
       "explored": [
         "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s40",
+      "label": "Expense navigation drawer - Expense Logs row",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/design_navigation_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/dest_expense_logs"
+          },
+          {
+            "kind": "text",
+            "value": "Expense Logs",
+            "id": "com.arduia.expense:id/design_menu_item_text"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/design_navigation_view",
+          "com.arduia.expense:id/dest_expense_logs"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s41",
+          "op": "click",
+          "action": "ui.click(Expense Logs)",
+          "target": "the Expense Logs row in the navigation drawer",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/dest_expense_logs",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Drawer opens from the Home toolbar button; Expense Logs lists all expenses for the month."
+      ]
+    },
+    {
+      "id": "s41",
+      "label": "Expense Logs - all expenses list with Filter",
+      "final": false,
+      "identify": {
+        "priority": 25,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_expense"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/filter"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/rv_expense",
+          "com.arduia.expense:id/filter"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s31",
+          "op": "click",
+          "action": "ui.click(the Expense Logs row ${e1})",
+          "target": "the Expense Logs row for ${e1} (scroll until visible)",
+          "find": {
+            "by": "text",
+            "value": "${e1}",
+            "match": "exact",
+            "within_ids": [
+              "com.arduia.expense:id/tv_name"
+            ],
+            "tap": "clickable_ancestor",
+            "scroll": "both",
+            "scroll_max": 5
+          }
+        },
+        {
+          "to": "s34",
+          "op": "click",
+          "action": "ui.click(the Expense Logs row ${e2})",
+          "target": "the Expense Logs row for ${e2} (scroll until visible)",
+          "find": {
+            "by": "text",
+            "value": "${e2}",
+            "match": "exact",
+            "within_ids": [
+              "com.arduia.expense:id/tv_name"
+            ],
+            "tap": "clickable_ancestor",
+            "scroll": "both",
+            "scroll_max": 5
+          }
+        },
+        {
+          "to": "s37",
+          "op": "click",
+          "action": "ui.click(the Expense Logs row ${e3})",
+          "target": "the Expense Logs row for ${e3} (scroll until visible)",
+          "find": {
+            "by": "text",
+            "value": "${e3}",
+            "match": "exact",
+            "within_ids": [
+              "com.arduia.expense:id/tv_name"
+            ],
+            "tap": "clickable_ancestor",
+            "scroll": "both",
+            "scroll_max": 5
+          }
+        }
+      ],
+      "explored": [
+        "Rows show name/date/amount and an inline delete icon; tapping the row text opens the Expense Detail sheet with delete."
       ]
     }
   ]
