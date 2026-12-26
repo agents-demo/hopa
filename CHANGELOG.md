@@ -2,6 +2,13 @@
 
 ## Unreleased - app
 
+- **Retro Music playing-queue anchor** (`retro`, missions `add_queue_2`–`add_queue_5`,
+  plus a `row_text` selector for sibling row controls): parses 2–5 named songs in order,
+  opens the Songs tab, scrolls each row into view and opens its three-dot menu via the
+  target title in the same clickable row, then chooses Add to playing queue; the last
+  song ends the turn with `then`. Benchmark: `RetroPlayingQueue` passes with every step
+  from `anchors` and no handoffs on seeds 30 (5 songs, 13 steps, 13,011 planner tokens)
+  and 123 (3 songs, 9 steps, 12,904 planner tokens), reward 1.0.
 - **Scroll-into-view anchor selectors** (`find.scroll: down|up|both`, `scroll_max`):
   a rule's transition selector can start off screen; the anchor emits bounded read-only
   `ui.swipe` steps (overlapping rows, without changing the expected graph state) until

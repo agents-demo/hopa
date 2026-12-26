@@ -195,6 +195,7 @@ object AnchorLoader {
             tapAncestor = it.string("tap", "") == "clickable_ancestor",
             widgetClass = it["class"]?.text(),
             ancestorText = it["ancestor_text"]?.text(),
+            rowText = it["row_text"]?.text(),
             minY = (it["min_y"] as? JsonPrimitive)?.intOrNull,
             maxY = (it["max_y"] as? JsonPrimitive)?.intOrNull,
             point = point,

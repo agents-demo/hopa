@@ -1,0 +1,177 @@
+{
+  "name": "Retro Music - next-state cases",
+  "provenance": "Hand-written cases following the Retro add_queue_N rules; calls are graph states visited (last element current), options are that state's next states plus finish.",
+  "cases": [
+    {
+      "id": "c01-home-songs",
+      "task": "Add the following songs, in order, Through the Storm, Hidden Paths to my playing queue in Retro music.",
+      "kind": "add_queue_2",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c02-first-open",
+      "task": "Add the following songs, in order, Through the Storm, Hidden Paths to my playing queue in Retro music.",
+      "kind": "add_queue_2",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1"
+      ],
+      "options": [
+        "m1",
+        "finish"
+      ],
+      "expected": "m1"
+    },
+    {
+      "id": "c03-first-next",
+      "task": "Add the following songs, in order, Through the Storm, Hidden Paths to my playing queue in Retro music.",
+      "kind": "add_queue_2",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "m1"
+      ],
+      "options": [
+        "s1",
+        "s9",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c04-second-open",
+      "task": "Add the following songs, in order, Through the Storm, Hidden Paths to my playing queue in Retro music.",
+      "kind": "add_queue_2",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "m1",
+        "s1"
+      ],
+      "options": [
+        "m1",
+        "m2",
+        "finish"
+      ],
+      "expected": "m2"
+    },
+    {
+      "id": "c05-second-done",
+      "task": "Add the following songs, in order, Through the Storm, Hidden Paths to my playing queue in Retro music.",
+      "kind": "add_queue_2",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "m1",
+        "s1",
+        "m2"
+      ],
+      "options": [
+        "s1",
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c06-three-second-next",
+      "task": "Add the following songs, in order, Through the Storm, Hidden Paths, Forever Young to my playing queue in Retro music.",
+      "kind": "add_queue_3",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "m1",
+        "s1",
+        "m2"
+      ],
+      "options": [
+        "s1",
+        "s9",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c07-three-third-open",
+      "task": "Add the following songs, in order, Through the Storm, Hidden Paths, Forever Young to my playing queue in Retro music.",
+      "kind": "add_queue_3",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "m1",
+        "s1",
+        "m2",
+        "s1"
+      ],
+      "options": [
+        "m1",
+        "m2",
+        "m3",
+        "finish"
+      ],
+      "expected": "m3"
+    },
+    {
+      "id": "c08-four-fourth-done",
+      "task": "Add the following songs, in order, Through the Storm, Hidden Paths, Forever Young, Whispers of the Past to my playing queue in Retro music.",
+      "kind": "add_queue_4",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "m1",
+        "s1",
+        "m2",
+        "s1",
+        "m3",
+        "s1",
+        "m4"
+      ],
+      "options": [
+        "s1",
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "c09-five-open-fourth",
+      "task": "Add the following songs, in order, Through the Storm, Hidden Paths, Forever Young, Whispers of the Past, Heartbeat Away to my playing queue in Retro music.",
+      "kind": "add_queue_5",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "m1",
+        "s1",
+        "m2",
+        "s1",
+        "m3",
+        "s1"
+      ],
+      "options": [
+        "m1",
+        "m2",
+        "m3",
+        "m4",
+        "m5",
+        "finish"
+      ],
+      "expected": "m4"
+    }
+  ]
+}

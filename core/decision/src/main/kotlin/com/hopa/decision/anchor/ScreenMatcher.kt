@@ -119,6 +119,20 @@ object ScreenMatcher {
                 up != -1
             }
         }
+        find.rowText?.let { wanted ->
+            val target = normalize(fill(wanted, variables))
+            hits = hits.filter { f ->
+                var row = f.parent
+                while (row != -1 && !nodes[row].node.clickable) row = nodes[row].parent
+                if (row == -1) return@filter false
+                nodes.any { other ->
+                    if (normalize(other.node.text) != target) return@any false
+                    var up = other.parent
+                    while (up != -1 && up != row) up = nodes[up].parent
+                    up == row
+                }
+            }
+        }
         fun top(f: FlatNode): Int? = f.node.bounds?.getOrNull(1)
         find.minY?.let { limit -> hits = hits.filter { f -> (top(f) ?: return@filter false) >= limit } }
         find.maxY?.let { limit -> hits = hits.filter { f -> (top(f) ?: return@filter false) < limit } }

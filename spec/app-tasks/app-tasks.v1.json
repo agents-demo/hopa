@@ -3220,6 +3220,154 @@
           }
         }
       ]
+    },
+    {
+      "id": "retro",
+      "name": "Retro Music",
+      "package": "code.name.monkey.retromusic",
+      "anchor": "retro",
+      "tasks": [
+        {
+          "id": "add_to_queue_2",
+          "description": "Add 2 named songs, in order, to the Retro Music playing queue.",
+          "params": {
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "example": "Hidden Paths"
+            }
+          },
+          "anchor": {
+            "kind": "add_queue_2",
+            "mission": "Add the following songs, in order, {s1}, {s2} to my playing queue in Retro music."
+          }
+        },
+        {
+          "id": "add_to_queue_3",
+          "description": "Add 3 named songs, in order, to the Retro Music playing queue.",
+          "params": {
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "example": "Hidden Paths"
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Song 3 title.",
+              "example": "Forever Young"
+            }
+          },
+          "anchor": {
+            "kind": "add_queue_3",
+            "mission": "Add the following songs, in order, {s1}, {s2}, {s3} to my playing queue in Retro music."
+          }
+        },
+        {
+          "id": "add_to_queue_4",
+          "description": "Add 4 named songs, in order, to the Retro Music playing queue.",
+          "params": {
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "example": "Hidden Paths"
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Song 3 title.",
+              "example": "Forever Young"
+            },
+            "s4": {
+              "type": "text",
+              "required": true,
+              "description": "Song 4 title.",
+              "example": "Whispers of the Past"
+            }
+          },
+          "anchor": {
+            "kind": "add_queue_4",
+            "mission": "Add the following songs, in order, {s1}, {s2}, {s3}, {s4} to my playing queue in Retro music."
+          }
+        },
+        {
+          "id": "add_to_queue_5",
+          "description": "Add 5 named songs, in order, to the Retro Music playing queue.",
+          "params": {
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "example": "Hidden Paths"
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Song 3 title.",
+              "example": "Forever Young"
+            },
+            "s4": {
+              "type": "text",
+              "required": true,
+              "description": "Song 4 title.",
+              "example": "Whispers of the Past"
+            },
+            "s5": {
+              "type": "text",
+              "required": true,
+              "description": "Song 5 title.",
+              "example": "Heartbeat Away"
+            }
+          },
+          "anchor": {
+            "kind": "add_queue_5",
+            "mission": "Add the following songs, in order, {s1}, {s2}, {s3}, {s4}, {s5} to my playing queue in Retro music."
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
     }
   ]
 }

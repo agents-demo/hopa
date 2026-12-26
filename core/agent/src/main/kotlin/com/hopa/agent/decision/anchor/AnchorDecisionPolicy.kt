@@ -1090,7 +1090,7 @@ class AnchorDecisionPolicy(
             scrollAttempts = 0
             return null
         }
-        val key = "$actual|${tr.to}|${find.by}|${find.value}|${find.ancestorText.orEmpty()}"
+        val key = "$actual|${tr.to}|${find.by}|${find.value}|${find.ancestorText.orEmpty()}|${find.rowText.orEmpty()}"
         if (scrollKey != key) {
             scrollKey = key
             scrollAttempts = 0
@@ -1109,9 +1109,9 @@ class AnchorDecisionPolicy(
         }
         scrollAttempts++
         return if (direction == "down") {
-            Action(kind = "ui.swipe", x = 540, y = 2050, toX = 540, toY = 1050)
+            Action(kind = "ui.swipe", x = 540, y = 1800, toX = 540, toY = 800)
         } else {
-            Action(kind = "ui.swipe", x = 540, y = 1050, toX = 540, toY = 2050)
+            Action(kind = "ui.swipe", x = 540, y = 800, toX = 540, toY = 1800)
         }
     }
 

@@ -3319,6 +3319,223 @@
       ]
     },
     {
+      "id": "retro",
+      "name": "Retro Music",
+      "package": "code.name.monkey.retromusic",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "add_queue_2",
+          "description": "Add 2 named songs, in order, to the Retro Music playing queue.",
+          "fields": {
+            "s1": "text",
+            "s2": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Add the following songs, in order, {s1}, {s2} to my playing queue in Retro music."
+          ],
+          "examples": [
+            "Add the following songs, in order, Through the Storm, Hidden Paths to my playing queue in Retro music."
+          ]
+        },
+        {
+          "kind": "add_queue_3",
+          "description": "Add 3 named songs, in order, to the Retro Music playing queue.",
+          "fields": {
+            "s1": "text",
+            "s2": "text",
+            "s3": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Add the following songs, in order, {s1}, {s2}, {s3} to my playing queue in Retro music."
+          ],
+          "examples": [
+            "Add the following songs, in order, Through the Storm, Hidden Paths, Forever Young to my playing queue in Retro music."
+          ]
+        },
+        {
+          "kind": "add_queue_4",
+          "description": "Add 4 named songs, in order, to the Retro Music playing queue.",
+          "fields": {
+            "s1": "text",
+            "s2": "text",
+            "s3": "text",
+            "s4": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Add the following songs, in order, {s1}, {s2}, {s3}, {s4} to my playing queue in Retro music."
+          ],
+          "examples": [
+            "Add the following songs, in order, Through the Storm, Hidden Paths, Forever Young, Whispers of the Past to my playing queue in Retro music."
+          ]
+        },
+        {
+          "kind": "add_queue_5",
+          "description": "Add 5 named songs, in order, to the Retro Music playing queue.",
+          "fields": {
+            "s1": "text",
+            "s2": "text",
+            "s3": "text",
+            "s4": "text",
+            "s5": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Add the following songs, in order, {s1}, {s2}, {s3}, {s4}, {s5} to my playing queue in Retro music."
+          ],
+          "examples": [
+            "Add the following songs, in order, Through the Storm, Hidden Paths, Forever Young, Whispers of the Past, Heartbeat Away to my playing queue in Retro music."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "add_to_queue_2",
+          "description": "Add 2 named songs, in order, to the Retro Music playing queue.",
+          "params": {
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "values": [],
+              "default": "",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "values": [],
+              "default": "",
+              "example": "Hidden Paths"
+            }
+          }
+        },
+        {
+          "id": "add_to_queue_3",
+          "description": "Add 3 named songs, in order, to the Retro Music playing queue.",
+          "params": {
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "values": [],
+              "default": "",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "values": [],
+              "default": "",
+              "example": "Hidden Paths"
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Song 3 title.",
+              "values": [],
+              "default": "",
+              "example": "Forever Young"
+            }
+          }
+        },
+        {
+          "id": "add_to_queue_4",
+          "description": "Add 4 named songs, in order, to the Retro Music playing queue.",
+          "params": {
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "values": [],
+              "default": "",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "values": [],
+              "default": "",
+              "example": "Hidden Paths"
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Song 3 title.",
+              "values": [],
+              "default": "",
+              "example": "Forever Young"
+            },
+            "s4": {
+              "type": "text",
+              "required": true,
+              "description": "Song 4 title.",
+              "values": [],
+              "default": "",
+              "example": "Whispers of the Past"
+            }
+          }
+        },
+        {
+          "id": "add_to_queue_5",
+          "description": "Add 5 named songs, in order, to the Retro Music playing queue.",
+          "params": {
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "values": [],
+              "default": "",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "values": [],
+              "default": "",
+              "example": "Hidden Paths"
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Song 3 title.",
+              "values": [],
+              "default": "",
+              "example": "Forever Young"
+            },
+            "s4": {
+              "type": "text",
+              "required": true,
+              "description": "Song 4 title.",
+              "values": [],
+              "default": "",
+              "example": "Whispers of the Past"
+            },
+            "s5": {
+              "type": "text",
+              "required": true,
+              "description": "Song 5 title.",
+              "values": [],
+              "default": "",
+              "example": "Heartbeat Away"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "settings",
       "name": "Settings",
       "package": "com.android.settings",

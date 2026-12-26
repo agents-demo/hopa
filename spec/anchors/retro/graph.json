@@ -1,0 +1,556 @@
+{
+  "meta": {
+    "app": "Retro Music",
+    "package": "code.name.monkey.retromusic",
+    "device": "AndroidWorld AVD (sdk_gphone64_x86_64 emulator)",
+    "screen": "1080x2400",
+    "sdk": "33/13",
+    "states": "9",
+    "transitions": "17",
+    "note": "Shaped from live uiautomator dumps of Retro Music on the AndroidWorld emulator and the AndroidWorld RetroPlayingQueue task. Songs list uses scroll-into-view selectors with row_text to pick the per-song three-dot menu; Add to playing queue appends in order and stays on the Songs list. First-run overview only presses Let's go and never grants permissions. Selectors only, no coordinates.",
+    "synthetic_states": [
+      "s9"
+    ]
+  },
+  "states": [
+    {
+      "id": "s10",
+      "label": "Retro Music first-run permissions overview (Let's go only; no permission auto-grant)",
+      "final": false,
+      "identify": {
+        "priority": 90,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "code.name.monkey.retromusic:id/appNameText"
+          },
+          {
+            "kind": "has_id",
+            "value": "code.name.monkey.retromusic:id/finish"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/appNameText",
+          "code.name.monkey.retromusic:id/finish"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s0",
+          "op": "click",
+          "action": "ui.click(Let's go)",
+          "target": "Let's go finish button on first-run overview (never Grant access)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/finish",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "First-run screen lists Storage Access / Nearby devices / Ringtone permission cards; the anchor only dismisses with Let's go and never taps Grant access."
+      ]
+    },
+    {
+      "id": "s0",
+      "label": "Retro Music home - For you screen with Songs bottom tab",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "code.name.monkey.retromusic:id/navigationView"
+          },
+          {
+            "kind": "has_id",
+            "value": "code.name.monkey.retromusic:id/history"
+          },
+          {
+            "kind": "has_id",
+            "value": "code.name.monkey.retromusic:id/actionShuffle"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/navigationView",
+          "code.name.monkey.retromusic:id/history",
+          "code.name.monkey.retromusic:id/actionShuffle",
+          "code.name.monkey.retromusic:id/action_song"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(Songs bottom tab)",
+          "target": "the Songs tab in the bottom navigation",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/action_song",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Home header has Suggestions/Recent; tapping a song row plays immediately, so the queue flow uses the Songs tab."
+      ]
+    },
+    {
+      "id": "s1",
+      "label": "Retro Music Songs list - alphabetical song rows with per-row menu",
+      "final": false,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "code.name.monkey.retromusic:id/recycler_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "code.name.monkey.retromusic:id/action_song"
+          },
+          {
+            "kind": "has_id",
+            "value": "code.name.monkey.retromusic:id/menu"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/recycler_view",
+          "code.name.monkey.retromusic:id/shuffle_button",
+          "code.name.monkey.retromusic:id/action_song",
+          "code.name.monkey.retromusic:id/toolbar",
+          "code.name.monkey.retromusic:id/title",
+          "code.name.monkey.retromusic:id/menu"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "m1",
+          "op": "click",
+          "action": "ui.click(more options of song ${s1})",
+          "target": "the three-dot row menu for the song ${s1} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s1}",
+            "scroll": "both",
+            "scroll_max": 4
+          }
+        },
+        {
+          "to": "m2",
+          "op": "click",
+          "action": "ui.click(more options of song ${s2})",
+          "target": "the three-dot row menu for the song ${s2} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s2}",
+            "scroll": "both",
+            "scroll_max": 4
+          }
+        },
+        {
+          "to": "m3",
+          "op": "click",
+          "action": "ui.click(more options of song ${s3})",
+          "target": "the three-dot row menu for the song ${s3} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s3}",
+            "scroll": "both",
+            "scroll_max": 4
+          }
+        },
+        {
+          "to": "m4",
+          "op": "click",
+          "action": "ui.click(more options of song ${s4})",
+          "target": "the three-dot row menu for the song ${s4} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s4}",
+            "scroll": "both",
+            "scroll_max": 4
+          }
+        },
+        {
+          "to": "m5",
+          "op": "click",
+          "action": "ui.click(more options of song ${s5})",
+          "target": "the three-dot row menu for the song ${s5} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s5}",
+            "scroll": "both",
+            "scroll_max": 4
+          }
+        }
+      ],
+      "explored": [
+        "Songs list shows 11 of 15 rows; scrolling reveals the rest. Each row menu opens the song action popup; Add to playing queue stays on Songs and shows a snackbar."
+      ]
+    },
+    {
+      "id": "m1",
+      "label": "Song actions popup after opening menu for song 1",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to playing queue",
+            "id": "code.name.monkey.retromusic:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Play next",
+            "id": "code.name.monkey.retromusic:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(Add to playing queue)",
+          "target": "Add to playing queue row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playing queue",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(Add to playing queue, final song)",
+          "target": "Add to playing queue row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playing queue",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          },
+          "then": "Done: songs added to the playing queue."
+        }
+      ],
+      "explored": [
+        "Popup menu has Play next, Add to playing queue, Add to playlist and other per-song actions; only Add to playing queue is used."
+      ]
+    },
+    {
+      "id": "m2",
+      "label": "Song actions popup after opening menu for song 2",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to playing queue",
+            "id": "code.name.monkey.retromusic:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Play next",
+            "id": "code.name.monkey.retromusic:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(Add to playing queue)",
+          "target": "Add to playing queue row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playing queue",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(Add to playing queue, final song)",
+          "target": "Add to playing queue row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playing queue",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          },
+          "then": "Done: songs added to the playing queue."
+        }
+      ],
+      "explored": [
+        "Popup menu has Play next, Add to playing queue, Add to playlist and other per-song actions; only Add to playing queue is used."
+      ]
+    },
+    {
+      "id": "m3",
+      "label": "Song actions popup after opening menu for song 3",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to playing queue",
+            "id": "code.name.monkey.retromusic:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Play next",
+            "id": "code.name.monkey.retromusic:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(Add to playing queue)",
+          "target": "Add to playing queue row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playing queue",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(Add to playing queue, final song)",
+          "target": "Add to playing queue row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playing queue",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          },
+          "then": "Done: songs added to the playing queue."
+        }
+      ],
+      "explored": [
+        "Popup menu has Play next, Add to playing queue, Add to playlist and other per-song actions; only Add to playing queue is used."
+      ]
+    },
+    {
+      "id": "m4",
+      "label": "Song actions popup after opening menu for song 4",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to playing queue",
+            "id": "code.name.monkey.retromusic:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Play next",
+            "id": "code.name.monkey.retromusic:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(Add to playing queue)",
+          "target": "Add to playing queue row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playing queue",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(Add to playing queue, final song)",
+          "target": "Add to playing queue row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playing queue",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          },
+          "then": "Done: songs added to the playing queue."
+        }
+      ],
+      "explored": [
+        "Popup menu has Play next, Add to playing queue, Add to playlist and other per-song actions; only Add to playing queue is used."
+      ]
+    },
+    {
+      "id": "m5",
+      "label": "Song actions popup after opening menu for song 5",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to playing queue",
+            "id": "code.name.monkey.retromusic:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Play next",
+            "id": "code.name.monkey.retromusic:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(Add to playing queue)",
+          "target": "Add to playing queue row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playing queue",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(Add to playing queue, final song)",
+          "target": "Add to playing queue row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playing queue",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          },
+          "then": "Done: songs added to the playing queue."
+        }
+      ],
+      "explored": [
+        "Popup menu has Play next, Add to playing queue, Add to playlist and other per-song actions; only Add to playing queue is used."
+      ]
+    },
+    {
+      "id": "s9",
+      "label": "Songs list after the final song was added (then finishes the turn)",
+      "final": false,
+      "identify": {
+        "priority": 1,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "code.name.monkey.retromusic:id/recycler_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "code.name.monkey.retromusic:id/action_song"
+          },
+          {
+            "kind": "has_id",
+            "value": "code.name.monkey.retromusic:id/menu"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/recycler_view",
+          "code.name.monkey.retromusic:id/shuffle_button",
+          "code.name.monkey.retromusic:id/action_song",
+          "code.name.monkey.retromusic:id/toolbar",
+          "code.name.monkey.retromusic:id/title",
+          "code.name.monkey.retromusic:id/menu"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "Synthetic terminal target for the final menu transition with then; never observed because then ends the turn."
+      ]
+    }
+  ]
+}

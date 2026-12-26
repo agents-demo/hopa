@@ -240,6 +240,8 @@ data class Selector(
     val widgetClass: String? = null,
     /** The node must sit under an ancestor with this (filled) text. */
     val ancestorText: String? = null,
+    /** The node must sit in a clickable row that also contains this (filled) text. */
+    val rowText: String? = null,
     /** Only nodes whose top edge is at or below this y. */
     val minY: Int? = null,
     /** Only nodes whose top edge is above this y. */

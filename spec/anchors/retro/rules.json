@@ -1,0 +1,372 @@
+{
+  "name": "Retro Music - next-state rules",
+  "provenance": "Rules for AndroidWorld RetroPlayingQueue goals: Add 2-5 named songs, in order, to the Retro Music playing queue. The graph walks home -> Songs list, scrolls each target song row into view and opens its per-row menu -> Add to playing queue; the last song uses then. Rules key on mission_kind and stage history, never on song titles. Probabilities are illustrative hand estimates.",
+  "rules": [
+    {
+      "id": "r00-onboarding-lets-go",
+      "decision": "s0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_2",
+        "add_queue_3",
+        "add_queue_4",
+        "add_queue_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10",
+      "probability": 0.95,
+      "description": "first-run overview -> tap Let's go only, never Grant access"
+    },
+    {
+      "id": "r01-home-songs-tab",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_2",
+        "add_queue_3",
+        "add_queue_4",
+        "add_queue_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s0",
+      "probability": 0.95,
+      "description": "home For you -> tap Songs bottom tab"
+    },
+    {
+      "id": "r02-open-song1",
+      "decision": "m1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.93,
+      "description": "Songs list -> open row menu for song 1"
+    },
+    {
+      "id": "r02-open-song2",
+      "decision": "m2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_2"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m1",
+      "probability": 0.96,
+      "description": "after song 1 menu add -> open row menu for song 2"
+    },
+    {
+      "id": "r02-add-song1-next",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m1",
+      "probability": 0.95,
+      "description": "song 1 popup -> Add to playing queue and stay on Songs"
+    },
+    {
+      "id": "r02-add-song2-done",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m2",
+      "probability": 0.97,
+      "description": "song 2 popup -> Add to playing queue then finish"
+    },
+    {
+      "id": "r03-open-song1",
+      "decision": "m1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_3"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.93,
+      "description": "Songs list -> open row menu for song 1"
+    },
+    {
+      "id": "r03-open-song2",
+      "decision": "m2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_3"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m1",
+      "probability": 0.96,
+      "description": "after song 1 menu add -> open row menu for song 2"
+    },
+    {
+      "id": "r03-open-song3",
+      "decision": "m3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_3"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m2",
+      "probability": 0.97,
+      "description": "after song 2 menu add -> open row menu for song 3"
+    },
+    {
+      "id": "r03-add-song1-next",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_3"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m1",
+      "probability": 0.95,
+      "description": "song 1 popup -> Add to playing queue and stay on Songs"
+    },
+    {
+      "id": "r03-add-song2-next",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_3"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m2",
+      "probability": 0.95,
+      "description": "song 2 popup -> Add to playing queue and stay on Songs"
+    },
+    {
+      "id": "r03-add-song3-done",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_3"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m3",
+      "probability": 0.97,
+      "description": "song 3 popup -> Add to playing queue then finish"
+    },
+    {
+      "id": "r04-open-song1",
+      "decision": "m1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_4"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.93,
+      "description": "Songs list -> open row menu for song 1"
+    },
+    {
+      "id": "r04-open-song2",
+      "decision": "m2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_4"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m1",
+      "probability": 0.96,
+      "description": "after song 1 menu add -> open row menu for song 2"
+    },
+    {
+      "id": "r04-open-song3",
+      "decision": "m3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_4"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m2",
+      "probability": 0.97,
+      "description": "after song 2 menu add -> open row menu for song 3"
+    },
+    {
+      "id": "r04-open-song4",
+      "decision": "m4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_4"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m3",
+      "probability": 0.98,
+      "description": "after song 3 menu add -> open row menu for song 4"
+    },
+    {
+      "id": "r04-add-song1-next",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_4"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m1",
+      "probability": 0.95,
+      "description": "song 1 popup -> Add to playing queue and stay on Songs"
+    },
+    {
+      "id": "r04-add-song2-next",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_4"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m2",
+      "probability": 0.95,
+      "description": "song 2 popup -> Add to playing queue and stay on Songs"
+    },
+    {
+      "id": "r04-add-song3-next",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_4"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m3",
+      "probability": 0.95,
+      "description": "song 3 popup -> Add to playing queue and stay on Songs"
+    },
+    {
+      "id": "r04-add-song4-done",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_4"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m4",
+      "probability": 0.97,
+      "description": "song 4 popup -> Add to playing queue then finish"
+    },
+    {
+      "id": "r05-open-song1",
+      "decision": "m1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.93,
+      "description": "Songs list -> open row menu for song 1"
+    },
+    {
+      "id": "r05-open-song2",
+      "decision": "m2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m1",
+      "probability": 0.96,
+      "description": "after song 1 menu add -> open row menu for song 2"
+    },
+    {
+      "id": "r05-open-song3",
+      "decision": "m3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m2",
+      "probability": 0.97,
+      "description": "after song 2 menu add -> open row menu for song 3"
+    },
+    {
+      "id": "r05-open-song4",
+      "decision": "m4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m3",
+      "probability": 0.98,
+      "description": "after song 3 menu add -> open row menu for song 4"
+    },
+    {
+      "id": "r05-open-song5",
+      "decision": "m5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m4",
+      "probability": 0.99,
+      "description": "after song 4 menu add -> open row menu for song 5"
+    },
+    {
+      "id": "r05-add-song1-next",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m1",
+      "probability": 0.95,
+      "description": "song 1 popup -> Add to playing queue and stay on Songs"
+    },
+    {
+      "id": "r05-add-song2-next",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m2",
+      "probability": 0.95,
+      "description": "song 2 popup -> Add to playing queue and stay on Songs"
+    },
+    {
+      "id": "r05-add-song3-next",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m3",
+      "probability": 0.95,
+      "description": "song 3 popup -> Add to playing queue and stay on Songs"
+    },
+    {
+      "id": "r05-add-song4-next",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m4",
+      "probability": 0.95,
+      "description": "song 4 popup -> Add to playing queue and stay on Songs"
+    },
+    {
+      "id": "r05-add-song5-done",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_queue_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m5",
+      "probability": 0.97,
+      "description": "song 5 popup -> Add to playing queue then finish"
+    }
+  ]
+}

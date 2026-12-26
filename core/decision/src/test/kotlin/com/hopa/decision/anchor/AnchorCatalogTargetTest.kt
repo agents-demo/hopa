@@ -603,6 +603,31 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `AndroidWorld Retro Music queue goals route to the retro anchor`() {
+        assertEquals(
+            "Retro Music",
+            AnchorCatalog.target(
+                apps,
+                "Add the following songs, in order, Through the Storm, Hidden Paths to my playing queue in Retro music.",
+            )?.name,
+        )
+        assertEquals(
+            "Retro Music",
+            AnchorCatalog.target(
+                apps,
+                "Add the following songs, in order, Through the Storm, Hidden Paths, Forever Young, " +
+                    "Whispers of the Past, Heartbeat Away to my playing queue in Retro music.",
+            )?.name,
+        )
+        assertNull(
+            AnchorCatalog.target(
+                apps,
+                "Add the following songs, in order, Through the Storm to my playing queue in Retro music.",
+            ),
+        )
+    }
+
+    @Test
     fun `AndroidWorld stopwatch goals route to the clock anchor`() {
         assertEquals("Clock", AnchorCatalog.target(apps, "Run the stopwatch.")?.name)
         assertEquals("Clock", AnchorCatalog.target(apps, "Pause the stopwatch.")?.name)
