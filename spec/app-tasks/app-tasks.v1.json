@@ -4091,6 +4091,15 @@
           }
         },
         {
+          "id": "due_next_week",
+          "description": "Count tasks due next week.",
+          "params": {},
+          "anchor": {
+            "kind": "tasks_due_next_week",
+            "mission": "How many tasks do I have due next week in Tasks app? Assume the week starts from Monday. Express your answer as a single integer."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

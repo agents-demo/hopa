@@ -150,6 +150,14 @@ object ScreenMatcher {
             val regex = Regex(fill(wanted, variables))
             hits = hits.filter { f -> inRow(f) { n -> regex.containsMatchIn(normalize(n.text)) } }
         }
+        find.precedingId?.let { suffix ->
+            val regex = Regex(fill(find.precedingTextRegex.orEmpty(), variables))
+            hits = hits.filter { f ->
+                var j = f.index - 1
+                while (j >= 0 && !nodes[j].node.id.endsWith(suffix)) j--
+                j >= 0 && regex.containsMatchIn(normalize(nodes[j].node.text))
+            }
+        }
         if (find.clickableOnly) hits = hits.filter { it.node.clickable }
         find.subtreeText?.let { wanted ->
             val target = normalize(fill(wanted, variables))

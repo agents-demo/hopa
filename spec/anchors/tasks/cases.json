@@ -142,6 +142,58 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "nw1-open-sort",
+      "task": "How many tasks do I have due next week in Tasks app? Assume the week starts from Monday. Express your answer as a single integer.",
+      "kind": "tasks_due_next_week",
+      "question": "",
+      "calls": [
+        "sList"
+      ],
+      "options": [
+        "sSortMain",
+        "finish"
+      ],
+      "expected": "sSortMain"
+    },
+    {
+      "id": "nw2-scroll1",
+      "task": "How many tasks do I have due next week in Tasks app? Assume the week starts from Monday. Express your answer as a single integer.",
+      "kind": "tasks_due_next_week",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSortMain",
+        "sGroupOptions",
+        "sSortMain",
+        "sList"
+      ],
+      "options": [
+        "sList",
+        "finish"
+      ],
+      "expected": "sList"
+    },
+    {
+      "id": "nw3-finish",
+      "task": "How many tasks do I have due next week in Tasks app? Assume the week starts from Monday. Express your answer as a single integer.",
+      "kind": "tasks_due_next_week",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSortMain",
+        "sGroupOptions",
+        "sSortMain",
+        "sList",
+        "sList",
+        "sList"
+      ],
+      "options": [
+        "sList",
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

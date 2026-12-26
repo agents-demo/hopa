@@ -49,6 +49,9 @@ object AnchorEngine {
             "last_after" -> rule.progressValue?.split(":")?.takeIf { it.size == 2 }?.let { (last, seen) ->
                 calls.lastOrNull() == last && seen in calls
             } == true
+            "call_count" -> rule.progressValue?.split(":")?.takeIf { it.size == 2 }?.let { (state, n) ->
+                calls.lastOrNull() == state && calls.count { it == state } == n.toIntOrNull()
+            } == true
             "no_calls" -> calls.isEmpty()
             else -> false
         }

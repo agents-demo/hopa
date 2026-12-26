@@ -276,6 +276,12 @@ data class Selector(
     val count: Boolean = false,
     /** Recapture this variable on every matching screen instead of only when blank. */
     val overwrite: Boolean = false,
+    /** For a count capture, keep a distinct set of matched values across screens. */
+    val unique: Boolean = false,
+    /** The node must follow the nearest earlier node whose id ends with this suffix. */
+    val precedingId: String? = null,
+    /** Regex the [precedingId] node's text must match. */
+    val precedingTextRegex: String? = null,
     /** Optional regex for a capture selector: keep the first group instead of the raw node text. */
     val pattern: String? = null,
     /** Scroll while the selector is off screen: "down", "up", or "both". */

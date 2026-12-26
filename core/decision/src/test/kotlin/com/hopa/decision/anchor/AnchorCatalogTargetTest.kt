@@ -782,6 +782,7 @@ class AnchorCatalogTargetTest {
         assertEquals("Tasks", AnchorCatalog.target(apps, "What incomplete tasks do I have still have to do by today in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.")?.name)
         assertEquals("Tasks", AnchorCatalog.target(apps, "What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.")?.name)
         assertEquals("Tasks", AnchorCatalog.target(apps, "Which tasks with high priority are due October 24 2023 in the Tasks app? Answer with the title only. If there are multiples titles, format your answer in a comma separated list.")?.name)
+        assertEquals("Tasks", AnchorCatalog.target(apps, "How many tasks do I have due next week in Tasks app? Assume the week starts from Monday. Express your answer as a single integer.")?.name)
     }
 
     @Test

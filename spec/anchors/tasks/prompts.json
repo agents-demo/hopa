@@ -3,6 +3,12 @@
   "provenance": "Prompts checked.",
   "prompts": [
     {
+      "prompt": "How many tasks do I have due next week in Tasks app? Assume the week starts from Monday. Express your answer as a single integer.",
+      "status": "OK",
+      "kind": "tasks_due_next_week",
+      "vars": {}
+    },
+    {
       "prompt": "Which tasks with high priority are due October 24 2023 in the Tasks app? Answer with the title only. If there are multiples titles, format your answer in a comma separated list.",
       "status": "OK",
       "kind": "tasks_high_priority_due_on_date",

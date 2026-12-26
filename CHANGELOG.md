@@ -2,6 +2,12 @@
 
 ## Unreleased - app
 
+- **Tasks due-next-week count anchor** (`tasks_due_next_week`, with grouping-by-due-date
+  navigation, `preceding_id`/`preceding_text_regex` header capture, distinct `count` capture
+  across scrolls, and `call_count` rule progress): groups My Tasks by due date, scrolls the
+  grouped list, counts distinct titles under next-week headers, and answers the integer.
+  Benchmark: `TasksDueNextWeek` passes with every step from `anchors` and no handoffs on
+  seeds 30 and 123 (7 steps, 25,085 / 34,102 planner tokens), reward 1.0.
 - **Tasks high-priority due-date answer anchor** (`tasks_high_priority_due_on_date`):
   reuses the priority sort prelude, matches the requested due-date label, and captures the
   first matching sorted row title. Benchmark: `TasksHighPriorityTasksDueOnDate` passes with

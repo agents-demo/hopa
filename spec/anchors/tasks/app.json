@@ -214,6 +214,12 @@
         }
       },
       "engine_task": "high priority tasks due on date"
+    },
+    {
+      "kind": "tasks_due_next_week",
+      "pattern": "^how\\s+many\\s+tasks\\s+do\\s+i\\s+have\\s+due\\s+next\\s+week\\s+in\\s+tasks\\s+app\\?\\s*assume\\s+the\\s+week\\s+starts\\s+from\\s+monday\\.?\\s*express\\s+your\\s+answer\\s+as\\s+a\\s+single\\s+integer\\.?$",
+      "fields": {},
+      "engine_task": "count tasks due next week"
     }
   ],
   "mask_vars": [
@@ -236,6 +242,12 @@
       "priority",
       "due",
       "tasks"
+    ],
+    "tasks_due_next_week": [
+      "tasks",
+      "due",
+      "next",
+      "week"
     ]
   },
   "kind_terminals": {
@@ -247,6 +259,9 @@
     ],
     "tasks_high_priority_due_on_date": [
       "sList"
+    ],
+    "tasks_due_next_week": [
+      "sList"
     ]
   },
   "finish_states": [
@@ -255,12 +270,14 @@
   "outcomes": {
     "sList": "=${titles}",
     "sList:tasks_high_priority": "=${hp_title}",
-    "sList:tasks_high_priority_due_on_date": "=${hp_due_title}"
+    "sList:tasks_high_priority_due_on_date": "=${hp_due_title}",
+    "sList:tasks_due_next_week": "=${next_count}"
   },
   "out_of_scope_vars": {
     "tasks_due_on_date": "Scrolls the My Tasks list and captures titles whose due-date label matches the prompt date.",
     "tasks_high_priority": "Sorts My Tasks by priority descending, then answers the first (highest priority) task title.",
-    "tasks_high_priority_due_on_date": "Sorts My Tasks by priority descending, then captures titles whose due-date label matches the prompt date."
+    "tasks_high_priority_due_on_date": "Sorts My Tasks by priority descending, then captures titles whose due-date label matches the prompt date.",
+    "tasks_due_next_week": "Groups My Tasks by due date, scrolls grouped list, and counts distinct titles under next-week due headers."
   },
   "error_texts": [],
   "evidence_prefix": "tasks"

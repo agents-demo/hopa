@@ -313,8 +313,9 @@ address in one tap.
 - On Android, **Tasks** is covered by anchors for due-date and priority questions: due-date
   questions open the My Tasks list and match each row's due-date widget against the
   prompt's date label (Today/Tmrw/weekday/Oct DD); high-priority questions sort the list by
-  priority and answer the first (highest-priority) task title, and high-priority due-date
-  questions capture the first sorted row matching the requested due label.
+  priority and answer the first (highest-priority) task title, high-priority due-date
+  questions capture the first sorted row matching the requested due label, and next-week
+  count questions group by due date and count distinct titles under next-week headers.
 - On Android, **Joplin (Notes)** is covered by anchors for note questions: the to-do
   question opens Search, types the note title, and answers True when the result row has a
   to-do checkbox, else False; meeting-attendee count and recipe-ingredient quantity open

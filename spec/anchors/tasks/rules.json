@@ -78,6 +78,90 @@
       "progress_value": "sList:sSortOptions",
       "probability": 0.99,
       "description": "Sorted highest priority first title captured -> answer"
+    },
+    {
+      "id": "r-next-open-sort",
+      "decision": "sSortMain",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_due_next_week"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sList:1",
+      "probability": 0.95,
+      "description": "Open sort menu"
+    },
+    {
+      "id": "r-next-open-grouping",
+      "decision": "sGroupOptions",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_due_next_week"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sSortMain:1",
+      "probability": 0.95,
+      "description": "Open grouping options"
+    },
+    {
+      "id": "r-next-pick-group",
+      "decision": "sSortMain",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_due_next_week"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sGroupOptions:1",
+      "probability": 0.96,
+      "description": "Choose By due date grouping"
+    },
+    {
+      "id": "r-next-close-sort",
+      "decision": "sList",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_due_next_week"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sSortMain:2",
+      "probability": 0.98,
+      "description": "Close sort menu to grouped list"
+    },
+    {
+      "id": "r-next-scroll-1",
+      "decision": "sList",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_due_next_week"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sList:2",
+      "probability": 0.96,
+      "description": "Grouped list pass 1 -> scroll"
+    },
+    {
+      "id": "r-next-scroll-2",
+      "decision": "sList",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_due_next_week"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sList:3",
+      "probability": 0.96,
+      "description": "Grouped list pass 2 -> scroll"
+    },
+    {
+      "id": "r-next-finish",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_due_next_week"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sList:4",
+      "probability": 0.98,
+      "description": "Grouped list passes done -> count answer"
     }
   ]
 }

@@ -213,6 +213,9 @@ object AnchorLoader {
             all = it["all"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             count = it["count"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             overwrite = it["overwrite"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            unique = it["unique"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            precedingId = it["preceding_id"]?.text()?.takeIf { t -> t.isNotBlank() },
+            precedingTextRegex = it["preceding_text_regex"]?.text()?.takeIf { t -> t.isNotBlank() },
             pattern = it["pattern"]?.text()?.takeIf { t -> t.isNotBlank() },
             scroll = when (val raw = it["scroll"]) {
                 null -> null

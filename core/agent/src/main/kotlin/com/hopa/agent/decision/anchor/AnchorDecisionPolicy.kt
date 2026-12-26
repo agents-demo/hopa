@@ -111,6 +111,7 @@ class AnchorDecisionPolicy(
     private var started = false
     private var app: AnchorApp? = null
     private var kind: String = ""
+    private val captureSeen = HashMap<String, LinkedHashSet<String>>()
     private val variables = LinkedHashMap<String, String>()
     private val calls = ArrayList<String>()
     private var current: String? = null
@@ -551,7 +552,11 @@ class AnchorDecisionPolicy(
                 }
                 val values = if (selector.first) rawValues.take(1) else rawValues
                 val pattern = selector.pattern
-                val text = if (selector.count) {
+                val text = if (selector.count && selector.unique) {
+                    val seen = captureSeen.getOrPut(name) { LinkedHashSet() }
+                    rawValues.forEach { seen += it }
+                    seen.size.toString()
+                } else if (selector.count) {
                     rawValues.size.toString()
                 } else {
                     values.joinToString(", ") { raw ->

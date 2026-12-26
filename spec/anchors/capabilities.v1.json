@@ -6121,6 +6121,19 @@
       "values": [],
       "missions": [
         {
+          "kind": "tasks_due_next_week",
+          "description": "Count tasks due next week.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "How many tasks do I have due next week in Tasks app? Assume the week starts from Monday. Express your answer as a single integer."
+          ],
+          "examples": [
+            "How many tasks do I have due next week in Tasks app? Assume the week starts from Monday. Express your answer as a single integer."
+          ]
+        },
+        {
           "kind": "tasks_due_on_date",
           "description": "Answer with tasks due on a date.",
           "fields": {
@@ -6325,6 +6338,11 @@
               "example": "October 24 2023"
             }
           }
+        },
+        {
+          "id": "due_next_week",
+          "description": "Count tasks due next week.",
+          "params": {}
         }
       ]
     },

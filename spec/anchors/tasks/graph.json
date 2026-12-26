@@ -3,8 +3,8 @@
     "app": "Tasks",
     "package": "org.tasks",
     "screen": "1080x2400",
-    "states": "3",
-    "transitions": "4",
+    "states": "4",
+    "transitions": "7",
     "note": "Tasks due-date list capture."
   },
   "states": [
@@ -61,6 +61,16 @@
           "all": true,
           "first": true,
           "overwrite": true
+        },
+        "next_count": {
+          "by": "resource-id",
+          "value": "org.tasks:id/title",
+          "match": "exact",
+          "preceding_id": "org.tasks:id/header",
+          "preceding_text_regex": "(?i)^due (?:tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday, october 22)$",
+          "count": true,
+          "unique": true,
+          "overwrite": true
         }
       },
       "transitions": [
@@ -73,6 +83,24 @@
             "by": "desc",
             "value": "Sort",
             "match": "exact"
+          }
+        },
+        {
+          "to": "sList",
+          "op": "swipe",
+          "action": "ui.swipe(scroll grouped list down)",
+          "target": "scroll the grouped My Tasks list to reveal more rows",
+          "find": null,
+          "move": {
+            "from": [
+              540,
+              1900
+            ],
+            "to": [
+              540,
+              650
+            ],
+            "duration_ms": 500
           }
         }
       ],
@@ -128,6 +156,18 @@
           "target": "close the sort menu",
           "find": null,
           "key": "BACK"
+        },
+        {
+          "to": "sGroupOptions",
+          "op": "click",
+          "action": "ui.click(Grouping row)",
+          "target": "the Grouping row in the Tasks sort menu",
+          "find": {
+            "by": "text",
+            "value": "Grouping",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
         }
       ],
       "explored": [
@@ -174,6 +214,48 @@
       ],
       "explored": [
         "Sort options list; choose By priority."
+      ]
+    },
+    {
+      "id": "sGroupOptions",
+      "label": "Tasks grouping options list",
+      "final": false,
+      "identify": {
+        "priority": 62,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "By list"
+          },
+          {
+            "kind": "text",
+            "value": "None"
+          },
+          {
+            "kind": "text",
+            "value": "By due date"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "sSortMain",
+          "op": "click",
+          "action": "ui.click(By due date grouping)",
+          "target": "the By due date grouping option",
+          "find": {
+            "by": "text",
+            "value": "By due date",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Grouping options list; choose By due date."
       ]
     }
   ]
