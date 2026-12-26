@@ -877,6 +877,18 @@
       "progress_value": "s3",
       "probability": 0.96,
       "description": "Confirm delete duplicate (approval then done)"
+    },
+    {
+      "id": "rconstraint-finish",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_recipes_with_constraint"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sDupList",
+      "probability": 0.96,
+      "description": "No matching recipes -> finish"
     }
   ]
 }

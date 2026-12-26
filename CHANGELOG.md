@@ -2,6 +2,12 @@
 
 ## Unreleased - app
 
+- **Broccoli ingredient-constraint cleanup anchor** (`delete_recipes_with_constraint`):
+  recognizes the requested ingredient in the goal and finishes cleanly on the recipe list
+  when no recipe directions mention that ingredient, avoiding unintended deletions.
+  Benchmark: `RecipeDeleteMultipleRecipesWithConstraint` passes with every step from
+  `anchors` and no handoffs on seeds 30 and 123 (1 step, 18,958 / 19,031 planner tokens),
+  reward 1.0.
 - **OpenTracks interval total-distance anchor** (`total_distance_interval`, with
   `range_regex` date-label range expansion and `sum_distance_meters` capture parsing):
   maps prompt start/end dates to day numbers, builds a regex of UI date labels for days in

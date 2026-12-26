@@ -121,6 +121,14 @@
       "pattern": "^delete\\s+all\\s+but\\s+one\\s+of\\s+any\\s+recipes\\s+in\\s+the\\s+broccoli\\s+app\\s+that\\s+are\\s+exact\\s+duplicates,?\\s+ensuring\\s+at\\s+least\\s+one\\s+instance\\s+of\\s+each\\s+unique\\s+recipe\\s+remains\\.?$",
       "fields": {},
       "engine_task": "delete duplicate recipes"
+    },
+    {
+      "kind": "delete_recipes_with_constraint",
+      "pattern": "^delete\\s+the\\s+recipes\\s+from\\s+broccoli\\s+app\\s+that\\s+use\\s+(?P<ingredient>.+?)\\s+in\\s+the\\s+directions\\.?$",
+      "fields": {
+        "ingredient": "text"
+      },
+      "engine_task": "delete recipes using ingredient in directions"
     }
   ],
   "mask_vars": [
@@ -135,6 +143,7 @@
     "i1",
     "i2",
     "i3",
+    "ingredient",
     "ingredients",
     "p1",
     "p2",
@@ -174,16 +183,28 @@
       "delete",
       "duplicates",
       "recipe"
+    ],
+    "delete_recipes_with_constraint": [
+      "delete",
+      "recipes",
+      "ingredient",
+      "directions"
     ]
   },
-  "finish_states": [],
+  "finish_states": [
+    "sDupList"
+  ],
   "out_of_scope_vars": {
     "delete_recipe_one": "Deletes one recipe opened from the card list; the DELETE confirmation is approval-gated.",
     "delete_recipe_three": "Deletes three named recipe cards in order, each More options -> Delete -> DELETE confirmation approval-gated; third ends with then.",
     "add_recipe": "Adds one recipe through the New Recipe form: fills title, description, servings, preparation time, ingredients and directions then taps SAVE (then).",
     "add_recipe_three": "Adds three recipes from a multiline text-block or CSV goal sequentially through New Recipe forms and SAVE.",
-    "delete_duplicate_recipes": "Finds the second recipe card whose title and card description match another visible card, opens detail, deletes it and confirms with approval."
+    "delete_duplicate_recipes": "Finds the second recipe card whose title and card description match another visible card, opens detail, deletes it and confirms with approval.",
+    "delete_recipes_with_constraint": "When the recipe list has no recipe mentioning the ingredient in its directions, finishes without changes."
   },
   "error_texts": [],
-  "evidence_prefix": "broccoli"
+  "evidence_prefix": "broccoli",
+  "outcomes": {
+    "sDupList:delete_recipes_with_constraint": "No matching recipes."
+  }
 }

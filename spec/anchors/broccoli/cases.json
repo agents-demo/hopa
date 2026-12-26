@@ -541,6 +541,19 @@
         "finish"
       ],
       "expected": "s0"
+    },
+    {
+      "id": "constr-finish",
+      "task": "Delete the recipes from Broccoli app that use black garlic in the directions.",
+      "kind": "delete_recipes_with_constraint",
+      "question": "",
+      "calls": [
+        "sDupList"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

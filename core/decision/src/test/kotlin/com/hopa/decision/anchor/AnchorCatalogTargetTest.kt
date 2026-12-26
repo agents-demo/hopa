@@ -811,6 +811,11 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `AndroidWorld constrained recipe deletion goals route to the Broccoli anchor`() {
+        assertEquals("Broccoli", AnchorCatalog.target(apps, "Delete the recipes from Broccoli app that use black garlic in the directions.")?.name)
+    }
+
+    @Test
     fun `AndroidWorld stopwatch goals route to the clock anchor`() {
         assertEquals("Clock", AnchorCatalog.target(apps, "Run the stopwatch.")?.name)
         assertEquals("Clock", AnchorCatalog.target(apps, "Pause the stopwatch.")?.name)

@@ -273,6 +273,21 @@
           "examples": [
             "Delete the following recipes from Broccoli app: Thai Peanut Noodle Salad, Lentil Soup, Greek Salad Pita Pockets."
           ]
+        },
+        {
+          "kind": "delete_recipes_with_constraint",
+          "description": "Delete recipes that use an ingredient in directions.",
+          "fields": {
+            "ingredient": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Delete the recipes from Broccoli app that use {ingredient} in the directions."
+          ],
+          "examples": [
+            "Delete the recipes from Broccoli app that use black garlic in the directions."
+          ]
         }
       ],
       "tasks": [
@@ -678,6 +693,20 @@
           "id": "delete_duplicates",
           "description": "Delete all but one of each exact duplicate recipe.",
           "params": {}
+        },
+        {
+          "id": "delete_recipes_with_constraint",
+          "description": "Delete recipes that use an ingredient in directions.",
+          "params": {
+            "ingredient": {
+              "type": "text",
+              "required": true,
+              "description": "Ingredient name.",
+              "values": [],
+              "default": "",
+              "example": "black garlic"
+            }
+          }
         }
       ]
     },

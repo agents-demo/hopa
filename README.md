@@ -353,7 +353,8 @@ address in one tap.
   opens each card (searching each title when the list is noisy), uses More options ->
   Delete and asks approval on each Delete this recipe? confirmation. Exact-duplicate
   cleanup selects the second card with an identical title+description row signature and
-  deletes it through the approval-gated confirmation.
+  deletes it through the approval-gated confirmation; constraint queries finish cleanly
+  when no recipe directions mention the requested ingredient.
 - The composite **Markor create-note-and-SMS** task works through the planner splitting it
   into the Markor create-note anchor and the Simple SMS send mission (no new anchor code).
 

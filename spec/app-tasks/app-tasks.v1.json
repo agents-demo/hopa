@@ -2910,6 +2910,22 @@
           }
         },
         {
+          "id": "delete_recipes_with_constraint",
+          "description": "Delete recipes that use an ingredient in directions.",
+          "params": {
+            "ingredient": {
+              "type": "text",
+              "required": true,
+              "description": "Ingredient name.",
+              "example": "black garlic"
+            }
+          },
+          "anchor": {
+            "kind": "delete_recipes_with_constraint",
+            "mission": "Delete the recipes from Broccoli app that use {ingredient} in the directions."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {
