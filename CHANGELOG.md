@@ -2,6 +2,12 @@
 
 ## Unreleased - app
 
+- **OpenTracks activities-on-date anchor** (`activities_on_date`, with kind-specific
+  outcome lookup fixed for exact answers): maps the prompt date to the list's date label,
+  opens both matching activity rows, navigates More options → Edit, captures each
+  `track_edit_activity_type`, backs out to the list, and answers both activity types.
+  Benchmark: `SportsTrackerActivitiesOnDate` passes with every step from `anchors` and no
+  handoffs on seeds 30 and 123 (15 steps, 19,419 / 19,440 planner tokens), reward 1.0.
 - **Broccoli ingredient-constraint cleanup anchor** (`delete_recipes_with_constraint`):
   recognizes the requested ingredient in the goal and finishes cleanly on the recipe list
   when no recipe directions mention that ingredient, avoiding unintended deletions.

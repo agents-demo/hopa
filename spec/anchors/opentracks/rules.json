@@ -11,7 +11,8 @@
         "activities_count",
         "longest_distance",
         "total_duration_week",
-        "total_distance_interval"
+        "total_distance_interval",
+        "activities_on_date"
       ],
       "progress_kind": "last_call",
       "progress_value": "sOnboard",
@@ -81,6 +82,138 @@
       "progress_value": "sResults",
       "probability": 0.97,
       "description": "Duration captured -> answer minutes"
+    },
+    {
+      "id": "rdate-open1",
+      "decision": "sStatsFirst",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "activities_on_date"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sList:1",
+      "probability": 0.95,
+      "description": "Open first activity on date"
+    },
+    {
+      "id": "rdate-more1",
+      "decision": "sMenuFirst",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "activities_on_date"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sStatsFirst",
+      "probability": 0.96,
+      "description": "First stats More options"
+    },
+    {
+      "id": "rdate-edit1",
+      "decision": "sEditFirst",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "activities_on_date"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sMenuFirst",
+      "probability": 0.96,
+      "description": "First menu Edit"
+    },
+    {
+      "id": "rdate-back1",
+      "decision": "sStatsAfterFirst",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "activities_on_date"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sEditFirst",
+      "probability": 0.97,
+      "description": "Back from first edit"
+    },
+    {
+      "id": "rdate-list1",
+      "decision": "sList",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "activities_on_date"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sStatsAfterFirst",
+      "probability": 0.97,
+      "description": "Back to list after first"
+    },
+    {
+      "id": "rdate-open2",
+      "decision": "sStatsSecond",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "activities_on_date"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sList:2",
+      "probability": 0.95,
+      "description": "Open second activity on date"
+    },
+    {
+      "id": "rdate-more2",
+      "decision": "sMenuSecond",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "activities_on_date"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sStatsSecond",
+      "probability": 0.96,
+      "description": "Second stats More options"
+    },
+    {
+      "id": "rdate-edit2",
+      "decision": "sEditSecond",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "activities_on_date"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sMenuSecond",
+      "probability": 0.96,
+      "description": "Second menu Edit"
+    },
+    {
+      "id": "rdate-back2",
+      "decision": "sStatsAfterSecond",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "activities_on_date"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sEditSecond",
+      "probability": 0.97,
+      "description": "Back from second edit"
+    },
+    {
+      "id": "rdate-list2",
+      "decision": "sList",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "activities_on_date"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sStatsAfterSecond",
+      "probability": 0.97,
+      "description": "Back to list after second"
+    },
+    {
+      "id": "rdate-finish",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "activities_on_date"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sList:3",
+      "probability": 0.98,
+      "description": "Both categories captured -> answer"
     }
   ]
 }

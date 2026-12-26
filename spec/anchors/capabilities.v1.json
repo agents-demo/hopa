@@ -3516,6 +3516,111 @@
           ]
         },
         {
+          "kind": "activities_on_date",
+          "description": "Answer with activity types done on a date.",
+          "fields": {
+            "date": "text"
+          },
+          "choices": {
+            "date": [
+              "friday",
+              "monday",
+              "october 01",
+              "october 01 2023",
+              "october 02",
+              "october 02 2023",
+              "october 03",
+              "october 03 2023",
+              "october 04",
+              "october 04 2023",
+              "october 05",
+              "october 05 2023",
+              "october 06",
+              "october 06 2023",
+              "october 07",
+              "october 07 2023",
+              "october 08",
+              "october 08 2023",
+              "october 09",
+              "october 09 2023",
+              "october 1",
+              "october 1 2023",
+              "october 10",
+              "october 10 2023",
+              "october 11",
+              "october 11 2023",
+              "october 12",
+              "october 12 2023",
+              "october 13",
+              "october 13 2023",
+              "october 14",
+              "october 14 2023",
+              "october 15",
+              "october 15 2023",
+              "october 2",
+              "october 2 2023",
+              "october 3",
+              "october 3 2023",
+              "october 4",
+              "october 4 2023",
+              "october 5",
+              "october 5 2023",
+              "october 6",
+              "october 6 2023",
+              "october 7",
+              "october 7 2023",
+              "october 8",
+              "october 8 2023",
+              "october 9",
+              "october 9 2023",
+              "saturday",
+              "september 16",
+              "september 16 2023",
+              "september 17",
+              "september 17 2023",
+              "september 18",
+              "september 18 2023",
+              "september 19",
+              "september 19 2023",
+              "september 20",
+              "september 20 2023",
+              "september 21",
+              "september 21 2023",
+              "september 22",
+              "september 22 2023",
+              "september 23",
+              "september 23 2023",
+              "september 24",
+              "september 24 2023",
+              "september 25",
+              "september 25 2023",
+              "september 26",
+              "september 26 2023",
+              "september 27",
+              "september 27 2023",
+              "september 28",
+              "september 28 2023",
+              "september 29",
+              "september 29 2023",
+              "september 30",
+              "september 30 2023",
+              "sunday",
+              "thursday",
+              "today",
+              "tuesday",
+              "wednesday",
+              "yesterday"
+            ]
+          },
+          "defaults": {},
+          "templates": [
+            "What activities did I do {date} in the OpenTracks app? Answer with the activity type only. If there are multiple types, format your answer as a comma separated list."
+          ],
+          "examples": [
+            "What activities did I do October 1 2023 in the OpenTracks app? Answer with the activity type only. If there are multiple types, format your answer as a comma separated list."
+          ]
+        },
+        {
           "kind": "activity_duration",
           "description": "Answer the duration in minutes of a category activity on a date.",
           "fields": {
@@ -3825,6 +3930,20 @@
               "values": [],
               "default": "",
               "example": "October 15 2023"
+            }
+          }
+        },
+        {
+          "id": "activities_on_date",
+          "description": "Answer with activity types done on a date.",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Activity date.",
+              "values": [],
+              "default": "",
+              "example": "October 1 2023"
             }
           }
         }

@@ -165,6 +165,58 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "odate-open1",
+      "task": "What activities did I do October 1 2023 in the OpenTracks app? Answer with the activity type only. If there are multiple types, format your answer as a comma separated list.",
+      "kind": "activities_on_date",
+      "question": "",
+      "calls": [
+        "sList"
+      ],
+      "options": [
+        "sStatsFirst",
+        "finish"
+      ],
+      "expected": "sStatsFirst"
+    },
+    {
+      "id": "odate-edit1",
+      "task": "What activities did I do October 1 2023 in the OpenTracks app? Answer with the activity type only. If there are multiple types, format your answer as a comma separated list.",
+      "kind": "activities_on_date",
+      "question": "",
+      "calls": [
+        "sList",
+        "sStatsFirst",
+        "sMenuFirst"
+      ],
+      "options": [
+        "sEditFirst"
+      ],
+      "expected": "sEditFirst"
+    },
+    {
+      "id": "odate-finish",
+      "task": "What activities did I do October 1 2023 in the OpenTracks app? Answer with the activity type only. If there are multiple types, format your answer as a comma separated list.",
+      "kind": "activities_on_date",
+      "question": "",
+      "calls": [
+        "sList",
+        "sStatsFirst",
+        "sMenuFirst",
+        "sEditFirst",
+        "sStatsAfterFirst",
+        "sList",
+        "sStatsSecond",
+        "sMenuSecond",
+        "sEditSecond",
+        "sStatsAfterSecond",
+        "sList"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

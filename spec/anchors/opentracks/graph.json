@@ -3,8 +3,8 @@
     "app": "OpenTracks",
     "package": "de.dennisguse.opentracks",
     "screen": "1080x2400",
-    "states": "5",
-    "transitions": "4",
+    "states": "13",
+    "transitions": "14",
     "note": "OpenTracks search and duration capture."
   },
   "states": [
@@ -80,6 +80,40 @@
             "by": "resource-id",
             "value": "de.dennisguse.opentracks:id/search_button",
             "match": "exact"
+          }
+        },
+        {
+          "to": "sStatsFirst",
+          "op": "click",
+          "action": "ui.click(activity row 1 on date)",
+          "target": "the activity row on date (index 0)",
+          "find": {
+            "by": "resource-id",
+            "value": "de.dennisguse.opentracks:id/track_list_item_name",
+            "match": "exact",
+            "row_text": "${date}",
+            "row_text_id": "de.dennisguse.opentracks:id/track_list_item_date",
+            "child_index": 0,
+            "tap": "clickable_ancestor",
+            "scroll": "both",
+            "scroll_max": 8
+          }
+        },
+        {
+          "to": "sStatsSecond",
+          "op": "click",
+          "action": "ui.click(activity row 2 on date)",
+          "target": "the activity row on date (index 1)",
+          "find": {
+            "by": "resource-id",
+            "value": "de.dennisguse.opentracks:id/track_list_item_name",
+            "match": "exact",
+            "row_text": "${date}",
+            "row_text_id": "de.dennisguse.opentracks:id/track_list_item_date",
+            "child_index": 1,
+            "tap": "clickable_ancestor",
+            "scroll": "both",
+            "scroll_max": 8
           }
         }
       ],
@@ -228,6 +262,324 @@
       "transitions": [],
       "explored": [
         "Filtered track list; capture duration row matching date label."
+      ]
+    },
+    {
+      "id": "sStatsFirst",
+      "label": "OpenTracks stats first activity",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "de.dennisguse.opentracks:id/stats_name_value"
+          },
+          {
+            "kind": "has_id",
+            "value": "de.dennisguse.opentracks:id/stats_total_time_value"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "de.dennisguse.opentracks:id/stats_name_value"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sMenuFirst",
+          "op": "click",
+          "action": "ui.click(More options first track)",
+          "target": "More options on stats screen",
+          "find": {
+            "by": "desc",
+            "value": "More options",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Stats screen first activity."
+      ]
+    },
+    {
+      "id": "sMenuFirst",
+      "label": "OpenTracks stats overflow menu first",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Edit"
+          },
+          {
+            "kind": "text",
+            "value": "Delete"
+          },
+          {
+            "kind": "text",
+            "value": "Markers"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "sEditFirst",
+          "op": "click",
+          "action": "ui.click(Edit first track)",
+          "target": "Edit in track overflow menu",
+          "find": {
+            "by": "text",
+            "value": "Edit",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Overflow menu with Edit."
+      ]
+    },
+    {
+      "id": "sEditFirst",
+      "label": "OpenTracks edit track first activity type",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "de.dennisguse.opentracks:id/track_edit_activity_type"
+          },
+          {
+            "kind": "has_id",
+            "value": "de.dennisguse.opentracks:id/track_edit_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "de.dennisguse.opentracks:id/track_edit_activity_type"
+        ]
+      },
+      "capture": {
+        "c1": {
+          "by": "resource-id",
+          "value": "de.dennisguse.opentracks:id/track_edit_activity_type",
+          "match": "exact"
+        }
+      },
+      "transitions": [
+        {
+          "to": "sStatsAfterFirst",
+          "op": "press",
+          "action": "ui.press(BACK to stats first)",
+          "target": "return to stats",
+          "find": null,
+          "key": "BACK"
+        }
+      ],
+      "explored": [
+        "Edit screen shows Activity type in track_edit_activity_type."
+      ]
+    },
+    {
+      "id": "sStatsAfterFirst",
+      "label": "OpenTracks stats after first edit",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "de.dennisguse.opentracks:id/stats_name_value"
+          },
+          {
+            "kind": "has_id",
+            "value": "de.dennisguse.opentracks:id/stats_total_time_value"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "de.dennisguse.opentracks:id/stats_name_value"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sList",
+          "op": "press",
+          "action": "ui.press(BACK to track list after first)",
+          "target": "return to track list",
+          "find": null,
+          "key": "BACK"
+        }
+      ],
+      "explored": [
+        "Stats screen after closing edit."
+      ]
+    },
+    {
+      "id": "sStatsSecond",
+      "label": "OpenTracks stats second activity",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "de.dennisguse.opentracks:id/stats_name_value"
+          },
+          {
+            "kind": "has_id",
+            "value": "de.dennisguse.opentracks:id/stats_total_time_value"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "de.dennisguse.opentracks:id/stats_name_value"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sMenuSecond",
+          "op": "click",
+          "action": "ui.click(More options second track)",
+          "target": "More options on stats screen",
+          "find": {
+            "by": "desc",
+            "value": "More options",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Stats screen second activity."
+      ]
+    },
+    {
+      "id": "sMenuSecond",
+      "label": "OpenTracks stats overflow menu second",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Edit"
+          },
+          {
+            "kind": "text",
+            "value": "Delete"
+          },
+          {
+            "kind": "text",
+            "value": "Markers"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "sEditSecond",
+          "op": "click",
+          "action": "ui.click(Edit second track)",
+          "target": "Edit in track overflow menu",
+          "find": {
+            "by": "text",
+            "value": "Edit",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Overflow menu with Edit."
+      ]
+    },
+    {
+      "id": "sEditSecond",
+      "label": "OpenTracks edit track second activity type",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "de.dennisguse.opentracks:id/track_edit_activity_type"
+          },
+          {
+            "kind": "has_id",
+            "value": "de.dennisguse.opentracks:id/track_edit_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "de.dennisguse.opentracks:id/track_edit_activity_type"
+        ]
+      },
+      "capture": {
+        "c2": {
+          "by": "resource-id",
+          "value": "de.dennisguse.opentracks:id/track_edit_activity_type",
+          "match": "exact"
+        }
+      },
+      "transitions": [
+        {
+          "to": "sStatsAfterSecond",
+          "op": "press",
+          "action": "ui.press(BACK to stats second)",
+          "target": "return to stats",
+          "find": null,
+          "key": "BACK"
+        }
+      ],
+      "explored": [
+        "Edit screen shows Activity type in track_edit_activity_type."
+      ]
+    },
+    {
+      "id": "sStatsAfterSecond",
+      "label": "OpenTracks stats after second edit",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "de.dennisguse.opentracks:id/stats_name_value"
+          },
+          {
+            "kind": "has_id",
+            "value": "de.dennisguse.opentracks:id/stats_total_time_value"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "de.dennisguse.opentracks:id/stats_name_value"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sList",
+          "op": "press",
+          "action": "ui.press(BACK to track list after second)",
+          "target": "return to track list",
+          "find": null,
+          "key": "BACK"
+        }
+      ],
+      "explored": [
+        "Stats screen after closing second edit."
       ]
     }
   ]

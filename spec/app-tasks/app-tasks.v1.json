@@ -4290,6 +4290,22 @@
           }
         },
         {
+          "id": "activities_on_date",
+          "description": "Answer with activity types done on a date.",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Activity date.",
+              "example": "October 1 2023"
+            }
+          },
+          "anchor": {
+            "kind": "activities_on_date",
+            "mission": "What activities did I do {date} in the OpenTracks app? Answer with the activity type only. If there are multiple types, format your answer as a comma separated list."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

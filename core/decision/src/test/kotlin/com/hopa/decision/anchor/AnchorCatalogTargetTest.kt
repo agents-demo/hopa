@@ -808,6 +808,7 @@ class AnchorCatalogTargetTest {
         assertEquals("OpenTracks", AnchorCatalog.target(apps, "What was the longest distance covered in a skiing activity in the OpenTracks app this week? Assume the week starts from Monday. Express your answer as a single number in meters rounded to the nearest integer.")?.name)
         assertEquals("OpenTracks", AnchorCatalog.target(apps, "What was the total duration of skiing activities in the OpenTracks app this week? Assume the week starts from Monday. Express your answer in minutes as a single integer.")?.name)
         assertEquals("OpenTracks", AnchorCatalog.target(apps, "What was the total distance covered for skiing activities in the OpenTracks app from October 1 2023 to October 15 2023? Express your answer as a single number in meters rounded to the nearest integer.")?.name)
+        assertEquals("OpenTracks", AnchorCatalog.target(apps, "What activities did I do October 1 2023 in the OpenTracks app? Answer with the activity type only. If there are multiple types, format your answer as a comma separated list.")?.name)
     }
 
     @Test

@@ -235,6 +235,105 @@
         }
       },
       "engine_task": "total distance over date interval in meters"
+    },
+    {
+      "kind": "activities_on_date",
+      "pattern": "^what\\s+activities\\s+did\\s+i\\s+do\\s+(?P<date>(?:today|yesterday|tomorrow|the\\s+[A-Za-z]+\\s+after\\s+next|this\\s+[A-Za-z]+|[A-Za-z]+(?:\\s+\\d{1,2}(?:\\s+\\d{4})?)?))\\s+in\\s+the\\s+opentracks\\s+app\\?\\s*answer\\s+with\\s+the\\s+activity\\s+type\\s+only\\.?\\s*if\\s+there\\s+are\\s+multiple\\s+types,?\\s*format\\s+your\\s+answer\\s+as\\s+a\\s+comma\\s+separated\\s+list\\.?$",
+      "fields": {
+        "date": "text"
+      },
+      "choices": {
+        "date": {
+          "september 16": "16 Sep",
+          "september 16 2023": "16 Sep",
+          "september 17": "17 Sep",
+          "september 17 2023": "17 Sep",
+          "september 18": "18 Sep",
+          "september 18 2023": "18 Sep",
+          "september 19": "19 Sep",
+          "september 19 2023": "19 Sep",
+          "september 20": "20 Sep",
+          "september 20 2023": "20 Sep",
+          "september 21": "21 Sep",
+          "september 21 2023": "21 Sep",
+          "september 22": "22 Sep",
+          "september 22 2023": "22 Sep",
+          "september 23": "23 Sep",
+          "september 23 2023": "23 Sep",
+          "september 24": "24 Sep",
+          "september 24 2023": "24 Sep",
+          "september 25": "25 Sep",
+          "september 25 2023": "25 Sep",
+          "september 26": "26 Sep",
+          "september 26 2023": "26 Sep",
+          "september 27": "27 Sep",
+          "september 27 2023": "27 Sep",
+          "september 28": "28 Sep",
+          "september 28 2023": "28 Sep",
+          "september 29": "29 Sep",
+          "september 29 2023": "29 Sep",
+          "september 30": "30 Sep",
+          "september 30 2023": "30 Sep",
+          "october 1": "1 Oct",
+          "october 01": "1 Oct",
+          "october 1 2023": "1 Oct",
+          "october 01 2023": "1 Oct",
+          "october 2": "2 Oct",
+          "october 02": "2 Oct",
+          "october 2 2023": "2 Oct",
+          "october 02 2023": "2 Oct",
+          "october 3": "3 Oct",
+          "october 03": "3 Oct",
+          "october 3 2023": "3 Oct",
+          "october 03 2023": "3 Oct",
+          "october 4": "4 Oct",
+          "october 04": "4 Oct",
+          "october 4 2023": "4 Oct",
+          "october 04 2023": "4 Oct",
+          "october 5": "5 Oct",
+          "october 05": "5 Oct",
+          "october 5 2023": "5 Oct",
+          "october 05 2023": "5 Oct",
+          "october 6": "6 Oct",
+          "october 06": "6 Oct",
+          "october 6 2023": "6 Oct",
+          "october 06 2023": "6 Oct",
+          "october 7": "7 Oct",
+          "october 07": "7 Oct",
+          "october 7 2023": "7 Oct",
+          "october 07 2023": "7 Oct",
+          "october 8": "8 Oct",
+          "october 08": "8 Oct",
+          "october 8 2023": "8 Oct",
+          "october 08 2023": "8 Oct",
+          "sunday": "8 Oct",
+          "october 9": "Monday",
+          "october 09": "Monday",
+          "october 9 2023": "Monday",
+          "october 09 2023": "Monday",
+          "monday": "Monday",
+          "october 10": "Tuesday",
+          "october 10 2023": "Tuesday",
+          "tuesday": "Tuesday",
+          "october 11": "Wednesday",
+          "october 11 2023": "Wednesday",
+          "wednesday": "Wednesday",
+          "october 12": "Thursday",
+          "october 12 2023": "Thursday",
+          "thursday": "Thursday",
+          "october 13": "Friday",
+          "october 13 2023": "Friday",
+          "friday": "Friday",
+          "october 14": "Yesterday",
+          "october 14 2023": "Yesterday",
+          "saturday": "Yesterday",
+          "yesterday": "Yesterday",
+          "october 15": "Today",
+          "october 15 2023": "Today",
+          "today": "Today"
+        }
+      },
+      "engine_task": "activity types on date"
     }
   ],
   "mask_vars": [
@@ -276,6 +375,12 @@
       "activities",
       "interval",
       "opentracks"
+    ],
+    "activities_on_date": [
+      "activities",
+      "date",
+      "type",
+      "opentracks"
     ]
   },
   "kind_terminals": {
@@ -293,9 +398,13 @@
     ],
     "total_distance_interval": [
       "sResults"
+    ],
+    "activities_on_date": [
+      "sList"
     ]
   },
   "finish_states": [
+    "sList",
     "sResults"
   ],
   "outcomes": {
@@ -303,14 +412,16 @@
     "sResults:activities_count": "=${week_count}",
     "sResults:longest_distance": "=${longest_m}",
     "sResults:total_duration_week": "=${sum_minutes}",
-    "sResults:total_distance_interval": "=${interval_sum_m}"
+    "sResults:total_distance_interval": "=${interval_sum_m}",
+    "sList:activities_on_date": "=${c1}, ${c2}"
   },
   "out_of_scope_vars": {
     "activity_duration": "Searches the activity category, submits the search, matches the row date label, and converts its displayed duration to minutes.",
     "activities_count": "Searches the category and counts result rows whose date label is within the current Monday-Sunday week.",
     "longest_distance": "Searches the category and takes the maximum distance in meters among result rows whose date label is in the current Monday-Sunday week.",
     "total_duration_week": "Searches the category and sums durations of result rows whose date labels are in the current Monday-Sunday week.",
-    "total_distance_interval": "Searches the category and sums distances of rows whose date labels fall between the mapped start and end dates."
+    "total_distance_interval": "Searches the category and sums distances of rows whose date labels fall between the mapped start and end dates.",
+    "activities_on_date": "Opens the first two activity rows matching the prompt date, reads each Activity type from Edit track, and answers both types."
   },
   "error_texts": [],
   "evidence_prefix": "opentracks"

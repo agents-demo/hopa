@@ -3,6 +3,14 @@
   "provenance": "Prompts checked.",
   "prompts": [
     {
+      "prompt": "What activities did I do October 1 2023 in the OpenTracks app? Answer with the activity type only. If there are multiple types, format your answer as a comma separated list.",
+      "status": "OK",
+      "kind": "activities_on_date",
+      "vars": {
+        "date": "1 Oct"
+      }
+    },
+    {
       "prompt": "What was the total distance covered for skiing activities in the OpenTracks app from October 1 2023 to October 15 2023? Express your answer as a single number in meters rounded to the nearest integer.",
       "status": "OK",
       "kind": "total_distance_interval",

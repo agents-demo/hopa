@@ -1450,7 +1450,8 @@ class AnchorDecisionPolicy(
     }
 
     private fun finished(chosen: AnchorApp, state: AnchorState, nodes: List<FlatNode>): DecisionOutcome {
-        val outcome = (chosen.outcomes["${state.id}:$kind"] ?: chosen.outcomes[state.id])?.let { raw ->
+        val rawOutcome = chosen.outcomes["${state.id}:$kind"] ?: chosen.outcomes[state.id]
+        val outcome = rawOutcome?.let { raw ->
             val filled = ScreenMatcher.fill(raw, variables)
             if (filled.startsWith("=")) filled.substring(1) else filled
         }
@@ -1473,7 +1474,7 @@ class AnchorDecisionPolicy(
             collected.putAll(ScreenMatcher.collectValues(value, nodes, variables))
         }
         val say = when {
-            outcome != null && chosen.outcomes[state.id]?.startsWith("=") == true -> outcome
+            outcome != null && rawOutcome?.startsWith("=") == true -> outcome
             outcome == "NOT_FOUND" && variables["folder"] != null -> "Nothing in ${variables["folder"]}."
             outcome == "NOT_FOUND" -> "Nothing matches '${variables["query"].orEmpty()}'."
             outcome != null -> "$outcome at ${state.label}."
