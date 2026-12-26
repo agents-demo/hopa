@@ -2,6 +2,11 @@
 
 ## Unreleased - app
 
+- **Tasks high-priority answer anchor** (`tasks_high_priority`, with sort-menu navigation,
+  `overwrite` recapture and kind-specific outcomes): opens Sort → Sorting → By priority,
+  closes the menu, recaptures the first list row title, and answers it. Benchmark:
+  `TasksHighPriorityTasks` passes with every step from `anchors` and no handoffs on seeds
+  30 and 123 (5 steps, 16,561 / 16,528 planner tokens), reward 1.0.
 - **Tasks due-date answer anchors** (`tasks_due_on_date`, with `row_text_id` selector filtering):
   reads the My Tasks list, matches task rows by the `org.tasks:id/due_date` label for
   natural-language prompt dates, and answers the comma-separated titles. Benchmark:

@@ -212,6 +212,7 @@ object AnchorLoader {
             tapPoint = tapPoint,
             all = it["all"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             count = it["count"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            overwrite = it["overwrite"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             pattern = it["pattern"]?.text()?.takeIf { t -> t.isNotBlank() },
             scroll = when (val raw = it["scroll"]) {
                 null -> null

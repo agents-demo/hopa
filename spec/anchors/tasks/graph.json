@@ -3,8 +3,8 @@
     "app": "Tasks",
     "package": "org.tasks",
     "screen": "1080x2400",
-    "states": "1",
-    "transitions": "0",
+    "states": "3",
+    "transitions": "4",
     "note": "Tasks due-date list capture."
   },
   "states": [
@@ -42,12 +42,128 @@
           "match": "exact",
           "row_text": "${date}",
           "row_text_id": "org.tasks:id/due_date",
-          "all": true
+          "all": true,
+          "overwrite": true
+        },
+        "hp_title": {
+          "by": "resource-id",
+          "value": "org.tasks:id/title",
+          "match": "exact",
+          "child_index": 0,
+          "overwrite": true
         }
       },
-      "transitions": [],
+      "transitions": [
+        {
+          "to": "sSortMain",
+          "op": "click",
+          "action": "ui.click(Sort button)",
+          "target": "the Tasks Sort button",
+          "find": {
+            "by": "desc",
+            "value": "Sort",
+            "match": "exact"
+          }
+        }
+      ],
       "explored": [
         "My Tasks lists rows with title and due_date labels; scroll and capture matching titles."
+      ]
+    },
+    {
+      "id": "sSortMain",
+      "label": "Tasks sort menu",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Grouping"
+          },
+          {
+            "kind": "text",
+            "value": "Sorting"
+          },
+          {
+            "kind": "text",
+            "value": "Subtasks"
+          },
+          {
+            "kind": "text",
+            "value": "Completed"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "sSortOptions",
+          "op": "click",
+          "action": "ui.click(Sorting row)",
+          "target": "the Sorting row in the Tasks sort menu",
+          "find": {
+            "by": "text",
+            "value": "Sorting",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sList",
+          "op": "press",
+          "action": "ui.press(BACK to close sort menu)",
+          "target": "close the sort menu",
+          "find": null,
+          "key": "BACK"
+        }
+      ],
+      "explored": [
+        "Sort menu main sheet with Sorting row; tap Sorting to open options; BACK closes."
+      ]
+    },
+    {
+      "id": "sSortOptions",
+      "label": "Tasks sort options list",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "By priority"
+          },
+          {
+            "kind": "text",
+            "value": "By due date"
+          },
+          {
+            "kind": "text",
+            "value": "Smart sort"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "sSortMain",
+          "op": "click",
+          "action": "ui.click(By priority)",
+          "target": "the By priority sort option",
+          "find": {
+            "by": "text",
+            "value": "By priority",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Sort options list; choose By priority."
       ]
     }
   ]

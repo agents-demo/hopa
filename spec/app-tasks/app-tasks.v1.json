@@ -4066,6 +4066,15 @@
           }
         },
         {
+          "id": "high_priority",
+          "description": "Answer with the high priority task titles.",
+          "params": {},
+          "anchor": {
+            "kind": "tasks_high_priority",
+            "mission": "What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

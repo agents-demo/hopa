@@ -143,6 +143,12 @@
         }
       },
       "engine_task": "tasks due on date"
+    },
+    {
+      "kind": "tasks_high_priority",
+      "pattern": "^what\\s+are\\s+my\\s+high\\s+priority\\s+tasks\\s+in\\s+tasks\\s+app\\?\\s*answer\\s+with\\s+the\\s+titles\\s+only\\.?\\s*if\\s+there\\s+are\\s+multiple(?:s)?\\s+titles,?\\s*format\\s+your\\s+answer\\s+(?:in|as)\\s+a\\s+comma\\s+separated\\s+list\\.?$",
+      "fields": {},
+      "engine_task": "high priority tasks"
     }
   ],
   "mask_vars": [
@@ -154,10 +160,18 @@
       "tasks",
       "due",
       "date"
+    ],
+    "tasks_high_priority": [
+      "high",
+      "priority",
+      "tasks"
     ]
   },
   "kind_terminals": {
     "tasks_due_on_date": [
+      "sList"
+    ],
+    "tasks_high_priority": [
       "sList"
     ]
   },
@@ -165,10 +179,12 @@
     "sList"
   ],
   "outcomes": {
-    "sList": "=${titles}"
+    "sList": "=${titles}",
+    "sList:tasks_high_priority": "=${hp_title}"
   },
   "out_of_scope_vars": {
-    "tasks_due_on_date": "Scrolls the My Tasks list and captures titles whose due-date label matches the prompt date."
+    "tasks_due_on_date": "Scrolls the My Tasks list and captures titles whose due-date label matches the prompt date.",
+    "tasks_high_priority": "Sorts My Tasks by priority descending, then answers the first (highest priority) task title."
   },
   "error_texts": [],
   "evidence_prefix": "tasks"

@@ -6192,6 +6192,19 @@
             "What tasks do I have due October 24 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
             "What tasks do I have due today in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list."
           ]
+        },
+        {
+          "kind": "tasks_high_priority",
+          "description": "Answer with the high priority task titles.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list."
+          ],
+          "examples": [
+            "What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list."
+          ]
         }
       ],
       "tasks": [
@@ -6222,6 +6235,11 @@
               "example": "October 24 2023"
             }
           }
+        },
+        {
+          "id": "high_priority",
+          "description": "Answer with the high priority task titles.",
+          "params": {}
         }
       ]
     },

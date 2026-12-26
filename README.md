@@ -310,9 +310,10 @@ address in one tap.
   deleting named expenses (one via its recent row; three in order via Home drawer ->
   Expense Logs, scrolling with read-only swipes until each target row is visible) opens
   the Expense Detail sheet, taps delete and asks approval on the Delete Items CONFIRM.
-- On Android, **Tasks** is covered by an anchor for due-date questions: it opens the
-  My Tasks list, matches each row's due-date widget against the prompt's date label
-  (Today/Tmrw/weekday/Oct DD), and answers the matching task titles.
+- On Android, **Tasks** is covered by anchors for due-date and priority questions: due-date
+  questions open the My Tasks list and match each row's due-date widget against the
+  prompt's date label (Today/Tmrw/weekday/Oct DD); high-priority questions sort the list by
+  priority and answer the first (highest-priority) task title.
 - On Android, **Joplin (Notes)** is covered by anchors for note questions: the to-do
   question opens Search, types the note title, and answers True when the result row has a
   to-do checkbox, else False; meeting-attendee count and recipe-ingredient quantity open

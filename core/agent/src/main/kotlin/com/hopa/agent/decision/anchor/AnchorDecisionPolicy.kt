@@ -539,7 +539,7 @@ class AnchorDecisionPolicy(
             calls += actual
         }
         chosen.graph.states[actual]?.capture?.forEach { (name, selector) ->
-            if (selector.append || variables[name].isNullOrBlank()) {
+            if (selector.append || selector.overwrite || variables[name].isNullOrBlank()) {
                 val rawValues: List<String> = if (selector.all || selector.count) {
                     ScreenMatcher.resolveAll(selector, nodes, variables)
                 } else {
@@ -1393,7 +1393,7 @@ class AnchorDecisionPolicy(
     }
 
     private fun finished(chosen: AnchorApp, state: AnchorState, nodes: List<FlatNode>): DecisionOutcome {
-        val outcome = chosen.outcomes[state.id]?.let { raw ->
+        val outcome = (chosen.outcomes["${state.id}:$kind"] ?: chosen.outcomes[state.id])?.let { raw ->
             val filled = ScreenMatcher.fill(raw, variables)
             if (filled.startsWith("=")) filled.substring(1) else filled
         }

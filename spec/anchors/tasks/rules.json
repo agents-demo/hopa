@@ -13,6 +13,66 @@
       "progress_value": "sList",
       "probability": 0.97,
       "description": "Visible due-date rows captured -> answer"
+    },
+    {
+      "id": "r-high-open-sort",
+      "decision": "sSortMain",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_high_priority"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sList",
+      "probability": 0.95,
+      "description": "Open sort menu"
+    },
+    {
+      "id": "r-high-open-options",
+      "decision": "sSortOptions",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_high_priority"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sSortMain",
+      "probability": 0.95,
+      "description": "Open sort options list"
+    },
+    {
+      "id": "r-high-pick-priority",
+      "decision": "sSortMain",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_high_priority"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sSortOptions",
+      "probability": 0.96,
+      "description": "Choose By priority"
+    },
+    {
+      "id": "r-high-close-sort",
+      "decision": "sList",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_high_priority"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "sSortOptions",
+      "probability": 0.98,
+      "description": "Close sort menu back to list"
+    },
+    {
+      "id": "r-high-finish",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_high_priority"
+      ],
+      "progress_kind": "last_after",
+      "progress_value": "sList:sSortOptions",
+      "probability": 0.99,
+      "description": "Sorted highest priority first title captured -> answer"
     }
   ]
 }

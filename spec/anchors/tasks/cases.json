@@ -15,6 +15,101 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "hp1-open-sort",
+      "task": "What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_high_priority",
+      "question": "",
+      "calls": [
+        "sList"
+      ],
+      "options": [
+        "sSortMain",
+        "finish"
+      ],
+      "expected": "sSortMain"
+    },
+    {
+      "id": "hp2-open-options",
+      "task": "What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_high_priority",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSortMain"
+      ],
+      "options": [
+        "sSortOptions",
+        "sList"
+      ],
+      "expected": "sSortOptions"
+    },
+    {
+      "id": "hp3b-pick-not-finish",
+      "task": "What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_high_priority",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSortMain",
+        "sSortOptions"
+      ],
+      "options": [
+        "sSortMain",
+        "finish"
+      ],
+      "expected": "sSortMain"
+    },
+    {
+      "id": "hp3-pick",
+      "task": "What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_high_priority",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSortMain",
+        "sSortOptions"
+      ],
+      "options": [
+        "sSortMain"
+      ],
+      "expected": "sSortMain"
+    },
+    {
+      "id": "hp4-close",
+      "task": "What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_high_priority",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSortMain",
+        "sSortOptions",
+        "sSortMain"
+      ],
+      "options": [
+        "sSortOptions",
+        "sList"
+      ],
+      "expected": "sList"
+    },
+    {
+      "id": "hp5-finish",
+      "task": "What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_high_priority",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSortMain",
+        "sSortOptions",
+        "sSortMain",
+        "sList"
+      ],
+      "options": [
+        "sSortMain",
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }
