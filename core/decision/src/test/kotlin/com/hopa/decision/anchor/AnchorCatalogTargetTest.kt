@@ -260,6 +260,49 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld Broccoli add-three-recipe goals route to their anchor`() {
+        val goals = listOf(
+            listOf(
+                "Add the following recipes into the Broccoli app:",
+                "title|description|servings|preparationTime|ingredients|directions",
+                "Stuffed Bell Peppers|A delicious and healthy choice for any time of the day.|6 servings|45 mins|n/a|Mix cooked quinoa, black beans, corn, tomato sauce, and spices. Stuff into bell peppers and bake until tender. Try adding a pinch of your favorite spices for extra flavor.",
+                "Turkey and Cheese Panini|A quick and easy meal, perfect for busy weekdays.|2 servings|4 hrs|to preference|Layer turkey and cheese on bread, grill in a panini press until golden. Try adding a pinch of your favorite spices for extra flavor.",
+                "Avocado Toast with Egg|A quick and easy meal, perfect for busy weekdays.|6 servings|20 mins|flexible ingredients|Toast bread, top with mashed avocado, a fried egg, salt, pepper, and chili flakes. Feel free to substitute with ingredients you have on hand."
+            ).joinToString("\n"),
+            listOf(
+                "Add the following recipes into the Broccoli app:",
+                "Recipe: Chicken Alfredo Pasta",
+                " description: A delicious and healthy choice for any time of the day.",
+                " servings: 2 servings",
+                " preparationTime: 10 mins",
+                " ingredients: as desired",
+                " directions: Cook fettuccine pasta, toss with Alfredo sauce and grilled chicken strips. Serve with a sprinkle of Parmesan cheese. Try adding a pinch of your favorite spices for extra flavor.",
+                "",
+                "Recipe: Quinoa Salad with Vegetables",
+                " description: A quick and easy meal, perfect for busy weekdays.",
+                " servings: 8 servings",
+                " preparationTime: 30 mins",
+                " ingredients: to your liking",
+                " directions: Mix cooked quinoa with diced vegetables, feta cheese, and a lemon olive oil dressing. Try adding a pinch of your favorite spices for extra flavor.",
+                "",
+                "Recipe: Butternut Squash Soup",
+                " description: A delicious and healthy choice for any time of the day.",
+                " servings: 1 serving",
+                " preparationTime: 45 mins",
+                " ingredients: per individual taste",
+                " directions: Saut\u00e9 onions and garlic, add cubed butternut squash and broth. Puree until smooth and season with nutmeg, salt, and pepper. Feel free to substitute with ingredients you have on hand.",
+                ""
+            ).joinToString("\n"),
+        )
+        for (goal in goals) {
+            val broccoli = apps.single { it.id == "broccoli" }
+            val parsed = MissionParser.parse(broccoli, goal)
+            assertEquals("OK", parsed.status, parsed.reason)
+            assertEquals("Broccoli", AnchorCatalog.target(apps, goal)?.name, goal)
+        }
+    }
+
+    @Test
     fun `an AndroidWorld Broccoli add-recipe goal routes to its anchor`() {
         assertEquals(
             "Broccoli",

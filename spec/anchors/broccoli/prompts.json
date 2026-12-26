@@ -38,16 +38,53 @@
       }
     },
     {
-      "prompt": "Add the following recipes into the Broccoli app:\ntitle|description|servings|preparationTime|ingredients|directions\nChicken Caesar Salad Wrap|An ideal recipe for experimenting with different flavors and ingredients.|3-4 servings|2 hrs|as desired|Toss chopped romaine lettuce with Caesar dressing, grilled chicken strips, and Parmesan cheese. Wrap in a large tortilla. Feel free to substitute with ingredients you have on hand.",
+      "prompt": "Add the following recipes into the Broccoli app:\nRecipe: One\n description: A quick meal.\n servings: 2 servings\n preparationTime: 10 mins\n ingredients: salt\n directions: Mix well.\n\nRecipe: Two\n description: A warm soup.\n servings: 4 servings\n preparationTime: 45 mins\n ingredients: peas\n directions: Simmer gently.\n\nRecipe: Three\n description: A fresh salad.\n servings: 3 servings\n preparationTime: 15 mins\n ingredients: greens\n directions: Toss and serve with a sautéed topping.\n",
       "status": "OK",
-      "kind": "add_recipe",
+      "kind": "add_recipe_three",
       "vars": {
-        "title": "Chicken Caesar Salad Wrap",
-        "description": "An ideal recipe for experimenting with different flavors and ingredients.",
-        "servings": "3-4 servings",
-        "prep": "2 hrs",
-        "ingredients": "as desired",
-        "directions": "Toss chopped romaine lettuce with Caesar dressing, grilled chicken strips, and Parmesan cheese. Wrap in a large tortilla. Feel free to substitute with ingredients you have on hand."
+        "t1": "One",
+        "d1": "A quick meal.",
+        "s1": "2 servings",
+        "p1": "10 mins",
+        "i1": "salt",
+        "z1": "Mix well.",
+        "t2": "Two",
+        "d2": "A warm soup.",
+        "s2": "4 servings",
+        "p2": "45 mins",
+        "i2": "peas",
+        "z2": "Simmer gently.",
+        "t3": "Three",
+        "d3": "A fresh salad.",
+        "s3": "3 servings",
+        "p3": "15 mins",
+        "i3": "greens",
+        "z3": "Toss and serve with a sautéed topping."
+      }
+    },
+    {
+      "prompt": "Add the following recipes into the Broccoli app:\ntitle|description|servings|preparationTime|ingredients|directions\nOne|A quick meal.|2 servings|10 mins|salt|Mix well.\nTwo|A warm soup.|4 servings|45 mins|peas|Simmer gently.\nThree|A fresh salad.|3 servings|15 mins|greens|Toss and serve with a sautéed topping.",
+      "status": "OK",
+      "kind": "add_recipe_three",
+      "vars": {
+        "t1": "One",
+        "d1": "A quick meal.",
+        "s1": "2 servings",
+        "p1": "10 mins",
+        "i1": "salt",
+        "z1": "Mix well.",
+        "t2": "Two",
+        "d2": "A warm soup.",
+        "s2": "4 servings",
+        "p2": "45 mins",
+        "i2": "peas",
+        "z2": "Simmer gently.",
+        "t3": "Three",
+        "d3": "A fresh salad.",
+        "s3": "3 servings",
+        "p3": "15 mins",
+        "i3": "greens",
+        "z3": "Toss and serve with a sautéed topping."
       }
     }
   ]

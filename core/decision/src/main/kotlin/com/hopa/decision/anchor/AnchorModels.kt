@@ -147,6 +147,8 @@ data class MissionSpec(
     val pad: Map<String, Int> = emptyMap(),
     /** Target name -> template whose resolved characters become target1..targetN variables. */
     val splitDigits: Map<String, String> = emptyMap(),
+    /** Match the raw mission with line breaks preserved (CSV/text-block multi-row goals). */
+    val keepLines: Boolean = false,
     /** The task template the rules see verbatim; when absent the policy masks the mission. */
     val engineTask: String? = null,
 )

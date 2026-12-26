@@ -2483,6 +2483,242 @@
           }
         },
         {
+          "id": "add_recipes_three",
+          "description": "Add three recipes in Broccoli from a multiline text-block or CSV recipe description.",
+          "params": {
+            "t1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 t.",
+              "example": "Thai Peanut Noodle Salad"
+            },
+            "d1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 d.",
+              "example": "A quick meal."
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 s.",
+              "example": "2 servings"
+            },
+            "p1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 p.",
+              "example": "20 mins"
+            },
+            "i1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 i.",
+              "example": "noodles"
+            },
+            "z1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 z.",
+              "example": "Toss noodles."
+            },
+            "t2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 t.",
+              "example": "Lentil Soup"
+            },
+            "d2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 d.",
+              "example": "A warm soup."
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 s.",
+              "example": "4 servings"
+            },
+            "p2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 p.",
+              "example": "45 mins"
+            },
+            "i2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 i.",
+              "example": "lentils"
+            },
+            "z2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 z.",
+              "example": "Simmer lentils."
+            },
+            "t3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 t.",
+              "example": "Greek Salad Pita Pockets"
+            },
+            "d3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 d.",
+              "example": "A fresh salad."
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 s.",
+              "example": "3 servings"
+            },
+            "p3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 p.",
+              "example": "15 mins"
+            },
+            "i3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 i.",
+              "example": "pita"
+            },
+            "z3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 z.",
+              "example": "Fill pita."
+            }
+          },
+          "anchor": {
+            "kind": "add_recipe_three",
+            "mission": "Add the following recipes into the Broccoli app:\nRecipe: {t1}\n description: {d1}\n servings: {s1}\n preparationTime: {p1}\n ingredients: {i1}\n directions: {z1}\n\nRecipe: {t2}\n description: {d2}\n servings: {s2}\n preparationTime: {p2}\n ingredients: {i2}\n directions: {z2}\n\nRecipe: {t3}\n description: {d3}\n servings: {s3}\n preparationTime: {p3}\n ingredients: {i3}\n directions: {z3}"
+          }
+        },
+        {
+          "id": "add_recipes_three_csv",
+          "description": "Add three recipes in Broccoli from a CSV recipe description.",
+          "params": {
+            "t1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 t.",
+              "example": "Thai Peanut Noodle Salad"
+            },
+            "d1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 d.",
+              "example": "A quick meal."
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 s.",
+              "example": "2 servings"
+            },
+            "p1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 p.",
+              "example": "20 mins"
+            },
+            "i1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 i.",
+              "example": "noodles"
+            },
+            "z1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 z.",
+              "example": "Toss noodles."
+            },
+            "t2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 t.",
+              "example": "Lentil Soup"
+            },
+            "d2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 d.",
+              "example": "A warm soup."
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 s.",
+              "example": "4 servings"
+            },
+            "p2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 p.",
+              "example": "45 mins"
+            },
+            "i2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 i.",
+              "example": "lentils"
+            },
+            "z2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 z.",
+              "example": "Simmer lentils."
+            },
+            "t3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 t.",
+              "example": "Greek Salad Pita Pockets"
+            },
+            "d3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 d.",
+              "example": "A fresh salad."
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 s.",
+              "example": "3 servings"
+            },
+            "p3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 p.",
+              "example": "15 mins"
+            },
+            "i3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 i.",
+              "example": "pita"
+            },
+            "z3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 z.",
+              "example": "Fill pita."
+            }
+          },
+          "anchor": {
+            "kind": "add_recipe_three",
+            "mission": "Add the following recipes into the Broccoli app:\ntitle|description|servings|preparationTime|ingredients|directions\n{t1}|{d1}|{s1}|{p1}|{i1}|{z1}\n{t2}|{d2}|{s2}|{p2}|{i2}|{z2}\n{t3}|{d3}|{s3}|{p3}|{i3}|{z3}"
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

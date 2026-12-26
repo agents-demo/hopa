@@ -39,7 +39,7 @@
     },
     {
       "kind": "add_recipe",
-      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+recipes\\s+into\\s+the\\s+broccoli\\s+app:\\s*recipe:\\s*(?P<title>.+?)\\s+description:\\s*(?P<description>.+?)\\s+servings:\\s*(?P<servings>.+?)\\s+preparationTime:\\s*(?P<prep>.+?)\\s+ingredients:\\s*(?P<ingredients>.+?)\\s+directions:\\s*(?P<directions>.+?)\\s*$",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+recipes\\s+into\\s+the\\s+broccoli\\s+app:\\s*recipe:\\s*(?P<title>.+?)\\s+description:\\s*(?P<description>.+?)\\s+servings:\\s*(?P<servings>.+?)\\s+preparationTime:\\s*(?P<prep>.+?)\\s+ingredients:\\s*(?P<ingredients>.+?)\\s+directions:\\s*(?P<directions>[^|]+?)\\s*$",
       "fields": {
         "title": "text",
         "description": "text",
@@ -52,7 +52,7 @@
     },
     {
       "kind": "add_recipe",
-      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+recipes\\s+into\\s+the\\s+broccoli\\s+app:\\s*title\\|description\\|servings\\|preparationTime\\|ingredients\\|directions\\s+(?P<title>.+?)\\|(?P<description>.+?)\\|(?P<servings>.+?)\\|(?P<prep>.+?)\\|(?P<ingredients>.+?)\\|(?P<directions>.+?)\\s*$",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+recipes\\s+into\\s+the\\s+broccoli\\s+app:\\s*title\\|description\\|servings\\|preparationTime\\|ingredients\\|directions\\s+(?P<title>[^|]+?)\\|(?P<description>[^|]+?)\\|(?P<servings>[^|]+?)\\|(?P<prep>[^|]+?)\\|(?P<ingredients>[^|]+?)\\|(?P<directions>[^|]+?)\\s*$",
       "fields": {
         "title": "text",
         "description": "text",
@@ -62,18 +62,88 @@
         "directions": "text"
       },
       "engine_task": "add recipe"
+    },
+    {
+      "kind": "add_recipe_three",
+      "pattern": "^(?:please\\s+)?Add\\s+the\\s+following\\s+recipes\\s+into\\s+the\\s+Broccoli\\s+app:\\s*Recipe:\\s*(?P<t1>[^\\n]+?)\\s+description:\\s*(?P<d1>[^\\n]+?)\\s+servings:\\s*(?P<s1>[^\\n]+?)\\s+preparationTime:\\s*(?P<p1>[^\\n]+?)\\s+ingredients:\\s*(?P<i1>[^\\n]+?)\\s+directions:\\s*(?P<z1>[^\\n]+?)\\s+Recipe:\\s*(?P<t2>[^\\n]+?)\\s+description:\\s*(?P<d2>[^\\n]+?)\\s+servings:\\s*(?P<s2>[^\\n]+?)\\s+preparationTime:\\s*(?P<p2>[^\\n]+?)\\s+ingredients:\\s*(?P<i2>[^\\n]+?)\\s+directions:\\s*(?P<z2>[^\\n]+?)\\s+Recipe:\\s*(?P<t3>[^\\n]+?)\\s+description:\\s*(?P<d3>[^\\n]+?)\\s+servings:\\s*(?P<s3>[^\\n]+?)\\s+preparationTime:\\s*(?P<p3>[^\\n]+?)\\s+ingredients:\\s*(?P<i3>[^\\n]+?)\\s+directions:\\s*(?P<z3>[^\\n]+?)\\s*$",
+      "fields": {
+        "t1": "text",
+        "d1": "text",
+        "s1": "text",
+        "p1": "text",
+        "i1": "text",
+        "z1": "text",
+        "t2": "text",
+        "d2": "text",
+        "s2": "text",
+        "p2": "text",
+        "i2": "text",
+        "z2": "text",
+        "t3": "text",
+        "d3": "text",
+        "s3": "text",
+        "p3": "text",
+        "i3": "text",
+        "z3": "text"
+      },
+      "keep_lines": true,
+      "engine_task": "add three recipes"
+    },
+    {
+      "kind": "add_recipe_three",
+      "pattern": "^(?:please\\s+)?Add\\s+the\\s+following\\s+recipes\\s+into\\s+the\\s+Broccoli\\s+app:\\s*title\\|description\\|servings\\|preparationTime\\|ingredients\\|directions\\s+(?P<t1>[^|\\r\\n]+?)\\|(?P<d1>[^|\\r\\n]+?)\\|(?P<s1>[^|\\r\\n]+?)\\|(?P<p1>[^|\\r\\n]+?)\\|(?P<i1>[^|\\r\\n]+?)\\|(?P<z1>[^\\r\\n]+?)\\s+(?P<t2>[^|\\r\\n]+?)\\|(?P<d2>[^|\\r\\n]+?)\\|(?P<s2>[^|\\r\\n]+?)\\|(?P<p2>[^|\\r\\n]+?)\\|(?P<i2>[^|\\r\\n]+?)\\|(?P<z2>[^\\r\\n]+?)\\s+(?P<t3>[^|\\r\\n]+?)\\|(?P<d3>[^|\\r\\n]+?)\\|(?P<s3>[^|\\r\\n]+?)\\|(?P<p3>[^|\\r\\n]+?)\\|(?P<i3>[^|\\r\\n]+?)\\|(?P<z3>[^\\r\\n]+?)\\s*$",
+      "fields": {
+        "t1": "text",
+        "d1": "text",
+        "s1": "text",
+        "p1": "text",
+        "i1": "text",
+        "z1": "text",
+        "t2": "text",
+        "d2": "text",
+        "s2": "text",
+        "p2": "text",
+        "i2": "text",
+        "z2": "text",
+        "t3": "text",
+        "d3": "text",
+        "s3": "text",
+        "p3": "text",
+        "i3": "text",
+        "z3": "text"
+      },
+      "keep_lines": true,
+      "engine_task": "add three recipes"
     }
   ],
   "mask_vars": [
+    "d1",
+    "d2",
+    "d3",
     "description",
     "directions",
     "e1",
     "e2",
     "e3",
+    "i1",
+    "i2",
+    "i3",
     "ingredients",
+    "p1",
+    "p2",
+    "p3",
     "prep",
+    "s1",
+    "s2",
+    "s3",
     "servings",
-    "title"
+    "t1",
+    "t2",
+    "t3",
+    "title",
+    "z1",
+    "z2",
+    "z3"
   ],
   "task_mask": true,
   "label_cues": {
@@ -88,13 +158,18 @@
     "add_recipe": [
       "add",
       "recipe"
+    ],
+    "add_recipe_three": [
+      "add",
+      "recipe"
     ]
   },
   "finish_states": [],
   "out_of_scope_vars": {
     "delete_recipe_one": "Deletes one recipe opened from the card list; the DELETE confirmation is approval-gated.",
     "delete_recipe_three": "Deletes three named recipe cards in order, each More options -> Delete -> DELETE confirmation approval-gated; third ends with then.",
-    "add_recipe": "Adds one recipe through the New Recipe form: fills title, description, servings, preparation time, ingredients and directions then taps SAVE (then)."
+    "add_recipe": "Adds one recipe through the New Recipe form: fills title, description, servings, preparation time, ingredients and directions then taps SAVE (then).",
+    "add_recipe_three": "Adds three recipes from a multiline text-block or CSV goal sequentially through New Recipe forms and SAVE."
   },
   "error_texts": [],
   "evidence_prefix": "broccoli"

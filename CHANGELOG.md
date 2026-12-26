@@ -303,6 +303,13 @@
   `RecipeDeleteMultipleRecipesWithNoise` passes with every step from `anchors` and no
   handoffs on seeds 30 and 123 (3,775 / 3,769 planner tokens in the final approval turn;
   `--benchmark-approval`); clean multi-delete and single noisy delete re-verified.
+- **Broccoli multi-recipe add anchor** (`add_recipe_three`, plus optional mission
+  `keep_lines` raw multiline matching and Latin-1 typable text): parses three-recipe
+  text-block or CSV goals, fills each New Recipe form in sequence, returns from the saved
+  detail via Back to the list, opens the next form and saves the third with `then`.
+  Benchmark: `RecipeAddMultipleRecipes` passes with every step from `anchors` and no
+  handoffs on seeds 30 (text block) and 123 (CSV) (13,600 / 13,756 planner tokens vs a
+  failed 301,485-token model-only baseline on seed 30).
 - **Simple Gallery Pro anchor** (`spec/anchors/simplegallerypro`, mission
   `copy_receipt`): "In Simple Gallery Pro, copy <file> in DCIM and save a copy with the
   same name in Download" opens DCIM, searches the exact file, long-presses the single

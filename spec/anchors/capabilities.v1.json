@@ -192,8 +192,41 @@
             "Add the following recipes into the Broccoli app: Recipe: {title} description: {description} servings: {servings} preparationTime: {prep} ingredients: {ingredients} directions: {directions}"
           ],
           "examples": [
-            "Add the following recipes into the Broccoli app:\nRecipe: Chicken Caesar Salad Wrap\n description: An ideal recipe for experimenting with different flavors and ingredients.\n servings: 3-4 servings\n preparationTime: 2 hrs\n ingredients: as desired\n directions: Toss chopped romaine lettuce with Caesar dressing, grilled chicken strips, and Parmesan cheese. Wrap in a large tortilla. Feel free to substitute with ingredients you have on hand.\n",
-            "Add the following recipes into the Broccoli app:\ntitle|description|servings|preparationTime|ingredients|directions\nChicken Caesar Salad Wrap|An ideal recipe for experimenting with different flavors and ingredients.|3-4 servings|2 hrs|as desired|Toss chopped romaine lettuce with Caesar dressing, grilled chicken strips, and Parmesan cheese. Wrap in a large tortilla. Feel free to substitute with ingredients you have on hand."
+            "Add the following recipes into the Broccoli app:\nRecipe: Chicken Caesar Salad Wrap\n description: An ideal recipe for experimenting with different flavors and ingredients.\n servings: 3-4 servings\n preparationTime: 2 hrs\n ingredients: as desired\n directions: Toss chopped romaine lettuce with Caesar dressing, grilled chicken strips, and Parmesan cheese. Wrap in a large tortilla. Feel free to substitute with ingredients you have on hand.\n"
+          ]
+        },
+        {
+          "kind": "add_recipe_three",
+          "description": "Add three recipes in Broccoli from a multiline text-block or CSV recipe description.",
+          "fields": {
+            "t1": "text",
+            "d1": "text",
+            "s1": "text",
+            "p1": "text",
+            "i1": "text",
+            "z1": "text",
+            "t2": "text",
+            "d2": "text",
+            "s2": "text",
+            "p2": "text",
+            "i2": "text",
+            "z2": "text",
+            "t3": "text",
+            "d3": "text",
+            "s3": "text",
+            "p3": "text",
+            "i3": "text",
+            "z3": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Add the following recipes into the Broccoli app: Recipe: {t1} description: {d1} servings: {s1} preparationTime: {p1} ingredients: {i1} directions: {z1} Recipe: {t2} description: {d2} servings: {s2} preparationTime: {p2} ingredients: {i2} directions: {z2} Recipe: {t3} description: {d3} servings: {s3} preparationTime: {p3} ingredients: {i3} directions: {z3}",
+            "Add the following recipes into the Broccoli app: title|description|servings|preparationTime|ingredients|directions {t1}|{d1}|{s1}|{p1}|{i1}|{z1} {t2}|{d2}|{s2}|{p2}|{i2}|{z2} {t3}|{d3}|{s3}|{p3}|{i3}|{z3}"
+          ],
+          "examples": [
+            "Add the following recipes into the Broccoli app:\nRecipe: One\n description: A quick meal.\n servings: 2 servings\n preparationTime: 10 mins\n ingredients: salt\n directions: Mix well.\n\nRecipe: Two\n description: A warm soup.\n servings: 4 servings\n preparationTime: 45 mins\n ingredients: peas\n directions: Simmer gently.\n\nRecipe: Three\n description: A fresh salad.\n servings: 3 servings\n preparationTime: 15 mins\n ingredients: greens\n directions: Toss and serve with a sautéed topping.\n",
+            "Add the following recipes into the Broccoli app:\ntitle|description|servings|preparationTime|ingredients|directions\nOne|A quick meal.|2 servings|10 mins|salt|Mix well.\nTwo|A warm soup.|4 servings|45 mins|peas|Simmer gently.\nThree|A fresh salad.|3 servings|15 mins|greens|Toss and serve with a sautéed topping."
           ]
         },
         {
@@ -325,6 +358,306 @@
               "values": [],
               "default": "",
               "example": "Mix and serve."
+            }
+          }
+        },
+        {
+          "id": "add_recipes_three",
+          "description": "Add three recipes in Broccoli from a multiline text-block or CSV recipe description.",
+          "params": {
+            "t1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 t.",
+              "values": [],
+              "default": "",
+              "example": "Thai Peanut Noodle Salad"
+            },
+            "d1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 d.",
+              "values": [],
+              "default": "",
+              "example": "A quick meal."
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 s.",
+              "values": [],
+              "default": "",
+              "example": "2 servings"
+            },
+            "p1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 p.",
+              "values": [],
+              "default": "",
+              "example": "20 mins"
+            },
+            "i1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 i.",
+              "values": [],
+              "default": "",
+              "example": "noodles"
+            },
+            "z1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 z.",
+              "values": [],
+              "default": "",
+              "example": "Toss noodles."
+            },
+            "t2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 t.",
+              "values": [],
+              "default": "",
+              "example": "Lentil Soup"
+            },
+            "d2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 d.",
+              "values": [],
+              "default": "",
+              "example": "A warm soup."
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 s.",
+              "values": [],
+              "default": "",
+              "example": "4 servings"
+            },
+            "p2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 p.",
+              "values": [],
+              "default": "",
+              "example": "45 mins"
+            },
+            "i2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 i.",
+              "values": [],
+              "default": "",
+              "example": "lentils"
+            },
+            "z2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 z.",
+              "values": [],
+              "default": "",
+              "example": "Simmer lentils."
+            },
+            "t3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 t.",
+              "values": [],
+              "default": "",
+              "example": "Greek Salad Pita Pockets"
+            },
+            "d3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 d.",
+              "values": [],
+              "default": "",
+              "example": "A fresh salad."
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 s.",
+              "values": [],
+              "default": "",
+              "example": "3 servings"
+            },
+            "p3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 p.",
+              "values": [],
+              "default": "",
+              "example": "15 mins"
+            },
+            "i3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 i.",
+              "values": [],
+              "default": "",
+              "example": "pita"
+            },
+            "z3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 z.",
+              "values": [],
+              "default": "",
+              "example": "Fill pita."
+            }
+          }
+        },
+        {
+          "id": "add_recipes_three_csv",
+          "description": "Add three recipes in Broccoli from a CSV recipe description.",
+          "params": {
+            "t1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 t.",
+              "values": [],
+              "default": "",
+              "example": "Thai Peanut Noodle Salad"
+            },
+            "d1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 d.",
+              "values": [],
+              "default": "",
+              "example": "A quick meal."
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 s.",
+              "values": [],
+              "default": "",
+              "example": "2 servings"
+            },
+            "p1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 p.",
+              "values": [],
+              "default": "",
+              "example": "20 mins"
+            },
+            "i1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 i.",
+              "values": [],
+              "default": "",
+              "example": "noodles"
+            },
+            "z1": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 1 z.",
+              "values": [],
+              "default": "",
+              "example": "Toss noodles."
+            },
+            "t2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 t.",
+              "values": [],
+              "default": "",
+              "example": "Lentil Soup"
+            },
+            "d2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 d.",
+              "values": [],
+              "default": "",
+              "example": "A warm soup."
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 s.",
+              "values": [],
+              "default": "",
+              "example": "4 servings"
+            },
+            "p2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 p.",
+              "values": [],
+              "default": "",
+              "example": "45 mins"
+            },
+            "i2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 i.",
+              "values": [],
+              "default": "",
+              "example": "lentils"
+            },
+            "z2": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 2 z.",
+              "values": [],
+              "default": "",
+              "example": "Simmer lentils."
+            },
+            "t3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 t.",
+              "values": [],
+              "default": "",
+              "example": "Greek Salad Pita Pockets"
+            },
+            "d3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 d.",
+              "values": [],
+              "default": "",
+              "example": "A fresh salad."
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 s.",
+              "values": [],
+              "default": "",
+              "example": "3 servings"
+            },
+            "p3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 p.",
+              "values": [],
+              "default": "",
+              "example": "15 mins"
+            },
+            "i3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 i.",
+              "values": [],
+              "default": "",
+              "example": "pita"
+            },
+            "z3": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe 3 z.",
+              "values": [],
+              "default": "",
+              "example": "Fill pita."
             }
           }
         }

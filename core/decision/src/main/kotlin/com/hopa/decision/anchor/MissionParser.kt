@@ -14,6 +14,8 @@ object MissionParser {
     private val phone = Regex("""^[0-9]{7,15}$""")
     private val url = Regex("""^https://[A-Za-z0-9.-]+(/[^\s]*)?$""")
     private val typable = Regex("""^[ -~]*$""")
+    private val typableLatin = Regex("""^[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF0-9 !-~]*$""")
+    private val keepLinesTypable = Regex("""^[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF0-9 !-~\r\n\t]*$""")
     private val quoted = Regex("\"[^\"]*\"")
 
     fun checkField(field: String, value: String, kind: String): String? {
@@ -36,7 +38,7 @@ object MissionParser {
         }
         if ('"' in value) return "$field contains a double quote"
         if (kind in setOf("text", "email", "recipient", "username")) {
-            if (!typable.matches(value)) return "$field has characters that cannot be typed (English text only)"
+            if (!typableLatin.matches(value)) return "$field has characters that cannot be typed"
             if ('%' in value) return "$field contains '%', which typing changes"
             if (value.length > 500) return "$field is longer than 500 characters"
         }
@@ -46,7 +48,7 @@ object MissionParser {
     fun parse(app: AnchorApp, mission: String): ParsedMission {
         // tabs and runs of spaces are layout, not content (AitW prompts carry tabs)
         val text = mission.trim().split(Regex("\\s+")).joinToString(" ")
-        if (!typable.matches(text)) return ParsedMission("NEEDS_USER", reason = "only English text is supported")
+        val raw = mission.trim().replace("\r\n", "\n")
         // A leading "open agoda and" / "launch agoda to" clause is the launch,
         // not the mission; a trailing "... on Agoda" is the app name. Longest
         // prefixes first, so "open agoda and" strips before "open agoda".
@@ -60,8 +62,14 @@ object MissionParser {
                 .replaceFirst(stripped, "")
         }
         for (spec in app.missions) {
-            val match = spec.pattern.matchEntire(stripped) ?: continue
-            val tokens = AnchorEngine.words(quoted.replace(stripped, " "))
+            val input = if (spec.keepLines) raw else stripped
+            if (spec.keepLines) {
+                if (!keepLinesTypable.matches(input)) continue
+            } else if (!typable.matches(input)) {
+                continue
+            }
+            val match = spec.pattern.matchEntire(input) ?: continue
+            val tokens = AnchorEngine.words(quoted.replace(input, " "))
             for (word in spec.uniqueWords) {
                 val count = tokens.count { it == word }
                 if (count != 1) {
@@ -115,6 +123,7 @@ object MissionParser {
             }
             return ParsedMission("OK", spec.kind, variables, spec = spec)
         }
+        if (!typable.matches(text)) return ParsedMission("NEEDS_USER", reason = "only English text is supported")
         return ParsedMission("NEEDS_MODEL", reason = "the prompt matches none of the ${app.name} patterns")
     }
 }

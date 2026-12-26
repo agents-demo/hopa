@@ -139,6 +139,7 @@ object AnchorLoader {
             pad = obj.obj("pad").mapValues { (_, v) -> (v as? JsonPrimitive)?.intOrNull ?: 0 }
                 .filterValues { it > 0 },
             splitDigits = obj.obj("split_digits").mapValues { it.value.text() },
+            keepLines = obj.bool("keep_lines"),
             engineTask = obj["engine_task"]?.text()?.takeIf { it.isNotBlank() },
         )
     }
