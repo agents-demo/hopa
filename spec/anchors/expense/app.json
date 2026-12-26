@@ -244,6 +244,12 @@
         }
       },
       "engine_task": "add three expenses"
+    },
+    {
+      "kind": "delete_duplicate_expenses",
+      "pattern": "^delete\\s+all\\s+but\\s+one\\s+of\\s+any\\s+expenses\\s+in\\s+(?:arduia\\s+)?pro\\s+expense\\s+that\\s+are\\s+exact\\s+duplicates,?\\s+ensuring\\s+at\\s+least\\s+one\\s+instance\\s+of\\s+each\\s+unique\\s+expense\\s+remains\\.?$",
+      "fields": {},
+      "engine_task": "delete duplicate expenses"
     }
   ],
   "mask_vars": [
@@ -295,6 +301,11 @@
     "add_expense_three": [
       "add",
       "expense"
+    ],
+    "delete_duplicate_expenses": [
+      "delete",
+      "duplicates",
+      "expense"
     ]
   },
   "finish_states": [],
@@ -304,7 +315,8 @@
     "add_expense_swipe": "Adds one expense through the Expense Entry form; category selection swipes horizontally based on the category group.",
     "add_expense_swipe2": "Adds one expense through the Expense Entry form; category selection swipes horizontally based on the category group.",
     "delete_expense_three": "Deletes three named expenses in order via Home drawer -> Expense Logs, scrolling/listening each target row; each CONFIRM is approval-gated and the third finishes with then.",
-    "add_expense_three": "Adds three expenses sequentially through Expense Entry forms; category row swipes are selected from derived category groups."
+    "add_expense_three": "Adds three expenses sequentially through Expense Entry forms; category row swipes are selected from derived category groups.",
+    "delete_duplicate_expenses": "Opens Expense Logs, finds a row with an identical row signature, opens its detail sheet and deletes it with approval."
   },
   "error_texts": [],
   "evidence_prefix": "expense"

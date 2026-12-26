@@ -1304,6 +1304,19 @@
           ]
         },
         {
+          "kind": "delete_duplicate_expenses",
+          "description": "Delete all but one of each exact duplicate expense.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Delete all but one of any expenses in pro expense that are exact duplicates, ensuring at least one instance of each unique expense remains."
+          ],
+          "examples": [
+            "Delete all but one of any expenses in pro expense that are exact duplicates, ensuring at least one instance of each unique expense remains."
+          ]
+        },
+        {
           "kind": "delete_expense_one",
           "description": "Delete one expense from Pro Expense by name (asks approval before CONFIRM).",
           "fields": {
@@ -1706,6 +1719,11 @@
               "example": "Note"
             }
           }
+        },
+        {
+          "id": "delete_duplicates",
+          "description": "Delete all but one of each exact duplicate expense.",
+          "params": {}
         }
       ]
     },

@@ -447,6 +447,54 @@
         "finish"
       ],
       "expected": "s41"
+    },
+    {
+      "id": "dup-drawer",
+      "task": "Delete all but one of any expenses in pro expense that are exact duplicates, ensuring at least one instance of each unique expense remains.",
+      "kind": "delete_duplicate_expenses",
+      "question": "",
+      "calls": [
+        "s10"
+      ],
+      "options": [
+        "s40",
+        "finish"
+      ],
+      "expected": "s40"
+    },
+    {
+      "id": "dup-open",
+      "task": "Delete all but one of any expenses in pro expense that are exact duplicates, ensuring at least one instance of each unique expense remains.",
+      "kind": "delete_duplicate_expenses",
+      "question": "",
+      "calls": [
+        "s10",
+        "s40",
+        "s41"
+      ],
+      "options": [
+        "sDupDetail",
+        "finish"
+      ],
+      "expected": "sDupDetail"
+    },
+    {
+      "id": "dup-confirm",
+      "task": "Delete all but one of any expenses in pro expense that are exact duplicates, ensuring at least one instance of each unique expense remains.",
+      "kind": "delete_duplicate_expenses",
+      "question": "",
+      "calls": [
+        "s10",
+        "s40",
+        "s41",
+        "sDupDetail",
+        "s2"
+      ],
+      "options": [
+        "s0",
+        "finish"
+      ],
+      "expected": "s0"
     }
   ]
 }

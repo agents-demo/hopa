@@ -3,6 +3,12 @@
   "provenance": "Prompts checked by AnchorFixturesTest.",
   "prompts": [
     {
+      "prompt": "Delete all but one of any expenses in pro expense that are exact duplicates, ensuring at least one instance of each unique expense remains.",
+      "status": "OK",
+      "kind": "delete_duplicate_expenses",
+      "vars": {}
+    },
+    {
       "prompt": "Delete the following expenses from pro expense: Rental Income.",
       "status": "OK",
       "kind": "delete_expense_one",

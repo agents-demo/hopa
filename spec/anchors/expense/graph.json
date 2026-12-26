@@ -3,8 +3,8 @@
     "app": "Pro Expense",
     "package": "com.arduia.expense",
     "screen": "1080x2400",
-    "states": "58",
-    "transitions": "70",
+    "states": "59",
+    "transitions": "72",
     "task": "Delete the following expenses from pro expense: ${name}.",
     "note": "Shaped from the AndroidWorld ExpenseDeleteSingle model run and live uiautomator dumps of com.arduia.expense. Home recent row -> detail sheet -> delete -> Delete Items CONFIRM (approval-gated then). add_expense missions fill Expense Entry name/amount, swipe category row 0-2 times by category group, pick category by exact text, fill note, Save (then). delete_expense_three walks s30->s31->s32(approval)->s33->s34->s35(approval)->s36->s37->s38(approval then). add_expense_three sequences three add flows s300..s350 with derived category groups g1/g2/g3. delete_expense_three opens Expense Logs from the drawer and scrolls for each target row; confirmations return to s41.",
     "generated_from": "live uiautomator dumps of com.arduia.expense",
@@ -2906,10 +2906,67 @@
             "scroll": "both",
             "scroll_max": 5
           }
+        },
+        {
+          "to": "sDupDetail",
+          "op": "click",
+          "action": "ui.click(the duplicate expense row)",
+          "target": "the second identical expense row in Expense Logs",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/tv_name",
+            "match": "exact",
+            "duplicate_row": true,
+            "child_index": 1,
+            "tap": "clickable_ancestor",
+            "scroll": "both",
+            "scroll_max": 8,
+            "duplicate_row_id": "com.arduia.expense:id/cd_expense"
+          }
         }
       ],
       "explored": [
         "Rows show name/date/amount and an inline delete icon; tapping the row text opens the Expense Detail sheet with delete."
+      ]
+    },
+    {
+      "id": "sDupDetail",
+      "label": "Expense Detail bottom sheet - duplicate expense with delete",
+      "final": false,
+      "identify": {
+        "priority": 39,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/tv_expense_detail"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/btn_delete"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/tv_expense_detail",
+          "com.arduia.expense:id/btn_delete"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(delete this duplicate expense)",
+          "target": "the delete button in the duplicate expense detail sheet",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/btn_delete",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Duplicate expense detail sheet with delete button."
       ]
     }
   ]

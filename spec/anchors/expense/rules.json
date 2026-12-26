@@ -896,6 +896,66 @@
       "progress_value": "s350",
       "probability": 0.95,
       "description": "expense 3 note filled -> save"
+    },
+    {
+      "id": "rdup-drawer",
+      "decision": "s40",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_expenses"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10",
+      "probability": 0.95,
+      "description": "Home -> open navigation drawer"
+    },
+    {
+      "id": "rdup-logs",
+      "decision": "s41",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_expenses"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s40",
+      "probability": 0.96,
+      "description": "Drawer -> Expense Logs"
+    },
+    {
+      "id": "rdup-open",
+      "decision": "sDupDetail",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_expenses"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s41",
+      "probability": 0.95,
+      "description": "Expense Logs -> open duplicate row detail"
+    },
+    {
+      "id": "rdup-delete",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_expenses"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sDupDetail",
+      "probability": 0.96,
+      "description": "Duplicate detail -> tap delete"
+    },
+    {
+      "id": "rdup-confirm",
+      "decision": "s0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_expenses"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.97,
+      "description": "Delete Items -> confirm (approval then done)"
     }
   ]
 }

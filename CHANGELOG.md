@@ -2,6 +2,12 @@
 
 ## Unreleased - app
 
+- **Pro Expense exact-duplicate cleanup anchor** (`delete_duplicate_expenses`, with a
+  `duplicate_row`/`duplicate_row_id` selector finding identical rows): opens Expense Logs,
+  clicks the second identical row, deletes it from the detail sheet, and confirms through
+  the approval-gated Delete Items sheet. Benchmark: `ExpenseDeleteDuplicates` and
+  `ExpenseDeleteDuplicates2` pass with every step from `anchors` and no handoffs on seeds 30
+  and 123, reward 1.0 (approval turns 5,469 / 5,510 and 5,477 / 5,508 planner tokens).
 - **VLC two-playlist creation anchor** (`create_two_playlists`, with `split_lists`
   mission-variable expansion for arbitrary 2–5 file lists per playlist): creates both
   playlists in order through Browse → Internal memory → VLCVideos, using the new-playlist

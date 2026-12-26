@@ -159,6 +159,30 @@ object ScreenMatcher {
             }
         }
         if (find.clickableOnly) hits = hits.filter { it.node.clickable }
+        if (find.duplicateRow) {
+            val rowId = find.duplicateRowId
+            fun rowOf(f: FlatNode): Int {
+                var row = f.parent
+                if (rowId != null) {
+                    while (row != -1 && !nodes[row].node.id.endsWith(rowId)) row = nodes[row].parent
+                } else {
+                    while (row != -1 && !nodes[row].node.clickable) row = nodes[row].parent
+                }
+                return row
+            }
+            fun signature(row: Int): String {
+                val parts = ArrayList<String>()
+                for (other in nodes) {
+                    var up = other.parent
+                    while (up != -1 && up != row) up = nodes[up].parent
+                    if (up == row) normalize(other.node.text).takeIf { it.isNotEmpty() }?.let { parts += it }
+                }
+                return parts.joinToString("|")
+            }
+            val signatures = hits.map { f -> rowOf(f).takeIf { it != -1 }?.let(::signature).orEmpty() }
+            val counts = signatures.filter { it.isNotEmpty() }.groupingBy { it }.eachCount()
+            hits = hits.filterIndexed { i, f -> rowOf(f) != -1 && (counts[signatures[i]] ?: 0) > 1 }
+        }
         find.subtreeText?.let { wanted ->
             val target = normalize(fill(wanted, variables))
             hits = hits.filter { f ->

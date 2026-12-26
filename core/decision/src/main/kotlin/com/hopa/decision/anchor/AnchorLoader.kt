@@ -205,6 +205,8 @@ object AnchorLoader {
             rowTextRegex = it["row_text_regex"]?.text(),
             clickableOnly = it["clickable_only"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             subtreeText = it["subtree_text"]?.text(),
+            duplicateRow = it["duplicate_row"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            duplicateRowId = it["duplicate_row_id"]?.text()?.takeIf { t -> t.isNotBlank() },
             first = it["first"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             append = it["append"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             minY = (it["min_y"] as? JsonPrimitive)?.intOrNull,

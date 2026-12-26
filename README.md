@@ -310,6 +310,9 @@ address in one tap.
   deleting named expenses (one via its recent row; three in order via Home drawer ->
   Expense Logs, scrolling with read-only swipes until each target row is visible) opens
   the Expense Detail sheet, taps delete and asks approval on the Delete Items CONFIRM.
+  Exact-duplicate cleanup opens Expense Logs, finds a row with an identical row
+  signature, opens its detail sheet, and deletes the extra copy with approval.
+
 - On Android, **Tasks** is covered by anchors for due-date and priority questions: due-date
   questions open the My Tasks list and match each row's due-date widget against the
   prompt's date label (Today/Tmrw/weekday/Oct DD); high-priority questions sort the list by

@@ -256,6 +256,10 @@ data class Selector(
     val clickableOnly: Boolean = false,
     /** Keep nodes whose own subtree contains this (filled) exact text. */
     val subtreeText: String? = null,
+    /** Keep only nodes whose row has an identical row signature elsewhere on screen. */
+    val duplicateRow: Boolean = false,
+    /** Ancestor resource id suffix defining a row for [duplicateRow]; defaults to the clickable ancestor. */
+    val duplicateRowId: String? = null,
     /** For an all capture, keep only the first matching value. */
     val first: Boolean = false,
     /** Append this capture to an existing mission variable with comma-space. */

@@ -252,6 +252,56 @@ class AnchorFixturesTest {
     }
 
     @Test
+    fun `duplicate row selector keeps only identical row signatures`() {
+        fun row(name: String, amount: String) = ObservationNode(
+            id = "com.example:id/cd_expense",
+            type = "android.widget.RelativeLayout",
+            clickable = true,
+            bounds = listOf(0, 100, 1080, 250),
+            children = listOf(
+                ObservationNode(
+                    id = "com.example:id/tv_name",
+                    text = name,
+                    bounds = listOf(10, 100, 500, 150),
+                ),
+                ObservationNode(text = amount, bounds = listOf(600, 100, 900, 150)),
+            ),
+        )
+        val flat = ScreenMatcher.flatten(
+            ObservationNode(
+                ref = "root",
+                type = "root",
+                children = listOf(
+                    row("Books", "10"),
+                    row("Public Transit", "204.41"),
+                    row("Public Transit", "204.41"),
+                ),
+            ),
+        )
+        val selector = Selector(
+            by = "resource-id",
+            value = "com.example:id/tv_name",
+            match = "exact",
+            duplicateRow = true,
+            duplicateRowId = "com.example:id/cd_expense",
+            childIndex = 1,
+        )
+        val (hit, error) = ScreenMatcher.resolve(selector, flat, emptyMap())
+        assertEquals(null, error)
+        assertEquals("Public Transit", hit?.node?.text)
+        // A unique row has no duplicate signature and is filtered out.
+        val uniqueSelector = selector.copy(childIndex = null)
+        val uniqueRows = ScreenMatcher.flatten(
+            ObservationNode(
+                ref = "root",
+                type = "root",
+                children = listOf(row("Books", "10")),
+            ),
+        )
+        assertEquals(null, ScreenMatcher.resolve(uniqueSelector, uniqueRows, emptyMap()).first)
+    }
+
+    @Test
     fun `graph transitions point at existing states`() {
         for (loaded in AnchorCatalog.load()) {
             for (state in loaded.graph.states.values) {
