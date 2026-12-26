@@ -244,6 +244,8 @@ data class Selector(
     val ancestorText: String? = null,
     /** The node must sit in a clickable row that also contains this (filled) text. */
     val rowText: String? = null,
+    /** The node must sit in a clickable row with a descendant text starting with this (filled) prefix. */
+    val rowTextPrefix: String? = null,
     /** Only nodes whose top edge is at or below this y. */
     val minY: Int? = null,
     /** Only nodes whose top edge is above this y. */
@@ -256,6 +258,8 @@ data class Selector(
      * touch consumer, the lower half reacts). [fx, fy] in 0..1.
      */
     val tapPoint: Pair<Float, Float>? = null,
+    /** Capture every matching node (joined by comma-space) rather than requiring one. */
+    val all: Boolean = false,
     /** Scroll while the selector is off screen: "down", "up", or "both". */
     val scroll: String? = null,
     /** Most scroll gestures per direction before giving up. */

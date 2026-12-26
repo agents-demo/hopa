@@ -123,6 +123,31 @@
       "vars": {
         "title": "Family reunion"
       }
+    },
+    {
+      "prompt": "What events do I have October 24 2023 in Simple Calendar Pro? Answer with the titles only. If there are multiple titles, format your answer as a comma separated list.",
+      "status": "OK",
+      "kind": "events_on_date",
+      "vars": {
+        "date": "30"
+      }
+    },
+    {
+      "prompt": "Do I have any events October 28 2023 in Simple Calendar Pro? Answer with the titles only. If there are multiples titles, format your answer as a comma separated list.",
+      "status": "OK",
+      "kind": "any_events_on_date",
+      "vars": {
+        "date": "34"
+      }
+    },
+    {
+      "prompt": "What is on my schedule for October 27 2023 at 8:00pm in Simple Calendar Pro? Answer with the titles only. If there are multiples titles, format your answer as a comma separated list.",
+      "status": "OK",
+      "kind": "event_on_date_at_time",
+      "vars": {
+        "date": "33",
+        "time": "20:00"
+      }
     }
   ]
 }

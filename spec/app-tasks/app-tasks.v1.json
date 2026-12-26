@@ -2281,6 +2281,60 @@
           }
         },
         {
+          "id": "events_on_date",
+          "description": "Answer with the titles of events on a date in Simple Calendar Pro.",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Date in natural form.",
+              "example": "October 24 2023"
+            }
+          },
+          "anchor": {
+            "kind": "events_on_date",
+            "mission": "What events do I have {date} in Simple Calendar Pro? Answer with the titles only. If there are multiple titles, format your answer as a comma separated list."
+          }
+        },
+        {
+          "id": "any_events_on_date",
+          "description": "Answer with the titles of any events on a date in Simple Calendar Pro.",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Date in natural form.",
+              "example": "October 28 2023"
+            }
+          },
+          "anchor": {
+            "kind": "any_events_on_date",
+            "mission": "Do I have any events {date} in Simple Calendar Pro? Answer with the titles only. If there are multiples titles, format your answer as a comma separated list."
+          }
+        },
+        {
+          "id": "event_on_date_at_time",
+          "description": "Answer with the titles of events at a date and time in Simple Calendar Pro.",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Date in natural form.",
+              "example": "October 27 2023"
+            },
+            "time": {
+              "type": "text",
+              "required": true,
+              "description": "Time like 8:00pm.",
+              "example": "8:00pm"
+            }
+          },
+          "anchor": {
+            "kind": "event_on_date_at_time",
+            "mission": "What is on my schedule for {date} at {time} in Simple Calendar Pro? Answer with the titles only. If there are multiples titles, format your answer as a comma separated list."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

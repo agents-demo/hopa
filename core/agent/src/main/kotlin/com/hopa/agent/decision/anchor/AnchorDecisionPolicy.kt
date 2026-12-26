@@ -540,9 +540,13 @@ class AnchorDecisionPolicy(
         }
         chosen.graph.states[actual]?.capture?.forEach { (name, selector) ->
             if (variables[name].isNullOrBlank()) {
-                val hit = ScreenMatcher.resolve(selector, nodes, variables).first
-                val text = hit?.let { if (selector.by == "desc") it.node.description else it.node.text }
-                    .orEmpty().trim()
+                val text = if (selector.all) {
+                    ScreenMatcher.resolveAll(selector, nodes, variables).joinToString(", ")
+                } else {
+                    val hit = ScreenMatcher.resolve(selector, nodes, variables).first
+                    hit?.let { if (selector.by == "desc") it.node.description else it.node.text }
+                        .orEmpty().trim()
+                }
                 if (text.isNotEmpty()) variables[name] = text
             }
         }

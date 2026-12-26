@@ -319,6 +319,78 @@
       "progress_value": "s6",
       "probability": 0.96,
       "description": "single search result -> open event editor and capture location"
+    },
+    {
+      "id": "rq-events-open-date",
+      "decision": "s10",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "events_on_date"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s0",
+      "probability": 0.95,
+      "description": "month view -> tap date cell"
+    },
+    {
+      "id": "rq-events-read-titles",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "events_on_date"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10",
+      "probability": 0.95,
+      "description": "day view event titles -> answer"
+    },
+    {
+      "id": "rq-any-open-date",
+      "decision": "s10",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "any_events_on_date"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s0",
+      "probability": 0.95,
+      "description": "month view -> tap date cell"
+    },
+    {
+      "id": "rq-any-read-titles",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "any_events_on_date"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10",
+      "probability": 0.95,
+      "description": "day view event titles -> answer"
+    },
+    {
+      "id": "rq-time-open-date",
+      "decision": "s10time",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "event_on_date_at_time"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s0",
+      "probability": 0.95,
+      "description": "month view -> tap date cell for timed event query"
+    },
+    {
+      "id": "rq-time-read-titles",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "event_on_date_at_time"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10time",
+      "probability": 0.95,
+      "description": "day view time-filtered event titles -> answer"
     }
   ]
 }

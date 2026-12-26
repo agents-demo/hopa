@@ -2,6 +2,15 @@
 
 ## Unreleased - app
 
+- **Simple Calendar Pro date/time event-title answers** (`events_on_date`,
+  `any_events_on_date`, `event_on_date_at_time`, with `capture all` and
+  `row_text_prefix` selectors): translates natural-language dates (month-day,
+  month-day-year, today/tomorrow, weekday, "this <day>", "the <day> after next") to
+  month-grid cell indexes, reads every day-view event title into an exact answer, and
+  filters timed queries by the 24-hour start-time row. Benchmark:
+  `SimpleCalendarEventsOnDate`, `SimpleCalendarAnyEventsOnDate` and
+  `SimpleCalendarEventOnDateAtTime` pass with every step from `anchors` and no
+  handoffs on seeds 30 and 123 (2 steps each, 16.6k–18.4k planner tokens), reward 1.0.
 - **Simple Calendar Pro event-location answer anchor** (`event_location`, with
   graph-state `capture` plus exact `=<template>` outcomes): searches the event title,
   opens the single search result, captures the `event_location` field and answers with

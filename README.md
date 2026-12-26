@@ -274,9 +274,10 @@ address in one tap.
   then enabling Bluetooth chains both paths with Back navigation; setting screen
   brightness to max/min searches Brightness level and drags the SystemUI slider to its
   edge.
-- On Android, **Simple Calendar Pro** also answers an event-location question: it searches
-  the event title, opens the single result, captures the location from the editor and
-  answers with the location only.
+- On Android, **Simple Calendar Pro** also answers event questions: event location
+  searches the title, opens the single result and captures the location; date/time
+  queries tap the month-grid date cell, read all day-view titles (filtering by the
+  requested time row for timed queries), and return comma-separated titles only.
 - On Android, **Simple Calendar Pro** is covered by an anchor too: creating a dated event
   (absolute date, tomorrow, two weeks from today, or this weekday) uses the
   `system.addEvent` channel to prefill title/description/time/duration, then taps Save

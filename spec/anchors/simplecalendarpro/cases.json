@@ -401,6 +401,96 @@
         "finish"
       ],
       "expected": "sLoc"
+    },
+    {
+      "id": "evq01-open-date",
+      "task": "What events do I have October 24 2023 in Simple Calendar Pro? Answer with the titles only. If there are multiple titles, format your answer as a comma separated list.",
+      "kind": "events_on_date",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "s10",
+        "s5",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "evq02-finish",
+      "task": "What events do I have October 24 2023 in Simple Calendar Pro? Answer with the titles only. If there are multiple titles, format your answer as a comma separated list.",
+      "kind": "events_on_date",
+      "question": "",
+      "calls": [
+        "s0",
+        "s10"
+      ],
+      "options": [
+        "s11",
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "evq03-any-open-date",
+      "task": "Do I have any events October 28 2023 in Simple Calendar Pro? Answer with the titles only. If there are multiples titles, format your answer as a comma separated list.",
+      "kind": "any_events_on_date",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "s10",
+        "s5",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "evq04-any-finish",
+      "task": "Do I have any events October 28 2023 in Simple Calendar Pro? Answer with the titles only. If there are multiples titles, format your answer as a comma separated list.",
+      "kind": "any_events_on_date",
+      "question": "",
+      "calls": [
+        "s0",
+        "s10"
+      ],
+      "options": [
+        "s11",
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "evt01-open-date",
+      "task": "What is on my schedule for October 27 2023 at 8:00pm in Simple Calendar Pro? Answer with the titles only. If there are multiples titles, format your answer as a comma separated list.",
+      "kind": "event_on_date_at_time",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "s10",
+        "s10time",
+        "s5",
+        "finish"
+      ],
+      "expected": "s10time"
+    },
+    {
+      "id": "evt02-finish",
+      "task": "What is on my schedule for October 27 2023 at 8:00pm in Simple Calendar Pro? Answer with the titles only. If there are multiples titles, format your answer as a comma separated list.",
+      "kind": "event_on_date_at_time",
+      "question": "",
+      "calls": [
+        "s0",
+        "s10time"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

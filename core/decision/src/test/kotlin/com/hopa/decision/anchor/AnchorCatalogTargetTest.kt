@@ -669,6 +669,34 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `AndroidWorld Simple Calendar date-event questions route to its anchor`() {
+        assertEquals(
+            "Simple Calendar Pro",
+            AnchorCatalog.target(
+                apps,
+                "What events do I have October 24 2023 in Simple Calendar Pro? Answer with the titles only. " +
+                    "If there are multiple titles, format your answer as a comma separated list.",
+            )?.name,
+        )
+        assertEquals(
+            "Simple Calendar Pro",
+            AnchorCatalog.target(
+                apps,
+                "Do I have any events October 28 2023 in Simple Calendar Pro? Answer with the titles only. " +
+                    "If there are multiples titles, format your answer as a comma separated list.",
+            )?.name,
+        )
+        assertEquals(
+            "Simple Calendar Pro",
+            AnchorCatalog.target(
+                apps,
+                "What is on my schedule for October 27 2023 at 8:00pm in Simple Calendar Pro? " +
+                    "Answer with the titles only. If there are multiples titles, format your answer as a comma separated list.",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `AndroidWorld stopwatch goals route to the clock anchor`() {
         assertEquals("Clock", AnchorCatalog.target(apps, "Run the stopwatch.")?.name)
         assertEquals("Clock", AnchorCatalog.target(apps, "Pause the stopwatch.")?.name)

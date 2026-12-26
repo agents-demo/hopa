@@ -88,11 +88,7 @@ object ScreenMatcher {
      * see at all (Agoda's WebView field). Nodes with an empty bounds area are
      * never targeted.
      */
-    fun resolve(find: Selector, nodes: List<FlatNode>, variables: Map<String, String>): Pair<FlatNode?, String?> {
-        find.point?.let { (x, y) ->
-            val node = ObservationNode(bounds = listOf(x - 10, y - 10, x + 10, y + 10))
-            return FlatNode(node, -1, -1) to null
-        }
+    private fun matches(find: Selector, nodes: List<FlatNode>, variables: Map<String, String>): List<FlatNode> {
         val value = fill(find.value, variables)
         fun field(n: ObservationNode) = when (find.by) {
             "resource-id" -> n.id
@@ -119,26 +115,29 @@ object ScreenMatcher {
                 up != -1
             }
         }
+        fun inRow(f: FlatNode, predicate: (String) -> Boolean): Boolean {
+            var row = f.parent
+            while (row != -1 && !nodes[row].node.clickable) row = nodes[row].parent
+            if (row == -1) return false
+            return nodes.any { other ->
+                if (!predicate(other.node.text)) return@any false
+                var up = other.parent
+                while (up != -1 && up != row) up = nodes[up].parent
+                up == row
+            }
+        }
         find.rowText?.let { wanted ->
             val target = normalize(fill(wanted, variables))
-            hits = hits.filter { f ->
-                var row = f.parent
-                while (row != -1 && !nodes[row].node.clickable) row = nodes[row].parent
-                if (row == -1) return@filter false
-                nodes.any { other ->
-                    if (normalize(other.node.text) != target) return@any false
-                    var up = other.parent
-                    while (up != -1 && up != row) up = nodes[up].parent
-                    up == row
-                }
-            }
+            hits = hits.filter { f -> inRow(f) { normalize(it) == target } }
+        }
+        find.rowTextPrefix?.let { wanted ->
+            val prefix = normalize(fill(wanted, variables))
+            hits = hits.filter { f -> inRow(f) { normalize(it).startsWith(prefix) } }
         }
         fun top(f: FlatNode): Int? = f.node.bounds?.getOrNull(1)
         find.minY?.let { limit -> hits = hits.filter { f -> (top(f) ?: return@filter false) >= limit } }
         find.maxY?.let { limit -> hits = hits.filter { f -> (top(f) ?: return@filter false) < limit } }
         hits = hits.filter { f ->
-            // Off-screen webview cells collapse to a zero-area sliver and are
-            // never targeted; a node without bounds is unknown, not zero.
             val b = f.node.bounds ?: return@filter true
             (b.getOrNull(2) ?: 0) > (b.getOrNull(0) ?: 0) && (b.getOrNull(3) ?: 0) > (b.getOrNull(1) ?: 0)
         }
@@ -148,12 +147,28 @@ object ScreenMatcher {
         val wantedIndex = find.childIndex
             ?: find.childIndexTemplate?.let { fill(it, variables).trim().toIntOrNull() }
         wantedIndex?.let { i -> hits = if (hits.size > i) listOf(hits[i]) else emptyList() }
+        return hits
+    }
+
+    fun resolve(find: Selector, nodes: List<FlatNode>, variables: Map<String, String>): Pair<FlatNode?, String?> {
+        find.point?.let { (x, y) ->
+            val node = ObservationNode(bounds = listOf(x - 10, y - 10, x + 10, y + 10))
+            return FlatNode(node, -1, -1) to null
+        }
+        var hits = matches(find, nodes, variables)
         if (hits.size > 1) {
             val clickable = hits.filter { it.node.clickable }
             if (clickable.size == 1) hits = clickable
         }
         return if (hits.size == 1) hits[0] to null else null to "selector matched ${hits.size} nodes"
     }
+
+    /** Every node the selector matches, preserving screen order (used by state capture all). */
+    fun resolveAll(find: Selector, nodes: List<FlatNode>, variables: Map<String, String>): List<String> =
+        matches(find, nodes, variables).mapNotNull { f ->
+            val text = if (find.by == "desc") f.node.description else f.node.text
+            text.trim().takeIf { it.isNotEmpty() }
+        }
 
     /**
      * The rows of a mail list on this screen, top to bottom: field -> text.

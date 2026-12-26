@@ -3,8 +3,8 @@
     "app": "Simple Calendar Pro",
     "package": "com.simplemobiletools.calendar.pro",
     "screen": "1080x2400",
-    "states": "15",
-    "transitions": "17",
+    "states": "16",
+    "transitions": "18",
     "task": "Create a calendar event on ${date} at ${hour}h titled ${title} with description ${description} lasting ${minutes} mins",
     "note": "Built from live uiautomator dumps after an ACTION_INSERT event intent with title/beginTime/endTime/description; the app-tasks catalog supplies the system.addEvent channel that prefills the editor, then the anchor taps Save -> Disclaimer OK and ends with then. add_event_repeating adds s1 -> s4 repetition picker -> s3 selected repetition -> Save s2 -> Disclaimer OK. delete_event_one searches the exact title (s0 -> s5 -> s6), long-presses result -> selection s7 -> delete confirm s8 -> approval-gated Yes then answer. delete_day_events taps month_view_background child_index_template ${dayofweek} (22..27) -> s10 event list -> s11 editor -> s12 approval delete -> s13events loop or s14empty finish. delete_date_events reuses s10..s14empty via child_index_template ${date}.",
     "generated_from": "live uiautomator dumps of com.simplemobiletools.calendar.pro",
@@ -67,6 +67,18 @@
           "to": "s10",
           "op": "click",
           "action": "ui.click(the calendar day cell for the date index)",
+          "target": "the calendar month day cell for the requested October date",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/month_view_background",
+            "match": "exact",
+            "child_index_template": "${date}"
+          }
+        },
+        {
+          "to": "s10time",
+          "op": "click",
+          "action": "ui.click(the calendar day cell for the date index at time)",
           "target": "the calendar month day cell for the requested October date",
           "find": {
             "by": "resource-id",
@@ -546,7 +558,15 @@
       ],
       "explored": [
         "Tapping a month cell opens the day view list of event rows; tapping the first row opens Edit Event."
-      ]
+      ],
+      "capture": {
+        "titles": {
+          "by": "resource-id",
+          "value": "com.simplemobiletools.calendar.pro:id/event_item_title",
+          "match": "exact",
+          "all": true
+        }
+      }
     },
     {
       "id": "s11",
@@ -754,6 +774,44 @@
       "transitions": [],
       "explored": [
         "Opening a search result shows the Edit Event form with the event_location field; capture loc answers with the location only."
+      ]
+    },
+    {
+      "id": "s10time",
+      "label": "Day view - events filtered by requested start time",
+      "final": false,
+      "identify": {
+        "priority": 45,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/day_events"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/event_item_holder"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/day_events",
+          "com.simplemobiletools.calendar.pro:id/event_item_holder",
+          "com.simplemobiletools.calendar.pro:id/event_item_title"
+        ]
+      },
+      "capture": {
+        "titles": {
+          "by": "resource-id",
+          "value": "com.simplemobiletools.calendar.pro:id/event_item_title",
+          "match": "exact",
+          "row_text_prefix": "${time}",
+          "all": true
+        }
+      },
+      "transitions": [],
+      "explored": [
+        "Day view event rows show title and time; captures titles whose row time begins with the requested 24-hour time."
       ]
     }
   ]

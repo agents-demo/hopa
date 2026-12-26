@@ -199,10 +199,12 @@ object AnchorLoader {
             widgetClass = it["class"]?.text(),
             ancestorText = it["ancestor_text"]?.text(),
             rowText = it["row_text"]?.text(),
+            rowTextPrefix = it["row_text_prefix"]?.text(),
             minY = (it["min_y"] as? JsonPrimitive)?.intOrNull,
             maxY = (it["max_y"] as? JsonPrimitive)?.intOrNull,
             point = point,
             tapPoint = tapPoint,
+            all = it["all"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             scroll = when (val raw = it["scroll"]) {
                 null -> null
                 is JsonPrimitive -> if (raw.booleanOrNull == true) "both" else raw.text().takeIf { d -> d.isNotBlank() }
