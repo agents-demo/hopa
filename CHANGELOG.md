@@ -2,6 +2,12 @@
 
 ## Unreleased - app
 
+- **Browser maze pixel-hint anchor** (`browser_maze` with on-device `MazeHints`, selector
+  rule progress `always`, and variable-driven direction states): reads the 4x4 maze
+  pixels from the Chrome canvas, appends a synthetic `maze:next` node with the next
+  shortest-path direction and X position, and taps the matching direction button until
+  `Success!`. Benchmark: `BrowserMaze` passes with every step from `anchors` and no
+  handoffs on seeds 30 and 123 (14 steps, 18,817 / 18,776 planner tokens), reward 1.0.
 - **Large duplicate-group recipe cleanup** (anchor `delete_duplicate_recipes` scan/search
   flow with selector `duplicate_row_min`, condition `text_count_at_least`, and rule
   progress `variable_empty` / `variable_set`; model-loop duplicate scanning no longer

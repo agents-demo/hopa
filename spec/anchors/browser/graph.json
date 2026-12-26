@@ -3,8 +3,8 @@
     "app": "Browser",
     "package": "com.google.android.documentsui",
     "screen": "1080x2400",
-    "states": "16",
-    "transitions": "15",
+    "states": "21",
+    "transitions": "37",
     "note": "Downloads/Chrome file open and multiply game."
   },
   "states": [
@@ -64,6 +64,17 @@
           "op": "click",
           "action": "ui.click(Just once)",
           "target": "the Open with Just once button",
+          "find": {
+            "by": "text",
+            "value": "Just once",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "sMaze",
+          "op": "click",
+          "action": "ui.click(Just once for the maze)",
+          "target": "Just once in the open-with chooser",
           "find": {
             "by": "text",
             "value": "Just once",
@@ -531,6 +542,18 @@
             "match": "exact",
             "tap": "clickable_ancestor"
           }
+        },
+        {
+          "to": "sMaze",
+          "op": "click",
+          "action": "ui.click(task.html in Downloads for the maze)",
+          "target": "task.html in Downloads",
+          "find": {
+            "by": "text",
+            "value": "task.html",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
         }
       ],
       "explored": [
@@ -638,6 +661,511 @@
       ],
       "explored": [
         "Launcher home after dismissing first-run; relaunch Chrome."
+      ]
+    },
+    {
+      "id": "sMaze",
+      "label": "Browser maze - next move computed",
+      "final": false,
+      "identify": {
+        "priority": 25,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "maze"
+          },
+          {
+            "kind": "text",
+            "value": "Up"
+          },
+          {
+            "kind": "text",
+            "value": "Right"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "maze"
+        ]
+      },
+      "capture": {
+        "move": {
+          "by": "resource-id",
+          "value": "maze:next",
+          "match": "exact",
+          "pattern": "(?i)^(up|down|left|right)",
+          "overwrite": true
+        }
+      },
+      "transitions": [
+        {
+          "to": "mUp",
+          "op": "click",
+          "action": "ui.click(Up direction button)",
+          "target": "the Up direction button",
+          "find": {
+            "by": "text",
+            "value": "Up",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "mDown",
+          "op": "click",
+          "action": "ui.click(Down direction button)",
+          "target": "the Down direction button",
+          "find": {
+            "by": "text",
+            "value": "Down",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "mLeft",
+          "op": "click",
+          "action": "ui.click(Left direction button)",
+          "target": "the Left direction button",
+          "find": {
+            "by": "text",
+            "value": "Left",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "mRight",
+          "op": "click",
+          "action": "ui.click(Right direction button)",
+          "target": "the Right direction button",
+          "find": {
+            "by": "text",
+            "value": "Right",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Maze page pixels read on-device; maze:next names the next shortest-path move."
+      ]
+    },
+    {
+      "id": "mUp",
+      "label": "Browser maze - after tapping Up",
+      "final": false,
+      "identify": {
+        "priority": 25,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "maze"
+          },
+          {
+            "kind": "text",
+            "value": "Up"
+          },
+          {
+            "kind": "text",
+            "value": "Right"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "maze"
+        ]
+      },
+      "capture": {
+        "move": {
+          "by": "resource-id",
+          "value": "maze:next",
+          "match": "exact",
+          "pattern": "(?i)^(up|down|left|right)",
+          "overwrite": true
+        }
+      },
+      "transitions": [
+        {
+          "to": "mUp",
+          "op": "click",
+          "action": "ui.click(Up direction button)",
+          "target": "the Up direction button",
+          "find": {
+            "by": "text",
+            "value": "Up",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "mDown",
+          "op": "click",
+          "action": "ui.click(Down direction button)",
+          "target": "the Down direction button",
+          "find": {
+            "by": "text",
+            "value": "Down",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "mLeft",
+          "op": "click",
+          "action": "ui.click(Left direction button)",
+          "target": "the Left direction button",
+          "find": {
+            "by": "text",
+            "value": "Left",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "mRight",
+          "op": "click",
+          "action": "ui.click(Right direction button)",
+          "target": "the Right direction button",
+          "find": {
+            "by": "text",
+            "value": "Right",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Maze page pixels read on-device; maze:next names the next shortest-path move."
+      ]
+    },
+    {
+      "id": "mDown",
+      "label": "Browser maze - after tapping Down",
+      "final": false,
+      "identify": {
+        "priority": 25,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "maze"
+          },
+          {
+            "kind": "text",
+            "value": "Up"
+          },
+          {
+            "kind": "text",
+            "value": "Right"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "maze"
+        ]
+      },
+      "capture": {
+        "move": {
+          "by": "resource-id",
+          "value": "maze:next",
+          "match": "exact",
+          "pattern": "(?i)^(up|down|left|right)",
+          "overwrite": true
+        }
+      },
+      "transitions": [
+        {
+          "to": "mUp",
+          "op": "click",
+          "action": "ui.click(Up direction button)",
+          "target": "the Up direction button",
+          "find": {
+            "by": "text",
+            "value": "Up",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "mDown",
+          "op": "click",
+          "action": "ui.click(Down direction button)",
+          "target": "the Down direction button",
+          "find": {
+            "by": "text",
+            "value": "Down",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "mLeft",
+          "op": "click",
+          "action": "ui.click(Left direction button)",
+          "target": "the Left direction button",
+          "find": {
+            "by": "text",
+            "value": "Left",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "mRight",
+          "op": "click",
+          "action": "ui.click(Right direction button)",
+          "target": "the Right direction button",
+          "find": {
+            "by": "text",
+            "value": "Right",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Maze page pixels read on-device; maze:next names the next shortest-path move."
+      ]
+    },
+    {
+      "id": "mLeft",
+      "label": "Browser maze - after tapping Left",
+      "final": false,
+      "identify": {
+        "priority": 25,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "maze"
+          },
+          {
+            "kind": "text",
+            "value": "Up"
+          },
+          {
+            "kind": "text",
+            "value": "Right"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "maze"
+        ]
+      },
+      "capture": {
+        "move": {
+          "by": "resource-id",
+          "value": "maze:next",
+          "match": "exact",
+          "pattern": "(?i)^(up|down|left|right)",
+          "overwrite": true
+        }
+      },
+      "transitions": [
+        {
+          "to": "mUp",
+          "op": "click",
+          "action": "ui.click(Up direction button)",
+          "target": "the Up direction button",
+          "find": {
+            "by": "text",
+            "value": "Up",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "mDown",
+          "op": "click",
+          "action": "ui.click(Down direction button)",
+          "target": "the Down direction button",
+          "find": {
+            "by": "text",
+            "value": "Down",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "mLeft",
+          "op": "click",
+          "action": "ui.click(Left direction button)",
+          "target": "the Left direction button",
+          "find": {
+            "by": "text",
+            "value": "Left",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "mRight",
+          "op": "click",
+          "action": "ui.click(Right direction button)",
+          "target": "the Right direction button",
+          "find": {
+            "by": "text",
+            "value": "Right",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Maze page pixels read on-device; maze:next names the next shortest-path move."
+      ]
+    },
+    {
+      "id": "mRight",
+      "label": "Browser maze - after tapping Right",
+      "final": false,
+      "identify": {
+        "priority": 25,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "maze"
+          },
+          {
+            "kind": "text",
+            "value": "Up"
+          },
+          {
+            "kind": "text",
+            "value": "Right"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "maze"
+        ]
+      },
+      "capture": {
+        "move": {
+          "by": "resource-id",
+          "value": "maze:next",
+          "match": "exact",
+          "pattern": "(?i)^(up|down|left|right)",
+          "overwrite": true
+        }
+      },
+      "transitions": [
+        {
+          "to": "mUp",
+          "op": "click",
+          "action": "ui.click(Up direction button)",
+          "target": "the Up direction button",
+          "find": {
+            "by": "text",
+            "value": "Up",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "mDown",
+          "op": "click",
+          "action": "ui.click(Down direction button)",
+          "target": "the Down direction button",
+          "find": {
+            "by": "text",
+            "value": "Down",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "mLeft",
+          "op": "click",
+          "action": "ui.click(Left direction button)",
+          "target": "the Left direction button",
+          "find": {
+            "by": "text",
+            "value": "Left",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "mRight",
+          "op": "click",
+          "action": "ui.click(Right direction button)",
+          "target": "the Right direction button",
+          "find": {
+            "by": "text",
+            "value": "Right",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Maze page pixels read on-device; maze:next names the next shortest-path move."
       ]
     }
   ]

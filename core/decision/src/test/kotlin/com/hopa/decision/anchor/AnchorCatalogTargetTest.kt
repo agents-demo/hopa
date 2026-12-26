@@ -244,6 +244,19 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld browser maze goal routes to the browser anchor`() {
+        assertEquals(
+            "Browser",
+            AnchorCatalog.target(
+                apps,
+                "Open the file task.html in Downloads in the file manager; when prompted open " +
+                    "it with Chrome. Then navigate the X to the bottom-right cell, by using the " +
+                    "direction buttons.",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `an AndroidWorld VLC video-transcription goal routes to the VLC anchor`() {
         assertEquals(
             "VLC",

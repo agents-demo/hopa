@@ -785,6 +785,19 @@
       "values": [],
       "missions": [
         {
+          "kind": "browser_maze",
+          "description": "Open task.html and navigate the maze X to the bottom-right cell using direction buttons.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then navigate the X to the bottom-right cell, by using the direction buttons."
+          ],
+          "examples": [
+            "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then navigate the X to the bottom-right cell, by using the direction buttons."
+          ]
+        },
+        {
           "kind": "browser_multiply",
           "description": "Open task.html in Chrome and submit the product of five displayed numbers.",
           "fields": {},
@@ -802,6 +815,11 @@
         {
           "id": "multiply",
           "description": "Open task.html in Chrome and submit the product of five displayed numbers.",
+          "params": {}
+        },
+        {
+          "id": "browser_maze",
+          "description": "Open task.html and navigate the maze X to the bottom-right cell using direction buttons.",
           "params": {}
         }
       ]

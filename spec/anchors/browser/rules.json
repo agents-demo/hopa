@@ -115,7 +115,8 @@
       "decision": "sWelcomeSync",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "browser_multiply"
+        "browser_multiply",
+        "browser_maze"
       ],
       "progress_kind": "last_call",
       "progress_value": "sWelcomeTerms",
@@ -127,7 +128,8 @@
       "decision": "sChromeHome",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "browser_multiply"
+        "browser_multiply",
+        "browser_maze"
       ],
       "progress_kind": "last_call",
       "progress_value": "sWelcomeSync",
@@ -139,7 +141,8 @@
       "decision": "sFiles",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "browser_multiply"
+        "browser_multiply",
+        "browser_maze"
       ],
       "progress_kind": "last_call",
       "progress_value": "sChromeHome",
@@ -151,7 +154,8 @@
       "decision": "sFilesWait",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "browser_multiply"
+        "browser_multiply",
+        "browser_maze"
       ],
       "progress_kind": "last_call",
       "progress_value": "sFiles",
@@ -187,7 +191,8 @@
       "decision": "sLauncher",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "browser_multiply"
+        "browser_multiply",
+        "browser_maze"
       ],
       "progress_kind": "last_call",
       "progress_value": "sWelcomeSignIn",
@@ -199,12 +204,89 @@
       "decision": "sChromeHome",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "browser_multiply"
+        "browser_multiply",
+        "browser_maze"
       ],
       "progress_kind": "last_call",
       "progress_value": "sLauncher",
       "probability": 0.96,
       "description": "Relaunch Chrome after first-run"
+    },
+    {
+      "id": "r-maze-open-task",
+      "decision": "sMaze",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_maze"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sFilesWait",
+      "probability": 0.97,
+      "description": "Open task.html for the maze task"
+    },
+    {
+      "id": "r-maze-choose",
+      "decision": "sMaze",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_maze"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sChooser",
+      "probability": 0.97,
+      "description": "Choose Chrome just once for the maze"
+    },
+    {
+      "id": "r-maze-move-up",
+      "decision": "mUp",
+      "intent_kind": "variable_value",
+      "variable": "move",
+      "intent_value": [
+        "up"
+      ],
+      "progress_kind": "always",
+      "progress_value": null,
+      "probability": 0.99,
+      "description": "Tap the up button for the maze's next move"
+    },
+    {
+      "id": "r-maze-move-down",
+      "decision": "mDown",
+      "intent_kind": "variable_value",
+      "variable": "move",
+      "intent_value": [
+        "down"
+      ],
+      "progress_kind": "always",
+      "progress_value": null,
+      "probability": 0.99,
+      "description": "Tap the down button for the maze's next move"
+    },
+    {
+      "id": "r-maze-move-left",
+      "decision": "mLeft",
+      "intent_kind": "variable_value",
+      "variable": "move",
+      "intent_value": [
+        "left"
+      ],
+      "progress_kind": "always",
+      "progress_value": null,
+      "probability": 0.99,
+      "description": "Tap the left button for the maze's next move"
+    },
+    {
+      "id": "r-maze-move-right",
+      "decision": "mRight",
+      "intent_kind": "variable_value",
+      "variable": "move",
+      "intent_value": [
+        "right"
+      ],
+      "progress_kind": "always",
+      "progress_value": null,
+      "probability": 0.99,
+      "description": "Tap the right button for the maze's next move"
     }
   ]
 }

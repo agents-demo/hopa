@@ -26,6 +26,12 @@
       "pattern": "^open\\s+the\\s+file\\s+task\\.html\\s+in\\s+downloads\\s+in\\s+the\\s+file\\s+manager;\\s*when\\s+prompted\\s+open\\s+it\\s+with\\s+chrome\\.?\\s*then\\s+click\\s+the\\s+button\\s+5\\s+times,\\s*remember\\s+the\\s+numbers\\s+displayed,\\s*and\\s+enter\\s+their\\s+product\\s+in\\s+the\\s+form\\.?$",
       "fields": {},
       "engine_task": "browser multiply five numbers"
+    },
+    {
+      "kind": "browser_maze",
+      "pattern": "^open\\s+the\\s+file\\s+task\\.html\\s+in\\s+downloads\\s+in\\s+the\\s+file\\s+manager[;,]?\\s*when\\s+prompted\\s+open\\s+it\\s+with\\s+chrome\\.?\\s*then\\s+navigate\\s+the\\s+X\\s+to\\s+the\\s+bottom-right\\s+cell,?\\s*by\\s+using\\s+the\\s+direction\\s+buttons\\.?$",
+      "fields": {},
+      "engine_task": "navigate the maze X to the bottom-right cell"
     }
   ],
   "mask_vars": [],
@@ -36,10 +42,19 @@
       "downloads",
       "chrome",
       "multiply"
+    ],
+    "browser_maze": [
+      "task.html",
+      "chrome",
+      "maze",
+      "direction"
     ]
   },
   "kind_terminals": {
     "browser_multiply": [
+      "sDone"
+    ],
+    "browser_maze": [
       "sDone"
     ]
   },
@@ -47,10 +62,12 @@
     "sDone"
   ],
   "outcomes": {
-    "sDone": "=Done: product submitted."
+    "sDone:browser_multiply": "=Done: product submitted.",
+    "sDone:browser_maze": "=Done: maze solved."
   },
   "out_of_scope_vars": {
-    "browser_multiply": "Opens task.html via Downloads and Chrome, captures the five displayed numbers, computes their product, and submits it."
+    "browser_multiply": "Opens task.html via Downloads and Chrome, captures the five displayed numbers, computes their product, and submits it.",
+    "browser_maze": "Opens task.html via Files and Chrome, reads the 4x4 maze pixels on-device to expose the next shortest-path direction, and taps the matching Up/Down/Left/Right button until Success!."
   },
   "error_texts": [],
   "evidence_prefix": "browser"

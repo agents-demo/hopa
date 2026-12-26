@@ -302,7 +302,10 @@ address in one tap.
 - The **BrowserMultiply** HTML memory task is handled by a browser anchor: it clears
   Chrome first-run (both welcome variants), launches Files Downloads, opens `task.html`,
   clicks the HTML button five times while capturing the displayed numbers, computes their
-  product with `product_of`, types it into the form, and submits.
+  product with `product_of`, types it into the form, and submits. The **BrowserMaze**
+  task uses on-device pixel hints for the 4x4 maze grid: the anchor reads the X/goal/walls,
+  exposes the next shortest-path direction as a synthetic node, and taps the matching
+  Up/Down/Left/Right button until `Success!`.
 - On Android, **Clock** also covers creating a timer without starting it by tapping the
   six-digit HHMMSS keypad and proving the final display.
 - On Android, **Turn on Wifi, then open an app** is handled by the planner as a Settings
