@@ -302,6 +302,29 @@ class AnchorFixturesTest {
     }
 
     @Test
+    fun `limit keeps the first matches after a header`() {
+        fun title(text: String) = ObservationNode(id = "org.tasks:id/title", text = text)
+        val header = ObservationNode(id = "org.tasks:id/header", text = "Completed")
+        val flat = ScreenMatcher.flatten(
+            ObservationNode(
+                ref = "root",
+                type = "root",
+                children = listOf(title("Before"), header, title("One"), title("Two"), title("Three"), title("Four")),
+            ),
+        )
+        val selector = Selector(
+            by = "resource-id",
+            value = "org.tasks:id/title",
+            match = "exact",
+            precedingId = "org.tasks:id/header",
+            precedingTextRegex = "^Completed$",
+            all = true,
+            limit = 3,
+        )
+        assertEquals(listOf("One", "Two", "Three"), ScreenMatcher.resolveAll(selector, flat, emptyMap()))
+    }
+
+    @Test
     fun `graph transitions point at existing states`() {
         for (loaded in AnchorCatalog.load()) {
             for (state in loaded.graph.states.values) {

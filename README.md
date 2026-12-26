@@ -321,8 +321,10 @@ address in one tap.
   questions open the My Tasks list and match each row's due-date widget against the
   prompt's date label (Today/Tmrw/weekday/Oct DD); high-priority questions sort the list by
   priority and answer the first (highest-priority) task title, high-priority due-date
-  questions capture the first sorted row matching the requested due label, and next-week
-  count questions group by due date and count distinct titles under next-week headers.
+  questions capture the first sorted row matching the requested due label, next-week
+  count questions group by due date and count distinct titles under next-week headers, and
+  completed-for-date questions group by due date, expand the Completed section, and read
+  the first three completed titles (the target rows completed after all random tasks).
 - On Android, **OpenTracks** is covered by an anchor for activity questions: it advances
   the two onboarding pages, searches the requested activity category, submits the search,
   and converts the row matching the date label from `H:MM:SS` to minutes, counts rows whose

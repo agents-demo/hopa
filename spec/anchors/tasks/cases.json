@@ -194,6 +194,130 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "tc1-open-sort",
+      "task": "Which tasks have I completed for October 16 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_completed_for_date",
+      "question": "",
+      "calls": [
+        "sList"
+      ],
+      "options": [
+        "sSortMain",
+        "finish"
+      ],
+      "expected": "sSortMain"
+    },
+    {
+      "id": "tc2-pick-group",
+      "task": "Which tasks have I completed for October 16 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_completed_for_date",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSortMain",
+        "sGroupOptions"
+      ],
+      "options": [
+        "sSortMain"
+      ],
+      "expected": "sSortMain"
+    },
+    {
+      "id": "tc3-close-sort",
+      "task": "Which tasks have I completed for October 16 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_completed_for_date",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSortMain",
+        "sGroupOptions",
+        "sSortMain"
+      ],
+      "options": [
+        "sList"
+      ],
+      "expected": "sList"
+    },
+    {
+      "id": "tc4-scroll",
+      "task": "Which tasks have I completed for October 16 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_completed_for_date",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSortMain",
+        "sGroupOptions",
+        "sSortMain",
+        "sList"
+      ],
+      "options": [
+        "sList"
+      ],
+      "expected": "sList"
+    },
+    {
+      "id": "tc5-expand",
+      "task": "Which tasks have I completed for October 16 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_completed_for_date",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSortMain",
+        "sGroupOptions",
+        "sSortMain",
+        "sList",
+        "sList",
+        "sCompletedHeader"
+      ],
+      "options": [
+        "sCompletedExpanded",
+        "finish"
+      ],
+      "expected": "sCompletedExpanded"
+    },
+    {
+      "id": "tc6-scroll-completed",
+      "task": "Which tasks have I completed for October 16 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_completed_for_date",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSortMain",
+        "sGroupOptions",
+        "sSortMain",
+        "sList",
+        "sList",
+        "sCompletedHeader",
+        "sCompletedExpanded"
+      ],
+      "options": [
+        "sCompletedScrolled",
+        "finish"
+      ],
+      "expected": "sCompletedScrolled"
+    },
+    {
+      "id": "tc7-finish",
+      "task": "Which tasks have I completed for October 16 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_completed_for_date",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSortMain",
+        "sGroupOptions",
+        "sSortMain",
+        "sList",
+        "sList",
+        "sCompletedHeader",
+        "sCompletedExpanded",
+        "sCompletedScrolled"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

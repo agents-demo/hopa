@@ -162,6 +162,162 @@
       "progress_value": "sList:4",
       "probability": 0.98,
       "description": "Grouped list passes done -> count answer"
+    },
+    {
+      "id": "r-tc-open-sort",
+      "decision": "sSortMain",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_completed_for_date"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sList:1",
+      "probability": 0.96,
+      "description": "Open Sort menu for completed tasks"
+    },
+    {
+      "id": "r-tc-open-group",
+      "decision": "sGroupOptions",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_completed_for_date"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sSortMain:1",
+      "probability": 0.96,
+      "description": "Open Grouping options"
+    },
+    {
+      "id": "r-tc-pick-group",
+      "decision": "sSortMain",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_completed_for_date"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sGroupOptions:1",
+      "probability": 0.97,
+      "description": "Group by due date"
+    },
+    {
+      "id": "r-tc-close-sort",
+      "decision": "sList",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_completed_for_date"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sSortMain:2",
+      "probability": 0.96,
+      "description": "Close Sort menu after grouping"
+    },
+    {
+      "id": "r-tc-scroll-2",
+      "decision": "sList",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_completed_for_date"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sList:2",
+      "probability": 0.96,
+      "description": "Scroll grouped list to Completed header"
+    },
+    {
+      "id": "r-tc-scroll-3",
+      "decision": "sList",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_completed_for_date"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sList:3",
+      "probability": 0.96,
+      "description": "Scroll grouped list to Completed header"
+    },
+    {
+      "id": "r-tc-scroll-4",
+      "decision": "sList",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_completed_for_date"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sList:4",
+      "probability": 0.96,
+      "description": "Scroll grouped list to Completed header"
+    },
+    {
+      "id": "r-tc-scroll-5",
+      "decision": "sList",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_completed_for_date"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sList:5",
+      "probability": 0.96,
+      "description": "Scroll grouped list to Completed header"
+    },
+    {
+      "id": "r-tc-scroll-6",
+      "decision": "sList",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_completed_for_date"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sList:6",
+      "probability": 0.96,
+      "description": "Scroll grouped list to Completed header"
+    },
+    {
+      "id": "r-tc-scroll-7",
+      "decision": "sList",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_completed_for_date"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sList:7",
+      "probability": 0.96,
+      "description": "Scroll grouped list to Completed header"
+    },
+    {
+      "id": "r-tc-expand",
+      "decision": "sCompletedExpanded",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_completed_for_date"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sCompletedHeader:1",
+      "probability": 0.97,
+      "description": "Tap Completed header to expand"
+    },
+    {
+      "id": "r-tc-scroll-completed",
+      "decision": "sCompletedScrolled",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_completed_for_date"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sCompletedExpanded:1",
+      "probability": 0.97,
+      "description": "Scroll expanded completed rows into view"
+    },
+    {
+      "id": "r-tc-finish",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_completed_for_date"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sCompletedScrolled:1",
+      "probability": 0.97,
+      "description": "Read completed titles matching due date"
     }
   ]
 }

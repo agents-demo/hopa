@@ -2,6 +2,12 @@
 
 ## Unreleased - app
 
+- **Tasks completed-for-date anchor** (`tasks_completed_for_date`, with a `limit` selector
+  option): opens the Sort menu, groups My Tasks by due date, scrolls to the collapsed
+  Completed section, expands it, and captures the first three completed titles (the newest
+  completed tasks). Benchmark: `TasksCompletedTasksForDate` passes with every step from
+  `anchors` and no handoffs on seeds 30 and 123 (9 steps, 18,898 / 18,881 planner tokens),
+  reward 1.0.
 - **BrowserMultiply HTML game anchor** (new `browser` anchor, with `product_of` capture
   computation and `wait`/`launch` transition operations): handles both Chrome first-run
   flows, launches Files Downloads, opens `task.html`, captures the five displayed numbers

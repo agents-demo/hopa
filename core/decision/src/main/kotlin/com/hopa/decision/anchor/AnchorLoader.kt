@@ -217,6 +217,7 @@ object AnchorLoader {
             duplicateRowId = it["duplicate_row_id"]?.text()?.takeIf { t -> t.isNotBlank() },
             last = it["last"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             first = it["first"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            limit = (it["limit"] as? JsonPrimitive)?.intOrNull,
             append = it["append"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             minY = (it["min_y"] as? JsonPrimitive)?.intOrNull,
             maxY = (it["max_y"] as? JsonPrimitive)?.intOrNull,

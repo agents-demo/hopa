@@ -266,6 +266,8 @@ data class Selector(
     val last: Boolean = false,
     /** For an all capture, keep only the first matching value. */
     val first: Boolean = false,
+    /** Keep at most this many matches in screen order. */
+    val limit: Int? = null,
     /** Append this capture to an existing mission variable with comma-space. */
     val append: Boolean = false,
     /** Only nodes whose top edge is at or below this y. */

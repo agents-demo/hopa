@@ -220,6 +220,55 @@
       "pattern": "^how\\s+many\\s+tasks\\s+do\\s+i\\s+have\\s+due\\s+next\\s+week\\s+in\\s+tasks\\s+app\\?\\s*assume\\s+the\\s+week\\s+starts\\s+from\\s+monday\\.?\\s*express\\s+your\\s+answer\\s+as\\s+a\\s+single\\s+integer\\.?$",
       "fields": {},
       "engine_task": "count tasks due next week"
+    },
+    {
+      "kind": "tasks_completed_for_date",
+      "pattern": "^which\\s+tasks\\s+have\\s+i\\s+completed\\s+for\\s+(?P<date>(?:today|tomorrow|yesterday|the\\s+[A-Za-z]+\\s+after\\s+next|this\\s+[A-Za-z]+|[A-Za-z]+(?:\\s+\\d{1,2}(?:\\s+\\d{4})?)?))\\s+in\\s+(?:the\\s+)?tasks\\s+app\\?\\s*answer\\s+with\\s+the\\s+titles\\s+only\\.?\\s*if\\s+there\\s+are\\s+multiple(?:s)?\\s+titles,?\\s*format\\s+your\\s+answer\\s+(?:in|as)\\s+a\\s+comma\\s+separated\\s+list\\.?$",
+      "fields": {
+        "date": "text"
+      },
+      "choices": {
+        "date": {
+          "october 10": "Tue",
+          "october 10 2023": "Tue",
+          "tuesday": "Tue",
+          "this tuesday": "Tue",
+          "october 11": "Wed",
+          "october 11 2023": "Wed",
+          "wednesday": "Wed",
+          "this wednesday": "Wed",
+          "october 12": "Thu",
+          "october 12 2023": "Thu",
+          "thursday": "Thu",
+          "this thursday": "Thu",
+          "october 13": "Fri",
+          "october 13 2023": "Fri",
+          "friday": "Fri",
+          "this friday": "Fri",
+          "october 14": "Yest",
+          "october 14 2023": "Yest",
+          "saturday": "Yest",
+          "this saturday": "Yest",
+          "october 15": "Today",
+          "october 15 2023": "Today",
+          "today": "Today",
+          "sunday": "Today",
+          "october 16": "Tmrw",
+          "october 16 2023": "Tmrw",
+          "tomorrow": "Tmrw",
+          "monday": "Tmrw",
+          "this monday": "Tmrw",
+          "october 17": "Tue",
+          "october 17 2023": "Tue",
+          "october 18": "Wed",
+          "october 18 2023": "Wed",
+          "october 19": "Thu",
+          "october 19 2023": "Thu",
+          "october 20": "Fri",
+          "october 20 2023": "Fri"
+        }
+      },
+      "engine_task": "tasks completed for date"
     }
   ],
   "mask_vars": [
@@ -248,6 +297,11 @@
       "due",
       "next",
       "week"
+    ],
+    "tasks_completed_for_date": [
+      "completed",
+      "tasks",
+      "date"
     ]
   },
   "kind_terminals": {
@@ -262,6 +316,9 @@
     ],
     "tasks_due_next_week": [
       "sList"
+    ],
+    "tasks_completed_for_date": [
+      "sCompletedScrolled"
     ]
   },
   "finish_states": [
@@ -271,13 +328,15 @@
     "sList": "=${titles}",
     "sList:tasks_high_priority": "=${hp_title}",
     "sList:tasks_high_priority_due_on_date": "=${hp_due_title}",
-    "sList:tasks_due_next_week": "=${next_count}"
+    "sList:tasks_due_next_week": "=${next_count}",
+    "sCompletedScrolled:tasks_completed_for_date": "=${titles}"
   },
   "out_of_scope_vars": {
     "tasks_due_on_date": "Scrolls the My Tasks list and captures titles whose due-date label matches the prompt date.",
     "tasks_high_priority": "Sorts My Tasks by priority descending, then answers the first (highest priority) task title.",
     "tasks_high_priority_due_on_date": "Sorts My Tasks by priority descending, then captures titles whose due-date label matches the prompt date.",
-    "tasks_due_next_week": "Groups My Tasks by due date, scrolls grouped list, and counts distinct titles under next-week due headers."
+    "tasks_due_next_week": "Groups My Tasks by due date, scrolls grouped list, and counts distinct titles under next-week due headers.",
+    "tasks_completed_for_date": "Shows completed tasks, groups by due date, expands Completed, and captures completed titles whose due label matches the prompt date."
   },
   "error_texts": [],
   "evidence_prefix": "tasks"

@@ -257,6 +257,164 @@
       "explored": [
         "Grouping options list; choose By due date."
       ]
+    },
+    {
+      "id": "sCompletedHeader",
+      "label": "Tasks grouped list - Completed section header visible",
+      "final": false,
+      "identify": {
+        "priority": 35,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.tasks:id/title"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.tasks:id/rowBody"
+          },
+          {
+            "kind": "clickable_desc",
+            "value": "Create new task"
+          },
+          {
+            "kind": "text",
+            "value": "Completed",
+            "id": "org.tasks:id/header"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.tasks:id/title",
+          "org.tasks:id/header"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sCompletedExpanded",
+          "op": "click",
+          "action": "ui.click(Completed header to expand)",
+          "target": "the Completed section header",
+          "find": {
+            "by": "text",
+            "value": "Completed",
+            "match": "exact",
+            "within_ids": [
+              "org.tasks:id/header"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Grouped Tasks list with Completed header at bottom; tap expands completed tasks."
+      ]
+    },
+    {
+      "id": "sCompletedExpanded",
+      "label": "Tasks grouped list - Completed section expanded",
+      "final": false,
+      "identify": {
+        "priority": 35,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.tasks:id/title"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.tasks:id/rowBody"
+          },
+          {
+            "kind": "clickable_desc",
+            "value": "Create new task"
+          },
+          {
+            "kind": "text",
+            "value": "Completed",
+            "id": "org.tasks:id/header"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.tasks:id/title",
+          "org.tasks:id/header"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sCompletedScrolled",
+          "op": "swipe",
+          "action": "ui.swipe(scroll expanded completed tasks)",
+          "target": "scroll expanded completed rows into view",
+          "find": null,
+          "move": {
+            "from": [
+              540,
+              1800
+            ],
+            "to": [
+              540,
+              1200
+            ],
+            "duration_ms": 500
+          }
+        }
+      ],
+      "explored": [
+        "Expanded Completed section; swipe up to show the first completed rows fully."
+      ]
+    },
+    {
+      "id": "sCompletedScrolled",
+      "label": "Tasks grouped list - completed rows under Completed header visible",
+      "final": false,
+      "identify": {
+        "priority": 35,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.tasks:id/title"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.tasks:id/rowBody"
+          },
+          {
+            "kind": "clickable_desc",
+            "value": "Create new task"
+          },
+          {
+            "kind": "text",
+            "value": "Completed",
+            "id": "org.tasks:id/header"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.tasks:id/title",
+          "org.tasks:id/header"
+        ]
+      },
+      "capture": {
+        "titles": {
+          "by": "resource-id",
+          "value": "org.tasks:id/title",
+          "match": "exact",
+          "preceding_id": "org.tasks:id/header",
+          "preceding_text_regex": "^Completed$",
+          "all": true,
+          "limit": 3,
+          "overwrite": true
+        }
+      },
+      "transitions": [],
+      "explored": [
+        "Scrolled completed rows under Completed header; capture titles with due-date label matching prompt."
+      ]
     }
   ]
 }

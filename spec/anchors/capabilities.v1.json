@@ -6671,6 +6671,62 @@
       "values": [],
       "missions": [
         {
+          "kind": "tasks_completed_for_date",
+          "description": "Answer with tasks completed for a date.",
+          "fields": {
+            "date": "text"
+          },
+          "choices": {
+            "date": [
+              "friday",
+              "monday",
+              "october 10",
+              "october 10 2023",
+              "october 11",
+              "october 11 2023",
+              "october 12",
+              "october 12 2023",
+              "october 13",
+              "october 13 2023",
+              "october 14",
+              "october 14 2023",
+              "october 15",
+              "october 15 2023",
+              "october 16",
+              "october 16 2023",
+              "october 17",
+              "october 17 2023",
+              "october 18",
+              "october 18 2023",
+              "october 19",
+              "october 19 2023",
+              "october 20",
+              "october 20 2023",
+              "saturday",
+              "sunday",
+              "this friday",
+              "this monday",
+              "this saturday",
+              "this thursday",
+              "this tuesday",
+              "this wednesday",
+              "thursday",
+              "today",
+              "tomorrow",
+              "tuesday",
+              "wednesday"
+            ]
+          },
+          "defaults": {},
+          "templates": [
+            "Which tasks have I completed for {date} in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list."
+          ],
+          "examples": [
+            "Which tasks have I completed for October 16 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+            "Which tasks have I completed for Tuesday in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list."
+          ]
+        },
+        {
           "kind": "tasks_due_next_week",
           "description": "Count tasks due next week.",
           "fields": {},
@@ -6893,6 +6949,20 @@
           "id": "due_next_week",
           "description": "Count tasks due next week.",
           "params": {}
+        },
+        {
+          "id": "completed_on_date",
+          "description": "Answer with tasks completed for a date.",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Date the tasks were due/completed for.",
+              "values": [],
+              "default": "",
+              "example": "October 10 2023"
+            }
+          }
         }
       ]
     },

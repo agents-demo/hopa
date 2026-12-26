@@ -4168,6 +4168,22 @@
           }
         },
         {
+          "id": "completed_on_date",
+          "description": "Answer with tasks completed for a date.",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Date the tasks were due/completed for.",
+              "example": "October 10 2023"
+            }
+          },
+          "anchor": {
+            "kind": "tasks_completed_for_date",
+            "mission": "Which tasks have I completed for {date} in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

@@ -208,6 +208,7 @@ object ScreenMatcher {
             ?: find.childIndexTemplate?.let { fill(it, variables).trim().toIntOrNull() }
         wantedIndex?.let { i -> hits = if (hits.size > i) listOf(hits[i]) else emptyList() }
         if (find.last && hits.isNotEmpty()) hits = listOf(hits.last())
+        find.limit?.let { n -> if (n >= 0) hits = hits.take(n) }
         return hits
     }
 

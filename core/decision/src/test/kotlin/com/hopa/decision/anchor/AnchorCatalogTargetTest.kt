@@ -244,6 +244,26 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld Tasks completed-for-date goal routes to its anchor`() {
+        assertEquals(
+            "Tasks",
+            AnchorCatalog.target(
+                apps,
+                "Which tasks have I completed for October 16 2023 in Tasks app? Answer with the titles only. " +
+                    "If there are multiples titles, format your answer in a comma separated list.",
+            )?.name,
+        )
+        assertEquals(
+            "Tasks",
+            AnchorCatalog.target(
+                apps,
+                "Which tasks have I completed for Tuesday in Tasks app? Answer with the titles only. " +
+                    "If there are multiples titles, format your answer in a comma separated list.",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `an AndroidWorld Broccoli delete-recipe goal routes to its anchor`() {
         assertEquals(
             "Broccoli",
