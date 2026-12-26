@@ -5978,6 +5978,120 @@
       ]
     },
     {
+      "id": "vlc",
+      "name": "VLC",
+      "package": "org.videolan.vlc",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "create_playlist_three",
+          "description": "Create a VLC playlist from 3 files in Internal Memory/VLCVideos in order.",
+          "fields": {
+            "playlist": "text",
+            "f1": "text",
+            "f2": "text",
+            "f3": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Create a playlist titled \"{playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: {f1}, {f2}, {f3}"
+          ],
+          "examples": [
+            "Create a playlist titled \"Travel Guide Ultimate Collection\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: t3hA_moment_80_HD.mp4, backup_episode_68_export.mp4, episode_51_4K_backup.mp4"
+          ]
+        },
+        {
+          "kind": "create_playlist_two",
+          "description": "Create a VLC playlist from 2 files in Internal Memory/VLCVideos in order.",
+          "fields": {
+            "playlist": "text",
+            "f1": "text",
+            "f2": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Create a playlist titled \"{playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: {f1}, {f2}"
+          ],
+          "examples": [
+            "Create a playlist titled \"Ultimate Fails Series\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: highlight_41_4K_2023_03_30.mp4, scene_68_4K_copy.mp4"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "create_playlist_two",
+          "description": "Create a VLC playlist from 2 files in Internal Memory/VLCVideos in order.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist name.",
+              "values": [],
+              "default": "",
+              "example": "Ultimate Fails Series"
+            },
+            "f1": {
+              "type": "text",
+              "required": true,
+              "description": "File 1 name.",
+              "values": [],
+              "default": "",
+              "example": "highlight_41_4K_2023_03_30.mp4"
+            },
+            "f2": {
+              "type": "text",
+              "required": true,
+              "description": "File 2 name.",
+              "values": [],
+              "default": "",
+              "example": "scene_68_4K_copy.mp4"
+            }
+          }
+        },
+        {
+          "id": "create_playlist_three",
+          "description": "Create a VLC playlist from 3 files in Internal Memory/VLCVideos in order.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist name.",
+              "values": [],
+              "default": "",
+              "example": "Ultimate Fails Series"
+            },
+            "f1": {
+              "type": "text",
+              "required": true,
+              "description": "File 1 name.",
+              "values": [],
+              "default": "",
+              "example": "highlight_41_4K_2023_03_30.mp4"
+            },
+            "f2": {
+              "type": "text",
+              "required": true,
+              "description": "File 2 name.",
+              "values": [],
+              "default": "",
+              "example": "scene_68_4K_copy.mp4"
+            },
+            "f3": {
+              "type": "text",
+              "required": true,
+              "description": "File 3 name.",
+              "values": [],
+              "default": "",
+              "example": "episode_51_4K_backup.mp4"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "whatsapp",
       "name": "WhatsApp",
       "package": "com.whatsapp",

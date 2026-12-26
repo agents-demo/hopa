@@ -1,0 +1,81 @@
+{
+  "name": "VLC",
+  "package": "org.videolan.vlc",
+  "ui_packages": [
+    "com.google.android.permissioncontroller"
+  ],
+  "home_state": "s0",
+  "home_states": [
+    "s0",
+    "sW1",
+    "sW2",
+    "sW3"
+  ],
+  "strip_app_prefix": [
+    "open vlc and",
+    "open the vlc app and"
+  ],
+  "strip_app_suffix": [
+    "in vlc",
+    "in the vlc app"
+  ],
+  "missions": [
+    {
+      "kind": "create_playlist_two",
+      "pattern": "^(?:please\\s+)?create\\s+a\\s+playlist\\s+titled\\s+\"(?P<playlist>[^\"]+)\"\\s+with\\s+the\\s+following\\s+files\\s+in\\s+VLC\\s+\\(located\\s+in\\s+Internal\\s+Memory/VLCVideos\\),?\\s+in\\s+order:\\s+(?P<f1>[^,\\s]+\\.mp4),\\s*(?P<f2>[^,\\s]+\\.mp4)\\s*$",
+      "fields": {
+        "playlist": "text",
+        "f1": "text",
+        "f2": "text"
+      },
+      "engine_task": "create VLC playlist"
+    },
+    {
+      "kind": "create_playlist_three",
+      "pattern": "^(?:please\\s+)?create\\s+a\\s+playlist\\s+titled\\s+\"(?P<playlist>[^\"]+)\"\\s+with\\s+the\\s+following\\s+files\\s+in\\s+VLC\\s+\\(located\\s+in\\s+Internal\\s+Memory/VLCVideos\\),?\\s+in\\s+order:\\s+(?P<f1>[^,\\s]+\\.mp4),\\s*(?P<f2>[^,\\s]+\\.mp4),\\s*(?P<f3>[^,\\s]+\\.mp4)\\s*$",
+      "fields": {
+        "playlist": "text",
+        "f1": "text",
+        "f2": "text",
+        "f3": "text"
+      },
+      "engine_task": "create VLC playlist"
+    }
+  ],
+  "mask_vars": [
+    "playlist",
+    "f1",
+    "f2",
+    "f3"
+  ],
+  "task_mask": true,
+  "label_cues": {
+    "create_playlist_two": [
+      "create",
+      "playlist",
+      "vlc"
+    ],
+    "create_playlist_three": [
+      "create",
+      "playlist",
+      "vlc"
+    ]
+  },
+  "kind_terminals": {
+    "create_playlist_two": [
+      "sFinish"
+    ],
+    "create_playlist_three": [
+      "sFinish"
+    ]
+  },
+  "finish_states": [
+    "sFinish"
+  ],
+  "out_of_scope_vars": {
+    "create_playlist_two": "Creates a VLC playlist from two named files in Internal Memory/VLCVideos, in order, via per-row More Actions -> Add to playlist.",
+    "create_playlist_three": "Creates a VLC playlist from three named files in Internal Memory/VLCVideos, in order, via per-row More Actions -> Add to playlist."
+  },
+  "error_texts": [],
+  "evidence_prefix": "vlc"
+}

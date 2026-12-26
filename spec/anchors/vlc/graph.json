@@ -1,0 +1,806 @@
+{
+  "meta": {
+    "app": "VLC",
+    "package": "org.videolan.vlc",
+    "screen": "1080x2400",
+    "states": "15",
+    "transitions": "21",
+    "note": "VLC browse Internal memory -> VLCVideos -> per-file More Actions menu via row_text -> Add to playlist -> new sheet SAVE first file, existing playlist row for later files; final uses then.",
+    "synthetic_states": [
+      "sFinish"
+    ]
+  },
+  "states": [
+    {
+      "id": "sW1",
+      "label": "VLC welcome - SKIP",
+      "final": false,
+      "identify": {
+        "priority": 95,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Welcome to VLC!",
+            "id": "org.videolan.vlc:id/welcome_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/skip_button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "sW2",
+          "op": "click",
+          "action": "ui.click(SKIP)",
+          "target": "SKIP on welcome",
+          "find": {
+            "by": "resource-id",
+            "value": "org.videolan.vlc:id/skip_button",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "sW2",
+      "label": "VLC notification rationale - OK",
+      "final": false,
+      "identify": {
+        "priority": 94,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/ok_button"
+          },
+          {
+            "kind": "text",
+            "value": "Notification permission",
+            "id": "org.videolan.vlc:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "sW3",
+          "op": "click",
+          "action": "ui.click(OK rationale)",
+          "target": "OK on notification rationale",
+          "find": {
+            "by": "resource-id",
+            "value": "org.videolan.vlc:id/ok_button",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "sW3",
+      "label": "Android notification permission - deny",
+      "final": false,
+      "identify": {
+        "priority": 96,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "grant_dialog"
+          },
+          {
+            "kind": "has_id",
+            "value": "permission_message"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s0",
+          "op": "click",
+          "action": "ui.click(Don’t allow)",
+          "target": "Don’t allow notification ask",
+          "find": {
+            "by": "resource-id",
+            "value": "permission_deny",
+            "match": "icontains"
+          }
+        }
+      ],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "s0",
+      "label": "VLC home with Browse bottom tab",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/toolbar_vlc_title"
+          },
+          {
+            "kind": "text",
+            "value": "VLC",
+            "id": "org.videolan.vlc:id/toolbar_vlc_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/nav_directories"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(Browse tab)",
+          "target": "Browse bottom tab",
+          "find": {
+            "by": "resource-id",
+            "value": "org.videolan.vlc:id/nav_directories",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "s1",
+      "label": "VLC Browse root storages",
+      "final": false,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/local_browser_entry"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/fav_browser_entry"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/nav_directories"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(Internal memory)",
+          "target": "Internal memory storage card",
+          "find": {
+            "by": "text",
+            "value": "Internal memory",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "s2",
+      "label": "VLC Internal memory folders",
+      "final": false,
+      "identify": {
+        "priority": 35,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/browser_container"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/item_more"
+          },
+          {
+            "kind": "none_id",
+            "value": "org.videolan.vlc:id/local_browser_entry"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(VLCVideos folder)",
+          "target": "VLCVideos folder row",
+          "find": {
+            "by": "text",
+            "value": "VLCVideos",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/title"
+            ],
+            "tap": "clickable_ancestor",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "s2b",
+          "op": "swipe",
+          "action": "ui.swipe(scroll internal memory list up to reveal VLCVideos)",
+          "target": "scroll the Internal memory folder list up",
+          "find": null,
+          "move": {
+            "from": [
+              540,
+              1800
+            ],
+            "to": [
+              540,
+              800
+            ],
+            "duration_ms": 300
+          }
+        }
+      ],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "m1",
+      "label": "VLC file 1 context menu",
+      "final": false,
+      "identify": {
+        "priority": 65,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/ctx_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/context_option_title"
+          },
+          {
+            "kind": "text",
+            "value": "Add to playlist"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.videolan.vlc:id/ctx_title",
+          "org.videolan.vlc:id/context_option_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sNew",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "m2",
+      "label": "VLC file 2 context menu",
+      "final": false,
+      "identify": {
+        "priority": 65,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/ctx_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/context_option_title"
+          },
+          {
+            "kind": "text",
+            "value": "Add to playlist"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.videolan.vlc:id/ctx_title",
+          "org.videolan.vlc:id/context_option_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sNew",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "m3",
+      "label": "VLC file 3 context menu",
+      "final": false,
+      "identify": {
+        "priority": 65,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/ctx_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/context_option_title"
+          },
+          {
+            "kind": "text",
+            "value": "Add to playlist"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.videolan.vlc:id/ctx_title",
+          "org.videolan.vlc:id/context_option_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sNew",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "s5",
+      "label": "VLCVideos folder list",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/browser_container"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/item_more"
+          },
+          {
+            "kind": "text",
+            "value": "VLCVideos"
+          },
+          {
+            "kind": "multiple_text",
+            "value": "VLCVideos"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.videolan.vlc:id/browser_container",
+          "org.videolan.vlc:id/item_more",
+          "org.videolan.vlc:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "m1",
+          "op": "click",
+          "action": "ui.click(More Actions for file 1)",
+          "target": "More Actions of the file row for ${f1}",
+          "find": {
+            "by": "resource-id",
+            "value": "org.videolan.vlc:id/item_more",
+            "match": "exact",
+            "row_text": "${f1}",
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "scroll": "both",
+            "scroll_max": 4
+          }
+        },
+        {
+          "to": "m2",
+          "op": "click",
+          "action": "ui.click(More Actions for file 2)",
+          "target": "More Actions of the file row for ${f2}",
+          "find": {
+            "by": "resource-id",
+            "value": "org.videolan.vlc:id/item_more",
+            "match": "exact",
+            "row_text": "${f2}",
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "scroll": "both",
+            "scroll_max": 4
+          }
+        },
+        {
+          "to": "m3",
+          "op": "click",
+          "action": "ui.click(More Actions for file 3)",
+          "target": "More Actions of the file row for ${f3}",
+          "find": {
+            "by": "resource-id",
+            "value": "org.videolan.vlc:id/item_more",
+            "match": "exact",
+            "row_text": "${f3}",
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "scroll": "both",
+            "scroll_max": 4
+          }
+        }
+      ],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "sNew",
+      "label": "VLC Add to playlist sheet - new playlist",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to new playlist",
+            "id": "org.videolan.vlc:id/textView9"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/dialog_playlist_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.videolan.vlc:id/textView9",
+          "org.videolan.vlc:id/dialog_playlist_save"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sNewFilled",
+          "op": "set_text",
+          "action": "ui.type(playlist name)",
+          "target": "the new playlist name field",
+          "find": {
+            "by": "text",
+            "value": "Playlist name",
+            "match": "exact"
+          },
+          "text": "${playlist}"
+        }
+      ],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "sNewFilled",
+      "label": "VLC Add to playlist sheet - name filled",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to new playlist",
+            "id": "org.videolan.vlc:id/textView9"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/dialog_playlist_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.videolan.vlc:id/textView9",
+          "org.videolan.vlc:id/dialog_playlist_save"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(SAVE playlist)",
+          "target": "SAVE button of new playlist sheet",
+          "find": {
+            "by": "resource-id",
+            "value": "org.videolan.vlc:id/dialog_playlist_save",
+            "match": "exact"
+          },
+          "wait_ms": 300
+        }
+      ],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "sExisting",
+      "label": "VLC Add to playlist sheet - existing playlist row",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to existing playlist",
+            "id": "org.videolan.vlc:id/textView8"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/textView16"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/dialog_playlist_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.videolan.vlc:id/textView8",
+          "org.videolan.vlc:id/textView16",
+          "org.videolan.vlc:id/dialog_playlist_save"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(existing playlist)",
+          "target": "the existing playlist row",
+          "find": {
+            "by": "resource-id",
+            "value": "org.videolan.vlc:id/textView16",
+            "match": "exact",
+            "child_index": 0,
+            "tap": "clickable_ancestor",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          },
+          "wait_ms": 300
+        },
+        {
+          "to": "sFinish",
+          "op": "click",
+          "action": "ui.click(existing playlist, final)",
+          "target": "the existing playlist row",
+          "find": {
+            "by": "resource-id",
+            "value": "org.videolan.vlc:id/textView16",
+            "match": "exact",
+            "child_index": 0,
+            "tap": "clickable_ancestor",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          },
+          "wait_ms": 300,
+          "then": "Done: playlist created."
+        }
+      ],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "sFinish",
+      "label": "VLC playlist created (then ends turn)",
+      "final": false,
+      "identify": {
+        "priority": 1,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/browser_container"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/item_more"
+          },
+          {
+            "kind": "text",
+            "value": "VLCVideos"
+          },
+          {
+            "kind": "multiple_text",
+            "value": "VLCVideos"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.videolan.vlc:id/browser_container",
+          "org.videolan.vlc:id/item_more"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "s2b",
+      "label": "VLC Internal memory folders after scroll - VLCVideos fully visible",
+      "final": false,
+      "identify": {
+        "priority": 35,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/browser_container"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/item_more"
+          },
+          {
+            "kind": "none_id",
+            "value": "org.videolan.vlc:id/local_browser_entry"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(VLCVideos folder after scroll)",
+          "target": "VLCVideos folder row",
+          "find": {
+            "by": "text",
+            "value": "VLCVideos",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/title"
+            ],
+            "tap": "clickable_ancestor",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "One upward swipe reveals the VLCVideos folder row fully before tapping it."
+      ]
+    }
+  ]
+}

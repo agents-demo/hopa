@@ -1,0 +1,248 @@
+{
+  "name": "VLC - next-state rules",
+  "provenance": "Hand-written rules for VLC playlist creation via folder More Actions.",
+  "rules": [
+    {
+      "id": "rW1",
+      "decision": "sW2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_two",
+        "create_playlist_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sW1",
+      "probability": 0.95,
+      "description": "welcome skip"
+    },
+    {
+      "id": "rW2",
+      "decision": "sW3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_two",
+        "create_playlist_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sW2",
+      "probability": 0.95,
+      "description": "rationale OK"
+    },
+    {
+      "id": "rW3",
+      "decision": "s0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_two",
+        "create_playlist_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sW3",
+      "probability": 0.95,
+      "description": "deny notifications"
+    },
+    {
+      "id": "r0",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_two",
+        "create_playlist_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s0",
+      "probability": 0.95,
+      "description": "home -> Browse"
+    },
+    {
+      "id": "r1",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_two",
+        "create_playlist_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "Browse -> Internal memory"
+    },
+    {
+      "id": "r5-open1",
+      "decision": "m1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_two",
+        "create_playlist_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s5",
+      "probability": 0.93,
+      "description": "VLCVideos -> file1 menu"
+    },
+    {
+      "id": "r5-open2",
+      "decision": "m2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_two",
+        "create_playlist_three"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m1",
+      "probability": 0.96,
+      "description": "after file1 -> file2 menu"
+    },
+    {
+      "id": "r5-open3",
+      "decision": "m3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_three"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m2",
+      "probability": 0.98,
+      "description": "after file2 -> file3 menu"
+    },
+    {
+      "id": "rm1-new",
+      "decision": "sNew",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_two",
+        "create_playlist_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m1",
+      "probability": 0.96,
+      "description": "file1 menu -> Add to playlist new sheet"
+    },
+    {
+      "id": "rm2-existing",
+      "decision": "sExisting",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_two",
+        "create_playlist_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m2",
+      "probability": 0.96,
+      "description": "file2 menu -> Add to playlist existing sheet"
+    },
+    {
+      "id": "rm3-existing",
+      "decision": "sExisting",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m3",
+      "probability": 0.96,
+      "description": "file3 menu -> Add to playlist existing sheet"
+    },
+    {
+      "id": "rnew-type",
+      "decision": "sNewFilled",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_two",
+        "create_playlist_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sNew",
+      "probability": 0.96,
+      "description": "sheet -> type playlist name"
+    },
+    {
+      "id": "rnew-save",
+      "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_two",
+        "create_playlist_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sNewFilled",
+      "probability": 0.96,
+      "description": "name filled -> SAVE new playlist"
+    },
+    {
+      "id": "rex-two-finish",
+      "decision": "sFinish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_two"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m2",
+      "probability": 0.98,
+      "description": "file2 existing row -> finish"
+    },
+    {
+      "id": "rex-three-next",
+      "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_three"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m2",
+      "probability": 0.94,
+      "description": "file2 existing row -> continue to file3"
+    },
+    {
+      "id": "rex-three-finish",
+      "decision": "sFinish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_three"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m3",
+      "probability": 0.99,
+      "description": "file3 existing row -> finish"
+    },
+    {
+      "id": "rfinish",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_two",
+        "create_playlist_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sFinish",
+      "probability": 0.95,
+      "description": "playlist saved -> done"
+    },
+    {
+      "id": "r2-scroll",
+      "decision": "s2b",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_two",
+        "create_playlist_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.95,
+      "description": "Internal memory -> scroll list up to reveal VLCVideos"
+    },
+    {
+      "id": "r2b-open",
+      "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_two",
+        "create_playlist_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2b",
+      "probability": 0.95,
+      "description": "scrolled Internal memory -> open VLCVideos folder"
+    }
+  ]
+}

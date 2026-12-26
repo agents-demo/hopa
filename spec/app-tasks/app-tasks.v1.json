@@ -3846,6 +3846,92 @@
           }
         }
       ]
+    },
+    {
+      "id": "vlc",
+      "name": "VLC",
+      "package": "org.videolan.vlc",
+      "anchor": "vlc",
+      "tasks": [
+        {
+          "id": "create_playlist_two",
+          "description": "Create a VLC playlist from 2 files in Internal Memory/VLCVideos in order.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist name.",
+              "example": "Ultimate Fails Series"
+            },
+            "f1": {
+              "type": "text",
+              "required": true,
+              "description": "File 1 name.",
+              "example": "highlight_41_4K_2023_03_30.mp4"
+            },
+            "f2": {
+              "type": "text",
+              "required": true,
+              "description": "File 2 name.",
+              "example": "scene_68_4K_copy.mp4"
+            }
+          },
+          "anchor": {
+            "kind": "create_playlist_two",
+            "mission": "Create a playlist titled \"{playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: {f1}, {f2}"
+          }
+        },
+        {
+          "id": "create_playlist_three",
+          "description": "Create a VLC playlist from 3 files in Internal Memory/VLCVideos in order.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist name.",
+              "example": "Ultimate Fails Series"
+            },
+            "f1": {
+              "type": "text",
+              "required": true,
+              "description": "File 1 name.",
+              "example": "highlight_41_4K_2023_03_30.mp4"
+            },
+            "f2": {
+              "type": "text",
+              "required": true,
+              "description": "File 2 name.",
+              "example": "scene_68_4K_copy.mp4"
+            },
+            "f3": {
+              "type": "text",
+              "required": true,
+              "description": "File 3 name.",
+              "example": "episode_51_4K_backup.mp4"
+            }
+          },
+          "anchor": {
+            "kind": "create_playlist_three",
+            "mission": "Create a playlist titled \"{playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: {f1}, {f2}, {f3}"
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
     }
   ]
 }

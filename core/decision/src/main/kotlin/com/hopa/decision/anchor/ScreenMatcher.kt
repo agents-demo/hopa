@@ -53,6 +53,7 @@ object ScreenMatcher {
             }
             "exactly_one_id" -> values.all { v -> all.count { it.node.id.endsWith(v) } == 1 }
             "text", "text_any" -> nodes.any { n -> values.any { normalize(n.text) == normalize(it) } }
+            "multiple_text" -> nodes.count { n -> values.any { normalize(n.text) == normalize(it) } } >= 2
             "text_prefix" -> nodes.any { n -> values.any { normalize(n.text).startsWith(normalize(it)) } }
             "text_contains" -> nodes.any { n ->
                 values.any { it.isNotEmpty() && normalize(n.text).lowercase().contains(normalize(it).lowercase()) }

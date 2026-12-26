@@ -2,6 +2,14 @@
 
 ## Unreleased - app
 
+- **VLC playlist anchor** (`create_playlist_two`, `create_playlist_three`, with
+  `multiple_text` state condition and coordinate taps for folder rows): navigates
+  Browse → Internal memory → VLCVideos, opens each target file row's More Actions via
+  `row_text`, creates the playlist on the first file with Add to new playlist SAVE, then
+  taps the existing playlist row for the remaining files and ends with `then`; onboarding
+  only skips and denies notifications. Benchmark: `VlcCreatePlaylist` passes with every
+  step from `anchors` and no handoffs on seeds 30 and 123 (19 / 23 steps, 15,775 / 15,801
+  planner tokens), reward 1.0.
 - **Simple Calendar Pro next-upcoming and next-week answers** (`next_event`,
   `events_next_week`, with `row_text_regex`, `first` and `append` capture options):
   `next_event` opens today's day view and captures the first event title whose time row

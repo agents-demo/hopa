@@ -1,0 +1,553 @@
+{
+  "name": "VLC - next-state cases",
+  "provenance": "Cases cover playlist creation with two and three files.",
+  "cases": [
+    {
+      "id": "c-create_playlist_two-1",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}",
+      "kind": "create_playlist_two",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c-create_playlist_two-2",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}",
+      "kind": "create_playlist_two",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c-create_playlist_two-3",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}",
+      "kind": "create_playlist_two",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s2b",
+        "finish"
+      ],
+      "expected": "s2b"
+    },
+    {
+      "id": "c-create_playlist_two-4",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}",
+      "kind": "create_playlist_two",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c-create_playlist_two-5",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}",
+      "kind": "create_playlist_two",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b",
+        "s5"
+      ],
+      "options": [
+        "m1",
+        "finish"
+      ],
+      "expected": "m1"
+    },
+    {
+      "id": "c-create_playlist_two-6",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}",
+      "kind": "create_playlist_two",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b",
+        "s5",
+        "m1"
+      ],
+      "options": [
+        "sNew",
+        "finish"
+      ],
+      "expected": "sNew"
+    },
+    {
+      "id": "c-create_playlist_two-7",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}",
+      "kind": "create_playlist_two",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b",
+        "s5",
+        "m1",
+        "sNew"
+      ],
+      "options": [
+        "sNewFilled",
+        "finish"
+      ],
+      "expected": "sNewFilled"
+    },
+    {
+      "id": "c-create_playlist_two-8",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}",
+      "kind": "create_playlist_two",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b",
+        "s5",
+        "m1",
+        "sNew",
+        "sNewFilled"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c-create_playlist_two-9",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}",
+      "kind": "create_playlist_two",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b",
+        "s5",
+        "m1",
+        "sNew",
+        "sNewFilled",
+        "s5"
+      ],
+      "options": [
+        "m2",
+        "finish"
+      ],
+      "expected": "m2"
+    },
+    {
+      "id": "c-create_playlist_two-10",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}",
+      "kind": "create_playlist_two",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b",
+        "s5",
+        "m1",
+        "sNew",
+        "sNewFilled",
+        "s5",
+        "m2"
+      ],
+      "options": [
+        "sExisting",
+        "finish"
+      ],
+      "expected": "sExisting"
+    },
+    {
+      "id": "c-create_playlist_two-11",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}",
+      "kind": "create_playlist_two",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b",
+        "s5",
+        "m1",
+        "sNew",
+        "sNewFilled",
+        "s5",
+        "m2",
+        "sExisting"
+      ],
+      "options": [
+        "sFinish",
+        "finish"
+      ],
+      "expected": "sFinish"
+    },
+    {
+      "id": "c-create_playlist_two-12",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}",
+      "kind": "create_playlist_two",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b",
+        "s5",
+        "m1",
+        "sNew",
+        "sNewFilled",
+        "s5",
+        "m2",
+        "sExisting",
+        "sFinish"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c-create_playlist_three-1",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}, ${f3}",
+      "kind": "create_playlist_three",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c-create_playlist_three-2",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}, ${f3}",
+      "kind": "create_playlist_three",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "c-create_playlist_three-3",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}, ${f3}",
+      "kind": "create_playlist_three",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2"
+      ],
+      "options": [
+        "s2b",
+        "finish"
+      ],
+      "expected": "s2b"
+    },
+    {
+      "id": "c-create_playlist_three-4",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}, ${f3}",
+      "kind": "create_playlist_three",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c-create_playlist_three-5",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}, ${f3}",
+      "kind": "create_playlist_three",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b",
+        "s5"
+      ],
+      "options": [
+        "m1",
+        "finish"
+      ],
+      "expected": "m1"
+    },
+    {
+      "id": "c-create_playlist_three-6",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}, ${f3}",
+      "kind": "create_playlist_three",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b",
+        "s5",
+        "m1"
+      ],
+      "options": [
+        "sNew",
+        "finish"
+      ],
+      "expected": "sNew"
+    },
+    {
+      "id": "c-create_playlist_three-7",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}, ${f3}",
+      "kind": "create_playlist_three",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b",
+        "s5",
+        "m1",
+        "sNew"
+      ],
+      "options": [
+        "sNewFilled",
+        "finish"
+      ],
+      "expected": "sNewFilled"
+    },
+    {
+      "id": "c-create_playlist_three-8",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}, ${f3}",
+      "kind": "create_playlist_three",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b",
+        "s5",
+        "m1",
+        "sNew",
+        "sNewFilled"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c-create_playlist_three-9",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}, ${f3}",
+      "kind": "create_playlist_three",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b",
+        "s5",
+        "m1",
+        "sNew",
+        "sNewFilled",
+        "s5"
+      ],
+      "options": [
+        "m2",
+        "finish"
+      ],
+      "expected": "m2"
+    },
+    {
+      "id": "c-create_playlist_three-10",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}, ${f3}",
+      "kind": "create_playlist_three",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b",
+        "s5",
+        "m1",
+        "sNew",
+        "sNewFilled",
+        "s5",
+        "m2"
+      ],
+      "options": [
+        "sExisting",
+        "finish"
+      ],
+      "expected": "sExisting"
+    },
+    {
+      "id": "c-create_playlist_three-11",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}, ${f3}",
+      "kind": "create_playlist_three",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b",
+        "s5",
+        "m1",
+        "sNew",
+        "sNewFilled",
+        "s5",
+        "m2",
+        "sExisting"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c-create_playlist_three-12",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}, ${f3}",
+      "kind": "create_playlist_three",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b",
+        "s5",
+        "m1",
+        "sNew",
+        "sNewFilled",
+        "s5",
+        "m2",
+        "sExisting",
+        "s5"
+      ],
+      "options": [
+        "m3",
+        "finish"
+      ],
+      "expected": "m3"
+    },
+    {
+      "id": "c-create_playlist_three-13",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}, ${f3}",
+      "kind": "create_playlist_three",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b",
+        "s5",
+        "m1",
+        "sNew",
+        "sNewFilled",
+        "s5",
+        "m2",
+        "sExisting",
+        "s5",
+        "m3"
+      ],
+      "options": [
+        "sExisting",
+        "finish"
+      ],
+      "expected": "sExisting"
+    },
+    {
+      "id": "c-create_playlist_three-14",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}, ${f3}",
+      "kind": "create_playlist_three",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b",
+        "s5",
+        "m1",
+        "sNew",
+        "sNewFilled",
+        "s5",
+        "m2",
+        "sExisting",
+        "s5",
+        "m3",
+        "sExisting"
+      ],
+      "options": [
+        "sFinish",
+        "finish"
+      ],
+      "expected": "sFinish"
+    },
+    {
+      "id": "c-create_playlist_three-15",
+      "task": "Create a playlist titled \"${playlist}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: ${f1}, ${f2}, ${f3}",
+      "kind": "create_playlist_three",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "s2",
+        "s2b",
+        "s5",
+        "m1",
+        "sNew",
+        "sNewFilled",
+        "s5",
+        "m2",
+        "sExisting",
+        "s5",
+        "m3",
+        "sExisting",
+        "sFinish"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    }
+  ]
+}

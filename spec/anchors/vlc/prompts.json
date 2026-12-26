@@ -1,0 +1,31 @@
+{
+  "name": "VLC - prompt parsing cases",
+  "provenance": "Prompts checked by AnchorFixturesTest.",
+  "prompts": [
+    {
+      "prompt": "Create a playlist titled \"Ultimate Fails Series\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: highlight_41_4K_2023_03_30.mp4, scene_68_4K_copy.mp4",
+      "status": "OK",
+      "kind": "create_playlist_two",
+      "vars": {
+        "playlist": "Ultimate Fails Series",
+        "f1": "highlight_41_4K_2023_03_30.mp4",
+        "f2": "scene_68_4K_copy.mp4"
+      }
+    },
+    {
+      "prompt": "Create a playlist titled \"Travel Guide Ultimate Collection\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: t3hA_moment_80_HD.mp4, backup_episode_68_export.mp4, episode_51_4K_backup.mp4",
+      "status": "OK",
+      "kind": "create_playlist_three",
+      "vars": {
+        "playlist": "Travel Guide Ultimate Collection",
+        "f1": "t3hA_moment_80_HD.mp4",
+        "f2": "backup_episode_68_export.mp4",
+        "f3": "episode_51_4K_backup.mp4"
+      }
+    },
+    {
+      "prompt": "Open the camera app.",
+      "status": "NEEDS_MODEL"
+    }
+  ]
+}
