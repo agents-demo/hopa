@@ -2,6 +2,13 @@
 
 ## Unreleased - app
 
+- **Retro Music duration playlist anchor** (`playlist_duration` with on-device
+  `MediaHints` reading MediaStore durations, debug-only `READ_MEDIA_AUDIO` permission,
+  synthetic `playlist:1..8` nodes captured into songs `s1..s8`, max-y row scrolling, and
+  eight-song playlist rules): selects an eight-song subset whose durations total 45–50
+  minutes, adds them to the named playlist in alphabetical order, and finishes after the
+  eighth song. Benchmark: `RetroPlaylistDuration` passes with every step from `anchors`
+  and no handoffs on seeds 30 and 123 (29 steps, 21,268 / 21,264 planner tokens), reward 1.0.
 - **Browser maze pixel-hint anchor** (`browser_maze` with on-device `MazeHints`, selector
   rule progress `always`, and variable-driven direction states): reads the 4x4 maze
   pixels from the Chrome canvas, appends a synthetic `maze:next` node with the next

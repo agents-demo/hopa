@@ -5,8 +5,8 @@
     "device": "AndroidWorld AVD (sdk_gphone64_x86_64 emulator)",
     "screen": "1080x2400",
     "sdk": "33/13",
-    "states": "20",
-    "transitions": "41",
+    "states": "23",
+    "transitions": "47",
     "note": "Shaped from live uiautomator dumps of Retro Music on the AndroidWorld emulator and the AndroidWorld RetroPlayingQueue task. Songs list uses scroll-into-view selectors with row_text to pick the per-song three-dot menu; Add to playing queue appends in order and stays on the Songs list. First-run overview only presses Let's go and never grants permissions. Selectors only, no coordinates. create_playlist missions open Add to playlist from the song popup, create a New playlist on the first song, then tap the existing playlist row by name; the final existing-playlist tap uses then. save_playlist missions reuse playlist creation, then Playlists tab -> playlist card menu -> Save as file -> DocumentsUI Downloads SAVE.",
     "synthetic_states": [
       "s9"
@@ -146,7 +146,8 @@
             "tap_point": [
               0.5,
               0.5
-            ]
+            ],
+            "max_y": 2050
           }
         },
         {
@@ -164,7 +165,8 @@
             "tap_point": [
               0.5,
               0.5
-            ]
+            ],
+            "max_y": 2050
           }
         },
         {
@@ -182,7 +184,8 @@
             "tap_point": [
               0.5,
               0.5
-            ]
+            ],
+            "max_y": 2050
           }
         },
         {
@@ -200,7 +203,8 @@
             "tap_point": [
               0.5,
               0.5
-            ]
+            ],
+            "max_y": 2050
           }
         },
         {
@@ -218,7 +222,8 @@
             "tap_point": [
               0.5,
               0.5
-            ]
+            ],
+            "max_y": 2050
           }
         },
         {
@@ -236,7 +241,8 @@
             "tap_point": [
               0.5,
               0.5
-            ]
+            ],
+            "max_y": 2050
           }
         },
         {
@@ -254,7 +260,8 @@
             "tap_point": [
               0.5,
               0.5
-            ]
+            ],
+            "max_y": 2050
           }
         },
         {
@@ -272,7 +279,8 @@
             "tap_point": [
               0.5,
               0.5
-            ]
+            ],
+            "max_y": 2050
           }
         },
         {
@@ -290,7 +298,8 @@
             "tap_point": [
               0.5,
               0.5
-            ]
+            ],
+            "max_y": 2050
           }
         },
         {
@@ -308,7 +317,8 @@
             "tap_point": [
               0.5,
               0.5
-            ]
+            ],
+            "max_y": 2050
           }
         },
         {
@@ -321,11 +331,110 @@
             "value": "code.name.monkey.retromusic:id/action_playlist",
             "match": "exact"
           }
+        },
+        {
+          "to": "c6",
+          "op": "click",
+          "action": "ui.click(more options of song ${s6} for playlist)",
+          "target": "the three-dot row menu for the song ${s6} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s6}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "max_y": 2050
+          }
+        },
+        {
+          "to": "c7",
+          "op": "click",
+          "action": "ui.click(more options of song ${s7} for playlist)",
+          "target": "the three-dot row menu for the song ${s7} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s7}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "max_y": 2050
+          }
+        },
+        {
+          "to": "c8",
+          "op": "click",
+          "action": "ui.click(more options of song ${s8} for playlist)",
+          "target": "the three-dot row menu for the song ${s8} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s8}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "max_y": 2050
+          }
         }
       ],
       "explored": [
         "Songs list shows 11 of 15 rows; scrolling reveals the rest. Each row menu opens the song action popup; Add to playing queue stays on Songs and shows a snackbar."
-      ]
+      ],
+      "capture": {
+        "s1": {
+          "by": "resource-id",
+          "value": "playlist:1",
+          "match": "exact"
+        },
+        "s2": {
+          "by": "resource-id",
+          "value": "playlist:2",
+          "match": "exact"
+        },
+        "s3": {
+          "by": "resource-id",
+          "value": "playlist:3",
+          "match": "exact"
+        },
+        "s4": {
+          "by": "resource-id",
+          "value": "playlist:4",
+          "match": "exact"
+        },
+        "s5": {
+          "by": "resource-id",
+          "value": "playlist:5",
+          "match": "exact"
+        },
+        "s6": {
+          "by": "resource-id",
+          "value": "playlist:6",
+          "match": "exact"
+        },
+        "s7": {
+          "by": "resource-id",
+          "value": "playlist:7",
+          "match": "exact"
+        },
+        "s8": {
+          "by": "resource-id",
+          "value": "playlist:8",
+          "match": "exact"
+        }
+      }
     },
     {
       "id": "m1",
@@ -1311,6 +1420,144 @@
       ],
       "explored": [
         "DocumentsUI opens at Downloads; the filename field is prefilled with the playlist name and SAVE writes <playlist>.m3u there."
+      ]
+    },
+    {
+      "id": "c6",
+      "label": "Song actions popup for a created playlist - song 6",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to playing queue",
+            "id": "code.name.monkey.retromusic:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Play next",
+            "id": "code.name.monkey.retromusic:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "d0",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Create-playlist menu popup only offers the Add to playlist transition in this graph."
+      ]
+    },
+    {
+      "id": "c7",
+      "label": "Song actions popup for a created playlist - song 7",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to playing queue",
+            "id": "code.name.monkey.retromusic:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Play next",
+            "id": "code.name.monkey.retromusic:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "d0",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Create-playlist menu popup only offers the Add to playlist transition in this graph."
+      ]
+    },
+    {
+      "id": "c8",
+      "label": "Song actions popup for a created playlist - song 8",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to playing queue",
+            "id": "code.name.monkey.retromusic:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Play next",
+            "id": "code.name.monkey.retromusic:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "d0",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Create-playlist menu popup only offers the Add to playlist transition in this graph."
       ]
     }
   ]

@@ -244,6 +244,18 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld Retro Music duration playlist goal routes to the Retro Music anchor`() {
+        assertEquals(
+            "Retro Music",
+            AnchorCatalog.target(
+                apps,
+                "Create a playlist in Retro Music titled \"Reggae Rhythms 51\" with a duration " +
+                    "between 45 and 50 minutes using the provided songs.",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `an AndroidWorld browser maze goal routes to the browser anchor`() {
         assertEquals(
             "Browser",

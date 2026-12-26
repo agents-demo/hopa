@@ -87,7 +87,7 @@ class AccessibilityDevice(
             refs = emptyMap()
             return blocked(produced)
         }
-        val observed = withSparseOcr(produced)
+        val observed = MediaHints.enrich(context, withSparseOcr(produced))
         val wantsColor = ColorHints.wants(observed)
         val wantsMaze = MazeHints.wants(observed)
         if (!wantsColor && !wantsMaze) return observed

@@ -3944,6 +3944,22 @@
           }
         },
         {
+          "id": "playlist_duration",
+          "description": "Create a playlist with a total duration between 45 and 50 minutes using the provided songs.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist title.",
+              "example": "Reggae Rhythms 51"
+            }
+          },
+          "anchor": {
+            "kind": "playlist_duration",
+            "mission": "Create a playlist in Retro Music titled \"{playlist}\" with a duration between 45 and 50 minutes using the provided songs."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

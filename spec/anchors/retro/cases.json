@@ -515,6 +515,62 @@
         "finish"
       ],
       "expected": "s9"
+    },
+    {
+      "id": "dur-open1",
+      "task": "Create a playlist in Retro Music titled \"Reggae Rhythms 51\" with a duration between 45 and 50 minutes using the provided songs.",
+      "kind": "playlist_duration",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1"
+      ],
+      "options": [
+        "c1",
+        "finish"
+      ],
+      "expected": "c1"
+    },
+    {
+      "id": "dur-final",
+      "task": "Create a playlist in Retro Music titled \"Reggae Rhythms 51\" with a duration between 45 and 50 minutes using the provided songs.",
+      "kind": "playlist_duration",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1",
+        "c2",
+        "d0",
+        "s1",
+        "c3",
+        "d0",
+        "s1",
+        "c4",
+        "d0",
+        "s1",
+        "c5",
+        "d0",
+        "s1",
+        "c6",
+        "d0",
+        "s1",
+        "c7",
+        "d0",
+        "s1",
+        "c8",
+        "d0"
+      ],
+      "options": [
+        "s9",
+        "s1",
+        "finish"
+      ],
+      "expected": "s9"
     }
   ]
 }

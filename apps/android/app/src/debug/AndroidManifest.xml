@@ -2,6 +2,7 @@
 
     <!-- Debug-only fixtures for the 8.2.1 device check. Never in a release. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
 
     <application>
         <service

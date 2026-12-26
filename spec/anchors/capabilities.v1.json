@@ -4384,6 +4384,21 @@
           ]
         },
         {
+          "kind": "playlist_duration",
+          "description": "Create a playlist with a total duration between 45 and 50 minutes using the provided songs.",
+          "fields": {
+            "playlist": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Create a playlist in Retro Music titled \"{playlist}\" with a duration between 45 and 50 minutes using the provided songs."
+          ],
+          "examples": [
+            "Create a playlist in Retro Music titled \"Reggae Rhythms 51\" with a duration between 45 and 50 minutes using the provided songs."
+          ]
+        },
+        {
           "kind": "save_playlist_2",
           "description": "Create a Retro Music playlist named {playlist} with 2 songs in order, then export it to Downloads.",
           "fields": {
@@ -4928,6 +4943,20 @@
               "values": [],
               "default": "",
               "example": "Heartbeat Away"
+            }
+          }
+        },
+        {
+          "id": "playlist_duration",
+          "description": "Create a playlist with a total duration between 45 and 50 minutes using the provided songs.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist title.",
+              "values": [],
+              "default": "",
+              "example": "Reggae Rhythms 51"
             }
           }
         }

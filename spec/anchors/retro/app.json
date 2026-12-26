@@ -7,7 +7,8 @@
   ],
   "home_state": "s0",
   "home_states": [
-    "s0"
+    "s0",
+    "s10"
   ],
   "strip_app_prefix": [
     "open retro music and",
@@ -149,6 +150,14 @@
         "s5": "text"
       },
       "engine_task": "create and export playlist with 5 songs"
+    },
+    {
+      "kind": "playlist_duration",
+      "pattern": "^(?:please\\s+)?create\\s+a\\s+playlist\\s+in\\s+retro\\s+music\\s+titled\\s+\"(?P<playlist>[^\"]{1,60})\"\\s+with\\s+a\\s+duration\\s+between\\s+45\\s+and\\s+50\\s+minutes\\s+using\\s+the\\s+provided\\s+songs\\.?$",
+      "fields": {
+        "playlist": "text"
+      },
+      "engine_task": "create an 8-song playlist totalling 45-50 minutes"
     }
   ],
   "mask_vars": [
@@ -157,7 +166,10 @@
     "s3",
     "s4",
     "s5",
-    "playlist"
+    "playlist",
+    "s6",
+    "s7",
+    "s8"
   ],
   "task_mask": true,
   "label_cues": {
@@ -236,6 +248,13 @@
       "export",
       "downloads",
       "retro music"
+    ],
+    "playlist_duration": [
+      "playlist",
+      "retro music",
+      "duration",
+      "45",
+      "50"
     ]
   },
   "finish_states": [],
@@ -251,7 +270,8 @@
     "save_playlist_2": "Creates a named Retro Music playlist with 2 songs and exports the .m3u to Downloads; only 2-5 song goals are covered.",
     "save_playlist_3": "Creates a named Retro Music playlist with 3 songs and exports the .m3u to Downloads; only 2-5 song goals are covered.",
     "save_playlist_4": "Creates a named Retro Music playlist with 4 songs and exports the .m3u to Downloads; only 2-5 song goals are covered.",
-    "save_playlist_5": "Creates a named Retro Music playlist with 5 songs and exports the .m3u to Downloads; only 2-5 song goals are covered."
+    "save_playlist_5": "Creates a named Retro Music playlist with 5 songs and exports the .m3u to Downloads; only 2-5 song goals are covered.",
+    "playlist_duration": "Reads the on-device media durations, selects an 8-song subset totalling 45-50 minutes, and creates the named playlist in Retro Music with those songs."
   },
   "error_texts": [],
   "evidence_prefix": "retro"
