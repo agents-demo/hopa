@@ -54,7 +54,7 @@
   .stat.blue .num { color: var(--blue); }
   .stat.violet .num { color: var(--violet); }
   .progress { height: 9px; border-radius: 999px; background: #ece6d8; overflow: hidden; margin-top: 16px; }
-  .progress > div { height: 100%; width: 73.3%; background: linear-gradient(90deg, #2a8f66, #73c9a0); }
+  .progress > div { height: 100%; width: 75.0%; background: linear-gradient(90deg, #2a8f66, #73c9a0); }
   .tag { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; border: 1px solid transparent; }
   .tag.done { color: var(--green); background: var(--green-soft); border-color: #b8e6d4; }
   .tag.pending { color: var(--amber); background: var(--amber-soft); border-color: #f0d794; }
@@ -98,16 +98,16 @@
     <span class="kicker">Progress tracker · AndroidWorld</span>
     <h1>Model-only → anchor → planner+anchor</h1>
     <p class="lede">Tracking the loop over the AndroidWorld task suite: capture a <strong>model-only</strong> baseline, turn the run into an anchor with the <code>hopa-anchor-from-runs</code> workflow, then verify the same task with the <strong>planner first + anchor</strong> path.</p>
-    <p class="meta">Updated 2026-12-25 · 85 of 116 tasks anchored and verified · AndroidWorld apps installed on AndroidWorldAvd (24 app setups OK)</p>
+    <p class="meta">Updated 2026-12-25 · 87 of 116 tasks anchored and verified · AndroidWorld apps installed on AndroidWorldAvd (24 app setups OK)</p>
   </header>
 
   <div class="stats">
-    <div class="card stat green"><div class="num">85</div><div class="label">Tasks operating with new / verified anchors</div></div>
+    <div class="card stat green"><div class="num">87</div><div class="label">Tasks operating with new / verified anchors</div></div>
     <div class="card stat blue"><div class="num">116</div><div class="label">AndroidWorld tasks in the backlog</div></div>
-    <div class="card stat violet"><div class="num">73.3%</div><div class="label">Loop coverage</div></div>
-    <div class="card stat"><div class="num">31</div><div class="label">Pending tasks</div></div>
+    <div class="card stat violet"><div class="num">75.0%</div><div class="label">Loop coverage</div></div>
+    <div class="card stat"><div class="num">29</div><div class="label">Pending tasks</div></div>
   </div>
-  <div class="progress" aria-label="73.3% complete"><div></div></div>
+  <div class="progress" aria-label="75.0% complete"><div></div></div>
 
   <section class="card section">
     <h2>How the loop runs</h2>
@@ -304,6 +304,32 @@
           <div><span class="phase-label">Planner + anchor</span><strong>16,177 / 16,207 tokens · 8 steps · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Joplin recipe ingredient quantity query: searches title, opens matching note, captures variable-filled amount/unit line for requested ingredient, exact answer; verified seeds 30 (3/4 cup spirulina) and 123 (2 teaspoons matcha powder) all anchors, no handoffs.</p>
+      </article>
+      <article class="done-card">
+        <div class="done-head">
+          <div><span class="tag done">Anchor verified</span><h3>TasksDueOnDate</h3></div>
+          <span class="commit">b88b8eae</span>
+        </div>
+        <div class="app-line">Tasks · <code>tasks · tasks_due_on_date (new)</code></div>
+        <div class="pipeline">
+          <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
+          <div class="arrow">→</div>
+          <div><span class="phase-label">Planner + anchor</span><strong>16,411 / 16,399 tokens · 2 steps · reward 1.0</strong></div>
+        </div>
+        <p class="done-note">New Tasks due-date query: maps natural-language prompt dates to UI labels and captures matching task titles via row_text_id due_date widget; verified seeds 30 (Oct 24) and 123 (today) all anchors, no handoffs.</p>
+      </article>
+      <article class="done-card">
+        <div class="done-head">
+          <div><span class="tag done">Anchor verified</span><h3>TasksIncompleteTasksOnDate</h3></div>
+          <span class="commit">b88b8eae</span>
+        </div>
+        <div class="app-line">Tasks · <code>tasks · tasks_due_on_date (new)</code></div>
+        <div class="pipeline">
+          <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
+          <div class="arrow">→</div>
+          <div><span class="phase-label">Planner + anchor</span><strong>16,434 / 29,930 tokens · 2 steps · reward 1.0</strong></div>
+        </div>
+        <p class="done-note">Reuses Tasks due-date anchor for the incomplete-task wording: completes prompt date mapping and captures matching visible titles; verified seeds 30 (Oct 19) and 123 (Oct 16) all anchors, no handoffs.</p>
       </article>
       <article class="done-card">
         <div class="done-head">
@@ -1236,8 +1262,8 @@
     <p class="sub">All 116 tasks from the AndroidWorld metadata; completed rows are highlighted. The page is a static tracker — edit this file as tasks complete.</p>
     <div class="toolbar">
       <button class="active" data-filter="all">All (116)</button>
-      <button data-filter="done">Done (85)</button>
-      <button data-filter="pending">Pending (31)</button>
+      <button data-filter="done">Done (87)</button>
+      <button data-filter="pending">Pending (29)</button>
       <input id="search" type="search" placeholder="Filter task or group…" aria-label="Filter tasks" />
     </div>
     <div class="table-wrap">
@@ -2000,13 +2026,13 @@
         <td class="center">medium</td>
         <td class="center">6</td>
         <td class="center"><span class="tag pending">Pending</span></td>
-      </tr>      <tr data-status="pending" data-group="Tasks.org">
-        <td><strong>TasksDueOnDate</strong></td>
+      </tr>      <tr data-status="done" data-group="Tasks.org">
+        <td><strong>TasksDueOnDate</strong><div class="row-detail">tasks · tasks_due_on_date (new) · 16,411 / 16,399 tokens · 2 steps · reward 1.0</div></td>
         <td>Tasks.org</td>
         <td class="template">What tasks do I have due {date} in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.</td>
         <td class="center">easy</td>
         <td class="center">2</td>
-        <td class="center"><span class="tag pending">Pending</span></td>
+        <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="pending" data-group="Tasks.org">
         <td><strong>TasksHighPriorityTasks</strong></td>
         <td>Tasks.org</td>
@@ -2021,13 +2047,13 @@
         <td class="center">medium</td>
         <td class="center">5</td>
         <td class="center"><span class="tag pending">Pending</span></td>
-      </tr>      <tr data-status="pending" data-group="Tasks.org">
-        <td><strong>TasksIncompleteTasksOnDate</strong></td>
+      </tr>      <tr data-status="done" data-group="Tasks.org">
+        <td><strong>TasksIncompleteTasksOnDate</strong><div class="row-detail">tasks · tasks_due_on_date (new) · 16,434 / 29,930 tokens · 2 steps · reward 1.0</div></td>
         <td>Tasks.org</td>
         <td class="template">What incomplete tasks do I have still have to do by {date} in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.</td>
         <td class="center">easy</td>
         <td class="center">2</td>
-        <td class="center"><span class="tag pending">Pending</span></td>
+        <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="System (composite)">
         <td><strong>TurnOffWifiAndTurnOnBluetooth</strong><div class="row-detail">settings · wifi_off_bt_on (new) · 7,962 / 7,901 tokens · 10 steps · reward 1.0</div></td>
         <td>System (composite)</td>
