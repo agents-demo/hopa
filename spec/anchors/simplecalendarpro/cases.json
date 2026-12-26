@@ -355,6 +355,52 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "loc01-open-search",
+      "task": "What is the location of my Family reunion event in Simple Calendar Pro? Answer with the location only.",
+      "kind": "event_location",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "s5",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "loc02-type-title",
+      "task": "What is the location of my Family reunion event in Simple Calendar Pro? Answer with the location only.",
+      "kind": "event_location",
+      "question": "",
+      "calls": [
+        "s0",
+        "s5"
+      ],
+      "options": [
+        "s6",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "loc03-open-event",
+      "task": "What is the location of my Family reunion event in Simple Calendar Pro? Answer with the location only.",
+      "kind": "event_location",
+      "question": "",
+      "calls": [
+        "s0",
+        "s5",
+        "s6"
+      ],
+      "options": [
+        "sLoc",
+        "s7",
+        "finish"
+      ],
+      "expected": "sLoc"
     }
   ]
 }

@@ -153,6 +153,14 @@
         }
       },
       "engine_task": "delete events on date"
+    },
+    {
+      "kind": "event_location",
+      "pattern": "(?i)^what\\s+is\\s+the\\s+location\\s+of\\s+my\\s+(?P<title>.+?)\\s+event\\s+in\\s+simple\\s+calendar\\s+pro\\?\\s*answer\\s+with\\s+the\\s+location\\s+only\\.?$",
+      "fields": {
+        "title": "text"
+      },
+      "engine_task": "event location"
     }
   ],
   "mask_vars": [
@@ -184,16 +192,23 @@
       "delete",
       "events",
       "calendar"
+    ],
+    "event_location": [
+      "location",
+      "event",
+      "simple calendar pro"
     ]
   },
   "finish_states": [
-    "s14empty"
+    "s14empty",
+    "sLoc"
   ],
   "out_of_scope_vars": {
     "add_event": "AndroidWorld SimpleCalendarAddOneEvent goal shape only; the event editor is prefilled through the system.addEvent channel.",
     "delete_event_one": "Deletes one calendar event found by exact title search; Confirm Yes is approval-gated.",
     "delete_day_events": "Deletes every event shown in the day list for this Monday-Saturday: taps the fixed October 2023 week-grid cell by day index, then loops event editor -> Delete -> approval Yes until the day event list is empty.",
-    "delete_date_events": "Deletes every event shown in the day list for a 2023-10 date: maps the date to its fixed October 2023 week-grid cell index, then loops event editor -> Delete -> approval Yes until the day event list is empty."
+    "delete_date_events": "Deletes every event shown in the day list for a 2023-10 date: maps the date to its fixed October 2023 week-grid cell index, then loops event editor -> Delete -> approval Yes until the day event list is empty.",
+    "event_location": "Searches the event title, opens the result and answers with the captured event location only."
   },
   "error_texts": [],
   "evidence_prefix": "simplecalendarpro",
@@ -203,6 +218,12 @@
     ],
     "delete_date_events": [
       "s14empty"
+    ],
+    "event_location": [
+      "sLoc"
     ]
+  },
+  "outcomes": {
+    "sLoc": "=${loc}"
   }
 }

@@ -2265,6 +2265,22 @@
           }
         },
         {
+          "id": "event_location",
+          "description": "Answer with the location of a named event in Simple Calendar Pro.",
+          "params": {
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Event title.",
+              "example": "Family reunion"
+            }
+          },
+          "anchor": {
+            "kind": "event_location",
+            "mission": "What is the location of my {title} event in Simple Calendar Pro? Answer with the location only."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

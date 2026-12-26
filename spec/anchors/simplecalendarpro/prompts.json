@@ -115,6 +115,14 @@
       "vars": {
         "date": "33"
       }
+    },
+    {
+      "prompt": "What is the location of my Family reunion event in Simple Calendar Pro? Answer with the location only.",
+      "status": "OK",
+      "kind": "event_location",
+      "vars": {
+        "title": "Family reunion"
+      }
     }
   ]
 }

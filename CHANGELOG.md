@@ -2,6 +2,13 @@
 
 ## Unreleased - app
 
+- **Simple Calendar Pro event-location answer anchor** (`event_location`, with
+  graph-state `capture` plus exact `=<template>` outcomes): searches the event title,
+  opens the single search result, captures the `event_location` field and answers with
+  the location only. The benchmark runner now records HOPA's single-step answer in
+  `env.interaction_cache` so AndroidWorld information-retrieval tasks can score it.
+  Benchmark: `SimpleCalendarLocationOfEvent` passes with every step from `anchors` and no
+  handoffs on seeds 30 and 123 (4 steps each, 15,564 planner tokens), reward 1.0.
 - **Markor merge-notes anchor** (`merge_notes`, with graph-state `capture` selectors):
   opens each of the three named source notes, captures its editor text into mission
   variables, returns to the Files list, creates the extensionless target note by clearing

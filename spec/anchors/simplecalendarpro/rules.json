@@ -283,6 +283,42 @@
       "progress_value": "s14empty",
       "probability": 0.95,
       "description": "day event list empty -> done"
+    },
+    {
+      "id": "rloc-open-search",
+      "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "event_location"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s0",
+      "probability": 0.95,
+      "description": "calendar home -> tap Search"
+    },
+    {
+      "id": "rloc-type-title",
+      "decision": "s6",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "event_location"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s5",
+      "probability": 0.95,
+      "description": "focused search -> type event title"
+    },
+    {
+      "id": "rloc-open-event",
+      "decision": "sLoc",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "event_location"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s6",
+      "probability": 0.96,
+      "description": "single search result -> open event editor and capture location"
     }
   ]
 }
