@@ -4230,6 +4230,22 @@
           }
         },
         {
+          "id": "total_duration_week",
+          "description": "Answer with total duration in minutes for category activities this week.",
+          "params": {
+            "category": {
+              "type": "text",
+              "required": true,
+              "description": "Activity category.",
+              "example": "skiing"
+            }
+          },
+          "anchor": {
+            "kind": "total_duration_week",
+            "mission": "What was the total duration of {category} activities in the OpenTracks app this week? Assume the week starts from Monday. Express your answer in minutes as a single integer."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

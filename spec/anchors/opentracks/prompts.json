@@ -3,6 +3,14 @@
   "provenance": "Prompts checked.",
   "prompts": [
     {
+      "prompt": "What was the total duration of skiing activities in the OpenTracks app this week? Assume the week starts from Monday. Express your answer in minutes as a single integer.",
+      "status": "OK",
+      "kind": "total_duration_week",
+      "vars": {
+        "category": "skiing"
+      }
+    },
+    {
       "prompt": "What was the longest distance covered in a skiing activity in the OpenTracks app this week? Assume the week starts from Monday. Express your answer as a single number in meters rounded to the nearest integer.",
       "status": "OK",
       "kind": "longest_distance",

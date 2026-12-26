@@ -105,6 +105,36 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "ot8-totaldur",
+      "task": "What was the total duration of skiing activities in the OpenTracks app this week? Assume the week starts from Monday. Express your answer in minutes as a single integer.",
+      "kind": "total_duration_week",
+      "question": "",
+      "calls": [
+        "sList"
+      ],
+      "options": [
+        "sSearch",
+        "finish"
+      ],
+      "expected": "sSearch"
+    },
+    {
+      "id": "ot9-totaldur-finish",
+      "task": "What was the total duration of skiing activities in the OpenTracks app this week? Assume the week starts from Monday. Express your answer in minutes as a single integer.",
+      "kind": "total_duration_week",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSearch",
+        "sQuery",
+        "sResults"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

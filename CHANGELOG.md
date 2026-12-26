@@ -2,6 +2,12 @@
 
 ## Unreleased - app
 
+- **OpenTracks total-weekly-duration anchor** (`total_duration_week`, with
+  `sum_duration_minutes` capture parsing): reuses the category search flow, filters result
+  rows by current-week date labels, parses every `H:MM:SS`/`MM:SS` duration, and answers the
+  summed minutes. Benchmark: `SportsTrackerTotalDurationForCategoryThisWeek` passes with
+  every step from `anchors` and no handoffs on seeds 30 and 123 (9 steps, 17,630 / 25,001
+  planner tokens), reward 1.0.
 - **OpenTracks longest-distance-this-week anchor** (`longest_distance`, with
   `max_distance_meters` capture parsing): reuses the category search flow, filters result
   rows by current-week date labels, converts `(N mi)`/`(N ft)` distances to meters, and

@@ -322,8 +322,8 @@ address in one tap.
 - On Android, **OpenTracks** is covered by an anchor for activity questions: it advances
   the two onboarding pages, searches the requested activity category, submits the search,
   and converts the row matching the date label from `H:MM:SS` to minutes, counts rows whose
-  date labels fall in the current Monday–Sunday week, or takes the largest row distance
-  converted to meters.
+  date labels fall in the current Monday–Sunday week, takes the largest row distance
+  converted to meters, or sums the week-row durations in minutes.
 - On Android, **Joplin (Notes)** is covered by anchors for note questions: the to-do
   question opens Search, types the note title, and answers True when the result row has a
   to-do checkbox, else False; meeting-attendee count and recipe-ingredient quantity open

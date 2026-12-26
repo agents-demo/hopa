@@ -541,7 +541,7 @@ class AnchorDecisionPolicy(
         }
         chosen.graph.states[actual]?.capture?.forEach { (name, selector) ->
             if (selector.append || selector.overwrite || variables[name].isNullOrBlank()) {
-                val rawValues: List<String> = if (selector.all || selector.count || selector.maxDistanceMeters) {
+                val rawValues: List<String> = if (selector.all || selector.count || selector.maxDistanceMeters || selector.sumDurationMinutes) {
                     ScreenMatcher.resolveAll(selector, nodes, variables)
                 } else {
                     val hit = ScreenMatcher.resolve(selector, nodes, variables).first
@@ -561,6 +561,7 @@ class AnchorDecisionPolicy(
                     selector.count -> rawValues.size.toString()
                     selector.durationMinutes -> durationMinutes(values.firstOrNull().orEmpty())
                     selector.maxDistanceMeters -> maxDistanceMeters(values)
+                    selector.sumDurationMinutes -> sumDurationMinutes(values)
                     else -> values.joinToString(", ") { raw ->
                         if (pattern != null && raw.isNotEmpty()) {
                             runCatching {
@@ -1196,6 +1197,21 @@ class AnchorDecisionPolicy(
             if (meters > best) best = meters
         }
         return if (best < 0.0) "" else Math.round(best).toString()
+    }
+
+    private fun sumDurationMinutes(rawValues: List<String>): String {
+        val regex = Regex("""(?:^(\d+):)?(\d+):(\d+)""")
+        var total = 0
+        var found = false
+        for (raw in rawValues) {
+            val m = regex.find(raw) ?: continue
+            val h = m.groupValues[1].toIntOrNull() ?: 0
+            val min = m.groupValues[2].toIntOrNull() ?: continue
+            val sec = m.groupValues[3].toIntOrNull() ?: 0
+            total += h * 60 + min + if (sec >= 30) 1 else 0
+            found = true
+        }
+        return if (found) total.toString() else ""
     }
 
     private fun transition(tr: AnchorTransition, nodes: List<FlatNode>): Action? {

@@ -3551,6 +3551,21 @@
           "examples": [
             "What was the longest distance covered in a skiing activity in the OpenTracks app this week? Assume the week starts from Monday. Express your answer as a single number in meters rounded to the nearest integer."
           ]
+        },
+        {
+          "kind": "total_duration_week",
+          "description": "Answer with total duration in minutes for category activities this week.",
+          "fields": {
+            "category": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "What was the total duration of {category} activities in the OpenTracks app this week? Assume the week starts from Monday. Express your answer in minutes as a single integer."
+          ],
+          "examples": [
+            "What was the total duration of skiing activities in the OpenTracks app this week? Assume the week starts from Monday. Express your answer in minutes as a single integer."
+          ]
         }
       ],
       "tasks": [
@@ -3593,6 +3608,20 @@
         {
           "id": "longest_distance",
           "description": "Answer with the longest distance in meters for a category activity this week.",
+          "params": {
+            "category": {
+              "type": "text",
+              "required": true,
+              "description": "Activity category.",
+              "values": [],
+              "default": "",
+              "example": "skiing"
+            }
+          }
+        },
+        {
+          "id": "total_duration_week",
+          "description": "Answer with total duration in minutes for category activities this week.",
           "params": {
             "category": {
               "type": "text",

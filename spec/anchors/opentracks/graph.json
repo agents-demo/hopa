@@ -209,6 +209,13 @@
           "match": "exact",
           "row_text_regex": "(?i)^(Today|Yesterday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)$",
           "max_distance_meters": true
+        },
+        "sum_minutes": {
+          "by": "resource-id",
+          "value": "de.dennisguse.opentracks:id/track_list_item_time_distance",
+          "match": "exact",
+          "row_text_regex": "(?i)^(Today|Yesterday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)$",
+          "sum_duration_minutes": true
         }
       },
       "transitions": [],
