@@ -2,7 +2,8 @@
   "name": "VLC",
   "package": "org.videolan.vlc",
   "ui_packages": [
-    "com.google.android.permissioncontroller"
+    "com.google.android.permissioncontroller",
+    "net.gsantner.markor"
   ],
   "home_state": "s0",
   "home_states": [
@@ -55,6 +56,16 @@
         "g": "files2"
       },
       "engine_task": "create two VLC playlists"
+    },
+    {
+      "kind": "transcribe_video",
+      "pattern": "^(?:please\\s+)?transcribe\\s+the\\s+contents\\s+of\\s+video\\s+(?P<video>\\S+?\\.(?:mp4|mkv|avi))\\s+by\\s+watching\\s+it\\s+in\\s+vlc\\s+player\\s+\\(located\\s+in\\s+download\\)\\s+and\\s+writing\\s+the\\s+sequence\\s+of\\s+strings\\s+shown\\s+on\\s+each\\s+frame\\s+to\\s+the\\s+text\\s+file\\s+(?P<name>[A-Za-z0-9_.-]+?)\\.(?P<ext>txt|md)\\s+in\\s+markor\\s+as\\s+a\\s+comma\\s+separated\\s+list\\..*$",
+      "fields": {
+        "video": "text",
+        "name": "text",
+        "ext": "text"
+      },
+      "engine_task": "transcribe video frames into a Markor note"
     }
   ],
   "mask_vars": [
@@ -83,6 +94,12 @@
       "create",
       "playlist",
       "vlc"
+    ],
+    "transcribe_video": [
+      "video",
+      "vlc",
+      "markor",
+      "transcribe"
     ]
   },
   "kind_terminals": {
@@ -94,16 +111,24 @@
     ],
     "create_two_playlists": [
       "sFinish"
+    ],
+    "transcribe_video": [
+      "mSaved"
     ]
   },
   "finish_states": [
-    "sFinish"
+    "sFinish",
+    "mSaved"
   ],
   "out_of_scope_vars": {
     "create_playlist_two": "Creates a VLC playlist from two named files in Internal Memory/VLCVideos, in order, via per-row More Actions -> Add to playlist.",
     "create_playlist_three": "Creates a VLC playlist from three named files in Internal Memory/VLCVideos, in order, via per-row More Actions -> Add to playlist.",
-    "create_two_playlists": "Creates two VLC playlists from comma-separated file lists in Internal Memory/VLCVideos, in order, via per-row More Actions -> Add to playlist."
+    "create_two_playlists": "Creates two VLC playlists from comma-separated file lists in Internal Memory/VLCVideos, in order, via per-row More Actions -> Add to playlist.",
+    "transcribe_video": "Opens the named video in VLC's Download list, OCRs each caption frame, joins unique frames in order with commas, and creates the named Markor note."
   },
   "error_texts": [],
-  "evidence_prefix": "vlc"
+  "evidence_prefix": "vlc",
+  "outcomes": {
+    "mSaved": "Done: video transcription saved in Markor."
+  }
 }

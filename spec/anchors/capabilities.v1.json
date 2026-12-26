@@ -7175,6 +7175,23 @@
           "examples": [
             "Create a playlist titled \"Adventure Marathon\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: a.mp4, b.mp4. And then, create a playlist titled \"Ultimate Fails Series\" with the following files in VLC, in order: c.mp4, d.mp4."
           ]
+        },
+        {
+          "kind": "transcribe_video",
+          "description": "Transcribe the names shown in a VLC video into a Markor text file as a comma-separated list.",
+          "fields": {
+            "video": "text",
+            "name": "text",
+            "ext": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Transcribe the contents of video {video} by watching it in VLC player (located in Download) and writing the sequence of strings shown on each frame to the text file {name}.{ext} in Markor as a comma separated list."
+          ],
+          "examples": [
+            "Transcribe the contents of video ZwUN_moment_70_.mp4 by watching it in VLC player (located in Download) and writing the sequence of strings shown on each frame to the text file ZwUN_moment_70__transcription.txt in Markor as a comma separated list. For example, if the first frame shows the text \"edna\" and the second frame shows the text \"pineapple\", then the text file should contains only the following text: \"edna, pineapple\"."
+          ]
         }
       ],
       "tasks": [
@@ -7281,6 +7298,36 @@
               "values": [],
               "default": "",
               "example": "c.mp4, d.mp4"
+            }
+          }
+        },
+        {
+          "id": "transcribe_video",
+          "description": "Transcribe the names shown in a VLC video into a Markor text file as a comma-separated list.",
+          "params": {
+            "video": {
+              "type": "text",
+              "required": true,
+              "description": "Video file name in Download.",
+              "values": [],
+              "default": "",
+              "example": "clip.mp4"
+            },
+            "name": {
+              "type": "text",
+              "required": true,
+              "description": "Markor note name without extension.",
+              "values": [],
+              "default": "",
+              "example": "clip_transcription"
+            },
+            "ext": {
+              "type": "text",
+              "required": true,
+              "description": "Markor note extension.",
+              "values": [],
+              "default": "",
+              "example": "txt"
             }
           }
         }

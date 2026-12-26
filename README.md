@@ -254,7 +254,10 @@ address in one tap.
   one video runs through the Pixel camera's photo/video modes without the model.
 - On Android, **Markor** receipt transcription opens `receipt.png` in Simple Gallery Pro,
   reads the OCR transaction lines (ISO dates survive privacy redaction), prepends the fixed
-  `Date, Item, Amount` CSV header, then creates and saves the named note in Markor.
+  `Date, Item, Amount` CSV header, then creates and saves the named note in Markor. Video
+  frame transcription opens the named download in VLC, isolates the yellow caption ink
+  from the noisy video frames with a multi-frame OCR majority, appends each distinct frame
+  once, then creates and saves the comma-separated transcription note in Markor.
 - On Android, **Markor** merge-notes coverage reads each named source note's editor text
   into mission variables (`capture`), then creates the extensionless destination note and
   types the three captured contents separated by blank lines before Save.

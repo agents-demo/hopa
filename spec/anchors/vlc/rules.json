@@ -9,7 +9,8 @@
       "intent_value": [
         "create_playlist_two",
         "create_playlist_three",
-        "create_two_playlists"
+        "create_two_playlists",
+        "transcribe_video"
       ],
       "progress_kind": "last_call",
       "progress_value": "sW1",
@@ -18,12 +19,13 @@
     },
     {
       "id": "rW2",
-      "decision": "sW3",
+      "decision": "s0",
       "intent_kind": "mission_kind",
       "intent_value": [
         "create_playlist_two",
         "create_playlist_three",
-        "create_two_playlists"
+        "create_two_playlists",
+        "transcribe_video"
       ],
       "progress_kind": "last_call",
       "progress_value": "sW2",
@@ -37,7 +39,8 @@
       "intent_value": [
         "create_playlist_two",
         "create_playlist_three",
-        "create_two_playlists"
+        "create_two_playlists",
+        "transcribe_video"
       ],
       "progress_kind": "last_call",
       "progress_value": "sW3",
@@ -51,7 +54,8 @@
       "intent_value": [
         "create_playlist_two",
         "create_playlist_three",
-        "create_two_playlists"
+        "create_two_playlists",
+        "transcribe_video"
       ],
       "progress_kind": "last_call",
       "progress_value": "s0",
@@ -65,7 +69,8 @@
       "intent_value": [
         "create_playlist_two",
         "create_playlist_three",
-        "create_two_playlists"
+        "create_two_playlists",
+        "transcribe_video"
       ],
       "progress_kind": "last_call",
       "progress_value": "s1",
@@ -701,6 +706,222 @@
       "progress_value": "m10",
       "probability": 0.99,
       "description": "Last playlist2 file g5 -> finish with then"
+    },
+    {
+      "id": "r-tv-download-favorite",
+      "decision": "sDownload",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_video"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.97,
+      "description": "Open Download from the Favorites tile"
+    },
+    {
+      "id": "r-tv-download-folder",
+      "decision": "sDownload",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_video"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.97,
+      "description": "Open Download folder from Internal memory"
+    },
+    {
+      "id": "r-tv-open-video",
+      "decision": "vTips",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_video"
+      ],
+      "progress_kind": "history_not_has",
+      "progress_value": "vPlayer",
+      "probability": 0.97,
+      "description": "Open the requested video in VLC"
+    },
+    {
+      "id": "r-tv-close-tips",
+      "decision": "vPlayer",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_video"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "vTips",
+      "probability": 0.97,
+      "description": "Close the player tips overlay"
+    },
+    {
+      "id": "r-tv-wait1",
+      "decision": "vPlayer",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_video"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "vPlayer:1",
+      "probability": 0.97,
+      "description": "Capture frame 1 then wait"
+    },
+    {
+      "id": "r-tv-wait2",
+      "decision": "vPlayer",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_video"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "vPlayer:2",
+      "probability": 0.97,
+      "description": "Wait for frame 2"
+    },
+    {
+      "id": "r-tv-wait3",
+      "decision": "vPlayer",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_video"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "vPlayer:3",
+      "probability": 0.97,
+      "description": "Wait for frame 3"
+    },
+    {
+      "id": "r-tv-wait4",
+      "decision": "vPlayer",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_video"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "vPlayer:4",
+      "probability": 0.97,
+      "description": "Wait for frame 4"
+    },
+    {
+      "id": "r-tv-wait5",
+      "decision": "vPlayer",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_video"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "vPlayer:5",
+      "probability": 0.97,
+      "description": "Wait until the clip ends"
+    },
+    {
+      "id": "r-tv-back-markor",
+      "decision": "mHome",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_video"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "vPlayer",
+      "probability": 0.97,
+      "description": "Launch Markor after the clip ends"
+    },
+    {
+      "id": "r-tv-markor-new",
+      "decision": "mName",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_video"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mHome",
+      "probability": 0.97,
+      "description": "Open the new-file dialog in Markor"
+    },
+    {
+      "id": "r-tv-markor-focus-name",
+      "decision": "mName",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_video"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mDialog",
+      "probability": 0.97,
+      "description": "Focus the note name field"
+    },
+    {
+      "id": "r-tv-markor-type-name",
+      "decision": "mNamed",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_video"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mName",
+      "probability": 0.97,
+      "description": "Type the note name"
+    },
+    {
+      "id": "r-tv-markor-focus-ext",
+      "decision": "mExt",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_video"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mNamed",
+      "probability": 0.97,
+      "description": "Focus the extension field"
+    },
+    {
+      "id": "r-tv-markor-type-ext",
+      "decision": "mExtTyped",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_video"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mExt",
+      "probability": 0.97,
+      "description": "Type the extension"
+    },
+    {
+      "id": "r-tv-markor-ok",
+      "decision": "mEditor",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_video"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mExtTyped",
+      "probability": 0.97,
+      "description": "Create the note"
+    },
+    {
+      "id": "r-tv-markor-type-text",
+      "decision": "mTyped",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_video"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mEditor",
+      "probability": 0.97,
+      "description": "Type the transcription"
+    },
+    {
+      "id": "r-tv-markor-save",
+      "decision": "mSaved",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_video"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mTyped",
+      "probability": 0.97,
+      "description": "Save the note"
     }
   ]
 }

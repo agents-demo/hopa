@@ -219,6 +219,8 @@ object AnchorLoader {
             first = it["first"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             limit = (it["limit"] as? JsonPrimitive)?.intOrNull,
             append = it["append"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            appendUnique = it["append_unique"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            appendSeparator = it["append_separator"]?.text()?.takeIf { t -> t.isNotEmpty() },
             minY = (it["min_y"] as? JsonPrimitive)?.intOrNull,
             maxY = (it["max_y"] as? JsonPrimitive)?.intOrNull,
             point = point,

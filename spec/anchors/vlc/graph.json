@@ -3,8 +3,8 @@
     "app": "VLC",
     "package": "org.videolan.vlc",
     "screen": "1080x2400",
-    "states": "28",
-    "transitions": "89",
+    "states": "40",
+    "transitions": "103",
     "note": "VLC browse Internal memory -> VLCVideos -> per-file More Actions menu via row_text -> Add to playlist -> new sheet SAVE first file, existing playlist row for later files; final uses then.",
     "synthetic_states": [
       "sFinish"
@@ -72,7 +72,7 @@
       },
       "transitions": [
         {
-          "to": "sW3",
+          "to": "s0",
           "op": "click",
           "action": "ui.click(OK rationale)",
           "target": "OK on notification rationale",
@@ -205,6 +205,21 @@
             ],
             "tap": "clickable_ancestor"
           }
+        },
+        {
+          "to": "sDownload",
+          "op": "click",
+          "action": "ui.click(the Download favorite tile)",
+          "target": "the Download favorite media tile",
+          "find": {
+            "by": "text",
+            "value": "Download",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
         }
       ],
       "explored": [
@@ -273,6 +288,23 @@
               800
             ],
             "duration_ms": 300
+          }
+        },
+        {
+          "to": "sDownload",
+          "op": "click",
+          "action": "ui.click(Download folder)",
+          "target": "the Download folder row",
+          "find": {
+            "by": "text",
+            "value": "Download",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/title"
+            ],
+            "tap": "clickable_ancestor",
+            "scroll": "both",
+            "scroll_max": 3
           }
         }
       ],
@@ -2202,6 +2234,554 @@
       ],
       "explored": [
         "Existing playlist sheet while adding later files to playlist 2."
+      ]
+    },
+    {
+      "id": "sDownload",
+      "label": "VLC Download list with video files",
+      "final": false,
+      "identify": {
+        "priority": 45,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/browser_container"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/item_more"
+          },
+          {
+            "kind": "text_regex",
+            "value": "(?i)^.*\\.mp4$"
+          },
+          {
+            "kind": "text",
+            "value": "Download"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.videolan.vlc:id/browser_container"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "vTips",
+          "op": "click",
+          "action": "ui.click(the requested video ${video})",
+          "target": "the named video row in Download",
+          "find": {
+            "by": "text",
+            "value": "${video}",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/title"
+            ],
+            "tap": "clickable_ancestor",
+            "scroll": "both",
+            "scroll_max": 4
+          }
+        },
+        {
+          "to": "mHome",
+          "op": "launch",
+          "action": "ui.launch(Markor after watching the video)",
+          "target": "launch Markor to write the transcription",
+          "find": null,
+          "text": "net.gsantner.markor"
+        }
+      ],
+      "explored": [
+        "Download has the requested video plus noise clips."
+      ]
+    },
+    {
+      "id": "vTips",
+      "label": "VLC video player tips overlay",
+      "final": false,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/player_root"
+          },
+          {
+            "kind": "text",
+            "value": "Video player tips",
+            "id": "org.videolan.vlc:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.videolan.vlc:id/player_root"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "vPlayer",
+          "op": "click",
+          "action": "ui.click(Close on the player tips)",
+          "target": "the Close control of the video player tips",
+          "find": {
+            "by": "desc",
+            "value": "Close",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "First play shows a tips overlay with a Close icon."
+      ]
+    },
+    {
+      "id": "vPlayer",
+      "label": "VLC video player showing frame caption OCR",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/player_root"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/surface_video"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.videolan.vlc:id/surface_video"
+        ]
+      },
+      "capture": {
+        "text": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?m)^([A-Za-z]{3,})$",
+          "occurrence": 1,
+          "append": true,
+          "append_unique": true,
+          "append_separator": ","
+        }
+      },
+      "transitions": [
+        {
+          "to": "vPlayer",
+          "op": "wait",
+          "action": "ui.wait(about six seconds to reach the next video frame)",
+          "target": "wait for the next frame caption",
+          "find": null,
+          "wait_ms": 1400
+        }
+      ],
+      "explored": [
+        "Video frames show a yellow name caption for eight seconds each; OCR text is appended once per unique frame."
+      ]
+    },
+    {
+      "id": "mHome",
+      "label": "Markor Files list - create button available",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/fab_add_new_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__list"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/nav_notebook"
+          },
+          {
+            "kind": "text",
+            "value": "Markor"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/fab_add_new_item"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "mName",
+          "op": "click",
+          "action": "ui.click(Create a new file or folder)",
+          "target": "the create new file or folder button",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/fab_add_new_item",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Markor file list opens on launch."
+      ]
+    },
+    {
+      "id": "mDialog",
+      "label": "Markor new file dialog",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__ext"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button3"
+          },
+          {
+            "kind": "text",
+            "value": "FOLDER",
+            "id": "android:id/button3"
+          },
+          {
+            "kind": "text",
+            "value": "OK",
+            "id": "android:id/button1"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/new_file_dialog__name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "mName",
+          "op": "click",
+          "action": "ui.click(Name field)",
+          "target": "the Name field",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "New document dialog has name and extension fields."
+      ]
+    },
+    {
+      "id": "mName",
+      "label": "Markor dialog Name field focused",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name"
+          },
+          {
+            "kind": "focused_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/new_file_dialog__name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "mNamed",
+          "op": "set_text",
+          "action": "ui.type(item name)",
+          "target": "the focused Name field",
+          "find": null,
+          "text": "${name}"
+        }
+      ],
+      "explored": [
+        "Name field focused."
+      ]
+    },
+    {
+      "id": "mNamed",
+      "label": "Markor dialog item name entered",
+      "final": false,
+      "identify": {
+        "priority": 55,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name"
+          },
+          {
+            "kind": "focused_text",
+            "value": "${name}",
+            "id": "net.gsantner.markor:id/new_file_dialog__name"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button3"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/new_file_dialog__name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "mExt",
+          "op": "click",
+          "action": "ui.click(desc='Extension field')",
+          "target": "the Extension field",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/new_file_dialog__ext",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Name entered; extension field is next."
+      ]
+    },
+    {
+      "id": "mExt",
+      "label": "Markor dialog Extension field focused",
+      "final": false,
+      "identify": {
+        "priority": 56,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__ext"
+          },
+          {
+            "kind": "focused_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__ext"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/new_file_dialog__ext"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "mExtTyped",
+          "op": "set_text",
+          "action": "ui.type(extension)",
+          "target": "the focused Extension field",
+          "find": null,
+          "text": ".${ext}"
+        }
+      ],
+      "explored": [
+        "Extension field focused."
+      ]
+    },
+    {
+      "id": "mExtTyped",
+      "label": "Markor dialog extension entered",
+      "final": false,
+      "identify": {
+        "priority": 56,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name"
+          },
+          {
+            "kind": "focused_text",
+            "value": ".${ext}",
+            "id": "net.gsantner.markor:id/new_file_dialog__ext"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/new_file_dialog__name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "mEditor",
+          "op": "click",
+          "action": "ui.click(OK)",
+          "target": "the OK button in the new file dialog",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Extension entered; OK creates the file."
+      ]
+    },
+    {
+      "id": "mEditor",
+      "label": "Markor editor - new blank note open",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/note__activity__text_note_title"
+          },
+          {
+            "kind": "text",
+            "value": "${name}",
+            "id": "net.gsantner.markor:id/note__activity__text_note_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "mTyped",
+          "op": "set_text",
+          "action": "ui.type(note text)",
+          "target": "the note editor",
+          "find": null,
+          "text": "${text}"
+        }
+      ],
+      "explored": [
+        "Blank note editor ready for the transcription."
+      ]
+    },
+    {
+      "id": "mTyped",
+      "label": "Markor editor - transcription entered",
+      "final": false,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "focused_text",
+            "value": "${text}",
+            "id": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "text",
+            "value": "${name}",
+            "id": "net.gsantner.markor:id/note__activity__text_note_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "mSaved",
+          "op": "click",
+          "action": "ui.click(desc='Save')",
+          "target": "the Save button in the note toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/action_save",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Transcription typed; Save writes the note."
+      ]
+    },
+    {
+      "id": "mSaved",
+      "label": "Markor note saved with the transcription",
+      "final": true,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "focused_text",
+            "value": "${text}",
+            "id": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "text",
+            "value": "${name}",
+            "id": "net.gsantner.markor:id/note__activity__text_note_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "Saved note still on screen with transcription text."
       ]
     }
   ]

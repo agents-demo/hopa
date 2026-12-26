@@ -270,6 +270,10 @@ data class Selector(
     val limit: Int? = null,
     /** Append this capture to an existing mission variable with comma-space. */
     val append: Boolean = false,
+    /** Append only when this value is not already present in the list. */
+    val appendUnique: Boolean = false,
+    /** Separator used by append (defaults to comma-space). */
+    val appendSeparator: String? = null,
     /** Only nodes whose top edge is at or below this y. */
     val minY: Int? = null,
     /** Only nodes whose top edge is above this y. */

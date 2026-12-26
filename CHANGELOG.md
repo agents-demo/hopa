@@ -2,6 +2,13 @@
 
 ## Unreleased - app
 
+- **VLC video-frame OCR transcription anchor** (`transcribe_video` in the VLC anchor,
+  with yellow-ink isolation and multi-frame OCR voting for noisy video frames, video OCR
+  result reuse for the immediate settled read, and anchor capture `append_unique` /
+  `append_separator` plus `history_not_has` rules): opens the named download in VLC,
+  captures each distinct caption once in order, and creates the comma-separated note in
+  Markor. Benchmark: `MarkorTranscribeVideo` passes with every step from `anchors` and no
+  handoffs on seeds 30 and 123 (18 / 17 steps, 19,742 / 19,825 planner tokens), reward 1.0.
 - **Markor receipt OCR transcription anchor** (`transcribe_receipt`, with selector
   `prefix` and ISO dates excluded from phone-number redaction): opens `receipt.png` in
   Simple Gallery Pro, captures the transaction lines from OCR, prepends the fixed

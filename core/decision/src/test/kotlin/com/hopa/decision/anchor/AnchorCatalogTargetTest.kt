@@ -244,6 +244,20 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld VLC video-transcription goal routes to the VLC anchor`() {
+        assertEquals(
+            "VLC",
+            AnchorCatalog.target(
+                apps,
+                "Transcribe the contents of video clip.mp4 by watching it in VLC player " +
+                    "(located in Download) and writing the sequence of strings shown on each " +
+                    "frame to the text file clip_transcription.txt in Markor as a comma " +
+                    "separated list.",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `an AndroidWorld Markor receipt-transcription goal routes to the Markor anchor`() {
         assertEquals(
             "Markor",

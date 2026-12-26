@@ -43,6 +43,16 @@
     {
       "prompt": "Open the camera app.",
       "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Transcribe the contents of video ZwUN_moment_70_.mp4 by watching it in VLC player (located in Download) and writing the sequence of strings shown on each frame to the text file ZwUN_moment_70__transcription.txt in Markor as a comma separated list. For example, if the first frame shows the text \"edna\" and the second frame shows the text \"pineapple\", then the text file should contains only the following text: \"edna, pineapple\".",
+      "status": "OK",
+      "kind": "transcribe_video",
+      "vars": {
+        "video": "ZwUN_moment_70_.mp4",
+        "name": "ZwUN_moment_70__transcription",
+        "ext": "txt"
+      }
     }
   ]
 }

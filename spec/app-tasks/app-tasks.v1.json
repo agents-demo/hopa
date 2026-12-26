@@ -4064,6 +4064,34 @@
           }
         },
         {
+          "id": "transcribe_video",
+          "description": "Transcribe the names shown in a VLC video into a Markor text file as a comma-separated list.",
+          "params": {
+            "video": {
+              "type": "text",
+              "required": true,
+              "description": "Video file name in Download.",
+              "example": "clip.mp4"
+            },
+            "name": {
+              "type": "text",
+              "required": true,
+              "description": "Markor note name without extension.",
+              "example": "clip_transcription"
+            },
+            "ext": {
+              "type": "text",
+              "required": true,
+              "description": "Markor note extension.",
+              "example": "txt"
+            }
+          },
+          "anchor": {
+            "kind": "transcribe_video",
+            "mission": "Transcribe the contents of video {video} by watching it in VLC player (located in Download) and writing the sequence of strings shown on each frame to the text file {name}.{ext} in Markor as a comma separated list."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

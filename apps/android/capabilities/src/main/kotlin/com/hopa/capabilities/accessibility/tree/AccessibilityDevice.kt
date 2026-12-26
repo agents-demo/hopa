@@ -45,6 +45,10 @@ class AccessibilityDevice(
 
     private var lastShot = 0L
 
+    /** The just-computed video-frame OCR, reused by the immediate settled read. */
+    private var lastVideoOcrAt = 0L
+    private var lastVideoOcrText = ""
+
     /** Set when the system refused the last capture; cleared per observation. */
     @Volatile
     private var captureBlocked = false
@@ -132,7 +136,25 @@ class AccessibilityDevice(
                 observation
             }
         }
-        val recognised = ScreenOcr.recognize(shot, SparseOcrPolicy.MAX_OCR_CHARS)
+        val video = hasVideoSurface(observation)
+        val now = System.currentTimeMillis()
+        val cachedVideo = video &&
+            now - lastVideoOcrAt in 0..2_100 &&
+            lastVideoOcrText.isNotEmpty()
+        val recognised = if (video) {
+            if (cachedVideo) {
+                lastVideoOcrText
+            } else {
+                val frames = mutableListOf(shot)
+                repeat(2) {
+                    delay(1_100)
+                    runCatching { screenshot() }.getOrNull()?.let { frames += it }
+                }
+                ScreenOcr.recognizeVideo(frames, SparseOcrPolicy.MAX_OCR_CHARS)
+            }
+        } else {
+            ScreenOcr.recognize(shot, SparseOcrPolicy.MAX_OCR_CHARS)
+        }
         if (recognised.isBlank()) {
             return observation
         }
@@ -144,6 +166,10 @@ class AccessibilityDevice(
             return blocked(observation)
         }
         val redacted = producer().redactText(recognised).take(SparseOcrPolicy.MAX_OCR_CHARS)
+        if (video && !cachedVideo) {
+            lastVideoOcrAt = System.currentTimeMillis()
+            lastVideoOcrText = redacted
+        }
         val merged = SparseOcrPolicy.merge(observation.text, redacted)
         val updated = observation.copy(
             text = merged,
@@ -154,6 +180,12 @@ class AccessibilityDevice(
         // would make a no-op action look "verified". The model still reads the
         // merged text; change detection does not.
         return updated
+    }
+
+    private fun hasVideoSurface(observation: Observation): Boolean {
+        fun walk(node: ObservationNode): Boolean =
+            node.id.orEmpty().endsWith("surface_video") || node.children.any(::walk)
+        return walk(observation.tree)
     }
 
     /**

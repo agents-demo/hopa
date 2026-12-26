@@ -542,7 +542,7 @@ class AnchorDecisionPolicy(
             calls += actual
         }
         chosen.graph.states[actual]?.capture?.forEach { (name, selector) ->
-            if (selector.append || selector.overwrite || variables[name].isNullOrBlank()) {
+            if (selector.append || selector.appendUnique || selector.overwrite || variables[name].isNullOrBlank()) {
                 val rawValues: List<String> = if (selector.all || selector.count || selector.maxDistanceMeters || selector.sumDurationMinutes || selector.sumDistanceMeters) {
                     ScreenMatcher.resolveAll(selector, nodes, variables)
                 } else {
@@ -597,8 +597,17 @@ class AnchorDecisionPolicy(
                 }
                 if (finalText.isNotEmpty()) {
                     val withPrefix = selector.prefix + finalText
-                    val previous = if (selector.append) variables[name].orEmpty() else ""
-                    variables[name] = if (previous.isBlank()) withPrefix else "$previous, $withPrefix"
+                    val append = selector.append || selector.appendUnique
+                    val previous = if (append) variables[name].orEmpty() else ""
+                    val separator = selector.appendSeparator ?: ", "
+                    if (selector.appendUnique) {
+                        val parts = previous.split(separator).map { it.trim() }.filter { it.isNotEmpty() }
+                        if (withPrefix !in parts) {
+                            variables[name] = (parts + withPrefix).joinToString(separator)
+                        }
+                    } else {
+                        variables[name] = if (previous.isBlank()) withPrefix else "$previous$separator$withPrefix"
+                    }
                 }
             }
         }

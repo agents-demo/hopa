@@ -562,6 +562,76 @@
         "finish"
       ],
       "expected": "m1"
+    },
+    {
+      "id": "tv1-download",
+      "task": "Transcribe the contents of video ZwUN_moment_70_.mp4 by watching it in VLC player (located in Download) and writing the sequence of strings shown on each frame to the text file ZwUN_moment_70__transcription.txt in Markor as a comma separated list. For example, if the first frame shows the text \"edna\" and the second frame shows the text \"pineapple\", then the text file should contains only the following text: \"edna, pineapple\".",
+      "kind": "transcribe_video",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1"
+      ],
+      "options": [
+        "sDownload",
+        "finish"
+      ],
+      "expected": "sDownload"
+    },
+    {
+      "id": "tv2-video",
+      "task": "Transcribe the contents of video ZwUN_moment_70_.mp4 by watching it in VLC player (located in Download) and writing the sequence of strings shown on each frame to the text file ZwUN_moment_70__transcription.txt in Markor as a comma separated list. For example, if the first frame shows the text \"edna\" and the second frame shows the text \"pineapple\", then the text file should contains only the following text: \"edna, pineapple\".",
+      "kind": "transcribe_video",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "sDownload"
+      ],
+      "options": [
+        "vTips",
+        "mHome",
+        "finish"
+      ],
+      "expected": "vTips"
+    },
+    {
+      "id": "tv3-back",
+      "task": "Transcribe the contents of video ZwUN_moment_70_.mp4 by watching it in VLC player (located in Download) and writing the sequence of strings shown on each frame to the text file ZwUN_moment_70__transcription.txt in Markor as a comma separated list. For example, if the first frame shows the text \"edna\" and the second frame shows the text \"pineapple\", then the text file should contains only the following text: \"edna, pineapple\".",
+      "kind": "transcribe_video",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "sDownload",
+        "vPlayer",
+        "vPlayer",
+        "sDownload"
+      ],
+      "options": [
+        "mHome",
+        "finish"
+      ],
+      "expected": "mHome"
+    },
+    {
+      "id": "tv4-new",
+      "task": "Transcribe the contents of video ZwUN_moment_70_.mp4 by watching it in VLC player (located in Download) and writing the sequence of strings shown on each frame to the text file ZwUN_moment_70__transcription.txt in Markor as a comma separated list. For example, if the first frame shows the text \"edna\" and the second frame shows the text \"pineapple\", then the text file should contains only the following text: \"edna, pineapple\".",
+      "kind": "transcribe_video",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "sDownload",
+        "vPlayer",
+        "sDownload",
+        "mHome"
+      ],
+      "options": [
+        "mName",
+        "finish"
+      ],
+      "expected": "mName"
     }
   ]
 }
