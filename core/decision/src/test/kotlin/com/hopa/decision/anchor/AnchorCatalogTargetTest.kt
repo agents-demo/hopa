@@ -365,6 +365,18 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld Pro Expense multi-add goal routes to its anchor`() {
+        assertEquals(
+            "Pro Expense",
+            AnchorCatalog.target(
+                apps,
+                "Add the following expenses into the pro expense:\nExpense: One\n amount_dollars: $10.00\n" +
+                    " category_name: Food\n note: Note one\n",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `an AndroidWorld Pro Expense delete goal routes to its anchor`() {
         assertEquals(
             "Pro Expense",

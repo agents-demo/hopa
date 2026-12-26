@@ -1,6 +1,6 @@
 {
   "name": "Pro Expense - next-state rules",
-  "provenance": "Hand-written rules for delete_expense_one (home row -> detail -> delete -> approval-gated CONFIRM then). add_expense missions walk s10 -> s11 -> s12 -> s13 -> s14 -> (s15|s17->s15a|s17->s19->s15b) -> s16 -> s22 -> Save then. delete_expense_three uses s30..s38 with three approval-gated CONFIRMs.",
+  "provenance": "Hand-written rules for delete_expense_one (home row -> detail -> delete -> approval-gated CONFIRM then). add_expense missions walk s10 -> s11 -> s12 -> s13 -> s14 -> (s15|s17->s15a|s17->s19->s15b) -> s16 -> s22 -> Save then. delete_expense_three uses s30..s38 with three approval-gated CONFIRMs. add_expense_three sequences s300..s350 with variable rules g1/g2/g3.",
   "rules": [
     {
       "id": "r01-open-expense",
@@ -326,6 +326,552 @@
       "progress_value": "s38",
       "probability": 0.95,
       "description": "delete_expense_three step s38 -> s30"
+    },
+    {
+      "id": "r80-add3-open",
+      "decision": "s300",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10",
+      "probability": 0.95,
+      "description": "home -> add expense 1 FAB"
+    },
+    {
+      "id": "r-add3-1-blank",
+      "decision": "s301",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s300",
+      "probability": 0.95,
+      "description": "expense 1 blank -> type name"
+    },
+    {
+      "id": "r-add3-1-name",
+      "decision": "s302",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s301",
+      "probability": 0.95,
+      "description": "expense 1 name -> focus amount"
+    },
+    {
+      "id": "r-add3-1-amount-focus",
+      "decision": "s303",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s302",
+      "probability": 0.95,
+      "description": "expense 1 amount focus -> type amount"
+    },
+    {
+      "id": "r-add3-1-amount-filled-init",
+      "decision": "s303",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s302",
+      "probability": 0.95,
+      "description": "expense 1 amount typed -> category selection"
+    },
+    {
+      "id": "r-add3-1-cat0",
+      "decision": "s306",
+      "intent_kind": "variable_value",
+      "variable": "g1",
+      "intent_value": [
+        "0"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s303",
+      "probability": 0.95,
+      "description": "expense 1 category group0 -> click visible chip"
+    },
+    {
+      "id": "r-add3-1-catSwipe1",
+      "decision": "s304",
+      "intent_kind": "variable_value",
+      "variable": "g1",
+      "intent_value": [
+        "1",
+        "2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s303",
+      "probability": 0.95,
+      "description": "expense 1 category group1/2 -> swipe once"
+    },
+    {
+      "id": "r-add3-1-initial-filled",
+      "decision": "s303",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s302",
+      "probability": 0.95,
+      "description": "expense 1 amount typed -> initial category row"
+    },
+    {
+      "id": "r-add3-1-cat1",
+      "decision": "s307",
+      "intent_kind": "variable_value",
+      "variable": "g1",
+      "intent_value": [
+        "1"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s304",
+      "probability": 0.95,
+      "description": "expense 1 group1 -> click scrolled chip"
+    },
+    {
+      "id": "r-add3-1-catSwipe2",
+      "decision": "s305",
+      "intent_kind": "variable_value",
+      "variable": "g1",
+      "intent_value": [
+        "2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s304",
+      "probability": 0.95,
+      "description": "expense 1 group2 -> swipe twice"
+    },
+    {
+      "id": "r-add3-1-cat2",
+      "decision": "s308",
+      "intent_kind": "variable_value",
+      "variable": "g1",
+      "intent_value": [
+        "2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s305",
+      "probability": 0.95,
+      "description": "expense 1 group2 -> click chip"
+    },
+    {
+      "id": "r-add3-1-sel0-note",
+      "decision": "s309",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s306",
+      "probability": 0.95,
+      "description": "expense 1 selected0 -> note"
+    },
+    {
+      "id": "r-add3-1-sel1-note",
+      "decision": "s309",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s307",
+      "probability": 0.95,
+      "description": "expense 1 selected1 -> note"
+    },
+    {
+      "id": "r-add3-1-sel2-note",
+      "decision": "s309",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s308",
+      "probability": 0.95,
+      "description": "expense 1 selected2 -> note"
+    },
+    {
+      "id": "r-add3-1-note-type",
+      "decision": "s310",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s309",
+      "probability": 0.95,
+      "description": "expense 1 note focus -> type note"
+    },
+    {
+      "id": "r-add3-1-save",
+      "decision": "s311",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s310",
+      "probability": 0.95,
+      "description": "expense 1 note filled -> save"
+    },
+    {
+      "id": "r-add3-1-home-fab",
+      "decision": "s320",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s311",
+      "probability": 0.95,
+      "description": "after save expense 1 -> next add FAB"
+    },
+    {
+      "id": "r-add3-2-blank",
+      "decision": "s321",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s320",
+      "probability": 0.95,
+      "description": "expense 2 blank -> type name"
+    },
+    {
+      "id": "r-add3-2-name",
+      "decision": "s322",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s321",
+      "probability": 0.95,
+      "description": "expense 2 name -> focus amount"
+    },
+    {
+      "id": "r-add3-2-amount-focus",
+      "decision": "s323",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s322",
+      "probability": 0.95,
+      "description": "expense 2 amount focus -> type amount"
+    },
+    {
+      "id": "r-add3-2-cat0",
+      "decision": "s326",
+      "intent_kind": "variable_value",
+      "variable": "g2",
+      "intent_value": [
+        "0"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s323",
+      "probability": 0.95,
+      "description": "expense 2 category group0 -> click visible chip"
+    },
+    {
+      "id": "r-add3-2-catSwipe1",
+      "decision": "s324",
+      "intent_kind": "variable_value",
+      "variable": "g2",
+      "intent_value": [
+        "1",
+        "2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s323",
+      "probability": 0.95,
+      "description": "expense 2 category group1/2 -> swipe once"
+    },
+    {
+      "id": "r-add3-2-cat1",
+      "decision": "s327",
+      "intent_kind": "variable_value",
+      "variable": "g2",
+      "intent_value": [
+        "1"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s324",
+      "probability": 0.95,
+      "description": "expense 2 group1 -> click scrolled chip"
+    },
+    {
+      "id": "r-add3-2-catSwipe2",
+      "decision": "s325",
+      "intent_kind": "variable_value",
+      "variable": "g2",
+      "intent_value": [
+        "2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s324",
+      "probability": 0.95,
+      "description": "expense 2 group2 -> swipe twice"
+    },
+    {
+      "id": "r-add3-2-cat2",
+      "decision": "s328",
+      "intent_kind": "variable_value",
+      "variable": "g2",
+      "intent_value": [
+        "2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s325",
+      "probability": 0.95,
+      "description": "expense 2 group2 -> click chip"
+    },
+    {
+      "id": "r-add3-2-sel0-note",
+      "decision": "s329",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s326",
+      "probability": 0.95,
+      "description": "expense 2 selected0 -> note"
+    },
+    {
+      "id": "r-add3-2-sel1-note",
+      "decision": "s329",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s327",
+      "probability": 0.95,
+      "description": "expense 2 selected1 -> note"
+    },
+    {
+      "id": "r-add3-2-sel2-note",
+      "decision": "s329",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s328",
+      "probability": 0.95,
+      "description": "expense 2 selected2 -> note"
+    },
+    {
+      "id": "r-add3-2-note-type",
+      "decision": "s330",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s329",
+      "probability": 0.95,
+      "description": "expense 2 note focus -> type note"
+    },
+    {
+      "id": "r-add3-2-save",
+      "decision": "s331",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s330",
+      "probability": 0.95,
+      "description": "expense 2 note filled -> save"
+    },
+    {
+      "id": "r-add3-2-home-fab",
+      "decision": "s340",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s331",
+      "probability": 0.95,
+      "description": "after save expense 2 -> next add FAB"
+    },
+    {
+      "id": "r-add3-3-blank",
+      "decision": "s341",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s340",
+      "probability": 0.95,
+      "description": "expense 3 blank -> type name"
+    },
+    {
+      "id": "r-add3-3-name",
+      "decision": "s342",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s341",
+      "probability": 0.95,
+      "description": "expense 3 name -> focus amount"
+    },
+    {
+      "id": "r-add3-3-amount-focus",
+      "decision": "s343",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s342",
+      "probability": 0.95,
+      "description": "expense 3 amount focus -> type amount"
+    },
+    {
+      "id": "r-add3-3-cat0",
+      "decision": "s346",
+      "intent_kind": "variable_value",
+      "variable": "g3",
+      "intent_value": [
+        "0"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s343",
+      "probability": 0.95,
+      "description": "expense 3 category group0 -> click visible chip"
+    },
+    {
+      "id": "r-add3-3-catSwipe1",
+      "decision": "s344",
+      "intent_kind": "variable_value",
+      "variable": "g3",
+      "intent_value": [
+        "1",
+        "2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s343",
+      "probability": 0.95,
+      "description": "expense 3 category group1/2 -> swipe once"
+    },
+    {
+      "id": "r-add3-3-cat1",
+      "decision": "s347",
+      "intent_kind": "variable_value",
+      "variable": "g3",
+      "intent_value": [
+        "1"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s344",
+      "probability": 0.95,
+      "description": "expense 3 group1 -> click scrolled chip"
+    },
+    {
+      "id": "r-add3-3-catSwipe2",
+      "decision": "s345",
+      "intent_kind": "variable_value",
+      "variable": "g3",
+      "intent_value": [
+        "2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s344",
+      "probability": 0.95,
+      "description": "expense 3 group2 -> swipe twice"
+    },
+    {
+      "id": "r-add3-3-cat2",
+      "decision": "s348",
+      "intent_kind": "variable_value",
+      "variable": "g3",
+      "intent_value": [
+        "2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s345",
+      "probability": 0.95,
+      "description": "expense 3 group2 -> click chip"
+    },
+    {
+      "id": "r-add3-3-sel0-note",
+      "decision": "s349",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s346",
+      "probability": 0.95,
+      "description": "expense 3 selected0 -> note"
+    },
+    {
+      "id": "r-add3-3-sel1-note",
+      "decision": "s349",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s347",
+      "probability": 0.95,
+      "description": "expense 3 selected1 -> note"
+    },
+    {
+      "id": "r-add3-3-sel2-note",
+      "decision": "s349",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s348",
+      "probability": 0.95,
+      "description": "expense 3 selected2 -> note"
+    },
+    {
+      "id": "r-add3-3-note-type",
+      "decision": "s350",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s349",
+      "probability": 0.95,
+      "description": "expense 3 note focus -> type note"
+    },
+    {
+      "id": "r-add3-3-save",
+      "decision": "s10",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expense_three"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s350",
+      "probability": 0.95,
+      "description": "expense 3 note filled -> save"
     }
   ]
 }

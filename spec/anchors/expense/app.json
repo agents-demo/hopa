@@ -28,7 +28,7 @@
     },
     {
       "kind": "add_expense",
-      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+expenses\\s+into\\s+the\\s+pro\\s+expense:\\s*expense:\\s*(?P<name>.+?)\\s+amount_dollars:\\s*\\$?(?P<amount>[0-9]+(?:\\.[0-9]+)?)\\s+category_name:\\s*(?P<category>Food|Income|Housing|Social|Entertainment)\\s+note:\\s*(?P<note>.+?)\\s*$",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+expenses\\s+into\\s+the\\s+pro\\s+expense:\\s*expense:\\s*(?P<name>(?:(?!\\s+expense:).)+?)\\s+amount_dollars:\\s*\\$?(?P<amount>[0-9]+(?:\\.[0-9]+)?)\\s+category_name:\\s*(?P<category>Food|Income|Housing|Social|Entertainment)\\s+note:\\s*(?P<note>(?:(?!\\s+expense:).)+?)\\s*$",
       "fields": {
         "name": "text",
         "amount": "text",
@@ -39,7 +39,7 @@
     },
     {
       "kind": "add_expense",
-      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+expenses\\s+into\\s+the\\s+pro\\s+expense:\\s*name\\|amount_dollars\\|category_name\\|note\\s+(?P<name>.+?)\\|\\$?(?P<amount>[0-9]+(?:\\.[0-9]+)?)\\|(?P<category>Food|Income|Housing|Social|Entertainment)\\|(?P<note>.+?)\\s*$",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+expenses\\s+into\\s+the\\s+pro\\s+expense:\\s*name\\|amount_dollars\\|category_name\\|note\\s+(?P<name>[^|]+?)\\|\\$?(?P<amount>[0-9]+(?:\\.[0-9]+)?)\\|(?P<category>Food|Income|Housing|Social|Entertainment)\\|(?P<note>[^|]+?)\\s*$",
       "fields": {
         "name": "text",
         "amount": "text",
@@ -50,7 +50,7 @@
     },
     {
       "kind": "add_expense_swipe",
-      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+expenses\\s+into\\s+the\\s+pro\\s+expense:\\s*expense:\\s*(?P<name>.+?)\\s+amount_dollars:\\s*\\$?(?P<amount>[0-9]+(?:\\.[0-9]+)?)\\s+category_name:\\s*(?P<category>Transportation|Clothes|Health Care)\\s+note:\\s*(?P<note>.+?)\\s*$",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+expenses\\s+into\\s+the\\s+pro\\s+expense:\\s*expense:\\s*(?P<name>(?:(?!\\s+expense:).)+?)\\s+amount_dollars:\\s*\\$?(?P<amount>[0-9]+(?:\\.[0-9]+)?)\\s+category_name:\\s*(?P<category>Transportation|Clothes|Health Care)\\s+note:\\s*(?P<note>(?:(?!\\s+expense:).)+?)\\s*$",
       "fields": {
         "name": "text",
         "amount": "text",
@@ -61,7 +61,7 @@
     },
     {
       "kind": "add_expense_swipe",
-      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+expenses\\s+into\\s+the\\s+pro\\s+expense:\\s*name\\|amount_dollars\\|category_name\\|note\\s+(?P<name>.+?)\\|\\$?(?P<amount>[0-9]+(?:\\.[0-9]+)?)\\|(?P<category>Transportation|Clothes|Health Care)\\|(?P<note>.+?)\\s*$",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+expenses\\s+into\\s+the\\s+pro\\s+expense:\\s*name\\|amount_dollars\\|category_name\\|note\\s+(?P<name>[^|]+?)\\|\\$?(?P<amount>[0-9]+(?:\\.[0-9]+)?)\\|(?P<category>Transportation|Clothes|Health Care)\\|(?P<note>[^|]+?)\\s*$",
       "fields": {
         "name": "text",
         "amount": "text",
@@ -72,7 +72,7 @@
     },
     {
       "kind": "add_expense_swipe2",
-      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+expenses\\s+into\\s+the\\s+pro\\s+expense:\\s*expense:\\s*(?P<name>.+?)\\s+amount_dollars:\\s*\\$?(?P<amount>[0-9]+(?:\\.[0-9]+)?)\\s+category_name:\\s*(?P<category>Education|Donation|Others)\\s+note:\\s*(?P<note>.+?)\\s*$",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+expenses\\s+into\\s+the\\s+pro\\s+expense:\\s*expense:\\s*(?P<name>(?:(?!\\s+expense:).)+?)\\s+amount_dollars:\\s*\\$?(?P<amount>[0-9]+(?:\\.[0-9]+)?)\\s+category_name:\\s*(?P<category>Education|Donation|Others)\\s+note:\\s*(?P<note>(?:(?!\\s+expense:).)+?)\\s*$",
       "fields": {
         "name": "text",
         "amount": "text",
@@ -83,7 +83,7 @@
     },
     {
       "kind": "add_expense_swipe2",
-      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+expenses\\s+into\\s+the\\s+pro\\s+expense:\\s*name\\|amount_dollars\\|category_name\\|note\\s+(?P<name>.+?)\\|\\$?(?P<amount>[0-9]+(?:\\.[0-9]+)?)\\|(?P<category>Education|Donation|Others)\\|(?P<note>.+?)\\s*$",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+following\\s+expenses\\s+into\\s+the\\s+pro\\s+expense:\\s*name\\|amount_dollars\\|category_name\\|note\\s+(?P<name>[^|]+?)\\|\\$?(?P<amount>[0-9]+(?:\\.[0-9]+)?)\\|(?P<category>Education|Donation|Others)\\|(?P<note>[^|]+?)\\s*$",
       "fields": {
         "name": "text",
         "amount": "text",
@@ -101,16 +101,177 @@
         "e3": "text"
       },
       "engine_task": "delete three expenses"
+    },
+    {
+      "kind": "add_expense_three",
+      "pattern": "^(?:please\\s+)?Add\\s+the\\s+following\\s+expenses\\s+into\\s+the\\s+pro\\s+expense:\\s*Expense:\\s*(?P<n1>[^\\n]+?)\\s+amount_dollars:\\s*\\$?(?P<a1>[0-9.]+)\\s+category_name:\\s*(?P<c1>[^\\n]+?)\\s+note:\\s*(?P<o1>[^\\n]+?)\\s+Expense:\\s*(?P<n2>[^\\n]+?)\\s+amount_dollars:\\s*\\$?(?P<a2>[0-9.]+)\\s+category_name:\\s*(?P<c2>[^\\n]+?)\\s+note:\\s*(?P<o2>[^\\n]+?)\\s+Expense:\\s*(?P<n3>[^\\n]+?)\\s+amount_dollars:\\s*\\$?(?P<a3>[0-9.]+)\\s+category_name:\\s*(?P<c3>[^\\n]+?)\\s+note:\\s*(?P<o3>[^\\n]+?)\\s*$",
+      "fields": {
+        "n1": "text",
+        "a1": "text",
+        "c1": "text",
+        "o1": "text",
+        "g1": "text",
+        "n2": "text",
+        "a2": "text",
+        "c2": "text",
+        "o2": "text",
+        "g2": "text",
+        "n3": "text",
+        "a3": "text",
+        "c3": "text",
+        "o3": "text",
+        "g3": "text"
+      },
+      "keep_lines": true,
+      "derive": {
+        "g1": {
+          "source": "c1",
+          "values": {
+            "food": "0",
+            "income": "0",
+            "housing": "0",
+            "social": "0",
+            "entertainment": "0",
+            "transportation": "1",
+            "clothes": "1",
+            "health care": "1",
+            "education": "2",
+            "donation": "2",
+            "others": "2"
+          }
+        },
+        "g2": {
+          "source": "c2",
+          "values": {
+            "food": "0",
+            "income": "0",
+            "housing": "0",
+            "social": "0",
+            "entertainment": "0",
+            "transportation": "1",
+            "clothes": "1",
+            "health care": "1",
+            "education": "2",
+            "donation": "2",
+            "others": "2"
+          }
+        },
+        "g3": {
+          "source": "c3",
+          "values": {
+            "food": "0",
+            "income": "0",
+            "housing": "0",
+            "social": "0",
+            "entertainment": "0",
+            "transportation": "1",
+            "clothes": "1",
+            "health care": "1",
+            "education": "2",
+            "donation": "2",
+            "others": "2"
+          }
+        }
+      },
+      "engine_task": "add three expenses"
+    },
+    {
+      "kind": "add_expense_three",
+      "pattern": "^(?:please\\s+)?Add\\s+the\\s+following\\s+expenses\\s+into\\s+the\\s+pro\\s+expense:\\s*name\\|amount_dollars\\|category_name\\|note\\s+(?P<n1>[^|\\r\\n]+?)\\|\\$?(?P<a1>[0-9.]+)\\|(?P<c1>[^|\\r\\n]+?)\\|(?P<o1>[^\\r\\n]+)\\s+(?P<n2>[^|\\r\\n]+?)\\|\\$?(?P<a2>[0-9.]+)\\|(?P<c2>[^|\\r\\n]+?)\\|(?P<o2>[^\\r\\n]+)\\s+(?P<n3>[^|\\r\\n]+?)\\|\\$?(?P<a3>[0-9.]+)\\|(?P<c3>[^|\\r\\n]+?)\\|(?P<o3>[^\\r\\n]+)\\s*$",
+      "fields": {
+        "n1": "text",
+        "a1": "text",
+        "c1": "text",
+        "o1": "text",
+        "g1": "text",
+        "n2": "text",
+        "a2": "text",
+        "c2": "text",
+        "o2": "text",
+        "g2": "text",
+        "n3": "text",
+        "a3": "text",
+        "c3": "text",
+        "o3": "text",
+        "g3": "text"
+      },
+      "keep_lines": true,
+      "derive": {
+        "g1": {
+          "source": "c1",
+          "values": {
+            "food": "0",
+            "income": "0",
+            "housing": "0",
+            "social": "0",
+            "entertainment": "0",
+            "transportation": "1",
+            "clothes": "1",
+            "health care": "1",
+            "education": "2",
+            "donation": "2",
+            "others": "2"
+          }
+        },
+        "g2": {
+          "source": "c2",
+          "values": {
+            "food": "0",
+            "income": "0",
+            "housing": "0",
+            "social": "0",
+            "entertainment": "0",
+            "transportation": "1",
+            "clothes": "1",
+            "health care": "1",
+            "education": "2",
+            "donation": "2",
+            "others": "2"
+          }
+        },
+        "g3": {
+          "source": "c3",
+          "values": {
+            "food": "0",
+            "income": "0",
+            "housing": "0",
+            "social": "0",
+            "entertainment": "0",
+            "transportation": "1",
+            "clothes": "1",
+            "health care": "1",
+            "education": "2",
+            "donation": "2",
+            "others": "2"
+          }
+        }
+      },
+      "engine_task": "add three expenses"
     }
   ],
   "mask_vars": [
+    "a1",
+    "a2",
+    "a3",
     "amount",
+    "c1",
+    "c2",
+    "c3",
     "category",
     "e1",
     "e2",
     "e3",
+    "g1",
+    "g2",
+    "g3",
+    "n1",
+    "n2",
+    "n3",
     "name",
-    "note"
+    "note",
+    "o1",
+    "o2",
+    "o3"
   ],
   "task_mask": true,
   "label_cues": {
@@ -133,6 +294,10 @@
     "delete_expense_three": [
       "delete",
       "expense"
+    ],
+    "add_expense_three": [
+      "add",
+      "expense"
     ]
   },
   "finish_states": [],
@@ -141,7 +306,8 @@
     "add_expense": "Adds one expense through the Expense Entry form; category selection swipes horizontally based on the category group.",
     "add_expense_swipe": "Adds one expense through the Expense Entry form; category selection swipes horizontally based on the category group.",
     "add_expense_swipe2": "Adds one expense through the Expense Entry form; category selection swipes horizontally based on the category group.",
-    "delete_expense_three": "Deletes three named expenses in order from home rows, each CONFIRM approval-gated; the third confirm finishes with then."
+    "delete_expense_three": "Deletes three named expenses in order from home rows, each CONFIRM approval-gated; the third confirm finishes with then.",
+    "add_expense_three": "Adds three expenses sequentially through Expense Entry forms; category row swipes are selected from derived category groups."
   },
   "error_texts": [],
   "evidence_prefix": "expense"

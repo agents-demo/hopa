@@ -103,6 +103,11 @@ object MissionParser {
                 }
                 resolved.forEachIndexed { i, ch -> variables["$target${i + 1}"] = ch.toString() }
             }
+            for ((target, specDerive) in spec.derive) {
+                variables[specDerive.source]?.let { sourceValue ->
+                    specDerive.values[sourceValue.lowercase()]?.let { variables[target] = it }
+                }
+            }
             val problems = spec.fields.mapNotNull { (field, kind) ->
                 checkField(field, variables[field].orEmpty(), kind)
             }.toMutableList()

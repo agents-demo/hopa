@@ -593,7 +593,7 @@ class AnchorDecisionPolicy(
             }
         }
         val options = state.transitions.map { it.to }.toSet() + AnchorEngine.FINISH
-        val prediction = AnchorEngine.predict(chosen.rules, task, calls, options, threshold, kind = kind)
+        val prediction = AnchorEngine.predict(chosen.rules, task, calls, options, threshold, kind = kind, variables = variables)
         if (prediction.askModel) {
             lastFailure = Failure.ASK_MODEL
             return pass("rules abstain at $actual")

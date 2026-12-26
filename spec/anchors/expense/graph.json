@@ -3,10 +3,10 @@
     "app": "Pro Expense",
     "package": "com.arduia.expense",
     "screen": "1080x2400",
-    "states": "24",
-    "transitions": "26",
+    "states": "59",
+    "transitions": "68",
     "task": "Delete the following expenses from pro expense: ${name}.",
-    "note": "Shaped from the AndroidWorld ExpenseDeleteSingle model run and live uiautomator dumps of com.arduia.expense. Home recent row -> detail sheet -> delete -> Delete Items CONFIRM (approval-gated then). add_expense missions fill Expense Entry name/amount, swipe category row 0-2 times by category group, pick category by exact text, fill note, Save (then). delete_expense_three walks s30->s31->s32(approval)->s33->s34->s35(approval)->s36->s37->s38(approval then).",
+    "note": "Shaped from the AndroidWorld ExpenseDeleteSingle model run and live uiautomator dumps of com.arduia.expense. Home recent row -> detail sheet -> delete -> Delete Items CONFIRM (approval-gated then). add_expense missions fill Expense Entry name/amount, swipe category row 0-2 times by category group, pick category by exact text, fill note, Save (then). delete_expense_three walks s30->s31->s32(approval)->s33->s34->s35(approval)->s36->s37->s38(approval then). add_expense_three sequences three add flows s300..s350 with derived category groups g1/g2/g3.",
     "generated_from": "live uiautomator dumps of com.arduia.expense",
     "synthetic_states": []
   },
@@ -185,6 +185,17 @@
           "to": "s11",
           "op": "click",
           "action": "ui.click(Add expense FAB)",
+          "target": "the main add expense FAB",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/fb_main_add",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s300",
+          "op": "click",
+          "action": "ui.click(Add expense FAB for expense 1)",
           "target": "the main add expense FAB",
           "find": {
             "by": "resource-id",
@@ -1183,6 +1194,1736 @@
       ],
       "explored": [
         "Delete opens the Delete Items sheet with CONFIRM; CONFIRM removes the row."
+      ]
+    },
+    {
+      "id": "s300",
+      "label": "Add expense 1: blank name focused",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edl_name"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_name"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/btn_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s301",
+          "op": "set_text",
+          "action": "ui.type(expense name)",
+          "target": "the focused expense name field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_name",
+            "match": "exact"
+          },
+          "text": "${n1}"
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s301",
+      "label": "Add expense 1: name filled",
+      "final": false,
+      "identify": {
+        "priority": 46,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_name"
+          },
+          {
+            "kind": "text",
+            "value": "${n1}",
+            "id": "com.arduia.expense:id/edt_name"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_amount"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s302",
+          "op": "click",
+          "action": "ui.click(amount field)",
+          "target": "the expense amount field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_amount",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s302",
+      "label": "Add expense 1: amount focused",
+      "final": false,
+      "identify": {
+        "priority": 48,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "focused_id",
+            "value": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "text",
+            "value": "Amount",
+            "id": "com.arduia.expense:id/edt_amount"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s303",
+          "op": "set_text",
+          "action": "ui.type(expense amount)",
+          "target": "the focused amount field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_amount",
+            "match": "exact"
+          },
+          "text": "${a1}"
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s303",
+      "label": "Add expense 1: amount filled, category row initial",
+      "final": false,
+      "identify": {
+        "priority": 47,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "text",
+            "value": "${a1}",
+            "id": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_category"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/edt_amount",
+          "com.arduia.expense:id/rv_category",
+          "com.arduia.expense:id/tv_name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s306",
+          "op": "click",
+          "action": "ui.click(the category '${c1}')",
+          "target": "the visible category chip '${c1}'",
+          "find": {
+            "by": "text",
+            "value": "${c1}",
+            "match": "exact",
+            "within_ids": [
+              "com.arduia.expense:id/tv_name"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s304",
+          "op": "swipe",
+          "action": "ui.swipe(category row left)",
+          "target": "scroll the category row left",
+          "find": null,
+          "move": {
+            "from": [
+              950,
+              820
+            ],
+            "to": [
+              150,
+              820
+            ],
+            "duration_ms": 500
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s304",
+      "label": "Add expense 1: category row scrolled once",
+      "final": false,
+      "identify": {
+        "priority": 48,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_category"
+          },
+          {
+            "kind": "text",
+            "value": "${a1}",
+            "id": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "text",
+            "value": "Health Care",
+            "id": "com.arduia.expense:id/tv_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/rv_category",
+          "com.arduia.expense:id/tv_name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s307",
+          "op": "click",
+          "action": "ui.click(the category '${c1}')",
+          "target": "the scrolled category chip '${c1}'",
+          "find": {
+            "by": "text",
+            "value": "${c1}",
+            "match": "exact",
+            "within_ids": [
+              "com.arduia.expense:id/tv_name"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s305",
+          "op": "swipe",
+          "action": "ui.swipe(category row left)",
+          "target": "scroll the category row left",
+          "find": null,
+          "move": {
+            "from": [
+              950,
+              820
+            ],
+            "to": [
+              150,
+              820
+            ],
+            "duration_ms": 500
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s305",
+      "label": "Add expense 1: category row scrolled twice",
+      "final": false,
+      "identify": {
+        "priority": 49,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_category"
+          },
+          {
+            "kind": "text",
+            "value": "${a1}",
+            "id": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "text",
+            "value": "Others",
+            "id": "com.arduia.expense:id/tv_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/rv_category",
+          "com.arduia.expense:id/tv_name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s308",
+          "op": "click",
+          "action": "ui.click(the category '${c1}')",
+          "target": "the category chip '${c1}' after two swipes",
+          "find": {
+            "by": "text",
+            "value": "${c1}",
+            "match": "exact",
+            "within_ids": [
+              "com.arduia.expense:id/tv_name"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s306",
+      "label": "Add expense 1: category selected from initial row",
+      "final": false,
+      "identify": {
+        "priority": 47,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "text",
+            "value": "${a1}",
+            "id": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_category"
+          },
+          {
+            "kind": "checked_id",
+            "value": "com.arduia.expense:id/cd_category"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/rv_category",
+          "com.arduia.expense:id/cd_category"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s309",
+          "op": "click",
+          "action": "ui.click(note field)",
+          "target": "the expense note field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_note",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s307",
+      "label": "Add expense 1: category selected after one swipe",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_category"
+          },
+          {
+            "kind": "text",
+            "value": "${a1}",
+            "id": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "checked_id",
+            "value": "com.arduia.expense:id/cd_category"
+          },
+          {
+            "kind": "text",
+            "value": "Health Care",
+            "id": "com.arduia.expense:id/tv_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/rv_category",
+          "com.arduia.expense:id/cd_category"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s309",
+          "op": "click",
+          "action": "ui.click(note field)",
+          "target": "the expense note field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_note",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s308",
+      "label": "Add expense 1: category selected after two swipes",
+      "final": false,
+      "identify": {
+        "priority": 51,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_category"
+          },
+          {
+            "kind": "text",
+            "value": "${a1}",
+            "id": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "checked_id",
+            "value": "com.arduia.expense:id/cd_category"
+          },
+          {
+            "kind": "text",
+            "value": "Others",
+            "id": "com.arduia.expense:id/tv_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/rv_category",
+          "com.arduia.expense:id/cd_category"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s309",
+          "op": "click",
+          "action": "ui.click(note field)",
+          "target": "the expense note field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_note",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s309",
+      "label": "Add expense 1: note focused",
+      "final": false,
+      "identify": {
+        "priority": 52,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_note"
+          },
+          {
+            "kind": "focused_id",
+            "value": "com.arduia.expense:id/edt_note"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/btn_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s310",
+          "op": "set_text",
+          "action": "ui.type(expense note)",
+          "target": "the focused expense note field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_note",
+            "match": "exact"
+          },
+          "text": "${o1}"
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s310",
+      "label": "Add expense 1: note filled, save ready",
+      "final": false,
+      "identify": {
+        "priority": 53,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_note"
+          },
+          {
+            "kind": "text",
+            "value": "${o1}",
+            "id": "com.arduia.expense:id/edt_note"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/btn_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/edt_note",
+          "com.arduia.expense:id/btn_save"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s311",
+          "op": "click",
+          "action": "ui.click(Save expense)",
+          "target": "the SAVE button of Expense Entry",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/btn_save",
+            "match": "exact"
+          },
+          "wait_ms": 500
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s311",
+      "label": "Expense home after saving expense 1",
+      "final": false,
+      "identify": {
+        "priority": 10,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_home"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/fb_main_add"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/rv_home",
+          "com.arduia.expense:id/fb_main_add"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s320",
+          "op": "click",
+          "action": "ui.click(Add expense FAB for next expense)",
+          "target": "the main add expense FAB",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/fb_main_add",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s320",
+      "label": "Add expense 2: blank name focused",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edl_name"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_name"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/btn_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s321",
+          "op": "set_text",
+          "action": "ui.type(expense name)",
+          "target": "the focused expense name field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_name",
+            "match": "exact"
+          },
+          "text": "${n2}"
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s321",
+      "label": "Add expense 2: name filled",
+      "final": false,
+      "identify": {
+        "priority": 46,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_name"
+          },
+          {
+            "kind": "text",
+            "value": "${n2}",
+            "id": "com.arduia.expense:id/edt_name"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_amount"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s322",
+          "op": "click",
+          "action": "ui.click(amount field)",
+          "target": "the expense amount field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_amount",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s322",
+      "label": "Add expense 2: amount focused",
+      "final": false,
+      "identify": {
+        "priority": 48,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "focused_id",
+            "value": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "text",
+            "value": "Amount",
+            "id": "com.arduia.expense:id/edt_amount"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s323",
+          "op": "set_text",
+          "action": "ui.type(expense amount)",
+          "target": "the focused amount field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_amount",
+            "match": "exact"
+          },
+          "text": "${a2}"
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s323",
+      "label": "Add expense 2: amount filled, category row initial",
+      "final": false,
+      "identify": {
+        "priority": 47,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "text",
+            "value": "${a2}",
+            "id": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_category"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/edt_amount",
+          "com.arduia.expense:id/rv_category",
+          "com.arduia.expense:id/tv_name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s326",
+          "op": "click",
+          "action": "ui.click(the category '${c2}')",
+          "target": "the visible category chip '${c2}'",
+          "find": {
+            "by": "text",
+            "value": "${c2}",
+            "match": "exact",
+            "within_ids": [
+              "com.arduia.expense:id/tv_name"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s324",
+          "op": "swipe",
+          "action": "ui.swipe(category row left)",
+          "target": "scroll the category row left",
+          "find": null,
+          "move": {
+            "from": [
+              950,
+              820
+            ],
+            "to": [
+              150,
+              820
+            ],
+            "duration_ms": 500
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s324",
+      "label": "Add expense 2: category row scrolled once",
+      "final": false,
+      "identify": {
+        "priority": 48,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_category"
+          },
+          {
+            "kind": "text",
+            "value": "${a2}",
+            "id": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "text",
+            "value": "Health Care",
+            "id": "com.arduia.expense:id/tv_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/rv_category",
+          "com.arduia.expense:id/tv_name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s327",
+          "op": "click",
+          "action": "ui.click(the category '${c2}')",
+          "target": "the scrolled category chip '${c2}'",
+          "find": {
+            "by": "text",
+            "value": "${c2}",
+            "match": "exact",
+            "within_ids": [
+              "com.arduia.expense:id/tv_name"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s325",
+          "op": "swipe",
+          "action": "ui.swipe(category row left)",
+          "target": "scroll the category row left",
+          "find": null,
+          "move": {
+            "from": [
+              950,
+              820
+            ],
+            "to": [
+              150,
+              820
+            ],
+            "duration_ms": 500
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s325",
+      "label": "Add expense 2: category row scrolled twice",
+      "final": false,
+      "identify": {
+        "priority": 49,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_category"
+          },
+          {
+            "kind": "text",
+            "value": "${a2}",
+            "id": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "text",
+            "value": "Others",
+            "id": "com.arduia.expense:id/tv_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/rv_category",
+          "com.arduia.expense:id/tv_name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s328",
+          "op": "click",
+          "action": "ui.click(the category '${c2}')",
+          "target": "the category chip '${c2}' after two swipes",
+          "find": {
+            "by": "text",
+            "value": "${c2}",
+            "match": "exact",
+            "within_ids": [
+              "com.arduia.expense:id/tv_name"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s326",
+      "label": "Add expense 2: category selected from initial row",
+      "final": false,
+      "identify": {
+        "priority": 47,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "text",
+            "value": "${a2}",
+            "id": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_category"
+          },
+          {
+            "kind": "checked_id",
+            "value": "com.arduia.expense:id/cd_category"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/rv_category",
+          "com.arduia.expense:id/cd_category"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s329",
+          "op": "click",
+          "action": "ui.click(note field)",
+          "target": "the expense note field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_note",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s327",
+      "label": "Add expense 2: category selected after one swipe",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_category"
+          },
+          {
+            "kind": "text",
+            "value": "${a2}",
+            "id": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "checked_id",
+            "value": "com.arduia.expense:id/cd_category"
+          },
+          {
+            "kind": "text",
+            "value": "Health Care",
+            "id": "com.arduia.expense:id/tv_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/rv_category",
+          "com.arduia.expense:id/cd_category"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s329",
+          "op": "click",
+          "action": "ui.click(note field)",
+          "target": "the expense note field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_note",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s328",
+      "label": "Add expense 2: category selected after two swipes",
+      "final": false,
+      "identify": {
+        "priority": 51,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_category"
+          },
+          {
+            "kind": "text",
+            "value": "${a2}",
+            "id": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "checked_id",
+            "value": "com.arduia.expense:id/cd_category"
+          },
+          {
+            "kind": "text",
+            "value": "Others",
+            "id": "com.arduia.expense:id/tv_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/rv_category",
+          "com.arduia.expense:id/cd_category"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s329",
+          "op": "click",
+          "action": "ui.click(note field)",
+          "target": "the expense note field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_note",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s329",
+      "label": "Add expense 2: note focused",
+      "final": false,
+      "identify": {
+        "priority": 52,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_note"
+          },
+          {
+            "kind": "focused_id",
+            "value": "com.arduia.expense:id/edt_note"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/btn_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s330",
+          "op": "set_text",
+          "action": "ui.type(expense note)",
+          "target": "the focused expense note field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_note",
+            "match": "exact"
+          },
+          "text": "${o2}"
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s330",
+      "label": "Add expense 2: note filled, save ready",
+      "final": false,
+      "identify": {
+        "priority": 53,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_note"
+          },
+          {
+            "kind": "text",
+            "value": "${o2}",
+            "id": "com.arduia.expense:id/edt_note"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/btn_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/edt_note",
+          "com.arduia.expense:id/btn_save"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s331",
+          "op": "click",
+          "action": "ui.click(Save expense)",
+          "target": "the SAVE button of Expense Entry",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/btn_save",
+            "match": "exact"
+          },
+          "wait_ms": 500
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s331",
+      "label": "Expense home after saving expense 2",
+      "final": false,
+      "identify": {
+        "priority": 10,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_home"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/fb_main_add"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/rv_home",
+          "com.arduia.expense:id/fb_main_add"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s340",
+          "op": "click",
+          "action": "ui.click(Add expense FAB for next expense)",
+          "target": "the main add expense FAB",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/fb_main_add",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s340",
+      "label": "Add expense 3: blank name focused",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edl_name"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_name"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/btn_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s341",
+          "op": "set_text",
+          "action": "ui.type(expense name)",
+          "target": "the focused expense name field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_name",
+            "match": "exact"
+          },
+          "text": "${n3}"
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s341",
+      "label": "Add expense 3: name filled",
+      "final": false,
+      "identify": {
+        "priority": 46,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_name"
+          },
+          {
+            "kind": "text",
+            "value": "${n3}",
+            "id": "com.arduia.expense:id/edt_name"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_amount"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s342",
+          "op": "click",
+          "action": "ui.click(amount field)",
+          "target": "the expense amount field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_amount",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s342",
+      "label": "Add expense 3: amount focused",
+      "final": false,
+      "identify": {
+        "priority": 48,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "focused_id",
+            "value": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "text",
+            "value": "Amount",
+            "id": "com.arduia.expense:id/edt_amount"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s343",
+          "op": "set_text",
+          "action": "ui.type(expense amount)",
+          "target": "the focused amount field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_amount",
+            "match": "exact"
+          },
+          "text": "${a3}"
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s343",
+      "label": "Add expense 3: amount filled, category row initial",
+      "final": false,
+      "identify": {
+        "priority": 47,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "text",
+            "value": "${a3}",
+            "id": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_category"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/edt_amount",
+          "com.arduia.expense:id/rv_category",
+          "com.arduia.expense:id/tv_name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s346",
+          "op": "click",
+          "action": "ui.click(the category '${c3}')",
+          "target": "the visible category chip '${c3}'",
+          "find": {
+            "by": "text",
+            "value": "${c3}",
+            "match": "exact",
+            "within_ids": [
+              "com.arduia.expense:id/tv_name"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s344",
+          "op": "swipe",
+          "action": "ui.swipe(category row left)",
+          "target": "scroll the category row left",
+          "find": null,
+          "move": {
+            "from": [
+              950,
+              820
+            ],
+            "to": [
+              150,
+              820
+            ],
+            "duration_ms": 500
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s344",
+      "label": "Add expense 3: category row scrolled once",
+      "final": false,
+      "identify": {
+        "priority": 48,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_category"
+          },
+          {
+            "kind": "text",
+            "value": "${a3}",
+            "id": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "text",
+            "value": "Health Care",
+            "id": "com.arduia.expense:id/tv_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/rv_category",
+          "com.arduia.expense:id/tv_name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s347",
+          "op": "click",
+          "action": "ui.click(the category '${c3}')",
+          "target": "the scrolled category chip '${c3}'",
+          "find": {
+            "by": "text",
+            "value": "${c3}",
+            "match": "exact",
+            "within_ids": [
+              "com.arduia.expense:id/tv_name"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s345",
+          "op": "swipe",
+          "action": "ui.swipe(category row left)",
+          "target": "scroll the category row left",
+          "find": null,
+          "move": {
+            "from": [
+              950,
+              820
+            ],
+            "to": [
+              150,
+              820
+            ],
+            "duration_ms": 500
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s345",
+      "label": "Add expense 3: category row scrolled twice",
+      "final": false,
+      "identify": {
+        "priority": 49,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_category"
+          },
+          {
+            "kind": "text",
+            "value": "${a3}",
+            "id": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "text",
+            "value": "Others",
+            "id": "com.arduia.expense:id/tv_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/rv_category",
+          "com.arduia.expense:id/tv_name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s348",
+          "op": "click",
+          "action": "ui.click(the category '${c3}')",
+          "target": "the category chip '${c3}' after two swipes",
+          "find": {
+            "by": "text",
+            "value": "${c3}",
+            "match": "exact",
+            "within_ids": [
+              "com.arduia.expense:id/tv_name"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s346",
+      "label": "Add expense 3: category selected from initial row",
+      "final": false,
+      "identify": {
+        "priority": 47,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "text",
+            "value": "${a3}",
+            "id": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_category"
+          },
+          {
+            "kind": "checked_id",
+            "value": "com.arduia.expense:id/cd_category"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/rv_category",
+          "com.arduia.expense:id/cd_category"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s349",
+          "op": "click",
+          "action": "ui.click(note field)",
+          "target": "the expense note field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_note",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s347",
+      "label": "Add expense 3: category selected after one swipe",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_category"
+          },
+          {
+            "kind": "text",
+            "value": "${a3}",
+            "id": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "checked_id",
+            "value": "com.arduia.expense:id/cd_category"
+          },
+          {
+            "kind": "text",
+            "value": "Health Care",
+            "id": "com.arduia.expense:id/tv_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/rv_category",
+          "com.arduia.expense:id/cd_category"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s349",
+          "op": "click",
+          "action": "ui.click(note field)",
+          "target": "the expense note field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_note",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s348",
+      "label": "Add expense 3: category selected after two swipes",
+      "final": false,
+      "identify": {
+        "priority": 51,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/rv_category"
+          },
+          {
+            "kind": "text",
+            "value": "${a3}",
+            "id": "com.arduia.expense:id/edt_amount"
+          },
+          {
+            "kind": "checked_id",
+            "value": "com.arduia.expense:id/cd_category"
+          },
+          {
+            "kind": "text",
+            "value": "Others",
+            "id": "com.arduia.expense:id/tv_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/rv_category",
+          "com.arduia.expense:id/cd_category"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s349",
+          "op": "click",
+          "action": "ui.click(note field)",
+          "target": "the expense note field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_note",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s349",
+      "label": "Add expense 3: note focused",
+      "final": false,
+      "identify": {
+        "priority": 52,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_note"
+          },
+          {
+            "kind": "focused_id",
+            "value": "com.arduia.expense:id/edt_note"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/btn_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s350",
+          "op": "set_text",
+          "action": "ui.type(expense note)",
+          "target": "the focused expense note field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/edt_note",
+            "match": "exact"
+          },
+          "text": "${o3}"
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
+      ]
+    },
+    {
+      "id": "s350",
+      "label": "Add expense 3: note filled, save ready",
+      "final": false,
+      "identify": {
+        "priority": 53,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/edt_note"
+          },
+          {
+            "kind": "text",
+            "value": "${o3}",
+            "id": "com.arduia.expense:id/edt_note"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.arduia.expense:id/btn_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.arduia.expense:id/edt_note",
+          "com.arduia.expense:id/btn_save"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s10",
+          "op": "click",
+          "action": "ui.click(Save expense 3)",
+          "target": "the SAVE button of Expense Entry",
+          "find": {
+            "by": "resource-id",
+            "value": "com.arduia.expense:id/btn_save",
+            "match": "exact"
+          },
+          "then": "Done: expenses added."
+        }
+      ],
+      "explored": [
+        "Generated for three-expense add."
       ]
     }
   ]

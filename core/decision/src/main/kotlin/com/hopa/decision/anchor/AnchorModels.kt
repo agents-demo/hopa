@@ -149,6 +149,8 @@ data class MissionSpec(
     val splitDigits: Map<String, String> = emptyMap(),
     /** Match the raw mission with line breaks preserved (CSV/text-block multi-row goals). */
     val keepLines: Boolean = false,
+    /** Derived variables: target -> source field + lookup values (category -> swipe group). */
+    val derive: Map<String, DeriveSpec> = emptyMap(),
     /** The task template the rules see verbatim; when absent the policy masks the mission. */
     val engineTask: String? = null,
 )
@@ -171,6 +173,8 @@ data class AnchorRule(
      * treated as a mode mention instead of "no mode mentioned".
      */
     val intentNoneBy: List<String> = emptyList(),
+    /** Variable name read by an intent_kind of "variable_value". */
+    val variable: String? = null,
 )
 
 data class AnchorGraph(val states: Map<String, AnchorState>)

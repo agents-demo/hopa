@@ -140,6 +140,13 @@ object AnchorLoader {
                 .filterValues { it > 0 },
             splitDigits = obj.obj("split_digits").mapValues { it.value.text() },
             keepLines = obj.bool("keep_lines"),
+            derive = obj.obj("derive").mapValues { (_, v) ->
+                val d = v as? JsonObject ?: error("anchor data: bad derive entry")
+                DeriveSpec(
+                    source = d.string("source"),
+                    values = d.obj("values").mapValues { it.value.text().lowercase() },
+                )
+            },
             engineTask = obj["engine_task"]?.text()?.takeIf { it.isNotBlank() },
         )
     }
@@ -250,6 +257,7 @@ object AnchorLoader {
             description = obj.string("description", ""),
             intentNone = obj.array("intent_none").map { it.text() },
             intentNoneBy = obj.array("intent_none_by").map { it.text() },
+            variable = obj["variable"]?.text()?.takeIf { it.isNotBlank() },
         )
     }
 

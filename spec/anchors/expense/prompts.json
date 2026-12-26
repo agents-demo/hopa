@@ -26,17 +26,6 @@
       }
     },
     {
-      "prompt": "Add the following expenses into the pro expense:\nname|amount_dollars|category_name|note\nLunch|$12.50|Food|Team meal",
-      "status": "OK",
-      "kind": "add_expense",
-      "vars": {
-        "name": "Lunch",
-        "amount": "12.50",
-        "category": "Food",
-        "note": "Team meal"
-      }
-    },
-    {
       "prompt": "Add the following expenses into the pro expense:\nExpense: Course\n amount_dollars: $100.00\n category_name: Education\n note: Fall term\n",
       "status": "OK",
       "kind": "add_expense_swipe2",
@@ -55,6 +44,50 @@
         "e1": "Ride-Sharing",
         "e2": "Flight Tickets",
         "e3": "Taxi Fare"
+      }
+    },
+    {
+      "prompt": "Add the following expenses into the pro expense:\nExpense: One\n amount_dollars: $10.00\n category_name: Food\n note: Note one\n\nExpense: Two\n amount_dollars: $20.50\n category_name: Health Care\n note: Note two\n\nExpense: Three\n amount_dollars: $30.00\n category_name: Others\n note: Note three\n",
+      "status": "OK",
+      "kind": "add_expense_three",
+      "vars": {
+        "n1": "One",
+        "a1": "10.00",
+        "c1": "Food",
+        "o1": "Note one",
+        "g1": "0",
+        "n2": "Two",
+        "a2": "20.50",
+        "c2": "Health Care",
+        "o2": "Note two",
+        "g2": "1",
+        "n3": "Three",
+        "a3": "30.00",
+        "c3": "Others",
+        "o3": "Note three",
+        "g3": "2"
+      }
+    },
+    {
+      "prompt": "Add the following expenses into the pro expense:\nname|amount_dollars|category_name|note\nOne|$10.00|Food|Note one\nTwo|$20.50|Health Care|Note two\nThree|$30.00|Others|Note three",
+      "status": "OK",
+      "kind": "add_expense_three",
+      "vars": {
+        "n1": "One",
+        "a1": "10.00",
+        "c1": "Food",
+        "o1": "Note one",
+        "g1": "0",
+        "n2": "Two",
+        "a2": "20.50",
+        "c2": "Health Care",
+        "o2": "Note two",
+        "g2": "1",
+        "n3": "Three",
+        "a3": "30.00",
+        "c3": "Others",
+        "o3": "Note three",
+        "g3": "2"
       }
     }
   ]

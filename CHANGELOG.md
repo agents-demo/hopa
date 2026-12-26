@@ -2,6 +2,13 @@
 
 ## Unreleased - app
 
+- **Pro Expense multi-add anchor** (`add_expense_three`, with optional mission `derive`
+  lookups and variable-aware rule decisions): parses three-expense text-block or CSV
+  goals, fills each Expense Entry form, swipes the category row per derived category
+  group, selects the exact category chip, fills the note and saves, repeating from the
+  home FAB. Benchmark: `ExpenseAddMultiple` passes with every step from `anchors` and no
+  handoffs on seeds 30 (text block, 31 steps, 13,355 tokens) and 123 (CSV, 30 steps,
+  13,197 tokens).
 - A **Contacts anchor** (`spec/anchors/contacts`, mission `add_contact`): "Create a new
   contact for <name>. Their number is <number>." becomes a deterministic flow (contacts
   list, create contact, first name, last name, phone, Save, the contact's detail page)

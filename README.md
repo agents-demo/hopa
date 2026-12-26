@@ -292,8 +292,9 @@ address in one tap.
 - On Android, **OsmAnd** is covered by an anchor too: adding a favorite location marker
   searches the map for the location or coordinates, opens the result, taps Add, names the
   favorite and taps Save; adding a location marker uses the same search and taps Marker.
-- On Android, **Pro Expense** is covered by an anchor too: adding an expense fills the
-  form (swiping the category row when needed), picks the category and note and saves;
+- On Android, **Pro Expense** is covered by an anchor too: adding one or three expenses
+  fills each Expense Entry form (swiping the category row per derived category group),
+  picks the category and note and saves;
   deleting named expenses (one or three in order) opens
   its recent row, taps delete in the Expense Detail sheet and asks approval on the Delete
   Items CONFIRM.

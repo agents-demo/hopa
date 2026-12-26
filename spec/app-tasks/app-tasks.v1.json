@@ -2906,6 +2906,248 @@
           }
         },
         {
+          "id": "add_expenses_three",
+          "description": "Add three expenses in Pro Expense from a multiline text-block or CSV description.",
+          "params": {
+            "n1": {
+              "type": "text",
+              "required": true,
+              "description": "Expense 1 name.",
+              "example": "Item 1"
+            },
+            "a1": {
+              "type": "text",
+              "required": true,
+              "description": "Expense 1 amount.",
+              "example": "10.00"
+            },
+            "c1": {
+              "type": "enum",
+              "required": true,
+              "values": [
+                "Food",
+                "Income",
+                "Housing",
+                "Social",
+                "Entertainment",
+                "Transportation",
+                "Clothes",
+                "Health Care",
+                "Education",
+                "Donation",
+                "Others"
+              ],
+              "description": "Expense 1 category.",
+              "example": "Social"
+            },
+            "o1": {
+              "type": "text",
+              "required": true,
+              "description": "Expense 1 note.",
+              "example": "Note"
+            },
+            "n2": {
+              "type": "text",
+              "required": true,
+              "description": "Expense 2 name.",
+              "example": "Item 2"
+            },
+            "a2": {
+              "type": "text",
+              "required": true,
+              "description": "Expense 2 amount.",
+              "example": "10.00"
+            },
+            "c2": {
+              "type": "enum",
+              "required": true,
+              "values": [
+                "Food",
+                "Income",
+                "Housing",
+                "Social",
+                "Entertainment",
+                "Transportation",
+                "Clothes",
+                "Health Care",
+                "Education",
+                "Donation",
+                "Others"
+              ],
+              "description": "Expense 2 category.",
+              "example": "Others"
+            },
+            "o2": {
+              "type": "text",
+              "required": true,
+              "description": "Expense 2 note.",
+              "example": "Note"
+            },
+            "n3": {
+              "type": "text",
+              "required": true,
+              "description": "Expense 3 name.",
+              "example": "Item 3"
+            },
+            "a3": {
+              "type": "text",
+              "required": true,
+              "description": "Expense 3 amount.",
+              "example": "10.00"
+            },
+            "c3": {
+              "type": "enum",
+              "required": true,
+              "values": [
+                "Food",
+                "Income",
+                "Housing",
+                "Social",
+                "Entertainment",
+                "Transportation",
+                "Clothes",
+                "Health Care",
+                "Education",
+                "Donation",
+                "Others"
+              ],
+              "description": "Expense 3 category.",
+              "example": "Food"
+            },
+            "o3": {
+              "type": "text",
+              "required": true,
+              "description": "Expense 3 note.",
+              "example": "Note"
+            }
+          },
+          "anchor": {
+            "kind": "add_expense_three",
+            "mission": "Add the following expenses into the pro expense:\nExpense: {n1}\n amount_dollars: ${a1}\n category_name: {c1}\n note: {o1}\n\nExpense: {n2}\n amount_dollars: ${a2}\n category_name: {c2}\n note: {o2}\n\nExpense: {n3}\n amount_dollars: ${a3}\n category_name: {c3}\n note: {o3}"
+          }
+        },
+        {
+          "id": "add_expenses_three_csv",
+          "description": "Add three expenses in Pro Expense from a CSV description.",
+          "params": {
+            "n1": {
+              "type": "text",
+              "required": true,
+              "description": "Expense 1 name.",
+              "example": "Item 1"
+            },
+            "a1": {
+              "type": "text",
+              "required": true,
+              "description": "Expense 1 amount.",
+              "example": "10.00"
+            },
+            "c1": {
+              "type": "enum",
+              "required": true,
+              "values": [
+                "Food",
+                "Income",
+                "Housing",
+                "Social",
+                "Entertainment",
+                "Transportation",
+                "Clothes",
+                "Health Care",
+                "Education",
+                "Donation",
+                "Others"
+              ],
+              "description": "Expense 1 category.",
+              "example": "Social"
+            },
+            "o1": {
+              "type": "text",
+              "required": true,
+              "description": "Expense 1 note.",
+              "example": "Note"
+            },
+            "n2": {
+              "type": "text",
+              "required": true,
+              "description": "Expense 2 name.",
+              "example": "Item 2"
+            },
+            "a2": {
+              "type": "text",
+              "required": true,
+              "description": "Expense 2 amount.",
+              "example": "10.00"
+            },
+            "c2": {
+              "type": "enum",
+              "required": true,
+              "values": [
+                "Food",
+                "Income",
+                "Housing",
+                "Social",
+                "Entertainment",
+                "Transportation",
+                "Clothes",
+                "Health Care",
+                "Education",
+                "Donation",
+                "Others"
+              ],
+              "description": "Expense 2 category.",
+              "example": "Others"
+            },
+            "o2": {
+              "type": "text",
+              "required": true,
+              "description": "Expense 2 note.",
+              "example": "Note"
+            },
+            "n3": {
+              "type": "text",
+              "required": true,
+              "description": "Expense 3 name.",
+              "example": "Item 3"
+            },
+            "a3": {
+              "type": "text",
+              "required": true,
+              "description": "Expense 3 amount.",
+              "example": "10.00"
+            },
+            "c3": {
+              "type": "enum",
+              "required": true,
+              "values": [
+                "Food",
+                "Income",
+                "Housing",
+                "Social",
+                "Entertainment",
+                "Transportation",
+                "Clothes",
+                "Health Care",
+                "Education",
+                "Donation",
+                "Others"
+              ],
+              "description": "Expense 3 category.",
+              "example": "Food"
+            },
+            "o3": {
+              "type": "text",
+              "required": true,
+              "description": "Expense 3 note.",
+              "example": "Note"
+            }
+          },
+          "anchor": {
+            "kind": "add_expense_three",
+            "mission": "Add the following expenses into the pro expense:\nname|amount_dollars|category_name|note\n{n1}|${a1}|{c1}|{o1}\n{n2}|${a2}|{c2}|{o2}\n{n3}|${a3}|{c3}|{o3}"
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {
