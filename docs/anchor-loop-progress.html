@@ -54,7 +54,7 @@
   .stat.blue .num { color: var(--blue); }
   .stat.violet .num { color: var(--violet); }
   .progress { height: 9px; border-radius: 999px; background: #ece6d8; overflow: hidden; margin-top: 16px; }
-  .progress > div { height: 100%; width: 80.2%; background: linear-gradient(90deg, #2a8f66, #73c9a0); }
+  .progress > div { height: 100%; width: 81.9%; background: linear-gradient(90deg, #2a8f66, #73c9a0); }
   .tag { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; border: 1px solid transparent; }
   .tag.done { color: var(--green); background: var(--green-soft); border-color: #b8e6d4; }
   .tag.pending { color: var(--amber); background: var(--amber-soft); border-color: #f0d794; }
@@ -98,16 +98,16 @@
     <span class="kicker">Progress tracker · AndroidWorld</span>
     <h1>Model-only → anchor → planner+anchor</h1>
     <p class="lede">Tracking the loop over the AndroidWorld task suite: capture a <strong>model-only</strong> baseline, turn the run into an anchor with the <code>hopa-anchor-from-runs</code> workflow, then verify the same task with the <strong>planner first + anchor</strong> path.</p>
-    <p class="meta">Updated 2026-12-25 · 93 of 116 tasks anchored and verified · AndroidWorld apps installed on AndroidWorldAvd (24 app setups OK)</p>
+    <p class="meta">Updated 2026-12-25 · 95 of 116 tasks anchored and verified · AndroidWorld apps installed on AndroidWorldAvd (24 app setups OK)</p>
   </header>
 
   <div class="stats">
-    <div class="card stat green"><div class="num">93</div><div class="label">Tasks operating with new / verified anchors</div></div>
+    <div class="card stat green"><div class="num">95</div><div class="label">Tasks operating with new / verified anchors</div></div>
     <div class="card stat blue"><div class="num">116</div><div class="label">AndroidWorld tasks in the backlog</div></div>
-    <div class="card stat violet"><div class="num">80.2%</div><div class="label">Loop coverage</div></div>
-    <div class="card stat"><div class="num">23</div><div class="label">Pending tasks</div></div>
+    <div class="card stat violet"><div class="num">81.9%</div><div class="label">Loop coverage</div></div>
+    <div class="card stat"><div class="num">21</div><div class="label">Pending tasks</div></div>
   </div>
-  <div class="progress" aria-label="80.2% complete"><div></div></div>
+  <div class="progress" aria-label="81.9% complete"><div></div></div>
 
   <section class="card section">
     <h2>How the loop runs</h2>
@@ -408,6 +408,32 @@
           <div><span class="phase-label">Planner + anchor</span><strong>5,477 / 5,508 tokens · approval · reward 1.0</strong></div>
         </div>
         <p class="done-note">Reuses duplicate-row expense cleanup over 40 noise rows plus perturbed near-duplicates: finds identical row signature and deletes second copy with approval; verified seeds 30 and 123 all anchors, no handoffs.</p>
+      </article>
+      <article class="done-card">
+        <div class="done-head">
+          <div><span class="tag done">Anchor verified</span><h3>RecipeDeleteDuplicateRecipes</h3></div>
+          <span class="commit">7b10e186</span>
+        </div>
+        <div class="app-line">Broccoli · <code>broccoli · delete_duplicate_recipes (new)</code></div>
+        <div class="pipeline">
+          <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
+          <div class="arrow">→</div>
+          <div><span class="phase-label">Planner + anchor</span><strong>17,952 / 17,945 tokens · 7 / 9 steps · reward 1.0</strong></div>
+        </div>
+        <p class="done-note">New Broccoli duplicate cleanup: duplicate_row card signature finds identical title+description cards, selects second copy, detail -&gt; More options -&gt; Delete -&gt; approval-gated DELETE; added sDupList alternate home state; verified seeds 30 and 123 all anchors, no handoffs.</p>
+      </article>
+      <article class="done-card">
+        <div class="done-head">
+          <div><span class="tag done">Anchor verified</span><h3>RecipeDeleteDuplicateRecipes2</h3></div>
+          <span class="commit">7b10e186</span>
+        </div>
+        <div class="app-line">Broccoli · <code>broccoli · delete_duplicate_recipes (new)</code></div>
+        <div class="pipeline">
+          <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
+          <div class="arrow">→</div>
+          <div><span class="phase-label">Planner + anchor</span><strong>5,687 / 5,618 tokens · approval · reward 1.0</strong></div>
+        </div>
+        <p class="done-note">Reuses Broccoli duplicate-row cleanup with title-variant noise: selects second identical card, deletes via detail More options and approval-gated confirmation; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
       <article class="done-card">
         <div class="done-head">
@@ -1340,8 +1366,8 @@
     <p class="sub">All 116 tasks from the AndroidWorld metadata; completed rows are highlighted. The page is a static tracker — edit this file as tasks complete.</p>
     <div class="toolbar">
       <button class="active" data-filter="all">All (116)</button>
-      <button data-filter="done">Done (93)</button>
-      <button data-filter="pending">Pending (23)</button>
+      <button data-filter="done">Done (95)</button>
+      <button data-filter="pending">Pending (21)</button>
       <input id="search" type="search" placeholder="Filter task or group…" aria-label="Filter tasks" />
     </div>
     <div class="table-wrap">
@@ -1698,20 +1724,20 @@
         <td class="center">easy</td>
         <td class="center">12</td>
         <td class="center"><span class="tag done">Done</span></td>
-      </tr>      <tr data-status="pending" data-group="Broccoli (Recipe)">
-        <td><strong>RecipeDeleteDuplicateRecipes</strong></td>
+      </tr>      <tr data-status="done" data-group="Broccoli (Recipe)">
+        <td><strong>RecipeDeleteDuplicateRecipes</strong><div class="row-detail">broccoli · delete_duplicate_recipes (new) · 17,952 / 17,945 tokens · 7 / 9 steps · reward 1.0</div></td>
         <td>Broccoli (Recipe)</td>
         <td class="template">Delete all but one of any recipes in the Broccoli app that are exact duplicates, ensuring at least one instance of each unique recipe remains</td>
         <td class="center">easy</td>
         <td class="center">4</td>
-        <td class="center"><span class="tag pending">Pending</span></td>
-      </tr>      <tr data-status="pending" data-group="Broccoli (Recipe)">
-        <td><strong>RecipeDeleteDuplicateRecipes2</strong></td>
+        <td class="center"><span class="tag done">Done</span></td>
+      </tr>      <tr data-status="done" data-group="Broccoli (Recipe)">
+        <td><strong>RecipeDeleteDuplicateRecipes2</strong><div class="row-detail">broccoli · delete_duplicate_recipes (new) · 5,687 / 5,618 tokens · approval · reward 1.0</div></td>
         <td>Broccoli (Recipe)</td>
         <td class="template">Delete all but one of any recipes in the Broccoli app that are exact duplicates, ensuring at least one instance of each unique recipe remains</td>
         <td class="center">medium</td>
         <td class="center">11</td>
-        <td class="center"><span class="tag pending">Pending</span></td>
+        <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="pending" data-group="Broccoli (Recipe)">
         <td><strong>RecipeDeleteDuplicateRecipes3</strong></td>
         <td>Broccoli (Recipe)</td>
