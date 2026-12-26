@@ -2901,6 +2901,15 @@
           }
         },
         {
+          "id": "delete_duplicates",
+          "description": "Delete all but one of each exact duplicate recipe.",
+          "params": {},
+          "anchor": {
+            "kind": "delete_duplicate_recipes",
+            "mission": "Delete all but one of any recipes in the Broccoli app that are exact duplicates, ensuring at least one instance of each unique recipe remains"
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

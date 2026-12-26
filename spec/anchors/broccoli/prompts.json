@@ -3,6 +3,12 @@
   "provenance": "Prompts checked by AnchorFixturesTest; one listed recipe title is supported.",
   "prompts": [
     {
+      "prompt": "Delete all but one of any recipes in the Broccoli app that are exact duplicates, ensuring at least one instance of each unique recipe remains",
+      "status": "OK",
+      "kind": "delete_duplicate_recipes",
+      "vars": {}
+    },
+    {
       "prompt": "Delete the following recipes from Broccoli app: Thai Peanut Noodle Salad.",
       "status": "OK",
       "kind": "delete_recipe_one",

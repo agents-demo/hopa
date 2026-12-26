@@ -230,6 +230,19 @@
           ]
         },
         {
+          "kind": "delete_duplicate_recipes",
+          "description": "Delete all but one of each exact duplicate recipe.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Delete all but one of any recipes in the Broccoli app that are exact duplicates, ensuring at least one instance of each unique recipe remains"
+          ],
+          "examples": [
+            "Delete all but one of any recipes in the Broccoli app that are exact duplicates, ensuring at least one instance of each unique recipe remains"
+          ]
+        },
+        {
           "kind": "delete_recipe_one",
           "description": "Delete one recipe from Broccoli by title (asks approval before DELETE).",
           "fields": {
@@ -660,6 +673,11 @@
               "example": "Fill pita."
             }
           }
+        },
+        {
+          "id": "delete_duplicates",
+          "description": "Delete all but one of each exact duplicate recipe.",
+          "params": {}
         }
       ]
     },

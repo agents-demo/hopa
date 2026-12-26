@@ -345,9 +345,12 @@ address in one tap.
   each New Recipe form directly (preserving multiline text-block/CSV record boundaries)
   and saves; deleting listed recipes (one or three in order)
   opens each card (searching each title when the list is noisy), uses More options ->
-  Delete and asks approval on each Delete this recipe? confirmation.
+  Delete and asks approval on each Delete this recipe? confirmation. Exact-duplicate
+  cleanup selects the second card with an identical title+description row signature and
+  deletes it through the approval-gated confirmation.
 - The composite **Markor create-note-and-SMS** task works through the planner splitting it
   into the Markor create-note anchor and the Simple SMS send mission (no new anchor code).
+
 - On Android, **Simple SMS Messenger** is covered by an anchor too: sending a text to a
   number opens a new conversation, confirms the number, types the message, taps SMS send
   (the executor approval card gates the outward send) and proves the sent bubble;

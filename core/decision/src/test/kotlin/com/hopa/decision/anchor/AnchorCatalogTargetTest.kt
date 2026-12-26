@@ -796,6 +796,11 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `AndroidWorld duplicate recipe goals route to the Broccoli anchor`() {
+        assertEquals("Broccoli", AnchorCatalog.target(apps, "Delete all but one of any recipes in the Broccoli app that are exact duplicates, ensuring at least one instance of each unique recipe remains")?.name)
+    }
+
+    @Test
     fun `AndroidWorld stopwatch goals route to the clock anchor`() {
         assertEquals("Clock", AnchorCatalog.target(apps, "Run the stopwatch.")?.name)
         assertEquals("Clock", AnchorCatalog.target(apps, "Pause the stopwatch.")?.name)

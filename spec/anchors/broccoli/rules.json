@@ -829,6 +829,54 @@
       "progress_value": "s118",
       "probability": 0.95,
       "description": "add_recipe_three s118 -> s120"
+    },
+    {
+      "id": "rrecdup-open",
+      "decision": "sDupDetail",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sDupList",
+      "probability": 0.95,
+      "description": "Recipe list -> open duplicate recipe detail"
+    },
+    {
+      "id": "rrecdup-more",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sDupDetail",
+      "probability": 0.95,
+      "description": "Duplicate detail -> More options"
+    },
+    {
+      "id": "rrecdup-delete",
+      "decision": "s3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s2",
+      "probability": 0.95,
+      "description": "Overflow -> Delete"
+    },
+    {
+      "id": "rrecdup-confirm",
+      "decision": "s0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s3",
+      "probability": 0.96,
+      "description": "Confirm delete duplicate (approval then done)"
     }
   ]
 }

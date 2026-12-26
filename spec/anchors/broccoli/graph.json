@@ -3,8 +3,8 @@
     "app": "Broccoli",
     "package": "com.flauschcode.broccoli",
     "screen": "1080x2400",
-    "states": "66",
-    "transitions": "69",
+    "states": "68",
+    "transitions": "71",
     "task": "Delete the following recipes from Broccoli app: ${title}.",
     "note": "Shaped from the AndroidWorld RecipeDeleteSingleRecipe model run and live uiautomator dumps. Card -> detail -> More options -> Delete -> Delete this recipe? confirmation; DELETE is approval-gated and ends with then. Noise path adds s4 list -> s5 search focused -> s6 filtered card -> s1 detail. delete_recipe_three walks s10->s20->s30->s40(approval)->s11->s21->s31->s41(approval)->s12->s22->s32->s42(approval then). add_recipe: s4 -> s50 blank New Recipe -> set_text title/description/servings/prep/ingredients/directions s51..s56 -> SAVE then. delete_recipe_three noise path starts at s4 -> s70 -> s71/s72/s73/s74(approval)->s75 -> s77... -> s87(approval then). add_recipe_three walks s4->s100..s106->s107->s110..s116->s117->s120..s126 save then (three recipes). add_recipe_three after each save: detail s107/s117 -> Back s108/s118 -> list -> FAB next.",
     "generated_from": "live uiautomator dumps of com.flauschcode.broccoli",
@@ -3120,6 +3120,99 @@
       ],
       "explored": [
         "Tracked clone of s4 after Back from saved detail."
+      ]
+    },
+    {
+      "id": "sDupList",
+      "label": "Recipes list - duplicate recipe cards visible",
+      "final": false,
+      "identify": {
+        "priority": 29,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/recycler_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/card_text_view_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/card_text_view_title",
+          "com.flauschcode.broccoli:id/fab_recipes"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sDupDetail",
+          "op": "click",
+          "action": "ui.click(the duplicate recipe card)",
+          "target": "the second identical recipe card",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/card_text_view_title",
+            "match": "exact",
+            "duplicate_row": true,
+            "child_index": 1,
+            "tap": "clickable_ancestor",
+            "scroll": "both",
+            "scroll_max": 8
+          }
+        }
+      ],
+      "explored": [
+        "Recipe list cards with title+description signature; duplicate_row finds identical cards."
+      ]
+    },
+    {
+      "id": "sDupDetail",
+      "label": "Recipe detail - duplicate recipe with More options",
+      "final": false,
+      "identify": {
+        "priority": 39,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/action_details_like"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.flauschcode.broccoli:id/details_title"
+          },
+          {
+            "kind": "desc",
+            "value": "More options"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.flauschcode.broccoli:id/action_details_like",
+          "com.flauschcode.broccoli:id/details_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s2",
+          "op": "click",
+          "action": "ui.click(More options in duplicate recipe toolbar)",
+          "target": "More options in the recipe toolbar",
+          "find": {
+            "by": "desc",
+            "value": "More options",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Duplicate recipe detail screen with toolbar More options."
       ]
     }
   ]

@@ -2,6 +2,14 @@
 
 ## Unreleased - app
 
+- **Broccoli exact-duplicate cleanup anchor** (`delete_duplicate_recipes`, reusing the
+  `duplicate_row` selector with the recipe card list): selects the second card whose
+  title+description row signature matches another card, opens its detail page, taps More
+  options → Delete, and finishes through the approval-gated DELETE confirmation. The
+  duplicate list state is also an alternate home state. Benchmark:
+  `RecipeDeleteDuplicateRecipes` passes with every step from `anchors` and no handoffs on
+  seeds 30 and 123 (7 / 9 steps, 17,952 / 17,945 planner tokens); `RecipeDeleteDuplicateRecipes2`
+  (approval turn tokens 5,687 / 5,618) also passes both seeds, reward 1.0.
 - **Pro Expense exact-duplicate cleanup anchor** (`delete_duplicate_expenses`, with a
   `duplicate_row`/`duplicate_row_id` selector finding identical rows): opens Expense Logs,
   clicks the second identical row, deletes it from the detail sheet, and confirms through

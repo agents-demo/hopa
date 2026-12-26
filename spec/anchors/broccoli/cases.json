@@ -496,6 +496,51 @@
         "finish"
       ],
       "expected": "s4"
+    },
+    {
+      "id": "recdup-open",
+      "task": "Delete all but one of any recipes in the Broccoli app that are exact duplicates, ensuring at least one instance of each unique recipe remains",
+      "kind": "delete_duplicate_recipes",
+      "question": "",
+      "calls": [
+        "sDupList"
+      ],
+      "options": [
+        "sDupDetail",
+        "finish"
+      ],
+      "expected": "sDupDetail"
+    },
+    {
+      "id": "recdup-more",
+      "task": "Delete all but one of any recipes in the Broccoli app that are exact duplicates, ensuring at least one instance of each unique recipe remains",
+      "kind": "delete_duplicate_recipes",
+      "question": "",
+      "calls": [
+        "sDupList",
+        "sDupDetail"
+      ],
+      "options": [
+        "s2"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "recdup-confirm",
+      "task": "Delete all but one of any recipes in the Broccoli app that are exact duplicates, ensuring at least one instance of each unique recipe remains",
+      "kind": "delete_duplicate_recipes",
+      "question": "",
+      "calls": [
+        "sDupList",
+        "sDupDetail",
+        "s2",
+        "s3"
+      ],
+      "options": [
+        "s0",
+        "finish"
+      ],
+      "expected": "s0"
     }
   ]
 }
