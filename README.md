@@ -371,7 +371,10 @@ address in one tap.
   opens each card (searching each title when the list is noisy), uses More options ->
   Delete and asks approval on each Delete this recipe? confirmation. Exact-duplicate
   cleanup selects the second card with an identical title+description row signature and
-  deletes it through the approval-gated confirmation; constraint queries finish cleanly
+  deletes it through the approval-gated confirmation; larger duplicate groups with many
+  same-title/description variants scan down to the group of five or more matching cards,
+  search that captured title, scroll to the last card (the inserted exact duplicate), and
+  delete it through the same approval-gated confirmation; constraint queries finish cleanly
   when no recipe directions mention the requested ingredient. Markor recipe-import
   questions launch Markor, capture every text-block or CSV record from the editor, filter
   by the requested preparation time when present, and fill/save the three matching recipes

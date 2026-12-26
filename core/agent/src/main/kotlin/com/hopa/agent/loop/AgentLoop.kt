@@ -366,12 +366,7 @@ class AgentLoop(
 
             // Duplicate cleanup and media-library indexing run before the
             // decision layers so both stay app-generic rewrites of the step.
-            if (duplicateCleanup && observation != null) {
-                duplicateOverride(action, observation, duplicateState)?.let { (next, message) ->
-                    action = next
-                    if (message != null) notes += ModelMessage("user", message)
-                }
-            }
+            action = applyDuplicateOverride(action, observation, duplicateCleanup, outcome.policy, duplicateState, notes)
             if (playlistGoal && observation != null) {
                 mediaIndexOverride(action, observation, mediaState)?.let { (next, message) ->
                     action = next
@@ -1272,6 +1267,7 @@ class AgentLoop(
         notes: MutableList<ModelMessage>,
     ): com.hopa.agent.decision.DecisionOutcome {
         if (!enabled || state.autoDeleted || state.scanFinished || observation == null) return outcome
+        if (outcome.policy == "anchors" || outcome.policy == "anchors+tree") return outcome
         if (outcome.decision !is com.hopa.agent.decision.Decision.Say) return outcome
         val scan = duplicateOverride(com.hopa.contracts.wire.Action(kind = "ui.observe"), observation, state)
             ?: return outcome
@@ -1280,6 +1276,21 @@ class AgentLoop(
             decision = com.hopa.agent.decision.Decision.Act(action = scan.first),
             rewrittenFrom = null,
         )
+    }
+
+    private fun applyDuplicateOverride(
+        action: com.hopa.contracts.wire.Action,
+        observation: Observation?,
+        enabled: Boolean,
+        policy: String?,
+        state: DuplicateCleanupState,
+        notes: MutableList<ModelMessage>,
+    ): com.hopa.contracts.wire.Action {
+        if (!enabled || observation == null) return action
+        if (policy == "anchors" || policy == "anchors+tree") return action
+        val (next, message) = duplicateOverride(action, observation, state) ?: return action
+        if (message != null) notes += ModelMessage("user", message)
+        return next
     }
 
     private fun duplicateOverride(

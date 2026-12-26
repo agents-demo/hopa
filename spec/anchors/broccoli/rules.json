@@ -1134,6 +1134,128 @@
       "progress_value": "sgViewer",
       "probability": 0.97,
       "description": "Launch Broccoli after OCR capture"
+    },
+    {
+      "id": "r-dup3-start-scan",
+      "decision": "sDup3Scan",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sDup3Start",
+      "probability": 0.97,
+      "description": "Start scanning down the large duplicate recipe list"
+    },
+    {
+      "id": "r-dup3-scan-self",
+      "decision": "sDup3Scan",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "variable_empty",
+      "progress_value": "duptitle",
+      "probability": 0.97,
+      "description": "Keep scrolling until the large duplicate group is visible",
+      "variable": "duptitle"
+    },
+    {
+      "id": "r-dup3-scan-search",
+      "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "variable_set",
+      "progress_value": "duptitle",
+      "probability": 0.97,
+      "description": "Open search once the large duplicate group title is known",
+      "variable": "duptitle"
+    },
+    {
+      "id": "r-dup3-results-scroll1",
+      "decision": "sDup3Results",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sDup3Results:1",
+      "probability": 0.97,
+      "description": "Scroll filtered duplicates toward the end"
+    },
+    {
+      "id": "r-dup3-results-scroll2",
+      "decision": "sDup3Results",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sDup3Results:2",
+      "probability": 0.97,
+      "description": "Scroll filtered duplicates toward the end"
+    },
+    {
+      "id": "r-dup3-results-scroll3",
+      "decision": "sDup3Results",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sDup3Results:3",
+      "probability": 0.97,
+      "description": "Scroll filtered duplicates toward the end"
+    },
+    {
+      "id": "r-dup3-results-scroll4",
+      "decision": "sDup3Results",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sDup3Results:4",
+      "probability": 0.97,
+      "description": "Scroll filtered duplicates toward the end"
+    },
+    {
+      "id": "r-dup3-results-scroll5",
+      "decision": "sDup3Results",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sDup3Results:5",
+      "probability": 0.97,
+      "description": "Scroll filtered duplicates to the bottom"
+    },
+    {
+      "id": "r-dup3-results-open",
+      "decision": "sDupDetail",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sDup3Results:6",
+      "probability": 0.97,
+      "description": "Open the last card in the filtered duplicate group"
+    },
+    {
+      "id": "r-dup3-type-title",
+      "decision": "sDup3Results",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "delete_duplicate_recipes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s5",
+      "probability": 0.97,
+      "description": "Type the captured duplicate-group title into search"
     }
   ]
 }

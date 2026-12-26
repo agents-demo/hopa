@@ -2,6 +2,14 @@
 
 ## Unreleased - app
 
+- **Large duplicate-group recipe cleanup** (anchor `delete_duplicate_recipes` scan/search
+  flow with selector `duplicate_row_min`, condition `text_count_at_least`, and rule
+  progress `variable_empty` / `variable_set`; model-loop duplicate scanning no longer
+  rewrites deterministic anchor steps): detects the large same-title/description group,
+  captures its title, searches it, scrolls to the imported exact-duplicate tail, and
+  deletes the last copy with approval. Benchmark: `RecipeDeleteDuplicateRecipes3` passes
+  with every step from `anchors` and no handoffs on seeds 30 and 123 (13 / 16 steps,
+  20,381 / 29,101 tokens including approval resume), reward 1.0.
 - **VLC video-frame OCR transcription anchor** (`transcribe_video` in the VLC anchor,
   with yellow-ink isolation and multi-frame OCR voting for noisy video frames, video OCR
   result reuse for the immediate settled read, and anchor capture `append_unique` /

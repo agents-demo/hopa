@@ -54,6 +54,7 @@ object ScreenMatcher {
             "exactly_one_id" -> values.all { v -> all.count { it.node.id.endsWith(v) } == 1 }
             "text", "text_any" -> nodes.any { n -> values.any { normalize(n.text) == normalize(it) } }
             "multiple_text" -> nodes.count { n -> values.any { normalize(n.text) == normalize(it) } } >= 2
+            "text_count_at_least" -> nodes.count { n -> values.any { normalize(n.text) == normalize(it) } } >= cond.count
             "text_prefix" -> nodes.any { n -> values.any { normalize(n.text).startsWith(normalize(it)) } }
             "text_contains" -> nodes.any { n ->
                 values.any { it.isNotEmpty() && normalize(n.text).lowercase().contains(normalize(it).lowercase()) }
@@ -181,7 +182,8 @@ object ScreenMatcher {
             }
             val signatures = hits.map { f -> rowOf(f).takeIf { it != -1 }?.let(::signature).orEmpty() }
             val counts = signatures.filter { it.isNotEmpty() }.groupingBy { it }.eachCount()
-            hits = hits.filterIndexed { i, f -> rowOf(f) != -1 && (counts[signatures[i]] ?: 0) > 1 }
+            val minGroup = find.duplicateRowMin.coerceAtLeast(2)
+            hits = hits.filterIndexed { i, f -> rowOf(f) != -1 && (counts[signatures[i]] ?: 0) >= minGroup }
         }
         find.subtreeText?.let { wanted ->
             val target = normalize(fill(wanted, variables))

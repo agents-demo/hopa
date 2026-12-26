@@ -200,6 +200,8 @@ data class Condition(
     val values: List<String>,
     /** Ties a text condition to one field, so the same words elsewhere do not count. */
     val id: String? = null,
+    /** Minimum occurrence count for text_count_at_least. */
+    val count: Int = 1,
 )
 
 data class AnchorTransition(
@@ -262,6 +264,8 @@ data class Selector(
     val duplicateRow: Boolean = false,
     /** Ancestor resource id suffix defining a row for [duplicateRow]; defaults to the clickable ancestor. */
     val duplicateRowId: String? = null,
+    /** Minimum occurrences of a duplicate row signature to consider it a group. */
+    val duplicateRowMin: Int = 2,
     /** Keep only the last matching node in screen order. */
     val last: Boolean = false,
     /** For an all capture, keep only the first matching value. */

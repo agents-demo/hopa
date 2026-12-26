@@ -8,7 +8,9 @@
     "s11",
     "s12",
     "s4",
-    "sDupList"
+    "sDupList",
+    "sDup3Start",
+    "sDup3Scan"
   ],
   "strip_app_prefix": [
     "open broccoli app and",

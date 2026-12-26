@@ -47,6 +47,8 @@ object AnchorEngine {
             "last_call" -> calls.lastOrNull() == rule.progressValue
             "history_has" -> rule.progressValue in calls
             "history_not_has" -> rule.progressValue !in calls
+            "variable_empty" -> variables[rule.variable.orEmpty()].isNullOrBlank()
+            "variable_set" -> !variables[rule.variable.orEmpty()].isNullOrBlank()
             "last_after" -> rule.progressValue?.split(":")?.takeIf { it.size == 2 }?.let { (last, seen) ->
                 calls.lastOrNull() == last && seen in calls
             } == true

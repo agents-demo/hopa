@@ -182,7 +182,12 @@ object AnchorLoader {
     private fun condition(obj: JsonObject): Condition {
         val value = obj["value"]
         val values = if (value is JsonArray) value.map { it.text() } else listOf(value?.text().orEmpty())
-        return Condition(kind = obj.string("kind"), values = values, id = obj["id"]?.text())
+        return Condition(
+            kind = obj.string("kind"),
+            values = values,
+            id = obj["id"]?.text(),
+            count = (obj["count"] as? JsonPrimitive)?.intOrNull ?: 1,
+        )
     }
 
     private fun selector(obj: JsonObject?): Selector? = obj?.let {
@@ -215,6 +220,7 @@ object AnchorLoader {
             subtreeText = it["subtree_text"]?.text(),
             duplicateRow = it["duplicate_row"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             duplicateRowId = it["duplicate_row_id"]?.text()?.takeIf { t -> t.isNotBlank() },
+            duplicateRowMin = (it["duplicate_row_min"] as? JsonPrimitive)?.intOrNull ?: 2,
             last = it["last"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             first = it["first"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             limit = (it["limit"] as? JsonPrimitive)?.intOrNull,
