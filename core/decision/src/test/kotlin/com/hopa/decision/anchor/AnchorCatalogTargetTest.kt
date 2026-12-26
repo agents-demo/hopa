@@ -713,6 +713,18 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `AndroidWorld Simple Calendar next meeting question routes to its anchor`() {
+        assertEquals(
+            "Simple Calendar Pro",
+            AnchorCatalog.target(
+                apps,
+                "When is my next meeting with Ava in Simple Calendar Pro? Express your answer in the format " +
+                    "<month name> <day> <year> <hour in 24-hour format>:<minutes>.",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `AndroidWorld stopwatch goals route to the clock anchor`() {
         assertEquals("Clock", AnchorCatalog.target(apps, "Run the stopwatch.")?.name)
         assertEquals("Clock", AnchorCatalog.target(apps, "Pause the stopwatch.")?.name)

@@ -2,6 +2,12 @@
 
 ## Unreleased - app
 
+- **Simple Calendar Pro next-meeting anchor** (`next_meeting_person`, capture regex
+  extraction): searches the person name, opens the matching event result, captures the
+  editor start date (stripping the weekday suffix) and 24-hour start time, and answers
+  in the required `<month> <day> <year> <HH>:<mm>` format. Benchmark:
+  `SimpleCalendarNextMeetingWithPerson` passes with every step from `anchors` and no
+  handoffs on seeds 30 and 123 (4 steps each, 20,864 / 21,002 planner tokens), reward 1.0.
 - **Simple Calendar Pro timed query answers** (`first_event_after_start_time`,
   `events_in_time_range`): reuse the month-grid natural-date choice and 24-hour time
   mapping, filter day-view titles by the requested start-time row prefix and answer

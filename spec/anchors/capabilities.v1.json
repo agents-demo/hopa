@@ -5114,6 +5114,21 @@
           "examples": [
             "What is my first event after 5:20pm October 29 2023 in Simple Calendar Pro? Answer with the titles only. If there are multiples titles, format your answer as a comma separated list."
           ]
+        },
+        {
+          "kind": "next_meeting_person",
+          "description": "Answer with the date and 24-hour time of the next meeting with a person in Simple Calendar Pro.",
+          "fields": {
+            "person": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "When is my next meeting with {person} in Simple Calendar Pro? Express your answer in the format <month name> <day> <year> <hour in 24-hour format>:<minutes>."
+          ],
+          "examples": [
+            "When is my next meeting with Ava in Simple Calendar Pro? Express your answer in the format <month name> <day> <year> <hour in 24-hour format>:<minutes>."
+          ]
         }
       ],
       "tasks": [
@@ -5509,6 +5524,20 @@
               "values": [],
               "default": "",
               "example": "4:15pm"
+            }
+          }
+        },
+        {
+          "id": "next_meeting_person",
+          "description": "Answer with the date and 24-hour time of the next meeting with a person in Simple Calendar Pro.",
+          "params": {
+            "person": {
+              "type": "text",
+              "required": true,
+              "description": "Person name.",
+              "values": [],
+              "default": "",
+              "example": "Ava"
             }
           }
         }

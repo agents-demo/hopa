@@ -166,6 +166,14 @@
         "time": "16:15",
         "date": "26"
       }
+    },
+    {
+      "prompt": "When is my next meeting with Ava in Simple Calendar Pro? Express your answer in the format <month name> <day> <year> <hour in 24-hour format>:<minutes>.",
+      "status": "OK",
+      "kind": "next_meeting_person",
+      "vars": {
+        "person": "Ava"
+      }
     }
   ]
 }

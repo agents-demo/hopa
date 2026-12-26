@@ -2379,6 +2379,22 @@
           }
         },
         {
+          "id": "next_meeting_person",
+          "description": "Answer with the date and 24-hour time of the next meeting with a person in Simple Calendar Pro.",
+          "params": {
+            "person": {
+              "type": "text",
+              "required": true,
+              "description": "Person name.",
+              "example": "Ava"
+            }
+          },
+          "anchor": {
+            "kind": "next_meeting_person",
+            "mission": "When is my next meeting with {person} in Simple Calendar Pro? Express your answer in the format <month name> <day> <year> <hour in 24-hour format>:<minutes>."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

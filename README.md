@@ -278,7 +278,8 @@ address in one tap.
   searches the title, opens the single result and captures the location; date/time
   queries tap the month-grid date cell, read all day-view titles (filtering by the
   requested time row for timed, first-after-time and time-range queries), and return
-  comma-separated titles only.
+  comma-separated titles only; a next-meeting-with-person question searches the person,
+  captures the event start date/time and formats `<month> <day> <year> <HH>:<mm>`.
 - On Android, **Simple Calendar Pro** is covered by an anchor too: creating a dated event
   (absolute date, tomorrow, two weeks from today, or this weekday) uses the
   `system.addEvent` channel to prefill title/description/time/duration, then taps Save

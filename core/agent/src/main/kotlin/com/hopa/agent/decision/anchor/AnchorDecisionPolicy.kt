@@ -544,8 +544,15 @@ class AnchorDecisionPolicy(
                     ScreenMatcher.resolveAll(selector, nodes, variables).joinToString(", ")
                 } else {
                     val hit = ScreenMatcher.resolve(selector, nodes, variables).first
-                    hit?.let { if (selector.by == "desc") it.node.description else it.node.text }
+                    val raw = hit?.let { if (selector.by == "desc") it.node.description else it.node.text }
                         .orEmpty().trim()
+                    val pattern = selector.pattern
+                    if (pattern != null && raw.isNotEmpty()) {
+                        runCatching { Regex(pattern).find(raw)?.groupValues?.getOrNull(1).orEmpty().trim() }
+                            .getOrDefault("")
+                    } else {
+                        raw
+                    }
                 }
                 if (text.isNotEmpty()) variables[name] = text
             }

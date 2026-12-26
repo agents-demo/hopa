@@ -260,6 +260,8 @@ data class Selector(
     val tapPoint: Pair<Float, Float>? = null,
     /** Capture every matching node (joined by comma-space) rather than requiring one. */
     val all: Boolean = false,
+    /** Optional regex for a capture selector: keep the first group instead of the raw node text. */
+    val pattern: String? = null,
     /** Scroll while the selector is off screen: "down", "up", or "both". */
     val scroll: String? = null,
     /** Most scroll gestures per direction before giving up. */

@@ -795,6 +795,14 @@
         }
       },
       "engine_task": "events in time range"
+    },
+    {
+      "kind": "next_meeting_person",
+      "pattern": "(?i)^when\\s+is\\s+my\\s+next\\s+meeting\\s+with\\s+(?P<person>[A-Za-z][A-Za-z .\\'-]*?)\\s+in\\s+simple\\s+calendar\\s+pro\\?\\s*express\\s+your\\s+answer\\s+in\\s+the\\s+format\\s+<month\\s+name>\\s+<day>\\s+<year>\\s+<hour\\s+in\\s+24-hour\\s+format>:<minutes>\\.?$",
+      "fields": {
+        "person": "text"
+      },
+      "engine_task": "next meeting with person"
     }
   ],
   "mask_vars": [
@@ -859,6 +867,11 @@
       "between",
       "time",
       "simple calendar pro"
+    ],
+    "next_meeting_person": [
+      "meeting",
+      "person",
+      "simple calendar pro"
     ]
   },
   "finish_states": [
@@ -875,7 +888,8 @@
     "any_events_on_date": "Opens the date cell and reads all day-view event titles.",
     "event_on_date_at_time": "Opens the date cell and captures day-view event titles whose time row starts with the requested 24-hour time.",
     "first_event_after_start_time": "Opens the date cell and captures titles whose day-view start time matches the requested 24-hour time.",
-    "events_in_time_range": "Opens the date cell and captures titles whose day-view start time matches the requested range start."
+    "events_in_time_range": "Opens the date cell and captures titles whose day-view start time matches the requested range start.",
+    "next_meeting_person": "Searches the person, opens the meeting event and answers with the captured start date and 24-hour start time."
   },
   "error_texts": [],
   "evidence_prefix": "simplecalendarpro",
@@ -903,11 +917,16 @@
     ],
     "events_in_time_range": [
       "s10time"
+    ],
+    "next_meeting_person": [
+      "sMeetingTime"
     ]
   },
   "outcomes": {
     "sLoc": "=${loc}",
     "s10": "=${titles}",
-    "s10time": "=${titles}"
-  }
+    "s10time": "=${titles}",
+    "sMeetingTime": "=${datepart} ${year} ${time}"
+  },
+  "date_vars": true
 }

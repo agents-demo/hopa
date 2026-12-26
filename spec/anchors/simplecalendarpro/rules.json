@@ -439,6 +439,54 @@
       "progress_value": "s10time",
       "probability": 0.95,
       "description": "day view timed event titles -> answer"
+    },
+    {
+      "id": "rneet-open-search",
+      "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "next_meeting_person"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s0",
+      "probability": 0.95,
+      "description": "calendar home -> open search"
+    },
+    {
+      "id": "rneet-type-person",
+      "decision": "sMeetingResults",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "next_meeting_person"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s5",
+      "probability": 0.95,
+      "description": "focused search -> type person name"
+    },
+    {
+      "id": "rneet-open-event",
+      "decision": "sMeetingTime",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "next_meeting_person"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sMeetingResults",
+      "probability": 0.96,
+      "description": "person search result -> open event editor"
+    },
+    {
+      "id": "rneet-read-time",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "next_meeting_person"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sMeetingTime",
+      "probability": 0.96,
+      "description": "event editor captured date/time -> answer"
     }
   ]
 }

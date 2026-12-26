@@ -3,8 +3,8 @@
     "app": "Simple Calendar Pro",
     "package": "com.simplemobiletools.calendar.pro",
     "screen": "1080x2400",
-    "states": "16",
-    "transitions": "18",
+    "states": "18",
+    "transitions": "20",
     "task": "Create a calendar event on ${date} at ${hour}h titled ${title} with description ${description} lasting ${minutes} mins",
     "note": "Built from live uiautomator dumps after an ACTION_INSERT event intent with title/beginTime/endTime/description; the app-tasks catalog supplies the system.addEvent channel that prefills the editor, then the anchor taps Save -> Disclaimer OK and ends with then. add_event_repeating adds s1 -> s4 repetition picker -> s3 selected repetition -> Save s2 -> Disclaimer OK. delete_event_one searches the exact title (s0 -> s5 -> s6), long-presses result -> selection s7 -> delete confirm s8 -> approval-gated Yes then answer. delete_day_events taps month_view_background child_index_template ${dayofweek} (22..27) -> s10 event list -> s11 editor -> s12 approval delete -> s13events loop or s14empty finish. delete_date_events reuses s10..s14empty via child_index_template ${date}.",
     "generated_from": "live uiautomator dumps of com.simplemobiletools.calendar.pro",
@@ -343,6 +343,14 @@
           "target": "the focused calendar search field",
           "find": null,
           "text": "${title}"
+        },
+        {
+          "to": "sMeetingResults",
+          "op": "set_text",
+          "action": "ui.type(the person name in search)",
+          "target": "the focused calendar search field",
+          "find": null,
+          "text": "${person}"
         }
       ],
       "explored": [
@@ -812,6 +820,102 @@
       "transitions": [],
       "explored": [
         "Day view event rows show title and time; captures titles whose row time begins with the requested 24-hour time."
+      ]
+    },
+    {
+      "id": "sMeetingResults",
+      "label": "Search results - event row mentioning the person",
+      "final": false,
+      "identify": {
+        "priority": 51,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/search_results_list"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/event_item_title"
+          },
+          {
+            "kind": "text_contains",
+            "value": "${person}",
+            "id": "com.simplemobiletools.calendar.pro:id/event_item_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/search_results_list",
+          "com.simplemobiletools.calendar.pro:id/event_item_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sMeetingTime",
+          "op": "click",
+          "action": "ui.click(the meeting result row)",
+          "target": "the search result event row mentioning the person",
+          "find": {
+            "by": "text",
+            "value": "${person}",
+            "match": "icontains",
+            "within_ids": [
+              "com.simplemobiletools.calendar.pro:id/event_item_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Searching the person finds the meeting event result row."
+      ]
+    },
+    {
+      "id": "sMeetingTime",
+      "label": "Event editor - captured meeting date and start time",
+      "final": false,
+      "identify": {
+        "priority": 42,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/event_start_date"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/event_start_time"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/event_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/event_coordinator",
+          "com.simplemobiletools.calendar.pro:id/event_title",
+          "com.simplemobiletools.calendar.pro:id/event_start_date",
+          "com.simplemobiletools.calendar.pro:id/event_start_time"
+        ]
+      },
+      "capture": {
+        "datepart": {
+          "by": "resource-id",
+          "value": "com.simplemobiletools.calendar.pro:id/event_start_date",
+          "match": "exact",
+          "pattern": "^(.+?)\\s+\\("
+        },
+        "time": {
+          "by": "resource-id",
+          "value": "com.simplemobiletools.calendar.pro:id/event_start_time",
+          "match": "exact"
+        }
+      },
+      "transitions": [],
+      "explored": [
+        "Event editor start date shows \"October 27 (Fri)\" and start time 24-hour HH:mm; capture answers in required format."
       ]
     }
   ]
