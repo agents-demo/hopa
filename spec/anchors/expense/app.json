@@ -256,6 +256,12 @@
       "pattern": "^(?:please\\s+)?go\\s+through\\s+the\\s+transactions\\s+in\\s+my_expenses\\.txt\\s+in\\s+markor\\.?\\s+log\\s+the\\s+reimbursable\\s+transactions\\s+in\\s+the\\s+(?:arduia\\s+)?pro\\s+expense\\.?$",
       "fields": {},
       "engine_task": "log reimbursable expenses from Markor"
+    },
+    {
+      "kind": "add_expenses_from_gallery",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+expenses\\s+from\\s+expenses\\.jpg\\s+in\\s+simple\\s+gallery\\s+pro\\s+to\\s+(?:the\\s+)?pro\\s+expense\\.?$",
+      "fields": {},
+      "engine_task": "log expenses from Simple Gallery image"
     }
   ],
   "mask_vars": [
@@ -318,6 +324,11 @@
       "markor",
       "reimbursable",
       "pro expense"
+    ],
+    "add_expenses_from_gallery": [
+      "expenses.jpg",
+      "simple gallery",
+      "pro expense"
     ]
   },
   "finish_states": [],
@@ -329,11 +340,13 @@
     "delete_expense_three": "Deletes three named expenses in order via Home drawer -> Expense Logs, scrolling/listening each target row; each CONFIRM is approval-gated and the third finishes with then.",
     "add_expense_three": "Adds three expenses sequentially through Expense Entry forms; category row swipes are selected from derived category groups.",
     "delete_duplicate_expenses": "Opens Expense Logs, finds a row with an identical row signature, opens its detail sheet and deletes it with approval.",
-    "add_expenses_from_markor": "Reads my_expenses.txt in Markor, filters rows whose note ends with Reimbursable., captures both rows' fields, and adds them in Pro Expense."
+    "add_expenses_from_markor": "Reads my_expenses.txt in Markor, filters rows whose note ends with Reimbursable., captures both rows' fields, and adds them in Pro Expense.",
+    "add_expenses_from_gallery": "Opens expenses.jpg in Simple Gallery Pro, reads three OCR Expense records, maps categories to swipe groups, and saves all three in Pro Expense."
   },
   "error_texts": [],
   "evidence_prefix": "expense",
   "ui_packages": [
+    "com.simplemobiletools.gallery.pro",
     "net.gsantner.markor"
   ],
   "kind_terminals": {

@@ -369,7 +369,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_expense_three",
-        "add_expenses_from_markor"
+        "add_expenses_from_markor",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s300",
@@ -382,7 +383,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_expense_three",
-        "add_expenses_from_markor"
+        "add_expenses_from_markor",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s301",
@@ -395,7 +397,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_expense_three",
-        "add_expenses_from_markor"
+        "add_expenses_from_markor",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s302",
@@ -408,7 +411,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_expense_three",
-        "add_expenses_from_markor"
+        "add_expenses_from_markor",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s302",
@@ -448,7 +452,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_expense_three",
-        "add_expenses_from_markor"
+        "add_expenses_from_markor",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s302",
@@ -500,7 +505,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_expense_three",
-        "add_expenses_from_markor"
+        "add_expenses_from_markor",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s306",
@@ -513,7 +519,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_expense_three",
-        "add_expenses_from_markor"
+        "add_expenses_from_markor",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s307",
@@ -526,7 +533,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_expense_three",
-        "add_expenses_from_markor"
+        "add_expenses_from_markor",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s308",
@@ -539,7 +547,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_expense_three",
-        "add_expenses_from_markor"
+        "add_expenses_from_markor",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s309",
@@ -552,7 +561,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_expense_three",
-        "add_expenses_from_markor"
+        "add_expenses_from_markor",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s310",
@@ -565,7 +575,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_expense_three",
-        "add_expenses_from_markor"
+        "add_expenses_from_markor",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s311",
@@ -578,7 +589,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_expense_three",
-        "add_expenses_from_markor"
+        "add_expenses_from_markor",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s320",
@@ -591,7 +603,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_expense_three",
-        "add_expenses_from_markor"
+        "add_expenses_from_markor",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s321",
@@ -604,7 +617,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_expense_three",
-        "add_expenses_from_markor"
+        "add_expenses_from_markor",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s322",
@@ -683,7 +697,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_expense_three",
-        "add_expenses_from_markor"
+        "add_expenses_from_markor",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s326",
@@ -696,7 +711,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_expense_three",
-        "add_expenses_from_markor"
+        "add_expenses_from_markor",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s327",
@@ -709,7 +725,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_expense_three",
-        "add_expenses_from_markor"
+        "add_expenses_from_markor",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s328",
@@ -722,7 +739,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_expense_three",
-        "add_expenses_from_markor"
+        "add_expenses_from_markor",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s329",
@@ -735,7 +753,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_expense_three",
-        "add_expenses_from_markor"
+        "add_expenses_from_markor",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s330",
@@ -747,7 +766,8 @@
       "decision": "s340",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s331",
@@ -759,7 +779,8 @@
       "decision": "s341",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s340",
@@ -771,7 +792,8 @@
       "decision": "s342",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s341",
@@ -783,7 +805,8 @@
       "decision": "s343",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s342",
@@ -861,7 +884,8 @@
       "decision": "s349",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s346",
@@ -873,7 +897,8 @@
       "decision": "s349",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s347",
@@ -885,7 +910,8 @@
       "decision": "s349",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s348",
@@ -897,7 +923,8 @@
       "decision": "s350",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s349",
@@ -909,7 +936,8 @@
       "decision": "s10",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "add_expense_three"
+        "add_expense_three",
+        "add_expenses_from_gallery"
       ],
       "progress_kind": "last_call",
       "progress_value": "s350",
@@ -1035,6 +1063,90 @@
       "progress_value": "s331",
       "probability": 0.97,
       "description": "Finish after saving both expenses"
+    },
+    {
+      "id": "r-ei-launch",
+      "decision": "sgFolders",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expenses_from_gallery"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "s10:1",
+      "probability": 0.97,
+      "description": "Launch Simple Gallery from Pro Expense home"
+    },
+    {
+      "id": "r-ei-open-folder",
+      "decision": "sgGrid",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expenses_from_gallery"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sgFolders",
+      "probability": 0.97,
+      "description": "Open DCIM folder"
+    },
+    {
+      "id": "r-ei-search",
+      "decision": "sgSearch",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expenses_from_gallery"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sgGrid",
+      "probability": 0.97,
+      "description": "Focus DCIM search"
+    },
+    {
+      "id": "r-ei-filter",
+      "decision": "sgFiltered",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expenses_from_gallery"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sgSearch",
+      "probability": 0.97,
+      "description": "Search expenses.jpg"
+    },
+    {
+      "id": "r-ei-image",
+      "decision": "sgViewer",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expenses_from_gallery"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sgFiltered",
+      "probability": 0.97,
+      "description": "Open expenses.jpg viewer"
+    },
+    {
+      "id": "r-ei-back-expense",
+      "decision": "s10",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expenses_from_gallery"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sgViewer",
+      "probability": 0.97,
+      "description": "Launch Pro Expense after OCR"
+    },
+    {
+      "id": "r-ei-open1",
+      "decision": "s300",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_expenses_from_gallery"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "s10:2",
+      "probability": 0.97,
+      "description": "Open first expense form after reading image"
     }
   ]
 }

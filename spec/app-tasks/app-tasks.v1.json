@@ -2951,6 +2951,15 @@
           }
         },
         {
+          "id": "add_recipes_from_image",
+          "description": "Add the recipes from recipes.jpg in Simple Gallery Pro to Broccoli.",
+          "params": {},
+          "anchor": {
+            "kind": "add_recipes_from_image",
+            "mission": "Add the recipes from recipes.jpg in Simple Gallery Pro to the Broccoli recipe app."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {
@@ -3395,6 +3404,15 @@
           "anchor": {
             "kind": "add_expenses_from_markor",
             "mission": "Go through the transactions in my_expenses.txt in Markor. Log the reimbursable transactions in the arduia pro expense."
+          }
+        },
+        {
+          "id": "add_expenses_from_gallery",
+          "description": "Add the expenses from expenses.jpg in Simple Gallery Pro to Pro Expense.",
+          "params": {},
+          "anchor": {
+            "kind": "add_expenses_from_gallery",
+            "mission": "Add the expenses from expenses.jpg in Simple Gallery Pro to pro expense."
           }
         },
         {

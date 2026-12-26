@@ -101,6 +101,12 @@
       "status": "OK",
       "kind": "add_expenses_from_markor",
       "vars": {}
+    },
+    {
+      "prompt": "Add the expenses from expenses.jpg in Simple Gallery Pro to pro expense.",
+      "status": "OK",
+      "kind": "add_expenses_from_gallery",
+      "vars": {}
     }
   ]
 }

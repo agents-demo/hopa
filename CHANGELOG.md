@@ -2,6 +2,14 @@
 
 ## Unreleased - app
 
+- **Simple Gallery OCR recipe and expense anchors** (new `add_recipes_from_image` and
+  `add_expenses_from_gallery` flows): OCR lines are sorted into reading order, exposed to
+  anchors as a synthetic `ocr:text` node, and capture selectors gain `collapse_whitespace`
+  for wrapped text-block fields. Benchmark: `RecipeAddMultipleRecipesFromImage` passes
+  with every step from `anchors` and no handoffs on seeds 30 and 123 (38 steps,
+  19,839 / 19,790 planner tokens), reward 1.0; `ExpenseAddMultipleFromGallery` passes with
+  every step from `anchors` and no handoffs on seeds 30 and 123 (37 steps, 19,661 / 19,896
+  planner tokens), reward 1.0.
 - **Pro Expense Markor reimbursable-expense anchor** (`add_expenses_from_markor`, with
   selector `map_values`): launches Markor, parses `my_expenses.txt` CSV rows whose note ends
   with `Reimbursable.`, maps category names to the expense form's swipe groups, strips the

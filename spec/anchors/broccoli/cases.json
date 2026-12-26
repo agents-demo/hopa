@@ -674,6 +674,88 @@
         "s4"
       ],
       "expected": "s4"
+    },
+    {
+      "id": "ri1-launch",
+      "task": "Add the recipes from recipes.jpg in Simple Gallery Pro to the Broccoli recipe app.",
+      "kind": "add_recipes_from_image",
+      "question": "",
+      "calls": [
+        "sDupList"
+      ],
+      "options": [
+        "sgFolders",
+        "s100",
+        "finish"
+      ],
+      "expected": "sgFolders"
+    },
+    {
+      "id": "ri2-folder",
+      "task": "Add the recipes from recipes.jpg in Simple Gallery Pro to the Broccoli recipe app.",
+      "kind": "add_recipes_from_image",
+      "question": "",
+      "calls": [
+        "sDupList",
+        "sgFolders"
+      ],
+      "options": [
+        "sgGrid",
+        "finish"
+      ],
+      "expected": "sgGrid"
+    },
+    {
+      "id": "ri3-image",
+      "task": "Add the recipes from recipes.jpg in Simple Gallery Pro to the Broccoli recipe app.",
+      "kind": "add_recipes_from_image",
+      "question": "",
+      "calls": [
+        "sDupList",
+        "sgFolders",
+        "sgGrid"
+      ],
+      "options": [
+        "sgViewer",
+        "finish"
+      ],
+      "expected": "sgViewer"
+    },
+    {
+      "id": "ri4-back",
+      "task": "Add the recipes from recipes.jpg in Simple Gallery Pro to the Broccoli recipe app.",
+      "kind": "add_recipes_from_image",
+      "question": "",
+      "calls": [
+        "sDupList",
+        "sgFolders",
+        "sgGrid",
+        "sgViewer"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "ri5-open1",
+      "task": "Add the recipes from recipes.jpg in Simple Gallery Pro to the Broccoli recipe app.",
+      "kind": "add_recipes_from_image",
+      "question": "",
+      "calls": [
+        "sDupList",
+        "sgFolders",
+        "sgGrid",
+        "sgViewer",
+        "s4",
+        "sDupList"
+      ],
+      "options": [
+        "s100",
+        "finish"
+      ],
+      "expected": "s100"
     }
   ]
 }

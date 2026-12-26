@@ -318,7 +318,9 @@ address in one tap.
   signature, opens its detail sheet, and deletes the extra copy with approval. Markor
   reimbursable-expense goals launch Markor, parse `my_expenses.txt` CSV rows whose note
   ends with `Reimbursable.`, map each category to its swipe group, strip the suffix from
-  the note, and save the two expenses in Pro Expense.
+  the note, and save the two expenses in Pro Expense. Gallery expense questions open
+  `expenses.jpg`, read the OCR Expense blocks (tolerating OCR spacing in field labels),
+  map category names to swipe groups, and save all three expenses.
 
 - On Android, **Tasks** is covered by anchors for due-date and priority questions: due-date
   questions open the My Tasks list and match each row's due-date widget against the
@@ -367,7 +369,9 @@ address in one tap.
   when no recipe directions mention the requested ingredient. Markor recipe-import
   questions launch Markor, capture every text-block or CSV record from the editor, filter
   by the requested preparation time when present, and fill/save the three matching recipes
-  in Broccoli.
+  in Broccoli. Image recipe-import questions open `recipes.jpg` in Simple Gallery Pro,
+  read the OCR text in reading order, join wrapped field lines, and fill/save all three
+  recipes.
 - The composite **Markor create-note-and-SMS** task works through the planner splitting it
   into the Markor create-note anchor and the Simple SMS send mission (no new anchor code).
 

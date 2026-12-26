@@ -614,6 +614,126 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "ei1-launch",
+      "task": "Add the expenses from expenses.jpg in Simple Gallery Pro to pro expense.",
+      "kind": "add_expenses_from_gallery",
+      "question": "",
+      "calls": [
+        "s10"
+      ],
+      "options": [
+        "sgFolders",
+        "s300",
+        "finish"
+      ],
+      "expected": "sgFolders"
+    },
+    {
+      "id": "ei2-folder",
+      "task": "Add the expenses from expenses.jpg in Simple Gallery Pro to pro expense.",
+      "kind": "add_expenses_from_gallery",
+      "question": "",
+      "calls": [
+        "s10",
+        "sgFolders"
+      ],
+      "options": [
+        "sgGrid",
+        "finish"
+      ],
+      "expected": "sgGrid"
+    },
+    {
+      "id": "ei3-search",
+      "task": "Add the expenses from expenses.jpg in Simple Gallery Pro to pro expense.",
+      "kind": "add_expenses_from_gallery",
+      "question": "",
+      "calls": [
+        "s10",
+        "sgFolders",
+        "sgGrid"
+      ],
+      "options": [
+        "sgSearch",
+        "finish"
+      ],
+      "expected": "sgSearch"
+    },
+    {
+      "id": "ei4-filter",
+      "task": "Add the expenses from expenses.jpg in Simple Gallery Pro to pro expense.",
+      "kind": "add_expenses_from_gallery",
+      "question": "",
+      "calls": [
+        "s10",
+        "sgFolders",
+        "sgGrid",
+        "sgSearch"
+      ],
+      "options": [
+        "sgFiltered",
+        "finish"
+      ],
+      "expected": "sgFiltered"
+    },
+    {
+      "id": "ei5-image",
+      "task": "Add the expenses from expenses.jpg in Simple Gallery Pro to pro expense.",
+      "kind": "add_expenses_from_gallery",
+      "question": "",
+      "calls": [
+        "s10",
+        "sgFolders",
+        "sgGrid",
+        "sgSearch",
+        "sgFiltered"
+      ],
+      "options": [
+        "sgViewer",
+        "finish"
+      ],
+      "expected": "sgViewer"
+    },
+    {
+      "id": "ei6-back",
+      "task": "Add the expenses from expenses.jpg in Simple Gallery Pro to pro expense.",
+      "kind": "add_expenses_from_gallery",
+      "question": "",
+      "calls": [
+        "s10",
+        "sgFolders",
+        "sgGrid",
+        "sgSearch",
+        "sgFiltered",
+        "sgViewer"
+      ],
+      "options": [
+        "s10",
+        "finish"
+      ],
+      "expected": "s10"
+    },
+    {
+      "id": "ei7-open1",
+      "task": "Add the expenses from expenses.jpg in Simple Gallery Pro to pro expense.",
+      "kind": "add_expenses_from_gallery",
+      "question": "",
+      "calls": [
+        "s10",
+        "sgFolders",
+        "sgGrid",
+        "sgSearch",
+        "sgFiltered",
+        "sgViewer",
+        "s10"
+      ],
+      "options": [
+        "s300",
+        "finish"
+      ],
+      "expected": "s300"
     }
   ]
 }

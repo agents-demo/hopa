@@ -238,6 +238,7 @@ object AnchorLoader {
             patternAny = it["pattern_any"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             occurrence = (it["occurrence"] as? JsonPrimitive)?.intOrNull ?: 1,
             mapValues = stringMap(it["map_values"]),
+            collapseWhitespace = it["collapse_whitespace"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             scroll = when (val raw = it["scroll"]) {
                 null -> null
                 is JsonPrimitive -> if (raw.booleanOrNull == true) "both" else raw.text().takeIf { d -> d.isNotBlank() }

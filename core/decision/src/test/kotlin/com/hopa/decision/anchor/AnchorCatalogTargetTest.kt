@@ -244,6 +244,24 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld Simple Gallery image goal routes to the Broccoli and expense anchors`() {
+        assertEquals(
+            "Broccoli",
+            AnchorCatalog.target(
+                apps,
+                "Add the recipes from recipes.jpg in Simple Gallery Pro to the Broccoli recipe app.",
+            )?.name,
+        )
+        assertEquals(
+            "Pro Expense",
+            AnchorCatalog.target(
+                apps,
+                "Add the expenses from expenses.jpg in Simple Gallery Pro to pro expense.",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `an AndroidWorld Markor reimbursable-expense goal routes to the expense anchor`() {
         assertEquals(
             "Pro Expense",

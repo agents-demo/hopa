@@ -230,6 +230,19 @@
           ]
         },
         {
+          "kind": "add_recipes_from_image",
+          "description": "Add the recipes from recipes.jpg in Simple Gallery Pro to Broccoli.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Add the recipes from recipes.jpg in Simple Gallery Pro to the Broccoli recipe app."
+          ],
+          "examples": [
+            "Add the recipes from recipes.jpg in Simple Gallery Pro to the Broccoli recipe app."
+          ]
+        },
+        {
           "kind": "add_recipes_from_markor",
           "description": "Add the recipes from recipes.txt in Markor to Broccoli.",
           "fields": {},
@@ -756,6 +769,11 @@
               "example": "20 mins"
             }
           }
+        },
+        {
+          "id": "add_recipes_from_image",
+          "description": "Add the recipes from recipes.jpg in Simple Gallery Pro to Broccoli.",
+          "params": {}
         }
       ]
     },
@@ -1429,6 +1447,19 @@
           ]
         },
         {
+          "kind": "add_expenses_from_gallery",
+          "description": "Add the expenses from expenses.jpg in Simple Gallery Pro to Pro Expense.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Add the expenses from expenses.jpg in Simple Gallery Pro to pro expense."
+          ],
+          "examples": [
+            "Add the expenses from expenses.jpg in Simple Gallery Pro to pro expense."
+          ]
+        },
+        {
           "kind": "add_expenses_from_markor",
           "description": "Log reimbursable transactions from my_expenses.txt in Markor into Pro Expense.",
           "fields": {},
@@ -1866,6 +1897,11 @@
         {
           "id": "add_expenses_from_markor",
           "description": "Log reimbursable transactions from my_expenses.txt in Markor into Pro Expense.",
+          "params": {}
+        },
+        {
+          "id": "add_expenses_from_gallery",
+          "description": "Add the expenses from expenses.jpg in Simple Gallery Pro to Pro Expense.",
           "params": {}
         }
       ]

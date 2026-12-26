@@ -49,7 +49,16 @@ object ScreenOcr {
                     recognizer.process(InputImage.fromBitmap(scaled, 0))
                         .addOnSuccessListener { result ->
                             if (continuation.isActive) {
-                                continuation.resume(result.text.take(maxChars))
+                                val lines = result.textBlocks
+                                    .flatMap { it.lines }
+                                    .sortedWith(
+                                        compareBy(
+                                            { it.boundingBox?.top ?: 0 },
+                                            { it.boundingBox?.left ?: 0 },
+                                        ),
+                                    )
+                                    .joinToString("\n") { it.text }
+                                continuation.resume(lines.take(maxChars))
                             }
                         }
                         .addOnFailureListener {

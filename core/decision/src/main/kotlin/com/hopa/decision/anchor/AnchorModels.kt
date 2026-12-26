@@ -312,6 +312,8 @@ data class Selector(
     val occurrence: Int = 1,
     /** Map a captured value through this lowercase-key table (categories -> group). */
     val mapValues: Map<String, String> = emptyMap(),
+    /** Collapse internal newlines/runs of whitespace to single spaces after pattern extraction. */
+    val collapseWhitespace: Boolean = false,
     /** Scroll while the selector is off screen: "down", "up", or "both". */
     val scroll: String? = null,
     /** Most scroll gestures per direction before giving up. */

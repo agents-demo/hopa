@@ -3,8 +3,8 @@
     "app": "Broccoli",
     "package": "com.flauschcode.broccoli",
     "screen": "1080x2400",
-    "states": "70",
-    "transitions": "78",
+    "states": "73",
+    "transitions": "83",
     "task": "Delete the following recipes from Broccoli app: ${title}.",
     "note": "Shaped from the AndroidWorld RecipeDeleteSingleRecipe model run and live uiautomator dumps. Card -> detail -> More options -> Delete -> Delete this recipe? confirmation; DELETE is approval-gated and ends with then. Noise path adds s4 list -> s5 search focused -> s6 filtered card -> s1 detail. delete_recipe_three walks s10->s20->s30->s40(approval)->s11->s21->s31->s41(approval)->s12->s22->s32->s42(approval then). add_recipe: s4 -> s50 blank New Recipe -> set_text title/description/servings/prep/ingredients/directions s51..s56 -> SAVE then. delete_recipe_three noise path starts at s4 -> s70 -> s71/s72/s73/s74(approval)->s75 -> s77... -> s87(approval then). add_recipe_three walks s4->s100..s106->s107->s110..s116->s117->s120..s126 save then (three recipes). add_recipe_three after each save: detail s107/s117 -> Back s108/s118 -> list -> FAB next.",
     "generated_from": "live uiautomator dumps of com.flauschcode.broccoli",
@@ -286,6 +286,15 @@
           "target": "launch Markor to read recipes.txt",
           "find": null,
           "text": "net.gsantner.markor",
+          "wait_ms": 500
+        },
+        {
+          "to": "sgFolders",
+          "op": "launch",
+          "action": "ui.launch(Simple Gallery to view recipes.jpg)",
+          "target": "launch Simple Gallery Pro",
+          "find": null,
+          "text": "com.simplemobiletools.gallery.pro",
           "wait_ms": 500
         }
       ],
@@ -3216,6 +3225,15 @@
             "value": "com.flauschcode.broccoli:id/fab_recipes",
             "match": "exact"
           }
+        },
+        {
+          "to": "sgFolders",
+          "op": "launch",
+          "action": "ui.launch(Simple Gallery to view recipes.jpg)",
+          "target": "launch Simple Gallery Pro",
+          "find": null,
+          "text": "com.simplemobiletools.gallery.pro",
+          "wait_ms": 500
         }
       ],
       "explored": [
@@ -3513,6 +3531,299 @@
       ],
       "explored": [
         "Markor editor exposes the whole recipes.txt text; regex capture reads text_block or CSV records and filters by prep time."
+      ]
+    },
+    {
+      "id": "sgFolders",
+      "label": "Simple Gallery Pro folders - DCIM visible",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/top_toolbar_search"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/dir_name"
+          },
+          {
+            "kind": "text",
+            "value": "DCIM",
+            "id": "com.simplemobiletools.gallery.pro:id/dir_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/dir_name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sgGrid",
+          "op": "click",
+          "action": "ui.click(DCIM folder in Simple Gallery)",
+          "target": "the DCIM folder row",
+          "find": {
+            "by": "text",
+            "value": "DCIM",
+            "match": "exact",
+            "within_ids": [
+              "com.simplemobiletools.gallery.pro:id/dir_name"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Simple Gallery Pro home shows the DCIM folder; tapping opens its media grid."
+      ]
+    },
+    {
+      "id": "sgGrid",
+      "label": "Simple Gallery Pro DCIM media grid - recipes.jpg thumbnail",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/media_grid"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/medium_thumbnail"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/media_grid"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sgViewer",
+          "op": "click",
+          "action": "ui.click(recipes.jpg thumbnail)",
+          "target": "the first media thumbnail",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.gallery.pro:id/media_item_holder",
+            "match": "exact",
+            "child_index": 0
+          }
+        }
+      ],
+      "explored": [
+        "DCIM grid contains the single recipes.jpg image; tap its thumbnail."
+      ]
+    },
+    {
+      "id": "sgViewer",
+      "label": "Simple Gallery Pro image viewer - recipes.jpg OCR visible",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/subsampling_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/gestures_view"
+          },
+          {
+            "kind": "text",
+            "value": "recipes.jpg"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/subsampling_view"
+        ]
+      },
+      "capture": {
+        "t1": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*([^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 1,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "d1": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*([\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 1,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "s1": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*([^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 1,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "p1": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*([^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 1,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "i1": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*([^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 1,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "z1": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*([\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 1,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "t2": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*([^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 2,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "d2": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*([\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 2,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "s2": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*([^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 2,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "p2": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*([^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 2,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "i2": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*([^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 2,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "z2": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*([\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 2,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "t3": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*([^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 3,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "d3": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*([\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 3,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "s3": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*([^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 3,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "p3": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*([^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 3,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "i3": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*([^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 3,
+          "collapse_whitespace": true,
+          "overwrite": true
+        },
+        "z3": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Recipe:\\s*(?:[^\\r\\n]+)\\s*description:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*servings:))\\s*servings:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*preparationTime:))\\s*preparationTime:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*ingredients:))\\s*ingredients:\\s*(?:[^\\r\\n]+?(?=\\s*\\r?\\n\\s*directions:))\\s*directions:\\s*([\\s\\S]+?(?=\\s*\\r?\\n\\s*Recipe:|\\s*$))",
+          "occurrence": 3,
+          "collapse_whitespace": true,
+          "overwrite": true
+        }
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "launch",
+          "action": "ui.launch(Broccoli after reading recipes.jpg)",
+          "target": "launch Broccoli to add the OCR recipes",
+          "find": null,
+          "text": "com.flauschcode.broccoli",
+          "wait_ms": 500
+        }
+      ],
+      "explored": [
+        "Simple Gallery full-screen image exposes OCR text; three wrapped text-block recipes are parsed into fields and whitespace collapsed."
       ]
     }
   ]

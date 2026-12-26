@@ -7,6 +7,8 @@ import com.hopa.agent.decision.DecisionPolicy
 import com.hopa.contracts.error.ErrorCodes
 import com.hopa.contracts.error.HopaError
 import com.hopa.contracts.wire.Action
+import com.hopa.contracts.wire.Observation
+import com.hopa.contracts.wire.ObservationNode
 import com.hopa.decision.anchor.AnchorApp
 import com.hopa.decision.anchor.AnchorDates
 import com.hopa.decision.anchor.AnchorEngine
@@ -267,7 +269,7 @@ class AnchorDecisionPolicy(
             // instead of handing a done turn to the model.
             val last = input.observation
             if (last != null && chosen.isUiPackage(last.app)) {
-                val nodes = ScreenMatcher.flatten(last.tree)
+                val nodes = flatten(last)
                 val actual = ScreenMatcher.identify(chosen.graph, nodes, variables)
                 val state = actual?.let { chosen.graph.states[it] }
                 if (state != null && state.final && finishAccepted(chosen, state)) {
@@ -302,7 +304,7 @@ class AnchorDecisionPolicy(
             launched = true
             return act(Action(kind = "ui.launch", app = chosen.packageName, timeoutMs = 8_000))
         }
-        val nodes = ScreenMatcher.flatten(observation.tree)
+        val nodes = flatten(observation)
         // resolve_actual: the tracked state wins while its landmarks hold (some
         // live screens are indistinguishable), UNLESS a strictly
         // HIGHER-priority state's landmarks also hold - then the more specific
@@ -583,10 +585,15 @@ class AnchorDecisionPolicy(
                         }
                     }
                 }
-                val finalText = if (selector.mapValues.isNotEmpty()) {
-                    selector.mapValues[text.trim().lowercase()] ?: text
+                val collapsed = if (selector.collapseWhitespace) {
+                    text.replace(Regex("\\s+"), " ").trim()
                 } else {
                     text
+                }
+                val finalText = if (selector.mapValues.isNotEmpty()) {
+                    selector.mapValues[collapsed.trim().lowercase()] ?: collapsed
+                } else {
+                    collapsed
                 }
                 if (finalText.isNotEmpty()) {
                     val previous = if (selector.append) variables[name].orEmpty() else ""
@@ -1525,6 +1532,24 @@ class AnchorDecisionPolicy(
     private fun act(action: Action, then: String? = null): DecisionOutcome {
         lastReason = ""
         return DecisionOutcome(Decision.Act(action, then), policy = name)
+    }
+
+    /**
+     * Flatten the accessibility tree; when OCR merged text is present, expose
+     * it as a synthetic `ocr:text` node so anchors can read image-only screens.
+     */
+    private fun flatten(observation: Observation): List<FlatNode> {
+        val marker = "OCR TEXT:\n"
+        val index = observation.text.lastIndexOf(marker)
+        val ocr = if (index >= 0) observation.text.substring(index + marker.length).trim() else ""
+        if (ocr.isEmpty()) return ScreenMatcher.flatten(observation.tree)
+        val node = ObservationNode(
+            id = "ocr:text",
+            type = "ocr",
+            text = ocr,
+            bounds = listOf(0, 0, observation.screenSize.width, observation.screenSize.height),
+        )
+        return ScreenMatcher.flatten(observation.tree.copy(children = observation.tree.children + node))
     }
 
     private fun pass(why: String): DecisionOutcome {

@@ -539,7 +539,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s100",
@@ -553,7 +554,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s101",
@@ -567,7 +569,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s102",
@@ -581,7 +584,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s103",
@@ -595,7 +599,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s104",
@@ -609,7 +614,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s105",
@@ -623,7 +629,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s106",
@@ -637,7 +644,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s110",
@@ -651,7 +659,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s111",
@@ -665,7 +674,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s112",
@@ -679,7 +689,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s113",
@@ -693,7 +704,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s114",
@@ -707,7 +719,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s115",
@@ -721,7 +734,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s116",
@@ -735,7 +749,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s120",
@@ -749,7 +764,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s121",
@@ -763,7 +779,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s122",
@@ -777,7 +794,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s123",
@@ -791,7 +809,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s124",
@@ -805,7 +824,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s125",
@@ -819,7 +839,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s126",
@@ -833,7 +854,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s107",
@@ -847,7 +869,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s108",
@@ -861,7 +884,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s117",
@@ -875,7 +899,8 @@
       "intent_value": [
         "add_recipe_three",
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "last_call",
       "progress_value": "s118",
@@ -1000,7 +1025,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "call_count",
       "progress_value": "sDupList:2",
@@ -1013,7 +1039,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "call_count",
       "progress_value": "s4:2",
@@ -1026,7 +1053,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "call_count",
       "progress_value": "sDupList:3",
@@ -1039,12 +1067,73 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "add_recipes_from_markor",
-        "add_recipes_from_markor_prep"
+        "add_recipes_from_markor_prep",
+        "add_recipes_from_image"
       ],
       "progress_kind": "call_count",
       "progress_value": "sDupList:4",
       "probability": 0.97,
       "description": "Open new recipe form 3 after second save"
+    },
+    {
+      "id": "r-ri-launch-sdup",
+      "decision": "sgFolders",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "sDupList:1",
+      "probability": 0.97,
+      "description": "Launch Simple Gallery from noisy Broccoli list"
+    },
+    {
+      "id": "r-ri-launch-s4",
+      "decision": "sgFolders",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "s4:1",
+      "probability": 0.97,
+      "description": "Launch Simple Gallery from clean Broccoli list"
+    },
+    {
+      "id": "r-ri-open-folder",
+      "decision": "sgGrid",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sgFolders",
+      "probability": 0.97,
+      "description": "Open DCIM in Simple Gallery"
+    },
+    {
+      "id": "r-ri-open-image",
+      "decision": "sgViewer",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sgGrid",
+      "probability": 0.97,
+      "description": "Open recipes.jpg image viewer"
+    },
+    {
+      "id": "r-ri-back-broccoli",
+      "decision": "s4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "add_recipes_from_image"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sgViewer",
+      "probability": 0.97,
+      "description": "Launch Broccoli after OCR capture"
     }
   ]
 }

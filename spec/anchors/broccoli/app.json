@@ -146,6 +146,12 @@
         "prep": "[^\\r\\n|]+"
       },
       "engine_task": "add recipes from Markor"
+    },
+    {
+      "kind": "add_recipes_from_image",
+      "pattern": "^(?:please\\s+)?add\\s+the\\s+recipes\\s+from\\s+recipes\\.jpg\\s+in\\s+simple\\s+gallery\\s+pro\\s+to\\s+the\\s+broccoli\\s+recipe\\s+app\\.?$",
+      "fields": {},
+      "engine_task": "add recipes from Simple Gallery image"
     }
   ],
   "mask_vars": [
@@ -219,6 +225,12 @@
       "markor",
       "broccoli",
       "prep"
+    ],
+    "add_recipes_from_image": [
+      "recipes.jpg",
+      "simple gallery",
+      "broccoli",
+      "recipes"
     ]
   },
   "finish_states": [
@@ -232,7 +244,8 @@
     "delete_duplicate_recipes": "Finds the second recipe card whose title and card description match another visible card, opens detail, deletes it and confirms with approval.",
     "delete_recipes_with_constraint": "When the recipe list has no recipe mentioning the ingredient in its directions, finishes without changes.",
     "add_recipes_from_markor": "Reads recipes.txt from Markor, captures all three recipes (text-block or CSV), then fills and saves all three in Broccoli.",
-    "add_recipes_from_markor_prep": "Reads recipes.txt from Markor, filters recipes whose preparationTime matches the requested time, captures the three matches (text-block or CSV), and saves them in Broccoli."
+    "add_recipes_from_markor_prep": "Reads recipes.txt from Markor, filters recipes whose preparationTime matches the requested time, captures the three matches (text-block or CSV), and saves them in Broccoli.",
+    "add_recipes_from_image": "Opens recipes.jpg in Simple Gallery Pro, reads OCR text into three recipe records, then fills and saves them in Broccoli."
   },
   "error_texts": [],
   "evidence_prefix": "broccoli",
@@ -240,6 +253,7 @@
     "sDupList:delete_recipes_with_constraint": "No matching recipes."
   },
   "ui_packages": [
+    "com.simplemobiletools.gallery.pro",
     "net.gsantner.markor"
   ]
 }

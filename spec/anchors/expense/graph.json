@@ -3,8 +3,8 @@
     "app": "Pro Expense",
     "package": "com.arduia.expense",
     "screen": "1080x2400",
-    "states": "61",
-    "transitions": "75",
+    "states": "66",
+    "transitions": "81",
     "task": "Delete the following expenses from pro expense: ${name}.",
     "note": "Shaped from the AndroidWorld ExpenseDeleteSingle model run and live uiautomator dumps of com.arduia.expense. Home recent row -> detail sheet -> delete -> Delete Items CONFIRM (approval-gated then). add_expense missions fill Expense Entry name/amount, swipe category row 0-2 times by category group, pick category by exact text, fill note, Save (then). delete_expense_three walks s30->s31->s32(approval)->s33->s34->s35(approval)->s36->s37->s38(approval then). add_expense_three sequences three add flows s300..s350 with derived category groups g1/g2/g3. delete_expense_three opens Expense Logs from the drawer and scrolls for each target row; confirmations return to s41.",
     "generated_from": "live uiautomator dumps of com.arduia.expense",
@@ -224,6 +224,15 @@
           "target": "launch Markor to read my_expenses.txt",
           "find": null,
           "text": "net.gsantner.markor",
+          "wait_ms": 500
+        },
+        {
+          "to": "sgFolders",
+          "op": "launch",
+          "action": "ui.launch(Simple Gallery to view expenses.jpg)",
+          "target": "launch Simple Gallery Pro",
+          "find": null,
+          "text": "com.simplemobiletools.gallery.pro",
           "wait_ms": 500
         }
       ],
@@ -3169,6 +3178,382 @@
       ],
       "explored": [
         "Markor editor exposes CSV expense rows; regex capture filters rows with note ending Reimbursable. and maps categories to swipe groups."
+      ]
+    },
+    {
+      "id": "sgFolders",
+      "label": "Simple Gallery Pro folders - DCIM visible",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/top_toolbar_search"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/dir_name"
+          },
+          {
+            "kind": "text",
+            "value": "DCIM",
+            "id": "com.simplemobiletools.gallery.pro:id/dir_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/dir_name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sgGrid",
+          "op": "click",
+          "action": "ui.click(DCIM folder in Simple Gallery)",
+          "target": "the DCIM folder row",
+          "find": {
+            "by": "text",
+            "value": "DCIM",
+            "match": "exact",
+            "within_ids": [
+              "com.simplemobiletools.gallery.pro:id/dir_name"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Simple Gallery Pro home shows DCIM; tap opens the media grid."
+      ]
+    },
+    {
+      "id": "sgGrid",
+      "label": "Simple Gallery Pro DCIM grid - search available",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/media_grid"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/medium_thumbnail"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/media_grid"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sgSearch",
+          "op": "click",
+          "action": "ui.click(Search in DCIM)",
+          "target": "the search field in the DCIM toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.gallery.pro:id/top_toolbar_search",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "DCIM has expenses.jpg plus noise images; use search to filter."
+      ]
+    },
+    {
+      "id": "sgSearch",
+      "label": "Simple Gallery Pro DCIM search focused",
+      "final": false,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/media_grid"
+          },
+          {
+            "kind": "focused_id",
+            "value": "com.simplemobiletools.gallery.pro:id/top_toolbar_search"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/top_toolbar_search"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sgFiltered",
+          "op": "set_text",
+          "action": "ui.type(expenses.jpg in search)",
+          "target": "the focused search field",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.gallery.pro:id/top_toolbar_search",
+            "match": "exact"
+          },
+          "text": "expenses.jpg"
+        }
+      ],
+      "explored": [
+        "Typing expenses.jpg filters the grid to one image."
+      ]
+    },
+    {
+      "id": "sgFiltered",
+      "label": "Simple Gallery Pro grid filtered to expenses.jpg",
+      "final": false,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/media_coordinator"
+          },
+          {
+            "kind": "text",
+            "value": "expenses.jpg",
+            "id": "com.simplemobiletools.gallery.pro:id/top_toolbar_search"
+          },
+          {
+            "kind": "exactly_one_id",
+            "value": "media_item_holder"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/media_item_holder"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sgViewer",
+          "op": "click",
+          "action": "ui.click(open expenses.jpg)",
+          "target": "the filtered expenses.jpg thumbnail",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.gallery.pro:id/media_item_holder",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Exactly one filtered image; tap opens the viewer."
+      ]
+    },
+    {
+      "id": "sgViewer",
+      "label": "Simple Gallery Pro viewer - expenses.jpg OCR visible",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/subsampling_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/gestures_view"
+          },
+          {
+            "kind": "text",
+            "value": "expenses.jpg"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/subsampling_view"
+        ]
+      },
+      "capture": {
+        "n1": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Expense:\\s*([^\\r\\n]+)\\s*amount[ _]?dollars:\\s*[^\\r\\n]+\\s*category[ _]?name:\\s*(?:[^\\r\\n]+)\\s*note:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Expense:|\\s*$))",
+          "occurrence": 1,
+          "overwrite": true
+        },
+        "a1": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Expense:\\s*(?:[^\\r\\n]+)\\s*amount[ _]?dollars:\\s*(?:[^0-9\\r\\n]*)([0-9]+(?:\\.[0-9]+)?)(?:[^\\r\\n]*)\\s*category[ _]?name:\\s*(?:[^\\r\\n]+)\\s*note:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Expense:|\\s*$))",
+          "occurrence": 1,
+          "overwrite": true
+        },
+        "c1": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Expense:\\s*(?:[^\\r\\n]+)\\s*amount[ _]?dollars:\\s*[^\\r\\n]+\\s*category[ _]?name:\\s*([^\\r\\n]+)\\s*note:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Expense:|\\s*$))",
+          "occurrence": 1,
+          "overwrite": true
+        },
+        "o1": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Expense:\\s*(?:[^\\r\\n]+)\\s*amount[ _]?dollars:\\s*[^\\r\\n]+\\s*category[ _]?name:\\s*(?:[^\\r\\n]+)\\s*note:\\s*([\\s\\S]+?(?=\\s*\\r?\\n\\s*Expense:|\\s*$))",
+          "occurrence": 1,
+          "overwrite": true,
+          "collapse_whitespace": true
+        },
+        "g1": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Expense:\\s*(?:[^\\r\\n]+)\\s*amount[ _]?dollars:\\s*[^\\r\\n]+\\s*category[ _]?name:\\s*([^\\r\\n]+)\\s*note:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Expense:|\\s*$))",
+          "occurrence": 1,
+          "map_values": {
+            "food": "0",
+            "income": "0",
+            "housing": "0",
+            "social": "0",
+            "entertainment": "0",
+            "transportation": "1",
+            "clothes": "1",
+            "health care": "1",
+            "education": "2",
+            "donation": "2",
+            "others": "2"
+          },
+          "overwrite": true
+        },
+        "n2": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Expense:\\s*([^\\r\\n]+)\\s*amount[ _]?dollars:\\s*[^\\r\\n]+\\s*category[ _]?name:\\s*(?:[^\\r\\n]+)\\s*note:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Expense:|\\s*$))",
+          "occurrence": 2,
+          "overwrite": true
+        },
+        "a2": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Expense:\\s*(?:[^\\r\\n]+)\\s*amount[ _]?dollars:\\s*(?:[^0-9\\r\\n]*)([0-9]+(?:\\.[0-9]+)?)(?:[^\\r\\n]*)\\s*category[ _]?name:\\s*(?:[^\\r\\n]+)\\s*note:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Expense:|\\s*$))",
+          "occurrence": 2,
+          "overwrite": true
+        },
+        "c2": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Expense:\\s*(?:[^\\r\\n]+)\\s*amount[ _]?dollars:\\s*[^\\r\\n]+\\s*category[ _]?name:\\s*([^\\r\\n]+)\\s*note:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Expense:|\\s*$))",
+          "occurrence": 2,
+          "overwrite": true
+        },
+        "o2": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Expense:\\s*(?:[^\\r\\n]+)\\s*amount[ _]?dollars:\\s*[^\\r\\n]+\\s*category[ _]?name:\\s*(?:[^\\r\\n]+)\\s*note:\\s*([\\s\\S]+?(?=\\s*\\r?\\n\\s*Expense:|\\s*$))",
+          "occurrence": 2,
+          "overwrite": true,
+          "collapse_whitespace": true
+        },
+        "g2": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Expense:\\s*(?:[^\\r\\n]+)\\s*amount[ _]?dollars:\\s*[^\\r\\n]+\\s*category[ _]?name:\\s*([^\\r\\n]+)\\s*note:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Expense:|\\s*$))",
+          "occurrence": 2,
+          "map_values": {
+            "food": "0",
+            "income": "0",
+            "housing": "0",
+            "social": "0",
+            "entertainment": "0",
+            "transportation": "1",
+            "clothes": "1",
+            "health care": "1",
+            "education": "2",
+            "donation": "2",
+            "others": "2"
+          },
+          "overwrite": true
+        },
+        "n3": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Expense:\\s*([^\\r\\n]+)\\s*amount[ _]?dollars:\\s*[^\\r\\n]+\\s*category[ _]?name:\\s*(?:[^\\r\\n]+)\\s*note:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Expense:|\\s*$))",
+          "occurrence": 3,
+          "overwrite": true
+        },
+        "a3": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Expense:\\s*(?:[^\\r\\n]+)\\s*amount[ _]?dollars:\\s*(?:[^0-9\\r\\n]*)([0-9]+(?:\\.[0-9]+)?)(?:[^\\r\\n]*)\\s*category[ _]?name:\\s*(?:[^\\r\\n]+)\\s*note:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Expense:|\\s*$))",
+          "occurrence": 3,
+          "overwrite": true
+        },
+        "c3": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Expense:\\s*(?:[^\\r\\n]+)\\s*amount[ _]?dollars:\\s*[^\\r\\n]+\\s*category[ _]?name:\\s*([^\\r\\n]+)\\s*note:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Expense:|\\s*$))",
+          "occurrence": 3,
+          "overwrite": true
+        },
+        "o3": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Expense:\\s*(?:[^\\r\\n]+)\\s*amount[ _]?dollars:\\s*[^\\r\\n]+\\s*category[ _]?name:\\s*(?:[^\\r\\n]+)\\s*note:\\s*([\\s\\S]+?(?=\\s*\\r?\\n\\s*Expense:|\\s*$))",
+          "occurrence": 3,
+          "overwrite": true,
+          "collapse_whitespace": true
+        },
+        "g3": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?s)Expense:\\s*(?:[^\\r\\n]+)\\s*amount[ _]?dollars:\\s*[^\\r\\n]+\\s*category[ _]?name:\\s*([^\\r\\n]+)\\s*note:\\s*(?:[\\s\\S]+?(?=\\s*\\r?\\n\\s*Expense:|\\s*$))",
+          "occurrence": 3,
+          "map_values": {
+            "food": "0",
+            "income": "0",
+            "housing": "0",
+            "social": "0",
+            "entertainment": "0",
+            "transportation": "1",
+            "clothes": "1",
+            "health care": "1",
+            "education": "2",
+            "donation": "2",
+            "others": "2"
+          },
+          "overwrite": true
+        }
+      },
+      "transitions": [
+        {
+          "to": "s10",
+          "op": "launch",
+          "action": "ui.launch(Pro Expense after reading expenses.jpg)",
+          "target": "launch Pro Expense to enter the OCR rows",
+          "find": null,
+          "text": "com.arduia.expense",
+          "wait_ms": 500
+        }
+      ],
+      "explored": [
+        "Simple Gallery image viewer OCR yields three Expense records with name, amount, category and wrapped note."
       ]
     }
   ]
