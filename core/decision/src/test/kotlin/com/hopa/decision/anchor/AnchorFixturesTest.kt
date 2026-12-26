@@ -325,6 +325,33 @@ class AnchorFixturesTest {
     }
 
     @Test
+    fun `nearest colour selector picks the closest palette swatch`() {
+        val flat = ScreenMatcher.flatten(
+            ObservationNode(
+                ref = "root",
+                type = "root",
+                children = listOf(
+                    ObservationNode(description = "color #e40000", clickable = true),
+                    ObservationNode(description = "color #007473", clickable = true),
+                    ObservationNode(description = "color #000072", clickable = true),
+                ),
+            ),
+        )
+        val (hit, error) = ScreenMatcher.resolve(
+            Selector(
+                by = "desc",
+                value = "color ",
+                match = "icontains",
+                nearestColorTarget = "${'$'}{target}",
+            ),
+            flat,
+            mapOf("target" to "#007472"),
+        )
+        assertEquals(null, error)
+        assertEquals("color #007473", hit?.node?.description)
+    }
+
+    @Test
     fun `graph transitions point at existing states`() {
         for (loaded in AnchorCatalog.load()) {
             for (state in loaded.graph.states.values) {

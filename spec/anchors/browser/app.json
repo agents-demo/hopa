@@ -32,6 +32,12 @@
       "pattern": "^open\\s+the\\s+file\\s+task\\.html\\s+in\\s+downloads\\s+in\\s+the\\s+file\\s+manager[;,]?\\s*when\\s+prompted\\s+open\\s+it\\s+with\\s+chrome\\.?\\s*then\\s+navigate\\s+the\\s+X\\s+to\\s+the\\s+bottom-right\\s+cell,?\\s*by\\s+using\\s+the\\s+direction\\s+buttons\\.?$",
       "fields": {},
       "engine_task": "navigate the maze X to the bottom-right cell"
+    },
+    {
+      "kind": "browser_draw",
+      "pattern": "^open\\s+the\\s+file\\s+task\\.html\\s+in\\s+downloads\\s+in\\s+the\\s+file\\s+manager[;,]?\\s*when\\s+prompted\\s+open\\s+it\\s+with\\s+chrome\\.?\\s*then\\s+create\\s+a\\s+drawing\\s+using\\s+the\\s+three\\s+colors\\s+shown\\s+at\\s+the\\s+top\\s+and\\s+hit\\s+submit\\.?$",
+      "fields": {},
+      "engine_task": "draw three palette colors on the canvas and submit"
     }
   ],
   "mask_vars": [],
@@ -48,6 +54,13 @@
       "chrome",
       "maze",
       "direction"
+    ],
+    "browser_draw": [
+      "task.html",
+      "chrome",
+      "colors",
+      "drawing",
+      "submit"
     ]
   },
   "kind_terminals": {
@@ -56,6 +69,9 @@
     ],
     "browser_maze": [
       "sDone"
+    ],
+    "browser_draw": [
+      "sDone"
     ]
   },
   "finish_states": [
@@ -63,11 +79,13 @@
   ],
   "outcomes": {
     "sDone:browser_multiply": "=Done: product submitted.",
-    "sDone:browser_maze": "=Done: maze solved."
+    "sDone:browser_maze": "=Done: maze solved.",
+    "sDone:browser_draw": "=Done: drawing submitted."
   },
   "out_of_scope_vars": {
     "browser_multiply": "Opens task.html via Downloads and Chrome, captures the five displayed numbers, computes their product, and submits it.",
-    "browser_maze": "Opens task.html via Files and Chrome, reads the 4x4 maze pixels on-device to expose the next shortest-path direction, and taps the matching Up/Down/Left/Right button until Success!."
+    "browser_maze": "Opens task.html via Files and Chrome, reads the 4x4 maze pixels on-device to expose the next shortest-path direction, and taps the matching Up/Down/Left/Right button until Success!.",
+    "browser_draw": "Opens task.html via Files and Chrome, reads the three target swatches and matching palette buttons from screen colour hints, primes the canvas by tapping Submit, taps the nearest palette color, draws one stroke per color on the canvas, and taps Submit again."
   },
   "error_texts": [],
   "evidence_prefix": "browser"

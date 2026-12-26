@@ -89,6 +89,132 @@
         "finish"
       ],
       "expected": "sMaze"
+    },
+    {
+      "id": "bd1-open",
+      "task": "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then create a drawing using the three colors shown at the top and hit submit.",
+      "kind": "browser_draw",
+      "question": "",
+      "calls": [
+        "sFilesWait"
+      ],
+      "options": [
+        "sDraw",
+        "finish"
+      ],
+      "expected": "sDraw"
+    },
+    {
+      "id": "bd1b-prime",
+      "task": "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then create a drawing using the three colors shown at the top and hit submit.",
+      "kind": "browser_draw",
+      "question": "",
+      "calls": [
+        "sDraw"
+      ],
+      "options": [
+        "dPrime",
+        "finish"
+      ],
+      "expected": "dPrime"
+    },
+    {
+      "id": "bd2-tap1",
+      "task": "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then create a drawing using the three colors shown at the top and hit submit.",
+      "kind": "browser_draw",
+      "question": "",
+      "calls": [
+        "dPrime"
+      ],
+      "options": [
+        "dTap1",
+        "finish"
+      ],
+      "expected": "dTap1"
+    },
+    {
+      "id": "bd2-swipe1",
+      "task": "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then create a drawing using the three colors shown at the top and hit submit.",
+      "kind": "browser_draw",
+      "question": "",
+      "calls": [
+        "dTap1"
+      ],
+      "options": [
+        "dSwipe1",
+        "finish"
+      ],
+      "expected": "dSwipe1"
+    },
+    {
+      "id": "bd3-tap2",
+      "task": "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then create a drawing using the three colors shown at the top and hit submit.",
+      "kind": "browser_draw",
+      "question": "",
+      "calls": [
+        "dSwipe1"
+      ],
+      "options": [
+        "dTap2",
+        "finish"
+      ],
+      "expected": "dTap2"
+    },
+    {
+      "id": "bd4-swipe2",
+      "task": "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then create a drawing using the three colors shown at the top and hit submit.",
+      "kind": "browser_draw",
+      "question": "",
+      "calls": [
+        "dTap2"
+      ],
+      "options": [
+        "dSwipe2",
+        "finish"
+      ],
+      "expected": "dSwipe2"
+    },
+    {
+      "id": "bd5-tap3",
+      "task": "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then create a drawing using the three colors shown at the top and hit submit.",
+      "kind": "browser_draw",
+      "question": "",
+      "calls": [
+        "dSwipe2"
+      ],
+      "options": [
+        "dTap3",
+        "finish"
+      ],
+      "expected": "dTap3"
+    },
+    {
+      "id": "bd6-swipe3",
+      "task": "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then create a drawing using the three colors shown at the top and hit submit.",
+      "kind": "browser_draw",
+      "question": "",
+      "calls": [
+        "dTap3"
+      ],
+      "options": [
+        "dSwipe3",
+        "finish"
+      ],
+      "expected": "dSwipe3"
+    },
+    {
+      "id": "bd7-submit",
+      "task": "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then create a drawing using the three colors shown at the top and hit submit.",
+      "kind": "browser_draw",
+      "question": "",
+      "calls": [
+        "dSwipe3"
+      ],
+      "options": [
+        "sDone",
+        "finish"
+      ],
+      "expected": "sDone"
     }
   ]
 }

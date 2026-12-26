@@ -185,6 +185,24 @@ object ScreenMatcher {
             val minGroup = find.duplicateRowMin.coerceAtLeast(2)
             hits = hits.filterIndexed { i, f -> rowOf(f) != -1 && (counts[signatures[i]] ?: 0) >= minGroup }
         }
+        find.nearestColorTarget?.let { rawTarget ->
+            val targetHex = fill(rawTarget, variables)
+            val target = hexRgb(targetHex)
+            if (target != null) {
+                val palette = nodes.filter { f ->
+                    val desc = f.node.description
+                    desc.startsWith("color ", ignoreCase = true) && hexRgb(desc) != null
+                }
+                val best = palette.minByOrNull { f ->
+                    val rgb = hexRgb(f.node.description)!!
+                    val dr = rgb[0] - target[0]
+                    val dg = rgb[1] - target[1]
+                    val db = rgb[2] - target[2]
+                    dr * dr + dg * dg + db * db
+                }
+                hits = if (best == null) emptyList() else listOf(best)
+            }
+        }
         find.subtreeText?.let { wanted ->
             val target = normalize(fill(wanted, variables))
             hits = hits.filter { f ->
@@ -212,6 +230,12 @@ object ScreenMatcher {
         if (find.last && hits.isNotEmpty()) hits = listOf(hits.last())
         find.limit?.let { n -> if (n >= 0) hits = hits.take(n) }
         return hits
+    }
+
+    private fun hexRgb(text: String): IntArray? {
+        val match = Regex("#([0-9a-fA-F]{6})").find(text) ?: return null
+        val value = match.groupValues[1].toIntOrNull(16) ?: return null
+        return intArrayOf((value shr 16) and 0xff, (value shr 8) and 0xff, value and 0xff)
     }
 
     fun resolve(find: Selector, nodes: List<FlatNode>, variables: Map<String, String>): Pair<FlatNode?, String?> {

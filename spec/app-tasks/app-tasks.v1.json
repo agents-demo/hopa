@@ -4510,6 +4510,15 @@
           }
         },
         {
+          "id": "browser_draw",
+          "description": "Open task.html and draw using the three target colors on the Chrome canvas.",
+          "params": {},
+          "anchor": {
+            "kind": "browser_draw",
+            "mission": "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then create a drawing using the three colors shown at the top and hit submit."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

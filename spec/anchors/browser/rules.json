@@ -116,7 +116,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "browser_multiply",
-        "browser_maze"
+        "browser_maze",
+        "browser_draw"
       ],
       "progress_kind": "last_call",
       "progress_value": "sWelcomeTerms",
@@ -129,7 +130,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "browser_multiply",
-        "browser_maze"
+        "browser_maze",
+        "browser_draw"
       ],
       "progress_kind": "last_call",
       "progress_value": "sWelcomeSync",
@@ -142,7 +144,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "browser_multiply",
-        "browser_maze"
+        "browser_maze",
+        "browser_draw"
       ],
       "progress_kind": "last_call",
       "progress_value": "sChromeHome",
@@ -155,7 +158,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "browser_multiply",
-        "browser_maze"
+        "browser_maze",
+        "browser_draw"
       ],
       "progress_kind": "last_call",
       "progress_value": "sFiles",
@@ -192,7 +196,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "browser_multiply",
-        "browser_maze"
+        "browser_maze",
+        "browser_draw"
       ],
       "progress_kind": "last_call",
       "progress_value": "sWelcomeSignIn",
@@ -205,7 +210,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "browser_multiply",
-        "browser_maze"
+        "browser_maze",
+        "browser_draw"
       ],
       "progress_kind": "last_call",
       "progress_value": "sLauncher",
@@ -287,6 +293,126 @@
       "progress_value": null,
       "probability": 0.99,
       "description": "Tap the right button for the maze's next move"
+    },
+    {
+      "id": "r-draw-open-task",
+      "decision": "sDraw",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_draw"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sFilesWait",
+      "probability": 0.97,
+      "description": "Open task.html for the drawing task"
+    },
+    {
+      "id": "r-draw-choose",
+      "decision": "sDraw",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_draw"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sChooser",
+      "probability": 0.97,
+      "description": "Choose Chrome just once for drawing"
+    },
+    {
+      "id": "r-draw-prime",
+      "decision": "dPrime",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_draw"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sDraw",
+      "probability": 0.97,
+      "description": "Prime the canvas by tapping Submit before drawing"
+    },
+    {
+      "id": "r-draw-tap1",
+      "decision": "dTap1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_draw"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "dPrime",
+      "probability": 0.97,
+      "description": "Select the first target palette color"
+    },
+    {
+      "id": "r-draw-swipe1",
+      "decision": "dSwipe1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_draw"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "dTap1",
+      "probability": 0.97,
+      "description": "Draw the first color on the canvas"
+    },
+    {
+      "id": "r-draw-tap2",
+      "decision": "dTap2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_draw"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "dSwipe1",
+      "probability": 0.97,
+      "description": "Select the second target palette color"
+    },
+    {
+      "id": "r-draw-swipe2",
+      "decision": "dSwipe2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_draw"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "dTap2",
+      "probability": 0.97,
+      "description": "Draw the second color on the canvas"
+    },
+    {
+      "id": "r-draw-tap3",
+      "decision": "dTap3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_draw"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "dSwipe2",
+      "probability": 0.97,
+      "description": "Select the third target palette color"
+    },
+    {
+      "id": "r-draw-swipe3",
+      "decision": "dSwipe3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_draw"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "dTap3",
+      "probability": 0.97,
+      "description": "Draw the third color on the canvas"
+    },
+    {
+      "id": "r-draw-submit",
+      "decision": "sDone",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_draw"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "dSwipe3",
+      "probability": 0.97,
+      "description": "Submit the drawing"
     }
   ]
 }

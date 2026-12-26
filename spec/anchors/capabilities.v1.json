@@ -785,6 +785,19 @@
       "values": [],
       "missions": [
         {
+          "kind": "browser_draw",
+          "description": "Open task.html and draw using the three target colors on the Chrome canvas.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then create a drawing using the three colors shown at the top and hit submit."
+          ],
+          "examples": [
+            "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then create a drawing using the three colors shown at the top and hit submit."
+          ]
+        },
+        {
           "kind": "browser_maze",
           "description": "Open task.html and navigate the maze X to the bottom-right cell using direction buttons.",
           "fields": {},
@@ -820,6 +833,11 @@
         {
           "id": "browser_maze",
           "description": "Open task.html and navigate the maze X to the bottom-right cell using direction buttons.",
+          "params": {}
+        },
+        {
+          "id": "browser_draw",
+          "description": "Open task.html and draw using the three target colors on the Chrome canvas.",
           "params": {}
         }
       ]

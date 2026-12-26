@@ -17,6 +17,12 @@
       "status": "OK",
       "kind": "browser_maze",
       "vars": {}
+    },
+    {
+      "prompt": "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then create a drawing using the three colors shown at the top and hit submit.",
+      "status": "OK",
+      "kind": "browser_draw",
+      "vars": {}
     }
   ]
 }

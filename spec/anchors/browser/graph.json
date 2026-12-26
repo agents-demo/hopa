@@ -3,8 +3,8 @@
     "app": "Browser",
     "package": "com.google.android.documentsui",
     "screen": "1080x2400",
-    "states": "21",
-    "transitions": "37",
+    "states": "29",
+    "transitions": "47",
     "note": "Downloads/Chrome file open and multiply game."
   },
   "states": [
@@ -74,6 +74,17 @@
           "to": "sMaze",
           "op": "click",
           "action": "ui.click(Just once for the maze)",
+          "target": "Just once in the open-with chooser",
+          "find": {
+            "by": "text",
+            "value": "Just once",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "sDraw",
+          "op": "click",
+          "action": "ui.click(Just once for drawing)",
           "target": "Just once in the open-with chooser",
           "find": {
             "by": "text",
@@ -547,6 +558,18 @@
           "to": "sMaze",
           "op": "click",
           "action": "ui.click(task.html in Downloads for the maze)",
+          "target": "task.html in Downloads",
+          "find": {
+            "by": "text",
+            "value": "task.html",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sDraw",
+          "op": "click",
+          "action": "ui.click(task.html in Downloads for drawing)",
           "target": "task.html in Downloads",
           "find": {
             "by": "text",
@@ -1166,6 +1189,377 @@
       ],
       "explored": [
         "Maze page pixels read on-device; maze:next names the next shortest-path move."
+      ]
+    },
+    {
+      "id": "sDraw",
+      "label": "Browser colour challenge - target colors shown",
+      "final": false,
+      "identify": {
+        "priority": 25,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Submit"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "colors "
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "canvas "
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "dPrime",
+          "op": "click",
+          "action": "ui.click(Submit to request canvas pixels)",
+          "target": "the Submit button to initialize the canvas pixels",
+          "find": {
+            "by": "text",
+            "value": "Submit",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ],
+      "capture": {
+        "c1": {
+          "by": "desc",
+          "match": "prefix",
+          "value": "colors ",
+          "pattern": "(#[0-9a-fA-F]{6})",
+          "occurrence": 1,
+          "overwrite": true
+        },
+        "c2": {
+          "by": "desc",
+          "match": "prefix",
+          "value": "colors ",
+          "pattern": "(#[0-9a-fA-F]{6})",
+          "occurrence": 2,
+          "overwrite": true
+        },
+        "c3": {
+          "by": "desc",
+          "match": "prefix",
+          "value": "colors ",
+          "pattern": "(#[0-9a-fA-F]{6})",
+          "occurrence": 3,
+          "overwrite": true
+        }
+      }
+    },
+    {
+      "id": "dTap1",
+      "label": "Browser colour challenge - color 1 selected",
+      "final": false,
+      "identify": {
+        "priority": 25,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Submit"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "colors "
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "canvas "
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "dSwipe1",
+          "op": "swipe",
+          "action": "ui.swipe(draw the first color stroke)",
+          "target": "draw a stroke at y=660",
+          "move": {
+            "from": [
+              300,
+              660
+            ],
+            "to": [
+              800,
+              660
+            ],
+            "duration_ms": 500
+          }
+        }
+      ]
+    },
+    {
+      "id": "dSwipe1",
+      "label": "Browser colour challenge - stroke 1 drawn",
+      "final": false,
+      "identify": {
+        "priority": 25,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Submit"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "colors "
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "canvas "
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "dTap2",
+          "op": "click",
+          "action": "ui.click(second target palette color)",
+          "target": "the palette color closest to c2",
+          "find": {
+            "by": "desc",
+            "value": "color ",
+            "match": "icontains",
+            "nearest_color": "${c2}",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "dTap2",
+      "label": "Browser colour challenge - color 2 selected",
+      "final": false,
+      "identify": {
+        "priority": 25,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Submit"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "colors "
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "canvas "
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "dSwipe2",
+          "op": "swipe",
+          "action": "ui.swipe(draw the second color stroke)",
+          "target": "draw a stroke at y=849",
+          "move": {
+            "from": [
+              300,
+              849
+            ],
+            "to": [
+              800,
+              849
+            ],
+            "duration_ms": 500
+          }
+        }
+      ]
+    },
+    {
+      "id": "dSwipe2",
+      "label": "Browser colour challenge - stroke 2 drawn",
+      "final": false,
+      "identify": {
+        "priority": 25,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Submit"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "colors "
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "canvas "
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "dTap3",
+          "op": "click",
+          "action": "ui.click(third target palette color)",
+          "target": "the palette color closest to c3",
+          "find": {
+            "by": "desc",
+            "value": "color ",
+            "match": "icontains",
+            "nearest_color": "${c3}",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "dTap3",
+      "label": "Browser colour challenge - color 3 selected",
+      "final": false,
+      "identify": {
+        "priority": 25,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Submit"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "colors "
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "canvas "
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "dSwipe3",
+          "op": "swipe",
+          "action": "ui.swipe(draw the third color stroke)",
+          "target": "draw a stroke at y=1038",
+          "move": {
+            "from": [
+              300,
+              1038
+            ],
+            "to": [
+              800,
+              1038
+            ],
+            "duration_ms": 500
+          }
+        }
+      ]
+    },
+    {
+      "id": "dSwipe3",
+      "label": "Browser colour challenge - all strokes drawn",
+      "final": false,
+      "identify": {
+        "priority": 25,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Submit"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "colors "
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "canvas "
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "sDone",
+          "op": "click",
+          "action": "ui.click(Submit)",
+          "target": "the Submit button",
+          "find": {
+            "by": "text",
+            "value": "Submit",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "dPrime",
+      "label": "Browser colour challenge - canvas primed",
+      "final": false,
+      "identify": {
+        "priority": 25,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Submit"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "colors "
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "canvas "
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "dTap1",
+          "op": "click",
+          "action": "ui.click(first target palette color)",
+          "target": "the palette color closest to c1",
+          "find": {
+            "by": "desc",
+            "value": "color ",
+            "match": "icontains",
+            "nearest_color": "${c1}",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
       ]
     }
   ]

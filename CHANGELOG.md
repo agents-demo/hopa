@@ -2,6 +2,13 @@
 
 ## Unreleased - app
 
+- **Browser colour-draw anchor** (`browser_draw`, with selector `nearest_color`,
+  screen colour hints for target swatches and palette buttons, and pixel-aligned canvas
+  strokes): parses the three target colours, chooses the closest palette button, taps
+  Submit once to prime the WebView canvas, draws one stroke per target color so the
+  exact palette RGB survives anti-aliasing, then submits again. Benchmark: `BrowserDraw`
+  passes with every step from `anchors` and no handoffs on seeds 30 and 123
+  (15 steps, 19,359 / 19,388 planner tokens), reward 1.0.
 - **OsmAnd track GPX import anchor** (`save_track`, with Latin place-name fields and
   templated default filenames expanded after derived waypoint codes): parses the listed
   Liechtenstein waypoints in order, writes their latitude/longitude as GPX `<trkpt>` XML

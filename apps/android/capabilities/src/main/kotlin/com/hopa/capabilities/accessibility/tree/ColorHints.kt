@@ -218,7 +218,7 @@ object ColorHints {
                 gap = 0
             } else if (start >= 0) {
                 gap += 1
-                if (gap > 24) {
+                if (gap > 6) {
                     if (i - gap - start >= 10) groups += start to (i - gap)
                     start = -1
                     gap = 0

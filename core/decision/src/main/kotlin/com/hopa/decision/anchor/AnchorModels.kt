@@ -326,6 +326,8 @@ data class Selector(
     val collapseWhitespace: Boolean = false,
     /** Literal text prepended to the captured value (e.g. a CSV header from an occluded image). */
     val prefix: String = "",
+    /** Pick the clickable `color #rrggbb` swatch closest to this hex target. */
+    val nearestColorTarget: String? = null,
     /** Scroll while the selector is off screen: "down", "up", or "both". */
     val scroll: String? = null,
     /** Most scroll gestures per direction before giving up. */

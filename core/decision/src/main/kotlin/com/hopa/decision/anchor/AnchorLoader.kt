@@ -249,6 +249,7 @@ object AnchorLoader {
             mapValues = stringMap(it["map_values"]),
             collapseWhitespace = it["collapse_whitespace"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             prefix = it["prefix"]?.text().orEmpty(),
+            nearestColorTarget = it["nearest_color"]?.text()?.takeIf { t -> t.isNotBlank() },
             scroll = when (val raw = it["scroll"]) {
                 null -> null
                 is JsonPrimitive -> if (raw.booleanOrNull == true) "both" else raw.text().takeIf { d -> d.isNotBlank() }
