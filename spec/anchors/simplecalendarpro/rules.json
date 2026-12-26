@@ -487,6 +487,126 @@
       "progress_value": "sMeetingTime",
       "probability": 0.96,
       "description": "event editor captured date/time -> answer"
+    },
+    {
+      "id": "rnext-open-today",
+      "decision": "sNextEvent",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "next_event"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s0",
+      "probability": 0.95,
+      "description": "month view -> tap today date cell for next event"
+    },
+    {
+      "id": "rnext-answer",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "next_event"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sNextEvent",
+      "probability": 0.96,
+      "description": "today day view first upcoming event title -> answer"
+    },
+    {
+      "id": "rw-open-16",
+      "decision": "w16",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "events_next_week"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s0",
+      "probability": 0.91,
+      "description": "month view -> open October 16 day view"
+    },
+    {
+      "id": "rw-next-17",
+      "decision": "w17",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "events_next_week"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "w16",
+      "probability": 0.95,
+      "description": "October 16 day view -> next day arrow to October 17"
+    },
+    {
+      "id": "rw-next-18",
+      "decision": "w18",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "events_next_week"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "w17",
+      "probability": 0.95,
+      "description": "October 17 day view -> next day arrow to October 18"
+    },
+    {
+      "id": "rw-next-19",
+      "decision": "w19",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "events_next_week"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "w18",
+      "probability": 0.95,
+      "description": "October 18 day view -> next day arrow to October 19"
+    },
+    {
+      "id": "rw-next-20",
+      "decision": "w20",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "events_next_week"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "w19",
+      "probability": 0.95,
+      "description": "October 19 day view -> next day arrow to October 20"
+    },
+    {
+      "id": "rw-next-21",
+      "decision": "w21",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "events_next_week"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "w20",
+      "probability": 0.95,
+      "description": "October 20 day view -> next day arrow to October 21"
+    },
+    {
+      "id": "rw-next-22",
+      "decision": "w22",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "events_next_week"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "w21",
+      "probability": 0.95,
+      "description": "October 21 day view -> next day arrow to October 22"
+    },
+    {
+      "id": "rw-answer",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "events_next_week"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "w22",
+      "probability": 0.96,
+      "description": "October 22 day view -> answer accumulated titles"
     }
   ]
 }

@@ -539,14 +539,19 @@ class AnchorDecisionPolicy(
             calls += actual
         }
         chosen.graph.states[actual]?.capture?.forEach { (name, selector) ->
-            if (variables[name].isNullOrBlank()) {
-                val text = if (selector.all) {
-                    ScreenMatcher.resolveAll(selector, nodes, variables).joinToString(", ")
+            if (selector.append || variables[name].isNullOrBlank()) {
+                val rawValues: List<String> = if (selector.all) {
+                    ScreenMatcher.resolveAll(selector, nodes, variables)
                 } else {
                     val hit = ScreenMatcher.resolve(selector, nodes, variables).first
-                    val raw = hit?.let { if (selector.by == "desc") it.node.description else it.node.text }
-                        .orEmpty().trim()
-                    val pattern = selector.pattern
+                    listOfNotNull(
+                        hit?.let { if (selector.by == "desc") it.node.description else it.node.text }
+                            ?.trim()?.takeIf { it.isNotEmpty() },
+                    )
+                }
+                val values = if (selector.first) rawValues.take(1) else rawValues
+                val pattern = selector.pattern
+                val text = values.joinToString(", ") { raw ->
                     if (pattern != null && raw.isNotEmpty()) {
                         runCatching { Regex(pattern).find(raw)?.groupValues?.getOrNull(1).orEmpty().trim() }
                             .getOrDefault("")
@@ -554,7 +559,10 @@ class AnchorDecisionPolicy(
                         raw
                     }
                 }
-                if (text.isNotEmpty()) variables[name] = text
+                if (text.isNotEmpty()) {
+                    val previous = if (selector.append) variables[name].orEmpty() else ""
+                    variables[name] = if (previous.isBlank()) text else "$previous, $text"
+                }
             }
         }
         // The goal state may already be on screen (the event exists): finish

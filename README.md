@@ -279,7 +279,10 @@ address in one tap.
   queries tap the month-grid date cell, read all day-view titles (filtering by the
   requested time row for timed, first-after-time and time-range queries), and return
   comma-separated titles only; a next-meeting-with-person question searches the person,
-  captures the event start date/time and formats `<month> <day> <year> <HH>:<mm>`.
+  captures the event start date/time and formats `<month> <day> <year> <HH>:<mm>`; the
+  next-upcoming event uses today's day view filtered to the first row at/after 15:30,
+  and next-week queries walk the Monday–Sunday day views with the next-day arrow while
+  appending every day's event titles.
 - On Android, **Simple Calendar Pro** is covered by an anchor too: creating a dated event
   (absolute date, tomorrow, two weeks from today, or this weekday) uses the
   `system.addEvent` channel to prefill title/description/time/duration, then taps Save

@@ -246,6 +246,12 @@ data class Selector(
     val rowText: String? = null,
     /** The node must sit in a clickable row with a descendant text starting with this (filled) prefix. */
     val rowTextPrefix: String? = null,
+    /** The node must sit in a clickable row with a descendant text matching this regex. */
+    val rowTextRegex: String? = null,
+    /** For an all capture, keep only the first matching value. */
+    val first: Boolean = false,
+    /** Append this capture to an existing mission variable with comma-space. */
+    val append: Boolean = false,
     /** Only nodes whose top edge is at or below this y. */
     val minY: Int? = null,
     /** Only nodes whose top edge is above this y. */

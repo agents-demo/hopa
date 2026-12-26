@@ -4857,6 +4857,19 @@
           ]
         },
         {
+          "kind": "events_next_week",
+          "description": "Answer with event titles in next Monday-Sunday week in Simple Calendar Pro.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "What events do I have in the next week in Simple Calendar Pro? Assume the week starts from Monday. Answer with the titles only. If there are multiples titles, format your answer as a comma separated list."
+          ],
+          "examples": [
+            "What events do I have in the next week in Simple Calendar Pro? Assume the week starts from Monday. Answer with the titles only. If there are multiples titles, format your answer as a comma separated list."
+          ]
+        },
+        {
           "kind": "events_on_date",
           "description": "Answer with the titles of events on a date in Simple Calendar Pro.",
           "fields": {
@@ -5113,6 +5126,121 @@
           ],
           "examples": [
             "What is my first event after 5:20pm October 29 2023 in Simple Calendar Pro? Answer with the titles only. If there are multiples titles, format your answer as a comma separated list."
+          ]
+        },
+        {
+          "kind": "next_event",
+          "description": "Answer with the title of the next upcoming event in Simple Calendar Pro.",
+          "fields": {
+            "date": "text"
+          },
+          "choices": {
+            "date": [
+              "friday",
+              "monday",
+              "october 01 2023",
+              "october 02 2023",
+              "october 03 2023",
+              "october 04 2023",
+              "october 05 2023",
+              "october 06 2023",
+              "october 07 2023",
+              "october 08 2023",
+              "october 09 2023",
+              "october 1",
+              "october 1 2023",
+              "october 10",
+              "october 10 2023",
+              "october 11",
+              "october 11 2023",
+              "october 12",
+              "october 12 2023",
+              "october 13",
+              "october 13 2023",
+              "october 14",
+              "october 14 2023",
+              "october 15",
+              "october 15 2023",
+              "october 16",
+              "october 16 2023",
+              "october 17",
+              "october 17 2023",
+              "october 18",
+              "october 18 2023",
+              "october 19",
+              "october 19 2023",
+              "october 2",
+              "october 2 2023",
+              "october 20",
+              "october 20 2023",
+              "october 21",
+              "october 21 2023",
+              "october 22",
+              "october 22 2023",
+              "october 23",
+              "october 23 2023",
+              "october 24",
+              "october 24 2023",
+              "october 25",
+              "october 25 2023",
+              "october 26",
+              "october 26 2023",
+              "october 27",
+              "october 27 2023",
+              "october 28",
+              "october 28 2023",
+              "october 29",
+              "october 29 2023",
+              "october 3",
+              "october 3 2023",
+              "october 30",
+              "october 30 2023",
+              "october 31",
+              "october 31 2023",
+              "october 4",
+              "october 4 2023",
+              "october 5",
+              "october 5 2023",
+              "october 6",
+              "october 6 2023",
+              "october 7",
+              "october 7 2023",
+              "october 8",
+              "october 8 2023",
+              "october 9",
+              "october 9 2023",
+              "saturday",
+              "sunday",
+              "the friday after next",
+              "the monday after next",
+              "the saturday after next",
+              "the sunday after next",
+              "the thursday after next",
+              "the tuesday after next",
+              "the wednesday after next",
+              "this friday",
+              "this monday",
+              "this saturday",
+              "this sunday",
+              "this thursday",
+              "this tuesday",
+              "this wednesday",
+              "thursday",
+              "today",
+              "tomorrow",
+              "tuesday",
+              "wednesday",
+              "yesterday"
+            ]
+          },
+          "defaults": {
+            "date": "today"
+          },
+          "templates": [
+            "What is my next upcoming event in Simple Calendar Pro? Answer with the title only. If there are multiples titles, format your answer in a comma separated list."
+          ],
+          "examples": [
+            "What is my next upcoming event in Simple Calendar Pro? Answer with the title only. If there are multiples titles, format your answer in a comma separated list."
           ]
         },
         {
@@ -5540,6 +5668,16 @@
               "example": "Ava"
             }
           }
+        },
+        {
+          "id": "next_event",
+          "description": "Answer with the title of the next upcoming event in Simple Calendar Pro.",
+          "params": {}
+        },
+        {
+          "id": "events_next_week",
+          "description": "Answer with event titles in next Monday-Sunday week in Simple Calendar Pro.",
+          "params": {}
         }
       ]
     },

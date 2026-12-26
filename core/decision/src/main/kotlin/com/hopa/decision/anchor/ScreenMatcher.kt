@@ -134,6 +134,10 @@ object ScreenMatcher {
             val prefix = normalize(fill(wanted, variables))
             hits = hits.filter { f -> inRow(f) { normalize(it).startsWith(prefix) } }
         }
+        find.rowTextRegex?.let { wanted ->
+            val regex = Regex(fill(wanted, variables))
+            hits = hits.filter { f -> inRow(f) { regex.containsMatchIn(normalize(it)) } }
+        }
         fun top(f: FlatNode): Int? = f.node.bounds?.getOrNull(1)
         find.minY?.let { limit -> hits = hits.filter { f -> (top(f) ?: return@filter false) >= limit } }
         find.maxY?.let { limit -> hits = hits.filter { f -> (top(f) ?: return@filter false) < limit } }

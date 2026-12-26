@@ -2,6 +2,14 @@
 
 ## Unreleased - app
 
+- **Simple Calendar Pro next-upcoming and next-week answers** (`next_event`,
+  `events_next_week`, with `row_text_regex`, `first` and `append` capture options):
+  `next_event` opens today's day view and captures the first event title whose time row
+  is at/after the device current time; `events_next_week` walks October 16–22 via the
+  day-view next arrow, appending all event titles, and answers comma-separated. Benchmark:
+  both tasks pass with every step from `anchors` and no handoffs on seeds 30 and 123
+  (`next_event` 2 steps, 21,613 / 21,608 tokens; `events_next_week` 8 steps, 21,928 /
+  21,945 tokens), reward 1.0.
 - **Simple Calendar Pro next-meeting anchor** (`next_meeting_person`, capture regex
   extraction): searches the person name, opens the matching event result, captures the
   editor start date (stripping the weekday suffix) and 24-hour start time, and answers

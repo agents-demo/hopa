@@ -725,6 +725,30 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `AndroidWorld Simple Calendar next-event question routes to its anchor`() {
+        assertEquals(
+            "Simple Calendar Pro",
+            AnchorCatalog.target(
+                apps,
+                "What is my next upcoming event in Simple Calendar Pro? Answer with the title only. " +
+                    "If there are multiples titles, format your answer in a comma separated list.",
+            )?.name,
+        )
+    }
+
+    @Test
+    fun `AndroidWorld Simple Calendar next-week question routes to its anchor`() {
+        assertEquals(
+            "Simple Calendar Pro",
+            AnchorCatalog.target(
+                apps,
+                "What events do I have in the next week in Simple Calendar Pro? Assume the week starts from Monday. " +
+                    "Answer with the titles only. If there are multiples titles, format your answer as a comma separated list.",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `AndroidWorld stopwatch goals route to the clock anchor`() {
         assertEquals("Clock", AnchorCatalog.target(apps, "Run the stopwatch.")?.name)
         assertEquals("Clock", AnchorCatalog.target(apps, "Pause the stopwatch.")?.name)

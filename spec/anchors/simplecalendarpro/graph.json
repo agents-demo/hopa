@@ -3,8 +3,8 @@
     "app": "Simple Calendar Pro",
     "package": "com.simplemobiletools.calendar.pro",
     "screen": "1080x2400",
-    "states": "18",
-    "transitions": "20",
+    "states": "26",
+    "transitions": "34",
     "task": "Create a calendar event on ${date} at ${hour}h titled ${title} with description ${description} lasting ${minutes} mins",
     "note": "Built from live uiautomator dumps after an ACTION_INSERT event intent with title/beginTime/endTime/description; the app-tasks catalog supplies the system.addEvent channel that prefills the editor, then the anchor taps Save -> Disclaimer OK and ends with then. add_event_repeating adds s1 -> s4 repetition picker -> s3 selected repetition -> Save s2 -> Disclaimer OK. delete_event_one searches the exact title (s0 -> s5 -> s6), long-presses result -> selection s7 -> delete confirm s8 -> approval-gated Yes then answer. delete_day_events taps month_view_background child_index_template ${dayofweek} (22..27) -> s10 event list -> s11 editor -> s12 approval delete -> s13events loop or s14empty finish. delete_date_events reuses s10..s14empty via child_index_template ${date}.",
     "generated_from": "live uiautomator dumps of com.simplemobiletools.calendar.pro",
@@ -85,6 +85,102 @@
             "value": "com.simplemobiletools.calendar.pro:id/month_view_background",
             "match": "exact",
             "child_index_template": "${date}"
+          }
+        },
+        {
+          "to": "sNextEvent",
+          "op": "click",
+          "action": "ui.click(the calendar day cell for today next event)",
+          "target": "the calendar month day cell for the requested October date",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/month_view_background",
+            "match": "exact",
+            "child_index_template": "${date}"
+          }
+        },
+        {
+          "to": "w16",
+          "op": "click",
+          "action": "ui.click(the calendar day cell for October 16)",
+          "target": "the month-grid day cell for October 16",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/month_view_background",
+            "match": "exact",
+            "child_index": 22
+          }
+        },
+        {
+          "to": "w17",
+          "op": "click",
+          "action": "ui.click(the calendar day cell for October 17)",
+          "target": "the month-grid day cell for October 17",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/month_view_background",
+            "match": "exact",
+            "child_index": 23
+          }
+        },
+        {
+          "to": "w18",
+          "op": "click",
+          "action": "ui.click(the calendar day cell for October 18)",
+          "target": "the month-grid day cell for October 18",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/month_view_background",
+            "match": "exact",
+            "child_index": 24
+          }
+        },
+        {
+          "to": "w19",
+          "op": "click",
+          "action": "ui.click(the calendar day cell for October 19)",
+          "target": "the month-grid day cell for October 19",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/month_view_background",
+            "match": "exact",
+            "child_index": 25
+          }
+        },
+        {
+          "to": "w20",
+          "op": "click",
+          "action": "ui.click(the calendar day cell for October 20)",
+          "target": "the month-grid day cell for October 20",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/month_view_background",
+            "match": "exact",
+            "child_index": 26
+          }
+        },
+        {
+          "to": "w21",
+          "op": "click",
+          "action": "ui.click(the calendar day cell for October 21)",
+          "target": "the month-grid day cell for October 21",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/month_view_background",
+            "match": "exact",
+            "child_index": 27
+          }
+        },
+        {
+          "to": "w22",
+          "op": "click",
+          "action": "ui.click(the calendar day cell for October 22)",
+          "target": "the month-grid day cell for October 22",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/month_view_background",
+            "match": "exact",
+            "child_index": 28
           }
         }
       ],
@@ -916,6 +1012,448 @@
       "transitions": [],
       "explored": [
         "Event editor start date shows \"October 27 (Fri)\" and start time 24-hour HH:mm; capture answers in required format."
+      ]
+    },
+    {
+      "id": "sNextEvent",
+      "label": "Day view today - first upcoming event title",
+      "final": false,
+      "identify": {
+        "priority": 45,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/day_events"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/event_item_holder"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/day_events",
+          "com.simplemobiletools.calendar.pro:id/event_item_holder",
+          "com.simplemobiletools.calendar.pro:id/event_item_title"
+        ]
+      },
+      "capture": {
+        "titles": {
+          "by": "resource-id",
+          "value": "com.simplemobiletools.calendar.pro:id/event_item_title",
+          "match": "exact",
+          "row_text_regex": "^(?:15:(?:3[0-9]|4[0-9]|5[0-9])|1[6-9]:|2[0-3]:)",
+          "all": true,
+          "first": true
+        }
+      },
+      "transitions": [],
+      "explored": [
+        "Opens today day view and picks the first event with start time at/after device current time 15:30."
+      ]
+    },
+    {
+      "id": "w16",
+      "label": "Day view October 16 - capture event titles for next week",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/day_events"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/top_value"
+          },
+          {
+            "kind": "text",
+            "value": "October 16 (Mon)",
+            "id": "com.simplemobiletools.calendar.pro:id/top_value"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/day_events",
+          "com.simplemobiletools.calendar.pro:id/top_value",
+          "com.simplemobiletools.calendar.pro:id/event_item_title"
+        ]
+      },
+      "capture": {
+        "titles": {
+          "by": "resource-id",
+          "value": "com.simplemobiletools.calendar.pro:id/event_item_title",
+          "match": "exact",
+          "all": true,
+          "append": true
+        }
+      },
+      "transitions": [
+        {
+          "to": "w17",
+          "op": "click",
+          "action": "ui.click(next day after October 16)",
+          "target": "the next-day arrow in the day view toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/top_right_arrow",
+            "match": "exact",
+            "child_index": 0,
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Day view for October 16 captures every event title and appends it to titles."
+      ]
+    },
+    {
+      "id": "w17",
+      "label": "Day view October 17 - capture event titles for next week",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/day_events"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/top_value"
+          },
+          {
+            "kind": "text",
+            "value": "October 17 (Tue)",
+            "id": "com.simplemobiletools.calendar.pro:id/top_value"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/day_events",
+          "com.simplemobiletools.calendar.pro:id/top_value",
+          "com.simplemobiletools.calendar.pro:id/event_item_title"
+        ]
+      },
+      "capture": {
+        "titles": {
+          "by": "resource-id",
+          "value": "com.simplemobiletools.calendar.pro:id/event_item_title",
+          "match": "exact",
+          "all": true,
+          "append": true
+        }
+      },
+      "transitions": [
+        {
+          "to": "w18",
+          "op": "click",
+          "action": "ui.click(next day after October 17)",
+          "target": "the next-day arrow in the day view toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/top_right_arrow",
+            "match": "exact",
+            "child_index": 0,
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Day view for October 17 captures every event title and appends it to titles."
+      ]
+    },
+    {
+      "id": "w18",
+      "label": "Day view October 18 - capture event titles for next week",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/day_events"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/top_value"
+          },
+          {
+            "kind": "text",
+            "value": "October 18 (Wed)",
+            "id": "com.simplemobiletools.calendar.pro:id/top_value"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/day_events",
+          "com.simplemobiletools.calendar.pro:id/top_value",
+          "com.simplemobiletools.calendar.pro:id/event_item_title"
+        ]
+      },
+      "capture": {
+        "titles": {
+          "by": "resource-id",
+          "value": "com.simplemobiletools.calendar.pro:id/event_item_title",
+          "match": "exact",
+          "all": true,
+          "append": true
+        }
+      },
+      "transitions": [
+        {
+          "to": "w19",
+          "op": "click",
+          "action": "ui.click(next day after October 18)",
+          "target": "the next-day arrow in the day view toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/top_right_arrow",
+            "match": "exact",
+            "child_index": 0,
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Day view for October 18 captures every event title and appends it to titles."
+      ]
+    },
+    {
+      "id": "w19",
+      "label": "Day view October 19 - capture event titles for next week",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/day_events"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/top_value"
+          },
+          {
+            "kind": "text",
+            "value": "October 19 (Thu)",
+            "id": "com.simplemobiletools.calendar.pro:id/top_value"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/day_events",
+          "com.simplemobiletools.calendar.pro:id/top_value",
+          "com.simplemobiletools.calendar.pro:id/event_item_title"
+        ]
+      },
+      "capture": {
+        "titles": {
+          "by": "resource-id",
+          "value": "com.simplemobiletools.calendar.pro:id/event_item_title",
+          "match": "exact",
+          "all": true,
+          "append": true
+        }
+      },
+      "transitions": [
+        {
+          "to": "w20",
+          "op": "click",
+          "action": "ui.click(next day after October 19)",
+          "target": "the next-day arrow in the day view toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/top_right_arrow",
+            "match": "exact",
+            "child_index": 0,
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Day view for October 19 captures every event title and appends it to titles."
+      ]
+    },
+    {
+      "id": "w20",
+      "label": "Day view October 20 - capture event titles for next week",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/day_events"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/top_value"
+          },
+          {
+            "kind": "text",
+            "value": "October 20 (Fri)",
+            "id": "com.simplemobiletools.calendar.pro:id/top_value"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/day_events",
+          "com.simplemobiletools.calendar.pro:id/top_value",
+          "com.simplemobiletools.calendar.pro:id/event_item_title"
+        ]
+      },
+      "capture": {
+        "titles": {
+          "by": "resource-id",
+          "value": "com.simplemobiletools.calendar.pro:id/event_item_title",
+          "match": "exact",
+          "all": true,
+          "append": true
+        }
+      },
+      "transitions": [
+        {
+          "to": "w21",
+          "op": "click",
+          "action": "ui.click(next day after October 20)",
+          "target": "the next-day arrow in the day view toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/top_right_arrow",
+            "match": "exact",
+            "child_index": 0,
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Day view for October 20 captures every event title and appends it to titles."
+      ]
+    },
+    {
+      "id": "w21",
+      "label": "Day view October 21 - capture event titles for next week",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/day_events"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/top_value"
+          },
+          {
+            "kind": "text",
+            "value": "October 21 (Sat)",
+            "id": "com.simplemobiletools.calendar.pro:id/top_value"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/day_events",
+          "com.simplemobiletools.calendar.pro:id/top_value",
+          "com.simplemobiletools.calendar.pro:id/event_item_title"
+        ]
+      },
+      "capture": {
+        "titles": {
+          "by": "resource-id",
+          "value": "com.simplemobiletools.calendar.pro:id/event_item_title",
+          "match": "exact",
+          "all": true,
+          "append": true
+        }
+      },
+      "transitions": [
+        {
+          "to": "w22",
+          "op": "click",
+          "action": "ui.click(next day after October 21)",
+          "target": "the next-day arrow in the day view toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.calendar.pro:id/top_right_arrow",
+            "match": "exact",
+            "child_index": 0,
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Day view for October 21 captures every event title and appends it to titles."
+      ]
+    },
+    {
+      "id": "w22",
+      "label": "Day view October 22 - capture event titles for next week",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/day_events"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.calendar.pro:id/top_value"
+          },
+          {
+            "kind": "text",
+            "value": "October 22 (Sun)",
+            "id": "com.simplemobiletools.calendar.pro:id/top_value"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.calendar.pro:id/day_events",
+          "com.simplemobiletools.calendar.pro:id/top_value",
+          "com.simplemobiletools.calendar.pro:id/event_item_title"
+        ]
+      },
+      "capture": {
+        "titles": {
+          "by": "resource-id",
+          "value": "com.simplemobiletools.calendar.pro:id/event_item_title",
+          "match": "exact",
+          "all": true,
+          "append": true
+        }
+      },
+      "transitions": [],
+      "explored": [
+        "Day view for October 22 captures every event title and appends it to titles."
       ]
     }
   ]

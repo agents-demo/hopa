@@ -2395,6 +2395,24 @@
           }
         },
         {
+          "id": "next_event",
+          "description": "Answer with the title of the next upcoming event in Simple Calendar Pro.",
+          "params": {},
+          "anchor": {
+            "kind": "next_event",
+            "mission": "What is my next upcoming event in Simple Calendar Pro? Answer with the title only. If there are multiples titles, format your answer in a comma separated list."
+          }
+        },
+        {
+          "id": "events_next_week",
+          "description": "Answer with event titles in next Monday-Sunday week in Simple Calendar Pro.",
+          "params": {},
+          "anchor": {
+            "kind": "events_next_week",
+            "mission": "What events do I have in the next week in Simple Calendar Pro? Assume the week starts from Monday. Answer with the titles only. If there are multiples titles, format your answer as a comma separated list."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {
