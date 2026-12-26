@@ -39,6 +39,7 @@ object AnchorCatalog {
         "retro",
         "opentracks",
         "tasks",
+        "browser",
     )
 
     fun load(names: List<String> = APPS): List<AnchorApp> = names.mapNotNull { name ->

@@ -296,6 +296,8 @@ data class Selector(
     val sumDurationMinutes: Boolean = false,
     /** Parse all matched track distance strings, convert to meters, and sum rounded integer. */
     val sumDistanceMeters: Boolean = false,
+    /** Multiply the integer mission variables named here into the captured value. */
+    val productOf: List<String> = emptyList(),
     /** The node must follow the nearest earlier node whose id ends with this suffix. */
     val precedingId: String? = null,
     /** Regex the [precedingId] node's text must match. */

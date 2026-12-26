@@ -1,0 +1,210 @@
+{
+  "name": "Browser - rules",
+  "provenance": "Rules for BrowserMultiply.",
+  "rules": [
+    {
+      "id": "rb-click-1",
+      "decision": "sGame2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_multiply"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sGame1",
+      "probability": 0.96,
+      "description": "Click Click Me 1"
+    },
+    {
+      "id": "rb-click-2",
+      "decision": "sGame3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_multiply"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sGame2",
+      "probability": 0.96,
+      "description": "Click Click Me 2"
+    },
+    {
+      "id": "rb-click-3",
+      "decision": "sGame4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_multiply"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sGame3",
+      "probability": 0.96,
+      "description": "Click Click Me 3"
+    },
+    {
+      "id": "rb-click-4",
+      "decision": "sGame5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_multiply"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sGame4",
+      "probability": 0.96,
+      "description": "Click Click Me 4"
+    },
+    {
+      "id": "rb-click-5",
+      "decision": "sForm",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_multiply"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sGame5",
+      "probability": 0.96,
+      "description": "Click Click Me 5"
+    },
+    {
+      "id": "rb-type",
+      "decision": "sFilled",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_multiply"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sForm",
+      "probability": 0.97,
+      "description": "Type product"
+    },
+    {
+      "id": "rb-submit",
+      "decision": "sDone",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_multiply"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sFilled",
+      "probability": 0.97,
+      "description": "Submit product"
+    },
+    {
+      "id": "rb-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_multiply"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sDone",
+      "probability": 0.98,
+      "description": "Success shown -> finish"
+    },
+    {
+      "id": "rb-wait-click",
+      "decision": "sGame1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_multiply"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sFilesWait",
+      "probability": 0.96,
+      "description": "Tap task.html after wait"
+    },
+    {
+      "id": "rb-terms",
+      "decision": "sWelcomeSync",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_multiply"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sWelcomeTerms",
+      "probability": 0.96,
+      "description": "Accept Chrome terms"
+    },
+    {
+      "id": "rb-sync",
+      "decision": "sChromeHome",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_multiply"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sWelcomeSync",
+      "probability": 0.97,
+      "description": "Decline Chrome sync"
+    },
+    {
+      "id": "rb-chrome-home",
+      "decision": "sFiles",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_multiply"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sChromeHome",
+      "probability": 0.95,
+      "description": "Launch Files from Chrome home"
+    },
+    {
+      "id": "rb-files-wait",
+      "decision": "sFilesWait",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_multiply"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sFiles",
+      "probability": 0.95,
+      "description": "Wait for Downloads list to settle"
+    },
+    {
+      "id": "rb-wait-click",
+      "decision": "sGame1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_multiply"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sFilesWait",
+      "probability": 0.96,
+      "description": "Tap task.html after settle"
+    },
+    {
+      "id": "rb-choose",
+      "decision": "sGame1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_multiply"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sChooser",
+      "probability": 0.97,
+      "description": "Choose Just once and load task page"
+    },
+    {
+      "id": "rb-signin",
+      "decision": "sLauncher",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_multiply"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sWelcomeSignIn",
+      "probability": 0.96,
+      "description": "Use Chrome without account"
+    },
+    {
+      "id": "rb-launcher",
+      "decision": "sChromeHome",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_multiply"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sLauncher",
+      "probability": 0.96,
+      "description": "Relaunch Chrome after first-run"
+    }
+  ]
+}

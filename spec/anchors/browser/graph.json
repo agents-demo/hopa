@@ -1,0 +1,644 @@
+{
+  "meta": {
+    "app": "Browser",
+    "package": "com.google.android.documentsui",
+    "screen": "1080x2400",
+    "states": "16",
+    "transitions": "15",
+    "note": "Downloads/Chrome file open and multiply game."
+  },
+  "states": [
+    {
+      "id": "sFiles",
+      "label": "Files Downloads - task.html row",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Files in Downloads"
+          },
+          {
+            "kind": "text",
+            "value": "task.html"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "sFilesWait",
+          "op": "wait",
+          "action": "ui.wait(settle Downloads list)",
+          "target": "wait for Files list to settle",
+          "find": null,
+          "wait_ms": 800
+        }
+      ],
+      "explored": [
+        "DocumentsUI Downloads list with task.html."
+      ]
+    },
+    {
+      "id": "sChooser",
+      "label": "Android Open with chooser - Just once",
+      "final": false,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Just once"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "sGame1",
+          "op": "click",
+          "action": "ui.click(Just once)",
+          "target": "the Open with Just once button",
+          "find": {
+            "by": "text",
+            "value": "Just once",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Chooser with Chrome default and Just once button."
+      ]
+    },
+    {
+      "id": "sWelcomeTerms",
+      "label": "Chrome welcome - Accept and continue",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/terms_accept"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.chrome:id/terms_accept"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sWelcomeSync",
+          "op": "click",
+          "action": "ui.click(Accept and continue)",
+          "target": "Chrome Accept & continue button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.chrome:id/terms_accept",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Chrome first-run Welcome to Chrome terms screen."
+      ]
+    },
+    {
+      "id": "sWelcomeSync",
+      "label": "Chrome welcome - Turn on sync No thanks",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/signin_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/negative_button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.chrome:id/negative_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sChromeHome",
+          "op": "click",
+          "action": "ui.click(No thanks to sync)",
+          "target": "Chrome Turn on sync No thanks button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.chrome:id/negative_button",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Chrome Turn on sync screen with No thanks."
+      ]
+    },
+    {
+      "id": "sGame1",
+      "label": "Browser multiply game - number 1",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "number"
+          },
+          {
+            "kind": "has_id",
+            "value": "button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "number",
+          "button"
+        ]
+      },
+      "capture": {
+        "n1": {
+          "by": "resource-id",
+          "value": "number",
+          "match": "exact"
+        }
+      },
+      "transitions": [
+        {
+          "to": "sGame2",
+          "op": "click",
+          "action": "ui.click(Click Me 1)",
+          "target": "the Click Me button",
+          "find": {
+            "by": "resource-id",
+            "value": "button",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Memory Task page shows current number and Click Me button."
+      ]
+    },
+    {
+      "id": "sGame2",
+      "label": "Browser multiply game - number 2",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "number"
+          },
+          {
+            "kind": "has_id",
+            "value": "button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "number",
+          "button"
+        ]
+      },
+      "capture": {
+        "n2": {
+          "by": "resource-id",
+          "value": "number",
+          "match": "exact"
+        }
+      },
+      "transitions": [
+        {
+          "to": "sGame3",
+          "op": "click",
+          "action": "ui.click(Click Me 2)",
+          "target": "the Click Me button",
+          "find": {
+            "by": "resource-id",
+            "value": "button",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Memory Task page shows current number and Click Me button."
+      ]
+    },
+    {
+      "id": "sGame3",
+      "label": "Browser multiply game - number 3",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "number"
+          },
+          {
+            "kind": "has_id",
+            "value": "button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "number",
+          "button"
+        ]
+      },
+      "capture": {
+        "n3": {
+          "by": "resource-id",
+          "value": "number",
+          "match": "exact"
+        }
+      },
+      "transitions": [
+        {
+          "to": "sGame4",
+          "op": "click",
+          "action": "ui.click(Click Me 3)",
+          "target": "the Click Me button",
+          "find": {
+            "by": "resource-id",
+            "value": "button",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Memory Task page shows current number and Click Me button."
+      ]
+    },
+    {
+      "id": "sGame4",
+      "label": "Browser multiply game - number 4",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "number"
+          },
+          {
+            "kind": "has_id",
+            "value": "button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "number",
+          "button"
+        ]
+      },
+      "capture": {
+        "n4": {
+          "by": "resource-id",
+          "value": "number",
+          "match": "exact"
+        }
+      },
+      "transitions": [
+        {
+          "to": "sGame5",
+          "op": "click",
+          "action": "ui.click(Click Me 4)",
+          "target": "the Click Me button",
+          "find": {
+            "by": "resource-id",
+            "value": "button",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Memory Task page shows current number and Click Me button."
+      ]
+    },
+    {
+      "id": "sGame5",
+      "label": "Browser multiply game - number 5",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "number"
+          },
+          {
+            "kind": "has_id",
+            "value": "button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "number",
+          "button"
+        ]
+      },
+      "capture": {
+        "n5": {
+          "by": "resource-id",
+          "value": "number",
+          "match": "exact"
+        }
+      },
+      "transitions": [
+        {
+          "to": "sForm",
+          "op": "click",
+          "action": "ui.click(Click Me 5)",
+          "target": "the Click Me button",
+          "find": {
+            "by": "resource-id",
+            "value": "button",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Memory Task page shows current number and Click Me button."
+      ]
+    },
+    {
+      "id": "sForm",
+      "label": "Browser multiply form - enter product",
+      "final": false,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "answer"
+          },
+          {
+            "kind": "text",
+            "value": "Submit"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "answer"
+        ]
+      },
+      "capture": {
+        "product": {
+          "by": "text",
+          "value": "Submit",
+          "match": "exact",
+          "product_of": [
+            "n1",
+            "n2",
+            "n3",
+            "n4",
+            "n5"
+          ]
+        }
+      },
+      "transitions": [
+        {
+          "to": "sFilled",
+          "op": "set_text",
+          "action": "ui.type(the product)",
+          "target": "the product input",
+          "find": {
+            "by": "resource-id",
+            "value": "answer",
+            "match": "exact"
+          },
+          "text": "${product}"
+        }
+      ],
+      "explored": [
+        "Form with number input and Submit button."
+      ]
+    },
+    {
+      "id": "sFilled",
+      "label": "Browser multiply form - product entered",
+      "final": false,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "answer"
+          },
+          {
+            "kind": "text",
+            "value": "Submit"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "answer"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sDone",
+          "op": "click",
+          "action": "ui.click(Submit)",
+          "target": "Submit button",
+          "find": {
+            "by": "text",
+            "value": "Submit",
+            "match": "exact"
+          },
+          "wait_ms": 500
+        }
+      ],
+      "explored": [
+        "Product entered; Submit checks answer."
+      ]
+    },
+    {
+      "id": "sDone",
+      "label": "Browser multiply success",
+      "final": true,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Success!"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [],
+      "explored": [
+        "Success! shown after correct product."
+      ]
+    },
+    {
+      "id": "sFilesWait",
+      "label": "Files Downloads settled - task.html row",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Files in Downloads"
+          },
+          {
+            "kind": "text",
+            "value": "task.html"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "sGame1",
+          "op": "click",
+          "action": "ui.click(task.html in Downloads after wait)",
+          "target": "the task.html file row",
+          "find": {
+            "by": "text",
+            "value": "task.html",
+            "match": "exact",
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Downloads list after launch settle."
+      ]
+    },
+    {
+      "id": "sChromeHome",
+      "label": "Chrome home - search box ready",
+      "final": false,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/search_box_text"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/tab_switcher_button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.chrome:id/search_box_text"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sFiles",
+          "op": "launch",
+          "action": "ui.launch(Files app)",
+          "target": "launch Files to open task.html",
+          "find": null,
+          "text": "com.google.android.documentsui"
+        }
+      ],
+      "explored": [
+        "Chrome home with search box ready; launch Files Downloads."
+      ]
+    },
+    {
+      "id": "sWelcomeSignIn",
+      "label": "Chrome first-run Use without an account",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/signin_fre_dismiss_button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.chrome:id/signin_fre_dismiss_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sLauncher",
+          "op": "click",
+          "action": "ui.click(Use without an account)",
+          "target": "Chrome Use without an account button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.chrome:id/signin_fre_dismiss_button",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Chrome first-run sign-in welcome with Use without an account."
+      ]
+    },
+    {
+      "id": "sLauncher",
+      "label": "Android home after Chrome first-run dismiss",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.apps.nexuslauncher:id/search_container_hotseat"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.apps.nexuslauncher:id/search_container_hotseat"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sChromeHome",
+          "op": "launch",
+          "action": "ui.launch(Chrome after first-run)",
+          "target": "launch Chrome again after first-run dismissal",
+          "find": null,
+          "text": "com.android.chrome"
+        }
+      ],
+      "explored": [
+        "Launcher home after dismissing first-run; relaunch Chrome."
+      ]
+    }
+  ]
+}

@@ -711,6 +711,35 @@
       ]
     },
     {
+      "id": "browser",
+      "name": "Browser",
+      "package": "com.android.chrome",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "browser_multiply",
+          "description": "Open task.html in Chrome and submit the product of five displayed numbers.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then click the button 5 times, remember the numbers displayed, and enter their product in the form."
+          ],
+          "examples": [
+            "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then click the button 5 times, remember the numbers displayed, and enter their product in the form."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "multiply",
+          "description": "Open task.html in Chrome and submit the product of five displayed numbers.",
+          "params": {}
+        }
+      ]
+    },
+    {
       "id": "calendar",
       "name": "Google Calendar",
       "package": "com.google.android.calendar",

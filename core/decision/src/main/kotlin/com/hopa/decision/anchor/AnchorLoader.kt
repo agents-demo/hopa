@@ -230,6 +230,7 @@ object AnchorLoader {
             maxDistanceMeters = it["max_distance_meters"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             sumDurationMinutes = it["sum_duration_minutes"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             sumDistanceMeters = it["sum_distance_meters"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            productOf = it.array("product_of").map { v -> v.text() },
             precedingId = it["preceding_id"]?.text()?.takeIf { t -> t.isNotBlank() },
             precedingTextRegex = it["preceding_text_regex"]?.text()?.takeIf { t -> t.isNotBlank() },
             pattern = it["pattern"]?.text()?.takeIf { t -> t.isNotBlank() },

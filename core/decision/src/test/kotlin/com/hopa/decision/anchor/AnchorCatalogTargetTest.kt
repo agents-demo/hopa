@@ -817,6 +817,11 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `AndroidWorld BrowserMultiply goals route to the browser anchor`() {
+        assertEquals("Browser", AnchorCatalog.target(apps, "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then click the button 5 times, remember the numbers displayed, and enter their product in the form.")?.name)
+    }
+
+    @Test
     fun `AndroidWorld stopwatch goals route to the clock anchor`() {
         assertEquals("Clock", AnchorCatalog.target(apps, "Run the stopwatch.")?.name)
         assertEquals("Clock", AnchorCatalog.target(apps, "Pause the stopwatch.")?.name)

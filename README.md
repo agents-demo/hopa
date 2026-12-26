@@ -293,6 +293,10 @@ address in one tap.
   loops event editor -> Delete -> approval Yes until the day page is empty.
 - On Android, **Chrome** is covered by an anchor too: copying a requested text to the
   clipboard focuses the address bar, types the text, long-presses it and taps Copy.
+- The **BrowserMultiply** HTML memory task is handled by a browser anchor: it clears
+  Chrome first-run (both welcome variants), launches Files Downloads, opens `task.html`,
+  clicks the HTML button five times while capturing the displayed numbers, computes their
+  product with `product_of`, types it into the form, and submits.
 - On Android, **Clock** also covers creating a timer without starting it by tapping the
   six-digit HHMMSS keypad and proving the final display.
 - On Android, **Turn on Wifi, then open an app** is handled by the planner as a Settings

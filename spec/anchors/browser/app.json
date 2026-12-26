@@ -1,0 +1,57 @@
+{
+  "name": "Browser",
+  "package": "com.android.chrome",
+  "ui_packages": [
+    "com.google.android.documentsui",
+    "android",
+    "com.android.intentresolver",
+    "com.google.android.apps.nexuslauncher"
+  ],
+  "home_state": "sWelcomeTerms",
+  "home_states": [
+    "sWelcomeTerms",
+    "sWelcomeSync",
+    "sChromeHome",
+    "sWelcomeSignIn",
+    "sLauncher"
+  ],
+  "strip_app_prefix": [
+    "open browser and",
+    "open the browser and"
+  ],
+  "strip_app_suffix": [],
+  "missions": [
+    {
+      "kind": "browser_multiply",
+      "pattern": "^open\\s+the\\s+file\\s+task\\.html\\s+in\\s+downloads\\s+in\\s+the\\s+file\\s+manager;\\s*when\\s+prompted\\s+open\\s+it\\s+with\\s+chrome\\.?\\s*then\\s+click\\s+the\\s+button\\s+5\\s+times,\\s*remember\\s+the\\s+numbers\\s+displayed,\\s*and\\s+enter\\s+their\\s+product\\s+in\\s+the\\s+form\\.?$",
+      "fields": {},
+      "engine_task": "browser multiply five numbers"
+    }
+  ],
+  "mask_vars": [],
+  "task_mask": true,
+  "label_cues": {
+    "browser_multiply": [
+      "task.html",
+      "downloads",
+      "chrome",
+      "multiply"
+    ]
+  },
+  "kind_terminals": {
+    "browser_multiply": [
+      "sDone"
+    ]
+  },
+  "finish_states": [
+    "sDone"
+  ],
+  "outcomes": {
+    "sDone": "=Done: product submitted."
+  },
+  "out_of_scope_vars": {
+    "browser_multiply": "Opens task.html via Downloads and Chrome, captures the five displayed numbers, computes their product, and submits it."
+  },
+  "error_texts": [],
+  "evidence_prefix": "browser"
+}

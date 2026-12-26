@@ -4322,6 +4322,39 @@
           }
         }
       ]
+    },
+    {
+      "id": "browser",
+      "name": "Browser",
+      "package": "com.android.chrome",
+      "anchor": "browser",
+      "tasks": [
+        {
+          "id": "multiply",
+          "description": "Open task.html in Chrome and submit the product of five displayed numbers.",
+          "params": {},
+          "anchor": {
+            "kind": "browser_multiply",
+            "mission": "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then click the button 5 times, remember the numbers displayed, and enter their product in the form."
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
     }
   ]
 }

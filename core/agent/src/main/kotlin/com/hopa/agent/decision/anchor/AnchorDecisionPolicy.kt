@@ -553,6 +553,7 @@ class AnchorDecisionPolicy(
                 val values = if (selector.first) rawValues.take(1) else rawValues
                 val pattern = selector.pattern
                 val text = when {
+                    selector.productOf.isNotEmpty() -> productOf(selector.productOf, variables)
                     selector.count && selector.unique -> {
                         val seen = captureSeen.getOrPut(name) { LinkedHashSet() }
                         rawValues.forEach { seen += it }
@@ -1188,6 +1189,15 @@ class AnchorDecisionPolicy(
         return (h * 60 + min + if (sec >= 30) 1 else 0).toString()
     }
 
+    private fun productOf(names: List<String>, variables: Map<String, String>): String {
+        var product = 1L
+        for (name in names) {
+            val value = variables[name]?.trim()?.toLongOrNull() ?: return ""
+            product *= value
+        }
+        return product.toString()
+    }
+
     private fun maxDistanceMeters(rawValues: List<String>): String {
         val regex = Regex("""\(([0-9][0-9,]*\.?[0-9]*)\s*(mi|ft)\)""", RegexOption.IGNORE_CASE)
         var best = -1.0
@@ -1296,6 +1306,8 @@ class AnchorDecisionPolicy(
             } else {
                 null // HOPA has no Enter action yet: the next rung submits this step
             }
+            "wait" -> Action(kind = "ui.wait", timeoutMs = waitMs(tr).takeIf { it > 0 }?.toInt() ?: 500)
+            "launch" -> tr.text?.takeIf { it.isNotBlank() }?.let { Action(kind = "ui.launch", app = it, timeoutMs = 8_000) }
             "swipe", "drag" -> {
                 val move = tr.move ?: return null
                 val (x, y, toX, toY) = when {
@@ -1326,7 +1338,7 @@ class AnchorDecisionPolicy(
         // MAX_SETTLE_ROUNDS even when wait_ms asks for more: a screen that
         // needs longer than that hands the step to the model instead of
         // spending the turn's step budget on observing.
-        val wait = waitMs(tr)
+        val wait = if (tr.op == "wait") 0L else waitMs(tr)
         settle = true
         settleBudget = if (wait > 0) {
             minOf(MAX_SETTLE_ROUNDS.toLong(), 1L + wait / SETTLE_ROUND_MS).toInt()

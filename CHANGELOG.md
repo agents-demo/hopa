@@ -2,6 +2,12 @@
 
 ## Unreleased - app
 
+- **BrowserMultiply HTML game anchor** (new `browser` anchor, with `product_of` capture
+  computation and `wait`/`launch` transition operations): handles both Chrome first-run
+  flows, launches Files Downloads, opens `task.html`, captures the five displayed numbers
+  across game states, computes their product, submits the form, and verifies Success!.
+  Benchmark: `BrowserMultiply` passes with every step from `anchors` and no handoffs on
+  seeds 30 and 123 (15 / 17 steps, 17,557 / 17,583 planner tokens), reward 1.0.
 - **OpenTracks activities-on-date anchor** (`activities_on_date`, with kind-specific
   outcome lookup fixed for exact answers): maps the prompt date to the list's date label,
   opens both matching activity rows, navigates More options → Edit, captures each

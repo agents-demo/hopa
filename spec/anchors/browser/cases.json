@@ -1,0 +1,80 @@
+{
+  "name": "Browser - cases",
+  "provenance": "Cases.",
+  "cases": [
+    {
+      "id": "bm1-terms",
+      "task": "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then click the button 5 times, remember the numbers displayed, and enter their product in the form.",
+      "kind": "browser_multiply",
+      "question": "",
+      "calls": [
+        "sWelcomeTerms"
+      ],
+      "options": [
+        "sWelcomeSync",
+        "finish"
+      ],
+      "expected": "sWelcomeSync"
+    },
+    {
+      "id": "bm2-sync",
+      "task": "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then click the button 5 times, remember the numbers displayed, and enter their product in the form.",
+      "kind": "browser_multiply",
+      "question": "",
+      "calls": [
+        "sWelcomeTerms",
+        "sWelcomeSync"
+      ],
+      "options": [
+        "sChromeHome",
+        "finish"
+      ],
+      "expected": "sChromeHome"
+    },
+    {
+      "id": "bm3-home",
+      "task": "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then click the button 5 times, remember the numbers displayed, and enter their product in the form.",
+      "kind": "browser_multiply",
+      "question": "",
+      "calls": [
+        "sWelcomeTerms",
+        "sWelcomeSync",
+        "sChromeHome"
+      ],
+      "options": [
+        "sFiles",
+        "finish"
+      ],
+      "expected": "sFiles"
+    },
+    {
+      "id": "bm4-click1",
+      "task": "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then click the button 5 times, remember the numbers displayed, and enter their product in the form.",
+      "kind": "browser_multiply",
+      "question": "",
+      "calls": [
+        "sGame1"
+      ],
+      "options": [
+        "sGame2",
+        "finish"
+      ],
+      "expected": "sGame2"
+    },
+    {
+      "id": "bm5-submit",
+      "task": "Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then click the button 5 times, remember the numbers displayed, and enter their product in the form.",
+      "kind": "browser_multiply",
+      "question": "",
+      "calls": [
+        "sForm",
+        "sFilled"
+      ],
+      "options": [
+        "sDone",
+        "finish"
+      ],
+      "expected": "sDone"
+    }
+  ]
+}
