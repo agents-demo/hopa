@@ -3352,6 +3352,154 @@
           }
         },
         {
+          "id": "create_playlist_2",
+          "description": "Create a Retro Music playlist named {playlist} with 2 songs in order.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist name.",
+              "example": "Chill Roadtrip 402"
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "example": "Hidden Paths"
+            }
+          },
+          "anchor": {
+            "kind": "create_playlist_2",
+            "mission": "Create a playlist in Retro Music titled \"{playlist}\" with the following songs, in order: {s1}, {s2}"
+          }
+        },
+        {
+          "id": "create_playlist_3",
+          "description": "Create a Retro Music playlist named {playlist} with 3 songs in order.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist name.",
+              "example": "Chill Roadtrip 402"
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "example": "Hidden Paths"
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Song 3 title.",
+              "example": "Forever Young"
+            }
+          },
+          "anchor": {
+            "kind": "create_playlist_3",
+            "mission": "Create a playlist in Retro Music titled \"{playlist}\" with the following songs, in order: {s1}, {s2}, {s3}"
+          }
+        },
+        {
+          "id": "create_playlist_4",
+          "description": "Create a Retro Music playlist named {playlist} with 4 songs in order.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist name.",
+              "example": "Chill Roadtrip 402"
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "example": "Hidden Paths"
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Song 3 title.",
+              "example": "Forever Young"
+            },
+            "s4": {
+              "type": "text",
+              "required": true,
+              "description": "Song 4 title.",
+              "example": "Whispers of the Past"
+            }
+          },
+          "anchor": {
+            "kind": "create_playlist_4",
+            "mission": "Create a playlist in Retro Music titled \"{playlist}\" with the following songs, in order: {s1}, {s2}, {s3}, {s4}"
+          }
+        },
+        {
+          "id": "create_playlist_5",
+          "description": "Create a Retro Music playlist named {playlist} with 5 songs in order.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist name.",
+              "example": "Chill Roadtrip 402"
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "example": "Hidden Paths"
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Song 3 title.",
+              "example": "Forever Young"
+            },
+            "s4": {
+              "type": "text",
+              "required": true,
+              "description": "Song 4 title.",
+              "example": "Whispers of the Past"
+            },
+            "s5": {
+              "type": "text",
+              "required": true,
+              "description": "Song 5 title.",
+              "example": "Heartbeat Away"
+            }
+          },
+          "anchor": {
+            "kind": "create_playlist_5",
+            "mission": "Create a playlist in Retro Music titled \"{playlist}\" with the following songs, in order: {s1}, {s2}, {s3}, {s4}, {s5}"
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

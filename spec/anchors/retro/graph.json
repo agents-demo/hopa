@@ -5,9 +5,9 @@
     "device": "AndroidWorld AVD (sdk_gphone64_x86_64 emulator)",
     "screen": "1080x2400",
     "sdk": "33/13",
-    "states": "9",
-    "transitions": "17",
-    "note": "Shaped from live uiautomator dumps of Retro Music on the AndroidWorld emulator and the AndroidWorld RetroPlayingQueue task. Songs list uses scroll-into-view selectors with row_text to pick the per-song three-dot menu; Add to playing queue appends in order and stays on the Songs list. First-run overview only presses Let's go and never grants permissions. Selectors only, no coordinates.",
+    "states": "17",
+    "transitions": "37",
+    "note": "Shaped from live uiautomator dumps of Retro Music on the AndroidWorld emulator and the AndroidWorld RetroPlayingQueue task. Songs list uses scroll-into-view selectors with row_text to pick the per-song three-dot menu; Add to playing queue appends in order and stays on the Songs list. First-run overview only presses Let's go and never grants permissions. Selectors only, no coordinates. create_playlist missions open Add to playlist from the song popup, create a New playlist on the first song, then tap the existing playlist row by name; the final existing-playlist tap uses then.",
     "synthetic_states": [
       "s9"
     ]
@@ -142,7 +142,11 @@
             "match": "exact",
             "row_text": "${s1}",
             "scroll": "both",
-            "scroll_max": 4
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ]
           }
         },
         {
@@ -156,7 +160,11 @@
             "match": "exact",
             "row_text": "${s2}",
             "scroll": "both",
-            "scroll_max": 4
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ]
           }
         },
         {
@@ -170,7 +178,11 @@
             "match": "exact",
             "row_text": "${s3}",
             "scroll": "both",
-            "scroll_max": 4
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ]
           }
         },
         {
@@ -184,7 +196,11 @@
             "match": "exact",
             "row_text": "${s4}",
             "scroll": "both",
-            "scroll_max": 4
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ]
           }
         },
         {
@@ -198,7 +214,101 @@
             "match": "exact",
             "row_text": "${s5}",
             "scroll": "both",
-            "scroll_max": 4
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "c1",
+          "op": "click",
+          "action": "ui.click(more options of song ${s1} for playlist)",
+          "target": "the three-dot row menu for the song ${s1} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s1}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "c2",
+          "op": "click",
+          "action": "ui.click(more options of song ${s2} for playlist)",
+          "target": "the three-dot row menu for the song ${s2} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s2}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "c3",
+          "op": "click",
+          "action": "ui.click(more options of song ${s3} for playlist)",
+          "target": "the three-dot row menu for the song ${s3} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s3}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "c4",
+          "op": "click",
+          "action": "ui.click(more options of song ${s4} for playlist)",
+          "target": "the three-dot row menu for the song ${s4} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s4}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "c5",
+          "op": "click",
+          "action": "ui.click(more options of song ${s5} for playlist)",
+          "target": "the three-dot row menu for the song ${s5} (scroll the Songs list until visible)",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${s5}",
+            "scroll": "both",
+            "scroll_max": 4,
+            "tap_point": [
+              0.5,
+              0.5
+            ]
           }
         }
       ],
@@ -262,6 +372,21 @@
             "tap": "clickable_ancestor"
           },
           "then": "Done: songs added to the playing queue."
+        },
+        {
+          "to": "d0",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
         }
       ],
       "explored": [
@@ -324,6 +449,21 @@
             "tap": "clickable_ancestor"
           },
           "then": "Done: songs added to the playing queue."
+        },
+        {
+          "to": "d0",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
         }
       ],
       "explored": [
@@ -386,6 +526,21 @@
             "tap": "clickable_ancestor"
           },
           "then": "Done: songs added to the playing queue."
+        },
+        {
+          "to": "d0",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
         }
       ],
       "explored": [
@@ -448,6 +603,21 @@
             "tap": "clickable_ancestor"
           },
           "then": "Done: songs added to the playing queue."
+        },
+        {
+          "to": "d0",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
         }
       ],
       "explored": [
@@ -510,6 +680,21 @@
             "tap": "clickable_ancestor"
           },
           "then": "Done: songs added to the playing queue."
+        },
+        {
+          "to": "d0",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
         }
       ],
       "explored": [
@@ -550,6 +735,417 @@
       "transitions": [],
       "explored": [
         "Synthetic terminal target for the final menu transition with then; never observed because then ends the turn."
+      ]
+    },
+    {
+      "id": "d0",
+      "label": "Add to playlist dialog - New playlist and existing playlist rows",
+      "final": false,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to playlist"
+          },
+          {
+            "kind": "text",
+            "value": "New playlist"
+          },
+          {
+            "kind": "has_id",
+            "value": "text1"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/alertTitle",
+          "android:id/select_dialog_listview",
+          "android:id/text1"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "d1",
+          "op": "click",
+          "action": "ui.click(New playlist)",
+          "target": "New playlist row in the Add to playlist dialog",
+          "find": {
+            "by": "text",
+            "value": "New playlist",
+            "match": "exact",
+            "within_ids": [
+              "text1"
+            ],
+            "tap": "clickable_ancestor",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(existing playlist ${playlist})",
+          "target": "the existing playlist row named ${playlist} in the Add to playlist dialog",
+          "find": {
+            "by": "text",
+            "value": "${playlist}",
+            "match": "exact",
+            "within_ids": [
+              "text1"
+            ],
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        },
+        {
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(existing playlist ${playlist}, final song)",
+          "target": "the existing playlist row named ${playlist} in the Add to playlist dialog",
+          "find": {
+            "by": "text",
+            "value": "${playlist}",
+            "match": "exact",
+            "within_ids": [
+              "text1"
+            ],
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          },
+          "then": "Done: playlist created."
+        }
+      ],
+      "explored": [
+        "Add to playlist dialog lists New playlist and existing playlists; tapping a row closes the dialog and adds the song, returning to Songs."
+      ]
+    },
+    {
+      "id": "d1",
+      "label": "New playlist dialog - focused list with Playlist name field and Create button",
+      "final": false,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "actionNewPlaylist"
+          },
+          {
+            "kind": "has_id",
+            "value": "button1"
+          },
+          {
+            "kind": "text",
+            "value": "New playlist"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/alertTitle",
+          "code.name.monkey.retromusic:id/actionNewPlaylist",
+          "android:id/button1"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "d2",
+          "op": "set_text",
+          "action": "ui.type(the playlist name)",
+          "target": "the playlist name field in the New playlist dialog",
+          "find": {
+            "by": "resource-id",
+            "value": "actionNewPlaylist",
+            "match": "endswith"
+          },
+          "text": "${playlist}"
+        }
+      ],
+      "explored": [
+        "New playlist dialog title plus an EditText with id actionNewPlaylist and android Create button."
+      ]
+    },
+    {
+      "id": "d2",
+      "label": "New playlist dialog - playlist name filled, Create ready",
+      "final": false,
+      "identify": {
+        "priority": 85,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "actionNewPlaylist"
+          },
+          {
+            "kind": "text",
+            "value": "${playlist}",
+            "id": "code.name.monkey.retromusic:id/actionNewPlaylist"
+          },
+          {
+            "kind": "has_id",
+            "value": "button1"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/actionNewPlaylist",
+          "android:id/button1"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(Create playlist)",
+          "target": "the Create button in the New playlist dialog",
+          "find": {
+            "by": "resource-id",
+            "value": "button1",
+            "match": "endswith"
+          }
+        }
+      ],
+      "explored": [
+        "With the keyboard open the dialog shifts up; selectors stay id-based and Create adds the song and returns to Songs."
+      ]
+    },
+    {
+      "id": "c1",
+      "label": "Song actions popup for a created playlist - song 1",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to playing queue",
+            "id": "code.name.monkey.retromusic:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Play next",
+            "id": "code.name.monkey.retromusic:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "d0",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Create-playlist menu popup only offers the Add to playlist transition in this graph."
+      ]
+    },
+    {
+      "id": "c2",
+      "label": "Song actions popup for a created playlist - song 2",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to playing queue",
+            "id": "code.name.monkey.retromusic:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Play next",
+            "id": "code.name.monkey.retromusic:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "d0",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Create-playlist menu popup only offers the Add to playlist transition in this graph."
+      ]
+    },
+    {
+      "id": "c3",
+      "label": "Song actions popup for a created playlist - song 3",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to playing queue",
+            "id": "code.name.monkey.retromusic:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Play next",
+            "id": "code.name.monkey.retromusic:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "d0",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Create-playlist menu popup only offers the Add to playlist transition in this graph."
+      ]
+    },
+    {
+      "id": "c4",
+      "label": "Song actions popup for a created playlist - song 4",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to playing queue",
+            "id": "code.name.monkey.retromusic:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Play next",
+            "id": "code.name.monkey.retromusic:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "d0",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Create-playlist menu popup only offers the Add to playlist transition in this graph."
+      ]
+    },
+    {
+      "id": "c5",
+      "label": "Song actions popup for a created playlist - song 5",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to playing queue",
+            "id": "code.name.monkey.retromusic:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Play next",
+            "id": "code.name.monkey.retromusic:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/content",
+          "code.name.monkey.retromusic:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "d0",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row in the song action popup",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Create-playlist menu popup only offers the Add to playlist transition in this graph."
       ]
     }
   ]

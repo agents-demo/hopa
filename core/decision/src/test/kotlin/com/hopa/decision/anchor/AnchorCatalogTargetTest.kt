@@ -619,6 +619,14 @@ class AnchorCatalogTargetTest {
                     "Whispers of the Past, Heartbeat Away to my playing queue in Retro music.",
             )?.name,
         )
+        assertEquals(
+            "Retro Music",
+            AnchorCatalog.target(
+                apps,
+                "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: " +
+                    "Through the Storm, Hidden Paths, Forever Young",
+            )?.name,
+        )
         assertNull(
             AnchorCatalog.target(
                 apps,

@@ -172,6 +172,210 @@
         "finish"
       ],
       "expected": "m4"
+    },
+    {
+      "id": "cp01-open-menu1",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths",
+      "kind": "create_playlist_2",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1"
+      ],
+      "options": [
+        "c1",
+        "finish"
+      ],
+      "expected": "c1"
+    },
+    {
+      "id": "cp02-popup-addpl",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths",
+      "kind": "create_playlist_2",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "c1"
+      ],
+      "options": [
+        "d0",
+        "finish"
+      ],
+      "expected": "d0"
+    },
+    {
+      "id": "cp03-dialog-new",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths",
+      "kind": "create_playlist_2",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "c1",
+        "d0"
+      ],
+      "options": [
+        "d1",
+        "s1",
+        "s9",
+        "finish"
+      ],
+      "expected": "d1"
+    },
+    {
+      "id": "cp04-new-dialog-type",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths",
+      "kind": "create_playlist_2",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1"
+      ],
+      "options": [
+        "d2",
+        "finish"
+      ],
+      "expected": "d2"
+    },
+    {
+      "id": "cp05-new-dialog-create",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths",
+      "kind": "create_playlist_2",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "cp06-open-menu2",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths",
+      "kind": "create_playlist_2",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1"
+      ],
+      "options": [
+        "c1",
+        "c2",
+        "finish"
+      ],
+      "expected": "c2"
+    },
+    {
+      "id": "cp07-popup-addpl2",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths",
+      "kind": "create_playlist_2",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1",
+        "c2"
+      ],
+      "options": [
+        "d0",
+        "finish"
+      ],
+      "expected": "d0"
+    },
+    {
+      "id": "cp08-final-existing",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths",
+      "kind": "create_playlist_2",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1",
+        "c2",
+        "d0"
+      ],
+      "options": [
+        "s1",
+        "s9",
+        "d1",
+        "finish"
+      ],
+      "expected": "s9"
+    },
+    {
+      "id": "cp09-three-second-existing",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths, Forever Young",
+      "kind": "create_playlist_3",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1",
+        "c2",
+        "d0"
+      ],
+      "options": [
+        "s1",
+        "s9",
+        "d1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "cp10-three-final",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths, Forever Young",
+      "kind": "create_playlist_3",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1",
+        "c2",
+        "d0",
+        "s1",
+        "c3",
+        "d0"
+      ],
+      "options": [
+        "s1",
+        "s9",
+        "d1",
+        "finish"
+      ],
+      "expected": "s9"
     }
   ]
 }

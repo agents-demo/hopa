@@ -300,9 +300,11 @@ address in one tap.
   the Expense Detail sheet, taps delete and asks approval on the Delete Items CONFIRM.
 - On Android, **Retro Music** is covered by an anchor too: adding 2–5 named songs, in
   order, to the playing queue opens the Songs tab, scrolls each target row into view with
-  a `row_text` menu selector and taps Add to playing queue from the song popup; the last
-  song ends the turn with `then`. Its first-run overview only dismisses with Let's go,
-  never granting permissions from the anchor.
+  a `row_text` menu selector and taps Add to playing queue from the song popup; creating
+  a named playlist with 2–5 songs uses Add to playlist, creates the New playlist on the
+  first song and taps the existing playlist row by name afterwards; the last song ends
+  the turn with `then`. Its first-run overview only dismisses with Let's go, never
+  granting permissions from the anchor.
 - On Android, **Broccoli** is covered by an anchor too: adding one or three recipes fills
   each New Recipe form directly (preserving multiline text-block/CSV record boundaries)
   and saves; deleting listed recipes (one or three in order)

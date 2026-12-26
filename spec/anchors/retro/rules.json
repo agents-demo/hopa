@@ -1,6 +1,6 @@
 {
   "name": "Retro Music - next-state rules",
-  "provenance": "Rules for AndroidWorld RetroPlayingQueue goals: Add 2-5 named songs, in order, to the Retro Music playing queue. The graph walks home -> Songs list, scrolls each target song row into view and opens its per-row menu -> Add to playing queue; the last song uses then. Rules key on mission_kind and stage history, never on song titles. Probabilities are illustrative hand estimates.",
+  "provenance": "Rules for AndroidWorld RetroPlayingQueue goals: Add 2-5 named songs, in order, to the Retro Music playing queue. The graph walks home -> Songs list, scrolls each target song row into view and opens its per-row menu -> Add to playing queue; the last song uses then. Rules key on mission_kind and stage history, never on song titles. Probabilities are illustrative hand estimates. create_playlist_N adds the same Songs/menu walk, then Add to playlist dialog: New playlist on song 1, existing playlist on later songs, final tap then.",
   "rules": [
     {
       "id": "r00-onboarding-lets-go",
@@ -10,7 +10,11 @@
         "add_queue_2",
         "add_queue_3",
         "add_queue_4",
-        "add_queue_5"
+        "add_queue_5",
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5"
       ],
       "progress_kind": "last_call",
       "progress_value": "s10",
@@ -25,7 +29,11 @@
         "add_queue_2",
         "add_queue_3",
         "add_queue_4",
-        "add_queue_5"
+        "add_queue_5",
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5"
       ],
       "progress_kind": "last_call",
       "progress_value": "s0",
@@ -367,6 +375,357 @@
       "progress_value": "m5",
       "probability": 0.97,
       "description": "song 5 popup -> Add to playing queue then finish"
+    },
+    {
+      "id": "rc-dialog-new-playlist",
+      "decision": "d1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "d0",
+      "probability": 0.9,
+      "description": "first Add to playlist dialog -> New playlist"
+    },
+    {
+      "id": "rc-dialog-existing-playlist",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "d2",
+      "probability": 0.94,
+      "description": "after playlist created -> tap existing playlist row"
+    },
+    {
+      "id": "rc2-dialog-final-existing",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c2",
+      "probability": 0.97,
+      "description": "final song 2 Add to playlist dialog -> tap existing playlist and finish"
+    },
+    {
+      "id": "rc3-dialog-final-existing",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_3"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c3",
+      "probability": 0.97,
+      "description": "final song 3 Add to playlist dialog -> tap existing playlist and finish"
+    },
+    {
+      "id": "rc4-dialog-final-existing",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_4"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c4",
+      "probability": 0.97,
+      "description": "final song 4 Add to playlist dialog -> tap existing playlist and finish"
+    },
+    {
+      "id": "rc5-dialog-final-existing",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c5",
+      "probability": 0.97,
+      "description": "final song 5 Add to playlist dialog -> tap existing playlist and finish"
+    },
+    {
+      "id": "rc-new-playlist-type-name",
+      "decision": "d2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "d1",
+      "probability": 0.96,
+      "description": "New playlist dialog -> type playlist name"
+    },
+    {
+      "id": "rc-new-playlist-create",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "d2",
+      "probability": 0.96,
+      "description": "playlist name filled -> tap Create"
+    },
+    {
+      "id": "rc2-open-song1",
+      "decision": "c1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.93,
+      "description": "Songs list -> open row menu for song 1 (create playlist)"
+    },
+    {
+      "id": "rc2-open-song2",
+      "decision": "c2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c1",
+      "probability": 0.96,
+      "description": "after song 1 playlist add -> open row menu for song 2"
+    },
+    {
+      "id": "rc3-open-song1",
+      "decision": "c1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_3"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.93,
+      "description": "Songs list -> open row menu for song 1 (create playlist)"
+    },
+    {
+      "id": "rc3-open-song2",
+      "decision": "c2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_3"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c1",
+      "probability": 0.96,
+      "description": "after song 1 playlist add -> open row menu for song 2"
+    },
+    {
+      "id": "rc3-open-song3",
+      "decision": "c3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_3"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c2",
+      "probability": 0.97,
+      "description": "after song 2 playlist add -> open row menu for song 3"
+    },
+    {
+      "id": "rc4-open-song1",
+      "decision": "c1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_4"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.93,
+      "description": "Songs list -> open row menu for song 1 (create playlist)"
+    },
+    {
+      "id": "rc4-open-song2",
+      "decision": "c2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_4"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c1",
+      "probability": 0.96,
+      "description": "after song 1 playlist add -> open row menu for song 2"
+    },
+    {
+      "id": "rc4-open-song3",
+      "decision": "c3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_4"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c2",
+      "probability": 0.97,
+      "description": "after song 2 playlist add -> open row menu for song 3"
+    },
+    {
+      "id": "rc4-open-song4",
+      "decision": "c4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_4"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c3",
+      "probability": 0.98,
+      "description": "after song 3 playlist add -> open row menu for song 4"
+    },
+    {
+      "id": "rc5-open-song1",
+      "decision": "c1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.93,
+      "description": "Songs list -> open row menu for song 1 (create playlist)"
+    },
+    {
+      "id": "rc5-open-song2",
+      "decision": "c2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c1",
+      "probability": 0.96,
+      "description": "after song 1 playlist add -> open row menu for song 2"
+    },
+    {
+      "id": "rc5-open-song3",
+      "decision": "c3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c2",
+      "probability": 0.97,
+      "description": "after song 2 playlist add -> open row menu for song 3"
+    },
+    {
+      "id": "rc5-open-song4",
+      "decision": "c4",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c3",
+      "probability": 0.98,
+      "description": "after song 3 playlist add -> open row menu for song 4"
+    },
+    {
+      "id": "rc5-open-song5",
+      "decision": "c5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c4",
+      "probability": 0.99,
+      "description": "after song 4 playlist add -> open row menu for song 5"
+    },
+    {
+      "id": "rc-menu-add-to-playlist-1",
+      "decision": "d0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "c1",
+      "probability": 0.95,
+      "description": "song 1 popup -> Add to playlist dialog"
+    },
+    {
+      "id": "rc-menu-add-to-playlist-2",
+      "decision": "d0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "c2",
+      "probability": 0.95,
+      "description": "song 2 popup -> Add to playlist dialog"
+    },
+    {
+      "id": "rc-menu-add-to-playlist-3",
+      "decision": "d0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "c3",
+      "probability": 0.95,
+      "description": "song 3 popup -> Add to playlist dialog"
+    },
+    {
+      "id": "rc-menu-add-to-playlist-4",
+      "decision": "d0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "c4",
+      "probability": 0.95,
+      "description": "song 4 popup -> Add to playlist dialog"
+    },
+    {
+      "id": "rc-menu-add-to-playlist-5",
+      "decision": "d0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_playlist_2",
+        "create_playlist_3",
+        "create_playlist_4",
+        "create_playlist_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "c5",
+      "probability": 0.95,
+      "description": "song 5 popup -> Add to playlist dialog"
     }
   ]
 }

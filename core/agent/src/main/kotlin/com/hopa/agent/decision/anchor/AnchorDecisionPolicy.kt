@@ -118,6 +118,10 @@ class AnchorDecisionPolicy(
     /** Scroll-to-find bookkeeping for a selector that starts off screen. */
     private var scrollKey: String? = null
     private var scrollAttempts = 0
+    private var scrollDirection = "down"
+    private var scrollSwitched = false
+    private var scrollLastLayout: String? = null
+    private var scrollLastSuccessfulDirection: String? = null
 
     /** The deeplink/intent/api channels planned for this mission, tried in order before the UI graph. */
     private var plannedIntents: List<AnchorIntent> = emptyList()
@@ -1079,7 +1083,9 @@ class AnchorDecisionPolicy(
     /**
      * A transition whose selector is off screen can ask to scroll until the row
      * is visible. The gesture is a read-only step and does not touch the
-     * graph's expected state; rules run again on the next observation.
+     * graph's expected state; rules run again on the next observation. If a
+     * gesture leaves the visible layout unchanged the search reverses once
+     * instead of spending its budget at the end of a list.
      */
     private fun scrollToFind(actual: String, tr: AnchorTransition, nodes: List<FlatNode>): Action? {
         val find = tr.find ?: return null
@@ -1088,12 +1094,33 @@ class AnchorDecisionPolicy(
         if (ScreenMatcher.resolve(find, nodes, variables).first != null) {
             scrollKey = null
             scrollAttempts = 0
+            scrollLastLayout = null
+            scrollSwitched = false
             return null
         }
         val key = "$actual|${tr.to}|${find.by}|${find.value}|${find.ancestorText.orEmpty()}|${find.rowText.orEmpty()}"
+        val layout = nodes.joinToString("|") { n ->
+            "${n.node.id}:${n.node.text}:${n.node.description}:${n.node.bounds}"
+        }
         if (scrollKey != key) {
             scrollKey = key
             scrollAttempts = 0
+            scrollLastLayout = null
+            scrollSwitched = false
+            scrollDirection = when (mode) {
+                "up" -> "up"
+                "down" -> "down"
+                else -> scrollLastSuccessfulDirection ?: "down"
+            }
+        } else if (scrollLastLayout != null && scrollLastLayout == layout) {
+            // The last swipe did not move the visible list: it hit an end.
+            if (mode == "both" && !scrollSwitched) {
+                scrollDirection = if (scrollDirection == "down") "up" else "down"
+                scrollSwitched = true
+            } else {
+                lastReason = "could not find '${ScreenMatcher.fill(find.value, variables)}' after scrolling"
+                return null
+            }
         }
         val perDirection = find.scrollMax.coerceIn(0, 8)
         val max = if (mode == "both") perDirection * 2 else perDirection
@@ -1101,14 +1128,10 @@ class AnchorDecisionPolicy(
             lastReason = "could not find '${ScreenMatcher.fill(find.value, variables)}' after scrolling"
             return null
         }
-        val direction = when (mode) {
-            "up" -> "up"
-            "down" -> "down"
-            "both" -> if (scrollAttempts < perDirection) "down" else "up"
-            else -> "down"
-        }
         scrollAttempts++
-        return if (direction == "down") {
+        scrollLastLayout = layout
+        scrollLastSuccessfulDirection = scrollDirection
+        return if (scrollDirection == "down") {
             Action(kind = "ui.swipe", x = 540, y = 1800, toX = 540, toY = 800)
         } else {
             Action(kind = "ui.swipe", x = 540, y = 800, toX = 540, toY = 1800)

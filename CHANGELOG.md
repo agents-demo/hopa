@@ -2,6 +2,15 @@
 
 ## Unreleased - app
 
+- **Retro Music playlist creation anchor** (`create_playlist_2`–`create_playlist_5`):
+  parses a quoted playlist name and 2–5 ordered songs, opens each target song's popup,
+  chooses Add to playlist, creates the New playlist on the first song, then selects the
+  existing playlist row (coordinate taps for dialog rows to avoid the dropdown-reopen
+  guard) and ends after the final song with `then`. Scroll-into-view now reverses once
+  when a swipe leaves the visible list unchanged instead of spending its budget at a
+  list end. Benchmark: `RetroCreatePlaylist` passes with every step from `anchors` and no
+  handoffs on seeds 30 (3 songs, 13 steps, 14,351 planner tokens) and 123 (4 songs, 19
+  steps, 14,377 planner tokens), reward 1.0.
 - **Retro Music playing-queue anchor** (`retro`, missions `add_queue_2`–`add_queue_5`,
   plus a `row_text` selector for sibling row controls): parses 2–5 named songs in order,
   opens the Songs tab, scrolls each row into view and opens its three-dot menu via the
