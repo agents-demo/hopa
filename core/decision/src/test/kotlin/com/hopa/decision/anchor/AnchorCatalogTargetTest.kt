@@ -627,6 +627,15 @@ class AnchorCatalogTargetTest {
                     "Through the Storm, Hidden Paths, Forever Young",
             )?.name,
         )
+        assertEquals(
+            "Retro Music",
+            AnchorCatalog.target(
+                apps,
+                "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: " +
+                    "Through the Storm, Hidden Paths, Forever Young, Whispers of the Past. Then export the playlist " +
+                    "to the Downloads directory on the device.",
+            )?.name,
+        )
         assertNull(
             AnchorCatalog.target(
                 apps,

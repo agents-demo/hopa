@@ -1,6 +1,6 @@
 {
   "name": "Retro Music - next-state rules",
-  "provenance": "Rules for AndroidWorld RetroPlayingQueue goals: Add 2-5 named songs, in order, to the Retro Music playing queue. The graph walks home -> Songs list, scrolls each target song row into view and opens its per-row menu -> Add to playing queue; the last song uses then. Rules key on mission_kind and stage history, never on song titles. Probabilities are illustrative hand estimates. create_playlist_N adds the same Songs/menu walk, then Add to playlist dialog: New playlist on song 1, existing playlist on later songs, final tap then.",
+  "provenance": "Rules for AndroidWorld RetroPlayingQueue goals: Add 2-5 named songs, in order, to the Retro Music playing queue. The graph walks home -> Songs list, scrolls each target song row into view and opens its per-row menu -> Add to playing queue; the last song uses then. Rules key on mission_kind and stage history, never on song titles. Probabilities are illustrative hand estimates. create_playlist_N adds the same Songs/menu walk, then Add to playlist dialog: New playlist on song 1, existing playlist on later songs, final tap then. save_playlist_N finishes by Playlists tab -> playlist card menu -> Save as file -> DocumentsUI SAVE then.",
   "rules": [
     {
       "id": "r00-onboarding-lets-go",
@@ -14,7 +14,11 @@
         "create_playlist_2",
         "create_playlist_3",
         "create_playlist_4",
-        "create_playlist_5"
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5"
       ],
       "progress_kind": "last_call",
       "progress_value": "s10",
@@ -33,7 +37,11 @@
         "create_playlist_2",
         "create_playlist_3",
         "create_playlist_4",
-        "create_playlist_5"
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5"
       ],
       "progress_kind": "last_call",
       "progress_value": "s0",
@@ -384,7 +392,11 @@
         "create_playlist_2",
         "create_playlist_3",
         "create_playlist_4",
-        "create_playlist_5"
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5"
       ],
       "progress_kind": "last_call",
       "progress_value": "d0",
@@ -399,7 +411,11 @@
         "create_playlist_2",
         "create_playlist_3",
         "create_playlist_4",
-        "create_playlist_5"
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5"
       ],
       "progress_kind": "history_has",
       "progress_value": "d2",
@@ -462,7 +478,11 @@
         "create_playlist_2",
         "create_playlist_3",
         "create_playlist_4",
-        "create_playlist_5"
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5"
       ],
       "progress_kind": "last_call",
       "progress_value": "d1",
@@ -477,7 +497,11 @@
         "create_playlist_2",
         "create_playlist_3",
         "create_playlist_4",
-        "create_playlist_5"
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5"
       ],
       "progress_kind": "last_call",
       "progress_value": "d2",
@@ -489,7 +513,8 @@
       "decision": "c1",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist_2"
+        "create_playlist_2",
+        "save_playlist_2"
       ],
       "progress_kind": "last_call",
       "progress_value": "s1",
@@ -501,7 +526,8 @@
       "decision": "c2",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist_2"
+        "create_playlist_2",
+        "save_playlist_2"
       ],
       "progress_kind": "history_has",
       "progress_value": "c1",
@@ -513,7 +539,8 @@
       "decision": "c1",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist_3"
+        "create_playlist_3",
+        "save_playlist_3"
       ],
       "progress_kind": "last_call",
       "progress_value": "s1",
@@ -525,7 +552,8 @@
       "decision": "c2",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist_3"
+        "create_playlist_3",
+        "save_playlist_3"
       ],
       "progress_kind": "history_has",
       "progress_value": "c1",
@@ -537,7 +565,8 @@
       "decision": "c3",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist_3"
+        "create_playlist_3",
+        "save_playlist_3"
       ],
       "progress_kind": "history_has",
       "progress_value": "c2",
@@ -549,7 +578,8 @@
       "decision": "c1",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist_4"
+        "create_playlist_4",
+        "save_playlist_4"
       ],
       "progress_kind": "last_call",
       "progress_value": "s1",
@@ -561,7 +591,8 @@
       "decision": "c2",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist_4"
+        "create_playlist_4",
+        "save_playlist_4"
       ],
       "progress_kind": "history_has",
       "progress_value": "c1",
@@ -573,7 +604,8 @@
       "decision": "c3",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist_4"
+        "create_playlist_4",
+        "save_playlist_4"
       ],
       "progress_kind": "history_has",
       "progress_value": "c2",
@@ -585,7 +617,8 @@
       "decision": "c4",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist_4"
+        "create_playlist_4",
+        "save_playlist_4"
       ],
       "progress_kind": "history_has",
       "progress_value": "c3",
@@ -597,7 +630,8 @@
       "decision": "c1",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist_5"
+        "create_playlist_5",
+        "save_playlist_5"
       ],
       "progress_kind": "last_call",
       "progress_value": "s1",
@@ -609,7 +643,8 @@
       "decision": "c2",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist_5"
+        "create_playlist_5",
+        "save_playlist_5"
       ],
       "progress_kind": "history_has",
       "progress_value": "c1",
@@ -621,7 +656,8 @@
       "decision": "c3",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist_5"
+        "create_playlist_5",
+        "save_playlist_5"
       ],
       "progress_kind": "history_has",
       "progress_value": "c2",
@@ -633,7 +669,8 @@
       "decision": "c4",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist_5"
+        "create_playlist_5",
+        "save_playlist_5"
       ],
       "progress_kind": "history_has",
       "progress_value": "c3",
@@ -645,7 +682,8 @@
       "decision": "c5",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_playlist_5"
+        "create_playlist_5",
+        "save_playlist_5"
       ],
       "progress_kind": "history_has",
       "progress_value": "c4",
@@ -660,7 +698,11 @@
         "create_playlist_2",
         "create_playlist_3",
         "create_playlist_4",
-        "create_playlist_5"
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5"
       ],
       "progress_kind": "last_call",
       "progress_value": "c1",
@@ -675,7 +717,11 @@
         "create_playlist_2",
         "create_playlist_3",
         "create_playlist_4",
-        "create_playlist_5"
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5"
       ],
       "progress_kind": "last_call",
       "progress_value": "c2",
@@ -690,7 +736,11 @@
         "create_playlist_2",
         "create_playlist_3",
         "create_playlist_4",
-        "create_playlist_5"
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5"
       ],
       "progress_kind": "last_call",
       "progress_value": "c3",
@@ -705,7 +755,11 @@
         "create_playlist_2",
         "create_playlist_3",
         "create_playlist_4",
-        "create_playlist_5"
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5"
       ],
       "progress_kind": "last_call",
       "progress_value": "c4",
@@ -720,12 +774,109 @@
         "create_playlist_2",
         "create_playlist_3",
         "create_playlist_4",
-        "create_playlist_5"
+        "create_playlist_5",
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5"
       ],
       "progress_kind": "last_call",
       "progress_value": "c5",
       "probability": 0.95,
       "description": "song 5 popup -> Add to playlist dialog"
+    },
+    {
+      "id": "rs2-open-playlists-tab",
+      "decision": "e0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_playlist_2"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c2",
+      "probability": 0.995,
+      "description": "after final song added -> tap Playlists bottom tab"
+    },
+    {
+      "id": "rs3-open-playlists-tab",
+      "decision": "e0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_playlist_3"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c3",
+      "probability": 0.995,
+      "description": "after final song added -> tap Playlists bottom tab"
+    },
+    {
+      "id": "rs4-open-playlists-tab",
+      "decision": "e0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_playlist_4"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c4",
+      "probability": 0.995,
+      "description": "after final song added -> tap Playlists bottom tab"
+    },
+    {
+      "id": "rs5-open-playlists-tab",
+      "decision": "e0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_playlist_5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "c5",
+      "probability": 0.995,
+      "description": "after final song added -> tap Playlists bottom tab"
+    },
+    {
+      "id": "rs-playlist-card-menu",
+      "decision": "e1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "e0",
+      "probability": 0.96,
+      "description": "Playlists tab -> tap playlist card More options"
+    },
+    {
+      "id": "rs-playlist-save-as-file",
+      "decision": "e2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "e1",
+      "probability": 0.96,
+      "description": "playlist popup -> Save as file"
+    },
+    {
+      "id": "rs-save-file-confirm",
+      "decision": "s9",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_playlist_2",
+        "save_playlist_3",
+        "save_playlist_4",
+        "save_playlist_5"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "e2",
+      "probability": 0.97,
+      "description": "DocumentsUI save sheet -> tap SAVE then finish"
     }
   ]
 }

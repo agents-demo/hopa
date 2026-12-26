@@ -376,6 +376,145 @@
         "finish"
       ],
       "expected": "s9"
+    },
+    {
+      "id": "sp01-create-song1",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths. Then export the playlist to the Downloads directory on the device.",
+      "kind": "save_playlist_2",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1"
+      ],
+      "options": [
+        "c1",
+        "finish"
+      ],
+      "expected": "c1"
+    },
+    {
+      "id": "sp02-final-existing-add",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths. Then export the playlist to the Downloads directory on the device.",
+      "kind": "save_playlist_2",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1",
+        "c2",
+        "d0"
+      ],
+      "options": [
+        "s1",
+        "s9",
+        "d1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "sp03-final-to-playlists",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths. Then export the playlist to the Downloads directory on the device.",
+      "kind": "save_playlist_2",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1",
+        "c2",
+        "d0",
+        "s1"
+      ],
+      "options": [
+        "c1",
+        "c2",
+        "e0",
+        "finish"
+      ],
+      "expected": "e0"
+    },
+    {
+      "id": "sp04-playlist-menu",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths. Then export the playlist to the Downloads directory on the device.",
+      "kind": "save_playlist_2",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1",
+        "c2",
+        "d0",
+        "s1",
+        "e0"
+      ],
+      "options": [
+        "e1",
+        "finish"
+      ],
+      "expected": "e1"
+    },
+    {
+      "id": "sp05-save-as-file",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths. Then export the playlist to the Downloads directory on the device.",
+      "kind": "save_playlist_2",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1",
+        "c2",
+        "d0",
+        "s1",
+        "e0",
+        "e1"
+      ],
+      "options": [
+        "e2",
+        "finish"
+      ],
+      "expected": "e2"
+    },
+    {
+      "id": "sp06-save-confirm",
+      "task": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths. Then export the playlist to the Downloads directory on the device.",
+      "kind": "save_playlist_2",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "c1",
+        "d0",
+        "d1",
+        "d2",
+        "s1",
+        "c2",
+        "d0",
+        "s1",
+        "e0",
+        "e1",
+        "e2"
+      ],
+      "options": [
+        "s9",
+        "finish"
+      ],
+      "expected": "s9"
     }
   ]
 }

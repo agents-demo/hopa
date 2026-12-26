@@ -1,6 +1,6 @@
 {
   "name": "Retro Music - prompt parsing cases",
-  "provenance": "Prompts and parse_mission results checked by AnchorFixturesTest. RetroPlayingQueue templates for 2, 3, 4 and 5 songs are covered; unsupported counts or playlist goals go to the model. Also covers RetroCreatePlaylist templates for 2-5 songs and a quoted playlist name.",
+  "provenance": "Prompts and parse_mission results checked by AnchorFixturesTest. RetroPlayingQueue templates for 2, 3, 4 and 5 songs are covered; unsupported counts or playlist goals go to the model. Also covers RetroCreatePlaylist templates for 2-5 songs and a quoted playlist name. Also covers RetroSavePlaylist templates (playlist creation plus export to Downloads) for 2-5 songs.",
   "prompts": [
     {
       "prompt": "Add the following songs, in order, Through the Storm, Hidden Paths to my playing queue in Retro music.",
@@ -99,6 +99,52 @@
       "prompt": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths, Forever Young, Whispers of the Past, Heartbeat Away",
       "status": "OK",
       "kind": "create_playlist_5",
+      "vars": {
+        "playlist": "Chill Roadtrip 402",
+        "s1": "Through the Storm",
+        "s2": "Hidden Paths",
+        "s3": "Forever Young",
+        "s4": "Whispers of the Past",
+        "s5": "Heartbeat Away"
+      }
+    },
+    {
+      "prompt": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths. Then export the playlist to the Downloads directory on the device.",
+      "status": "OK",
+      "kind": "save_playlist_2",
+      "vars": {
+        "playlist": "Chill Roadtrip 402",
+        "s1": "Through the Storm",
+        "s2": "Hidden Paths"
+      }
+    },
+    {
+      "prompt": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths, Forever Young. Then export the playlist to the Downloads directory on the device.",
+      "status": "OK",
+      "kind": "save_playlist_3",
+      "vars": {
+        "playlist": "Chill Roadtrip 402",
+        "s1": "Through the Storm",
+        "s2": "Hidden Paths",
+        "s3": "Forever Young"
+      }
+    },
+    {
+      "prompt": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths, Forever Young, Whispers of the Past. Then export the playlist to the Downloads directory on the device.",
+      "status": "OK",
+      "kind": "save_playlist_4",
+      "vars": {
+        "playlist": "Chill Roadtrip 402",
+        "s1": "Through the Storm",
+        "s2": "Hidden Paths",
+        "s3": "Forever Young",
+        "s4": "Whispers of the Past"
+      }
+    },
+    {
+      "prompt": "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths, Forever Young, Whispers of the Past, Heartbeat Away. Then export the playlist to the Downloads directory on the device.",
+      "status": "OK",
+      "kind": "save_playlist_5",
       "vars": {
         "playlist": "Chill Roadtrip 402",
         "s1": "Through the Storm",

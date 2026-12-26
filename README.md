@@ -303,8 +303,9 @@ address in one tap.
   a `row_text` menu selector and taps Add to playing queue from the song popup; creating
   a named playlist with 2–5 songs uses Add to playlist, creates the New playlist on the
   first song and taps the existing playlist row by name afterwards; the last song ends
-  the turn with `then`. Its first-run overview only dismisses with Let's go, never
-  granting permissions from the anchor.
+  the turn with `then`; export goes to the Playlists tab, the playlist card's More options
+  menu → Save as file and SAVE in DocumentsUI's Downloads sheet. Its first-run overview
+  only dismisses with Let's go, never granting permissions from the anchor.
 - On Android, **Broccoli** is covered by an anchor too: adding one or three recipes fills
   each New Recipe form directly (preserving multiline text-block/CSV record boundaries)
   and saves; deleting listed recipes (one or three in order)

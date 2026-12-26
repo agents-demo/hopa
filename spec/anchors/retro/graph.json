@@ -5,9 +5,9 @@
     "device": "AndroidWorld AVD (sdk_gphone64_x86_64 emulator)",
     "screen": "1080x2400",
     "sdk": "33/13",
-    "states": "17",
-    "transitions": "37",
-    "note": "Shaped from live uiautomator dumps of Retro Music on the AndroidWorld emulator and the AndroidWorld RetroPlayingQueue task. Songs list uses scroll-into-view selectors with row_text to pick the per-song three-dot menu; Add to playing queue appends in order and stays on the Songs list. First-run overview only presses Let's go and never grants permissions. Selectors only, no coordinates. create_playlist missions open Add to playlist from the song popup, create a New playlist on the first song, then tap the existing playlist row by name; the final existing-playlist tap uses then.",
+    "states": "20",
+    "transitions": "41",
+    "note": "Shaped from live uiautomator dumps of Retro Music on the AndroidWorld emulator and the AndroidWorld RetroPlayingQueue task. Songs list uses scroll-into-view selectors with row_text to pick the per-song three-dot menu; Add to playing queue appends in order and stays on the Songs list. First-run overview only presses Let's go and never grants permissions. Selectors only, no coordinates. create_playlist missions open Add to playlist from the song popup, create a New playlist on the first song, then tap the existing playlist row by name; the final existing-playlist tap uses then. save_playlist missions reuse playlist creation, then Playlists tab -> playlist card menu -> Save as file -> DocumentsUI Downloads SAVE.",
     "synthetic_states": [
       "s9"
     ]
@@ -309,6 +309,17 @@
               0.5,
               0.5
             ]
+          }
+        },
+        {
+          "to": "e0",
+          "op": "click",
+          "action": "ui.click(Playlists bottom tab after creating playlist)",
+          "target": "the Playlists tab in the bottom navigation",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/action_playlist",
+            "match": "exact"
           }
         }
       ],
@@ -1146,6 +1157,160 @@
       ],
       "explored": [
         "Create-playlist menu popup only offers the Add to playlist transition in this graph."
+      ]
+    },
+    {
+      "id": "e0",
+      "label": "Playlists tab - created playlist card with More options menu",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "code.name.monkey.retromusic:id/action_playlist"
+          },
+          {
+            "kind": "has_id",
+            "value": "code.name.monkey.retromusic:id/recycler_view"
+          },
+          {
+            "kind": "text",
+            "value": "${playlist}",
+            "id": "code.name.monkey.retromusic:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/action_playlist",
+          "code.name.monkey.retromusic:id/recycler_view",
+          "code.name.monkey.retromusic:id/title",
+          "code.name.monkey.retromusic:id/menu"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "e1",
+          "op": "click",
+          "action": "ui.click(More options of playlist ${playlist})",
+          "target": "the playlist card menu button for ${playlist}",
+          "find": {
+            "by": "resource-id",
+            "value": "code.name.monkey.retromusic:id/menu",
+            "match": "exact",
+            "row_text": "${playlist}",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Playlists tab shows the created playlist card; its per-card menu has Play, Rename, Delete, Save as file."
+      ]
+    },
+    {
+      "id": "e1",
+      "label": "Playlist actions popup - Save as file row",
+      "final": false,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Save as file",
+            "id": "code.name.monkey.retromusic:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Rename",
+            "id": "code.name.monkey.retromusic:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Play",
+            "id": "code.name.monkey.retromusic:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "code.name.monkey.retromusic:id/title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "e2",
+          "op": "click",
+          "action": "ui.click(Save as file)",
+          "target": "Save as file row in the playlist actions popup",
+          "find": {
+            "by": "text",
+            "value": "Save as file",
+            "match": "exact",
+            "within_ids": [
+              "code.name.monkey.retromusic:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Playlist card menu lists Save as file; tapping it opens DocumentsUI in Downloads with the playlist filename prefilled."
+      ]
+    },
+    {
+      "id": "e2",
+      "label": "DocumentsUI save sheet - Downloads directory with playlist filename and SAVE",
+      "final": false,
+      "identify": {
+        "priority": 90,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "container_save"
+          },
+          {
+            "kind": "text",
+            "value": "${playlist}",
+            "id": "android:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "SAVE",
+            "id": "android:id/button1"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "container_save",
+          "code.name.monkey.retromusic:id/title",
+          "android:id/button1"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(SAVE playlist file)",
+          "target": "SAVE button of the DocumentsUI save sheet",
+          "find": {
+            "by": "resource-id",
+            "value": "button1",
+            "match": "endswith",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          },
+          "then": "Done: playlist exported to Downloads."
+        }
+      ],
+      "explored": [
+        "DocumentsUI opens at Downloads; the filename field is prefilled with the playlist name and SAVE writes <playlist>.m3u there."
       ]
     }
   ]

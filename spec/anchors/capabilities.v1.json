@@ -3469,6 +3469,80 @@
           "examples": [
             "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths, Forever Young, Whispers of the Past, Heartbeat Away"
           ]
+        },
+        {
+          "kind": "save_playlist_2",
+          "description": "Create a Retro Music playlist named {playlist} with 2 songs in order, then export it to Downloads.",
+          "fields": {
+            "playlist": "text",
+            "s1": "text",
+            "s2": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Create a playlist in Retro Music titled \"{playlist}\" with the following songs, in order: {s1}, {s2}. Then export the playlist to the Downloads directory on the device."
+          ],
+          "examples": [
+            "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths. Then export the playlist to the Downloads directory on the device."
+          ]
+        },
+        {
+          "kind": "save_playlist_3",
+          "description": "Create a Retro Music playlist named {playlist} with 3 songs in order, then export it to Downloads.",
+          "fields": {
+            "playlist": "text",
+            "s1": "text",
+            "s2": "text",
+            "s3": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Create a playlist in Retro Music titled \"{playlist}\" with the following songs, in order: {s1}, {s2}, {s3}. Then export the playlist to the Downloads directory on the device."
+          ],
+          "examples": [
+            "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths, Forever Young. Then export the playlist to the Downloads directory on the device."
+          ]
+        },
+        {
+          "kind": "save_playlist_4",
+          "description": "Create a Retro Music playlist named {playlist} with 4 songs in order, then export it to Downloads.",
+          "fields": {
+            "playlist": "text",
+            "s1": "text",
+            "s2": "text",
+            "s3": "text",
+            "s4": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Create a playlist in Retro Music titled \"{playlist}\" with the following songs, in order: {s1}, {s2}, {s3}, {s4}. Then export the playlist to the Downloads directory on the device."
+          ],
+          "examples": [
+            "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths, Forever Young, Whispers of the Past. Then export the playlist to the Downloads directory on the device."
+          ]
+        },
+        {
+          "kind": "save_playlist_5",
+          "description": "Create a Retro Music playlist named {playlist} with 5 songs in order, then export it to Downloads.",
+          "fields": {
+            "playlist": "text",
+            "s1": "text",
+            "s2": "text",
+            "s3": "text",
+            "s4": "text",
+            "s5": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Create a playlist in Retro Music titled \"{playlist}\" with the following songs, in order: {s1}, {s2}, {s3}, {s4}, {s5}. Then export the playlist to the Downloads directory on the device."
+          ],
+          "examples": [
+            "Create a playlist in Retro Music titled \"Chill Roadtrip 402\" with the following songs, in order: Through the Storm, Hidden Paths, Forever Young, Whispers of the Past, Heartbeat Away. Then export the playlist to the Downloads directory on the device."
+          ]
         }
       ],
       "tasks": [
@@ -3725,6 +3799,174 @@
         {
           "id": "create_playlist_5",
           "description": "Create a Retro Music playlist named {playlist} with 5 songs in order.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist name.",
+              "values": [],
+              "default": "",
+              "example": "Chill Roadtrip 402"
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "values": [],
+              "default": "",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "values": [],
+              "default": "",
+              "example": "Hidden Paths"
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Song 3 title.",
+              "values": [],
+              "default": "",
+              "example": "Forever Young"
+            },
+            "s4": {
+              "type": "text",
+              "required": true,
+              "description": "Song 4 title.",
+              "values": [],
+              "default": "",
+              "example": "Whispers of the Past"
+            },
+            "s5": {
+              "type": "text",
+              "required": true,
+              "description": "Song 5 title.",
+              "values": [],
+              "default": "",
+              "example": "Heartbeat Away"
+            }
+          }
+        },
+        {
+          "id": "save_playlist_2",
+          "description": "Create a Retro Music playlist named {playlist} with 2 songs in order, then export it to Downloads.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist name.",
+              "values": [],
+              "default": "",
+              "example": "Chill Roadtrip 402"
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "values": [],
+              "default": "",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "values": [],
+              "default": "",
+              "example": "Hidden Paths"
+            }
+          }
+        },
+        {
+          "id": "save_playlist_3",
+          "description": "Create a Retro Music playlist named {playlist} with 3 songs in order, then export it to Downloads.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist name.",
+              "values": [],
+              "default": "",
+              "example": "Chill Roadtrip 402"
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "values": [],
+              "default": "",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "values": [],
+              "default": "",
+              "example": "Hidden Paths"
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Song 3 title.",
+              "values": [],
+              "default": "",
+              "example": "Forever Young"
+            }
+          }
+        },
+        {
+          "id": "save_playlist_4",
+          "description": "Create a Retro Music playlist named {playlist} with 4 songs in order, then export it to Downloads.",
+          "params": {
+            "playlist": {
+              "type": "text",
+              "required": true,
+              "description": "Playlist name.",
+              "values": [],
+              "default": "",
+              "example": "Chill Roadtrip 402"
+            },
+            "s1": {
+              "type": "text",
+              "required": true,
+              "description": "Song 1 title.",
+              "values": [],
+              "default": "",
+              "example": "Through the Storm"
+            },
+            "s2": {
+              "type": "text",
+              "required": true,
+              "description": "Song 2 title.",
+              "values": [],
+              "default": "",
+              "example": "Hidden Paths"
+            },
+            "s3": {
+              "type": "text",
+              "required": true,
+              "description": "Song 3 title.",
+              "values": [],
+              "default": "",
+              "example": "Forever Young"
+            },
+            "s4": {
+              "type": "text",
+              "required": true,
+              "description": "Song 4 title.",
+              "values": [],
+              "default": "",
+              "example": "Whispers of the Past"
+            }
+          }
+        },
+        {
+          "id": "save_playlist_5",
+          "description": "Create a Retro Music playlist named {playlist} with 5 songs in order, then export it to Downloads.",
           "params": {
             "playlist": {
               "type": "text",

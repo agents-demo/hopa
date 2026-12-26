@@ -2,6 +2,14 @@
 
 ## Unreleased - app
 
+- **Retro Music playlist export anchor** (`save_playlist_2`–`save_playlist_5`): matches
+  the "Then export the playlist to the Downloads directory" sentence (without letting
+  create-only patterns swallow it), creates the playlist as before, then opens the
+  Playlists tab, the playlist card's More options menu → Save as file, and taps SAVE in
+  the DocumentsUI Downloads save sheet to write `<playlist>.m3u`. Benchmark:
+  `RetroSavePlaylist` passes with every step from `anchors` and no handoffs on seeds 30
+  (3 songs, 18 steps, 16,083 planner tokens) and 123 (5 songs, 26 steps, 16,108 planner
+  tokens), reward 1.0.
 - **Retro Music playlist creation anchor** (`create_playlist_2`–`create_playlist_5`):
   parses a quoted playlist name and 2–5 ordered songs, opens each target song's popup,
   chooses Add to playlist, creates the New playlist on the first song, then selects the
