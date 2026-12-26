@@ -117,6 +117,9 @@ class NodeTreeReader(
     }
 
     private fun convert(info: AccessibilityNodeInfo): ObservationNode? {
+        // Some apps update visible text without emitting an accessibility
+        // event (Clock's timer display); refresh pulls the current value.
+        runCatching { info.refresh() }
         if (counter >= maxNodes) {
             truncated = true
             return null

@@ -238,12 +238,57 @@
         "s7",
         "s8",
         "s9",
-        "s10"
+        "s10",
+        "s11",
+        "s12"
       ],
       "options": [
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "c-timer-refresh-alarm",
+      "task": "Create a timer with ${hours} hours, ${minutes} minutes, and ${seconds} seconds. Do not start the timer.",
+      "kind": "set_timer",
+      "question": "",
+      "calls": [
+        "s1",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9",
+        "s10"
+      ],
+      "options": [
+        "s11",
+        "finish"
+      ],
+      "expected": "s11"
+    },
+    {
+      "id": "c-timer-refresh-timer",
+      "task": "Create a timer with ${hours} hours, ${minutes} minutes, and ${seconds} seconds. Do not start the timer.",
+      "kind": "set_timer",
+      "question": "",
+      "calls": [
+        "s1",
+        "s4",
+        "s5",
+        "s6",
+        "s7",
+        "s8",
+        "s9",
+        "s10",
+        "s11"
+      ],
+      "options": [
+        "s12",
+        "finish"
+      ],
+      "expected": "s12"
     }
   ]
 }

@@ -6,8 +6,8 @@
     "screen": "1080x2400",
     "app_version": "7.4 (504317960)",
     "task": "Run or pause the stopwatch",
-    "states": "10",
-    "transitions": "10",
+    "states": "12",
+    "transitions": "12",
     "note": " set_timer: Clock home s1 -> Timer tab s4 -> six tracked keypad states s4..s9 tapping d1..d6 -> final exact-time display s10 (not started)."
   },
   "states": [
@@ -414,6 +414,91 @@
     {
       "id": "s10",
       "label": "Timer set - exact requested time displayed (not started)",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.deskclock:id/timer_setup_time"
+          },
+          {
+            "kind": "text",
+            "value": "${hours}h ${minutes}m ${seconds}s",
+            "id": "com.google.android.deskclock:id/timer_setup_time"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.deskclock:id/timer_setup_time",
+          "com.google.android.deskclock:id/timer_setup_digits"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s11",
+          "op": "click",
+          "action": "ui.click(Alarm tab to refresh the timer display)",
+          "target": "the Alarm tab after the timer is set",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.deskclock:id/tab_menu_alarm",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "The timer setup display shows HHh MMm SSs after all 6 digits; Do not start the timer."
+      ]
+    },
+    {
+      "id": "s11",
+      "label": "Alarm tab after timer set - refresh view tree",
+      "final": false,
+      "identify": {
+        "priority": 55,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.deskclock:id/tab_menu_alarm"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.deskclock:id/timer_setup_time"
+          },
+          {
+            "kind": "text",
+            "value": "Alarm",
+            "id": "com.google.android.deskclock:id/action_bar_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.deskclock:id/tab_menu_alarm"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s12",
+          "op": "click",
+          "action": "ui.click(Timer tab showing the saved timer)",
+          "target": "the Timer tab to show the saved timer",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.deskclock:id/tab_menu_timer",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Switching tabs forces Clock to rebuild the timer display tree for evaluators."
+      ]
+    },
+    {
+      "id": "s12",
+      "label": "Timer set - exact requested time displayed after refresh",
       "final": true,
       "identify": {
         "priority": 60,
@@ -437,7 +522,7 @@
       },
       "transitions": [],
       "explored": [
-        "The timer setup display shows HHh MMm SSs after all 6 digits; Do not start the timer."
+        "Timer value is preserved across Alarm/Timer tabs; display proves the exact requested time."
       ]
     }
   ]

@@ -129,6 +129,10 @@ class AccessibilityDevice(
             return observation
         }
         captureBlocked = false
+        // The system allows one frame a second; a cached frame from before the
+        // last action would hide the image or note the action just opened.
+        val since = System.currentTimeMillis() - lastShot
+        if (since in 0 until 1_000) delay(1_000 - since)
         val shot = runCatching { screenshot() }.getOrNull()
         if (shot == null) {
             // A normal app cannot read the FLAG_SECURE bit; the system only

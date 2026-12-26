@@ -4423,6 +4423,16 @@ class AnchorDecisionPolicyTest {
         ),
         ObservationNode(id = "com.google.android.deskclock:id/timer_setup_time", text = display),
         ObservationNode(id = "com.google.android.deskclock:id/timer_setup_digits"),
+        ObservationNode(
+            ref = "alarm-tab",
+            id = "com.google.android.deskclock:id/tab_menu_alarm",
+            clickable = true,
+        ),
+        ObservationNode(
+            ref = "timer-tab",
+            id = "com.google.android.deskclock:id/tab_menu_timer",
+            clickable = true,
+        ),
         *('0'..'9').map { d ->
             ObservationNode(
                 ref = "digit$d",
@@ -4461,6 +4471,26 @@ class AnchorDecisionPolicyTest {
             assertEquals("ui.tap", act.action.kind, "digit ${i + 1}")
             assertEquals("digit${expected[i]}", act.action.ref, "digit ${i + 1}")
         }
+        val refreshAlarm = policy.anchorOn(goal, clockTimerScreen("00h 01m 03s")) as Decision.Act
+        assertEquals("ui.tap", refreshAlarm.action.kind)
+        assertEquals("alarm-tab", refreshAlarm.action.ref)
+        val alarmScreen = screen(
+            "com.google.android.deskclock",
+            ObservationNode(id = "com.google.android.deskclock:id/action_bar_title", text = "Alarm"),
+            ObservationNode(
+                ref = "alarm-tab",
+                id = "com.google.android.deskclock:id/tab_menu_alarm",
+                clickable = true,
+            ),
+            ObservationNode(
+                ref = "timer-tab",
+                id = "com.google.android.deskclock:id/tab_menu_timer",
+                clickable = true,
+            ),
+        )
+        val refreshTimer = policy.anchorOn(goal, alarmScreen) as Decision.Act
+        assertEquals("ui.tap", refreshTimer.action.kind)
+        assertEquals("timer-tab", refreshTimer.action.ref)
         val done = policy.anchorOn(goal, clockTimerScreen("00h 01m 03s"))
         assertTrue(done is Decision.Say, "done=$done")
         assertTrue((done as Decision.Say).answer.contains("Timer set"), done.answer)

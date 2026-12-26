@@ -171,8 +171,8 @@
       "description": "timer keypad digit 6"
     },
     {
-      "id": "r-timer-done",
-      "decision": "finish",
+      "id": "r-timer-refresh-alarm",
+      "decision": "s11",
       "intent_kind": "mission_kind",
       "intent_value": [
         "set_timer"
@@ -180,7 +180,31 @@
       "progress_kind": "last_call",
       "progress_value": "s10",
       "probability": 0.95,
-      "description": "timer display shows the requested time -> done"
+      "description": "switch to Alarm tab to refresh the timer tree"
+    },
+    {
+      "id": "r-timer-refresh-timer",
+      "decision": "s12",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "set_timer"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s11",
+      "probability": 0.95,
+      "description": "return to Timer tab with the saved timer"
+    },
+    {
+      "id": "r-timer-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "set_timer"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s12",
+      "probability": 0.95,
+      "description": "timer display shows the requested time after refresh -> done"
     }
   ]
 }
