@@ -147,6 +147,20 @@
         "source": "text",
         "destination": "text"
       }
+    },
+    {
+      "kind": "merge_notes",
+      "pattern": "(?i)^(?:please\\s+)?merge\\s+the\\s+contents\\s+of\\s+markor\\s+notes\\s+(?P<f1>(?P<f1base>[A-Za-z0-9_-]+)\\.[A-Za-z0-9]+),\\s*(?P<f2>(?P<f2base>[A-Za-z0-9_-]+)\\.[A-Za-z0-9]+)\\s+and\\s+(?P<f3>(?P<f3base>[A-Za-z0-9_-]+)\\.[A-Za-z0-9]+)\\s+\\(in\\s+the\\s+same\\s+order\\)\\s+into\\s+a\\s+new\\s+markor\\s+note\\s+named\\s+(?P<name>[A-Za-z0-9_-]+)\\s+and\\s+save\\s+it\\.\\s+add\\s+a\\s+new\\s+line\\s+between\\s+the\\s+content\\s+of\\s+each\\s+note\\.?$",
+      "fields": {
+        "f1": "text",
+        "f1base": "text",
+        "f2": "text",
+        "f2base": "text",
+        "f3": "text",
+        "f3base": "text",
+        "name": "text"
+      },
+      "engine_task": "merge three Markor notes into a new note"
     }
   ],
   "mask_vars": [
@@ -163,7 +177,10 @@
     "replacement",
     "scope",
     "source",
-    "text"
+    "text",
+    "f1",
+    "f2",
+    "f3"
   ],
   "label_cues": {
     "create_folder": [
@@ -217,6 +234,11 @@
     "move_note": [
       "move",
       "note"
+    ],
+    "merge_notes": [
+      "merge",
+      "notes",
+      "markor"
     ]
   },
   "kind_terminals": {
@@ -282,7 +304,8 @@
     "add_header": "Prepends the requested header plus a blank line to the existing note content (preserved via the editor field text) and renames it.",
     "edit_note": "Edits an existing root note in place (top prepend, bottom append, or replace) and saves it; no rename.",
     "create_note_from_clipboard": "Creates a note with the requested name/extension, pastes the system clipboard via the editor selection menu and saves; the pasted text is never typed or inspected.",
-    "move_note": "Moves one note between root folders in Markor through the selection overflow Move dialog; the destination folder list with the target row is the terminal proof."
+    "move_note": "Moves one note between root folders in Markor through the selection overflow Move dialog; the destination folder list with the target row is the terminal proof.",
+    "merge_notes": "Merges three named Markor notes into a new note using read-only editor capture and a blank line between note contents."
   },
   "error_texts": [
     "Folder could not be created",

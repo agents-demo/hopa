@@ -186,6 +186,8 @@ data class AnchorState(
     val priority: Int,
     val conditions: List<Condition>,
     val transitions: List<AnchorTransition>,
+    /** Values read from the screen into mission variables when this state is matched. */
+    val capture: Map<String, Selector> = emptyMap(),
 )
 
 /** A landmark: all of a state's conditions must hold on the screen. */

@@ -538,6 +538,14 @@ class AnchorDecisionPolicy(
             current = actual
             calls += actual
         }
+        chosen.graph.states[actual]?.capture?.forEach { (name, selector) ->
+            if (variables[name].isNullOrBlank()) {
+                val hit = ScreenMatcher.resolve(selector, nodes, variables).first
+                val text = hit?.let { if (selector.by == "desc") it.node.description else it.node.text }
+                    .orEmpty().trim()
+                if (text.isNotEmpty()) variables[name] = text
+            }
+        }
         // The goal state may already be on screen (the event exists): finish
         // before the home prelude would drag the app away from it. Only a
         // graph-final state may finish this way; a plain finish state (Gmail's

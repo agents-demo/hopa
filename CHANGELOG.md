@@ -2,6 +2,12 @@
 
 ## Unreleased - app
 
+- **Markor merge-notes anchor** (`merge_notes`, with graph-state `capture` selectors):
+  opens each of the three named source notes, captures its editor text into mission
+  variables, returns to the Files list, creates the extensionless target note by clearing
+  the extension field, types the three captured contents with blank lines between them,
+  and saves. Benchmark: `MarkorMergeNotes` passes with every step from `anchors` and no
+  handoffs on seeds 30 and 123 (15 steps each, 15,613 / 15,587 planner tokens), reward 1.0.
 - **Retro Music playlist export anchor** (`save_playlist_2`–`save_playlist_5`): matches
   the "Then export the playlist to the Downloads directory" sentence (without letting
   create-only patterns swallow it), creates the playlist as before, then opens the

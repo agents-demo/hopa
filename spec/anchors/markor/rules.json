@@ -1,6 +1,6 @@
 {
   "name": "Markor - next-state rules",
-  "provenance": "Rules hand-written for the Markor create_folder, create_note and delete_note missions in app.json. Folder: s1/s12 -> s2 -> s3 -> s4 -> s5. Note: s1/s12 -> s2 -> s3 -> s4 -> s4e -> s4t -> s6 -> s7 -> s8. Delete: s12 (scroll loop) -> s13 -> s9 -> s10 -> s14. Probabilities are ILLUSTRATIVE. finish is the synthetic goal-reached state. delete_all_notes loops s15 -> s9 -> s10 -> s15 until s16 (no file rows remain). delete_newest_note picks the first file row (s17 -> s9), deletes and confirms via s10 -> s17. change_note_content walks s22 -> s19 -> s20 -> s21 -> s22 -> s9 -> s24 -> s25 -> s26. add_note_header walks s22 -> s19 -> s27 (header + ${current_text}) -> s28 -> s22 -> s9 -> s24 -> s25 -> s26. edit_note kinds walk s22 -> s19 -> typed -> saved terminal. create_note_from_clipboard reuses create_note then s6 -> s35 -> s6 -> s38. move_note walks s41 -> s43/s45 -> s9 -> s39 -> s40 -> s40r -> s40d -> s45 -> s41 -> s42.",
+  "provenance": "Rules hand-written for the Markor create_folder, create_note and delete_note missions in app.json. Folder: s1/s12 -> s2 -> s3 -> s4 -> s5. Note: s1/s12 -> s2 -> s3 -> s4 -> s4e -> s4t -> s6 -> s7 -> s8. Delete: s12 (scroll loop) -> s13 -> s9 -> s10 -> s14. Probabilities are ILLUSTRATIVE. finish is the synthetic goal-reached state. delete_all_notes loops s15 -> s9 -> s10 -> s15 until s16 (no file rows remain). delete_newest_note picks the first file row (s17 -> s9), deletes and confirms via s10 -> s17. change_note_content walks s22 -> s19 -> s20 -> s21 -> s22 -> s9 -> s24 -> s25 -> s26. add_note_header walks s22 -> s19 -> s27 (header + ${current_text}) -> s28 -> s22 -> s9 -> s24 -> s25 -> s26. edit_note kinds walk s22 -> s19 -> typed -> saved terminal. create_note_from_clipboard reuses create_note then s6 -> s35 -> s6 -> s38. move_note walks s41 -> s43/s45 -> s9 -> s39 -> s40 -> s40r -> s40d -> s45 -> s41 -> s42. merge_notes captures each source note editor text, then creates the destination note and types c1 blank line c2 blank line c3.",
   "rules": [
     {
       "id": "r01-home-open-new-item-dialog",
@@ -37,7 +37,8 @@
       "intent_value": [
         "create_folder",
         "create_note",
-        "create_note_from_clipboard"
+        "create_note_from_clipboard",
+        "merge_notes"
       ],
       "progress_kind": "last_call",
       "progress_value": "s2",
@@ -51,7 +52,8 @@
       "intent_value": [
         "create_folder",
         "create_note",
-        "create_note_from_clipboard"
+        "create_note_from_clipboard",
+        "merge_notes"
       ],
       "progress_kind": "last_call",
       "progress_value": "s3",
@@ -76,7 +78,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "create_note",
-        "create_note_from_clipboard"
+        "create_note_from_clipboard",
+        "merge_notes"
       ],
       "progress_kind": "last_call",
       "progress_value": "s4",
@@ -89,7 +92,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "create_note",
-        "create_note_from_clipboard"
+        "create_note_from_clipboard",
+        "merge_notes"
       ],
       "progress_kind": "last_call",
       "progress_value": "s4e",
@@ -102,7 +106,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "create_note",
-        "create_note_from_clipboard"
+        "create_note_from_clipboard",
+        "merge_notes"
       ],
       "progress_kind": "last_call",
       "progress_value": "s4t",
@@ -735,6 +740,222 @@
       "progress_value": "s42",
       "probability": 0.95,
       "description": "destination folder lists the moved note -> done"
+    },
+    {
+      "id": "rm-open-source1",
+      "decision": "mg1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "merge_notes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.91,
+      "description": "Files list -> open source note 1"
+    },
+    {
+      "id": "rm-open-source2",
+      "decision": "mg2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "merge_notes"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "mg1",
+      "probability": 0.94,
+      "description": "after source note 1 -> open source note 2"
+    },
+    {
+      "id": "rm-open-source3",
+      "decision": "mg3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "merge_notes"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "mg2",
+      "probability": 0.95,
+      "description": "after source note 2 -> open source note 3"
+    },
+    {
+      "id": "rm-create-after-sources",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "merge_notes"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "mg3",
+      "probability": 0.99,
+      "description": "after source note 3 -> open new note dialog"
+    },
+    {
+      "id": "rm-source1-back",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "merge_notes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mg1",
+      "probability": 0.95,
+      "description": "source note 1 editor -> Back to Files list"
+    },
+    {
+      "id": "rm-source2-back",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "merge_notes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mg2",
+      "probability": 0.95,
+      "description": "source note 2 editor -> Back to Files list"
+    },
+    {
+      "id": "rm-source3-back",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "merge_notes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mg3",
+      "probability": 0.95,
+      "description": "source note 3 editor -> Back to Files list"
+    },
+    {
+      "id": "rm-save-merged",
+      "decision": "s8",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "merge_notes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mgFilled",
+      "probability": 0.97,
+      "description": "merged contents typed -> Save (then finishes)"
+    },
+    {
+      "id": "rm-type-merged",
+      "decision": "mgFilled",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "merge_notes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s6",
+      "probability": 0.96,
+      "description": "new note blank editor -> type combined captured contents"
+    },
+    {
+      "id": "rm-clear-extension",
+      "decision": "mgExtCleared",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "merge_notes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s4e",
+      "probability": 0.96,
+      "description": "merge new note has no extension -> clear the extension field"
+    },
+    {
+      "id": "rm-ext-cleared-ok",
+      "decision": "s6",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "merge_notes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mgExtCleared",
+      "probability": 0.97,
+      "description": "extension cleared -> tap OK to create the extensionless note"
+    },
+    {
+      "id": "rm12-open-source1",
+      "decision": "mg1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "merge_notes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s12",
+      "probability": 0.91,
+      "description": "Files list (s12) -> open source note 1"
+    },
+    {
+      "id": "rm12-open-source2",
+      "decision": "mg2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "merge_notes"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "mg1",
+      "probability": 0.94,
+      "description": "after source note 1 -> open source note 2"
+    },
+    {
+      "id": "rm12-open-source3",
+      "decision": "mg3",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "merge_notes"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "mg2",
+      "probability": 0.95,
+      "description": "after source note 2 -> open source note 3"
+    },
+    {
+      "id": "rm12-create-after-sources",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "merge_notes"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "mg3",
+      "probability": 0.99,
+      "description": "after source note 3 -> open new note dialog"
+    },
+    {
+      "id": "rm12-source1-back",
+      "decision": "s12",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "merge_notes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mg1",
+      "probability": 0.95,
+      "description": "source note 1 editor -> Back to Files list"
+    },
+    {
+      "id": "rm12-source2-back",
+      "decision": "s12",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "merge_notes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mg2",
+      "probability": 0.95,
+      "description": "source note 2 editor -> Back to Files list"
+    },
+    {
+      "id": "rm12-source3-back",
+      "decision": "s12",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "merge_notes"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mg3",
+      "probability": 0.95,
+      "description": "source note 3 editor -> Back to Files list"
     }
   ]
 }

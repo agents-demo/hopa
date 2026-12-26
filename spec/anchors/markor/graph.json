@@ -6,9 +6,9 @@
     "screen": "1080x2400",
     "app_version": "2.10.9",
     "task": "Create a folder or a note with text in Markor",
-    "states": "43",
-    "transitions": "48",
-    "note": " delete_all_notes reuses the selection and approval-gated Confirm Delete states in a loop (s15 has note rows -> s9 -> s10 -> s15; empty list is terminal s16). delete_newest_note uses s17 (list screen gated by the marker variable) -> first file row -> approval-gated Confirm Delete; s17 is final only after requires_typed s10. change_note_content opens the note row (s22 -> s19), replaces content/saves (s20/s21), returns to list, long-presses to rename (s24/s25) and proves the new name (s26). add_note_header uses s19 -> s27 (set_text header + blank line + ${current_text}) -> s28 -> s22 -> rename states s9/s24/s25 -> s26. edit_note_{top,bottom,replace} use s19 -> s29/s31/s33 -> s30/s32/s34 (${current_text} preserves existing editor content for top/bottom). create_note_from_clipboard reuses the create_note path, then s6 -> s35 (Paste popup) -> s6 -> s38 Save (requires_typed s35). move_note walks root s41 -> source s43/s45 -> selection s9 -> overflow s39 -> Move dialog s40/s40r/s40d -> source after move s45 -> root s41 -> destination proof s42."
+    "states": "48",
+    "transitions": "61",
+    "note": " delete_all_notes reuses the selection and approval-gated Confirm Delete states in a loop (s15 has note rows -> s9 -> s10 -> s15; empty list is terminal s16). delete_newest_note uses s17 (list screen gated by the marker variable) -> first file row -> approval-gated Confirm Delete; s17 is final only after requires_typed s10. change_note_content opens the note row (s22 -> s19), replaces content/saves (s20/s21), returns to list, long-presses to rename (s24/s25) and proves the new name (s26). add_note_header uses s19 -> s27 (set_text header + blank line + ${current_text}) -> s28 -> s22 -> rename states s9/s24/s25 -> s26. edit_note_{top,bottom,replace} use s19 -> s29/s31/s33 -> s30/s32/s34 (${current_text} preserves existing editor content for top/bottom). create_note_from_clipboard reuses the create_note path, then s6 -> s35 (Paste popup) -> s6 -> s38 Save (requires_typed s35). move_note walks root s41 -> source s43/s45 -> selection s9 -> overflow s39 -> Move dialog s40/s40r/s40d -> source after move s45 -> root s41 -> destination proof s42. merge_notes opens each source note from the list, captures its editor text into c1/c2/c3, then creates the new note and types c1 blank line c2 blank line c3 before Save with then."
   },
   "states": [
     {
@@ -46,6 +46,51 @@
             "by": "resource-id",
             "value": "net.gsantner.markor:id/fab_add_new_item",
             "match": "exact"
+          }
+        },
+        {
+          "to": "mg1",
+          "op": "click",
+          "action": "ui.click(the note row ${f1})",
+          "target": "the Markor note row named ${f1}",
+          "find": {
+            "by": "text",
+            "value": "${f1}",
+            "match": "exact",
+            "within_ids": [
+              "net.gsantner.markor:id/opoc_filesystem_item__title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "mg2",
+          "op": "click",
+          "action": "ui.click(the note row ${f2})",
+          "target": "the Markor note row named ${f2}",
+          "find": {
+            "by": "text",
+            "value": "${f2}",
+            "match": "exact",
+            "within_ids": [
+              "net.gsantner.markor:id/opoc_filesystem_item__title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "mg3",
+          "op": "click",
+          "action": "ui.click(the note row ${f3})",
+          "target": "the Markor note row named ${f3}",
+          "find": {
+            "by": "text",
+            "value": "${f3}",
+            "match": "exact",
+            "within_ids": [
+              "net.gsantner.markor:id/opoc_filesystem_item__title"
+            ],
+            "tap": "clickable_ancestor"
           }
         }
       ]
@@ -201,6 +246,18 @@
           "action": "ui.type(extension)",
           "target": "the extension field in the new-item dialog",
           "text": ".${ext}"
+        },
+        {
+          "to": "mgExtCleared",
+          "op": "set_text",
+          "action": "ui.type(empty extension for extensionless note)",
+          "target": "the extension field of the New file dialog",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/new_file_dialog__ext",
+            "match": "exact"
+          },
+          "text": ""
         }
       ]
     },
@@ -295,6 +352,18 @@
             "value": "net.gsantner.markor:id/action_save",
             "match": "exact"
           }
+        },
+        {
+          "to": "mgFilled",
+          "op": "set_text",
+          "action": "ui.type(merged note contents)",
+          "target": "the Markor note editor",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+            "match": "exact"
+          },
+          "text": "${c1}\n\n${c2}\n\n${c3}"
         }
       ]
     },
@@ -592,6 +661,51 @@
               900
             ],
             "duration_ms": 600
+          }
+        },
+        {
+          "to": "mg1",
+          "op": "click",
+          "action": "ui.click(the note row ${f1})",
+          "target": "the Markor note row named ${f1}",
+          "find": {
+            "by": "text",
+            "value": "${f1}",
+            "match": "exact",
+            "within_ids": [
+              "net.gsantner.markor:id/opoc_filesystem_item__title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "mg2",
+          "op": "click",
+          "action": "ui.click(the note row ${f2})",
+          "target": "the Markor note row named ${f2}",
+          "find": {
+            "by": "text",
+            "value": "${f2}",
+            "match": "exact",
+            "within_ids": [
+              "net.gsantner.markor:id/opoc_filesystem_item__title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "mg3",
+          "op": "click",
+          "action": "ui.click(the note row ${f3})",
+          "target": "the Markor note row named ${f3}",
+          "find": {
+            "by": "text",
+            "value": "${f3}",
+            "match": "exact",
+            "within_ids": [
+              "net.gsantner.markor:id/opoc_filesystem_item__title"
+            ],
+            "tap": "clickable_ancestor"
           }
         }
       ]
@@ -2119,6 +2233,261 @@
       "transitions": [],
       "explored": [
         "The target row in the destination folder is the terminal proof; requires_typed s40d proves the Move dialog selected the destination."
+      ]
+    },
+    {
+      "id": "mg1",
+      "label": "Merged source note 1 editor - read content from editor into ${c1}",
+      "final": false,
+      "identify": {
+        "priority": 90,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "text",
+            "value": "${f1base}",
+            "id": "net.gsantner.markor:id/note__activity__text_note_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "net.gsantner.markor:id/action_save",
+          "net.gsantner.markor:id/note__activity__text_note_title"
+        ]
+      },
+      "capture": {
+        "c1": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact"
+        }
+      },
+      "transitions": [
+        {
+          "to": "s12",
+          "op": "press",
+          "key": "BACK",
+          "action": "ui.back(to the Files list after reading source note 1)",
+          "target": "back from source note editor to the Files list",
+          "find": null
+        }
+      ],
+      "explored": [
+        "Opening a source note shows its content in the editor; capture cN reads the editor text, then Back returns to the Files list without changes."
+      ]
+    },
+    {
+      "id": "mg2",
+      "label": "Merged source note 2 editor - read content from editor into ${c2}",
+      "final": false,
+      "identify": {
+        "priority": 90,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "text",
+            "value": "${f2base}",
+            "id": "net.gsantner.markor:id/note__activity__text_note_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "net.gsantner.markor:id/action_save",
+          "net.gsantner.markor:id/note__activity__text_note_title"
+        ]
+      },
+      "capture": {
+        "c2": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact"
+        }
+      },
+      "transitions": [
+        {
+          "to": "s12",
+          "op": "press",
+          "key": "BACK",
+          "action": "ui.back(to the Files list after reading source note 2)",
+          "target": "back from source note editor to the Files list",
+          "find": null
+        }
+      ],
+      "explored": [
+        "Opening a source note shows its content in the editor; capture cN reads the editor text, then Back returns to the Files list without changes."
+      ]
+    },
+    {
+      "id": "mg3",
+      "label": "Merged source note 3 editor - read content from editor into ${c3}",
+      "final": false,
+      "identify": {
+        "priority": 90,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "text",
+            "value": "${f3base}",
+            "id": "net.gsantner.markor:id/note__activity__text_note_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "net.gsantner.markor:id/action_save",
+          "net.gsantner.markor:id/note__activity__text_note_title"
+        ]
+      },
+      "capture": {
+        "c3": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact"
+        }
+      },
+      "transitions": [
+        {
+          "to": "s12",
+          "op": "press",
+          "key": "BACK",
+          "action": "ui.back(to the Files list after reading source note 3)",
+          "target": "back from source note editor to the Files list",
+          "find": null
+        }
+      ],
+      "explored": [
+        "Opening a source note shows its content in the editor; capture cN reads the editor text, then Back returns to the Files list without changes."
+      ]
+    },
+    {
+      "id": "mgFilled",
+      "label": "Merged note editor - all three captured contents present, Save ready",
+      "final": false,
+      "identify": {
+        "priority": 92,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "text_contains",
+            "value": "${c1}",
+            "id": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "text_contains",
+            "value": "${c2}",
+            "id": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "text_contains",
+            "value": "${c3}",
+            "id": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "net.gsantner.markor:id/action_save"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s8",
+          "op": "click",
+          "action": "ui.click(Save merged note)",
+          "target": "Save in the Markor toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/action_save",
+            "match": "exact"
+          },
+          "then": "Done: notes merged."
+        }
+      ],
+      "explored": [
+        "Merged editor contains all three captured note contents; Save ends the turn with then."
+      ]
+    },
+    {
+      "id": "mgExtCleared",
+      "label": "New file dialog - extension cleared for a note with no extension",
+      "final": false,
+      "identify": {
+        "priority": 56,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__ext"
+          },
+          {
+            "kind": "focused_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__ext"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/new_file_dialog__name",
+          "net.gsantner.markor:id/new_file_dialog__ext",
+          "android:id/button1"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "click",
+          "action": "ui.click(OK in the New file dialog)",
+          "target": "OK button of the New file dialog",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "For an extensionless target name the extension field is cleared before OK; Markor creates the note with the exact name."
       ]
     }
   ]

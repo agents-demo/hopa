@@ -645,6 +645,19 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `AndroidWorld markor merge notes goal routes to the markor anchor`() {
+        assertEquals(
+            "Markor",
+            AnchorCatalog.target(
+                apps,
+                "Merge the contents of Markor notes grocery_list_weekly.md, meeting_notes_project_team.md " +
+                    "and personal_goals_2024.md (in the same order) into a new Markor note named " +
+                    "mIObBbo4 and save it. Add a new line between the content of each note.",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `AndroidWorld stopwatch goals route to the clock anchor`() {
         assertEquals("Clock", AnchorCatalog.target(apps, "Run the stopwatch.")?.name)
         assertEquals("Clock", AnchorCatalog.target(apps, "Pause the stopwatch.")?.name)

@@ -162,6 +162,9 @@ object AnchorLoader {
                 priority = identify["priority"]?.let { (it as? JsonPrimitive)?.intOrNull } ?: 0,
                 conditions = identify.array("conditions").map { c -> condition(c.jsonObject) },
                 transitions = s.array("transitions").map { t -> transition(t.jsonObject) },
+                capture = (s["capture"] as? JsonObject).orEmpty().mapValues { (_, v) ->
+                    selector(v as? JsonObject) ?: error("anchor data: bad capture selector")
+                },
             )
         }
         return AnchorGraph(states.associateBy { it.id })

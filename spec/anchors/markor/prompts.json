@@ -259,6 +259,20 @@
         "source": "a",
         "destination": "b"
       }
+    },
+    {
+      "prompt": "Merge the contents of Markor notes grocery_list_weekly.md, meeting_notes_project_team.md and personal_goals_2024.md (in the same order) into a new Markor note named merged_notes and save it. Add a new line between the content of each note.",
+      "status": "OK",
+      "kind": "merge_notes",
+      "vars": {
+        "f1": "grocery_list_weekly.md",
+        "f1base": "grocery_list_weekly",
+        "f2": "meeting_notes_project_team.md",
+        "f2base": "meeting_notes_project_team",
+        "f3": "personal_goals_2024.md",
+        "f3base": "personal_goals_2024",
+        "name": "merged_notes"
+      }
     }
   ]
 }

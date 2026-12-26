@@ -2982,6 +2982,27 @@
           ]
         },
         {
+          "kind": "merge_notes",
+          "description": "Merge three Markor notes into one new note with a blank line between contents.",
+          "fields": {
+            "f1": "text",
+            "f1base": "text",
+            "f2": "text",
+            "f2base": "text",
+            "f3": "text",
+            "f3base": "text",
+            "name": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Merge the contents of Markor notes {f1}, {f2} and {f3} (in the same order) into a new Markor note named {new} and save it. Add a new line between the content of each note."
+          ],
+          "examples": [
+            "Merge the contents of Markor notes grocery_list_weekly.md, meeting_notes_project_team.md and personal_goals_2024.md (in the same order) into a new Markor note named merged_notes and save it. Add a new line between the content of each note."
+          ]
+        },
+        {
           "kind": "move_note",
           "description": "Move a Markor note from one root folder to another.",
           "fields": {
@@ -3228,6 +3249,44 @@
               "values": [],
               "default": "",
               "example": "MeetingMinutes"
+            }
+          }
+        },
+        {
+          "id": "merge_notes",
+          "description": "Merge three Markor notes into one new note with a blank line between contents.",
+          "params": {
+            "f1": {
+              "type": "text",
+              "required": true,
+              "description": "Source note file name 1.",
+              "values": [],
+              "default": "",
+              "example": "grocery_list_weekly.md"
+            },
+            "f2": {
+              "type": "text",
+              "required": true,
+              "description": "Source note file name 2.",
+              "values": [],
+              "default": "",
+              "example": "meeting_notes_project_team.md"
+            },
+            "f3": {
+              "type": "text",
+              "required": true,
+              "description": "Source note file name 3.",
+              "values": [],
+              "default": "",
+              "example": "personal_goals_2024.md"
+            },
+            "new": {
+              "type": "text",
+              "required": true,
+              "description": "New merged note file name.",
+              "values": [],
+              "default": "",
+              "example": "mIObBbo4"
             }
           }
         }

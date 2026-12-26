@@ -1308,6 +1308,281 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "mn01-open-src1",
+      "task": "Merge the contents of Markor notes grocery_list_weekly.md, meeting_notes_project_team.md and personal_goals_2024.md (in the same order) into a new Markor note named mIObBbo4 and save it. Add a new line between the content of each note.",
+      "kind": "merge_notes",
+      "question": "",
+      "calls": [
+        "s12"
+      ],
+      "options": [
+        "mg1",
+        "s2",
+        "finish"
+      ],
+      "expected": "mg1"
+    },
+    {
+      "id": "mn02-src1-back",
+      "task": "Merge the contents of Markor notes grocery_list_weekly.md, meeting_notes_project_team.md and personal_goals_2024.md (in the same order) into a new Markor note named mIObBbo4 and save it. Add a new line between the content of each note.",
+      "kind": "merge_notes",
+      "question": "",
+      "calls": [
+        "s12",
+        "mg1"
+      ],
+      "options": [
+        "s12",
+        "finish"
+      ],
+      "expected": "s12"
+    },
+    {
+      "id": "mn03-open-src2",
+      "task": "Merge the contents of Markor notes grocery_list_weekly.md, meeting_notes_project_team.md and personal_goals_2024.md (in the same order) into a new Markor note named mIObBbo4 and save it. Add a new line between the content of each note.",
+      "kind": "merge_notes",
+      "question": "",
+      "calls": [
+        "s12",
+        "mg1",
+        "s12"
+      ],
+      "options": [
+        "mg1",
+        "mg2",
+        "finish"
+      ],
+      "expected": "mg2"
+    },
+    {
+      "id": "mn04-src2-back",
+      "task": "Merge the contents of Markor notes grocery_list_weekly.md, meeting_notes_project_team.md and personal_goals_2024.md (in the same order) into a new Markor note named mIObBbo4 and save it. Add a new line between the content of each note.",
+      "kind": "merge_notes",
+      "question": "",
+      "calls": [
+        "s12",
+        "mg1",
+        "s12",
+        "mg2"
+      ],
+      "options": [
+        "s12",
+        "finish"
+      ],
+      "expected": "s12"
+    },
+    {
+      "id": "mn05-open-src3",
+      "task": "Merge the contents of Markor notes grocery_list_weekly.md, meeting_notes_project_team.md and personal_goals_2024.md (in the same order) into a new Markor note named mIObBbo4 and save it. Add a new line between the content of each note.",
+      "kind": "merge_notes",
+      "question": "",
+      "calls": [
+        "s12",
+        "mg1",
+        "s12",
+        "mg2",
+        "s12"
+      ],
+      "options": [
+        "mg1",
+        "mg2",
+        "mg3",
+        "finish"
+      ],
+      "expected": "mg3"
+    },
+    {
+      "id": "mn06-src3-back",
+      "task": "Merge the contents of Markor notes grocery_list_weekly.md, meeting_notes_project_team.md and personal_goals_2024.md (in the same order) into a new Markor note named mIObBbo4 and save it. Add a new line between the content of each note.",
+      "kind": "merge_notes",
+      "question": "",
+      "calls": [
+        "s12",
+        "mg1",
+        "s12",
+        "mg2",
+        "s12",
+        "mg3"
+      ],
+      "options": [
+        "s12",
+        "finish"
+      ],
+      "expected": "s12"
+    },
+    {
+      "id": "mn07-create-dialog",
+      "task": "Merge the contents of Markor notes grocery_list_weekly.md, meeting_notes_project_team.md and personal_goals_2024.md (in the same order) into a new Markor note named mIObBbo4 and save it. Add a new line between the content of each note.",
+      "kind": "merge_notes",
+      "question": "",
+      "calls": [
+        "s12",
+        "mg1",
+        "s12",
+        "mg2",
+        "s12",
+        "mg3",
+        "s12"
+      ],
+      "options": [
+        "mg1",
+        "mg2",
+        "mg3",
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
+    },
+    {
+      "id": "mn08-open-dialog-name",
+      "task": "Merge the contents of Markor notes grocery_list_weekly.md, meeting_notes_project_team.md and personal_goals_2024.md (in the same order) into a new Markor note named mIObBbo4 and save it. Add a new line between the content of each note.",
+      "kind": "merge_notes",
+      "question": "",
+      "calls": [
+        "s12",
+        "mg1",
+        "s12",
+        "mg2",
+        "s12",
+        "mg3",
+        "s12",
+        "s2"
+      ],
+      "options": [
+        "s3",
+        "finish"
+      ],
+      "expected": "s3"
+    },
+    {
+      "id": "mn09-focus-ext",
+      "task": "Merge the contents of Markor notes grocery_list_weekly.md, meeting_notes_project_team.md and personal_goals_2024.md (in the same order) into a new Markor note named mIObBbo4 and save it. Add a new line between the content of each note.",
+      "kind": "merge_notes",
+      "question": "",
+      "calls": [
+        "s12",
+        "mg1",
+        "s12",
+        "mg2",
+        "s12",
+        "mg3",
+        "s12",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "options": [
+        "s4e",
+        "s5",
+        "finish"
+      ],
+      "expected": "s4e"
+    },
+    {
+      "id": "mn09b-clear-ext",
+      "task": "Merge the contents of Markor notes grocery_list_weekly.md, meeting_notes_project_team.md and personal_goals_2024.md (in the same order) into a new Markor note named mIObBbo4 and save it. Add a new line between the content of each note.",
+      "kind": "merge_notes",
+      "question": "",
+      "calls": [
+        "s12",
+        "mg1",
+        "s12",
+        "mg2",
+        "s12",
+        "mg3",
+        "s12",
+        "s2",
+        "s3",
+        "s4",
+        "s4e"
+      ],
+      "options": [
+        "mgExtCleared",
+        "s4t",
+        "finish"
+      ],
+      "expected": "mgExtCleared"
+    },
+    {
+      "id": "mn09c-ext-ok",
+      "task": "Merge the contents of Markor notes grocery_list_weekly.md, meeting_notes_project_team.md and personal_goals_2024.md (in the same order) into a new Markor note named mIObBbo4 and save it. Add a new line between the content of each note.",
+      "kind": "merge_notes",
+      "question": "",
+      "calls": [
+        "s12",
+        "mg1",
+        "s12",
+        "mg2",
+        "s12",
+        "mg3",
+        "s12",
+        "s2",
+        "s3",
+        "s4",
+        "s4e",
+        "mgExtCleared"
+      ],
+      "options": [
+        "s6",
+        "finish"
+      ],
+      "expected": "s6"
+    },
+    {
+      "id": "mn10-new-note-fill",
+      "task": "Merge the contents of Markor notes grocery_list_weekly.md, meeting_notes_project_team.md and personal_goals_2024.md (in the same order) into a new Markor note named mIObBbo4 and save it. Add a new line between the content of each note.",
+      "kind": "merge_notes",
+      "question": "",
+      "calls": [
+        "s12",
+        "mg1",
+        "s12",
+        "mg2",
+        "s12",
+        "mg3",
+        "s12",
+        "s2",
+        "s3",
+        "s4",
+        "s4e",
+        "mgExtCleared",
+        "s6"
+      ],
+      "options": [
+        "mgFilled",
+        "s7",
+        "finish"
+      ],
+      "expected": "mgFilled"
+    },
+    {
+      "id": "mn11-save-merged",
+      "task": "Merge the contents of Markor notes grocery_list_weekly.md, meeting_notes_project_team.md and personal_goals_2024.md (in the same order) into a new Markor note named mIObBbo4 and save it. Add a new line between the content of each note.",
+      "kind": "merge_notes",
+      "question": "",
+      "calls": [
+        "s12",
+        "mg1",
+        "s12",
+        "mg2",
+        "s12",
+        "mg3",
+        "s12",
+        "s2",
+        "s3",
+        "s4",
+        "s4e",
+        "mgExtCleared",
+        "s6",
+        "mgFilled"
+      ],
+      "options": [
+        "s8",
+        "finish"
+      ],
+      "expected": "s8"
     }
   ]
 }

@@ -1603,6 +1603,40 @@
           }
         },
         {
+          "id": "merge_notes",
+          "description": "Merge three Markor notes into one new note with a blank line between contents.",
+          "params": {
+            "f1": {
+              "type": "text",
+              "required": true,
+              "description": "Source note file name 1.",
+              "example": "grocery_list_weekly.md"
+            },
+            "f2": {
+              "type": "text",
+              "required": true,
+              "description": "Source note file name 2.",
+              "example": "meeting_notes_project_team.md"
+            },
+            "f3": {
+              "type": "text",
+              "required": true,
+              "description": "Source note file name 3.",
+              "example": "personal_goals_2024.md"
+            },
+            "new": {
+              "type": "text",
+              "required": true,
+              "description": "New merged note file name.",
+              "example": "mIObBbo4"
+            }
+          },
+          "anchor": {
+            "kind": "merge_notes",
+            "mission": "Merge the contents of Markor notes {f1}, {f2} and {f3} (in the same order) into a new Markor note named {new} and save it. Add a new line between the content of each note."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

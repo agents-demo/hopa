@@ -252,6 +252,9 @@ address in one tap.
   folder.
 - On Android, **Camera** is covered by an anchor too: taking one photo or recording
   one video runs through the Pixel camera's photo/video modes without the model.
+- On Android, **Markor** merge-notes coverage reads each named source note's editor text
+  into mission variables (`capture`), then creates the extensionless destination note and
+  types the three captured contents separated by blank lines before Save.
 - On Android, **Markor** is covered by an anchor too: creating a named folder or a
   `.md`/`.txt` note opens the new-item dialog, replaces the name (and extension), types
   the note text in the editor and taps Save; deleting a named note scrolls the list
