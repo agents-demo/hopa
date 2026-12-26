@@ -1637,6 +1637,34 @@
           }
         },
         {
+          "id": "transcribe_receipt",
+          "description": "Create a Markor CSV file from receipt.png in Simple Gallery Pro.",
+          "params": {
+            "name": {
+              "type": "text",
+              "required": true,
+              "description": "Note name without extension.",
+              "example": "receipt"
+            },
+            "ext": {
+              "type": "text",
+              "required": true,
+              "description": "Note extension.",
+              "example": "md"
+            },
+            "image": {
+              "type": "text",
+              "required": true,
+              "description": "Receipt image file name.",
+              "example": "receipt.png"
+            }
+          },
+          "anchor": {
+            "kind": "transcribe_receipt",
+            "mission": "Create a file in Markor, called {name}.{ext} with the transactions from the {image}. Use Simple Gallery to view the receipt. Please enter transactions in csv format including the header \"Date, Item, Amount\"."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

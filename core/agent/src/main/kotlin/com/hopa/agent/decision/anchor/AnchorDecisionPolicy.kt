@@ -596,8 +596,9 @@ class AnchorDecisionPolicy(
                     collapsed
                 }
                 if (finalText.isNotEmpty()) {
+                    val withPrefix = selector.prefix + finalText
                     val previous = if (selector.append) variables[name].orEmpty() else ""
-                    variables[name] = if (previous.isBlank()) finalText else "$previous, $finalText"
+                    variables[name] = if (previous.isBlank()) withPrefix else "$previous, $withPrefix"
                 }
             }
         }

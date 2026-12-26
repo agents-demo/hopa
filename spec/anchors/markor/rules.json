@@ -38,7 +38,8 @@
         "create_folder",
         "create_note",
         "create_note_from_clipboard",
-        "merge_notes"
+        "merge_notes",
+        "transcribe_receipt"
       ],
       "progress_kind": "last_call",
       "progress_value": "s2",
@@ -53,7 +54,8 @@
         "create_folder",
         "create_note",
         "create_note_from_clipboard",
-        "merge_notes"
+        "merge_notes",
+        "transcribe_receipt"
       ],
       "progress_kind": "last_call",
       "progress_value": "s3",
@@ -79,7 +81,8 @@
       "intent_value": [
         "create_note",
         "create_note_from_clipboard",
-        "merge_notes"
+        "merge_notes",
+        "transcribe_receipt"
       ],
       "progress_kind": "last_call",
       "progress_value": "s4",
@@ -93,7 +96,8 @@
       "intent_value": [
         "create_note",
         "create_note_from_clipboard",
-        "merge_notes"
+        "merge_notes",
+        "transcribe_receipt"
       ],
       "progress_kind": "last_call",
       "progress_value": "s4e",
@@ -107,7 +111,8 @@
       "intent_value": [
         "create_note",
         "create_note_from_clipboard",
-        "merge_notes"
+        "merge_notes",
+        "transcribe_receipt"
       ],
       "progress_kind": "last_call",
       "progress_value": "s4t",
@@ -119,7 +124,8 @@
       "decision": "s7",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_note"
+        "create_note",
+        "transcribe_receipt"
       ],
       "progress_kind": "last_call",
       "progress_value": "s6",
@@ -131,7 +137,8 @@
       "decision": "s8",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_note"
+        "create_note",
+        "transcribe_receipt"
       ],
       "progress_kind": "last_call",
       "progress_value": "s7",
@@ -155,7 +162,8 @@
       "decision": "finish",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "create_note"
+        "create_note",
+        "transcribe_receipt"
       ],
       "progress_kind": "last_call",
       "progress_value": "s8",
@@ -956,6 +964,90 @@
       "progress_value": "mg3",
       "probability": 0.95,
       "description": "source note 3 editor -> Back to Files list"
+    },
+    {
+      "id": "r-rc-open-folder",
+      "decision": "sgGrid",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_receipt"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sgFolders",
+      "probability": 0.97,
+      "description": "Open DCIM folder"
+    },
+    {
+      "id": "r-rc-open-image",
+      "decision": "sgViewer",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_receipt"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sgGrid",
+      "probability": 0.97,
+      "description": "Open receipt.png viewer"
+    },
+    {
+      "id": "r-rc-back-markor",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_receipt"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sgViewer",
+      "probability": 0.97,
+      "description": "Relaunch Markor after OCR capture"
+    },
+    {
+      "id": "r-rc-launch-gallery-s1",
+      "decision": "sgFolders",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_receipt"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "s1:1",
+      "probability": 0.97,
+      "description": "Launch Simple Gallery from Markor home"
+    },
+    {
+      "id": "r-rc-launch-gallery-s12",
+      "decision": "sgFolders",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_receipt"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "s12:1",
+      "probability": 0.97,
+      "description": "Launch Simple Gallery from empty Markor file list"
+    },
+    {
+      "id": "r-rc-open-new-s1",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_receipt"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "s1:2",
+      "probability": 0.97,
+      "description": "Open new file dialog in Markor"
+    },
+    {
+      "id": "r-rc-open-new-s12",
+      "decision": "s2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "transcribe_receipt"
+      ],
+      "progress_kind": "call_count",
+      "progress_value": "s12:2",
+      "probability": 0.97,
+      "description": "Open new file dialog in Markor from empty list"
     }
   ]
 }

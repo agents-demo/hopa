@@ -6,8 +6,8 @@
     "screen": "1080x2400",
     "app_version": "2.10.9",
     "task": "Create a folder or a note with text in Markor",
-    "states": "48",
-    "transitions": "61",
+    "states": "51",
+    "transitions": "65",
     "note": " delete_all_notes reuses the selection and approval-gated Confirm Delete states in a loop (s15 has note rows -> s9 -> s10 -> s15; empty list is terminal s16). delete_newest_note uses s17 (list screen gated by the marker variable) -> first file row -> approval-gated Confirm Delete; s17 is final only after requires_typed s10. change_note_content opens the note row (s22 -> s19), replaces content/saves (s20/s21), returns to list, long-presses to rename (s24/s25) and proves the new name (s26). add_note_header uses s19 -> s27 (set_text header + blank line + ${current_text}) -> s28 -> s22 -> rename states s9/s24/s25 -> s26. edit_note_{top,bottom,replace} use s19 -> s29/s31/s33 -> s30/s32/s34 (${current_text} preserves existing editor content for top/bottom). create_note_from_clipboard reuses the create_note path, then s6 -> s35 (Paste popup) -> s6 -> s38 Save (requires_typed s35). move_note walks root s41 -> source s43/s45 -> selection s9 -> overflow s39 -> Move dialog s40/s40r/s40d -> source after move s45 -> root s41 -> destination proof s42. merge_notes opens each source note from the list, captures its editor text into c1/c2/c3, then creates the new note and types c1 blank line c2 blank line c3 before Save with then."
   },
   "states": [
@@ -92,6 +92,15 @@
             ],
             "tap": "clickable_ancestor"
           }
+        },
+        {
+          "to": "sgFolders",
+          "op": "launch",
+          "action": "ui.launch(Simple Gallery to view receipt.png)",
+          "target": "launch Simple Gallery Pro",
+          "find": null,
+          "text": "com.simplemobiletools.gallery.pro",
+          "wait_ms": 500
         }
       ]
     },
@@ -707,6 +716,15 @@
             ],
             "tap": "clickable_ancestor"
           }
+        },
+        {
+          "to": "sgFolders",
+          "op": "launch",
+          "action": "ui.launch(Simple Gallery to view receipt.png)",
+          "target": "launch Simple Gallery Pro",
+          "find": null,
+          "text": "com.simplemobiletools.gallery.pro",
+          "wait_ms": 500
         }
       ]
     },
@@ -2488,6 +2506,145 @@
       ],
       "explored": [
         "For an extensionless target name the extension field is cleared before OK; Markor creates the note with the exact name."
+      ]
+    },
+    {
+      "id": "sgFolders",
+      "label": "Simple Gallery Pro folders - DCIM visible",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/top_toolbar_search"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/dir_name"
+          },
+          {
+            "kind": "text",
+            "value": "DCIM",
+            "id": "com.simplemobiletools.gallery.pro:id/dir_name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/dir_name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sgGrid",
+          "op": "click",
+          "action": "ui.click(DCIM folder in Simple Gallery)",
+          "target": "the DCIM folder row",
+          "find": {
+            "by": "text",
+            "value": "DCIM",
+            "match": "exact",
+            "within_ids": [
+              "com.simplemobiletools.gallery.pro:id/dir_name"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Simple Gallery Pro home shows DCIM; tap opens receipt.png grid."
+      ]
+    },
+    {
+      "id": "sgGrid",
+      "label": "Simple Gallery Pro DCIM grid - receipt.png thumbnail",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/media_grid"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/medium_thumbnail"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/media_grid"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sgViewer",
+          "op": "click",
+          "action": "ui.click(receipt.png thumbnail)",
+          "target": "the receipt image thumbnail",
+          "find": {
+            "by": "resource-id",
+            "value": "com.simplemobiletools.gallery.pro:id/media_item_holder",
+            "match": "exact",
+            "child_index": 0
+          }
+        }
+      ],
+      "explored": [
+        "DCIM holds only the receipt image; tap its thumbnail."
+      ]
+    },
+    {
+      "id": "sgViewer",
+      "label": "Simple Gallery Pro viewer - receipt.png OCR transactions",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/subsampling_view"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.simplemobiletools.gallery.pro:id/gestures_view"
+          },
+          {
+            "kind": "text",
+            "value": "receipt.png"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.simplemobiletools.gallery.pro:id/subsampling_view"
+        ]
+      },
+      "capture": {
+        "text": {
+          "by": "resource-id",
+          "value": "ocr:text",
+          "match": "exact",
+          "pattern": "(?m)((?:^[ \\t]*\\d{4}-\\d{2}-\\d{2},[^\\r\\n]+,\\s*\\$?[0-9]+(?:\\.[0-9]{2})?\\s*$\\r?\\n?)+)",
+          "prefix": "Date, Item, Amount\n",
+          "overwrite": true
+        }
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "launch",
+          "action": "ui.launch(Markor after reading receipt.png)",
+          "target": "launch Markor to create the receipt note",
+          "find": null,
+          "text": "net.gsantner.markor",
+          "wait_ms": 500
+        }
+      ],
+      "explored": [
+        "Simple Gallery image viewer OCR shows transaction lines; prepend the fixed Date, Item, Amount header."
       ]
     }
   ]

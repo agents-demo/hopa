@@ -161,6 +161,16 @@
         "name": "text"
       },
       "engine_task": "merge three Markor notes into a new note"
+    },
+    {
+      "kind": "transcribe_receipt",
+      "pattern": "^(?:please\\s+)?create\\s+a\\s+file\\s+in\\s+markor,?\\s+called\\s+(?P<name>[A-Za-z0-9_.-]+?)\\.(?P<ext>md|txt)\\s+with\\s+the\\s+transactions\\s+from\\s+(?:the\\s+)?(?P<image>[^\\s]+?)\\.\\s*use\\s+simple\\s+gallery\\s+to\\s+view\\s+the\\s+receipt\\.\\s*please\\s+enter\\s+transactions\\s+in\\s+csv\\s+format\\s+including\\s+the\\s+header\\s+\"Date,\\s*Item,\\s*Amount\"\\.?$",
+      "fields": {
+        "name": "text",
+        "ext": "text",
+        "image": "text"
+      },
+      "engine_task": "transcribe receipt.png image into a Markor CSV file"
     }
   ],
   "mask_vars": [
@@ -239,6 +249,13 @@
       "merge",
       "notes",
       "markor"
+    ],
+    "transcribe_receipt": [
+      "receipt",
+      "markor",
+      "simple gallery",
+      "transactions",
+      "csv"
     ]
   },
   "kind_terminals": {
@@ -305,7 +322,8 @@
     "edit_note": "Edits an existing root note in place (top prepend, bottom append, or replace) and saves it; no rename.",
     "create_note_from_clipboard": "Creates a note with the requested name/extension, pastes the system clipboard via the editor selection menu and saves; the pasted text is never typed or inspected.",
     "move_note": "Moves one note between root folders in Markor through the selection overflow Move dialog; the destination folder list with the target row is the terminal proof.",
-    "merge_notes": "Merges three named Markor notes into a new note using read-only editor capture and a blank line between note contents."
+    "merge_notes": "Merges three named Markor notes into a new note using read-only editor capture and a blank line between note contents.",
+    "transcribe_receipt": "Opens receipt.png in Simple Gallery Pro, captures all transaction lines from OCR, prefixes the Date, Item, Amount header, then creates and saves the named note in Markor."
   },
   "error_texts": [
     "Folder could not be created",
@@ -323,5 +341,8 @@
     "edit_note_bottom": "s31",
     "create_note_from_clipboard": "s35",
     "move_note": "s40d"
-  }
+  },
+  "ui_packages": [
+    "com.simplemobiletools.gallery.pro"
+  ]
 }

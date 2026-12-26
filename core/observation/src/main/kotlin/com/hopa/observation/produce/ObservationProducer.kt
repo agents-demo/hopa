@@ -236,7 +236,7 @@ class ObservationProducer(
     private companion object {
         val EMAIL = Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
         val CARD = Regex("\\b(?:\\d[ -]?){13,19}\\b")
-        val PHONE = Regex("\\+?\\d[\\d ()-]{7,}\\d")
+        val PHONE = Regex("\\b(?!\\d{4}-\\d{2}-\\d{2}\\b)\\+?\\d[\\d ()-]{7,}\\d")
         val OTP = Regex("\\b\\d{4,8}\\b")
         val OTP_HINT = Regex("(?i)code|otp|verification|passcode|\\u043a\\u043e\\u0434")
         val SECRET_FIELD = Regex(

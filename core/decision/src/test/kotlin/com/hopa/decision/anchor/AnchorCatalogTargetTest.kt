@@ -244,6 +244,19 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld Markor receipt-transcription goal routes to the Markor anchor`() {
+        assertEquals(
+            "Markor",
+            AnchorCatalog.target(
+                apps,
+                "Create a file in Markor, called receipt.md with the transactions from the receipt.png. " +
+                    "Use Simple Gallery to view the receipt. Please enter transactions in csv format " +
+                    "including the header \"Date, Item, Amount\".",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `an AndroidWorld Simple Gallery image goal routes to the Broccoli and expense anchors`() {
         assertEquals(
             "Broccoli",

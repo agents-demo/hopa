@@ -252,6 +252,9 @@ address in one tap.
   folder.
 - On Android, **Camera** is covered by an anchor too: taking one photo or recording
   one video runs through the Pixel camera's photo/video modes without the model.
+- On Android, **Markor** receipt transcription opens `receipt.png` in Simple Gallery Pro,
+  reads the OCR transaction lines (ISO dates survive privacy redaction), prepends the fixed
+  `Date, Item, Amount` CSV header, then creates and saves the named note in Markor.
 - On Android, **Markor** merge-notes coverage reads each named source note's editor text
   into mission variables (`capture`), then creates the extensionless destination note and
   types the three captured contents separated by blank lines before Save.

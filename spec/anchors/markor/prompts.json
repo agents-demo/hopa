@@ -273,6 +273,16 @@
         "f3base": "personal_goals_2024",
         "name": "merged_notes"
       }
+    },
+    {
+      "prompt": "Create a file in Markor, called receipt.md with the transactions from the receipt.png. Use Simple Gallery to view the receipt. Please enter transactions in csv format including the header \"Date, Item, Amount\".",
+      "status": "OK",
+      "kind": "transcribe_receipt",
+      "vars": {
+        "name": "receipt",
+        "ext": "md",
+        "image": "receipt.png"
+      }
     }
   ]
 }

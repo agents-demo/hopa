@@ -2,6 +2,12 @@
 
 ## Unreleased - app
 
+- **Markor receipt OCR transcription anchor** (`transcribe_receipt`, with selector
+  `prefix` and ISO dates excluded from phone-number redaction): opens `receipt.png` in
+  Simple Gallery Pro, captures the transaction lines from OCR, prepends the fixed
+  `Date, Item, Amount` header, and creates/saves `receipt.md` in Markor. Benchmark:
+  `MarkorTranscribeReceipt` passes with every step from `anchors` and no handoffs on seeds
+  30 and 123 (16 steps, 29,530 / 20,304 planner tokens), reward 1.0.
 - **Simple Gallery OCR recipe and expense anchors** (new `add_recipes_from_image` and
   `add_expenses_from_gallery` flows): OCR lines are sorted into reading order, exposed to
   anchors as a synthetic `ocr:text` node, and capture selectors gain `collapse_whitespace`

@@ -1583,6 +1583,87 @@
         "finish"
       ],
       "expected": "s8"
+    },
+    {
+      "id": "rc1-launch",
+      "task": "Create a file in Markor, called receipt.md with the transactions from the receipt.png. Use Simple Gallery to view the receipt. Please enter transactions in csv format including the header \"Date, Item, Amount\".",
+      "kind": "transcribe_receipt",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "sgFolders",
+        "s2",
+        "finish"
+      ],
+      "expected": "sgFolders"
+    },
+    {
+      "id": "rc2-folder",
+      "task": "Create a file in Markor, called receipt.md with the transactions from the receipt.png. Use Simple Gallery to view the receipt. Please enter transactions in csv format including the header \"Date, Item, Amount\".",
+      "kind": "transcribe_receipt",
+      "question": "",
+      "calls": [
+        "s1",
+        "sgFolders"
+      ],
+      "options": [
+        "sgGrid",
+        "finish"
+      ],
+      "expected": "sgGrid"
+    },
+    {
+      "id": "rc3-image",
+      "task": "Create a file in Markor, called receipt.md with the transactions from the receipt.png. Use Simple Gallery to view the receipt. Please enter transactions in csv format including the header \"Date, Item, Amount\".",
+      "kind": "transcribe_receipt",
+      "question": "",
+      "calls": [
+        "s1",
+        "sgFolders",
+        "sgGrid"
+      ],
+      "options": [
+        "sgViewer",
+        "finish"
+      ],
+      "expected": "sgViewer"
+    },
+    {
+      "id": "rc4-back",
+      "task": "Create a file in Markor, called receipt.md with the transactions from the receipt.png. Use Simple Gallery to view the receipt. Please enter transactions in csv format including the header \"Date, Item, Amount\".",
+      "kind": "transcribe_receipt",
+      "question": "",
+      "calls": [
+        "s1",
+        "sgFolders",
+        "sgGrid",
+        "sgViewer"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "rc5-open-new",
+      "task": "Create a file in Markor, called receipt.md with the transactions from the receipt.png. Use Simple Gallery to view the receipt. Please enter transactions in csv format including the header \"Date, Item, Amount\".",
+      "kind": "transcribe_receipt",
+      "question": "",
+      "calls": [
+        "s1",
+        "sgFolders",
+        "sgGrid",
+        "sgViewer",
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "finish"
+      ],
+      "expected": "s2"
     }
   ]
 }

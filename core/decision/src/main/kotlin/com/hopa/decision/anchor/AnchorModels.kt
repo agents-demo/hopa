@@ -314,6 +314,8 @@ data class Selector(
     val mapValues: Map<String, String> = emptyMap(),
     /** Collapse internal newlines/runs of whitespace to single spaces after pattern extraction. */
     val collapseWhitespace: Boolean = false,
+    /** Literal text prepended to the captured value (e.g. a CSV header from an occluded image). */
+    val prefix: String = "",
     /** Scroll while the selector is off screen: "down", "up", or "both". */
     val scroll: String? = null,
     /** Most scroll gestures per direction before giving up. */

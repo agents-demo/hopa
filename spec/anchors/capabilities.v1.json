@@ -3352,6 +3352,23 @@
             "In Markor, move the note shy_king_copy.md from StudyGuides to MeetingMinutes.",
             "Move the note notes.md from a to b in Markor"
           ]
+        },
+        {
+          "kind": "transcribe_receipt",
+          "description": "Create a Markor CSV file from receipt.png in Simple Gallery Pro.",
+          "fields": {
+            "name": "text",
+            "ext": "text",
+            "image": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Create a file in Markor, called {name}.{ext} with the transactions from the {image}. Use Simple Gallery to view the receipt. Please enter transactions in csv format including the header \"Date, Item, Amount\"."
+          ],
+          "examples": [
+            "Create a file in Markor, called receipt.md with the transactions from the receipt.png. Use Simple Gallery to view the receipt. Please enter transactions in csv format including the header \"Date, Item, Amount\"."
+          ]
         }
       ],
       "tasks": [
@@ -3620,6 +3637,36 @@
               "values": [],
               "default": "",
               "example": "mIObBbo4"
+            }
+          }
+        },
+        {
+          "id": "transcribe_receipt",
+          "description": "Create a Markor CSV file from receipt.png in Simple Gallery Pro.",
+          "params": {
+            "name": {
+              "type": "text",
+              "required": true,
+              "description": "Note name without extension.",
+              "values": [],
+              "default": "",
+              "example": "receipt"
+            },
+            "ext": {
+              "type": "text",
+              "required": true,
+              "description": "Note extension.",
+              "values": [],
+              "default": "",
+              "example": "md"
+            },
+            "image": {
+              "type": "text",
+              "required": true,
+              "description": "Receipt image file name.",
+              "values": [],
+              "default": "",
+              "example": "receipt.png"
             }
           }
         }

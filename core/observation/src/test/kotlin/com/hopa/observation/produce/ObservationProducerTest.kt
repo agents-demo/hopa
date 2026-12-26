@@ -69,6 +69,15 @@ class ObservationProducerTest {
     }
 
     @Test
+    fun iso_dates_are_not_redacted_as_phones() {
+        val text = "2023-03-23, Monitor Stand, \$33.22; call +49 151 2345678"
+        val produced = producer.produce(observation(text = text))
+        assertTrue(produced.text.contains("2023-03-23"))
+        assertTrue(produced.text.contains("[phone]"))
+        assertFalse(produced.text.contains("151 2345678"))
+    }
+
+    @Test
     fun benchmark_producer_can_keep_private_values_visible() {
         val text = "phone +49 151 2345678, mail a@b.com"
         val produced = ObservationProducer(redactPrivateValues = false)
