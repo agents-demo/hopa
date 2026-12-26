@@ -54,7 +54,7 @@
   .stat.blue .num { color: var(--blue); }
   .stat.violet .num { color: var(--violet); }
   .progress { height: 9px; border-radius: 999px; background: #ece6d8; overflow: hidden; margin-top: 16px; }
-  .progress > div { height: 100%; width: 78.4%; background: linear-gradient(90deg, #2a8f66, #73c9a0); }
+  .progress > div { height: 100%; width: 80.2%; background: linear-gradient(90deg, #2a8f66, #73c9a0); }
   .tag { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; border: 1px solid transparent; }
   .tag.done { color: var(--green); background: var(--green-soft); border-color: #b8e6d4; }
   .tag.pending { color: var(--amber); background: var(--amber-soft); border-color: #f0d794; }
@@ -98,16 +98,16 @@
     <span class="kicker">Progress tracker · AndroidWorld</span>
     <h1>Model-only → anchor → planner+anchor</h1>
     <p class="lede">Tracking the loop over the AndroidWorld task suite: capture a <strong>model-only</strong> baseline, turn the run into an anchor with the <code>hopa-anchor-from-runs</code> workflow, then verify the same task with the <strong>planner first + anchor</strong> path.</p>
-    <p class="meta">Updated 2026-12-25 · 91 of 116 tasks anchored and verified · AndroidWorld apps installed on AndroidWorldAvd (24 app setups OK)</p>
+    <p class="meta">Updated 2026-12-25 · 93 of 116 tasks anchored and verified · AndroidWorld apps installed on AndroidWorldAvd (24 app setups OK)</p>
   </header>
 
   <div class="stats">
-    <div class="card stat green"><div class="num">91</div><div class="label">Tasks operating with new / verified anchors</div></div>
+    <div class="card stat green"><div class="num">93</div><div class="label">Tasks operating with new / verified anchors</div></div>
     <div class="card stat blue"><div class="num">116</div><div class="label">AndroidWorld tasks in the backlog</div></div>
-    <div class="card stat violet"><div class="num">78.4%</div><div class="label">Loop coverage</div></div>
-    <div class="card stat"><div class="num">25</div><div class="label">Pending tasks</div></div>
+    <div class="card stat violet"><div class="num">80.2%</div><div class="label">Loop coverage</div></div>
+    <div class="card stat"><div class="num">23</div><div class="label">Pending tasks</div></div>
   </div>
-  <div class="progress" aria-label="78.4% complete"><div></div></div>
+  <div class="progress" aria-label="80.2% complete"><div></div></div>
 
   <section class="card section">
     <h2>How the loop runs</h2>
@@ -382,6 +382,32 @@
           <div><span class="phase-label">Planner + anchor</span><strong>16,310 / 16,278 tokens · 4 steps · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Joplin folder to-do count: Search -&gt; type:todo notebook:&lt;folder&gt; -&gt; results state matches query prefix + to-do checkbox rows -&gt; count capture answers exact total; verified seeds 30 (Ideas) and 123 (Recipes) all anchors, no handoffs.</p>
+      </article>
+      <article class="done-card">
+        <div class="done-head">
+          <div><span class="tag done">Anchor verified</span><h3>ExpenseDeleteDuplicates</h3></div>
+          <span class="commit">bba3eb23</span>
+        </div>
+        <div class="app-line">Pro Expense · <code>expense · delete_duplicate_expenses (new)</code></div>
+        <div class="pipeline">
+          <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
+          <div class="arrow">→</div>
+          <div><span class="phase-label">Planner + anchor</span><strong>5,469 / 5,510 tokens · approval · reward 1.0</strong></div>
+        </div>
+        <p class="done-note">New Pro Expense duplicate cleanup: opens Expense Logs, duplicate_row selector detects identical row signature (duplicate_row_id cd_expense) and taps second copy, detail delete -&gt; approval-gated CONFIRM; verified seeds 30 and 123 all anchors, no handoffs.</p>
+      </article>
+      <article class="done-card">
+        <div class="done-head">
+          <div><span class="tag done">Anchor verified</span><h3>ExpenseDeleteDuplicates2</h3></div>
+          <span class="commit">bba3eb23</span>
+        </div>
+        <div class="app-line">Pro Expense · <code>expense · delete_duplicate_expenses (new)</code></div>
+        <div class="pipeline">
+          <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
+          <div class="arrow">→</div>
+          <div><span class="phase-label">Planner + anchor</span><strong>5,477 / 5,508 tokens · approval · reward 1.0</strong></div>
+        </div>
+        <p class="done-note">Reuses duplicate-row expense cleanup over 40 noise rows plus perturbed near-duplicates: finds identical row signature and deletes second copy with approval; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
       <article class="done-card">
         <div class="done-head">
@@ -1314,8 +1340,8 @@
     <p class="sub">All 116 tasks from the AndroidWorld metadata; completed rows are highlighted. The page is a static tracker — edit this file as tasks complete.</p>
     <div class="toolbar">
       <button class="active" data-filter="all">All (116)</button>
-      <button data-filter="done">Done (91)</button>
-      <button data-filter="pending">Pending (25)</button>
+      <button data-filter="done">Done (93)</button>
+      <button data-filter="pending">Pending (23)</button>
       <input id="search" type="search" placeholder="Filter task or group…" aria-label="Filter tasks" />
     </div>
     <div class="table-wrap">
@@ -1433,20 +1459,20 @@
         <td class="center">easy</td>
         <td class="center">6</td>
         <td class="center"><span class="tag done">Done</span></td>
-      </tr>      <tr data-status="pending" data-group="Pro Expense">
-        <td><strong>ExpenseDeleteDuplicates</strong></td>
+      </tr>      <tr data-status="done" data-group="Pro Expense">
+        <td><strong>ExpenseDeleteDuplicates</strong><div class="row-detail">expense · delete_duplicate_expenses (new) · 5,469 / 5,510 tokens · approval · reward 1.0</div></td>
         <td>Pro Expense</td>
         <td class="template">Delete all but one of any expenses in arduia pro expense that are exact duplicates, ensuring at least one instance of each unique expense remains.</td>
         <td class="center">medium</td>
         <td class="center">6</td>
-        <td class="center"><span class="tag pending">Pending</span></td>
-      </tr>      <tr data-status="pending" data-group="Pro Expense">
-        <td><strong>ExpenseDeleteDuplicates2</strong></td>
+        <td class="center"><span class="tag done">Done</span></td>
+      </tr>      <tr data-status="done" data-group="Pro Expense">
+        <td><strong>ExpenseDeleteDuplicates2</strong><div class="row-detail">expense · delete_duplicate_expenses (new) · 5,477 / 5,508 tokens · approval · reward 1.0</div></td>
         <td>Pro Expense</td>
         <td class="template">Delete all but one of any expenses in arduia pro expense that are exact duplicates, ensuring at least one instance of each unique expense remains.</td>
         <td class="center">medium</td>
         <td class="center">9</td>
-        <td class="center"><span class="tag pending">Pending</span></td>
+        <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Pro Expense">
         <td><strong>ExpenseDeleteMultiple</strong><div class="row-detail">expense · delete_expense_three (new) · 3,555 / 3,574 tokens · final approval turn · reward 1.0</div></td>
         <td>Pro Expense</td>
