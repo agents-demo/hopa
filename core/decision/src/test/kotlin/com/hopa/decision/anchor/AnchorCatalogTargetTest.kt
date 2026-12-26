@@ -777,6 +777,12 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `AndroidWorld Tasks due-date questions route to the Tasks anchor`() {
+        assertEquals("Tasks", AnchorCatalog.target(apps, "What tasks do I have due October 24 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.")?.name)
+        assertEquals("Tasks", AnchorCatalog.target(apps, "What incomplete tasks do I have still have to do by today in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.")?.name)
+    }
+
+    @Test
     fun `AndroidWorld stopwatch goals route to the clock anchor`() {
         assertEquals("Clock", AnchorCatalog.target(apps, "Run the stopwatch.")?.name)
         assertEquals("Clock", AnchorCatalog.target(apps, "Pause the stopwatch.")?.name)

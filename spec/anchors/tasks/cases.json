@@ -1,0 +1,20 @@
+{
+  "name": "Tasks - cases",
+  "provenance": "Cases.",
+  "cases": [
+    {
+      "id": "tk1-finish",
+      "task": "What tasks do I have due October 24 2023 in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_due_on_date",
+      "question": "",
+      "calls": [
+        "sList"
+      ],
+      "options": [
+        "sList",
+        "finish"
+      ],
+      "expected": "finish"
+    }
+  ]
+}

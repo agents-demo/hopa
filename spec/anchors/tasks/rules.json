@@ -1,0 +1,18 @@
+{
+  "name": "Tasks - rules",
+  "provenance": "Rules for Tasks due-date list capture.",
+  "rules": [
+    {
+      "id": "rt-finish-visible",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "tasks_due_on_date"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sList",
+      "probability": 0.97,
+      "description": "Visible due-date rows captured -> answer"
+    }
+  ]
+}

@@ -4026,6 +4026,62 @@
           }
         }
       ]
+    },
+    {
+      "id": "tasks",
+      "name": "Tasks",
+      "package": "org.tasks",
+      "anchor": "tasks",
+      "tasks": [
+        {
+          "id": "due_on_date",
+          "description": "Answer with tasks due on a date.",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Date the tasks are due.",
+              "example": "October 24 2023"
+            }
+          },
+          "anchor": {
+            "kind": "tasks_due_on_date",
+            "mission": "What tasks do I have due {date} in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list."
+          }
+        },
+        {
+          "id": "incomplete_on_date",
+          "description": "Answer with incomplete tasks due by a date.",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Date the tasks are due.",
+              "example": "October 24 2023"
+            }
+          },
+          "anchor": {
+            "kind": "tasks_due_on_date",
+            "mission": "What incomplete tasks do I have still have to do by {date} in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list."
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
     }
   ]
 }

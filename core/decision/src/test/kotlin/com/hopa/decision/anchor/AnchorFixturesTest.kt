@@ -205,6 +205,50 @@ class AnchorFixturesTest {
         )
         assertEquals(null, bodyError)
         assertEquals("100 people were present", bodyHit?.node?.text)
+        val taskRow = ObservationNode(
+            type = "android.widget.RelativeLayout",
+            clickable = true,
+            bounds = listOf(0, 300, 1080, 450),
+            children = listOf(
+                ObservationNode(text = "Submit expense report", bounds = listOf(10, 300, 600, 350)),
+                ObservationNode(id = "org.tasks:id/due_date", text = "Oct 24", bounds = listOf(800, 300, 1000, 350)),
+                ObservationNode(text = "Today", bounds = listOf(10, 370, 200, 420)),
+            ),
+        )
+        val taskNodes = ScreenMatcher.flatten(
+            ObservationNode(ref = "root", type = "root", children = listOf(taskRow)),
+        )
+        val (taskTitle, taskError) = ScreenMatcher.resolve(
+            Selector(
+                by = "resource-id",
+                value = "org.tasks:id/title",
+                match = "exact",
+                rowText = "Oct 24",
+                rowTextId = "org.tasks:id/due_date",
+            ),
+            taskNodes.map { f ->
+                if (f.node.text == "Submit expense report") f.copy(node = f.node.copy(id = "org.tasks:id/title")) else f
+            },
+            emptyMap(),
+        )
+        assertEquals(null, taskError)
+        assertEquals("Submit expense report", taskTitle?.node?.text)
+        assertEquals(
+            null,
+            ScreenMatcher.resolve(
+                Selector(
+                    by = "resource-id",
+                    value = "org.tasks:id/title",
+                    match = "exact",
+                    rowText = "Today",
+                    rowTextId = "org.tasks:id/due_date",
+                ),
+                taskNodes.map { f ->
+                    if (f.node.text == "Submit expense report") f.copy(node = f.node.copy(id = "org.tasks:id/title")) else f
+                },
+                emptyMap(),
+            ).first,
+        )
     }
 
     @Test

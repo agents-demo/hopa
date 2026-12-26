@@ -1,0 +1,54 @@
+{
+  "meta": {
+    "app": "Tasks",
+    "package": "org.tasks",
+    "screen": "1080x2400",
+    "states": "1",
+    "transitions": "0",
+    "note": "Tasks due-date list capture."
+  },
+  "states": [
+    {
+      "id": "sList",
+      "label": "Tasks My Tasks list with due-date labels",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.tasks:id/title"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.tasks:id/rowBody"
+          },
+          {
+            "kind": "clickable_desc",
+            "value": "Create new task"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.tasks:id/title",
+          "org.tasks:id/rowBody"
+        ]
+      },
+      "capture": {
+        "titles": {
+          "by": "resource-id",
+          "value": "org.tasks:id/title",
+          "match": "exact",
+          "row_text": "${date}",
+          "row_text_id": "org.tasks:id/due_date",
+          "all": true
+        }
+      },
+      "transitions": [],
+      "explored": [
+        "My Tasks lists rows with title and due_date labels; scroll and capture matching titles."
+      ]
+    }
+  ]
+}

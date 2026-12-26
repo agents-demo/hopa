@@ -122,12 +122,12 @@ object ScreenMatcher {
                 up != -1
             }
         }
-        fun inRow(f: FlatNode, predicate: (String) -> Boolean): Boolean {
+        fun inRow(f: FlatNode, predicate: (ObservationNode) -> Boolean): Boolean {
             var row = f.parent
             while (row != -1 && !nodes[row].node.clickable) row = nodes[row].parent
             if (row == -1) return false
             return nodes.any { other ->
-                if (!predicate(other.node.text)) return@any false
+                if (!predicate(other.node)) return@any false
                 var up = other.parent
                 while (up != -1 && up != row) up = nodes[up].parent
                 up == row
@@ -135,15 +135,20 @@ object ScreenMatcher {
         }
         find.rowText?.let { wanted ->
             val target = normalize(fill(wanted, variables))
-            hits = hits.filter { f -> inRow(f) { normalize(it) == target } }
+            val idSuffix = find.rowTextId
+            hits = hits.filter { f ->
+                inRow(f) { n ->
+                    (idSuffix == null || n.id.endsWith(idSuffix)) && normalize(n.text) == target
+                }
+            }
         }
         find.rowTextPrefix?.let { wanted ->
             val prefix = normalize(fill(wanted, variables))
-            hits = hits.filter { f -> inRow(f) { normalize(it).startsWith(prefix) } }
+            hits = hits.filter { f -> inRow(f) { n -> normalize(n.text).startsWith(prefix) } }
         }
         find.rowTextRegex?.let { wanted ->
             val regex = Regex(fill(wanted, variables))
-            hits = hits.filter { f -> inRow(f) { regex.containsMatchIn(normalize(it)) } }
+            hits = hits.filter { f -> inRow(f) { n -> regex.containsMatchIn(normalize(n.text)) } }
         }
         if (find.clickableOnly) hits = hits.filter { it.node.clickable }
         find.subtreeText?.let { wanted ->

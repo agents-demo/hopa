@@ -2,6 +2,12 @@
 
 ## Unreleased - app
 
+- **Tasks due-date answer anchors** (`tasks_due_on_date`, with `row_text_id` selector filtering):
+  reads the My Tasks list, matches task rows by the `org.tasks:id/due_date` label for
+  natural-language prompt dates, and answers the comma-separated titles. Benchmark:
+  `TasksDueOnDate` (2 steps, 16,411 / 16,399 planner tokens) and
+  `TasksIncompleteTasksOnDate` (2 steps, 16,434 / 29,930 planner tokens) pass with every
+  step from `anchors` and no handoffs on seeds 30 and 123, reward 1.0.
 - **Joplin folder to-do count anchor** (`todo_count`, with a `count` capture selector):
   searches `type:todo notebook:<folder>`, matches the results screen by query prefix and
   to-do checkbox rows, and answers the exact number of matching rows. Benchmark:

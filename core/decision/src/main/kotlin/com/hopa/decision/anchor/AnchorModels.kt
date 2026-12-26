@@ -244,6 +244,8 @@ data class Selector(
     val ancestorText: String? = null,
     /** The node must sit in a clickable row that also contains this (filled) text. */
     val rowText: String? = null,
+    /** When set, [rowText] must sit on a descendant whose resource id ends with this suffix. */
+    val rowTextId: String? = null,
     /** The node must sit in a clickable row with a descendant text starting with this (filled) prefix. */
     val rowTextPrefix: String? = null,
     /** The node must sit in a clickable row with a descendant text matching this regex. */

@@ -199,6 +199,7 @@ object AnchorLoader {
             widgetClass = it["class"]?.text(),
             ancestorText = it["ancestor_text"]?.text(),
             rowText = it["row_text"]?.text(),
+            rowTextId = it["row_text_id"]?.text()?.takeIf { t -> t.isNotBlank() },
             rowTextPrefix = it["row_text_prefix"]?.text(),
             rowTextRegex = it["row_text_regex"]?.text(),
             clickableOnly = it["clickable_only"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
