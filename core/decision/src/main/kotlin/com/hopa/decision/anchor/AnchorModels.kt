@@ -270,6 +270,8 @@ data class Selector(
     val tapPoint: Pair<Float, Float>? = null,
     /** Capture every matching node (joined by comma-space) rather than requiring one. */
     val all: Boolean = false,
+    /** Capture the number of matching nodes as a decimal count instead of their text. */
+    val count: Boolean = false,
     /** Optional regex for a capture selector: keep the first group instead of the raw node text. */
     val pattern: String? = null,
     /** Scroll while the selector is off screen: "down", "up", or "both". */

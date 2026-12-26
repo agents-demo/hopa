@@ -313,7 +313,8 @@ address in one tap.
 - On Android, **Joplin (Notes)** is covered by anchors for note questions: the to-do
   question opens Search, types the note title, and answers True when the result row has a
   to-do checkbox, else False; meeting-attendee count and recipe-ingredient quantity open
-  the matching note and read the answer from its body. Joplin's note-list screen is
+  the matching note and read the answer from its body; folder to-do count searches
+  `type:todo notebook:<folder>` and counts the returned checkbox rows. Joplin's note-list screen is
   exempted from the broad password-wording block because titles like “Password Ideas”
   are not credential prompts.
 - On Android, **VLC** is covered by an anchor too: creating a playlist from two or three

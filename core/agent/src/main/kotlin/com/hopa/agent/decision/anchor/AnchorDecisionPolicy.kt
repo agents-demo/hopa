@@ -540,7 +540,7 @@ class AnchorDecisionPolicy(
         }
         chosen.graph.states[actual]?.capture?.forEach { (name, selector) ->
             if (selector.append || variables[name].isNullOrBlank()) {
-                val rawValues: List<String> = if (selector.all) {
+                val rawValues: List<String> = if (selector.all || selector.count) {
                     ScreenMatcher.resolveAll(selector, nodes, variables)
                 } else {
                     val hit = ScreenMatcher.resolve(selector, nodes, variables).first
@@ -551,14 +551,18 @@ class AnchorDecisionPolicy(
                 }
                 val values = if (selector.first) rawValues.take(1) else rawValues
                 val pattern = selector.pattern
-                val text = values.joinToString(", ") { raw ->
-                    if (pattern != null && raw.isNotEmpty()) {
-                        runCatching {
-                            Regex(ScreenMatcher.fill(pattern, variables))
-                                .find(raw)?.groupValues?.getOrNull(1).orEmpty().trim()
-                        }.getOrDefault("")
-                    } else {
-                        raw
+                val text = if (selector.count) {
+                    rawValues.size.toString()
+                } else {
+                    values.joinToString(", ") { raw ->
+                        if (pattern != null && raw.isNotEmpty()) {
+                            runCatching {
+                                Regex(ScreenMatcher.fill(pattern, variables))
+                                    .find(raw)?.groupValues?.getOrNull(1).orEmpty().trim()
+                            }.getOrDefault("")
+                        } else {
+                            raw
+                        }
                     }
                 }
                 if (text.isNotEmpty()) {

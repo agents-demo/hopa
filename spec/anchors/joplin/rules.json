@@ -9,7 +9,8 @@
       "intent_value": [
         "is_todo",
         "meeting_attendees",
-        "recipe_ingredient_quantity"
+        "recipe_ingredient_quantity",
+        "todo_count"
       ],
       "progress_kind": "last_call",
       "progress_value": "s0",
@@ -125,6 +126,30 @@
       "progress_value": "sEditorRecipe",
       "probability": 0.96,
       "description": "recipe_ingredient_quantity captured value -> answer"
+    },
+    {
+      "id": "rcount-type",
+      "decision": "sResultsCount",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "todo_count"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.97,
+      "description": "search -> type todo notebook query"
+    },
+    {
+      "id": "rcount-answer",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "todo_count"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sResultsCount",
+      "probability": 0.98,
+      "description": "count captured -> answer"
     }
   ]
 }

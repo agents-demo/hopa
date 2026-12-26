@@ -2,6 +2,11 @@
 
 ## Unreleased - app
 
+- **Joplin folder to-do count anchor** (`todo_count`, with a `count` capture selector):
+  searches `type:todo notebook:<folder>`, matches the results screen by query prefix and
+  to-do checkbox rows, and answers the exact number of matching rows. Benchmark:
+  `NotesTodoItemCount` passes with every step from `anchors` and no handoffs on seeds 30
+  and 123 (4 steps each, 16,310 / 16,278 planner tokens), reward 1.0.
 - **Joplin note content answer anchors** (`meeting_attendees`, `recipe_ingredient_quantity`,
   with `text_regex` state/selector matching, `clickable_only` + `subtree_text` row
   selector, and variable-filled capture patterns): after searching the title, opens the

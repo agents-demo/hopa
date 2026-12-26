@@ -39,9 +39,18 @@
         "title": "text"
       },
       "engine_task": "recipe ingredient quantity"
+    },
+    {
+      "kind": "todo_count",
+      "pattern": "^(?:how\\s+many\\s+)?to-dos\\s+do\\s+i\\s+have\\s+in\\s+the\\s+'(?P<folder>[^']+)'\\s+folder\\s+in\\s+the\\s+joplin\\s+app\\?\\s*express\\s+your\\s+answer\\s+as\\s+just\\s+a\\s+single\\s+number\\.?$",
+      "fields": {
+        "folder": "text"
+      },
+      "engine_task": "count Joplin folder todos"
     }
   ],
   "mask_vars": [
+    "folder",
     "ingredient",
     "title"
   ],
@@ -61,6 +70,11 @@
       "quantity",
       "recipe",
       "joplin"
+    ],
+    "todo_count": [
+      "todo",
+      "folder",
+      "joplin"
     ]
   },
   "kind_terminals": {
@@ -73,24 +87,30 @@
     ],
     "recipe_ingredient_quantity": [
       "sEditorRecipe"
+    ],
+    "todo_count": [
+      "sResultsCount"
     ]
   },
   "finish_states": [
     "sEditorMeeting",
     "sEditorRecipe",
     "sResultFalse",
-    "sResultTodo"
+    "sResultTodo",
+    "sResultsCount"
   ],
   "outcomes": {
     "sResultTodo": "=True",
     "sResultFalse": "=False",
     "sEditorMeeting": "=${attendees}",
-    "sEditorRecipe": "=${qty}"
+    "sEditorRecipe": "=${qty}",
+    "sResultsCount": "=${count}"
   },
   "out_of_scope_vars": {
     "is_todo": "Searches the note title and answers True when the search result row carries a to-do checkbox, else False.",
     "meeting_attendees": "Searches title, opens result note and extracts attendee count from body.",
-    "recipe_ingredient_quantity": "Searches title, opens recipe note and extracts ingredient quantity from body."
+    "recipe_ingredient_quantity": "Searches title, opens recipe note and extracts ingredient quantity from body.",
+    "todo_count": "Searches type:todo notebook:<folder> and counts the returned to-do result rows."
   },
   "error_texts": [],
   "evidence_prefix": "joplin"

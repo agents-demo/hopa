@@ -766,6 +766,11 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `AndroidWorld Joplin folder todo count routes to its anchor`() {
+        assertEquals("Joplin (Notes)", AnchorCatalog.target(apps, "How many to-dos do I have in the 'Ideas' folder in the Joplin app? Express your answer as just a single number.")?.name)
+    }
+
+    @Test
     fun `AndroidWorld Joplin note content questions route to its anchor`() {
         assertEquals("Joplin (Notes)", AnchorCatalog.target(apps, "How many attendees were present in the meeting titled 'Employee Performance Evaluation' in the Joplin app? Express your answer as just a single number.")?.name)
         assertEquals("Joplin (Notes)", AnchorCatalog.target(apps, "What quantity of spirulina do I need for the recipe 'Chicken Alfredo' in the Joplin app? Express your answer in the format <amount> <unit> where both the amount and unit exactly match the format in the recipe.")?.name)

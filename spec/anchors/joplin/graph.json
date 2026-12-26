@@ -3,8 +3,8 @@
     "app": "Joplin (Notes)",
     "package": "net.cozic.joplin",
     "screen": "1080x2400",
-    "states": "7",
-    "transitions": "6",
+    "states": "8",
+    "transitions": "7",
     "note": "Joplin is_todo search + checkbox."
   },
   "states": [
@@ -77,6 +77,15 @@
           "target": "the focused Joplin search field",
           "find": null,
           "text": "${title}",
+          "wait_ms": 1500
+        },
+        {
+          "to": "sResultsCount",
+          "op": "set_text",
+          "action": "ui.type(todo notebook query)",
+          "target": "the focused Joplin search field",
+          "find": null,
+          "text": "type:todo notebook: ${folder}",
           "wait_ms": 1500
         }
       ],
@@ -306,6 +315,43 @@
       "transitions": [],
       "explored": [
         "Note body line \"<amount> <unit> <ingredient>\"; capture amount/unit."
+      ]
+    },
+    {
+      "id": "sResultsCount",
+      "label": "Joplin search results - folder to-do count",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "clickable_desc",
+            "value": "Back"
+          },
+          {
+            "kind": "text_prefix",
+            "value": "type:todo notebook: "
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "to-do:"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "capture": {
+        "count": {
+          "by": "desc",
+          "value": "to-do:",
+          "match": "prefix",
+          "count": true
+        }
+      },
+      "transitions": [],
+      "explored": [
+        "Joplin search query type:todo notebook:<folder>; count rows whose checkbox description starts with to-do:."
       ]
     }
   ]

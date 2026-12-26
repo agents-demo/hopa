@@ -62,6 +62,36 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "jt05-count-type",
+      "task": "How many to-dos do I have in the 'Ideas' folder in the Joplin app? Express your answer as just a single number.",
+      "kind": "todo_count",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1"
+      ],
+      "options": [
+        "sResultsCount",
+        "finish"
+      ],
+      "expected": "sResultsCount"
+    },
+    {
+      "id": "jt06-count-answer",
+      "task": "How many to-dos do I have in the 'Ideas' folder in the Joplin app? Express your answer as just a single number.",
+      "kind": "todo_count",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "sResultsCount"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

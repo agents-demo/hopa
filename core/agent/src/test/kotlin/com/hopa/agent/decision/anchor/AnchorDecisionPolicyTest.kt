@@ -5062,6 +5062,57 @@ class AnchorDecisionPolicyTest {
     }
 
     @Test
+    fun `joplin todo count searches the folder and counts result checkboxes`() {
+        val joplin = AnchorCatalog.load(listOf("joplin")).single()
+        val goal = "How many to-dos do I have in the 'Ideas' folder in the Joplin app? " +
+            "Express your answer as just a single number."
+        val mission = MissionParser.parse(joplin, goal)
+        assertEquals("OK", mission.status, mission.reason)
+        assertEquals("Ideas", mission.variables["folder"])
+        var now = 0L
+        val policy = AnchorDecisionPolicy(goal, listOf(joplin), mission = mission, clock = { now })
+        val launcher = screen("com.android.launcher", ObservationNode(text = "Home"))
+        assertEquals("ui.launch", (policy.anchorOn(goal, launcher) as Decision.Act).action.kind)
+        val home = screen(
+            "net.cozic.joplin",
+            ObservationNode(text = "All notes", bounds = listOf(0, 0, 100, 50)),
+            ObservationNode(ref = "search", description = "Search", clickable = true, bounds = listOf(100, 0, 200, 50)),
+        )
+        val homeDecision = policy.anchorOn(goal, home)
+        assertTrue(homeDecision is Decision.Act, "reason=${policy.lastReason}")
+        val homeTap = homeDecision as Decision.Act
+        assertEquals("ui.tap", homeTap.action.kind)
+        assertEquals(150, homeTap.action.x)
+        assertEquals(25, homeTap.action.y)
+        val search = screen(
+            "net.cozic.joplin",
+            ObservationNode(ref = "back", description = "Back", clickable = true, bounds = listOf(0, 0, 50, 50)),
+            ObservationNode(text = "Search", bounds = listOf(50, 0, 150, 50)),
+            ObservationNode(ref = "query", type = EDIT, focused = true, bounds = listOf(0, 60, 200, 110)),
+        )
+        val typed = policy.anchorOn(goal, search) as Decision.Act
+        assertEquals("ui.type", typed.action.kind)
+        assertEquals("type:todo notebook: Ideas", typed.action.text)
+        val results = screen(
+            "net.cozic.joplin",
+            ObservationNode(ref = "back", description = "Back", clickable = true, bounds = listOf(0, 0, 50, 50)),
+            ObservationNode(ref = "query", type = EDIT, text = "type:todo notebook: Ideas", bounds = listOf(0, 60, 200, 110)),
+            ObservationNode(description = "to-do: Recipe Ideas", clickable = true, bounds = listOf(0, 120, 200, 170)),
+            ObservationNode(description = "to-do: Financial Plan", clickable = true, bounds = listOf(0, 180, 200, 230)),
+            ObservationNode(description = "to-do: Work Tasks", clickable = true, bounds = listOf(0, 240, 200, 290)),
+        )
+        val wait = policy.anchorOn(goal, results) as Decision.Act
+        assertEquals("ui.wait", wait.action.kind)
+        assertEquals(1500, wait.action.timeoutMs)
+        now += 1500
+        val doneDecision = policy.anchorOn(goal, results)
+        assertTrue(doneDecision is Decision.Say, "got=$doneDecision reason=${policy.lastReason}")
+        val done = doneDecision as Decision.Say
+        assertNull(done.error)
+        assertEquals("3", done.answer)
+    }
+
+    @Test
     fun `audio recorder missions record, optionally name, and save the clip`() {
         val anchor = AnchorCatalog.load(listOf("audiorecorder")).single()
         val launcher = screen("com.android.launcher", ObservationNode(text = "Home"))

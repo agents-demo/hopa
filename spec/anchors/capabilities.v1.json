@@ -2750,6 +2750,21 @@
           "examples": [
             "What quantity of spirulina do I need for the recipe 'Chicken Alfredo' in the Joplin app? Express your answer in the format <amount> <unit> where both the amount and unit exactly match the format in the recipe."
           ]
+        },
+        {
+          "kind": "todo_count",
+          "description": "Count the to-dos in a named Joplin folder.",
+          "fields": {
+            "folder": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "How many to-dos do I have in the '{folder}' folder in the Joplin app? Express your answer as just a single number."
+          ],
+          "examples": [
+            "How many to-dos do I have in the 'Ideas' folder in the Joplin app? Express your answer as just a single number."
+          ]
         }
       ],
       "tasks": [
@@ -2800,6 +2815,20 @@
               "values": [],
               "default": "",
               "example": "spirulina"
+            }
+          }
+        },
+        {
+          "id": "todo_count",
+          "description": "Count the to-dos in a named Joplin folder.",
+          "params": {
+            "folder": {
+              "type": "text",
+              "required": true,
+              "description": "Folder name.",
+              "values": [],
+              "default": "",
+              "example": "Ideas"
             }
           }
         }

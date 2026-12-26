@@ -3994,6 +3994,22 @@
           }
         },
         {
+          "id": "todo_count",
+          "description": "Count the to-dos in a named Joplin folder.",
+          "params": {
+            "folder": {
+              "type": "text",
+              "required": true,
+              "description": "Folder name.",
+              "example": "Ideas"
+            }
+          },
+          "anchor": {
+            "kind": "todo_count",
+            "mission": "How many to-dos do I have in the '{folder}' folder in the Joplin app? Express your answer as just a single number."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {
