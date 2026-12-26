@@ -54,7 +54,7 @@
   .stat.blue .num { color: var(--blue); }
   .stat.violet .num { color: var(--violet); }
   .progress { height: 9px; border-radius: 999px; background: #ece6d8; overflow: hidden; margin-top: 16px; }
-  .progress > div { height: 100%; width: 58.6%; background: linear-gradient(90deg, #2a8f66, #73c9a0); }
+  .progress > div { height: 100%; width: 59.5%; background: linear-gradient(90deg, #2a8f66, #73c9a0); }
   .tag { display: inline-flex; align-items: center; border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; border: 1px solid transparent; }
   .tag.done { color: var(--green); background: var(--green-soft); border-color: #b8e6d4; }
   .tag.pending { color: var(--amber); background: var(--amber-soft); border-color: #f0d794; }
@@ -98,16 +98,16 @@
     <span class="kicker">Progress tracker · AndroidWorld</span>
     <h1>Model-only → anchor → planner+anchor</h1>
     <p class="lede">Tracking the loop over the AndroidWorld task suite: capture a <strong>model-only</strong> baseline, turn the run into an anchor with the <code>hopa-anchor-from-runs</code> workflow, then verify the same task with the <strong>planner first + anchor</strong> path.</p>
-    <p class="meta">Updated 2026-12-25 · 68 of 116 tasks anchored and verified · AndroidWorld apps installed on AndroidWorldAvd (24 app setups OK)</p>
+    <p class="meta">Updated 2026-12-25 · 69 of 116 tasks anchored and verified · AndroidWorld apps installed on AndroidWorldAvd (24 app setups OK)</p>
   </header>
 
   <div class="stats">
-    <div class="card stat green"><div class="num">68</div><div class="label">Tasks operating with new / verified anchors</div></div>
+    <div class="card stat green"><div class="num">69</div><div class="label">Tasks operating with new / verified anchors</div></div>
     <div class="card stat blue"><div class="num">116</div><div class="label">AndroidWorld tasks in the backlog</div></div>
-    <div class="card stat violet"><div class="num">58.6%</div><div class="label">Loop coverage</div></div>
-    <div class="card stat"><div class="num">48</div><div class="label">Pending tasks</div></div>
+    <div class="card stat violet"><div class="num">59.5%</div><div class="label">Loop coverage</div></div>
+    <div class="card stat"><div class="num">47</div><div class="label">Pending tasks</div></div>
   </div>
-  <div class="progress" aria-label="58.6% complete"><div></div></div>
+  <div class="progress" aria-label="59.5% complete"><div></div></div>
 
   <section class="card section">
     <h2>How the loop runs</h2>
@@ -135,6 +135,19 @@
           <div><span class="phase-label">Planner + anchor</span><strong>3,900 / 3,891 tokens · 3 approvals · reward 1.0</strong></div>
         </div>
         <p class="done-note">Home drawer -&gt; Expense Logs; new generic scroll-into-view anchor selector swipes with overlap to reach each target row, then detail delete -&gt; approval-gated CONFIRM x3 (third ends then). Verified seeds 30 and 123 with 50 noise rows, all anchors, no handoffs; delete-multiple re-verified.</p>
+      </article>
+      <article class="done-card">
+        <div class="done-head">
+          <div><span class="tag done">Anchor verified</span><h3>RetroCreatePlaylist</h3></div>
+          <span class="commit">dc2c032b</span>
+        </div>
+        <div class="app-line">Retro Music · <code>retro · create_playlist_2..5 (new)</code></div>
+        <div class="pipeline">
+          <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
+          <div class="arrow">→</div>
+          <div><span class="phase-label">Planner + anchor</span><strong>14,351 / 14,377 tokens · 13 / 19 steps · reward 1.0</strong></div>
+        </div>
+        <p class="done-note">New Retro Music playlist creation missions: parses quoted playlist name and 2-5 songs; Add to playlist dialog creates New playlist on song 1 then taps existing playlist row by name (coordinate tap avoids dropdown guard); scroll search reverses on no-op; verified seeds 30 (3 songs) and 123 (4 songs) all anchors, no handoffs.</p>
       </article>
       <article class="done-card">
         <div class="done-head">
@@ -1015,8 +1028,8 @@
     <p class="sub">All 116 tasks from the AndroidWorld metadata; completed rows are highlighted. The page is a static tracker — edit this file as tasks complete.</p>
     <div class="toolbar">
       <button class="active" data-filter="all">All (116)</button>
-      <button data-filter="done">Done (68)</button>
-      <button data-filter="pending">Pending (48)</button>
+      <button data-filter="done">Done (69)</button>
+      <button data-filter="pending">Pending (47)</button>
       <input id="search" type="search" placeholder="Filter task or group…" aria-label="Filter tasks" />
     </div>
     <div class="table-wrap">
@@ -1429,13 +1442,13 @@
         <td class="center">easy</td>
         <td class="center">10</td>
         <td class="center"><span class="tag done">Done</span></td>
-      </tr>      <tr data-status="pending" data-group="Retro Music">
-        <td><strong>RetroCreatePlaylist</strong></td>
+      </tr>      <tr data-status="done" data-group="Retro Music">
+        <td><strong>RetroCreatePlaylist</strong><div class="row-detail">retro · create_playlist_2..5 (new) · 14,351 / 14,377 tokens · 13 / 19 steps · reward 1.0</div></td>
         <td>Retro Music</td>
         <td class="template">Create a playlist in Retro Music titled &quot;{playlist_name}&quot; with the following songs, in order: {names}</td>
         <td class="center">medium</td>
         <td class="center">12</td>
-        <td class="center"><span class="tag pending">Pending</span></td>
+        <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Retro Music">
         <td><strong>RetroPlayingQueue</strong><div class="row-detail">retro · add_queue_2..5 (new) + row_text · 13,011 / 12,904 tokens · 13 / 9 steps · reward 1.0</div></td>
         <td>Retro Music</td>
