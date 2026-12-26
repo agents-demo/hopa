@@ -51,6 +51,16 @@
           "match": "exact",
           "child_index": 0,
           "overwrite": true
+        },
+        "hp_due_title": {
+          "by": "resource-id",
+          "value": "org.tasks:id/title",
+          "match": "exact",
+          "row_text": "${date}",
+          "row_text_id": "org.tasks:id/due_date",
+          "all": true,
+          "first": true,
+          "overwrite": true
         }
       },
       "transitions": [

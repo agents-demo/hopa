@@ -4075,6 +4075,22 @@
           }
         },
         {
+          "id": "high_priority_due_on_date",
+          "description": "Answer with high-priority task titles due on a date.",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Due date.",
+              "example": "October 24 2023"
+            }
+          },
+          "anchor": {
+            "kind": "tasks_high_priority_due_on_date",
+            "mission": "Which tasks with high priority are due {date} in the Tasks app? Answer with the title only. If there are multiples titles, format your answer in a comma separated list."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

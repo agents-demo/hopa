@@ -3,6 +3,14 @@
   "provenance": "Prompts checked.",
   "prompts": [
     {
+      "prompt": "Which tasks with high priority are due October 24 2023 in the Tasks app? Answer with the title only. If there are multiples titles, format your answer in a comma separated list.",
+      "status": "OK",
+      "kind": "tasks_high_priority_due_on_date",
+      "vars": {
+        "date": "Oct 24"
+      }
+    },
+    {
       "prompt": "What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.",
       "status": "OK",
       "kind": "tasks_high_priority",

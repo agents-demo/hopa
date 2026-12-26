@@ -19,7 +19,8 @@
       "decision": "sSortMain",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "tasks_high_priority"
+        "tasks_high_priority",
+        "tasks_high_priority_due_on_date"
       ],
       "progress_kind": "last_call",
       "progress_value": "sList",
@@ -31,7 +32,8 @@
       "decision": "sSortOptions",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "tasks_high_priority"
+        "tasks_high_priority",
+        "tasks_high_priority_due_on_date"
       ],
       "progress_kind": "last_call",
       "progress_value": "sSortMain",
@@ -43,7 +45,8 @@
       "decision": "sSortMain",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "tasks_high_priority"
+        "tasks_high_priority",
+        "tasks_high_priority_due_on_date"
       ],
       "progress_kind": "last_call",
       "progress_value": "sSortOptions",
@@ -55,7 +58,8 @@
       "decision": "sList",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "tasks_high_priority"
+        "tasks_high_priority",
+        "tasks_high_priority_due_on_date"
       ],
       "progress_kind": "history_has",
       "progress_value": "sSortOptions",
@@ -67,7 +71,8 @@
       "decision": "finish",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "tasks_high_priority"
+        "tasks_high_priority",
+        "tasks_high_priority_due_on_date"
       ],
       "progress_kind": "last_after",
       "progress_value": "sList:sSortOptions",

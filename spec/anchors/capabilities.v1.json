@@ -6205,6 +6205,77 @@
           "examples": [
             "What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list."
           ]
+        },
+        {
+          "kind": "tasks_high_priority_due_on_date",
+          "description": "Answer with high-priority task titles due on a date.",
+          "fields": {
+            "date": "text"
+          },
+          "choices": {
+            "date": [
+              "friday",
+              "monday",
+              "october 15",
+              "october 15 2023",
+              "october 16",
+              "october 16 2023",
+              "october 17",
+              "october 17 2023",
+              "october 18",
+              "october 18 2023",
+              "october 19",
+              "october 19 2023",
+              "october 20",
+              "october 20 2023",
+              "october 21",
+              "october 21 2023",
+              "october 22",
+              "october 22 2023",
+              "october 23",
+              "october 23 2023",
+              "october 24",
+              "october 24 2023",
+              "october 25",
+              "october 25 2023",
+              "october 26",
+              "october 26 2023",
+              "october 27",
+              "october 27 2023",
+              "october 28",
+              "october 28 2023",
+              "october 29",
+              "october 29 2023",
+              "saturday",
+              "sunday",
+              "the friday after next",
+              "the monday after next",
+              "the saturday after next",
+              "the sunday after next",
+              "the thursday after next",
+              "the tuesday after next",
+              "the wednesday after next",
+              "this friday",
+              "this monday",
+              "this saturday",
+              "this sunday",
+              "this thursday",
+              "this tuesday",
+              "this wednesday",
+              "thursday",
+              "today",
+              "tomorrow",
+              "tuesday",
+              "wednesday"
+            ]
+          },
+          "defaults": {},
+          "templates": [
+            "Which tasks with high priority are due {date} in the Tasks app? Answer with the title only. If there are multiples titles, format your answer in a comma separated list."
+          ],
+          "examples": [
+            "Which tasks with high priority are due October 24 2023 in the Tasks app? Answer with the title only. If there are multiples titles, format your answer in a comma separated list."
+          ]
         }
       ],
       "tasks": [
@@ -6240,6 +6311,20 @@
           "id": "high_priority",
           "description": "Answer with the high priority task titles.",
           "params": {}
+        },
+        {
+          "id": "high_priority_due_on_date",
+          "description": "Answer with high-priority task titles due on a date.",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Due date.",
+              "values": [],
+              "default": "",
+              "example": "October 24 2023"
+            }
+          }
         }
       ]
     },

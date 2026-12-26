@@ -110,6 +110,38 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "hpd1-open-sort",
+      "task": "Which tasks with high priority are due October 24 2023 in the Tasks app? Answer with the title only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_high_priority_due_on_date",
+      "question": "",
+      "calls": [
+        "sList"
+      ],
+      "options": [
+        "sSortMain",
+        "finish"
+      ],
+      "expected": "sSortMain"
+    },
+    {
+      "id": "hpd2-finish",
+      "task": "Which tasks with high priority are due October 24 2023 in the Tasks app? Answer with the title only. If there are multiples titles, format your answer in a comma separated list.",
+      "kind": "tasks_high_priority_due_on_date",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSortMain",
+        "sSortOptions",
+        "sSortMain",
+        "sList"
+      ],
+      "options": [
+        "sSortMain",
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }
