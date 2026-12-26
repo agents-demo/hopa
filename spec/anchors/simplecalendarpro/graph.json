@@ -251,6 +251,13 @@
       ],
       "explored": [
         "The system.addEvent channel opens EventActivity with title, description, start/end time and a 10-minute reminder prefilled."
+      ],
+      "kinds": [
+        "add_event",
+        "add_event_relative_day",
+        "add_event_repeating",
+        "add_event_tomorrow",
+        "add_event_two_weeks"
       ]
     },
     {
@@ -299,6 +306,13 @@
       ],
       "explored": [
         "OK closes the editor back to the app/launcher after the event is stored."
+      ],
+      "kinds": [
+        "add_event",
+        "add_event_relative_day",
+        "add_event_repeating",
+        "add_event_tomorrow",
+        "add_event_two_weeks"
       ]
     },
     {
@@ -346,6 +360,9 @@
       ],
       "explored": [
         "The repetition dialog lists No repetition, Daily, Weekly, Monthly, Yearly, Custom as RadioButtons with text labels."
+      ],
+      "kinds": [
+        "add_event_repeating"
       ]
     },
     {
@@ -409,6 +426,9 @@
       ],
       "explored": [
         "After choosing a repetition, the editor shows Weekly/Daily, the repeat-on weekday row, and Forever as the repeat limit."
+      ],
+      "kinds": [
+        "add_event_repeating"
       ]
     },
     {
@@ -451,6 +471,11 @@
       ],
       "explored": [
         "Tapping the toolbar search turns it into a focused EditText and shows search_holder."
+      ],
+      "kinds": [
+        "delete_event_one",
+        "event_location",
+        "next_meeting_person"
       ]
     },
     {
@@ -516,6 +541,10 @@
       ],
       "explored": [
         "Search rows show the event title, time range and description; long-press selects the row."
+      ],
+      "kinds": [
+        "delete_event_one",
+        "event_location"
       ]
     },
     {
@@ -571,6 +600,9 @@
       ],
       "explored": [
         "The search selection toolbar has Done, Share and Delete."
+      ],
+      "kinds": [
+        "delete_event_one"
       ]
     },
     {
@@ -620,6 +652,9 @@
       ],
       "explored": [
         "The confirmation says 'Are you sure you want to proceed with the deletion?' with No and Yes; Yes removes the event from the DB."
+      ],
+      "kinds": [
+        "delete_event_one"
       ]
     },
     {
@@ -670,7 +705,13 @@
           "match": "exact",
           "all": true
         }
-      }
+      },
+      "kinds": [
+        "any_events_on_date",
+        "delete_date_events",
+        "delete_day_events",
+        "events_on_date"
+      ]
     },
     {
       "id": "s11",
@@ -720,6 +761,10 @@
       ],
       "explored": [
         "Edit Event has a toolbar Delete button."
+      ],
+      "kinds": [
+        "delete_date_events",
+        "delete_day_events"
       ]
     },
     {
@@ -768,6 +813,10 @@
       ],
       "explored": [
         "Yes deletes the event and returns to the day list."
+      ],
+      "kinds": [
+        "delete_date_events",
+        "delete_day_events"
       ]
     },
     {
@@ -810,6 +859,10 @@
       ],
       "explored": [
         "Tracked clone of s10 after deletion; repeats until the day has no event rows."
+      ],
+      "kinds": [
+        "delete_date_events",
+        "delete_day_events"
       ]
     },
     {
@@ -837,6 +890,10 @@
       "transitions": [],
       "explored": [
         "Empty day list has day_events with no event_item_holder; done."
+      ],
+      "kinds": [
+        "delete_date_events",
+        "delete_day_events"
       ]
     },
     {
@@ -878,6 +935,9 @@
       "transitions": [],
       "explored": [
         "Opening a search result shows the Edit Event form with the event_location field; capture loc answers with the location only."
+      ],
+      "kinds": [
+        "event_location"
       ]
     },
     {
@@ -916,6 +976,11 @@
       "transitions": [],
       "explored": [
         "Day view event rows show title and time; captures titles whose row time begins with the requested 24-hour time."
+      ],
+      "kinds": [
+        "event_on_date_at_time",
+        "events_in_time_range",
+        "first_event_after_start_time"
       ]
     },
     {
@@ -965,6 +1030,9 @@
       ],
       "explored": [
         "Searching the person finds the meeting event result row."
+      ],
+      "kinds": [
+        "next_meeting_person"
       ]
     },
     {
@@ -1012,6 +1080,9 @@
       "transitions": [],
       "explored": [
         "Event editor start date shows \"October 27 (Fri)\" and start time 24-hour HH:mm; capture answers in required format."
+      ],
+      "kinds": [
+        "next_meeting_person"
       ]
     },
     {
@@ -1051,6 +1122,9 @@
       "transitions": [],
       "explored": [
         "Opens today day view and picks the first event with start time at/after device current time 15:30."
+      ],
+      "kinds": [
+        "next_event"
       ]
     },
     {
@@ -1111,6 +1185,9 @@
       ],
       "explored": [
         "Day view for October 16 captures every event title and appends it to titles."
+      ],
+      "kinds": [
+        "events_next_week"
       ]
     },
     {
@@ -1171,6 +1248,9 @@
       ],
       "explored": [
         "Day view for October 17 captures every event title and appends it to titles."
+      ],
+      "kinds": [
+        "events_next_week"
       ]
     },
     {
@@ -1231,6 +1311,9 @@
       ],
       "explored": [
         "Day view for October 18 captures every event title and appends it to titles."
+      ],
+      "kinds": [
+        "events_next_week"
       ]
     },
     {
@@ -1291,6 +1374,9 @@
       ],
       "explored": [
         "Day view for October 19 captures every event title and appends it to titles."
+      ],
+      "kinds": [
+        "events_next_week"
       ]
     },
     {
@@ -1351,6 +1437,9 @@
       ],
       "explored": [
         "Day view for October 20 captures every event title and appends it to titles."
+      ],
+      "kinds": [
+        "events_next_week"
       ]
     },
     {
@@ -1411,6 +1500,9 @@
       ],
       "explored": [
         "Day view for October 21 captures every event title and appends it to titles."
+      ],
+      "kinds": [
+        "events_next_week"
       ]
     },
     {
@@ -1454,6 +1546,9 @@
       "transitions": [],
       "explored": [
         "Day view for October 22 captures every event title and appends it to titles."
+      ],
+      "kinds": [
+        "events_next_week"
       ]
     }
   ]

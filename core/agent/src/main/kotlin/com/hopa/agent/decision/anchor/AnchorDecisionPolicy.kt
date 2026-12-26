@@ -270,7 +270,7 @@ class AnchorDecisionPolicy(
             val last = input.observation
             if (last != null && chosen.isUiPackage(last.app)) {
                 val nodes = flatten(last)
-                val actual = ScreenMatcher.identify(chosen.graph, nodes, variables)
+                val actual = ScreenMatcher.identify(chosen.graph, nodes, variables, kind.takeIf { it.isNotBlank() })
                 val state = actual?.let { chosen.graph.states[it] }
                 if (state != null && state.final && finishAccepted(chosen, state)) {
                     return finished(chosen, state, nodes)
@@ -313,7 +313,7 @@ class AnchorDecisionPolicy(
         val actual: String? = if (tracked != null && tracked.conditions.isNotEmpty() &&
             ScreenMatcher.holds(tracked.conditions, nodes, variables)
         ) {
-            val found = ScreenMatcher.identify(chosen.graph, nodes, variables)
+            val found = ScreenMatcher.identify(chosen.graph, nodes, variables, kind.takeIf { it.isNotBlank() })
             if (found != null && found != tracked.id &&
                 (chosen.graph.states[found]?.priority ?: 0) > tracked.priority
             ) {
@@ -322,7 +322,7 @@ class AnchorDecisionPolicy(
                 tracked.id
             }
         } else {
-            ScreenMatcher.identify(chosen.graph, nodes, variables)
+            ScreenMatcher.identify(chosen.graph, nodes, variables, kind.takeIf { it.isNotBlank() })
         }
         // The channel action was the last action: if the app landed in the
         // expected screen use the anchor flow from there; otherwise re-observe

@@ -175,6 +175,11 @@ object AnchorLoader {
                 capture = (s["capture"] as? JsonObject).orEmpty().mapValues { (_, v) ->
                     selector(v as? JsonObject) ?: error("anchor data: bad capture selector")
                 },
+                kinds = when (val raw = s["kinds"]) {
+                    is JsonArray -> raw.map { it.text() }.toSet()
+                    is JsonPrimitive -> setOf(raw.text())
+                    else -> emptySet()
+                },
             )
         }
         return AnchorGraph(states.associateBy { it.id })

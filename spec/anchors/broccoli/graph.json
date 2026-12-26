@@ -3153,7 +3153,7 @@
       "label": "Recipes list - duplicate recipe cards visible",
       "final": false,
       "identify": {
-        "priority": 29,
+        "priority": 30,
         "conditions": [
           {
             "kind": "has_id",
@@ -3246,6 +3246,13 @@
       ],
       "explored": [
         "Recipe list cards with title+description signature; duplicate_row finds identical cards."
+      ],
+      "kinds": [
+        "add_recipes_from_image",
+        "add_recipes_from_markor",
+        "add_recipes_from_markor_prep",
+        "delete_duplicate_recipes",
+        "delete_recipes_with_constraint"
       ]
     },
     {
@@ -3290,6 +3297,9 @@
       ],
       "explored": [
         "Duplicate recipe detail screen with toolbar More options."
+      ],
+      "kinds": [
+        "delete_duplicate_recipes"
       ]
     },
     {
@@ -3894,6 +3904,9 @@
       ],
       "explored": [
         "RecipeDeleteDuplicateRecipes3 begins with three Avocado Toast with Egg cards; its exact duplicate group of at least five identical cards is further down."
+      ],
+      "kinds": [
+        "delete_duplicate_recipes"
       ]
     },
     {
@@ -3965,6 +3978,9 @@
       ],
       "explored": [
         "Scrolling captures the title of the visible five-plus identical group; search filters to that group's variants."
+      ],
+      "kinds": [
+        "delete_duplicate_recipes"
       ]
     },
     {
@@ -4031,6 +4047,9 @@
       ],
       "explored": [
         "The exact duplicate pair was inserted last within the same-title group; scroll to the last visible card and open it."
+      ],
+      "kinds": [
+        "delete_duplicate_recipes"
       ]
     }
   ]

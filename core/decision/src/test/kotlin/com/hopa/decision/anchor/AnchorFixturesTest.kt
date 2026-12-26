@@ -352,6 +352,64 @@ class AnchorFixturesTest {
     }
 
     @Test
+    fun `mission kinds keep overlapping screen states apart`() {
+        val app = AnchorCatalog.load(listOf("simplecalendarpro")).single()
+        val flat = ScreenMatcher.flatten(
+            ObservationNode(
+                ref = "root",
+                type = "root",
+                children = listOf(
+                    ObservationNode(id = "com.simplemobiletools.calendar.pro:id/event_coordinator"),
+                    ObservationNode(id = "com.simplemobiletools.calendar.pro:id/save"),
+                    ObservationNode(
+                        id = "com.simplemobiletools.calendar.pro:id/event_title",
+                        text = "Call with the Team",
+                    ),
+                    ObservationNode(
+                        id = "com.simplemobiletools.calendar.pro:id/event_description",
+                        text = "We will understand upcoming project milestones.",
+                    ),
+                    ObservationNode(id = "com.simplemobiletools.calendar.pro:id/event_location"),
+                ),
+            ),
+        )
+        val vars = mapOf(
+            "title" to "Call with the Team",
+            "description" to "We will understand upcoming project milestones.",
+        )
+        assertEquals("s1", ScreenMatcher.identify(app.graph, flat, vars, kind = "add_event"))
+        assertEquals("sLoc", ScreenMatcher.identify(app.graph, flat, vars, kind = "event_location"))
+    }
+
+    @Test
+    fun `a row text regex with a missing variable does not throw`() {
+        val flat = ScreenMatcher.flatten(
+            ObservationNode(
+                ref = "root",
+                type = "root",
+                children = listOf(
+                    ObservationNode(
+                        id = "de.dennisguse.opentracks:id/track_list_item_time_distance",
+                        text = "30:00",
+                    ),
+                ),
+            ),
+        )
+        val (hit, error) = ScreenMatcher.resolve(
+            Selector(
+                by = "resource-id",
+                value = "de.dennisguse.opentracks:id/track_list_item_time_distance",
+                match = "exact",
+                rowTextRegex = "^(?:\${range_regex})$",
+            ),
+            flat,
+            emptyMap(),
+        )
+        assertEquals(null, hit)
+        assertEquals("selector matched 0 nodes", error)
+    }
+
+    @Test
     fun `graph transitions point at existing states`() {
         for (loaded in AnchorCatalog.load()) {
             for (state in loaded.graph.states.values) {

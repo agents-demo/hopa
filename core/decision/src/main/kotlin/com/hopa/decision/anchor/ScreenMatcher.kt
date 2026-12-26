@@ -80,9 +80,17 @@ object ScreenMatcher {
     }
 
     /** Highest-priority state whose landmarks all hold; null when none does. */
-    fun identify(graph: AnchorGraph, nodes: List<FlatNode>, variables: Map<String, String>): String? =
+    fun identify(
+        graph: AnchorGraph,
+        nodes: List<FlatNode>,
+        variables: Map<String, String>,
+        kind: String? = null,
+    ): String? =
         graph.states.values
-            .filter { it.priority > 0 && it.conditions.isNotEmpty() }
+            .filter {
+                it.priority > 0 && it.conditions.isNotEmpty() &&
+                    (kind == null || it.kinds.isEmpty() || kind in it.kinds)
+            }
             .sortedByDescending { it.priority }
             .firstOrNull { holds(it.conditions, nodes, variables) }
             ?.id
@@ -148,8 +156,10 @@ object ScreenMatcher {
             hits = hits.filter { f -> inRow(f) { n -> normalize(n.text).startsWith(prefix) } }
         }
         find.rowTextRegex?.let { wanted ->
-            val regex = Regex(fill(wanted, variables))
-            hits = hits.filter { f -> inRow(f) { n -> regex.containsMatchIn(normalize(n.text)) } }
+            val regex = runCatching { Regex(fill(wanted, variables)) }.getOrNull()
+            hits = if (regex == null) emptyList() else hits.filter { f ->
+                inRow(f) { n -> regex.containsMatchIn(normalize(n.text)) }
+            }
         }
         find.precedingId?.let { suffix ->
             val regex = Regex(fill(find.precedingTextRegex.orEmpty(), variables))

@@ -125,7 +125,8 @@ class AccessibilityDevice(
         if (!runCatching { ocrEnabled() }.getOrDefault(false)) {
             return observation
         }
-        if (!SparseOcrPolicy.shouldRead(observation.text, hasLargeImage(observation))) {
+        val largeImage = hasLargeImage(observation)
+        if (!SparseOcrPolicy.shouldRead(observation.text, largeImage)) {
             return observation
         }
         captureBlocked = false
@@ -133,6 +134,9 @@ class AccessibilityDevice(
         // last action would hide the image or note the action just opened.
         val since = System.currentTimeMillis() - lastShot
         if (since in 0 until 1_000) delay(1_000 - since)
+        // Large image viewers decode after the window appears; give the image
+        // a moment to draw before reading its pixels.
+        if (largeImage) delay(350)
         val shot = runCatching { screenshot() }.getOrNull()
         if (shot == null) {
             // A normal app cannot read the FLAG_SECURE bit; the system only

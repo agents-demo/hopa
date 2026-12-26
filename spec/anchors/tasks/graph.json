@@ -309,6 +309,9 @@
       ],
       "explored": [
         "Grouped Tasks list with Completed header at bottom; tap expands completed tasks."
+      ],
+      "kinds": [
+        "tasks_completed_for_date"
       ]
     },
     {
@@ -365,6 +368,9 @@
       ],
       "explored": [
         "Expanded Completed section; swipe up to show the first completed rows fully."
+      ],
+      "kinds": [
+        "tasks_completed_for_date"
       ]
     },
     {
@@ -414,6 +420,9 @@
       "transitions": [],
       "explored": [
         "Scrolled completed rows under Completed header; capture titles with due-date label matching prompt."
+      ],
+      "kinds": [
+        "tasks_completed_for_date"
       ]
     }
   ]
