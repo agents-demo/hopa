@@ -277,7 +277,8 @@ address in one tap.
 - On Android, **Simple Calendar Pro** also answers event questions: event location
   searches the title, opens the single result and captures the location; date/time
   queries tap the month-grid date cell, read all day-view titles (filtering by the
-  requested time row for timed queries), and return comma-separated titles only.
+  requested time row for timed, first-after-time and time-range queries), and return
+  comma-separated titles only.
 - On Android, **Simple Calendar Pro** is covered by an anchor too: creating a dated event
   (absolute date, tomorrow, two weeks from today, or this weekday) uses the
   `system.addEvent` channel to prefill title/description/time/duration, then taps Save

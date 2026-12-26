@@ -2,6 +2,12 @@
 
 ## Unreleased - app
 
+- **Simple Calendar Pro timed query answers** (`first_event_after_start_time`,
+  `events_in_time_range`): reuse the month-grid natural-date choice and 24-hour time
+  mapping, filter day-view titles by the requested start-time row prefix and answer
+  with the matching title(s). Benchmark: both tasks pass with every step from `anchors`
+  and no handoffs on seeds 30 and 123 (2 steps each, 20.5k planner tokens; first-event
+  seed 123 had a 60.9k planner retry), reward 1.0.
 - **Simple Calendar Pro date/time event-title answers** (`events_on_date`,
   `any_events_on_date`, `event_on_date_at_time`, with `capture all` and
   `row_text_prefix` selectors): translates natural-language dates (month-day,

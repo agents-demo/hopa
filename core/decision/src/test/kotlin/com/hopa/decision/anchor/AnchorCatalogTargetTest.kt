@@ -694,6 +694,22 @@ class AnchorCatalogTargetTest {
                     "Answer with the titles only. If there are multiples titles, format your answer as a comma separated list.",
             )?.name,
         )
+        assertEquals(
+            "Simple Calendar Pro",
+            AnchorCatalog.target(
+                apps,
+                "What is my first event after 5:20pm October 29 2023 in Simple Calendar Pro? " +
+                    "Answer with the titles only. If there are multiples titles, format your answer as a comma separated list.",
+            )?.name,
+        )
+        assertEquals(
+            "Simple Calendar Pro",
+            AnchorCatalog.target(
+                apps,
+                "Do I have any events between 4:15pm and 8pm October 20 2023 in Simple Calendar Pro? " +
+                    "Answer with the titles only. If there are multiples titles, format your answer as a comma separated list.",
+            )?.name,
+        )
     }
 
     @Test

@@ -2335,6 +2335,50 @@
           }
         },
         {
+          "id": "first_event_after_start_time",
+          "description": "Answer with the title of the first event after a time and date in Simple Calendar Pro.",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Date.",
+              "example": "October 29 2023"
+            },
+            "time": {
+              "type": "text",
+              "required": true,
+              "description": "Time.",
+              "example": "5:20pm"
+            }
+          },
+          "anchor": {
+            "kind": "first_event_after_start_time",
+            "mission": "What is my first event after {time} {date} in Simple Calendar Pro? Answer with the titles only. If there are multiples titles, format your answer as a comma separated list."
+          }
+        },
+        {
+          "id": "events_in_time_range",
+          "description": "Answer with event titles between a start time and 8pm on a date in Simple Calendar Pro.",
+          "params": {
+            "date": {
+              "type": "text",
+              "required": true,
+              "description": "Date.",
+              "example": "October 20 2023"
+            },
+            "time": {
+              "type": "text",
+              "required": true,
+              "description": "Range start time.",
+              "example": "4:15pm"
+            }
+          },
+          "anchor": {
+            "kind": "events_in_time_range",
+            "mission": "Do I have any events between {time} and 8pm {date} in Simple Calendar Pro? Answer with the titles only. If there are multiples titles, format your answer as a comma separated list."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

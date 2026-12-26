@@ -148,6 +148,24 @@
         "date": "33",
         "time": "20:00"
       }
+    },
+    {
+      "prompt": "What is my first event after 5:20pm October 29 2023 in Simple Calendar Pro? Answer with the titles only. If there are multiples titles, format your answer as a comma separated list.",
+      "status": "OK",
+      "kind": "first_event_after_start_time",
+      "vars": {
+        "time": "17:20",
+        "date": "35"
+      }
+    },
+    {
+      "prompt": "Do I have any events between 4:15pm and 8pm October 20 2023 in Simple Calendar Pro? Answer with the titles only. If there are multiples titles, format your answer as a comma separated list.",
+      "status": "OK",
+      "kind": "events_in_time_range",
+      "vars": {
+        "time": "16:15",
+        "date": "26"
+      }
     }
   ]
 }

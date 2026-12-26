@@ -391,6 +391,54 @@
       "progress_value": "s10time",
       "probability": 0.95,
       "description": "day view time-filtered event titles -> answer"
+    },
+    {
+      "id": "rq-first-open-date",
+      "decision": "s10time",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "first_event_after_start_time"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s0",
+      "probability": 0.95,
+      "description": "month view -> tap date cell for first event after time"
+    },
+    {
+      "id": "rq-first-read-title",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "first_event_after_start_time"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10time",
+      "probability": 0.95,
+      "description": "day view timed event title -> answer"
+    },
+    {
+      "id": "rq-range-open-date",
+      "decision": "s10time",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "events_in_time_range"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s0",
+      "probability": 0.95,
+      "description": "month view -> tap date cell for time range events"
+    },
+    {
+      "id": "rq-range-read-titles",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "events_in_time_range"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s10time",
+      "probability": 0.95,
+      "description": "day view timed event titles -> answer"
     }
   ]
 }
