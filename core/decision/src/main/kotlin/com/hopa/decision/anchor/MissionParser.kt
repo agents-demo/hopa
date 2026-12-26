@@ -130,6 +130,16 @@ object MissionParser {
                     problems += "$field '${variables[field]}' is not one of $known"
                 }
             }
+            for ((target, range) in spec.rangeRegex) {
+                val from = variables[range.start]?.toIntOrNull()
+                val to = variables[range.end]?.toIntOrNull()
+                if (from == null || to == null || from > to) {
+                    problems += "$target: invalid range"
+                } else {
+                    val options = (from..to).mapNotNull { range.labels[it.toString()] }
+                    if (options.isEmpty()) problems += "$target: no labels in range" else variables[target] = options.joinToString("|")
+                }
+            }
             if (problems.isNotEmpty()) {
                 return ParsedMission("NEEDS_USER", spec.kind, variables, problems.joinToString("; "), spec)
             }

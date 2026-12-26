@@ -2,6 +2,13 @@
 
 ## Unreleased - app
 
+- **OpenTracks interval total-distance anchor** (`total_distance_interval`, with
+  `range_regex` date-label range expansion and `sum_distance_meters` capture parsing):
+  maps prompt start/end dates to day numbers, builds a regex of UI date labels for days in
+  range, searches the category, and sums the matching rows' distances in meters. Also adds
+  a `last` selector option for duplicate-row selection. Benchmark:
+  `SportsTrackerTotalDistanceForCategoryOverInterval` passes with every step from `anchors`
+  and no handoffs on seeds 30 and 123 (9 steps, 18,708 / 18,716 planner tokens), reward 1.0.
 - **OpenTracks total-weekly-duration anchor** (`total_duration_week`, with
   `sum_duration_minutes` capture parsing): reuses the category search flow, filters result
   rows by current-week date labels, parses every `H:MM:SS`/`MM:SS` duration, and answers the

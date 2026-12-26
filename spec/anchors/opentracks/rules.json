@@ -10,7 +10,8 @@
         "activity_duration",
         "activities_count",
         "longest_distance",
-        "total_duration_week"
+        "total_duration_week",
+        "total_distance_interval"
       ],
       "progress_kind": "last_call",
       "progress_value": "sOnboard",
@@ -25,7 +26,8 @@
         "activity_duration",
         "activities_count",
         "longest_distance",
-        "total_duration_week"
+        "total_duration_week",
+        "total_distance_interval"
       ],
       "progress_kind": "last_call",
       "progress_value": "sList",
@@ -40,7 +42,8 @@
         "activity_duration",
         "activities_count",
         "longest_distance",
-        "total_duration_week"
+        "total_duration_week",
+        "total_distance_interval"
       ],
       "progress_kind": "last_call",
       "progress_value": "sSearch",
@@ -55,7 +58,8 @@
         "activity_duration",
         "activities_count",
         "longest_distance",
-        "total_duration_week"
+        "total_duration_week",
+        "total_distance_interval"
       ],
       "progress_kind": "last_call",
       "progress_value": "sQuery",
@@ -70,7 +74,8 @@
         "activity_duration",
         "activities_count",
         "longest_distance",
-        "total_duration_week"
+        "total_duration_week",
+        "total_distance_interval"
       ],
       "progress_kind": "last_call",
       "progress_value": "sResults",

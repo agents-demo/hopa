@@ -207,6 +207,7 @@ object ScreenMatcher {
         val wantedIndex = find.childIndex
             ?: find.childIndexTemplate?.let { fill(it, variables).trim().toIntOrNull() }
         wantedIndex?.let { i -> hits = if (hits.size > i) listOf(hits[i]) else emptyList() }
+        if (find.last && hits.isNotEmpty()) hits = listOf(hits.last())
         return hits
     }
 

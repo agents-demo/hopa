@@ -541,7 +541,7 @@ class AnchorDecisionPolicy(
         }
         chosen.graph.states[actual]?.capture?.forEach { (name, selector) ->
             if (selector.append || selector.overwrite || variables[name].isNullOrBlank()) {
-                val rawValues: List<String> = if (selector.all || selector.count || selector.maxDistanceMeters || selector.sumDurationMinutes) {
+                val rawValues: List<String> = if (selector.all || selector.count || selector.maxDistanceMeters || selector.sumDurationMinutes || selector.sumDistanceMeters) {
                     ScreenMatcher.resolveAll(selector, nodes, variables)
                 } else {
                     val hit = ScreenMatcher.resolve(selector, nodes, variables).first
@@ -562,6 +562,7 @@ class AnchorDecisionPolicy(
                     selector.durationMinutes -> durationMinutes(values.firstOrNull().orEmpty())
                     selector.maxDistanceMeters -> maxDistanceMeters(values)
                     selector.sumDurationMinutes -> sumDurationMinutes(values)
+                    selector.sumDistanceMeters -> sumDistanceMeters(values)
                     else -> values.joinToString(", ") { raw ->
                         if (pattern != null && raw.isNotEmpty()) {
                             runCatching {
@@ -1197,6 +1198,19 @@ class AnchorDecisionPolicy(
             if (meters > best) best = meters
         }
         return if (best < 0.0) "" else Math.round(best).toString()
+    }
+
+    private fun sumDistanceMeters(rawValues: List<String>): String {
+        val regex = Regex("""\(([0-9][0-9,]*\.?[0-9]*)\s*(mi|ft)\)""", RegexOption.IGNORE_CASE)
+        var total = 0.0
+        var found = false
+        for (raw in rawValues) {
+            val m = regex.find(raw) ?: continue
+            val value = m.groupValues[1].replace(",", "").toDoubleOrNull() ?: continue
+            total += if (m.groupValues[2].equals("mi", ignoreCase = true)) value * 1609.344 else value * 0.3048
+            found = true
+        }
+        return if (found) Math.round(total).toString() else ""
     }
 
     private fun sumDurationMinutes(rawValues: List<String>): String {

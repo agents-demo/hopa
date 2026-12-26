@@ -4246,6 +4246,34 @@
           }
         },
         {
+          "id": "total_distance_interval",
+          "description": "Answer with total distance in meters for category activities over a date interval.",
+          "params": {
+            "category": {
+              "type": "text",
+              "required": true,
+              "description": "Activity category.",
+              "example": "skiing"
+            },
+            "startdate": {
+              "type": "text",
+              "required": true,
+              "description": "Start date.",
+              "example": "October 1 2023"
+            },
+            "enddate": {
+              "type": "text",
+              "required": true,
+              "description": "End date.",
+              "example": "October 15 2023"
+            }
+          },
+          "anchor": {
+            "kind": "total_distance_interval",
+            "mission": "What was the total distance covered for {category} activities in the OpenTracks app from {startdate} to {enddate}? Express your answer as a single number in meters rounded to the nearest integer."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

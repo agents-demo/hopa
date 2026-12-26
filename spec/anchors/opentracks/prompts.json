@@ -3,6 +3,17 @@
   "provenance": "Prompts checked.",
   "prompts": [
     {
+      "prompt": "What was the total distance covered for skiing activities in the OpenTracks app from October 1 2023 to October 15 2023? Express your answer as a single number in meters rounded to the nearest integer.",
+      "status": "OK",
+      "kind": "total_distance_interval",
+      "vars": {
+        "category": "skiing",
+        "range_regex": "1 Oct|2 Oct|3 Oct|4 Oct|5 Oct|6 Oct|7 Oct|8 Oct|Monday|Tuesday|Wednesday|Thursday|Friday|Yesterday|Today",
+        "startdate": "1",
+        "enddate": "15"
+      }
+    },
+    {
       "prompt": "What was the total duration of skiing activities in the OpenTracks app this week? Assume the week starts from Monday. Express your answer in minutes as a single integer.",
       "status": "OK",
       "kind": "total_duration_week",

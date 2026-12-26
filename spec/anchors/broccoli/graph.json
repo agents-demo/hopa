@@ -3160,10 +3160,10 @@
             "value": "com.flauschcode.broccoli:id/card_text_view_title",
             "match": "exact",
             "duplicate_row": true,
-            "child_index": 1,
             "tap": "clickable_ancestor",
             "scroll": "both",
-            "scroll_max": 8
+            "scroll_max": 8,
+            "last": true
           }
         }
       ],

@@ -323,7 +323,8 @@ address in one tap.
   the two onboarding pages, searches the requested activity category, submits the search,
   and converts the row matching the date label from `H:MM:SS` to minutes, counts rows whose
   date labels fall in the current Monday–Sunday week, takes the largest row distance
-  converted to meters, or sums the week-row durations in minutes.
+  converted to meters, sums the week-row durations in minutes, or maps a date interval
+  through `range_regex` to sum row distances across the selected days.
 - On Android, **Joplin (Notes)** is covered by anchors for note questions: the to-do
   question opens Search, types the note title, and answers True when the result row has a
   to-do checkbox, else False; meeting-attendee count and recipe-ingredient quantity open

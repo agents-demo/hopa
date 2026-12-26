@@ -149,6 +149,8 @@ data class MissionSpec(
     val splitDigits: Map<String, String> = emptyMap(),
     /** Prefix -> source variable: split comma-separated values into prefix1..prefixN and prefix_count. */
     val splitLists: Map<String, String> = emptyMap(),
+    /** Target variable -> range of UI date labels built from mapped start/end day variables. */
+    val rangeRegex: Map<String, RangeRegexSpec> = emptyMap(),
     /** Match the raw mission with line breaks preserved (CSV/text-block multi-row goals). */
     val keepLines: Boolean = false,
     /** Derived variables: target -> source field + lookup values (category -> swipe group). */
@@ -260,6 +262,8 @@ data class Selector(
     val duplicateRow: Boolean = false,
     /** Ancestor resource id suffix defining a row for [duplicateRow]; defaults to the clickable ancestor. */
     val duplicateRowId: String? = null,
+    /** Keep only the last matching node in screen order. */
+    val last: Boolean = false,
     /** For an all capture, keep only the first matching value. */
     val first: Boolean = false,
     /** Append this capture to an existing mission variable with comma-space. */
@@ -290,6 +294,8 @@ data class Selector(
     val maxDistanceMeters: Boolean = false,
     /** Parse all matched clock durations and sum them into whole minutes. */
     val sumDurationMinutes: Boolean = false,
+    /** Parse all matched track distance strings, convert to meters, and sum rounded integer. */
+    val sumDistanceMeters: Boolean = false,
     /** The node must follow the nearest earlier node whose id ends with this suffix. */
     val precedingId: String? = null,
     /** Regex the [precedingId] node's text must match. */

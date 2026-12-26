@@ -135,6 +135,36 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "ot10-interval",
+      "task": "What was the total distance covered for skiing activities in the OpenTracks app from October 1 2023 to October 15 2023? Express your answer as a single number in meters rounded to the nearest integer.",
+      "kind": "total_distance_interval",
+      "question": "",
+      "calls": [
+        "sList"
+      ],
+      "options": [
+        "sSearch",
+        "finish"
+      ],
+      "expected": "sSearch"
+    },
+    {
+      "id": "ot11-interval-finish",
+      "task": "What was the total distance covered for skiing activities in the OpenTracks app from October 1 2023 to October 15 2023? Express your answer as a single number in meters rounded to the nearest integer.",
+      "kind": "total_distance_interval",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSearch",
+        "sQuery",
+        "sResults"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

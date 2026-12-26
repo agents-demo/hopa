@@ -140,6 +140,14 @@ object AnchorLoader {
                 .filterValues { it > 0 },
             splitDigits = obj.obj("split_digits").mapValues { it.value.text() },
             splitLists = obj.obj("split_lists").mapValues { it.value.text() },
+            rangeRegex = obj.obj("range_regex").mapValues { (_, v) ->
+                val o = v as? JsonObject ?: error("anchor data: bad range_regex entry")
+                RangeRegexSpec(
+                    start = o.string("start"),
+                    end = o.string("end"),
+                    labels = o.obj("labels").mapValues { it.value.text() },
+                )
+            },
             keepLines = obj.bool("keep_lines"),
             derive = obj.obj("derive").mapValues { (_, v) ->
                 val d = v as? JsonObject ?: error("anchor data: bad derive entry")
@@ -207,6 +215,7 @@ object AnchorLoader {
             subtreeText = it["subtree_text"]?.text(),
             duplicateRow = it["duplicate_row"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             duplicateRowId = it["duplicate_row_id"]?.text()?.takeIf { t -> t.isNotBlank() },
+            last = it["last"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             first = it["first"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             append = it["append"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             minY = (it["min_y"] as? JsonPrimitive)?.intOrNull,
@@ -220,6 +229,7 @@ object AnchorLoader {
             durationMinutes = it["duration_minutes"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             maxDistanceMeters = it["max_distance_meters"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             sumDurationMinutes = it["sum_duration_minutes"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            sumDistanceMeters = it["sum_distance_meters"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
             precedingId = it["preceding_id"]?.text()?.takeIf { t -> t.isNotBlank() },
             precedingTextRegex = it["preceding_text_regex"]?.text()?.takeIf { t -> t.isNotBlank() },
             pattern = it["pattern"]?.text()?.takeIf { t -> t.isNotBlank() },
