@@ -310,10 +310,12 @@ address in one tap.
   deleting named expenses (one via its recent row; three in order via Home drawer ->
   Expense Logs, scrolling with read-only swipes until each target row is visible) opens
   the Expense Detail sheet, taps delete and asks approval on the Delete Items CONFIRM.
-- On Android, **Joplin (Notes)** is covered by an anchor for the note to-do question: it
-  opens Search, types the note title, and answers True when the search result row has a
-  to-do checkbox, else False. Joplin's note-list screen is exempted from the broad
-  password-wording block because titles like “Password Ideas” are not credential prompts.
+- On Android, **Joplin (Notes)** is covered by anchors for note questions: the to-do
+  question opens Search, types the note title, and answers True when the result row has a
+  to-do checkbox, else False; meeting-attendee count and recipe-ingredient quantity open
+  the matching note and read the answer from its body. Joplin's note-list screen is
+  exempted from the broad password-wording block because titles like “Password Ideas”
+  are not credential prompts.
 - On Android, **VLC** is covered by an anchor too: creating a playlist from two or three
   named files opens Browse → Internal memory → VLCVideos (scrolling the folder list to
   reveal the folder), opens each file row's More Actions via `row_text`, adds it through

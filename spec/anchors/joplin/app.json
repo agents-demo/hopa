@@ -22,9 +22,27 @@
         "title": "text"
       },
       "engine_task": "is note a todo"
+    },
+    {
+      "kind": "meeting_attendees",
+      "pattern": "(?i)^how\\s+many\\s+attendees\\s+were\\s+present\\s+in\\s+the\\s+meeting\\s+titled\\s+'(?P<title>.+?)'\\s+in\\s+the\\s+joplin\\s+app\\?\\s*express\\s+your\\s+answer\\s+as\\s+just\\s+a\\s+single\\s+number\\.?$",
+      "fields": {
+        "title": "text"
+      },
+      "engine_task": "meeting attendee count"
+    },
+    {
+      "kind": "recipe_ingredient_quantity",
+      "pattern": "(?i)^what\\s+quantity\\s+of\\s+(?P<ingredient>[A-Za-z][A-Za-z -]*?)\\s+do\\s+i\\s+need\\s+for\\s+the\\s+recipe\\s+'(?P<title>.+?)'\\s+in\\s+the\\s+joplin\\s+app\\?\\s*express\\s+your\\s+answer\\s+in\\s+the\\s+format\\s+<amount>\\s+<unit>\\s+where\\s+both\\s+the\\s+amount\\s+and\\s+unit\\s+exactly\\s+match\\s+the\\s+format\\s+in\\s+the\\s+recipe\\.?$",
+      "fields": {
+        "ingredient": "text",
+        "title": "text"
+      },
+      "engine_task": "recipe ingredient quantity"
     }
   ],
   "mask_vars": [
+    "ingredient",
     "title"
   ],
   "task_mask": true,
@@ -33,24 +51,46 @@
       "todo",
       "note",
       "joplin"
+    ],
+    "meeting_attendees": [
+      "attendees",
+      "meeting",
+      "joplin"
+    ],
+    "recipe_ingredient_quantity": [
+      "quantity",
+      "recipe",
+      "joplin"
     ]
   },
   "kind_terminals": {
     "is_todo": [
       "sResultTodo",
       "sResultFalse"
+    ],
+    "meeting_attendees": [
+      "sEditorMeeting"
+    ],
+    "recipe_ingredient_quantity": [
+      "sEditorRecipe"
     ]
   },
   "finish_states": [
-    "sResultTodo",
-    "sResultFalse"
+    "sEditorMeeting",
+    "sEditorRecipe",
+    "sResultFalse",
+    "sResultTodo"
   ],
   "outcomes": {
     "sResultTodo": "=True",
-    "sResultFalse": "=False"
+    "sResultFalse": "=False",
+    "sEditorMeeting": "=${attendees}",
+    "sEditorRecipe": "=${qty}"
   },
   "out_of_scope_vars": {
-    "is_todo": "Searches the note title and answers True when the search result row carries a to-do checkbox, else False."
+    "is_todo": "Searches the note title and answers True when the search result row carries a to-do checkbox, else False.",
+    "meeting_attendees": "Searches title, opens result note and extracts attendee count from body.",
+    "recipe_ingredient_quantity": "Searches title, opens recipe note and extracts ingredient quantity from body."
   },
   "error_texts": [],
   "evidence_prefix": "joplin"

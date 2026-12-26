@@ -7,7 +7,9 @@
       "decision": "s1",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "is_todo"
+        "is_todo",
+        "meeting_attendees",
+        "recipe_ingredient_quantity"
       ],
       "progress_kind": "last_call",
       "progress_value": "s0",
@@ -19,7 +21,9 @@
       "decision": "sResults",
       "intent_kind": "mission_kind",
       "intent_value": [
-        "is_todo"
+        "is_todo",
+        "meeting_attendees",
+        "recipe_ingredient_quantity"
       ],
       "progress_kind": "last_call",
       "progress_value": "s1",
@@ -49,6 +53,78 @@
       "progress_value": "sResultFalse",
       "probability": 0.95,
       "description": "false -> False"
+    },
+    {
+      "id": "rmtg-open-sResultTodo",
+      "decision": "sEditorMeeting",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "meeting_attendees"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sResultTodo",
+      "probability": 0.96,
+      "description": "meeting_attendees result row -> open note"
+    },
+    {
+      "id": "rmtg-open-sResultFalse",
+      "decision": "sEditorMeeting",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "meeting_attendees"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sResultFalse",
+      "probability": 0.96,
+      "description": "meeting_attendees result row -> open note"
+    },
+    {
+      "id": "rmtg-answer",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "meeting_attendees"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sEditorMeeting",
+      "probability": 0.96,
+      "description": "meeting_attendees captured value -> answer"
+    },
+    {
+      "id": "rrec-open-sResultTodo",
+      "decision": "sEditorRecipe",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "recipe_ingredient_quantity"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sResultTodo",
+      "probability": 0.96,
+      "description": "recipe_ingredient_quantity result row -> open note"
+    },
+    {
+      "id": "rrec-open-sResultFalse",
+      "decision": "sEditorRecipe",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "recipe_ingredient_quantity"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sResultFalse",
+      "probability": 0.96,
+      "description": "recipe_ingredient_quantity result row -> open note"
+    },
+    {
+      "id": "rrec-answer",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "recipe_ingredient_quantity"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sEditorRecipe",
+      "probability": 0.96,
+      "description": "recipe_ingredient_quantity captured value -> answer"
     }
   ]
 }

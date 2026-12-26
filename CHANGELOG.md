@@ -2,6 +2,14 @@
 
 ## Unreleased - app
 
+- **Joplin note content answer anchors** (`meeting_attendees`, `recipe_ingredient_quantity`,
+  with `text_regex` state/selector matching, `clickable_only` + `subtree_text` row
+  selector, and variable-filled capture patterns): after searching the title, opens the
+  matching note result row and captures the attendee number or ingredient
+  `<amount> <unit>` from the note body. Benchmark: `NotesMeetingAttendeeCount` (8 steps,
+  16,065 / 16,117 planner tokens) and `NotesRecipeIngredientCount` (8 steps, 16,177 /
+  16,207 planner tokens) pass with every step from `anchors` and no handoffs on seeds 30
+  and 123, reward 1.0.
 - **Joplin note to-do answer anchor** (`joplin`, mission `is_todo`): opens Search,
   types the note title, and returns `True`/`False` from the search result row's to-do
   checkbox presence. Also refined `SensitiveScreens` so Joplin's note-list screen

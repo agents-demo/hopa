@@ -8,6 +8,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
@@ -152,6 +153,58 @@ class AnchorFixturesTest {
                 ),
             ),
         )
+    }
+
+    @Test
+    fun `regex predicates and clickable row subtree selectors match`() {
+        val title = ObservationNode(text = "Vendor Negotiation Meeting", bounds = listOf(39, 398, 1041, 455))
+        val body = ObservationNode(text = "100 people were present", bounds = listOf(105, 782, 538, 835))
+        val row = ObservationNode(
+            type = "android.view.ViewGroup",
+            clickable = true,
+            bounds = listOf(0, 372, 1080, 484),
+            children = listOf(title),
+        )
+        val flat = ScreenMatcher.flatten(
+            ObservationNode(ref = "root", type = "root", children = listOf(row, body)),
+        )
+        val variables = mapOf("title" to "Vendor Negotiation Meeting")
+
+        assertTrue(
+            ScreenMatcher.holds(
+                Condition(
+                    kind = "text_regex",
+                    values = listOf("""(?i)\d+\s+(?:people|attendees|individuals|participants)\s+were present"""),
+                ),
+                flat,
+                variables,
+            ),
+        )
+        val (rowHit, rowError) = ScreenMatcher.resolve(
+            Selector(
+                by = "class",
+                value = "ViewGroup",
+                match = "icontains",
+                clickableOnly = true,
+                subtreeText = "\${title}",
+                tapPoint = 0.3f to 0.5f,
+            ),
+            flat,
+            variables,
+        )
+        assertEquals(null, rowError)
+        assertTrue(rowHit?.node?.clickable == true)
+        val (bodyHit, bodyError) = ScreenMatcher.resolve(
+            Selector(
+                by = "text",
+                value = """(?i)^\d+\s+(?:people|attendees|individuals|participants)\b.*$""",
+                match = "regex",
+            ),
+            flat,
+            variables,
+        )
+        assertEquals(null, bodyError)
+        assertEquals("100 people were present", bodyHit?.node?.text)
     }
 
     @Test

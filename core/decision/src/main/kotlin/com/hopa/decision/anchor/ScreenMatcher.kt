@@ -59,6 +59,11 @@ object ScreenMatcher {
                 values.any { it.isNotEmpty() && normalize(n.text).lowercase().contains(normalize(it).lowercase()) }
             }
             "text_squashed" -> nodes.any { n -> values.any { it.isNotEmpty() && squash(n.text) == squash(it) } }
+            "text_regex" -> nodes.any { n ->
+                values.any { v ->
+                    v.isNotEmpty() && runCatching { Regex(v).containsMatchIn(normalize(n.text)) }.getOrDefault(false)
+                }
+            }
             "focused_text" -> nodes.any { n -> n.focused && values.any { normalize(n.text) == normalize(it) } }
             "none_text" -> nodes.none { n -> values.any { normalize(n.text) == normalize(it) } }
             "none_desc" -> nodes.none { n -> values.any { n.description == it } }
@@ -104,6 +109,7 @@ object ScreenMatcher {
                 "prefix" -> v.startsWith(value)
                 "endswith" -> v.endsWith(value)
                 "icontains" -> value.isNotEmpty() && v.lowercase().contains(value.lowercase())
+                "regex" -> value.isNotEmpty() && runCatching { Regex(value).containsMatchIn(v) }.getOrDefault(false)
                 else -> value.isNotEmpty() && v.contains(value)
             }
         }
@@ -138,6 +144,18 @@ object ScreenMatcher {
         find.rowTextRegex?.let { wanted ->
             val regex = Regex(fill(wanted, variables))
             hits = hits.filter { f -> inRow(f) { regex.containsMatchIn(normalize(it)) } }
+        }
+        if (find.clickableOnly) hits = hits.filter { it.node.clickable }
+        find.subtreeText?.let { wanted ->
+            val target = normalize(fill(wanted, variables))
+            hits = hits.filter { f ->
+                nodes.any { other ->
+                    if (normalize(other.node.text) != target) return@any false
+                    var up = other.parent
+                    while (up != -1 && up != f.index) up = nodes[up].parent
+                    up == f.index
+                }
+            }
         }
         fun top(f: FlatNode): Int? = f.node.bounds?.getOrNull(1)
         find.minY?.let { limit -> hits = hits.filter { f -> (top(f) ?: return@filter false) >= limit } }

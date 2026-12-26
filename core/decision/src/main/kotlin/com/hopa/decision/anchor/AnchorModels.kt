@@ -248,6 +248,10 @@ data class Selector(
     val rowTextPrefix: String? = null,
     /** The node must sit in a clickable row with a descendant text matching this regex. */
     val rowTextRegex: String? = null,
+    /** Keep only clickable candidate nodes. */
+    val clickableOnly: Boolean = false,
+    /** Keep nodes whose own subtree contains this (filled) exact text. */
+    val subtreeText: String? = null,
     /** For an all capture, keep only the first matching value. */
     val first: Boolean = false,
     /** Append this capture to an existing mission variable with comma-space. */

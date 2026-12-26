@@ -553,8 +553,10 @@ class AnchorDecisionPolicy(
                 val pattern = selector.pattern
                 val text = values.joinToString(", ") { raw ->
                     if (pattern != null && raw.isNotEmpty()) {
-                        runCatching { Regex(pattern).find(raw)?.groupValues?.getOrNull(1).orEmpty().trim() }
-                            .getOrDefault("")
+                        runCatching {
+                            Regex(ScreenMatcher.fill(pattern, variables))
+                                .find(raw)?.groupValues?.getOrNull(1).orEmpty().trim()
+                        }.getOrDefault("")
                     } else {
                         raw
                     }

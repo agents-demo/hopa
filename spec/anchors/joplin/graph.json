@@ -3,8 +3,8 @@
     "app": "Joplin (Notes)",
     "package": "net.cozic.joplin",
     "screen": "1080x2400",
-    "states": "5",
-    "transitions": "2",
+    "states": "7",
+    "transitions": "6",
     "note": "Joplin is_todo search + checkbox."
   },
   "states": [
@@ -76,7 +76,8 @@
           "action": "ui.type(the note title in search)",
           "target": "the focused Joplin search field",
           "find": null,
-          "text": "${title}"
+          "text": "${title}",
+          "wait_ms": 1500
         }
       ],
       "explored": [
@@ -118,13 +119,54 @@
           {
             "kind": "desc_prefix",
             "value": "to-do: ${title}"
+          },
+          {
+            "kind": "multiple_text",
+            "value": "${title}"
           }
         ]
       },
       "signature": {
         "resource_ids": []
       },
-      "transitions": [],
+      "transitions": [
+        {
+          "to": "sEditorMeeting",
+          "op": "click",
+          "action": "ui.click(the note result row)",
+          "target": "the search result note row",
+          "find": {
+            "by": "class",
+            "value": "ViewGroup",
+            "match": "icontains",
+            "clickable_only": true,
+            "subtree_text": "${title}",
+            "tap_point": [
+              0.3,
+              0.5
+            ],
+            "child_index": 0
+          }
+        },
+        {
+          "to": "sEditorRecipe",
+          "op": "click",
+          "action": "ui.click(the note result row)",
+          "target": "the search result note row",
+          "find": {
+            "by": "class",
+            "value": "ViewGroup",
+            "match": "icontains",
+            "clickable_only": true,
+            "subtree_text": "${title}",
+            "tap_point": [
+              0.3,
+              0.5
+            ],
+            "child_index": 0
+          }
+        }
+      ],
       "explored": [
         "Joplin notes search and todo checkbox flow."
       ]
@@ -147,15 +189,123 @@
           {
             "kind": "none_desc_prefix",
             "value": "to-do: ${title}"
+          },
+          {
+            "kind": "multiple_text",
+            "value": "${title}"
           }
         ]
       },
       "signature": {
         "resource_ids": []
       },
-      "transitions": [],
+      "transitions": [
+        {
+          "to": "sEditorMeeting",
+          "op": "click",
+          "action": "ui.click(the note result row)",
+          "target": "the search result note row",
+          "find": {
+            "by": "class",
+            "value": "ViewGroup",
+            "match": "icontains",
+            "clickable_only": true,
+            "subtree_text": "${title}",
+            "tap_point": [
+              0.3,
+              0.5
+            ],
+            "child_index": 0
+          }
+        },
+        {
+          "to": "sEditorRecipe",
+          "op": "click",
+          "action": "ui.click(the note result row)",
+          "target": "the search result note row",
+          "find": {
+            "by": "class",
+            "value": "ViewGroup",
+            "match": "icontains",
+            "clickable_only": true,
+            "subtree_text": "${title}",
+            "tap_point": [
+              0.3,
+              0.5
+            ],
+            "child_index": 0
+          }
+        }
+      ],
       "explored": [
         "Joplin notes search and todo checkbox flow."
+      ]
+    },
+    {
+      "id": "sEditorMeeting",
+      "label": "Joplin note viewer - attendees line",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "clickable_desc",
+            "value": "Edit, collapsed"
+          },
+          {
+            "kind": "text_regex",
+            "value": "(?i)\\b\\d+\\s+(?:people|attendees|individuals|participants)\\s+(?:were present|attended|participated)\\b"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "capture": {
+        "attendees": {
+          "by": "text",
+          "value": "(?i)^\\d+\\s+(?:people|attendees|individuals|participants)\\b.*$",
+          "match": "regex",
+          "pattern": "(?m)(\\d+)\\s+(?:people|attendees|individuals|participants)"
+        }
+      },
+      "transitions": [],
+      "explored": [
+        "Note body contains \"<N> (people|attendees|individuals|participants) (were present|attended|participated)\"; capture N."
+      ]
+    },
+    {
+      "id": "sEditorRecipe",
+      "label": "Joplin note viewer - recipe ingredient quantity",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "text_contains",
+            "value": "Ingredients:"
+          },
+          {
+            "kind": "text_contains",
+            "value": "${ingredient}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "capture": {
+        "qty": {
+          "by": "text",
+          "value": "${ingredient}",
+          "match": "icontains",
+          "child_index": 0,
+          "pattern": "([0-9/]+\\s+[A-Za-z]+)\\s+${ingredient}\\b"
+        }
+      },
+      "transitions": [],
+      "explored": [
+        "Note body line \"<amount> <unit> <ingredient>\"; capture amount/unit."
       ]
     }
   ]

@@ -2719,6 +2719,37 @@
           "examples": [
             "Is the note titled 'To-Do List' in the Joplin app marked as a todo item? Respond with either 'True' if it is a todo or 'False' if not."
           ]
+        },
+        {
+          "kind": "meeting_attendees",
+          "description": "Answer with the attendee count in a named Joplin meeting note.",
+          "fields": {
+            "title": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "How many attendees were present in the meeting titled '{title}' in the Joplin app? Express your answer as just a single number."
+          ],
+          "examples": [
+            "How many attendees were present in the meeting titled 'Employee Performance Evaluation' in the Joplin app? Express your answer as just a single number."
+          ]
+        },
+        {
+          "kind": "recipe_ingredient_quantity",
+          "description": "Answer with the ingredient quantity in a named Joplin recipe note.",
+          "fields": {
+            "ingredient": "text",
+            "title": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "What quantity of {ingredient} do I need for the recipe '{title}' in the Joplin app? Express your answer in the format <amount> <unit> where both the amount and unit exactly match the format in the recipe."
+          ],
+          "examples": [
+            "What quantity of spirulina do I need for the recipe 'Chicken Alfredo' in the Joplin app? Express your answer in the format <amount> <unit> where both the amount and unit exactly match the format in the recipe."
+          ]
         }
       ],
       "tasks": [
@@ -2733,6 +2764,42 @@
               "values": [],
               "default": "",
               "example": "To-Do List"
+            }
+          }
+        },
+        {
+          "id": "meeting_attendees",
+          "description": "Answer with the attendee count in a named Joplin meeting note.",
+          "params": {
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Meeting note title.",
+              "values": [],
+              "default": "",
+              "example": "Employee Performance Evaluation"
+            }
+          }
+        },
+        {
+          "id": "recipe_ingredient_quantity",
+          "description": "Answer with the ingredient quantity in a named Joplin recipe note.",
+          "params": {
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Recipe note title.",
+              "values": [],
+              "default": "",
+              "example": "Chicken Alfredo"
+            },
+            "ingredient": {
+              "type": "text",
+              "required": true,
+              "description": "Ingredient name.",
+              "values": [],
+              "default": "",
+              "example": "spirulina"
             }
           }
         }

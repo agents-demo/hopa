@@ -766,6 +766,12 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `AndroidWorld Joplin note content questions route to its anchor`() {
+        assertEquals("Joplin (Notes)", AnchorCatalog.target(apps, "How many attendees were present in the meeting titled 'Employee Performance Evaluation' in the Joplin app? Express your answer as just a single number.")?.name)
+        assertEquals("Joplin (Notes)", AnchorCatalog.target(apps, "What quantity of spirulina do I need for the recipe 'Chicken Alfredo' in the Joplin app? Express your answer in the format <amount> <unit> where both the amount and unit exactly match the format in the recipe.")?.name)
+    }
+
+    @Test
     fun `AndroidWorld stopwatch goals route to the clock anchor`() {
         assertEquals("Clock", AnchorCatalog.target(apps, "Run the stopwatch.")?.name)
         assertEquals("Clock", AnchorCatalog.target(apps, "Pause the stopwatch.")?.name)
