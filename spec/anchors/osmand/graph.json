@@ -3,8 +3,8 @@
     "app": "OsmAnd",
     "package": "net.osmand",
     "screen": "1080x2400",
-    "states": "6",
-    "transitions": "6",
+    "states": "23",
+    "transitions": "26",
     "task": "Add a favorite location marker for ${location} in the OsmAnd maps app.",
     "note": "Shaped from the AndroidWorld OsmAndFavorite model run and live uiautomator dumps of net.osmand: map search -> result -> context menu Add -> Add Favorite name -> Save (then). add_marker reuses s0->s1->s2->s3 then taps Marker and finishes with then.",
     "generated_from": "live uiautomator dumps of net.osmand",
@@ -48,6 +48,25 @@
           "find": {
             "by": "resource-id",
             "value": "net.osmand:id/map_search_button",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "mHome",
+          "op": "launch",
+          "action": "ui.launch(Markor to create the GPX track file)",
+          "target": "launch Markor to write the track GPX",
+          "find": null,
+          "text": "net.gsantner.markor"
+        },
+        {
+          "to": "oMenu",
+          "op": "click",
+          "action": "ui.click(Open OsmAnd menu)",
+          "target": "the OsmAnd map menu button",
+          "find": {
+            "by": "resource-id",
+            "value": "net.osmand:id/map_menu_button",
             "match": "exact"
           }
         }
@@ -291,6 +310,717 @@
       ],
       "explored": [
         "Saving the named favorite writes favorites.gpx and returns to the map; Save finishes with then."
+      ]
+    },
+    {
+      "id": "mHome",
+      "label": "Markor Files list - create GPX file",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/fab_add_new_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/ui__filesystem_dialog__list"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/nav_notebook"
+          },
+          {
+            "kind": "text",
+            "value": "Markor"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/fab_add_new_item"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "mName",
+          "op": "click",
+          "action": "ui.click(Create a new file or folder)",
+          "target": "the create new file or folder button",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/fab_add_new_item",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Markor file list ready to create the GPX file."
+      ]
+    },
+    {
+      "id": "mDialog",
+      "label": "Markor new file dialog fallback",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__ext"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/new_file_dialog__name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "mName",
+          "op": "click",
+          "action": "ui.click(Name field)",
+          "target": "the Name field",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Fallback when the new file dialog does not focus the name yet."
+      ]
+    },
+    {
+      "id": "mName",
+      "label": "Markor dialog Name field focused",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name"
+          },
+          {
+            "kind": "focused_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/new_file_dialog__name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "mNamed",
+          "op": "set_text",
+          "action": "ui.type(GPX file name)",
+          "target": "the focused Name field",
+          "find": null,
+          "text": "${fname}"
+        }
+      ],
+      "explored": [
+        "Name field focused."
+      ]
+    },
+    {
+      "id": "mNamed",
+      "label": "Markor dialog GPX file name entered",
+      "final": false,
+      "identify": {
+        "priority": 55,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name"
+          },
+          {
+            "kind": "focused_text",
+            "value": "${fname}",
+            "id": "net.gsantner.markor:id/new_file_dialog__name"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__ext"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/new_file_dialog__name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "mExt",
+          "op": "click",
+          "action": "ui.click(desc='Extension field')",
+          "target": "the Extension field",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/new_file_dialog__ext",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "GPX name entered; focus the extension."
+      ]
+    },
+    {
+      "id": "mExt",
+      "label": "Markor dialog Extension field focused",
+      "final": false,
+      "identify": {
+        "priority": 56,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__ext"
+          },
+          {
+            "kind": "focused_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__ext"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/new_file_dialog__ext"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "mExtTyped",
+          "op": "set_text",
+          "action": "ui.type(GPX extension)",
+          "target": "the focused Extension field",
+          "find": null,
+          "text": ".${ext}"
+        }
+      ],
+      "explored": [
+        "Extension field focused."
+      ]
+    },
+    {
+      "id": "mExtTyped",
+      "label": "Markor dialog GPX extension entered",
+      "final": false,
+      "identify": {
+        "priority": 56,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/new_file_dialog__name"
+          },
+          {
+            "kind": "focused_text",
+            "value": ".${ext}",
+            "id": "net.gsantner.markor:id/new_file_dialog__ext"
+          },
+          {
+            "kind": "has_id",
+            "value": "android:id/button1"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/new_file_dialog__name"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "mEditor",
+          "op": "click",
+          "action": "ui.click(OK)",
+          "target": "the OK button in the new file dialog",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button1",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Extension entered; OK creates the GPX file."
+      ]
+    },
+    {
+      "id": "mEditor",
+      "label": "Markor editor - blank GPX note open",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "mTyped",
+          "op": "set_text",
+          "action": "ui.type(GPX track XML)",
+          "target": "the note editor",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+            "match": "exact"
+          },
+          "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><gpx version=\"1.1\" creator=\"HOPA\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><name>HOPA track</name><trkseg>${w1}${w2}${w3}${w4}</trkseg></trk></gpx>"
+        }
+      ],
+      "explored": [
+        "Blank GPX editor ready."
+      ]
+    },
+    {
+      "id": "mTyped",
+      "label": "Markor editor - GPX XML entered",
+      "final": false,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "text_prefix",
+            "value": "<?xml",
+            "id": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "mSaved",
+          "op": "click",
+          "action": "ui.click(desc='Save')",
+          "target": "the Save button in the tool bar",
+          "find": {
+            "by": "resource-id",
+            "value": "net.gsantner.markor:id/action_save",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "GPX XML entered; save the file."
+      ]
+    },
+    {
+      "id": "mSaved",
+      "label": "Markor GPX note saved",
+      "final": false,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          },
+          {
+            "kind": "text_prefix",
+            "value": "<?xml",
+            "id": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s0",
+          "op": "launch",
+          "action": "ui.launch(OsmAnd to import the saved GPX track)",
+          "target": "launch OsmAnd to import the GPX",
+          "find": null,
+          "text": "net.osmand"
+        }
+      ],
+      "explored": [
+        "Saved GPX file; launch OsmAnd."
+      ]
+    },
+    {
+      "id": "oMenu",
+      "label": "OsmAnd menu - Plan a route entry",
+      "final": false,
+      "identify": {
+        "priority": 85,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Plan a route"
+          },
+          {
+            "kind": "text",
+            "value": "Browse map"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "oPlanDialog",
+          "op": "click",
+          "action": "ui.click(Plan a route)",
+          "target": "the Plan a route menu row",
+          "find": {
+            "by": "text",
+            "value": "Plan a route",
+            "match": "exact",
+            "tap": "clickable_ancestor",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Map menu has Plan a route."
+      ]
+    },
+    {
+      "id": "oPlanDialog",
+      "label": "OsmAnd Plan a route dialog - Import track",
+      "final": false,
+      "identify": {
+        "priority": 86,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Plan a route"
+          },
+          {
+            "kind": "text",
+            "value": "Import track"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "oPicker",
+          "op": "click",
+          "action": "ui.click(Import track)",
+          "target": "Import track row",
+          "find": {
+            "by": "text",
+            "value": "Import track",
+            "match": "exact",
+            "tap": "clickable_ancestor",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Plan a route dialog can import a GPX track."
+      ]
+    },
+    {
+      "id": "oPicker",
+      "label": "DocumentsUI picker - file list with roots button",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/dir_list"
+          },
+          {
+            "kind": "desc",
+            "value": "Show roots"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.documentsui:id/dir_list"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "oRoots",
+          "op": "click",
+          "action": "ui.click(Show roots)",
+          "target": "Show roots button in picker",
+          "find": {
+            "by": "desc",
+            "value": "Show roots",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Track picker opens Recent; open roots to reach Documents."
+      ]
+    },
+    {
+      "id": "oRoots",
+      "label": "DocumentsUI roots drawer - Documents root",
+      "final": false,
+      "identify": {
+        "priority": 78,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/drawer_roots"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.documentsui:id/drawer_roots"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "oStorage",
+          "op": "click",
+          "action": "ui.click(Device storage root)",
+          "target": "the device storage root in the picker drawer",
+          "find": {
+            "by": "text",
+            "value": "sdk_gphone64_x86_64",
+            "match": "exact",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Roots drawer lists Documents where Markor saves files."
+      ]
+    },
+    {
+      "id": "oImported",
+      "label": "OsmAnd Plan a route - imported GPX track ready",
+      "final": true,
+      "identify": {
+        "priority": 88,
+        "conditions": [
+          {
+            "kind": "desc",
+            "value": "Save"
+          },
+          {
+            "kind": "text_prefix",
+            "value": "points:"
+          },
+          {
+            "kind": "text",
+            "value": "Plan a route"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [],
+      "explored": [
+        "Imported GPX track is saved in OsmAnd's tracks folder."
+      ]
+    },
+    {
+      "id": "oDocsFolder",
+      "label": "DocumentsUI Documents folder - Markor folder",
+      "final": false,
+      "identify": {
+        "priority": 66,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/dir_list"
+          },
+          {
+            "kind": "text",
+            "value": "Markor",
+            "id": "android:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.documentsui:id/dir_list"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "oDocs",
+          "op": "click",
+          "action": "ui.click(Markor folder)",
+          "target": "the Markor folder in Documents",
+          "find": {
+            "by": "text",
+            "value": "Markor",
+            "match": "exact",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Markor saves notes under Documents/Markor."
+      ]
+    },
+    {
+      "id": "oDocs",
+      "label": "DocumentsUI Markor folder - created GPX file",
+      "final": false,
+      "identify": {
+        "priority": 67,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/dir_list"
+          },
+          {
+            "kind": "text",
+            "value": "${fname}.${ext}",
+            "id": "android:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.documentsui:id/dir_list"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "oImported",
+          "op": "click",
+          "action": "ui.click(the created GPX track file)",
+          "target": "the created GPX file in Documents/Markor",
+          "find": {
+            "by": "text",
+            "value": "${fname}.${ext}",
+            "match": "exact",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Documents/Markor shows the created GPX file; tapping imports it."
+      ]
+    },
+    {
+      "id": "oStorage",
+      "label": "DocumentsUI device storage root - folder list",
+      "final": false,
+      "identify": {
+        "priority": 63,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/dir_list"
+          },
+          {
+            "kind": "text",
+            "value": "DCIM",
+            "id": "android:id/title"
+          },
+          {
+            "kind": "text",
+            "value": "Documents",
+            "id": "android:id/title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.documentsui:id/dir_list"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "oDocsFolder",
+          "op": "click",
+          "action": "ui.click(Documents folder)",
+          "target": "the Documents folder in device storage",
+          "find": {
+            "by": "text",
+            "value": "Documents",
+            "match": "exact",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Device storage shows the Documents folder where Markor saves files."
       ]
     }
   ]

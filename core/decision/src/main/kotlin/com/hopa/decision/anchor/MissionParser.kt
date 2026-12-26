@@ -65,7 +65,7 @@ object MissionParser {
             val input = if (spec.keepLines) raw else stripped
             if (spec.keepLines) {
                 if (!keepLinesTypable.matches(input)) continue
-            } else if (!typable.matches(input)) {
+            } else if (!typable.matches(input) && !(spec.allowLatin && typableLatin.matches(input))) {
                 continue
             }
             val match = spec.pattern.matchEntire(input) ?: continue
@@ -106,6 +106,17 @@ object MissionParser {
             for ((target, specDerive) in spec.derive) {
                 variables[specDerive.source]?.let { sourceValue ->
                     specDerive.values[sourceValue.lowercase()]?.let { variables[target] = it }
+                }
+            }
+            // Defaults may combine derived values (for example a filename built
+            // from several derived tokens); expand them once the derived tokens
+            // exist.
+            for ((field, _) in spec.defaults) {
+                val value = variables[field] ?: continue
+                if (value.contains("\${")) {
+                    variables[field] = Regex("""\$\{(\w+)\}""").replace(value) { m ->
+                        variables[m.groupValues[1]] ?: m.value
+                    }
                 }
             }
             for ((prefix, source) in spec.splitLists) {

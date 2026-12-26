@@ -162,6 +162,20 @@
         "finish"
       ],
       "expected": "s0"
+    },
+    {
+      "id": "tr1-launch",
+      "task": "Save a track with waypoints Ruggell, Liechtenstein, Bendern, Liechtenstein in the OsmAnd maps app in the same order as listed.",
+      "kind": "save_track",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "mHome",
+        "finish"
+      ],
+      "expected": "mHome"
     }
   ]
 }

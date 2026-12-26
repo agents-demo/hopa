@@ -153,6 +153,8 @@ data class MissionSpec(
     val rangeRegex: Map<String, RangeRegexSpec> = emptyMap(),
     /** Match the raw mission with line breaks preserved (CSV/text-block multi-row goals). */
     val keepLines: Boolean = false,
+    /** Allow accented Latin prompt text for this mission (e.g. Liechtenstein place names). */
+    val allowLatin: Boolean = false,
     /** Derived variables: target -> source field + lookup values (category -> swipe group). */
     val derive: Map<String, DeriveSpec> = emptyMap(),
     /** The task template the rules see verbatim; when absent the policy masks the mission. */

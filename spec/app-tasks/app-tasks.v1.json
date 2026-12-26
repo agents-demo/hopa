@@ -3500,6 +3500,28 @@
           }
         },
         {
+          "id": "save_track",
+          "description": "Save an OsmAnd track with the listed waypoint locations in order.",
+          "params": {
+            "w1": {
+              "type": "text",
+              "required": true,
+              "description": "First waypoint.",
+              "example": "Ruggell, Liechtenstein"
+            },
+            "w2": {
+              "type": "text",
+              "required": true,
+              "description": "Second waypoint.",
+              "example": "Bendern, Liechtenstein"
+            }
+          },
+          "anchor": {
+            "kind": "save_track",
+            "mission": "Save a track with waypoints {w1}, {w2} in the OsmAnd maps app in the same order as listed."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

@@ -2,6 +2,13 @@
 
 ## Unreleased - app
 
+- **OsmAnd track GPX import anchor** (`save_track`, with Latin place-name fields and
+  templated default filenames expanded after derived waypoint codes): parses the listed
+  Liechtenstein waypoints in order, writes their latitude/longitude as GPX `<trkpt>` XML
+  through Markor's new-file dialog, then imports the saved file via OsmAnd's map menu →
+  Plan a route → Import track and DocumentsUI device storage → Documents/Markor.
+  Benchmark: `OsmAndTrack` passes with every step from `anchors` and no handoffs on seeds
+  30 and 123 (15 steps, 28,574 / 20,198 planner tokens), reward 1.0.
 - **Retro Music duration playlist anchor** (`playlist_duration` with on-device
   `MediaHints` reading MediaStore durations, debug-only `READ_MEDIA_AUDIO` permission,
   synthetic `playlist:1..8` nodes captured into songs `s1..s8`, max-y row scrolling, and

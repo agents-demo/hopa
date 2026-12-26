@@ -54,6 +54,156 @@
         }
       },
       "engine_task": "add location marker"
+    },
+    {
+      "kind": "save_track",
+      "pattern": "^(?:please\\s+)?save\\s+a\\s+track\\s+with\\s+waypoints\\s+(?P<w1>Oberplanken, Liechtenstein|Rotenboden, Liechtenstein|Schaanwald, Liechtenstein|Schönberg, Liechtenstein|Balzers, Liechtenstein|Bendern, Liechtenstein|Nendeln, Liechtenstein|Planken, Liechtenstein|Ruggell, Liechtenstein|Triesen, Liechtenstein|Malbun, Liechtenstein|Schaan, Liechtenstein),\\s*(?P<w2>Oberplanken, Liechtenstein|Rotenboden, Liechtenstein|Schaanwald, Liechtenstein|Schönberg, Liechtenstein|Balzers, Liechtenstein|Bendern, Liechtenstein|Nendeln, Liechtenstein|Planken, Liechtenstein|Ruggell, Liechtenstein|Triesen, Liechtenstein|Malbun, Liechtenstein|Schaan, Liechtenstein)(?:,\\s*(?P<w3>Oberplanken, Liechtenstein|Rotenboden, Liechtenstein|Schaanwald, Liechtenstein|Schönberg, Liechtenstein|Balzers, Liechtenstein|Bendern, Liechtenstein|Nendeln, Liechtenstein|Planken, Liechtenstein|Ruggell, Liechtenstein|Triesen, Liechtenstein|Malbun, Liechtenstein|Schaan, Liechtenstein))?(?:,\\s*(?P<w4>Oberplanken, Liechtenstein|Rotenboden, Liechtenstein|Schaanwald, Liechtenstein|Schönberg, Liechtenstein|Balzers, Liechtenstein|Bendern, Liechtenstein|Nendeln, Liechtenstein|Planken, Liechtenstein|Ruggell, Liechtenstein|Triesen, Liechtenstein|Malbun, Liechtenstein|Schaan, Liechtenstein))?\\s+in\\s+the\\s+osmand\\s+maps\\s+app\\s+in\\s+the\\s+same\\s+order\\s+as\\s+listed\\.?$",
+      "fields": {
+        "w1": "text",
+        "w2": "text",
+        "fname": "text",
+        "ext": "text"
+      },
+      "choices": {
+        "w1": {
+          "balzers, liechtenstein": "<trkpt lat=\"47.0688832\" lon=\"9.5061564\"/>",
+          "bendern, liechtenstein": "<trkpt lat=\"47.2122151\" lon=\"9.5062101\"/>",
+          "malbun, liechtenstein": "<trkpt lat=\"47.1026191\" lon=\"9.6083057\"/>",
+          "nendeln, liechtenstein": "<trkpt lat=\"47.1973857\" lon=\"9.5430636\"/>",
+          "oberplanken, liechtenstein": "<trkpt lat=\"47.1784977\" lon=\"9.5450163\"/>",
+          "planken, liechtenstein": "<trkpt lat=\"47.1858882\" lon=\"9.5452201\"/>",
+          "rotenboden, liechtenstein": "<trkpt lat=\"47.1275785\" lon=\"9.5387131\"/>",
+          "ruggell, liechtenstein": "<trkpt lat=\"47.23976\" lon=\"9.5262837\"/>",
+          "schaan, liechtenstein": "<trkpt lat=\"47.1663432\" lon=\"9.5103085\"/>",
+          "schaanwald, liechtenstein": "<trkpt lat=\"47.2165476\" lon=\"9.5699984\"/>",
+          "schönberg, liechtenstein": "<trkpt lat=\"47.1303814\" lon=\"9.5930117\"/>",
+          "triesen, liechtenstein": "<trkpt lat=\"47.106997\" lon=\"9.5274854\"/>"
+        },
+        "w2": {
+          "balzers, liechtenstein": "<trkpt lat=\"47.0688832\" lon=\"9.5061564\"/>",
+          "bendern, liechtenstein": "<trkpt lat=\"47.2122151\" lon=\"9.5062101\"/>",
+          "malbun, liechtenstein": "<trkpt lat=\"47.1026191\" lon=\"9.6083057\"/>",
+          "nendeln, liechtenstein": "<trkpt lat=\"47.1973857\" lon=\"9.5430636\"/>",
+          "oberplanken, liechtenstein": "<trkpt lat=\"47.1784977\" lon=\"9.5450163\"/>",
+          "planken, liechtenstein": "<trkpt lat=\"47.1858882\" lon=\"9.5452201\"/>",
+          "rotenboden, liechtenstein": "<trkpt lat=\"47.1275785\" lon=\"9.5387131\"/>",
+          "ruggell, liechtenstein": "<trkpt lat=\"47.23976\" lon=\"9.5262837\"/>",
+          "schaan, liechtenstein": "<trkpt lat=\"47.1663432\" lon=\"9.5103085\"/>",
+          "schaanwald, liechtenstein": "<trkpt lat=\"47.2165476\" lon=\"9.5699984\"/>",
+          "schönberg, liechtenstein": "<trkpt lat=\"47.1303814\" lon=\"9.5930117\"/>",
+          "triesen, liechtenstein": "<trkpt lat=\"47.106997\" lon=\"9.5274854\"/>"
+        },
+        "w3": {
+          "balzers, liechtenstein": "<trkpt lat=\"47.0688832\" lon=\"9.5061564\"/>",
+          "bendern, liechtenstein": "<trkpt lat=\"47.2122151\" lon=\"9.5062101\"/>",
+          "malbun, liechtenstein": "<trkpt lat=\"47.1026191\" lon=\"9.6083057\"/>",
+          "nendeln, liechtenstein": "<trkpt lat=\"47.1973857\" lon=\"9.5430636\"/>",
+          "oberplanken, liechtenstein": "<trkpt lat=\"47.1784977\" lon=\"9.5450163\"/>",
+          "planken, liechtenstein": "<trkpt lat=\"47.1858882\" lon=\"9.5452201\"/>",
+          "rotenboden, liechtenstein": "<trkpt lat=\"47.1275785\" lon=\"9.5387131\"/>",
+          "ruggell, liechtenstein": "<trkpt lat=\"47.23976\" lon=\"9.5262837\"/>",
+          "schaan, liechtenstein": "<trkpt lat=\"47.1663432\" lon=\"9.5103085\"/>",
+          "schaanwald, liechtenstein": "<trkpt lat=\"47.2165476\" lon=\"9.5699984\"/>",
+          "schönberg, liechtenstein": "<trkpt lat=\"47.1303814\" lon=\"9.5930117\"/>",
+          "triesen, liechtenstein": "<trkpt lat=\"47.106997\" lon=\"9.5274854\"/>"
+        },
+        "w4": {
+          "balzers, liechtenstein": "<trkpt lat=\"47.0688832\" lon=\"9.5061564\"/>",
+          "bendern, liechtenstein": "<trkpt lat=\"47.2122151\" lon=\"9.5062101\"/>",
+          "malbun, liechtenstein": "<trkpt lat=\"47.1026191\" lon=\"9.6083057\"/>",
+          "nendeln, liechtenstein": "<trkpt lat=\"47.1973857\" lon=\"9.5430636\"/>",
+          "oberplanken, liechtenstein": "<trkpt lat=\"47.1784977\" lon=\"9.5450163\"/>",
+          "planken, liechtenstein": "<trkpt lat=\"47.1858882\" lon=\"9.5452201\"/>",
+          "rotenboden, liechtenstein": "<trkpt lat=\"47.1275785\" lon=\"9.5387131\"/>",
+          "ruggell, liechtenstein": "<trkpt lat=\"47.23976\" lon=\"9.5262837\"/>",
+          "schaan, liechtenstein": "<trkpt lat=\"47.1663432\" lon=\"9.5103085\"/>",
+          "schaanwald, liechtenstein": "<trkpt lat=\"47.2165476\" lon=\"9.5699984\"/>",
+          "schönberg, liechtenstein": "<trkpt lat=\"47.1303814\" lon=\"9.5930117\"/>",
+          "triesen, liechtenstein": "<trkpt lat=\"47.106997\" lon=\"9.5274854\"/>"
+        }
+      },
+      "derive": {
+        "code1": {
+          "source": "w1",
+          "values": {
+            "balzers, liechtenstein": "balzers",
+            "bendern, liechtenstein": "bendern",
+            "malbun, liechtenstein": "malbun",
+            "nendeln, liechtenstein": "nendeln",
+            "oberplanken, liechtenstein": "oberplanken",
+            "planken, liechtenstein": "planken",
+            "rotenboden, liechtenstein": "rotenboden",
+            "ruggell, liechtenstein": "ruggell",
+            "schaan, liechtenstein": "schaan",
+            "schaanwald, liechtenstein": "schaanwald",
+            "schönberg, liechtenstein": "schonberg",
+            "triesen, liechtenstein": "triesen"
+          }
+        },
+        "code2": {
+          "source": "w2",
+          "values": {
+            "balzers, liechtenstein": "balzers",
+            "bendern, liechtenstein": "bendern",
+            "malbun, liechtenstein": "malbun",
+            "nendeln, liechtenstein": "nendeln",
+            "oberplanken, liechtenstein": "oberplanken",
+            "planken, liechtenstein": "planken",
+            "rotenboden, liechtenstein": "rotenboden",
+            "ruggell, liechtenstein": "ruggell",
+            "schaan, liechtenstein": "schaan",
+            "schaanwald, liechtenstein": "schaanwald",
+            "schönberg, liechtenstein": "schonberg",
+            "triesen, liechtenstein": "triesen"
+          }
+        },
+        "code3": {
+          "source": "w3",
+          "values": {
+            "balzers, liechtenstein": "balzers",
+            "bendern, liechtenstein": "bendern",
+            "malbun, liechtenstein": "malbun",
+            "nendeln, liechtenstein": "nendeln",
+            "oberplanken, liechtenstein": "oberplanken",
+            "planken, liechtenstein": "planken",
+            "rotenboden, liechtenstein": "rotenboden",
+            "ruggell, liechtenstein": "ruggell",
+            "schaan, liechtenstein": "schaan",
+            "schaanwald, liechtenstein": "schaanwald",
+            "schönberg, liechtenstein": "schonberg",
+            "triesen, liechtenstein": "triesen"
+          }
+        },
+        "code4": {
+          "source": "w4",
+          "values": {
+            "balzers, liechtenstein": "balzers",
+            "bendern, liechtenstein": "bendern",
+            "malbun, liechtenstein": "malbun",
+            "nendeln, liechtenstein": "nendeln",
+            "oberplanken, liechtenstein": "oberplanken",
+            "planken, liechtenstein": "planken",
+            "rotenboden, liechtenstein": "rotenboden",
+            "ruggell, liechtenstein": "ruggell",
+            "schaan, liechtenstein": "schaan",
+            "schaanwald, liechtenstein": "schaanwald",
+            "schönberg, liechtenstein": "schonberg",
+            "triesen, liechtenstein": "triesen"
+          }
+        }
+      },
+      "defaults": {
+        "w3": "",
+        "w4": "",
+        "code1": "",
+        "code2": "",
+        "code3": "",
+        "code4": "",
+        "ext": "gpx",
+        "fname": "hopa_track_${code1}_${code2}_${code3}_${code4}"
+      },
+      "engine_task": "save an OsmAnd track with the listed waypoints",
+      "allow_latin": true
     }
   ],
   "mask_vars": [
@@ -72,13 +222,34 @@
       "marker",
       "location",
       "osmand"
+    ],
+    "save_track": [
+      "track",
+      "waypoints",
+      "osmand",
+      "maps"
     ]
   },
-  "finish_states": [],
+  "finish_states": [
+    "oImported"
+  ],
   "out_of_scope_vars": {
     "add_favorite": "Adds a favorite marker at the searched location/coordinates; Save ends with then.",
-    "add_marker": "Adds a map marker at the searched location/coordinates (known Liechtenstein names map to their coordinates); Marker tap finishes with then."
+    "add_marker": "Adds a map marker at the searched location/coordinates (known Liechtenstein names map to their coordinates); Marker tap finishes with then.",
+    "save_track": "Creates a GPX track with the listed Liechtenstein waypoint coordinates in Markor, then imports it through OsmAnd's Plan a route -> Import track screen."
   },
   "error_texts": [],
-  "evidence_prefix": "osmand"
+  "evidence_prefix": "osmand",
+  "ui_packages": [
+    "com.google.android.documentsui",
+    "net.gsantner.markor"
+  ],
+  "kind_terminals": {
+    "save_track": [
+      "oImported"
+    ]
+  },
+  "outcomes": {
+    "oImported:save_track": "Done: track saved."
+  }
 }

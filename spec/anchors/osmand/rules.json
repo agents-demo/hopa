@@ -121,6 +121,234 @@
       "progress_value": "s3",
       "probability": 0.95,
       "description": "place context menu -> tap Marker (then)"
+    },
+    {
+      "id": "r-tr-launch-markor",
+      "decision": "mHome",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_track"
+      ],
+      "progress_kind": "history_not_has",
+      "progress_value": "mSaved",
+      "probability": 0.97,
+      "description": "Launch Markor to create the GPX file"
+    },
+    {
+      "id": "r-tr-markor-new",
+      "decision": "mName",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_track"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mHome",
+      "probability": 0.97,
+      "description": "Open the new file dialog in Markor"
+    },
+    {
+      "id": "r-tr-markor-focus-name",
+      "decision": "mName",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_track"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mDialog",
+      "probability": 0.97,
+      "description": "Focus the name field after the dialog opens"
+    },
+    {
+      "id": "r-tr-markor-type-name",
+      "decision": "mNamed",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_track"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mName",
+      "probability": 0.97,
+      "description": "Type the GPX file name"
+    },
+    {
+      "id": "r-tr-markor-focus-ext",
+      "decision": "mExt",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_track"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mNamed",
+      "probability": 0.97,
+      "description": "Focus the extension field"
+    },
+    {
+      "id": "r-tr-markor-type-ext",
+      "decision": "mExtTyped",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_track"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mExt",
+      "probability": 0.97,
+      "description": "Type the .gpx extension"
+    },
+    {
+      "id": "r-tr-markor-ok",
+      "decision": "mEditor",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_track"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mExtTyped",
+      "probability": 0.97,
+      "description": "Create the GPX file"
+    },
+    {
+      "id": "r-tr-markor-type-text",
+      "decision": "mTyped",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_track"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mEditor",
+      "probability": 0.97,
+      "description": "Type the GPX track XML"
+    },
+    {
+      "id": "r-tr-markor-save",
+      "decision": "mSaved",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_track"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mTyped",
+      "probability": 0.97,
+      "description": "Save the GPX note"
+    },
+    {
+      "id": "r-tr-launch-osmand",
+      "decision": "s0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_track"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "mSaved",
+      "probability": 0.97,
+      "description": "Launch OsmAnd after saving the GPX"
+    },
+    {
+      "id": "r-tr-open-menu",
+      "decision": "oMenu",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_track"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "mSaved",
+      "probability": 0.97,
+      "description": "Open the OsmAnd menu from the map"
+    },
+    {
+      "id": "r-tr-plan-route",
+      "decision": "oPlanDialog",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_track"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "oMenu",
+      "probability": 0.97,
+      "description": "Open Plan a route"
+    },
+    {
+      "id": "r-tr-import",
+      "decision": "oPicker",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_track"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "oPlanDialog",
+      "probability": 0.97,
+      "description": "Choose Import track"
+    },
+    {
+      "id": "r-tr-show-roots",
+      "decision": "oRoots",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_track"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "oPicker",
+      "probability": 0.97,
+      "description": "Show file picker roots"
+    },
+    {
+      "id": "r-tr-pick-storage",
+      "decision": "oStorage",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_track"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "oRoots",
+      "probability": 0.97,
+      "description": "Open device storage root in the picker"
+    },
+    {
+      "id": "r-tr-pick-documents",
+      "decision": "oDocsFolder",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_track"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "oStorage",
+      "probability": 0.97,
+      "description": "Open the Documents root"
+    },
+    {
+      "id": "r-tr-import-file",
+      "decision": "oImported",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_track"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "oDocs",
+      "probability": 0.97,
+      "description": "Tap the created GPX file to import"
+    },
+    {
+      "id": "r-tr-pick-markor",
+      "decision": "oDocs",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_track"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "oDocsFolder",
+      "probability": 0.97,
+      "description": "Open the Markor folder in Documents"
+    },
+    {
+      "id": "r-tr-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "save_track"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "oImported",
+      "probability": 0.97,
+      "description": "Imported GPX track is ready in OsmAnd"
     }
   ]
 }

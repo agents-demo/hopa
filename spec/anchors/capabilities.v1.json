@@ -4198,6 +4198,91 @@
             "Add a location marker for 47.1303814, 9.5930117 in the OsmAnd maps app.",
             "Add a location marker for Planken, Liechtenstein in the OsmAnd maps app."
           ]
+        },
+        {
+          "kind": "save_track",
+          "description": "Save an OsmAnd track with the listed waypoint locations in order.",
+          "fields": {
+            "w1": "text",
+            "w2": "text",
+            "fname": "text",
+            "ext": "text"
+          },
+          "choices": {
+            "w1": [
+              "balzers, liechtenstein",
+              "bendern, liechtenstein",
+              "malbun, liechtenstein",
+              "nendeln, liechtenstein",
+              "oberplanken, liechtenstein",
+              "planken, liechtenstein",
+              "rotenboden, liechtenstein",
+              "ruggell, liechtenstein",
+              "schaan, liechtenstein",
+              "schaanwald, liechtenstein",
+              "schönberg, liechtenstein",
+              "triesen, liechtenstein"
+            ],
+            "w2": [
+              "balzers, liechtenstein",
+              "bendern, liechtenstein",
+              "malbun, liechtenstein",
+              "nendeln, liechtenstein",
+              "oberplanken, liechtenstein",
+              "planken, liechtenstein",
+              "rotenboden, liechtenstein",
+              "ruggell, liechtenstein",
+              "schaan, liechtenstein",
+              "schaanwald, liechtenstein",
+              "schönberg, liechtenstein",
+              "triesen, liechtenstein"
+            ],
+            "w3": [
+              "balzers, liechtenstein",
+              "bendern, liechtenstein",
+              "malbun, liechtenstein",
+              "nendeln, liechtenstein",
+              "oberplanken, liechtenstein",
+              "planken, liechtenstein",
+              "rotenboden, liechtenstein",
+              "ruggell, liechtenstein",
+              "schaan, liechtenstein",
+              "schaanwald, liechtenstein",
+              "schönberg, liechtenstein",
+              "triesen, liechtenstein"
+            ],
+            "w4": [
+              "balzers, liechtenstein",
+              "bendern, liechtenstein",
+              "malbun, liechtenstein",
+              "nendeln, liechtenstein",
+              "oberplanken, liechtenstein",
+              "planken, liechtenstein",
+              "rotenboden, liechtenstein",
+              "ruggell, liechtenstein",
+              "schaan, liechtenstein",
+              "schaanwald, liechtenstein",
+              "schönberg, liechtenstein",
+              "triesen, liechtenstein"
+            ]
+          },
+          "defaults": {
+            "w3": "",
+            "w4": "",
+            "code1": "",
+            "code2": "",
+            "code3": "",
+            "code4": "",
+            "ext": "gpx",
+            "fname": "hopa_track_${code1}_${code2}_${code3}_${code4}"
+          },
+          "templates": [
+            "Save a track with waypoints {w1}, {w2} in the OsmAnd maps app in the same order as listed."
+          ],
+          "examples": [
+            "Save a track with waypoints Ruggell, Liechtenstein, Bendern, Liechtenstein in the OsmAnd maps app in the same order as listed.",
+            "Save a track with waypoints Schönberg, Liechtenstein, Triesen, Liechtenstein, Bendern, Liechtenstein in the OsmAnd maps app in the same order as listed."
+          ]
         }
       ],
       "tasks": [
@@ -4226,6 +4311,28 @@
               "values": [],
               "default": "",
               "example": "47.1303814, 9.5930117"
+            }
+          }
+        },
+        {
+          "id": "save_track",
+          "description": "Save an OsmAnd track with the listed waypoint locations in order.",
+          "params": {
+            "w1": {
+              "type": "text",
+              "required": true,
+              "description": "First waypoint.",
+              "values": [],
+              "default": "",
+              "example": "Ruggell, Liechtenstein"
+            },
+            "w2": {
+              "type": "text",
+              "required": true,
+              "description": "Second waypoint.",
+              "values": [],
+              "default": "",
+              "example": "Bendern, Liechtenstein"
             }
           }
         }

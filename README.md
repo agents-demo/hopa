@@ -317,6 +317,9 @@ address in one tap.
 - On Android, **OsmAnd** is covered by an anchor too: adding a favorite location marker
   searches the map for the location or coordinates, opens the result, taps Add, names the
   favorite and taps Save; adding a location marker uses the same search and taps Marker.
+  Track goals derive the requested waypoint coordinates, create a `.gpx` file in Markor
+  (via its new-file dialog and XML editor), then relaunch OsmAnd's map menu → Plan a route
+  → Import track and pick the file from Documents in DocumentsUI.
 - On Android, **Pro Expense** is covered by an anchor too: adding one or three expenses
   fills each Expense Entry form (swiping the category row per derived category group),
   picks the category and note and saves;

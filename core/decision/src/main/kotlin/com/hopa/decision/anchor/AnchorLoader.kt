@@ -149,6 +149,7 @@ object AnchorLoader {
                 )
             },
             keepLines = obj.bool("keep_lines"),
+            allowLatin = obj.bool("allow_latin"),
             derive = obj.obj("derive").mapValues { (_, v) ->
                 val d = v as? JsonObject ?: error("anchor data: bad derive entry")
                 DeriveSpec(

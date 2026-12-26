@@ -29,6 +29,40 @@
       "vars": {
         "location": "47.1858882, 9.5452201"
       }
+    },
+    {
+      "prompt": "Save a track with waypoints Ruggell, Liechtenstein, Bendern, Liechtenstein in the OsmAnd maps app in the same order as listed.",
+      "status": "OK",
+      "kind": "save_track",
+      "vars": {
+        "w1": "<trkpt lat=\"47.23976\" lon=\"9.5262837\"/>",
+        "w2": "<trkpt lat=\"47.2122151\" lon=\"9.5062101\"/>",
+        "w3": "",
+        "w4": "",
+        "code1": "ruggell",
+        "code2": "bendern",
+        "code3": "",
+        "code4": "",
+        "ext": "gpx",
+        "fname": "hopa_track_ruggell_bendern__"
+      }
+    },
+    {
+      "prompt": "Save a track with waypoints Schönberg, Liechtenstein, Triesen, Liechtenstein, Bendern, Liechtenstein in the OsmAnd maps app in the same order as listed.",
+      "status": "OK",
+      "kind": "save_track",
+      "vars": {
+        "w1": "<trkpt lat=\"47.1303814\" lon=\"9.5930117\"/>",
+        "w2": "<trkpt lat=\"47.106997\" lon=\"9.5274854\"/>",
+        "w3": "<trkpt lat=\"47.2122151\" lon=\"9.5062101\"/>",
+        "w4": "",
+        "code1": "schonberg",
+        "code2": "triesen",
+        "code3": "bendern",
+        "code4": "",
+        "ext": "gpx",
+        "fname": "hopa_track_schonberg_triesen_bendern_"
+      }
     }
   ]
 }
