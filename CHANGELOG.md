@@ -2,6 +2,14 @@
 
 ## Unreleased - app
 
+- **VLC two-playlist creation anchor** (`create_two_playlists`, with `split_lists`
+  mission-variable expansion for arbitrary 2–5 file lists per playlist): creates both
+  playlists in order through Browse → Internal memory → VLCVideos, using the new-playlist
+  field for each playlist's first file and the correct existing-playlist row for later
+  files, ending with `then`; the file list state now recognizes scrolled `.mp4` rows.
+  Benchmark: `VlcCreateTwoPlaylists` passes with every step from `anchors` and no handoffs
+  on seeds 30 (4+4 files, 47 steps, 17,800 planner tokens) and 123 (3+2 files, 32 steps,
+  17,514 planner tokens), reward 1.0; `VlcCreatePlaylist` re-verified on seed 30.
 - **Tasks due-next-week count anchor** (`tasks_due_next_week`, with grouping-by-due-date
   navigation, `preceding_id`/`preceding_text_regex` header capture, distinct `count` capture
   across scrolls, and `call_count` rule progress): groups My Tasks by due date, scrolls the

@@ -40,13 +40,32 @@
         "f3": "text"
       },
       "engine_task": "create VLC playlist"
+    },
+    {
+      "kind": "create_two_playlists",
+      "pattern": "^(?:please\\s+)?create\\s+a\\s+playlist\\s+titled\\s+\"(?P<playlist1>[^\"]+)\"\\s+with\\s+the\\s+following\\s+files\\s+in\\s+VLC\\s+\\(located\\s+in\\s+Internal\\s+Memory/VLCVideos\\),?\\s+in\\s+order:\\s+(?P<files1>.+?)\\.\\s+and\\s+then,\\s*create\\s+a\\s+playlist\\s+titled\\s+\"(?P<playlist2>[^\"]+)\"\\s+with\\s+the\\s+following\\s+files\\s+in\\s+VLC,\\s+in\\s+order:\\s+(?P<files2>.+?)\\.?$",
+      "fields": {
+        "playlist1": "text",
+        "files1": "text",
+        "playlist2": "text",
+        "files2": "text"
+      },
+      "split_lists": {
+        "f": "files1",
+        "g": "files2"
+      },
+      "engine_task": "create two VLC playlists"
     }
   ],
   "mask_vars": [
-    "playlist",
     "f1",
     "f2",
-    "f3"
+    "f3",
+    "files1",
+    "files2",
+    "playlist",
+    "playlist1",
+    "playlist2"
   ],
   "task_mask": true,
   "label_cues": {
@@ -59,6 +78,11 @@
       "create",
       "playlist",
       "vlc"
+    ],
+    "create_two_playlists": [
+      "create",
+      "playlist",
+      "vlc"
     ]
   },
   "kind_terminals": {
@@ -67,6 +91,9 @@
     ],
     "create_playlist_three": [
       "sFinish"
+    ],
+    "create_two_playlists": [
+      "sFinish"
     ]
   },
   "finish_states": [
@@ -74,7 +101,8 @@
   ],
   "out_of_scope_vars": {
     "create_playlist_two": "Creates a VLC playlist from two named files in Internal Memory/VLCVideos, in order, via per-row More Actions -> Add to playlist.",
-    "create_playlist_three": "Creates a VLC playlist from three named files in Internal Memory/VLCVideos, in order, via per-row More Actions -> Add to playlist."
+    "create_playlist_three": "Creates a VLC playlist from three named files in Internal Memory/VLCVideos, in order, via per-row More Actions -> Add to playlist.",
+    "create_two_playlists": "Creates two VLC playlists from comma-separated file lists in Internal Memory/VLCVideos, in order, via per-row More Actions -> Add to playlist."
   },
   "error_texts": [],
   "evidence_prefix": "vlc"

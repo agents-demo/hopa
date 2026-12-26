@@ -786,6 +786,11 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `AndroidWorld two-playlist VLC goals route to the VLC anchor`() {
+        assertEquals("VLC", AnchorCatalog.target(apps, "Create a playlist titled \"Adventure Marathon\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: a.mp4, b.mp4. And then, create a playlist titled \"Ultimate Fails Series\" with the following files in VLC, in order: c.mp4, d.mp4.")?.name)
+    }
+
+    @Test
     fun `AndroidWorld stopwatch goals route to the clock anchor`() {
         assertEquals("Clock", AnchorCatalog.target(apps, "Run the stopwatch.")?.name)
         assertEquals("Clock", AnchorCatalog.target(apps, "Pause the stopwatch.")?.name)

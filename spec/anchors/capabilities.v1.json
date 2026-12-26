@@ -6387,6 +6387,24 @@
           "examples": [
             "Create a playlist titled \"Ultimate Fails Series\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: highlight_41_4K_2023_03_30.mp4, scene_68_4K_copy.mp4"
           ]
+        },
+        {
+          "kind": "create_two_playlists",
+          "description": "Create two VLC playlists from file lists in order.",
+          "fields": {
+            "playlist1": "text",
+            "files1": "text",
+            "playlist2": "text",
+            "files2": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Create a playlist titled \"{playlist1}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: {files1}. And then, create a playlist titled \"{playlist2}\" with the following files in VLC, in order: {files2}."
+          ],
+          "examples": [
+            "Create a playlist titled \"Adventure Marathon\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: a.mp4, b.mp4. And then, create a playlist titled \"Ultimate Fails Series\" with the following files in VLC, in order: c.mp4, d.mp4."
+          ]
         }
       ],
       "tasks": [
@@ -6455,6 +6473,44 @@
               "values": [],
               "default": "",
               "example": "episode_51_4K_backup.mp4"
+            }
+          }
+        },
+        {
+          "id": "create_two_playlists",
+          "description": "Create two VLC playlists from file lists in order.",
+          "params": {
+            "playlist1": {
+              "type": "text",
+              "required": true,
+              "description": "First playlist name.",
+              "values": [],
+              "default": "",
+              "example": "Adventure Marathon"
+            },
+            "files1": {
+              "type": "text",
+              "required": true,
+              "description": "Comma-separated first file list.",
+              "values": [],
+              "default": "",
+              "example": "a.mp4, b.mp4"
+            },
+            "playlist2": {
+              "type": "text",
+              "required": true,
+              "description": "Second playlist name.",
+              "values": [],
+              "default": "",
+              "example": "Ultimate Fails Series"
+            },
+            "files2": {
+              "type": "text",
+              "required": true,
+              "description": "Comma-separated second file list.",
+              "values": [],
+              "default": "",
+              "example": "c.mp4, d.mp4"
             }
           }
         }

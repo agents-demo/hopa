@@ -3916,6 +3916,40 @@
           }
         },
         {
+          "id": "create_two_playlists",
+          "description": "Create two VLC playlists from file lists in order.",
+          "params": {
+            "playlist1": {
+              "type": "text",
+              "required": true,
+              "description": "First playlist name.",
+              "example": "Adventure Marathon"
+            },
+            "files1": {
+              "type": "text",
+              "required": true,
+              "description": "Comma-separated first file list.",
+              "example": "a.mp4, b.mp4"
+            },
+            "playlist2": {
+              "type": "text",
+              "required": true,
+              "description": "Second playlist name.",
+              "example": "Ultimate Fails Series"
+            },
+            "files2": {
+              "type": "text",
+              "required": true,
+              "description": "Comma-separated second file list.",
+              "example": "c.mp4, d.mp4"
+            }
+          },
+          "anchor": {
+            "kind": "create_two_playlists",
+            "mission": "Create a playlist titled \"{playlist1}\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: {files1}. And then, create a playlist titled \"{playlist2}\" with the following files in VLC, in order: {files2}."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

@@ -8,7 +8,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "create_playlist_two",
-        "create_playlist_three"
+        "create_playlist_three",
+        "create_two_playlists"
       ],
       "progress_kind": "last_call",
       "progress_value": "sW1",
@@ -21,7 +22,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "create_playlist_two",
-        "create_playlist_three"
+        "create_playlist_three",
+        "create_two_playlists"
       ],
       "progress_kind": "last_call",
       "progress_value": "sW2",
@@ -34,7 +36,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "create_playlist_two",
-        "create_playlist_three"
+        "create_playlist_three",
+        "create_two_playlists"
       ],
       "progress_kind": "last_call",
       "progress_value": "sW3",
@@ -47,7 +50,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "create_playlist_two",
-        "create_playlist_three"
+        "create_playlist_three",
+        "create_two_playlists"
       ],
       "progress_kind": "last_call",
       "progress_value": "s0",
@@ -60,7 +64,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "create_playlist_two",
-        "create_playlist_three"
+        "create_playlist_three",
+        "create_two_playlists"
       ],
       "progress_kind": "last_call",
       "progress_value": "s1",
@@ -211,7 +216,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "create_playlist_two",
-        "create_playlist_three"
+        "create_playlist_three",
+        "create_two_playlists"
       ],
       "progress_kind": "last_call",
       "progress_value": "sFinish",
@@ -224,7 +230,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "create_playlist_two",
-        "create_playlist_three"
+        "create_playlist_three",
+        "create_two_playlists"
       ],
       "progress_kind": "last_call",
       "progress_value": "s2",
@@ -237,12 +244,463 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "create_playlist_two",
-        "create_playlist_three"
+        "create_playlist_three",
+        "create_two_playlists"
       ],
       "progress_kind": "last_call",
       "progress_value": "s2b",
       "probability": 0.95,
       "description": "scrolled Internal memory -> open VLCVideos folder"
+    },
+    {
+      "id": "r2p-open-f1",
+      "decision": "m1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_two_playlists"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s5",
+      "probability": 0.9,
+      "description": "Open file f1 menu"
+    },
+    {
+      "id": "r2p-open-f2",
+      "decision": "m2",
+      "intent_kind": "variable_value",
+      "variable": "f_count",
+      "intent_value": [
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m1",
+      "probability": 0.913,
+      "description": "After f1, more playlist 1 files -> f2"
+    },
+    {
+      "id": "r2p-open-g1-after-f1",
+      "decision": "m6",
+      "intent_kind": "variable_value",
+      "variable": "f_count",
+      "intent_value": [
+        "1"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m1",
+      "probability": 0.913,
+      "description": "After last playlist1 file f1 -> open g1"
+    },
+    {
+      "id": "r2p-open-f3",
+      "decision": "m3",
+      "intent_kind": "variable_value",
+      "variable": "f_count",
+      "intent_value": [
+        "3",
+        "4",
+        "5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m2",
+      "probability": 0.921,
+      "description": "After f2, more playlist 1 files -> f3"
+    },
+    {
+      "id": "r2p-open-g1-after-f2",
+      "decision": "m6",
+      "intent_kind": "variable_value",
+      "variable": "f_count",
+      "intent_value": [
+        "2"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m2",
+      "probability": 0.921,
+      "description": "After last playlist1 file f2 -> open g1"
+    },
+    {
+      "id": "r2p-open-f4",
+      "decision": "m4",
+      "intent_kind": "variable_value",
+      "variable": "f_count",
+      "intent_value": [
+        "4",
+        "5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m3",
+      "probability": 0.929,
+      "description": "After f3, more playlist 1 files -> f4"
+    },
+    {
+      "id": "r2p-open-g1-after-f3",
+      "decision": "m6",
+      "intent_kind": "variable_value",
+      "variable": "f_count",
+      "intent_value": [
+        "3"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m3",
+      "probability": 0.929,
+      "description": "After last playlist1 file f3 -> open g1"
+    },
+    {
+      "id": "r2p-open-f5",
+      "decision": "m5",
+      "intent_kind": "variable_value",
+      "variable": "f_count",
+      "intent_value": [
+        "5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m4",
+      "probability": 0.937,
+      "description": "After f4, more playlist 1 files -> f5"
+    },
+    {
+      "id": "r2p-open-g1-after-f4",
+      "decision": "m6",
+      "intent_kind": "variable_value",
+      "variable": "f_count",
+      "intent_value": [
+        "4"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m4",
+      "probability": 0.937,
+      "description": "After last playlist1 file f4 -> open g1"
+    },
+    {
+      "id": "r2p-open-g1-after-f5",
+      "decision": "m6",
+      "intent_kind": "variable_value",
+      "variable": "f_count",
+      "intent_value": [
+        "5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m5",
+      "probability": 0.945,
+      "description": "After f5 -> open g1"
+    },
+    {
+      "id": "r2p-open-g2",
+      "decision": "m7",
+      "intent_kind": "variable_value",
+      "variable": "g_count",
+      "intent_value": [
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m6",
+      "probability": 0.953,
+      "description": "After g1, more playlist 2 files -> g2"
+    },
+    {
+      "id": "r2p-open-g3",
+      "decision": "m8",
+      "intent_kind": "variable_value",
+      "variable": "g_count",
+      "intent_value": [
+        "3",
+        "4",
+        "5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m7",
+      "probability": 0.961,
+      "description": "After g2, more playlist 2 files -> g3"
+    },
+    {
+      "id": "r2p-open-g4",
+      "decision": "m9",
+      "intent_kind": "variable_value",
+      "variable": "g_count",
+      "intent_value": [
+        "4",
+        "5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m8",
+      "probability": 0.969,
+      "description": "After g3, more playlist 2 files -> g4"
+    },
+    {
+      "id": "r2p-open-g5",
+      "decision": "m10",
+      "intent_kind": "variable_value",
+      "variable": "g_count",
+      "intent_value": [
+        "5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m9",
+      "probability": 0.977,
+      "description": "After g4, more playlist 2 files -> g5"
+    },
+    {
+      "id": "r2p-m1-new1",
+      "decision": "sNew1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_two_playlists"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m1",
+      "probability": 0.99,
+      "description": "f1 -> new playlist 1 sheet"
+    },
+    {
+      "id": "r2p-m2-ex1",
+      "decision": "sExisting1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_two_playlists"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m2",
+      "probability": 0.96,
+      "description": "f2 later in playlist 1 -> existing playlist 1 sheet"
+    },
+    {
+      "id": "r2p-m3-ex1",
+      "decision": "sExisting1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_two_playlists"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m3",
+      "probability": 0.96,
+      "description": "f3 later in playlist 1 -> existing playlist 1 sheet"
+    },
+    {
+      "id": "r2p-m4-ex1",
+      "decision": "sExisting1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_two_playlists"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m4",
+      "probability": 0.96,
+      "description": "f4 later in playlist 1 -> existing playlist 1 sheet"
+    },
+    {
+      "id": "r2p-m5-ex1",
+      "decision": "sExisting1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_two_playlists"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m5",
+      "probability": 0.96,
+      "description": "f5 later in playlist 1 -> existing playlist 1 sheet"
+    },
+    {
+      "id": "r2p-m6-new2",
+      "decision": "sNew2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_two_playlists"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m6",
+      "probability": 0.99,
+      "description": "g1 -> new playlist 2 sheet"
+    },
+    {
+      "id": "r2p-m7-ex2",
+      "decision": "sExisting2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_two_playlists"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m7",
+      "probability": 0.97,
+      "description": "g2 later in playlist 2 -> existing playlist 2 sheet"
+    },
+    {
+      "id": "r2p-m8-ex2",
+      "decision": "sExisting2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_two_playlists"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m8",
+      "probability": 0.97,
+      "description": "g3 later in playlist 2 -> existing playlist 2 sheet"
+    },
+    {
+      "id": "r2p-m9-ex2",
+      "decision": "sExisting2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_two_playlists"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m9",
+      "probability": 0.97,
+      "description": "g4 later in playlist 2 -> existing playlist 2 sheet"
+    },
+    {
+      "id": "r2p-m10-ex2",
+      "decision": "sExisting2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_two_playlists"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "m10",
+      "probability": 0.97,
+      "description": "g5 later in playlist 2 -> existing playlist 2 sheet"
+    },
+    {
+      "id": "r2p-new1-type",
+      "decision": "sNewFilled1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_two_playlists"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sNew1",
+      "probability": 0.98,
+      "description": "Type playlist 1 name"
+    },
+    {
+      "id": "r2p-new1-save",
+      "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_two_playlists"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sNewFilled1",
+      "probability": 0.98,
+      "description": "Save playlist 1"
+    },
+    {
+      "id": "r2p-new2-type",
+      "decision": "sNewFilled2",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_two_playlists"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sNew2",
+      "probability": 0.98,
+      "description": "Type playlist 2 name"
+    },
+    {
+      "id": "r2p-new2-save",
+      "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_two_playlists"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sNewFilled2",
+      "probability": 0.98,
+      "description": "Save playlist 2"
+    },
+    {
+      "id": "r2p-ex1-continue",
+      "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_two_playlists"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sExisting1",
+      "probability": 0.98,
+      "description": "Pick playlist1 and continue"
+    },
+    {
+      "id": "r2p-ex2-default",
+      "decision": "s5",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "create_two_playlists"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sExisting2",
+      "probability": 0.95,
+      "description": "Pick playlist2 and continue"
+    },
+    {
+      "id": "r2p-ex2-finish-g1",
+      "decision": "sFinish",
+      "intent_kind": "variable_value",
+      "variable": "g_count",
+      "intent_value": [
+        "1"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m6",
+      "probability": 0.99,
+      "description": "Last playlist2 file g1 -> finish with then"
+    },
+    {
+      "id": "r2p-ex2-finish-g2",
+      "decision": "sFinish",
+      "intent_kind": "variable_value",
+      "variable": "g_count",
+      "intent_value": [
+        "2"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m7",
+      "probability": 0.99,
+      "description": "Last playlist2 file g2 -> finish with then"
+    },
+    {
+      "id": "r2p-ex2-finish-g3",
+      "decision": "sFinish",
+      "intent_kind": "variable_value",
+      "variable": "g_count",
+      "intent_value": [
+        "3"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m8",
+      "probability": 0.99,
+      "description": "Last playlist2 file g3 -> finish with then"
+    },
+    {
+      "id": "r2p-ex2-finish-g4",
+      "decision": "sFinish",
+      "intent_kind": "variable_value",
+      "variable": "g_count",
+      "intent_value": [
+        "4"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m9",
+      "probability": 0.99,
+      "description": "Last playlist2 file g4 -> finish with then"
+    },
+    {
+      "id": "r2p-ex2-finish-g5",
+      "decision": "sFinish",
+      "intent_kind": "variable_value",
+      "variable": "g_count",
+      "intent_value": [
+        "5"
+      ],
+      "progress_kind": "history_has",
+      "progress_value": "m10",
+      "probability": 0.99,
+      "description": "Last playlist2 file g5 -> finish with then"
     }
   ]
 }

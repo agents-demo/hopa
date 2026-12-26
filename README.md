@@ -323,11 +323,13 @@ address in one tap.
   `type:todo notebook:<folder>` and counts the returned checkbox rows. Joplin's note-list screen is
   exempted from the broad password-wording block because titles like “Password Ideas”
   are not credential prompts.
-- On Android, **VLC** is covered by an anchor too: creating a playlist from two or three
-  named files opens Browse → Internal memory → VLCVideos (scrolling the folder list to
-  reveal the folder), opens each file row's More Actions via `row_text`, adds it through
-  Add to playlist (new playlist sheet on the first file, the existing playlist row for
-  later files) and finishes with `then`; onboarding only uses SKIP and Don’t allow.
+- On Android, **VLC** is covered by anchors too: creating a playlist from named files
+  opens Browse → Internal memory → VLCVideos (scrolling the folder list to reveal the
+  folder), opens each file row's More Actions via `row_text`, adds it through Add to
+  playlist (new playlist sheet on the first file, the existing playlist row for later
+  files) and finishes with `then`; creating two playlists follows the same flow for both
+  playlists, typing the first and second playlist names into the new-playlist field;
+  onboarding only uses SKIP and Don’t allow.
 - On Android, **Retro Music** is covered by an anchor too: adding 2–5 named songs, in
   order, to the playing queue opens the Songs tab, scrolls each target row into view with
   a `row_text` menu selector and taps Add to playing queue from the song popup; creating

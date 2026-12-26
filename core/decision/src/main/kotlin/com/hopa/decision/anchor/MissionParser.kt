@@ -108,6 +108,13 @@ object MissionParser {
                     specDerive.values[sourceValue.lowercase()]?.let { variables[target] = it }
                 }
             }
+            for ((prefix, source) in spec.splitLists) {
+                variables[source]?.let { raw ->
+                    val items = raw.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                    items.forEachIndexed { i, item -> variables["$prefix${i + 1}"] = item }
+                    variables["${prefix}_count"] = items.size.toString()
+                }
+            }
             val problems = spec.fields.mapNotNull { (field, kind) ->
                 checkField(field, variables[field].orEmpty(), kind)
             }.toMutableList()

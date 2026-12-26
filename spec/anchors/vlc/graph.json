@@ -3,8 +3,8 @@
     "app": "VLC",
     "package": "org.videolan.vlc",
     "screen": "1080x2400",
-    "states": "15",
-    "transitions": "21",
+    "states": "28",
+    "transitions": "89",
     "note": "VLC browse Internal memory -> VLCVideos -> per-file More Actions menu via row_text -> Add to playlist -> new sheet SAVE first file, existing playlist row for later files; final uses then.",
     "synthetic_states": [
       "sFinish"
@@ -289,10 +289,6 @@
         "conditions": [
           {
             "kind": "has_id",
-            "value": "org.videolan.vlc:id/ctx_title"
-          },
-          {
-            "kind": "has_id",
             "value": "org.videolan.vlc:id/context_option_title"
           },
           {
@@ -328,6 +324,66 @@
           "op": "click",
           "action": "ui.click(Add to playlist)",
           "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sNew1",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sNew2",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting1",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting2",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
           "find": {
             "by": "text",
             "value": "Add to playlist",
@@ -352,10 +408,6 @@
         "conditions": [
           {
             "kind": "has_id",
-            "value": "org.videolan.vlc:id/ctx_title"
-          },
-          {
-            "kind": "has_id",
             "value": "org.videolan.vlc:id/context_option_title"
           },
           {
@@ -391,6 +443,66 @@
           "op": "click",
           "action": "ui.click(Add to playlist)",
           "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sNew1",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sNew2",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting1",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting2",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
           "find": {
             "by": "text",
             "value": "Add to playlist",
@@ -415,10 +527,6 @@
         "conditions": [
           {
             "kind": "has_id",
-            "value": "org.videolan.vlc:id/ctx_title"
-          },
-          {
-            "kind": "has_id",
             "value": "org.videolan.vlc:id/context_option_title"
           },
           {
@@ -454,6 +562,66 @@
           "op": "click",
           "action": "ui.click(Add to playlist)",
           "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sNew1",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sNew2",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting1",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting2",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
           "find": {
             "by": "text",
             "value": "Add to playlist",
@@ -485,12 +653,8 @@
             "value": "org.videolan.vlc:id/item_more"
           },
           {
-            "kind": "text",
-            "value": "VLCVideos"
-          },
-          {
-            "kind": "multiple_text",
-            "value": "VLCVideos"
+            "kind": "text_regex",
+            "value": "(?i)^.*\\.mp4$"
           }
         ]
       },
@@ -548,6 +712,132 @@
             "value": "org.videolan.vlc:id/item_more",
             "match": "exact",
             "row_text": "${f3}",
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "scroll": "both",
+            "scroll_max": 4
+          }
+        },
+        {
+          "to": "m4",
+          "op": "click",
+          "action": "ui.click(More Actions for ${f4})",
+          "target": "More Actions of the file row for ${f3}",
+          "find": {
+            "by": "resource-id",
+            "value": "org.videolan.vlc:id/item_more",
+            "match": "exact",
+            "row_text": "${f4}",
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "scroll": "both",
+            "scroll_max": 4
+          }
+        },
+        {
+          "to": "m5",
+          "op": "click",
+          "action": "ui.click(More Actions for ${f5})",
+          "target": "More Actions of the file row for ${f3}",
+          "find": {
+            "by": "resource-id",
+            "value": "org.videolan.vlc:id/item_more",
+            "match": "exact",
+            "row_text": "${f5}",
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "scroll": "both",
+            "scroll_max": 4
+          }
+        },
+        {
+          "to": "m6",
+          "op": "click",
+          "action": "ui.click(More Actions for ${g1})",
+          "target": "More Actions of the file row for ${f3}",
+          "find": {
+            "by": "resource-id",
+            "value": "org.videolan.vlc:id/item_more",
+            "match": "exact",
+            "row_text": "${g1}",
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "scroll": "both",
+            "scroll_max": 4
+          }
+        },
+        {
+          "to": "m7",
+          "op": "click",
+          "action": "ui.click(More Actions for ${g2})",
+          "target": "More Actions of the file row for ${f3}",
+          "find": {
+            "by": "resource-id",
+            "value": "org.videolan.vlc:id/item_more",
+            "match": "exact",
+            "row_text": "${g2}",
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "scroll": "both",
+            "scroll_max": 4
+          }
+        },
+        {
+          "to": "m8",
+          "op": "click",
+          "action": "ui.click(More Actions for ${g3})",
+          "target": "More Actions of the file row for ${f3}",
+          "find": {
+            "by": "resource-id",
+            "value": "org.videolan.vlc:id/item_more",
+            "match": "exact",
+            "row_text": "${g3}",
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "scroll": "both",
+            "scroll_max": 4
+          }
+        },
+        {
+          "to": "m9",
+          "op": "click",
+          "action": "ui.click(More Actions for ${g4})",
+          "target": "More Actions of the file row for ${f3}",
+          "find": {
+            "by": "resource-id",
+            "value": "org.videolan.vlc:id/item_more",
+            "match": "exact",
+            "row_text": "${g4}",
+            "tap_point": [
+              0.5,
+              0.5
+            ],
+            "scroll": "both",
+            "scroll_max": 4
+          }
+        },
+        {
+          "to": "m10",
+          "op": "click",
+          "action": "ui.click(More Actions for ${g5})",
+          "target": "More Actions of the file row for ${f3}",
+          "find": {
+            "by": "resource-id",
+            "value": "org.videolan.vlc:id/item_more",
+            "match": "exact",
+            "row_text": "${g5}",
             "tap_point": [
               0.5,
               0.5
@@ -800,6 +1090,1118 @@
       ],
       "explored": [
         "One upward swipe reveals the VLCVideos folder row fully before tapping it."
+      ]
+    },
+    {
+      "id": "m4",
+      "label": "VLC file 4 context menu",
+      "final": false,
+      "identify": {
+        "priority": 65,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/context_option_title"
+          },
+          {
+            "kind": "text",
+            "value": "Add to playlist"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.videolan.vlc:id/ctx_title",
+          "org.videolan.vlc:id/context_option_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sNew",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sNew1",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sNew2",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting1",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting2",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "m5",
+      "label": "VLC file 5 context menu",
+      "final": false,
+      "identify": {
+        "priority": 65,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/context_option_title"
+          },
+          {
+            "kind": "text",
+            "value": "Add to playlist"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.videolan.vlc:id/ctx_title",
+          "org.videolan.vlc:id/context_option_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sNew",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sNew1",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sNew2",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting1",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting2",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "m6",
+      "label": "VLC file 6 context menu",
+      "final": false,
+      "identify": {
+        "priority": 65,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/context_option_title"
+          },
+          {
+            "kind": "text",
+            "value": "Add to playlist"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.videolan.vlc:id/ctx_title",
+          "org.videolan.vlc:id/context_option_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sNew",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sNew1",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sNew2",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting1",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting2",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "m7",
+      "label": "VLC file 7 context menu",
+      "final": false,
+      "identify": {
+        "priority": 65,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/context_option_title"
+          },
+          {
+            "kind": "text",
+            "value": "Add to playlist"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.videolan.vlc:id/ctx_title",
+          "org.videolan.vlc:id/context_option_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sNew",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sNew1",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sNew2",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting1",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting2",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "m8",
+      "label": "VLC file 8 context menu",
+      "final": false,
+      "identify": {
+        "priority": 65,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/context_option_title"
+          },
+          {
+            "kind": "text",
+            "value": "Add to playlist"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.videolan.vlc:id/ctx_title",
+          "org.videolan.vlc:id/context_option_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sNew",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sNew1",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sNew2",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting1",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting2",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "m9",
+      "label": "VLC file 9 context menu",
+      "final": false,
+      "identify": {
+        "priority": 65,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/context_option_title"
+          },
+          {
+            "kind": "text",
+            "value": "Add to playlist"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.videolan.vlc:id/ctx_title",
+          "org.videolan.vlc:id/context_option_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sNew",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sNew1",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sNew2",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting1",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting2",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "m10",
+      "label": "VLC file 10 context menu",
+      "final": false,
+      "identify": {
+        "priority": 65,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/context_option_title"
+          },
+          {
+            "kind": "text",
+            "value": "Add to playlist"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "org.videolan.vlc:id/ctx_title",
+          "org.videolan.vlc:id/context_option_title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sNew",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist row",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sNew1",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sNew2",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting1",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "sExisting2",
+          "op": "click",
+          "action": "ui.click(Add to playlist)",
+          "target": "Add to playlist in file menu",
+          "find": {
+            "by": "text",
+            "value": "Add to playlist",
+            "match": "exact",
+            "within_ids": [
+              "org.videolan.vlc:id/context_option_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Shaped from live uiautomator dumps of VLC."
+      ]
+    },
+    {
+      "id": "sNew1",
+      "label": "VLC Add to playlist sheet - new playlist 1",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to new playlist",
+            "id": "org.videolan.vlc:id/textView9"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/dialog_playlist_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "sNewFilled1",
+          "op": "set_text",
+          "action": "ui.type(playlist 1 name)",
+          "target": "the new playlist name field",
+          "find": {
+            "by": "text",
+            "value": "Playlist name",
+            "match": "exact"
+          },
+          "text": "${playlist1}"
+        }
+      ],
+      "explored": [
+        "New playlist sheet for the first/second playlist."
+      ]
+    },
+    {
+      "id": "sNewFilled1",
+      "label": "VLC Add to playlist sheet - playlist 1 name filled",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to new playlist",
+            "id": "org.videolan.vlc:id/textView9"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/dialog_playlist_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(SAVE playlist)",
+          "target": "SAVE button of new playlist sheet",
+          "find": {
+            "by": "resource-id",
+            "value": "org.videolan.vlc:id/dialog_playlist_save",
+            "match": "exact"
+          },
+          "wait_ms": 300
+        }
+      ],
+      "explored": [
+        "Filled new playlist sheet; SAVE returns to file list."
+      ]
+    },
+    {
+      "id": "sNew2",
+      "label": "VLC Add to playlist sheet - new playlist 2",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to new playlist",
+            "id": "org.videolan.vlc:id/textView9"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/dialog_playlist_save"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/textView16"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "sNewFilled2",
+          "op": "set_text",
+          "action": "ui.type(playlist 2 name)",
+          "target": "the new playlist name field",
+          "find": {
+            "by": "text",
+            "value": "Playlist name",
+            "match": "exact"
+          },
+          "text": "${playlist2}"
+        }
+      ],
+      "explored": [
+        "New playlist sheet for the first/second playlist."
+      ]
+    },
+    {
+      "id": "sNewFilled2",
+      "label": "VLC Add to playlist sheet - playlist 2 name filled",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to new playlist",
+            "id": "org.videolan.vlc:id/textView9"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/dialog_playlist_save"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/textView16"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(SAVE playlist)",
+          "target": "SAVE button of new playlist sheet",
+          "find": {
+            "by": "resource-id",
+            "value": "org.videolan.vlc:id/dialog_playlist_save",
+            "match": "exact"
+          },
+          "wait_ms": 300
+        }
+      ],
+      "explored": [
+        "Filled new playlist sheet; SAVE returns to file list."
+      ]
+    },
+    {
+      "id": "sExisting1",
+      "label": "VLC Add to playlist sheet - existing first playlist",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to existing playlist",
+            "id": "org.videolan.vlc:id/textView8"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/textView16"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/dialog_playlist_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(existing playlist1)",
+          "target": "existing first playlist row",
+          "find": {
+            "by": "resource-id",
+            "value": "org.videolan.vlc:id/textView16",
+            "match": "exact",
+            "child_index": 0,
+            "tap": "clickable_ancestor",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          },
+          "wait_ms": 300
+        }
+      ],
+      "explored": [
+        "Existing playlist sheet while adding later files to playlist 1."
+      ]
+    },
+    {
+      "id": "sExisting2",
+      "label": "VLC Add to playlist sheet - existing second playlist",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Add to existing playlist",
+            "id": "org.videolan.vlc:id/textView8"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/textView16"
+          },
+          {
+            "kind": "has_id",
+            "value": "org.videolan.vlc:id/dialog_playlist_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(existing playlist2)",
+          "target": "existing second playlist row",
+          "find": {
+            "by": "text",
+            "value": "${playlist2}",
+            "match": "exact",
+            "tap": "clickable_ancestor",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          },
+          "wait_ms": 300
+        },
+        {
+          "to": "sFinish",
+          "op": "click",
+          "action": "ui.click(existing playlist2 final)",
+          "target": "existing second playlist row",
+          "find": {
+            "by": "text",
+            "value": "${playlist2}",
+            "match": "exact",
+            "tap": "clickable_ancestor",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          },
+          "wait_ms": 300,
+          "then": "Done: playlists created."
+        }
+      ],
+      "explored": [
+        "Existing playlist sheet while adding later files to playlist 2."
       ]
     }
   ]

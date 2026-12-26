@@ -548,6 +548,20 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "two-open1",
+      "task": "Create a playlist titled \"Adventure Marathon\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: a.mp4, b.mp4. And then, create a playlist titled \"Ultimate Fails Series\" with the following files in VLC, in order: c.mp4, d.mp4.",
+      "kind": "create_two_playlists",
+      "question": "",
+      "calls": [
+        "s5"
+      ],
+      "options": [
+        "m1",
+        "finish"
+      ],
+      "expected": "m1"
     }
   ]
 }

@@ -3,6 +3,23 @@
   "provenance": "Prompts checked by AnchorFixturesTest.",
   "prompts": [
     {
+      "prompt": "Create a playlist titled \"Adventure Marathon\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: a.mp4, b.mp4. And then, create a playlist titled \"Ultimate Fails Series\" with the following files in VLC, in order: c.mp4, d.mp4.",
+      "status": "OK",
+      "kind": "create_two_playlists",
+      "vars": {
+        "playlist1": "Adventure Marathon",
+        "files1": "a.mp4, b.mp4",
+        "playlist2": "Ultimate Fails Series",
+        "files2": "c.mp4, d.mp4",
+        "f1": "a.mp4",
+        "f2": "b.mp4",
+        "f_count": "2",
+        "g1": "c.mp4",
+        "g2": "d.mp4",
+        "g_count": "2"
+      }
+    },
+    {
       "prompt": "Create a playlist titled \"Ultimate Fails Series\" with the following files in VLC (located in Internal Memory/VLCVideos), in order: highlight_41_4K_2023_03_30.mp4, scene_68_4K_copy.mp4",
       "status": "OK",
       "kind": "create_playlist_two",

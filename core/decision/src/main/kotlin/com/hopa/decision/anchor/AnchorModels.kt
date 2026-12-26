@@ -147,6 +147,8 @@ data class MissionSpec(
     val pad: Map<String, Int> = emptyMap(),
     /** Target name -> template whose resolved characters become target1..targetN variables. */
     val splitDigits: Map<String, String> = emptyMap(),
+    /** Prefix -> source variable: split comma-separated values into prefix1..prefixN and prefix_count. */
+    val splitLists: Map<String, String> = emptyMap(),
     /** Match the raw mission with line breaks preserved (CSV/text-block multi-row goals). */
     val keepLines: Boolean = false,
     /** Derived variables: target -> source field + lookup values (category -> swipe group). */

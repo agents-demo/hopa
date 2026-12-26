@@ -139,6 +139,7 @@ object AnchorLoader {
             pad = obj.obj("pad").mapValues { (_, v) -> (v as? JsonPrimitive)?.intOrNull ?: 0 }
                 .filterValues { it > 0 },
             splitDigits = obj.obj("split_digits").mapValues { it.value.text() },
+            splitLists = obj.obj("split_lists").mapValues { it.value.text() },
             keepLines = obj.bool("keep_lines"),
             derive = obj.obj("derive").mapValues { (_, v) ->
                 val d = v as? JsonObject ?: error("anchor data: bad derive entry")
