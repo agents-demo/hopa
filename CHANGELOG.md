@@ -2,6 +2,15 @@
 
 ## Unreleased - app
 
+- **Broccoli Markor recipe-import anchors** (`add_recipes_from_markor` and
+  `add_recipes_from_markor_prep`, with selector `occurrence` and `pattern_any` capture
+  parsing): reads `recipes.txt` from the Markor editor, parses either text-block or CSV
+  records (filtering by preparation time when asked), and fills/saves all three matching
+  recipes in Broccoli. Benchmark: `RecipeAddMultipleRecipesFromMarkor` passes with every
+  step from `anchors` and no handoffs on seeds 30 and 123 (37 steps, 19,623 / 19,440
+  planner tokens), reward 1.0; `RecipeAddMultipleRecipesFromMarkor2` passes with every step
+  from `anchors` and no handoffs on seeds 30 and 123 (37 steps, 19,530 / 19,494 planner
+  tokens), reward 1.0.
 - **Tasks completed-for-date anchor** (`tasks_completed_for_date`, with a `limit` selector
   option): opens the Sort menu, groups My Tasks by due date, scrolls to the collapsed
   Completed section, expands it, and captures the first three completed titles (the newest

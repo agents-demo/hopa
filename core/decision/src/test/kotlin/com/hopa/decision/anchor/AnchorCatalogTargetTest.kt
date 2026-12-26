@@ -264,6 +264,25 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `an AndroidWorld Markor recipe-add goal routes to the Broccoli anchor`() {
+        assertEquals(
+            "Broccoli",
+            AnchorCatalog.target(
+                apps,
+                "Add the recipes from recipes.txt in Markor to the Broccoli recipe app.",
+            )?.name,
+        )
+        assertEquals(
+            "Broccoli",
+            AnchorCatalog.target(
+                apps,
+                "Add the recipes from recipes.txt in Markor that take 20 mins to prepare into the " +
+                    "Broccoli recipe app.",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `an AndroidWorld Broccoli delete-recipe goal routes to its anchor`() {
         assertEquals(
             "Broccoli",

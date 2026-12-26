@@ -235,6 +235,8 @@ object AnchorLoader {
             precedingId = it["preceding_id"]?.text()?.takeIf { t -> t.isNotBlank() },
             precedingTextRegex = it["preceding_text_regex"]?.text()?.takeIf { t -> t.isNotBlank() },
             pattern = it["pattern"]?.text()?.takeIf { t -> t.isNotBlank() },
+            patternAny = it["pattern_any"]?.let { v -> (v as? JsonPrimitive)?.booleanOrNull } ?: false,
+            occurrence = (it["occurrence"] as? JsonPrimitive)?.intOrNull ?: 1,
             scroll = when (val raw = it["scroll"]) {
                 null -> null
                 is JsonPrimitive -> if (raw.booleanOrNull == true) "both" else raw.text().takeIf { d -> d.isNotBlank() }

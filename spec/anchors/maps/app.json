@@ -40,7 +40,7 @@
   "missions": [
     {
       "kind": "navigate",
-      "pattern": "^(?!.*\\bOpenTracks\\b)(?!.*\\bmove\\s+(?:the\\s+)?(?:file|note)\\b).*?\\bfrom (?P<src>(?!\\d{1,2}[/\\-.]\\d{1,2}[/\\-.]\\d{2,4}).+?) to (?P<dst>(?!\\d{1,2}[/\\-.]\\d{1,2}[/\\-.]\\d{2,4}).+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$"
+      "pattern": "^(?!.*\\bOpenTracks\\b)(?!.*\\brecipes\\.txt\\b)(?!.*\\bmove\\s+(?:the\\s+)?(?:file|note)\\b).*?\\bfrom (?P<src>(?!\\d{1,2}[/\\-.]\\d{1,2}[/\\-.]\\d{2,4}).+?) to (?P<dst>(?!\\d{1,2}[/\\-.]\\d{1,2}[/\\-.]\\d{2,4}).+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$"
     },
     {
       "kind": "search",

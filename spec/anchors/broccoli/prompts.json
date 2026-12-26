@@ -100,6 +100,22 @@
         "i3": "greens",
         "z3": "Toss and serve with a sautéed topping."
       }
+    },
+    {
+      "prompt": "Add the recipes from recipes.txt in Markor to the Broccoli recipe app.",
+      "status": "OK",
+      "kind": "add_recipes_from_markor",
+      "vars": {
+        "prep": "[^\\r\\n|]+"
+      }
+    },
+    {
+      "prompt": "Add the recipes from recipes.txt in Markor that take 20 mins to prepare into the Broccoli recipe app.",
+      "status": "OK",
+      "kind": "add_recipes_from_markor_prep",
+      "vars": {
+        "prep": "20 mins"
+      }
     }
   ]
 }

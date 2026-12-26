@@ -567,8 +567,16 @@ class AnchorDecisionPolicy(
                     else -> values.joinToString(", ") { raw ->
                         if (pattern != null && raw.isNotEmpty()) {
                             runCatching {
-                                Regex(ScreenMatcher.fill(pattern, variables))
-                                    .find(raw)?.groupValues?.getOrNull(1).orEmpty().trim()
+                                val regex = Regex(ScreenMatcher.fill(pattern, variables))
+                                val match = regex.findAll(raw)
+                                    .drop(selector.occurrence.coerceAtLeast(1) - 1)
+                                    .firstOrNull()
+                                val groups = match?.groupValues?.drop(1).orEmpty()
+                                if (selector.patternAny) {
+                                    groups.firstOrNull { it.isNotEmpty() }.orEmpty().trim()
+                                } else {
+                                    groups.getOrNull(0).orEmpty().trim()
+                                }
                             }.getOrDefault("")
                         } else {
                             raw

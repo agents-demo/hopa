@@ -2926,6 +2926,31 @@
           }
         },
         {
+          "id": "add_recipes_from_markor",
+          "description": "Add the recipes from recipes.txt in Markor to Broccoli.",
+          "params": {},
+          "anchor": {
+            "kind": "add_recipes_from_markor",
+            "mission": "Add the recipes from recipes.txt in Markor to the Broccoli recipe app."
+          }
+        },
+        {
+          "id": "add_recipes_from_markor_prep",
+          "description": "Add the recipes from recipes.txt in Markor matching a prep time to Broccoli.",
+          "params": {
+            "prep": {
+              "type": "text",
+              "required": true,
+              "description": "Preparation time to match.",
+              "example": "20 mins"
+            }
+          },
+          "anchor": {
+            "kind": "add_recipes_from_markor_prep",
+            "mission": "Add the recipes from recipes.txt in Markor that take {prep} to prepare into the Broccoli recipe app."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

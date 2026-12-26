@@ -230,6 +230,36 @@
           ]
         },
         {
+          "kind": "add_recipes_from_markor",
+          "description": "Add the recipes from recipes.txt in Markor to Broccoli.",
+          "fields": {},
+          "choices": {},
+          "defaults": {
+            "prep": "[^\\r\\n|]+"
+          },
+          "templates": [
+            "Add the recipes from recipes.txt in Markor to the Broccoli recipe app."
+          ],
+          "examples": [
+            "Add the recipes from recipes.txt in Markor to the Broccoli recipe app."
+          ]
+        },
+        {
+          "kind": "add_recipes_from_markor_prep",
+          "description": "Add the recipes from recipes.txt in Markor matching a prep time to Broccoli.",
+          "fields": {
+            "prep": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Add the recipes from recipes.txt in Markor that take {prep} to prepare into the Broccoli recipe app."
+          ],
+          "examples": [
+            "Add the recipes from recipes.txt in Markor that take 20 mins to prepare into the Broccoli recipe app."
+          ]
+        },
+        {
           "kind": "delete_duplicate_recipes",
           "description": "Delete all but one of each exact duplicate recipe.",
           "fields": {},
@@ -705,6 +735,25 @@
               "values": [],
               "default": "",
               "example": "black garlic"
+            }
+          }
+        },
+        {
+          "id": "add_recipes_from_markor",
+          "description": "Add the recipes from recipes.txt in Markor to Broccoli.",
+          "params": {}
+        },
+        {
+          "id": "add_recipes_from_markor_prep",
+          "description": "Add the recipes from recipes.txt in Markor matching a prep time to Broccoli.",
+          "params": {
+            "prep": {
+              "type": "text",
+              "required": true,
+              "description": "Preparation time to match.",
+              "values": [],
+              "default": "",
+              "example": "20 mins"
             }
           }
         }

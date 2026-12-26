@@ -3,8 +3,8 @@
     "app": "Broccoli",
     "package": "com.flauschcode.broccoli",
     "screen": "1080x2400",
-    "states": "68",
-    "transitions": "71",
+    "states": "70",
+    "transitions": "78",
     "task": "Delete the following recipes from Broccoli app: ${title}.",
     "note": "Shaped from the AndroidWorld RecipeDeleteSingleRecipe model run and live uiautomator dumps. Card -> detail -> More options -> Delete -> Delete this recipe? confirmation; DELETE is approval-gated and ends with then. Noise path adds s4 list -> s5 search focused -> s6 filtered card -> s1 detail. delete_recipe_three walks s10->s20->s30->s40(approval)->s11->s21->s31->s41(approval)->s12->s22->s32->s42(approval then). add_recipe: s4 -> s50 blank New Recipe -> set_text title/description/servings/prep/ingredients/directions s51..s56 -> SAVE then. delete_recipe_three noise path starts at s4 -> s70 -> s71/s72/s73/s74(approval)->s75 -> s77... -> s87(approval then). add_recipe_three walks s4->s100..s106->s107->s110..s116->s117->s120..s126 save then (three recipes). add_recipe_three after each save: detail s107/s117 -> Back s108/s118 -> list -> FAB next.",
     "generated_from": "live uiautomator dumps of com.flauschcode.broccoli",
@@ -278,6 +278,15 @@
             "value": "com.flauschcode.broccoli:id/fab_recipes",
             "match": "exact"
           }
+        },
+        {
+          "to": "mFiles",
+          "op": "launch",
+          "action": "ui.launch(Markor to read recipes.txt)",
+          "target": "launch Markor to read recipes.txt",
+          "find": null,
+          "text": "net.gsantner.markor",
+          "wait_ms": 500
         }
       ],
       "explored": [
@@ -3165,6 +3174,48 @@
             "scroll_max": 8,
             "last": true
           }
+        },
+        {
+          "to": "mFiles",
+          "op": "launch",
+          "action": "ui.launch(Markor to read recipes.txt)",
+          "target": "launch Markor to read recipes.txt",
+          "find": null,
+          "text": "net.gsantner.markor",
+          "wait_ms": 500
+        },
+        {
+          "to": "s100",
+          "op": "click",
+          "action": "ui.click(New recipe from noisy list)",
+          "target": "the new recipe FAB",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s110",
+          "op": "click",
+          "action": "ui.click(New recipe for next recipe s110)",
+          "target": "the new recipe FAB",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s120",
+          "op": "click",
+          "action": "ui.click(New recipe for next recipe s120)",
+          "target": "the new recipe FAB",
+          "find": {
+            "by": "resource-id",
+            "value": "com.flauschcode.broccoli:id/fab_recipes",
+            "match": "exact"
+          }
         }
       ],
       "explored": [
@@ -3213,6 +3264,255 @@
       ],
       "explored": [
         "Duplicate recipe detail screen with toolbar More options."
+      ]
+    },
+    {
+      "id": "mFiles",
+      "label": "Markor file list - recipes.txt visible",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/fab_add_new_item"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/opoc_filesystem_item__title"
+          },
+          {
+            "kind": "text",
+            "value": "recipes.txt",
+            "id": "net.gsantner.markor:id/opoc_filesystem_item__title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/opoc_filesystem_item__title"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "mEditor",
+          "op": "click",
+          "action": "ui.click(recipes.txt in Markor)",
+          "target": "the recipes.txt file row in Markor",
+          "find": {
+            "by": "text",
+            "value": "recipes.txt",
+            "match": "exact",
+            "within_ids": [
+              "net.gsantner.markor:id/opoc_filesystem_item__title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Markor roots shows recipes.txt; tap opens the note editor."
+      ]
+    },
+    {
+      "id": "mEditor",
+      "label": "Markor note editor - recipes.txt content visible",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+          },
+          {
+            "kind": "has_id",
+            "value": "net.gsantner.markor:id/action_save"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "net.gsantner.markor:id/document__fragment__edit__highlighting_editor"
+        ]
+      },
+      "capture": {
+        "t1": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)([^\\r\\n|]+)\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|${prep}\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 1,
+          "overwrite": true
+        },
+        "d1": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|([^\\r\\n|]+)\\|[^\\r\\n|]+\\|${prep}\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 1,
+          "overwrite": true
+        },
+        "s1": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|([^\\r\\n|]+)\\|${prep}\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 1,
+          "overwrite": true
+        },
+        "p1": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*(${prep})\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|(${prep})\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 1,
+          "overwrite": true
+        },
+        "i1": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|${prep}\\|([^\\r\\n|]+)\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 1,
+          "overwrite": true
+        },
+        "z1": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*([^\\r\\n]+)|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|${prep}\\|[^\\r\\n|]+\\|([^\\r\\n]+)$)",
+          "pattern_any": true,
+          "occurrence": 1,
+          "overwrite": true
+        },
+        "t2": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)([^\\r\\n|]+)\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|${prep}\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 2,
+          "overwrite": true
+        },
+        "d2": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|([^\\r\\n|]+)\\|[^\\r\\n|]+\\|${prep}\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 2,
+          "overwrite": true
+        },
+        "s2": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|([^\\r\\n|]+)\\|${prep}\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 2,
+          "overwrite": true
+        },
+        "p2": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*(${prep})\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|(${prep})\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 2,
+          "overwrite": true
+        },
+        "i2": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|${prep}\\|([^\\r\\n|]+)\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 2,
+          "overwrite": true
+        },
+        "z2": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*([^\\r\\n]+)|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|${prep}\\|[^\\r\\n|]+\\|([^\\r\\n]+)$)",
+          "pattern_any": true,
+          "occurrence": 2,
+          "overwrite": true
+        },
+        "t3": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)([^\\r\\n|]+)\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|${prep}\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 3,
+          "overwrite": true
+        },
+        "d3": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|([^\\r\\n|]+)\\|[^\\r\\n|]+\\|${prep}\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 3,
+          "overwrite": true
+        },
+        "s3": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|([^\\r\\n|]+)\\|${prep}\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 3,
+          "overwrite": true
+        },
+        "p3": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*(${prep})\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|(${prep})\\|[^\\r\\n|]+\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 3,
+          "overwrite": true
+        },
+        "i3": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*([^\\r\\n]+)\\r?\\n[ \\t]*directions:[ \\t]*[^\\r\\n]+|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|${prep}\\|([^\\r\\n|]+)\\|[^\\r\\n]+$)",
+          "pattern_any": true,
+          "occurrence": 3,
+          "overwrite": true
+        },
+        "z3": {
+          "by": "resource-id",
+          "value": "net.gsantner.markor:id/document__fragment__edit__highlighting_editor",
+          "match": "exact",
+          "pattern": "(?m)(?:^Recipe:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*description:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*servings:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*preparationTime:[ \\t]*${prep}\\r?\\n[ \\t]*ingredients:[ \\t]*[^\\r\\n]+\\r?\\n[ \\t]*directions:[ \\t]*([^\\r\\n]+)|^(?!title\\|description\\|)[^\\r\\n|]+\\|[^\\r\\n|]+\\|[^\\r\\n|]+\\|${prep}\\|[^\\r\\n|]+\\|([^\\r\\n]+)$)",
+          "pattern_any": true,
+          "occurrence": 3,
+          "overwrite": true
+        }
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "launch",
+          "action": "ui.launch(Broccoli after reading Markor)",
+          "target": "launch Broccoli to add the captured recipes",
+          "find": null,
+          "text": "com.flauschcode.broccoli",
+          "wait_ms": 500
+        }
+      ],
+      "explored": [
+        "Markor editor exposes the whole recipes.txt text; regex capture reads text_block or CSV records and filters by prep time."
       ]
     }
   ]

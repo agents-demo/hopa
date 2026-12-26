@@ -554,6 +554,126 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "rm1-launch-sdup",
+      "task": "Add the recipes from recipes.txt in Markor to the Broccoli recipe app.",
+      "kind": "add_recipes_from_markor",
+      "question": "",
+      "calls": [
+        "sDupList"
+      ],
+      "options": [
+        "mFiles",
+        "s100",
+        "finish"
+      ],
+      "expected": "mFiles"
+    },
+    {
+      "id": "rm2-open-file",
+      "task": "Add the recipes from recipes.txt in Markor to the Broccoli recipe app.",
+      "kind": "add_recipes_from_markor",
+      "question": "",
+      "calls": [
+        "sDupList",
+        "mFiles"
+      ],
+      "options": [
+        "mEditor",
+        "finish"
+      ],
+      "expected": "mEditor"
+    },
+    {
+      "id": "rm3-back",
+      "task": "Add the recipes from recipes.txt in Markor to the Broccoli recipe app.",
+      "kind": "add_recipes_from_markor",
+      "question": "",
+      "calls": [
+        "sDupList",
+        "mFiles",
+        "mEditor"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "rm4-open1",
+      "task": "Add the recipes from recipes.txt in Markor to the Broccoli recipe app.",
+      "kind": "add_recipes_from_markor",
+      "question": "",
+      "calls": [
+        "sDupList",
+        "mFiles",
+        "mEditor",
+        "s4",
+        "sDupList"
+      ],
+      "options": [
+        "s100",
+        "sDupDetail",
+        "finish"
+      ],
+      "expected": "s100"
+    },
+    {
+      "id": "rm5-t1",
+      "task": "Add the recipes from recipes.txt in Markor to the Broccoli recipe app.",
+      "kind": "add_recipes_from_markor",
+      "question": "",
+      "calls": [
+        "sDupList",
+        "mFiles",
+        "mEditor",
+        "s4",
+        "sDupList",
+        "s100"
+      ],
+      "options": [
+        "s101"
+      ],
+      "expected": "s101"
+    },
+    {
+      "id": "rm6-save3",
+      "task": "Add the recipes from recipes.txt in Markor to the Broccoli recipe app.",
+      "kind": "add_recipes_from_markor",
+      "question": "",
+      "calls": [
+        "s100",
+        "s101",
+        "s102",
+        "s103",
+        "s104",
+        "s105",
+        "s106",
+        "s107",
+        "s108",
+        "s110",
+        "s111",
+        "s112",
+        "s113",
+        "s114",
+        "s115",
+        "s116",
+        "s117",
+        "s118",
+        "s120",
+        "s121",
+        "s122",
+        "s123",
+        "s124",
+        "s125",
+        "s126"
+      ],
+      "options": [
+        "s4"
+      ],
+      "expected": "s4"
     }
   ]
 }

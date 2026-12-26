@@ -306,6 +306,10 @@ data class Selector(
     val precedingTextRegex: String? = null,
     /** Optional regex for a capture selector: keep the first group instead of the raw node text. */
     val pattern: String? = null,
+    /** When a pattern has several capture groups, take the first non-empty one. */
+    val patternAny: Boolean = false,
+    /** 1-based match of the pattern to read (for repeated records). */
+    val occurrence: Int = 1,
     /** Scroll while the selector is off screen: "down", "up", or "both". */
     val scroll: String? = null,
     /** Most scroll gestures per direction before giving up. */
