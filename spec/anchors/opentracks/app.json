@@ -66,6 +66,14 @@
         "category": "text"
       },
       "engine_task": "count category activities this week"
+    },
+    {
+      "kind": "longest_distance",
+      "pattern": "^what\\s+was\\s+the\\s+longest\\s+distance\\s+covered\\s+in\\s+a\\s+(?P<category>.+?)\\s+activity\\s+in\\s+the\\s+opentracks\\s+app\\s+this\\s+week\\?\\s*assume\\s+the\\s+week\\s+starts\\s+from\\s+monday\\.?\\s*express\\s+your\\s+answer\\s+as\\s+a\\s+single\\s+number\\s+in\\s+meters\\s+rounded\\s+to\\s+the\\s+nearest\\s+integer\\.?$",
+      "fields": {
+        "category": "text"
+      },
+      "engine_task": "longest distance this week in meters"
     }
   ],
   "mask_vars": [
@@ -85,6 +93,12 @@
       "activities",
       "week",
       "opentracks"
+    ],
+    "longest_distance": [
+      "longest",
+      "distance",
+      "activity",
+      "opentracks"
     ]
   },
   "kind_terminals": {
@@ -93,6 +107,9 @@
     ],
     "activities_count": [
       "sResults"
+    ],
+    "longest_distance": [
+      "sResults"
     ]
   },
   "finish_states": [
@@ -100,11 +117,13 @@
   ],
   "outcomes": {
     "sResults": "=${minutes}",
-    "sResults:activities_count": "=${week_count}"
+    "sResults:activities_count": "=${week_count}",
+    "sResults:longest_distance": "=${longest_m}"
   },
   "out_of_scope_vars": {
     "activity_duration": "Searches the activity category, submits the search, matches the row date label, and converts its displayed duration to minutes.",
-    "activities_count": "Searches the category and counts result rows whose date label is within the current Monday-Sunday week."
+    "activities_count": "Searches the category and counts result rows whose date label is within the current Monday-Sunday week.",
+    "longest_distance": "Searches the category and takes the maximum distance in meters among result rows whose date label is in the current Monday-Sunday week."
   },
   "error_texts": [],
   "evidence_prefix": "opentracks"

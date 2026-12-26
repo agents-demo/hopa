@@ -4214,6 +4214,22 @@
           }
         },
         {
+          "id": "longest_distance",
+          "description": "Answer with the longest distance in meters for a category activity this week.",
+          "params": {
+            "category": {
+              "type": "text",
+              "required": true,
+              "description": "Activity category.",
+              "example": "skiing"
+            }
+          },
+          "anchor": {
+            "kind": "longest_distance",
+            "mission": "What was the longest distance covered in a {category} activity in the OpenTracks app this week? Assume the week starts from Monday. Express your answer as a single number in meters rounded to the nearest integer."
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {

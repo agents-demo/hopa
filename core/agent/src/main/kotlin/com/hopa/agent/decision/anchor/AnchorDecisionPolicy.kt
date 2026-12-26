@@ -541,7 +541,7 @@ class AnchorDecisionPolicy(
         }
         chosen.graph.states[actual]?.capture?.forEach { (name, selector) ->
             if (selector.append || selector.overwrite || variables[name].isNullOrBlank()) {
-                val rawValues: List<String> = if (selector.all || selector.count) {
+                val rawValues: List<String> = if (selector.all || selector.count || selector.maxDistanceMeters) {
                     ScreenMatcher.resolveAll(selector, nodes, variables)
                 } else {
                     val hit = ScreenMatcher.resolve(selector, nodes, variables).first
@@ -560,6 +560,7 @@ class AnchorDecisionPolicy(
                     }
                     selector.count -> rawValues.size.toString()
                     selector.durationMinutes -> durationMinutes(values.firstOrNull().orEmpty())
+                    selector.maxDistanceMeters -> maxDistanceMeters(values)
                     else -> values.joinToString(", ") { raw ->
                         if (pattern != null && raw.isNotEmpty()) {
                             runCatching {
@@ -1183,6 +1184,18 @@ class AnchorDecisionPolicy(
         val min = m.groupValues[2].toIntOrNull() ?: return ""
         val sec = m.groupValues[3].toIntOrNull() ?: 0
         return (h * 60 + min + if (sec >= 30) 1 else 0).toString()
+    }
+
+    private fun maxDistanceMeters(rawValues: List<String>): String {
+        val regex = Regex("""\(([0-9][0-9,]*\.?[0-9]*)\s*(mi|ft)\)""", RegexOption.IGNORE_CASE)
+        var best = -1.0
+        for (raw in rawValues) {
+            val m = regex.find(raw) ?: continue
+            val value = m.groupValues[1].replace(",", "").toDoubleOrNull() ?: continue
+            val meters = if (m.groupValues[2].equals("mi", ignoreCase = true)) value * 1609.344 else value * 0.3048
+            if (meters > best) best = meters
+        }
+        return if (best < 0.0) "" else Math.round(best).toString()
     }
 
     private fun transition(tr: AnchorTransition, nodes: List<FlatNode>): Action? {

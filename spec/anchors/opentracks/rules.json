@@ -8,7 +8,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "activity_duration",
-        "activities_count"
+        "activities_count",
+        "longest_distance"
       ],
       "progress_kind": "last_call",
       "progress_value": "sOnboard",
@@ -21,7 +22,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "activity_duration",
-        "activities_count"
+        "activities_count",
+        "longest_distance"
       ],
       "progress_kind": "last_call",
       "progress_value": "sList",
@@ -34,7 +36,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "activity_duration",
-        "activities_count"
+        "activities_count",
+        "longest_distance"
       ],
       "progress_kind": "last_call",
       "progress_value": "sSearch",
@@ -47,7 +50,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "activity_duration",
-        "activities_count"
+        "activities_count",
+        "longest_distance"
       ],
       "progress_kind": "last_call",
       "progress_value": "sQuery",
@@ -60,7 +64,8 @@
       "intent_kind": "mission_kind",
       "intent_value": [
         "activity_duration",
-        "activities_count"
+        "activities_count",
+        "longest_distance"
       ],
       "progress_kind": "last_call",
       "progress_value": "sResults",

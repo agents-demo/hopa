@@ -2,6 +2,13 @@
 
 ## Unreleased - app
 
+- **OpenTracks longest-distance-this-week anchor** (`longest_distance`, with
+  `max_distance_meters` capture parsing): reuses the category search flow, filters result
+  rows by current-week date labels, converts `(N mi)`/`(N ft)` distances to meters, and
+  answers the maximum rounded integer. Also tightened the Maps navigate pattern so it no
+  longer claims OpenTracks questions containing "from Monday ... to the nearest".
+  Benchmark: `SportsTrackerLongestDistanceActivity` passes with every step from `anchors`
+  and no handoffs on seeds 30 and 123 (9 steps, 24,313 / 31,959 planner tokens), reward 1.0.
 - **OpenTracks activity-duration and weekly-count anchors** (`activity_duration`,
   `activities_count`, with `duration_minutes` capture parsing and onboarding home states):
   skips the two onboarding pages, searches and submits the requested activity category, then

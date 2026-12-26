@@ -75,6 +75,36 @@
         "finish"
       ],
       "expected": "finish"
+    },
+    {
+      "id": "ot6-longest",
+      "task": "What was the longest distance covered in a skiing activity in the OpenTracks app this week? Assume the week starts from Monday. Express your answer as a single number in meters rounded to the nearest integer.",
+      "kind": "longest_distance",
+      "question": "",
+      "calls": [
+        "sList"
+      ],
+      "options": [
+        "sSearch",
+        "finish"
+      ],
+      "expected": "sSearch"
+    },
+    {
+      "id": "ot7-longest-finish",
+      "task": "What was the longest distance covered in a skiing activity in the OpenTracks app this week? Assume the week starts from Monday. Express your answer as a single number in meters rounded to the nearest integer.",
+      "kind": "longest_distance",
+      "question": "",
+      "calls": [
+        "sList",
+        "sSearch",
+        "sQuery",
+        "sResults"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
     }
   ]
 }

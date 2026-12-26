@@ -286,6 +286,8 @@ data class Selector(
     val unique: Boolean = false,
     /** Parse a clock duration (H:MM:SS or MM:SS) into whole minutes. */
     val durationMinutes: Boolean = false,
+    /** Parse all matched track distance strings, convert to meters, and keep the maximum rounded integer. */
+    val maxDistanceMeters: Boolean = false,
     /** The node must follow the nearest earlier node whose id ends with this suffix. */
     val precedingId: String? = null,
     /** Regex the [precedingId] node's text must match. */
