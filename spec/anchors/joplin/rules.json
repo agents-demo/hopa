@@ -1,0 +1,54 @@
+{
+  "name": "Joplin - rules",
+  "provenance": "Rules for is_todo.",
+  "rules": [
+    {
+      "id": "rj-open-search",
+      "decision": "s1",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "is_todo"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s0",
+      "probability": 0.95,
+      "description": "home -> Search"
+    },
+    {
+      "id": "rj-type-title",
+      "decision": "sResults",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "is_todo"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s1",
+      "probability": 0.95,
+      "description": "search field -> type title"
+    },
+    {
+      "id": "rj-todo-true",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "is_todo"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sResultTodo",
+      "probability": 0.95,
+      "description": "true -> True"
+    },
+    {
+      "id": "rj-todo-false",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "is_todo"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sResultFalse",
+      "probability": 0.95,
+      "description": "false -> False"
+    }
+  ]
+}

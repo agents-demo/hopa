@@ -92,6 +92,14 @@ object SensitiveScreens {
         "cvv",
     )
 
+    /** Joplin's note list is an index of titles, not a credential prompt; a note
+     * titled "Password Ideas" must not hide the whole screen. Real credential
+     * wording still blocks. */
+    private fun isJoplinNotesList(packageName: String, lowerText: String): Boolean =
+        packageName.trim().lowercase() == "net.cozic.joplin" &&
+            lowerText.contains("all notes") &&
+            lowerText.contains("sort notes by")
+
     private fun isSettingsPackage(packageName: String): Boolean {
         val name = packageName.trim().lowercase()
         return name == "com.android.settings" || name.startsWith("com.android.settings.")
@@ -102,8 +110,8 @@ object SensitiveScreens {
         if (isSensitivePackage(packageName)) {
             return true
         }
-        if (isSettingsPackage(packageName)) {
-            val lower = text.lowercase()
+        val lower = text.lowercase()
+        if (isSettingsPackage(packageName) || isJoplinNotesList(packageName, lower)) {
             return credentialPrompts.any { lower.contains(it) }
         }
         return isSensitiveText(text)

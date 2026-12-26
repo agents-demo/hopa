@@ -1,0 +1,57 @@
+{
+  "name": "Joplin (Notes)",
+  "package": "net.cozic.joplin",
+  "ui_packages": [],
+  "home_state": "s0",
+  "home_states": [
+    "s0"
+  ],
+  "strip_app_prefix": [
+    "open joplin and",
+    "open the joplin app and"
+  ],
+  "strip_app_suffix": [
+    "in joplin",
+    "in the joplin app"
+  ],
+  "missions": [
+    {
+      "kind": "is_todo",
+      "pattern": "(?i)^is\\s+the\\s+note\\s+titled\\s+'(?P<title>.+?)'\\s+in\\s+the\\s+joplin\\s+app\\s+marked\\s+as\\s+a\\s+todo\\s+item\\?\\s*respond\\s+with\\s+either\\s+'true'\\s+if\\s+it\\s+is\\s+a\\s+todo\\s+or\\s+'false'\\s+if\\s+not\\.?$",
+      "fields": {
+        "title": "text"
+      },
+      "engine_task": "is note a todo"
+    }
+  ],
+  "mask_vars": [
+    "title"
+  ],
+  "task_mask": true,
+  "label_cues": {
+    "is_todo": [
+      "todo",
+      "note",
+      "joplin"
+    ]
+  },
+  "kind_terminals": {
+    "is_todo": [
+      "sResultTodo",
+      "sResultFalse"
+    ]
+  },
+  "finish_states": [
+    "sResultTodo",
+    "sResultFalse"
+  ],
+  "outcomes": {
+    "sResultTodo": "=True",
+    "sResultFalse": "=False"
+  },
+  "out_of_scope_vars": {
+    "is_todo": "Searches the note title and answers True when the search result row carries a to-do checkbox, else False."
+  },
+  "error_texts": [],
+  "evidence_prefix": "joplin"
+}

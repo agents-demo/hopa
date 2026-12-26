@@ -34,6 +34,7 @@ object AnchorCatalog {
         "settings",
         "dialer",
         "chrome",
+        "joplin",
         "vlc",
         "retro",
     )

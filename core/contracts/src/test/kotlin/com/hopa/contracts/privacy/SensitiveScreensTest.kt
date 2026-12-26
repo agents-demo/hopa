@@ -39,6 +39,13 @@ class SensitiveScreensTest {
     }
 
     @Test
+    fun `joplin note list with a Password Ideas title stays readable`() {
+        val list = "All notes\nSort notes by\nto-do: Password Ideas"
+        assertFalse(SensitiveScreens.isBlocked("net.cozic.joplin", list))
+        assertTrue(SensitiveScreens.isBlocked("net.cozic.joplin", "All notes Sort notes by Enter your password"))
+    }
+
+    @Test
     fun `either signal blocks the observation`() {
         assertTrue(SensitiveScreens.isBlocked("com.chase", "Balance"))
         assertTrue(SensitiveScreens.isBlocked("com.example.app", "Enter your PIN"))

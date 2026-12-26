@@ -3932,6 +3932,46 @@
           }
         }
       ]
+    },
+    {
+      "id": "joplin",
+      "name": "Joplin (Notes)",
+      "package": "net.cozic.joplin",
+      "anchor": "joplin",
+      "tasks": [
+        {
+          "id": "is_todo",
+          "description": "Answer whether a named Joplin note is marked as a to-do item.",
+          "params": {
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Note title.",
+              "example": "To-Do List"
+            }
+          },
+          "anchor": {
+            "kind": "is_todo",
+            "mission": "Is the note titled '{title}' in the Joplin app marked as a todo item? Respond with either 'True' if it is a todo or 'False' if not."
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
     }
   ]
 }

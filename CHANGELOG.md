@@ -2,6 +2,13 @@
 
 ## Unreleased - app
 
+- **Joplin note to-do answer anchor** (`joplin`, mission `is_todo`): opens Search,
+  types the note title, and returns `True`/`False` from the search result row's to-do
+  checkbox presence. Also refined `SensitiveScreens` so Joplin's note-list screen
+  (All notes + Sort notes by) is not blocked merely because a title contains the word
+  password, while real credential prompts still block. Benchmark: `NotesIsTodo` passes
+  with every step from `anchors` and no handoffs on seeds 30 and 123 (4 steps each,
+  26,864 / 21,174 planner tokens), reward 1.0.
 - **VLC playlist anchor** (`create_playlist_two`, `create_playlist_three`, with
   `multiple_text` state condition and coordinate taps for folder rows): navigates
   Browse → Internal memory → VLCVideos, opens each target file row's More Actions via

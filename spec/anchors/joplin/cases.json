@@ -1,0 +1,67 @@
+{
+  "name": "Joplin - cases",
+  "provenance": "Cases.",
+  "cases": [
+    {
+      "id": "jt01-open-search",
+      "task": "Is the note titled 'To-Do List' in the Joplin app marked as a todo item? Respond with either 'True' if it is a todo or 'False' if not.",
+      "kind": "is_todo",
+      "question": "",
+      "calls": [
+        "s0"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "jt02-type-title",
+      "task": "Is the note titled 'To-Do List' in the Joplin app marked as a todo item? Respond with either 'True' if it is a todo or 'False' if not.",
+      "kind": "is_todo",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1"
+      ],
+      "options": [
+        "sResults",
+        "finish"
+      ],
+      "expected": "sResults"
+    },
+    {
+      "id": "jt03-true",
+      "task": "Is the note titled 'To-Do List' in the Joplin app marked as a todo item? Respond with either 'True' if it is a todo or 'False' if not.",
+      "kind": "is_todo",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "sResults",
+        "sResultTodo"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "jt04-false",
+      "task": "Is the note titled 'To-Do List' in the Joplin app marked as a todo item? Respond with either 'True' if it is a todo or 'False' if not.",
+      "kind": "is_todo",
+      "question": "",
+      "calls": [
+        "s0",
+        "s1",
+        "sResults",
+        "sResultFalse"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    }
+  ]
+}

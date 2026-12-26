@@ -1,0 +1,18 @@
+{
+  "name": "Joplin - prompts",
+  "provenance": "Prompts checked.",
+  "prompts": [
+    {
+      "prompt": "Is the note titled 'To-Do List' in the Joplin app marked as a todo item? Respond with either 'True' if it is a todo or 'False' if not.",
+      "status": "OK",
+      "kind": "is_todo",
+      "vars": {
+        "title": "To-Do List"
+      }
+    },
+    {
+      "prompt": "Open the Joplin app.",
+      "status": "NEEDS_MODEL"
+    }
+  ]
+}

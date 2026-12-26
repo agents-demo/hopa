@@ -1,0 +1,162 @@
+{
+  "meta": {
+    "app": "Joplin (Notes)",
+    "package": "net.cozic.joplin",
+    "screen": "1080x2400",
+    "states": "5",
+    "transitions": "2",
+    "note": "Joplin is_todo search + checkbox."
+  },
+  "states": [
+    {
+      "id": "s0",
+      "label": "Joplin notes home - All notes with Search and Sort",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "All notes"
+          },
+          {
+            "kind": "clickable_desc",
+            "value": "Search"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(Search in notes)",
+          "target": "Search button in toolbar",
+          "find": {
+            "by": "desc",
+            "value": "Search",
+            "match": "exact",
+            "tap_point": [
+              0.5,
+              0.5
+            ]
+          }
+        }
+      ],
+      "explored": [
+        "Joplin notes search and todo checkbox flow."
+      ]
+    },
+    {
+      "id": "s1",
+      "label": "Joplin Search screen - empty query field",
+      "final": false,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "clickable_desc",
+            "value": "Back"
+          },
+          {
+            "kind": "text",
+            "value": "Search"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [
+        {
+          "to": "sResults",
+          "op": "set_text",
+          "action": "ui.type(the note title in search)",
+          "target": "the focused Joplin search field",
+          "find": null,
+          "text": "${title}"
+        }
+      ],
+      "explored": [
+        "Joplin notes search and todo checkbox flow."
+      ]
+    },
+    {
+      "id": "sResults",
+      "label": "Joplin search results - searching title",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "clickable_desc",
+            "value": "Back"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [],
+      "explored": [
+        "Joplin notes search and todo checkbox flow."
+      ]
+    },
+    {
+      "id": "sResultTodo",
+      "label": "Joplin search result - title row has a to-do checkbox",
+      "final": false,
+      "identify": {
+        "priority": 45,
+        "conditions": [
+          {
+            "kind": "clickable_desc",
+            "value": "Back"
+          },
+          {
+            "kind": "desc_prefix",
+            "value": "to-do: ${title}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [],
+      "explored": [
+        "Joplin notes search and todo checkbox flow."
+      ]
+    },
+    {
+      "id": "sResultFalse",
+      "label": "Joplin search result - title row has no to-do checkbox",
+      "final": false,
+      "identify": {
+        "priority": 44,
+        "conditions": [
+          {
+            "kind": "clickable_desc",
+            "value": "Back"
+          },
+          {
+            "kind": "text",
+            "value": "${title}"
+          },
+          {
+            "kind": "none_desc_prefix",
+            "value": "to-do: ${title}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": []
+      },
+      "transitions": [],
+      "explored": [
+        "Joplin notes search and todo checkbox flow."
+      ]
+    }
+  ]
+}

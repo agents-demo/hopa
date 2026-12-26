@@ -754,6 +754,18 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `AndroidWorld Joplin note todo question routes to its anchor`() {
+        assertEquals(
+            "Joplin (Notes)",
+            AnchorCatalog.target(
+                apps,
+                "Is the note titled 'To-Do List' in the Joplin app marked as a todo item? " +
+                    "Respond with either 'True' if it is a todo or 'False' if not.",
+            )?.name,
+        )
+    }
+
+    @Test
     fun `AndroidWorld stopwatch goals route to the clock anchor`() {
         assertEquals("Clock", AnchorCatalog.target(apps, "Run the stopwatch.")?.name)
         assertEquals("Clock", AnchorCatalog.target(apps, "Pause the stopwatch.")?.name)

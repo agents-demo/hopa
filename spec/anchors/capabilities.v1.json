@@ -2699,6 +2699,46 @@
       ]
     },
     {
+      "id": "joplin",
+      "name": "Joplin (Notes)",
+      "package": "net.cozic.joplin",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "is_todo",
+          "description": "Answer whether a named Joplin note is marked as a to-do item.",
+          "fields": {
+            "title": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Is the note titled '{title}' in the Joplin app marked as a todo item? Respond with either 'True' if it is a todo or 'False' if not."
+          ],
+          "examples": [
+            "Is the note titled 'To-Do List' in the Joplin app marked as a todo item? Respond with either 'True' if it is a todo or 'False' if not."
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "is_todo",
+          "description": "Answer whether a named Joplin note is marked as a to-do item.",
+          "params": {
+            "title": {
+              "type": "text",
+              "required": true,
+              "description": "Note title.",
+              "values": [],
+              "default": "",
+              "example": "To-Do List"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "maps",
       "name": "Google Maps",
       "package": "com.google.android.apps.maps",
