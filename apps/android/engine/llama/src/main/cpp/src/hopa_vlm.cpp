@@ -101,7 +101,8 @@ Java_com_hopa_engine_llama_LlamaVlmEngine_nativeVlmLoad(
         jstring modelPathJ,
         jstring mmprojPathJ,
         jint contextTokens,
-        jint threads) {
+        jint threads,
+        jint imageMaxTokens) {
     const std::string modelPath = to_string(env, modelPathJ);
     const std::string mmprojPath = to_string(env, mmprojPathJ);
     if (modelPath.empty()) return 0;
@@ -132,6 +133,10 @@ Java_com_hopa_engine_llama_LlamaVlmEngine_nativeVlmLoad(
         vp.use_gpu = false;  // CPU-only in this phase.
         vp.n_threads = safeThreads;
         vp.print_timings = false;
+        vp.warmup = false;  // Avoid slow 1472x1472 CPU warmup on lazy load.
+        if (imageMaxTokens > 0) {
+            vp.image_max_tokens = static_cast<int>(imageMaxTokens);
+        }
         session->mtmd = mtmd_init_from_file(mmprojPath.c_str(), model, vp);
         if (session->mtmd == nullptr) {
             llama_free(context);

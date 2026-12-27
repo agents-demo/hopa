@@ -21,6 +21,7 @@ class LlamaVlmEngine(
     private val mmprojPath: () -> String?,
     private val contextTokens: Int = 4_096,
     private val threads: Int = Runtime.getRuntime().availableProcessors().coerceIn(2, 6),
+    private val imageMaxTokens: Int = DEFAULT_IMAGE_MAX_TOKENS,
     private val thermalStatus: () -> Int = { 0 },
 ) : Closeable {
 
@@ -96,7 +97,7 @@ class LlamaVlmEngine(
         release()
         validateGguf(mPath)
         if (vPath.isNotBlank()) validateGguf(vPath)
-        val ptr = nativeVlmLoad(mPath, vPath, contextTokens, threads)
+        val ptr = nativeVlmLoad(mPath, vPath, contextTokens, threads, imageMaxTokens)
         check(ptr != 0L) { "failed to load local VLM ($mPath)" }
         handle = ptr
         loadedModel = mPath
@@ -116,6 +117,7 @@ class LlamaVlmEngine(
         mmprojPath: String,
         contextTokens: Int,
         threads: Int,
+        imageMaxTokens: Int,
     ): Long
 
     private external fun nativeVlmFree(handle: Long)
@@ -139,6 +141,7 @@ class LlamaVlmEngine(
 
     companion object {
         const val DEFAULT_MAX_TOKENS = 512
+        const val DEFAULT_IMAGE_MAX_TOKENS = 512
         private const val MIN_GGUF_BYTES = 1L * 1024 * 1024
         private const val SEVERE_THERMAL_STATUS = 3
 
