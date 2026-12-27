@@ -40,7 +40,8 @@ data class HybridBudget(
     companion object {
         const val DEFAULT_MAX_STEPS = 12
         const val DEFAULT_BUDGET_MS = 240_000L
-        const val DEFAULT_MAX_NOOP_STREAK = 3
+        /** Strictly below AgentLoop's 3-repeat skip/stop guard so Hybrid escalates cleanly to Tier 3. */
+        const val DEFAULT_MAX_NOOP_STREAK = 2
         const val DEFAULT_MAX_SCROLL_STALLS = 2
         const val DEFAULT_MAX_CYCLE_HITS = 2
     }
