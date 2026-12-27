@@ -54,6 +54,7 @@ class DataStoreSettingsRepository(
             prefs[STEP_SOURCE_BEFORE_OFFLINE] = next.stepSourceBeforeOffline
             prefs[PLANNER_FIRST] = next.plannerFirst
             prefs[TREE_RANKER] = next.treeRanker
+            prefs[HYBRID_LADDER] = next.hybridLadder
             prefs[OCR] = next.ocr
             prefs[CLOUD_FALLBACK] = next.cloudFallback
             prefs[VISION] = next.vision
@@ -170,6 +171,7 @@ class DataStoreSettingsRepository(
             stepSourceBeforeOffline = prefs[STEP_SOURCE_BEFORE_OFFLINE] ?: "",
             plannerFirst = prefs[PLANNER_FIRST] ?: true,
             treeRanker = prefs[TREE_RANKER] ?: false,
+            hybridLadder = prefs[HYBRID_LADDER] ?: false,
             ocr = prefs[OCR] ?: false,
             cloudFallback = prefs[CLOUD_FALLBACK] ?: false,
             vision = prefs[VISION] ?: false,
@@ -213,6 +215,7 @@ class DataStoreSettingsRepository(
         val STEP_SOURCE_BEFORE_OFFLINE = stringPreferencesKey("step_source_before_offline")
         val PLANNER_FIRST = booleanPreferencesKey("planner_first")
         val TREE_RANKER = booleanPreferencesKey("tree_ranker")
+        val HYBRID_LADDER = booleanPreferencesKey("hybrid_ladder")
         val OCR = booleanPreferencesKey("ocr")
         val CLOUD_FALLBACK = booleanPreferencesKey("cloud_fallback")
         val VISION = booleanPreferencesKey("vision")

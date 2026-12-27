@@ -51,6 +51,11 @@ data class AppSettings(
      */
     val treeRanker: Boolean = false,
     /**
+     * Enable the 3-tier Anchor -> Hybrid (packed mmBERT + lazy CPU VLM) -> Remote
+     * escalation ladder. Off by default until Android NDK parity is validated.
+     */
+    val hybridLadder: Boolean = false,
+    /**
      * Read text from screens whose accessibility tree carries no labels.
      * Off by default: OCR captures pixels, and that needs an explicit opt-in.
      */

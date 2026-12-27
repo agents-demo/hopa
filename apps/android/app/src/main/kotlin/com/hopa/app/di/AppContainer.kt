@@ -262,6 +262,27 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         }
     }
 
+    @Volatile
+    private var packedScorerCache: com.hopa.mmbert.PackedMmBertScorer? = null
+
+    /**
+     * Lazy packed-attention GGUF mmBERT scorer used when `hybridLadder` is opted in.
+     * Returns null honestly if native library or `c1_last_f32.gguf` is missing.
+     */
+    fun packedTreeScorer(): com.hopa.mmbert.PackedMmBertScorer? {
+        if (!com.hopa.mmbert.PackedMmBertScorer.libraryLoaded) return null
+        packedScorerCache?.let { return it }
+        val file = java.io.File(context.filesDir, "models/${com.hopa.mmbert.PackedMmBertScorer.MODEL_FILE}")
+        if (!file.isFile) return null
+        return synchronized(this) {
+            packedScorerCache ?: runCatching {
+                com.hopa.mmbert.PackedMmBertScorer.open(file)
+            }.onFailure {
+                android.util.Log.w("HopaHybrid", "packed ranker failed to open", it)
+            }.getOrNull()?.also { packedScorerCache = it }
+        }
+    }
+
     override val ramGb: Int
         get() = run {
             val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
@@ -1283,7 +1304,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
                 )
             },
             anchorFallback = { anchor ->
-                com.hopa.agent.decision.anchor.AnchorWithTreeFallbackPolicy(
+                val treeFallback = com.hopa.agent.decision.anchor.AnchorWithTreeFallbackPolicy(
                     anchor = anchor,
                     fallback = com.hopa.agent.decision.tree.TreeRankerDecisionPolicy(
                         scorer = { treeScorer() },
@@ -1295,6 +1316,33 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
                     enabled = { settings.settings.first().treeRanker },
                     onRoute = { line -> android.util.Log.i("HopaAnchorFallback", line) },
                 )
+                val hybridPolicy = com.hopa.agent.decision.anchor.AnchorWithHybridFallbackPolicy(
+                    anchor = anchor,
+                    hybrid = com.hopa.agent.decision.hybrid.HybridVlmDecisionPolicy(
+                        scorer = { packedTreeScorer() ?: treeScorer() },
+                        scoreWithHistory = { goal, history, screen, candidates ->
+                            packedTreeScorer()?.scoreWithHistory(goal, history, screen, candidates)
+                                ?: treeScorer()?.score(goal, screen, candidates)
+                                ?: error("no scorer available")
+                        },
+                        vlm = null, // Wired once Holo-3.1-4B + mmproj catalogue entries land.
+                        onOutcome = { line -> android.util.Log.i("HopaHybridFallback", line) },
+                    ),
+                    hasRemoteFallback = { settings.settings.first().cloudFallback },
+                    enabled = { settings.settings.first().hybridLadder },
+                    onRoute = { line -> android.util.Log.i("HopaHybridFallback", line) },
+                )
+                object : com.hopa.agent.decision.DecisionPolicy {
+                    override val name: String = "anchors+fallback"
+                    override suspend fun decide(
+                        input: com.hopa.agent.decision.DecisionInput,
+                    ): com.hopa.agent.decision.DecisionOutcome =
+                        if (settings.settings.first().hybridLadder) {
+                            hybridPolicy.decide(input)
+                        } else {
+                            treeFallback.decide(input)
+                        }
+                }
             },
             taskTool = taskTool,
         )

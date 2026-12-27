@@ -1,0 +1,93 @@
+{
+  "model": "c1_last_f32.gguf",
+  "llama_cpp": "b12534",
+  "cases": [
+    {
+      "name": "settings_no_history",
+      "goal": "Turn wifi off.",
+      "history": "",
+      "screen": "Settings | Search settings | Network & internet | Connected devices | Apps | Battery | Storage",
+      "candidates": [
+        "click Search settings",
+        "click Network & internet",
+        "click Connected devices",
+        "click Apps",
+        "click Battery",
+        "navigate back"
+      ],
+      "ref_ms": 197.72,
+      "ref_trimmed": 0,
+      "ref_prefix_tokens": 27,
+      "ref_scores": [
+        -14.558899,
+        -18.603344,
+        -22.686733,
+        -22.732054,
+        -26.602755,
+        -19.199316
+      ]
+    },
+    {
+      "name": "settings_with_history",
+      "goal": "Turn wifi off.",
+      "history": "open com.android.settings; click Network & internet",
+      "screen": "Network & internet | Internet | Calls & SMS | SIMs | Airplane mode | Hotspot & tethering | VPN",
+      "candidates": [
+        "click Internet",
+        "click Airplane mode",
+        "click Hotspot & tethering",
+        "click VPN",
+        "navigate back",
+        "task complete done"
+      ],
+      "ref_ms": 172.11,
+      "ref_trimmed": 0,
+      "ref_prefix_tokens": 48,
+      "ref_scores": [
+        -4.921813,
+        -9.857512,
+        -11.07602,
+        -9.932056,
+        -7.679872,
+        -11.08773
+      ]
+    },
+    {
+      "name": "dense_list_12_cands",
+      "goal": "Turn brightness to the max value.",
+      "history": "click Search settings; type brightness",
+      "screen": "Brightness level | Display | Adaptive brightness | Dark theme | Screen timeout | Font size | Night Light | Lock screen",
+      "candidates": [
+        "click Brightness level",
+        "click Display",
+        "click Adaptive brightness",
+        "click Dark theme",
+        "click Screen timeout",
+        "click Font size",
+        "click Night Light",
+        "click Lock screen",
+        "scroll down list",
+        "navigate back",
+        "navigate home",
+        "task complete done"
+      ],
+      "ref_ms": 435.7,
+      "ref_trimmed": 0,
+      "ref_prefix_tokens": 46,
+      "ref_scores": [
+        -5.669586,
+        -6.440332,
+        -11.073786,
+        -10.658701,
+        -12.764434,
+        -8.792047,
+        -9.407633,
+        -9.363235,
+        -16.055124,
+        -12.555952,
+        -24.250662,
+        -14.352795
+      ]
+    }
+  ]
+}
