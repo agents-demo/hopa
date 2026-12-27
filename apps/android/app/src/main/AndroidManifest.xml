@@ -90,6 +90,8 @@
             <action android:name="android.intent.action.APPLICATION_DETAILS_SETTINGS" />
             <data android:scheme="package" />
         </intent>
+        <package android:name="com.android.chrome" />
+        <package android:name="com.google.android.documentsui" />
         <package android:name="com.whatsapp" />
         <package android:name="org.telegram.messenger" />
         <package android:name="com.waze" />

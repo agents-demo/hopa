@@ -1,0 +1,235 @@
+{
+  "name": "Chrome - next-state cases",
+  "provenance": "Case inputs follow the Chrome mission templates: 'Open file ${file}' / 'Open Downloads/task.html' (browser_open) and 'Open site ${url}' (browser_url). 'calls' is the UI history (last element = current state in graph.json); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must choose, or 'ask_model' when the engine falls back to the model. The rules key on parsed mission kind and current state only. Illustrative, NOT held-out evaluation data.",
+  "cases": [
+    {
+      "id": "c01-open-from-chrome-page",
+      "task": "Open file Downloads/task.html",
+      "kind": "browser_open",
+      "question": "",
+      "calls": [
+        "s_page"
+      ],
+      "options": [
+        "finish",
+        "s_files_ready",
+        "s_url_focused"
+      ],
+      "expected": "s_files_ready"
+    },
+    {
+      "id": "c02-open-from-chrome-home",
+      "task": "Open Downloads/task.html",
+      "kind": "browser_open",
+      "question": "",
+      "calls": [
+        "s_home"
+      ],
+      "options": [
+        "finish",
+        "s_files_ready",
+        "s_url_focused"
+      ],
+      "expected": "s_files_ready"
+    },
+    {
+      "id": "c03-open-from-files-other-folder",
+      "task": "Open file Downloads/task.html",
+      "kind": "browser_open",
+      "question": "",
+      "calls": [
+        "s_page",
+        "s_files_other"
+      ],
+      "options": [
+        "finish",
+        "s_files_roots"
+      ],
+      "expected": "s_files_roots"
+    },
+    {
+      "id": "c04-open-pick-downloads-root",
+      "task": "Open file Downloads/task.html",
+      "kind": "browser_open",
+      "question": "",
+      "calls": [
+        "s_page",
+        "s_files_other",
+        "s_files_roots"
+      ],
+      "options": [
+        "finish",
+        "s_files_ready"
+      ],
+      "expected": "s_files_ready"
+    },
+    {
+      "id": "c05-open-tap-file-row",
+      "task": "Open file Downloads/task.html",
+      "kind": "browser_open",
+      "question": "",
+      "calls": [
+        "s_page",
+        "s_files_ready"
+      ],
+      "options": [
+        "finish",
+        "s_chooser"
+      ],
+      "expected": "s_chooser"
+    },
+    {
+      "id": "c06-open-choose-chrome",
+      "task": "Open file Downloads/task.html",
+      "kind": "browser_open",
+      "question": "",
+      "calls": [
+        "s_page",
+        "s_files_ready",
+        "s_chooser"
+      ],
+      "options": [
+        "finish",
+        "s_file_page"
+      ],
+      "expected": "s_file_page"
+    },
+    {
+      "id": "c07-open-done",
+      "task": "Open file Downloads/task.html",
+      "kind": "browser_open",
+      "question": "",
+      "calls": [
+        "s_page",
+        "s_files_ready",
+        "s_chooser",
+        "s_file_page"
+      ],
+      "options": [
+        "finish",
+        "s_url_focused"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c08-open-missing-file-abstains",
+      "task": "Open file Downloads/missing.html",
+      "kind": "browser_open",
+      "question": "",
+      "calls": [
+        "s_page",
+        "s_files_missing"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c10-url-from-home",
+      "task": "Open site google.com",
+      "kind": "browser_url",
+      "question": "",
+      "calls": [
+        "s_home"
+      ],
+      "options": [
+        "finish",
+        "s_files_ready",
+        "s_url_focused"
+      ],
+      "expected": "s_url_focused"
+    },
+    {
+      "id": "c11-url-from-chrome-page",
+      "task": "Open site google.com",
+      "kind": "browser_url",
+      "question": "",
+      "calls": [
+        "s_page"
+      ],
+      "options": [
+        "finish",
+        "s_files_ready",
+        "s_url_focused"
+      ],
+      "expected": "s_url_focused"
+    },
+    {
+      "id": "c12-url-from-file-page",
+      "task": "Open site google.com",
+      "kind": "browser_url",
+      "question": "",
+      "calls": [
+        "s_file_page"
+      ],
+      "options": [
+        "finish",
+        "s_url_focused"
+      ],
+      "expected": "s_url_focused"
+    },
+    {
+      "id": "c13-url-type-address",
+      "task": "Open site google.com",
+      "kind": "browser_url",
+      "question": "",
+      "calls": [
+        "s_page",
+        "s_url_focused"
+      ],
+      "options": [
+        "finish",
+        "s_url_typed"
+      ],
+      "expected": "s_url_typed"
+    },
+    {
+      "id": "c14-url-tap-suggestion",
+      "task": "Open site google.com",
+      "kind": "browser_url",
+      "question": "",
+      "calls": [
+        "s_page",
+        "s_url_focused",
+        "s_url_typed"
+      ],
+      "options": [
+        "finish",
+        "s_page_site"
+      ],
+      "expected": "s_page_site"
+    },
+    {
+      "id": "c15-url-done",
+      "task": "Open site google.com",
+      "kind": "browser_url",
+      "question": "",
+      "calls": [
+        "s_page",
+        "s_url_focused",
+        "s_url_typed",
+        "s_page_site"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c99-unknown-kind-abstains",
+      "task": "Play some music",
+      "kind": "",
+      "question": "",
+      "calls": [
+        "s_home"
+      ],
+      "options": [
+        "finish",
+        "s_files_ready",
+        "s_url_focused"
+      ],
+      "expected": "ask_model"
+    }
+  ]
+}

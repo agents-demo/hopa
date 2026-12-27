@@ -1,0 +1,568 @@
+{
+  "meta": {
+    "app": "Chrome",
+    "package": "com.android.chrome",
+    "device": "Xiaomi M2102J20SG (Android 12, API 31)",
+    "screen": "1080x2179",
+    "app_version": "Chrome 159.0.8154.112",
+    "states": "11",
+    "transitions": "12",
+    "task": "Open a local file from Downloads in Chrome (BrowserOpen) or open a website in Chrome (BrowserUrl)",
+    "note": "Captured from live uiautomator dumps of com.android.chrome 159.0.8154.112 and the Android Files app on the connected test device. BrowserUrl uses the catalog's https:// deep link to Chrome, with an address-bar UI fallback. BrowserOpen has no safe file:// or content:// link channel: the Chrome anchor declares the Files app and the system resolver in ui_packages and starts the flow by launching Files (mission_launch, because Android/MIUI blocks starting another app from the background after Chrome is up), opens Downloads, taps the requested file, and chooses Chrome in the 'Open with' chooser. Chrome then shows the local file through a content:// document URL; the file page state checks that URL prefix rather than the file name because Files hands Chrome a document id. No personal account text is used as a landmark.",
+    "generated_from": "live uiautomator dumps of com.android.chrome and com.google.android.documentsui on 2026-12-27",
+    "templating": "${url} = site address without scheme (e.g. google.com); ${subfolder} = folder label in Files (e.g. Downloads); ${filename} = file name in that folder (e.g. task.html)",
+    "synthetic_states": []
+  },
+  "states": [
+    {
+      "id": "s_home",
+      "label": "Chrome new tab / home with the search box",
+      "final": false,
+      "identify": {
+        "priority": 30,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/search_box"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/search_box_text"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.android.chrome:id/url_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.chrome:id/search_box",
+          "com.android.chrome:id/search_box_text",
+          "com.android.chrome:id/feed_stream_recycler_view"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s_url_focused",
+          "op": "click",
+          "action": "ui.click(Chrome search box)",
+          "target": "the Chrome home search box",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.chrome:id/search_box_text",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s_files_ready",
+          "op": "launch",
+          "action": "ui.launch(Android Files)",
+          "target": "Android Files app to open ${subfolder}/${filename}",
+          "find": null,
+          "text": "com.google.android.documentsui"
+        }
+      ],
+      "explored": [
+        "Chrome new tab shows search_box and search_box_text; tapping it turns the toolbar into a focused url_bar."
+      ]
+    },
+    {
+      "id": "s_page",
+      "label": "Chrome tab showing a page (URL bar visible, nothing focused)",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/url_bar"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/menu_button"
+          },
+          {
+            "kind": "none_focused_id",
+            "value": "com.android.chrome:id/url_bar"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.android.chrome:id/search_box"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.chrome:id/url_bar",
+          "com.android.chrome:id/menu_button",
+          "com.android.chrome:id/toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s_url_focused",
+          "op": "click",
+          "action": "ui.click(Chrome URL bar)",
+          "target": "the Chrome URL bar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.chrome:id/url_bar",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s_files_ready",
+          "op": "launch",
+          "action": "ui.launch(Android Files)",
+          "target": "Android Files app to open ${subfolder}/${filename}",
+          "find": null,
+          "text": "com.google.android.documentsui"
+        }
+      ],
+      "explored": [
+        "Any normal Chrome tab (https page, error page, content:// document) exposes url_bar and menu_button."
+      ]
+    },
+    {
+      "id": "s_url_focused",
+      "label": "Chrome URL bar focused and ready for text",
+      "final": false,
+      "identify": {
+        "priority": 40,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/url_bar"
+          },
+          {
+            "kind": "focused_id",
+            "value": "com.android.chrome:id/url_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.chrome:id/url_bar",
+          "com.android.chrome:id/location_bar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s_url_typed",
+          "op": "set_text",
+          "action": "ui.type('${url}')",
+          "target": "the focused Chrome URL bar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.chrome:id/url_bar",
+            "match": "exact"
+          },
+          "text": "${url}"
+        }
+      ],
+      "explored": [
+        "Tapping url_bar focuses it and exposes the omnibox suggestion dropdown."
+      ]
+    },
+    {
+      "id": "s_url_typed",
+      "label": "Chrome URL bar focused with the requested site typed",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "focused_id",
+            "value": "com.android.chrome:id/url_bar"
+          },
+          {
+            "kind": "text",
+            "value": "${url}",
+            "id": "com.android.chrome:id/url_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.chrome:id/url_bar",
+          "com.android.chrome:id/omnibox_suggestions_dropdown"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s_page_site",
+          "op": "click",
+          "action": "ui.click(the address-bar suggestion for '${url}')",
+          "target": "the first omnibox suggestion matching ${url}",
+          "find": {
+            "by": "text",
+            "value": "${url}",
+            "match": "exact",
+            "within_ids": [
+              "com.android.chrome:id/line_2"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Typing google.com shows a navigation suggestion whose line_2 is google.com; tapping the row navigates."
+      ]
+    },
+    {
+      "id": "s_page_site",
+      "label": "Chrome showing the requested site in a tab",
+      "final": true,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/url_bar"
+          },
+          {
+            "kind": "text_contains",
+            "value": "${url}",
+            "id": "com.android.chrome:id/url_bar"
+          },
+          {
+            "kind": "none_focused_id",
+            "value": "com.android.chrome:id/url_bar"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.android.chrome:id/search_box"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.chrome:id/url_bar",
+          "com.android.chrome:id/toolbar",
+          "com.android.chrome:id/menu_button"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "Opening https://google.com lands in Chrome with url_bar text google.com."
+      ]
+    },
+    {
+      "id": "s_file_page",
+      "label": "Chrome showing a local file opened through a content:// document URL",
+      "final": false,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/url_bar"
+          },
+          {
+            "kind": "text_contains",
+            "value": "content://com.android.providers.downloads.documents/document/",
+            "id": "com.android.chrome:id/url_bar"
+          },
+          {
+            "kind": "none_focused_id",
+            "value": "com.android.chrome:id/url_bar"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.android.chrome:id/search_box"
+          },
+          {
+            "kind": "none_id",
+            "value": "main-frame-error"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.chrome:id/url_bar",
+          "com.android.chrome:id/toolbar",
+          "com.android.chrome:id/menu_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s_url_focused",
+          "op": "click",
+          "action": "ui.click(Chrome URL bar)",
+          "target": "the Chrome URL bar on the local file tab",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.chrome:id/url_bar",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Choosing Chrome in the Open with chooser lands on a content://.../document/msf%3A... URL whose HTML is rendered in Chrome (task.html shows Color Challenge with clearButton and submitButton)."
+      ]
+    },
+    {
+      "id": "s_files_ready",
+      "label": "Files: requested folder with the target file visible",
+      "final": false,
+      "identify": {
+        "priority": 80,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/dir_list"
+          },
+          {
+            "kind": "text",
+            "value": "${subfolder}",
+            "id": "com.google.android.documentsui:id/breadcrumb_text"
+          },
+          {
+            "kind": "text",
+            "value": "${filename}",
+            "id": "android:id/title"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/search_src_text"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/roots_list"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/action_mode_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/title",
+          "com.google.android.documentsui:id/dir_list",
+          "com.google.android.documentsui:id/breadcrumb_text",
+          "com.google.android.documentsui:id/item_root"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s_chooser",
+          "op": "click",
+          "action": "ui.click(file '${filename}')",
+          "target": "file row '${filename}' in ${subfolder}",
+          "find": {
+            "by": "text",
+            "value": "${filename}",
+            "match": "exact",
+            "within_ids": [
+              "android:id/title"
+            ],
+            "tap": "clickable_ancestor"
+          },
+          "wait_ms": 500
+        }
+      ],
+      "explored": [
+        "Files 17 cold/warm launch opens Downloads; tapping task.html opens the MIUI Open with chooser."
+      ]
+    },
+    {
+      "id": "s_files_missing",
+      "label": "Files: requested folder without the target file",
+      "final": false,
+      "identify": {
+        "priority": 50,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/dir_list"
+          },
+          {
+            "kind": "text",
+            "value": "${subfolder}",
+            "id": "com.google.android.documentsui:id/breadcrumb_text"
+          },
+          {
+            "kind": "none_text",
+            "value": "${filename}",
+            "id": "android:id/title"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/search_src_text"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/roots_list"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/action_mode_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/title",
+          "com.google.android.documentsui:id/dir_list",
+          "com.google.android.documentsui:id/breadcrumb_text",
+          "com.google.android.documentsui:id/item_root"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "Missing file stays in the folder list without the requested title; the rules abstain so the model can answer honestly."
+      ]
+    },
+    {
+      "id": "s_files_other",
+      "label": "Files: a folder other than the requested one is open",
+      "final": false,
+      "identify": {
+        "priority": 10,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/dir_list"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/breadcrumb_text"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/search_src_text"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/roots_list"
+          },
+          {
+            "kind": "none_id",
+            "value": "com.google.android.documentsui:id/action_mode_bar"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/title",
+          "com.google.android.documentsui:id/dir_list",
+          "com.google.android.documentsui:id/breadcrumb_text",
+          "com.google.android.documentsui:id/item_root"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s_files_roots",
+          "op": "click",
+          "action": "ui.click(desc='Show roots')",
+          "target": "Show roots button",
+          "find": {
+            "by": "desc",
+            "value": "Show roots",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "A files folder view opened from another location shows Show roots in the toolbar."
+      ]
+    },
+    {
+      "id": "s_files_roots",
+      "label": "Files: roots drawer open",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/roots_list"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.documentsui:id/drawer_roots"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.documentsui:id/drawer_roots",
+          "com.google.android.documentsui:id/roots_list",
+          "com.google.android.documentsui:id/roots_toolbar"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s_files_ready",
+          "op": "click",
+          "action": "ui.click(root '${subfolder}' in the roots drawer)",
+          "target": "root row '${subfolder}' in the roots drawer",
+          "find": {
+            "by": "text",
+            "value": "${subfolder}",
+            "match": "exact",
+            "min_y": 240,
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Roots drawer lists Recent, Images, Videos, Audio, Documents, Downloads and device roots."
+      ]
+    },
+    {
+      "id": "s_chooser",
+      "label": "Android Open with chooser showing Chrome for the selected file",
+      "final": false,
+      "identify": {
+        "priority": 90,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Open with",
+            "id": "miuix.stub:id/alertTitle"
+          },
+          {
+            "kind": "has_id",
+            "value": "android.miui:id/resolver_grid"
+          },
+          {
+            "kind": "text",
+            "value": "Chrome",
+            "id": "android:id/text1"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "android:id/text1",
+          "android.miui:id/resolver_grid",
+          "miuix.stub:id/alertTitle"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s_file_page",
+          "op": "click",
+          "action": "ui.click(Chrome in the Open with chooser)",
+          "target": "Chrome option in the Open with chooser",
+          "find": {
+            "by": "text",
+            "value": "Chrome",
+            "match": "exact",
+            "within_ids": [
+              "android:id/text1"
+            ],
+            "tap": "clickable_ancestor"
+          },
+          "wait_ms": 1000
+        }
+      ],
+      "explored": [
+        "MIUI Open with chooser shows Chrome, Markor, Mi Spreadsheet Viewer and HTML Viewer for task.html; tapping Chrome opens the file in a new Chrome tab."
+      ]
+    }
+  ]
+}

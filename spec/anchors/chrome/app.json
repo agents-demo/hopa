@@ -1,0 +1,96 @@
+{
+  "name": "Chrome",
+  "package": "com.android.chrome",
+  "ui_packages": [
+    "com.google.android.documentsui",
+    "android",
+    "com.android.intentresolver"
+  ],
+  "home_state": "s_home",
+  "home_states": [
+    "s_home",
+    "s_page",
+    "s_file_page",
+    "s_page_site",
+    "s_files_ready",
+    "s_files_missing",
+    "s_files_other",
+    "s_files_roots",
+    "s_chooser"
+  ],
+  "strip_app_prefix": [
+    "open chrome and",
+    "open the chrome app and",
+    "launch chrome and",
+    "launch the chrome app and"
+  ],
+  "strip_app_suffix": [
+    "in chrome",
+    "using chrome",
+    "on chrome",
+    "in the chrome app",
+    "on the chrome app"
+  ],
+  "missions": [
+    {
+      "kind": "browser_open",
+      "pattern": "^(?:please\\s+)?open\\s+(?:(?:the\\s+)?file\\s+)?(?P<subfolder>[^/\\s]+)/(?P<filename>[^/\\s]+?)\\s*[.!]?$",
+      "fields": {
+        "subfolder": "text",
+        "filename": "text"
+      },
+      "engine_task": "open file"
+    },
+    {
+      "kind": "browser_url",
+      "pattern": "^(?:please\\s+)?(?:open|go\\s+to|visit|browse)\\s+(?:the\\s+)?(?:site|website|web\\s*site|url|web\\s*page)\\s+(?:https?://)?(?P<url>[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+(?::\\d{1,5})?(?:/[^\\s]*)?)\\s*[.!]?$",
+      "fields": {
+        "url": "text"
+      },
+      "engine_task": "open site"
+    }
+  ],
+  "mask_vars": [
+    "url",
+    "subfolder",
+    "filename"
+  ],
+  "task_mask": true,
+  "label_cues": {
+    "browser_open": [
+      "open",
+      "file"
+    ],
+    "browser_url": [
+      "open",
+      "site",
+      "website",
+      "url"
+    ]
+  },
+  "mission_launch": {
+    "browser_open": "com.google.android.documentsui"
+  },
+  "kind_terminals": {
+    "browser_open": [
+      "s_file_page"
+    ],
+    "browser_url": [
+      "s_page_site"
+    ]
+  },
+  "requires_typed": {},
+  "finish_states": [
+    "s_file_page",
+    "s_page_site"
+  ],
+  "out_of_scope_vars": {
+    "file": "Local files are opened from the Android Files app and handed to Chrome through the system 'Open with' chooser; the anchor drives that UI instead of using a file:// or content:// link.",
+    "url": "Sites open through the catalog's https:// deep link when possible, with the Chrome address-bar flow as the UI fallback. A scheme in the prompt is stripped and HTTPS is used."
+  },
+  "error_texts": [
+    "Access to the file was denied",
+    "ERR_ACCESS_DENIED"
+  ],
+  "evidence_prefix": "chrome"
+}

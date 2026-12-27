@@ -1,0 +1,162 @@
+{
+  "name": "Chrome - next-state rules",
+  "provenance": "Hand-written from the live Chrome 159 / Android Files state graph on a Xiaomi M21020J20SG test device (Android 12, 1080x2179). Rules key on the parsed mission kind and the current screen state, never on free-form prompt text. BrowserUrl is normally opened through the catalog's https:// deep link and finishes on s_page_site; if the link misses, the Chrome address-bar fallback goes home/page/file-page -> s_url_focused -> s_url_typed -> s_page_site. BrowserOpen launches Files, opens Downloads, taps the file row, picks Chrome in the system 'Open with' chooser, and finishes on the content:// file page. A missing file in the right folder has no rule, so the engine hands the step to the model. Probabilities are ILLUSTRATIVE: assigned by hand from the transition structure, not estimated from a held-out evaluation.",
+  "rules": [
+    {
+      "id": "r01-open-from-home",
+      "decision": "s_files_ready",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_open"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s_home",
+      "probability": 0.95,
+      "description": "browser_open from Chrome home -> launch Android Files to open ${subfolder}/${filename}"
+    },
+    {
+      "id": "r02-open-from-page",
+      "decision": "s_files_ready",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_open"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s_page",
+      "probability": 0.95,
+      "description": "browser_open from a Chrome tab -> launch Android Files to open ${subfolder}/${filename}"
+    },
+    {
+      "id": "r03-open-other-folder-roots",
+      "decision": "s_files_roots",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_open"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s_files_other",
+      "probability": 0.95,
+      "description": "Files opened in another folder -> tap Show roots"
+    },
+    {
+      "id": "r04-open-roots-pick-folder",
+      "decision": "s_files_ready",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_open"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s_files_roots",
+      "probability": 0.95,
+      "description": "roots drawer open -> tap the ${subfolder} root"
+    },
+    {
+      "id": "r05-open-pick-file-row",
+      "decision": "s_chooser",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_open"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s_files_ready",
+      "probability": 0.95,
+      "description": "${subfolder} lists ${filename} -> tap the file row to open the Open with chooser"
+    },
+    {
+      "id": "r06-open-chooser-chrome",
+      "decision": "s_file_page",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_open"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s_chooser",
+      "probability": 0.95,
+      "description": "Open with chooser -> tap Chrome to render the file"
+    },
+    {
+      "id": "r07-open-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_open"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s_file_page",
+      "probability": 0.95,
+      "description": "Chrome shows the opened content:// file -> goal reached"
+    },
+    {
+      "id": "r10-url-from-home",
+      "decision": "s_url_focused",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_url"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s_home",
+      "probability": 0.95,
+      "description": "browser_url from Chrome home -> tap the search box to focus the URL bar"
+    },
+    {
+      "id": "r11-url-from-page",
+      "decision": "s_url_focused",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_url"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s_page",
+      "probability": 0.95,
+      "description": "browser_url from a Chrome tab -> tap the URL bar"
+    },
+    {
+      "id": "r12-url-from-file-page",
+      "decision": "s_url_focused",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_url"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s_file_page",
+      "probability": 0.95,
+      "description": "browser_url from a local file tab -> tap the URL bar"
+    },
+    {
+      "id": "r13-url-type",
+      "decision": "s_url_typed",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_url"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s_url_focused",
+      "probability": 0.95,
+      "description": "focused URL bar -> type ${url}"
+    },
+    {
+      "id": "r14-url-submit",
+      "decision": "s_page_site",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_url"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s_url_typed",
+      "probability": 0.95,
+      "description": "URL bar has ${url} -> tap the matching navigation suggestion"
+    },
+    {
+      "id": "r15-url-done",
+      "decision": "finish",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "browser_url"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "s_page_site",
+      "probability": 0.95,
+      "description": "Chrome shows ${url} in a tab -> goal reached"
+    }
+  ]
+}

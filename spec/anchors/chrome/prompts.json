@@ -1,0 +1,95 @@
+{
+  "name": "Chrome - prompt parsing cases",
+  "provenance": "Prompts and the result parse_mission must give, checked offline by AnchorFixturesTest and the Python anchor tests. The mission kinds cover BrowserOpen ('Open file {file}', concrete 'Open Downloads/task.html') and BrowserUrl ('Open site {url}', concrete 'Open site google.com'). status: OK (kind + vars must match), NEEDS_USER (invalid value: ask the person), NEEDS_MODEL (no pattern covers it).",
+  "prompts": [
+    {
+      "prompt": "Open file Downloads/task.html",
+      "status": "OK",
+      "kind": "browser_open",
+      "vars": {
+        "subfolder": "Downloads",
+        "filename": "task.html"
+      }
+    },
+    {
+      "prompt": "Open Downloads/task.html",
+      "status": "OK",
+      "kind": "browser_open",
+      "vars": {
+        "subfolder": "Downloads",
+        "filename": "task.html"
+      }
+    },
+    {
+      "prompt": "Open the file Documents/report.pdf in Chrome",
+      "status": "OK",
+      "kind": "browser_open",
+      "vars": {
+        "subfolder": "Documents",
+        "filename": "report.pdf"
+      }
+    },
+    {
+      "prompt": "Open site google.com",
+      "status": "OK",
+      "kind": "browser_url",
+      "vars": {
+        "url": "google.com"
+      }
+    },
+    {
+      "prompt": "Open site https://google.com",
+      "status": "OK",
+      "kind": "browser_url",
+      "vars": {
+        "url": "google.com"
+      }
+    },
+    {
+      "prompt": "Open the website example.com/path?q=1 in Chrome",
+      "status": "OK",
+      "kind": "browser_url",
+      "vars": {
+        "url": "example.com/path?q=1"
+      }
+    },
+    {
+      "prompt": "Visit site example.com",
+      "status": "OK",
+      "kind": "browser_url",
+      "vars": {
+        "url": "example.com"
+      }
+    },
+    {
+      "prompt": "Open Downloads",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "Open file",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "Open site not-a-site",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "Open camera app",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    },
+    {
+      "prompt": "Delete the file sample.pdf from the Android filesystem located in the Downloads folder",
+      "status": "NEEDS_MODEL",
+      "kind": "",
+      "vars": {}
+    }
+  ]
+}

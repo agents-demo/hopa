@@ -56,6 +56,12 @@ data class AnchorApp(
      */
     val stripSuffix: List<String> = emptyList(),
     /**
+     * Mission kind -> the package to bring to the front first, when the flow
+     * starts in another app (Chrome's file flow starts in Files and reaches
+     * Chrome through the system chooser). Empty means launch [packageName].
+     */
+    val missionLaunch: Map<String, String> = emptyMap(),
+    /**
      * Mission kinds -> their terminal states: a kind only finishes on its own
      * screens (the calendar's "next week" mission never finishes on the day
      * view; Agoda's `list_hotels` finishes only on s5). Same semantics as

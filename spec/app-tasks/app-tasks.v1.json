@@ -2544,6 +2544,73 @@
           }
         }
       ]
+    },
+    {
+      "id": "chrome",
+      "name": "Chrome",
+      "package": "com.android.chrome",
+      "anchor": "chrome",
+      "tasks": [
+        {
+          "id": "browser_open",
+          "description": "Open a local file from Android storage in Chrome.",
+          "params": {
+            "file": {
+              "type": "text",
+              "required": true,
+              "description": "Path relative to device storage, e.g. Downloads/task.html.",
+              "example": "Downloads/task.html"
+            }
+          },
+          "anchor": {
+            "kind": "browser_open",
+            "mission": "Open file {file}"
+          }
+        },
+        {
+          "id": "browser_url",
+          "description": "Open a website address in Chrome.",
+          "params": {
+            "url": {
+              "type": "text",
+              "required": true,
+              "description": "Site address to open (host or path; scheme optional).",
+              "example": "google.com"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://{url}",
+              "landing": [
+                "s_page_site"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "browser_url",
+            "mission": "Open site {url}"
+          }
+        },
+        {
+          "id": "anchor",
+          "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
+          "params": {
+            "request": {
+              "type": "text",
+              "required": true,
+              "description": "The user's request for this app, unchanged.",
+              "example": "Open the app"
+            }
+          },
+          "anchor": {
+            "kind": "",
+            "mission": "{request}"
+          }
+        }
+      ]
     }
   ]
 }

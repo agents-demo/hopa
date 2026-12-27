@@ -293,7 +293,8 @@ class AnchorDecisionPolicy(
                 return pass("${chosen.packageName} is not in front")
             }
             launched = true
-            return act(Action(kind = "ui.launch", app = chosen.packageName, timeoutMs = 8_000))
+            val launchPackage = chosen.missionLaunch[kind]?.takeIf { it.isNotBlank() } ?: chosen.packageName
+            return act(Action(kind = "ui.launch", app = launchPackage, timeoutMs = 8_000))
         }
         val nodes = ScreenMatcher.flatten(observation.tree)
         // resolve_actual: the tracked state wins while its landmarks hold (some
@@ -1167,6 +1168,14 @@ class AnchorDecisionPolicy(
             Action(kind = "ui.back")
         } else {
             null // HOPA has no Enter action yet: the next rung submits this step
+        }
+        "launch" -> {
+            val packageName = ScreenMatcher.fill(tr.text.orEmpty(), variables).trim()
+            if (packageName.isBlank()) {
+                null
+            } else {
+                Action(kind = "ui.launch", app = packageName, timeoutMs = 8_000)
+            }
         }
         "swipe", "drag" -> {
             val move = tr.move ?: return null

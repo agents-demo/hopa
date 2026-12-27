@@ -466,11 +466,24 @@ class AccessibilityDevice(
     }
 
     override suspend fun launch(packageName: String) {
-        val intent = context.packageManager.getLaunchIntentForPackage(packageName)
+        val intent = launchIntent(packageName)
             ?: throw IllegalArgumentException("no launch intent for $packageName")
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
         delay(1_500)
+    }
+
+    /**
+     * A package without a launcher alias (Android's DocumentsUI on MIUI, for
+     * example) can still expose a MAIN activity; launch that activity
+     * explicitly instead of refusing a package the anchor names.
+     */
+    private fun launchIntent(packageName: String): Intent? {
+        context.packageManager.getLaunchIntentForPackage(packageName)?.let { return it }
+        val main = Intent(Intent.ACTION_MAIN).setPackage(packageName)
+        val activity = context.packageManager.queryIntentActivities(main, 0)
+            .firstOrNull()?.activityInfo ?: return null
+        return Intent(Intent.ACTION_MAIN).setClassName(activity.packageName, activity.name)
     }
 
     override suspend fun stop(packageName: String) {

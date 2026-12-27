@@ -265,6 +265,10 @@ address in one tap.
   tasks through the Complete filter. The app has no exact calendar-date filter,
   so date prompts validate the date and open the matching due-date-grouped
   lists.
+- Chrome has an anchor for opening a website ("Open site google.com") and for
+  opening a local file from storage ("Open Downloads/task.html") in Chrome. The
+  file flow drives Android Files and the system "Open with" chooser; the site
+  flow uses the catalog's `https://` link with a Chrome address-bar fallback.
 - The bridge is for a trusted network, and pairing one device means it may act
   on the others in the pool.
 - The mascot shows thinking, waiting, success and failure — and celebrates only

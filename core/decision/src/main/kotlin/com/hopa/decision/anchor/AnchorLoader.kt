@@ -59,6 +59,7 @@ object AnchorLoader {
             },
             stripPrefix = app.array("strip_app_prefix").map { it.text() },
             stripSuffix = app.array("strip_app_suffix").map { it.text() },
+            missionLaunch = app.obj("mission_launch").mapValues { (_, v) -> v.text() },
             kindTerminals = app.obj("kind_terminals").mapValues { (_, v) ->
                 v.jsonArray.map { it.text() }.toSet()
             },

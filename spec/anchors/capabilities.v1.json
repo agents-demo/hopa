@@ -435,6 +435,78 @@
       ]
     },
     {
+      "id": "chrome",
+      "name": "Chrome",
+      "package": "com.android.chrome",
+      "sends": false,
+      "values": [],
+      "missions": [
+        {
+          "kind": "browser_open",
+          "description": "Open a local file from Android storage in Chrome.",
+          "fields": {
+            "subfolder": "text",
+            "filename": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Open file {file}"
+          ],
+          "examples": [
+            "Open file Downloads/task.html",
+            "Open Downloads/task.html"
+          ]
+        },
+        {
+          "kind": "browser_url",
+          "description": "Open a website address in Chrome.",
+          "fields": {
+            "url": "text"
+          },
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Open site {url}"
+          ],
+          "examples": [
+            "Open site google.com",
+            "Open site https://google.com"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "browser_open",
+          "description": "Open a local file from Android storage in Chrome.",
+          "params": {
+            "file": {
+              "type": "text",
+              "required": true,
+              "description": "Path relative to device storage, e.g. Downloads/task.html.",
+              "values": [],
+              "default": "",
+              "example": "Downloads/task.html"
+            }
+          }
+        },
+        {
+          "id": "browser_url",
+          "description": "Open a website address in Chrome.",
+          "params": {
+            "url": {
+              "type": "text",
+              "required": true,
+              "description": "Site address to open (host or path; scheme optional).",
+              "values": [],
+              "default": "",
+              "example": "google.com"
+            }
+          }
+        }
+      ]
+    },
+    {
       "id": "clock",
       "name": "Clock",
       "package": "com.android.deskclock",
