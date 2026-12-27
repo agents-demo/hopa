@@ -3,7 +3,11 @@
   "package": "com.android.chrome",
   "home_state": "s0",
   "home_states": [
-    "s0"
+    "s0",
+    "sLauncher",
+    "sSignIn",
+    "sSync",
+    "sTerms"
   ],
   "strip_app_prefix": [
     "open chrome and",

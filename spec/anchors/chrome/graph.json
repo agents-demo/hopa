@@ -3,8 +3,8 @@
     "app": "Chrome",
     "package": "com.android.chrome",
     "screen": "1080x2400",
-    "states": "4",
-    "transitions": "4",
+    "states": "8",
+    "transitions": "8",
     "task": "Copy the following text to the clipboard: ${text}",
     "note": "Shaped from the AndroidWorld SystemCopyToClipboard model run and live uiautomator dumps of com.android.chrome: search box -> focused url_bar -> typed text -> long-press -> selection Copy menu.",
     "generated_from": "live uiautomator dumps of com.android.chrome",
@@ -169,6 +169,147 @@
       ],
       "explored": [
         "The selection popup exposes a clickable item with description copy; tapping it copies the URL bar text and then finishes."
+      ]
+    },
+    {
+      "id": "sTerms",
+      "label": "Chrome welcome - Accept and continue",
+      "final": false,
+      "identify": {
+        "priority": 55,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/terms_accept"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.chrome:id/terms_accept"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sSync",
+          "op": "click",
+          "action": "ui.click(Accept and continue)",
+          "target": "Chrome Accept & continue button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.chrome:id/terms_accept",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Chrome first-run Welcome to Chrome terms screen."
+      ]
+    },
+    {
+      "id": "sSync",
+      "label": "Chrome welcome - Turn on sync No thanks",
+      "final": false,
+      "identify": {
+        "priority": 55,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/signin_title"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/negative_button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.chrome:id/negative_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s0",
+          "op": "click",
+          "action": "ui.click(No thanks to sync)",
+          "target": "Chrome Turn on sync No thanks button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.chrome:id/negative_button",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Chrome Turn on sync screen with No thanks."
+      ]
+    },
+    {
+      "id": "sSignIn",
+      "label": "Chrome first-run Use without an account",
+      "final": false,
+      "identify": {
+        "priority": 55,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.android.chrome:id/signin_fre_dismiss_button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.android.chrome:id/signin_fre_dismiss_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "sLauncher",
+          "op": "click",
+          "action": "ui.click(Use without an account)",
+          "target": "Chrome Use without an account button",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.chrome:id/signin_fre_dismiss_button",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Chrome first-run sign-in welcome with Use without an account."
+      ]
+    },
+    {
+      "id": "sLauncher",
+      "label": "Android home after Chrome first-run dismiss",
+      "final": false,
+      "identify": {
+        "priority": 20,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.apps.nexuslauncher:id/search_container_hotseat"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.apps.nexuslauncher:id/search_container_hotseat"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s0",
+          "op": "launch",
+          "action": "ui.launch(Chrome after first-run)",
+          "target": "launch Chrome after first-run dismissal",
+          "find": null,
+          "text": "com.android.chrome"
+        }
+      ],
+      "explored": [
+        "Launcher home after dismissing first-run; relaunch Chrome."
       ]
     }
   ]

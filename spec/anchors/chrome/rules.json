@@ -49,6 +49,54 @@
       "progress_value": "s3",
       "probability": 0.95,
       "description": "selection popup -> tap Copy (then finishes)"
+    },
+    {
+      "id": "r00-copy-terms",
+      "decision": "sSync",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "copy_clipboard"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sTerms",
+      "probability": 0.95,
+      "description": "Chrome terms -> accept and continue"
+    },
+    {
+      "id": "r00-copy-sync",
+      "decision": "s0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "copy_clipboard"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sSync",
+      "probability": 0.95,
+      "description": "Chrome sync prompt -> No thanks to home"
+    },
+    {
+      "id": "r00-copy-signin",
+      "decision": "sLauncher",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "copy_clipboard"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sSignIn",
+      "probability": 0.95,
+      "description": "Chrome first-run sign-in -> Use without an account"
+    },
+    {
+      "id": "r00-copy-launcher",
+      "decision": "s0",
+      "intent_kind": "mission_kind",
+      "intent_value": [
+        "copy_clipboard"
+      ],
+      "progress_kind": "last_call",
+      "progress_value": "sLauncher",
+      "probability": 0.95,
+      "description": "Launcher after first-run -> relaunch Chrome home"
     }
   ]
 }

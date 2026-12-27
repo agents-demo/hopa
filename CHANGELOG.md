@@ -2,6 +2,18 @@
 
 ## Unreleased - app
 
+- **Full 116-task AndroidWorld suite verified with planner + anchors** (seed 30):
+  **116/116** tasks passed with reward 1.0, every step sourced from `anchors`, and no
+  handoffs — **1,176 total anchor steps**, **2,656,911 tokens**, and **1h 3m 5s** total
+  verified task time (full-suite wall time 1h 33m 28s; first pass 98/116 clean, then 31
+  tasks re-verified individually after fixing the issues below). Progress page updated
+  with per-task time, tokens, and anchor steps.
+- **Anchor screen-reading reliability fixes**: mission-kind scoping keeps overlapping
+  states (Simple Calendar event editor/location/meeting, Broccoli duplicate lists,
+  Tasks completed sections) from hijacking other missions; accessibility nodes and OCR
+  frames are read fresh (and large image viewers settle before OCR); missing regex
+  variables no longer throw; Clock's timer anchor refreshes its view tree via tabs;
+  Chrome's clipboard-copy anchor handles first-run onboarding.
 - **Browser colour-draw anchor** (`browser_draw`, with selector `nearest_color`,
   screen colour hints for target swatches and palette buttons, and pixel-aligned canvas
   strokes): parses the three target colours, chooses the closest palette button, taps
