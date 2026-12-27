@@ -48,6 +48,9 @@ class HybridVlmDecisionPolicy(
     override val name: String = "hybrid"
 
     val tracker: HybridProgressTracker = HybridProgressTracker(budget = budget, clock = clock)
+    private var launchedTargetApp: String? = null
+    private var cachedGoal: String? = null
+    private var cachedParams: Map<String, String> = emptyMap()
 
     sealed interface HybridEval {
         data class Outcome(val value: DecisionOutcome) : HybridEval
@@ -87,10 +90,47 @@ class HybridVlmDecisionPolicy(
             return HybridEval.Escalate(budgetFail, "hybrid budget exceeded (${tracker.summary()})")
         }
         val observation = input.observation
+        val goal = input.context.goal
+        if (cachedGoal != goal) {
+            cachedGoal = goal
+            cachedParams = HybridParamExtractor.extract(goal)
+            launchedTargetApp = null
+        }
         val screenHash = observation?.let(::screenSignature).orEmpty()
         val loopFail = tracker.observeBeforeAction(screenHash)
         if (loopFail != null) {
             return HybridEval.Escalate(loopFail, "progress stalled (${tracker.summary()})")
+        }
+
+        // 0a. Generic launcher fast path: launch target app directly instead of scoring launcher icons.
+        if (observation != null && HybridHelpers.isLauncherApp(observation.app)) {
+            val targetPkg = HybridHelpers.resolveTargetAppPackage(goal)
+            if (targetPkg != null && launchedTargetApp != targetPkg && targetPkg !in input.launchedApps) {
+                launchedTargetApp = targetPkg
+                val action = Action(kind = "ui.launch", app = targetPkg)
+                tracker.recordAction(action.kind, actionSig(action), "open $targetPkg")
+                onOutcome("hybrid open_app: $targetPkg")
+                return HybridEval.Outcome(
+                    DecisionOutcome(
+                        decision = Decision.Act(action),
+                        policy = name,
+                        why = "Target app $targetPkg resolved from goal while on launcher.",
+                    ),
+                )
+            }
+        }
+
+        // 0b. Material TimePicker radial-clock helper: switch to keyboard text-input mode.
+        HybridHelpers.timePickerModeToggleAction(observation)?.let { toggleAction ->
+            tracker.recordAction(toggleAction.kind, actionSig(toggleAction), "timepicker text mode")
+            onOutcome("hybrid timepicker: mode toggle")
+            return HybridEval.Outcome(
+                DecisionOutcome(
+                    decision = Decision.Act(toggleAction),
+                    policy = name,
+                    why = "Switched Material TimePicker to keyboard input mode.",
+                ),
+            )
         }
 
         // 1. Try fast packed-attention mmBERT ranking first (zero VLM load when confident!).
@@ -164,7 +204,11 @@ class HybridVlmDecisionPolicy(
                 HybridFailureReason.LOW_CONFIDENCE_NO_VLM,
                 "mmBERT skipped ($mmbertMiss) and no local VLM is configured",
             )
-        val note = "mmbert_miss=$mmbertMiss; ${tracker.summary()}"
+        val paramHint = HybridParamExtractor.formatSummary(cachedParams)
+        val note = buildString {
+            append("mmbert_miss=").append(mmbertMiss).append("; ").append(tracker.summary())
+            if (paramHint.isNotEmpty()) append("; params={").append(paramHint).append('}')
+        }
         val reply = runCatching { vlmPort.decideStep(input, topCandidates, note) }
             .getOrElse { err ->
                 val msg = err.message.orEmpty()
@@ -230,7 +274,9 @@ class HybridVlmDecisionPolicy(
         if (RISKY.any { text.contains(it) }) return null
         if (candidate.kind == TreeCandidate.Kind.TYPE) {
             val g = goal.lowercase(Locale.US)
-            if (TYPING.none { g.contains(it) } || candidate.text.isNullOrBlank()) return null
+            if (TYPING.none { g.contains(it) } || HybridHelpers.isRawGoalEcho(candidate.text, goal)) {
+                return null
+            }
         }
         return when (candidate.kind) {
             TreeCandidate.Kind.TAP -> Action(
