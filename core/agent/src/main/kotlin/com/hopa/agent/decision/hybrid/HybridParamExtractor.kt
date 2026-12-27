@@ -25,6 +25,7 @@ object HybridParamExtractor {
     private val DURATION_MINS_RE = Regex("""(?i)\b(?:last(?:s|ing)?\s+for|duration[:\s]+)\s*(\d{1,4})\s*min(?:ute)?s?\b""")
     private val EMAIL_RE = Regex("""\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b""")
     private val PHONE_RE = Regex("""(?<![\w/])(\+?\d[\d\s().-]{6,}\d)(?!\w)""")
+    private val DATE_LIKE_RE = Regex("""^(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{2,4})$""")
     private val KV_LINE_RE = Regex(
         """(?im)^\s*(first\s*name|last\s*name|phone\s*label|phone|number|email|title|description|expense|name|amount(?:_dollars)?|category(?:_name)?|note|notes|subject|body|text|message|folder|filename|date|start_time|end_time|duration)\s*:\s*(.+?)\s*$""",
     )
@@ -128,10 +129,10 @@ object HybridParamExtractor {
 
         // 6. Email / phone fallbacks.
         EMAIL_RE.find(g)?.let { out.putIfAbsent("email", it.value) }
-        PHONE_RE.find(g)?.let { m ->
-            val cleaned = m.groupValues[1].trim()
-            if (cleaned.count { it.isDigit() } >= 7) out.putIfAbsent("phone", cleaned)
-        }
+        PHONE_RE.findAll(g)
+            .map { it.groupValues[1].trim() }
+            .firstOrNull { cleaned -> cleaned.count { it.isDigit() } >= 7 && !DATE_LIKE_RE.matches(cleaned) }
+            ?.let { out.putIfAbsent("phone", it) }
 
         // 7. Relative/ISO date & 12h/24h time via HybridGenericGuards.
         HybridGenericGuards.resolveRelativeDateIso(g, today)?.let { out.putIfAbsent("date", it) }

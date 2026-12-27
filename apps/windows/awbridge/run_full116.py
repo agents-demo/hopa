@@ -116,6 +116,7 @@ def _summarize(rows, min_top_logit: float, out_summary: Path):
         "resolved_by_counts": resolved_counts,
         "tasks_with_error": err_count,
         "wall_s_total": round(sum(float(r.get("wall_s") or 0.0) for r in rows), 2),
+        # Approximate per-task wall attributed to the final resolver (not per-step tier timing).
         "wall_s_by_tier": wall_by_tier,
         "steps_by_tier_total": tier_steps,
         "min_top_logit": min_top_logit,

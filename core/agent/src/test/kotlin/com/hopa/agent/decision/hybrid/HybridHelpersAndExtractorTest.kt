@@ -71,6 +71,11 @@ class HybridHelpersAndExtractorTest {
         assertEquals("15", cal["duration"])
         assertEquals("2023-10-28", cal["date"])
         assertEquals("22:00", cal["start_time"])
+        assertNull(cal["phone"], "ISO date must not pollute extracted phone slot")
+
+        val dateAndPhone = HybridParamExtractor.extract("On 2023-10-28 call 783-873-2360 at 10am", baseDate)
+        assertEquals("2023-10-28", dateAndPhone["date"])
+        assertEquals("783-873-2360", dateAndPhone["phone"])
     }
 
     @Test
@@ -139,6 +144,59 @@ class HybridHelpersAndExtractorTest {
             ObservationNode(ref = "btn", type = "android.widget.Button", id = "pkg:id/material_timepicker_mode_button", clickable = true, visible = true),
         )
         assertNull(HybridHelpers.timePickerModeToggleAction(datePickerObs))
+
+        // Already in keyboard/text-input mode — must NOT oscillate back to radial clock.
+        val textModeByFieldObs = obs(
+            "com.google.android.deskclock",
+            ObservationNode(ref = "tp", type = "android.view.View", id = "pkg:id/material_timepicker_container", visible = true),
+            ObservationNode(ref = "hr", type = "android.widget.EditText", id = "pkg:id/material_hour_text_input", visible = true),
+            ObservationNode(
+                ref = "btn",
+                type = "android.widget.Button",
+                id = "pkg:id/material_timepicker_mode_button",
+                description = "Switch to clock mode",
+                clickable = true,
+                visible = true,
+            ),
+        )
+        assertNull(HybridHelpers.timePickerModeToggleAction(textModeByFieldObs))
+
+        val textModeByDescObs = obs(
+            "com.google.android.deskclock",
+            ObservationNode(ref = "tp", type = "android.view.View", id = "pkg:id/material_timepicker_container", visible = true),
+            ObservationNode(
+                ref = "btn",
+                type = "android.widget.Button",
+                id = "pkg:id/material_timepicker_mode_button",
+                description = "Switch to clock mode for the time input.",
+                clickable = true,
+                visible = true,
+            ),
+        )
+        assertNull(HybridHelpers.timePickerModeToggleAction(textModeByDescObs))
+
+        // Unrelated EditText outside the picker subtree must NOT suppress switching radial -> keyboard mode.
+        val radialWithBgEditObs = obs(
+            "com.google.android.deskclock",
+            ObservationNode(ref = "bg_title", type = "android.widget.EditText", text = "Event title", visible = true),
+            ObservationNode(
+                ref = "tp",
+                type = "android.view.View",
+                id = "pkg:id/material_timepicker_container",
+                visible = true,
+                children = listOf(
+                    ObservationNode(
+                        ref = "btn",
+                        type = "android.widget.Button",
+                        id = "pkg:id/material_timepicker_mode_button",
+                        description = "Switch to text input mode",
+                        clickable = true,
+                        visible = true,
+                    ),
+                ),
+            ),
+        )
+        assertNotNull(HybridHelpers.timePickerModeToggleAction(radialWithBgEditObs))
     }
 
     @Test

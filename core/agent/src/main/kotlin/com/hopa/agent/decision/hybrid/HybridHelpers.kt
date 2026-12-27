@@ -16,6 +16,12 @@ object HybridHelpers {
     private val PICKER_TOGGLE_RE = Regex(
         """(?i)(?:material_timepicker_mode_button|toggle_mode|switch to text input|text input mode)""",
     )
+    private val PICKER_CLOCK_MODE_DESC_RE = Regex(
+        """(?i)(?:switch to clock|clock mode)""",
+    )
+    private val TIME_PICKER_TEXT_INPUT_RE = Regex(
+        """(?i)(?:material_hour_text_input|material_minute_text_input|material_timepicker_text_input)""",
+    )
     private val TIME_PICKER_RE = Regex(
         """(?i)(?:material_timepicker|material_clock|radial_picker|time_?picker)""",
     )
@@ -47,7 +53,10 @@ object HybridHelpers {
         Regex("""(?i)\bfile\s+manager\b|\bfiles\s+app\b|\bdownloads?\s+folder\b""") to "com.google.android.documentsui",
     )
 
-    /** True when [packageName] is an Android home-screen launcher. */
+    /**
+     * True when [packageName] is an Android home-screen launcher (or empty when
+     * `foreground()` returns blank, allowing launch recovery on broken observations).
+     */
     fun isLauncherApp(packageName: String): Boolean {
         val low = packageName.lowercase(Locale.US)
         return low.isEmpty() ||
@@ -77,9 +86,14 @@ object HybridHelpers {
         val hasTime = nodes.any { TIME_PICKER_RE.containsMatchIn("${it.type} ${it.id}") }
         val hasDate = nodes.any { DATE_PICKER_RE.containsMatchIn("${it.type} ${it.id}") }
         if (!hasTime || hasDate) return null
+        // Already in keyboard/text-input mode — never toggle back to radial clock!
+        val alreadyTextMode = nodes.any { TIME_PICKER_TEXT_INPUT_RE.containsMatchIn(it.id) } ||
+            hasEditTextInsideTimePicker(obs.tree)
+        if (alreadyTextMode) return null
         val toggle = nodes.firstOrNull { n ->
             val blob = "${n.id} ${n.description} ${n.text}"
             n.clickable && PICKER_TOGGLE_RE.containsMatchIn(blob) &&
+                !PICKER_CLOCK_MODE_DESC_RE.containsMatchIn(blob) &&
                 !n.id.lowercase(Locale.US).contains("keyboard")
         } ?: return null
         return Action(
@@ -100,6 +114,16 @@ object HybridHelpers {
         val g = goal.trim()
         if (c.length >= 24 && g.startsWith(c, ignoreCase = true)) return true
         return false
+    }
+
+    private fun hasEditTextInsideTimePicker(root: ObservationNode): Boolean {
+        fun walk(node: ObservationNode, inPicker: Boolean, depth: Int): Boolean {
+            if (depth > 32 || !node.visible) return false
+            val nowInPicker = inPicker || TIME_PICKER_RE.containsMatchIn("${node.type} ${node.id}")
+            if (nowInPicker && node.type.contains("EditText", ignoreCase = true)) return true
+            return node.children.any { walk(it, nowInPicker, depth + 1) }
+        }
+        return walk(root, inPicker = false, depth = 0)
     }
 
     private fun visibleNodes(root: ObservationNode): List<ObservationNode> {
