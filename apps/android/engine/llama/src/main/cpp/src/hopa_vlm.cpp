@@ -214,18 +214,20 @@ Java_com_hopa_engine_llama_LlamaVlmEngine_nativeVlmComplete(
             const jsize len = env->GetArrayLength(arr);
             jbyte * raw = env->GetByteArrayElements(arr, nullptr);
             if (raw != nullptr && len > 0) {
-                mtmd_bitmap * bmp = mtmd_helper_bitmap_init_from_buf(
+                mtmd_helper_bitmap_wrapper wrap = mtmd_helper_bitmap_init_from_buf(
                         session->mtmd,
                         reinterpret_cast<const unsigned char *>(raw),
-                        static_cast<size_t>(len));
-                if (bmp != nullptr) bitmaps.push_back(bmp);
+                        static_cast<size_t>(len),
+                        false,
+                        mtmd_helper_init_opt_default());
+                if (wrap.bitmap != nullptr) bitmaps.push_back(wrap.bitmap);
             }
             if (raw != nullptr) env->ReleaseByteArrayElements(arr, raw, JNI_ABORT);
             env->DeleteLocalRef(arr);
         }
         std::vector<const mtmd_bitmap *> constBitmaps(bitmaps.begin(), bitmaps.end());
         mtmd_input_chunks * chunks = mtmd_input_chunks_init();
-        mtmd_input_text inputText{prompt.c_str(), true, true};
+        mtmd_input_text inputText{prompt.c_str(), prompt.size(), true, true};
         const int32_t tokRc = mtmd_tokenize(
                 session->mtmd, chunks, &inputText,
                 constBitmaps.data(), constBitmaps.size());
