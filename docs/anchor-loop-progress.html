@@ -98,7 +98,7 @@
     <span class="kicker">Progress tracker · AndroidWorld</span>
     <h1>Model-only → anchor → planner+anchor</h1>
     <p class="lede">Tracking the loop over the AndroidWorld task suite: capture a <strong>model-only</strong> baseline, turn the run into an anchor with the <code>hopa-anchor-from-runs</code> workflow, then verify the same task with the <strong>planner first + anchor</strong> path.</p>
-    <p class="meta">Updated 2026-12-26 · 116 of 116 tasks anchored and verified · AndroidWorld apps installed on AndroidWorldAvd (24 app setups OK)</p>
+    <p class="meta">Updated 2026-12-27 · 116 of 116 tasks anchored and verified · Seed 30 full suite: 116/116 anchor-only with no handoffs · AndroidWorld apps installed on AndroidWorldAvd (24 app setups OK)</p>
   </header>
 
   <div class="stats">
@@ -109,6 +109,17 @@
   </div>
   <div class="progress" aria-label="100.0% complete"><div></div></div>
 
+  <section class="card section">
+    <h2>Seed 30 full-suite planner + anchor run</h2>
+    <p class="sub">All 116 tasks run end-to-end with <code>--step-source auto --benchmark-approval</code>: 116 of 116 passed with reward 1.0, every step from <code>anchors</code>, and no handoffs. First pass: 85/116 clean; 31 tasks re-verified individually after fixing overlapping screen states, OCR frame freshness, and stale accessibility text. Full-suite wall time: 1h 33m 28s.</p>
+    <div class="stats" style="margin-top: 12px">
+      <div class="card stat green"><div class="num">116/116</div><div class="label">Passed · anchor-only · no handoffs</div></div>
+      <div class="card stat blue"><div class="num">1h 3m 5s</div><div class="label">Total verified task time</div></div>
+      <div class="card stat violet"><div class="num">2,656,911</div><div class="label">Total tokens</div></div>
+      <div class="card stat"><div class="num">1,176</div><div class="label">Total anchor steps</div></div>
+    </div>
+    <p class="empty-note">Per-task time, tokens and anchor steps below are from this seed-30 verification run.</p>
+  </section>
   <section class="card section">
     <h2>How the loop runs</h2>
     <p class="sub">For each new task: baseline → anchor → verify → record here.</p>
@@ -132,7 +143,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>3,900 / 3,891 tokens · 3 approvals · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,423 tokens · 23 anchor steps · 1m 6s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Home drawer -&gt; Expense Logs; new generic scroll-into-view anchor selector swipes with overlap to reach each target row, then detail delete -&gt; approval-gated CONFIRM x3 (third ends then). Verified seeds 30 and 123 with 50 noise rows, all anchors, no handoffs; delete-multiple re-verified.</p>
       </article>
@@ -145,7 +156,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>21,613 / 21,608 tokens · 2 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>25,962 tokens · 2 anchor steps · 12s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New next-upcoming event query: opens today month-grid cell, day-view capture uses time-row regex for &gt;=15:30 plus first match; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -158,7 +169,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>21,928 / 21,945 tokens · 8 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>25,994 tokens · 8 anchor steps · 29s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New next-week query: walks Oct 16-22 day views via next-day arrow coordinate tap, appends captured event titles across days, exact comma answer; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -171,7 +182,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>20,864 / 21,002 tokens · 4 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>25,985 tokens · 4 anchor steps · 14s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New next-meeting-person query: search person -&gt; open event result -&gt; capture start_date part via regex (strip weekday) and start_time -&gt; exact `&lt;month&gt; &lt;day&gt; &lt;year&gt; &lt;HH&gt;:&lt;mm&gt;` answer using device year; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -184,7 +195,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>20,563 / 60,921 tokens · 2 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>74,412 tokens · 2 anchor steps · 12s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New first-event-after-time query: natural date/time choices -&gt; month-grid date cell -&gt; day-view titles filtered by start-time row prefix -&gt; exact answer; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -197,7 +208,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>20,535 / 20,526 tokens · 2 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>26,039 tokens · 2 anchor steps · 18s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New between-time-and-8pm query: maps start_time/date choices, opens date cell, captures day-view titles matching start-time row prefix; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -210,7 +221,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>16,706 / 16,633 tokens · 2 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>25,989 tokens · 2 anchor steps · 10s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New calendar date-event query: natural date choices map to month-grid cell, day view capture-all titles joined comma, exact `=...` outcome. Verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -223,7 +234,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>16,658 / 16,674 tokens · 2 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>26,029 tokens · 2 anchor steps · 10s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New &quot;any events on date&quot; query using same month-grid date choice and day-view capture-all titles; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -236,7 +247,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>18,362 / 18,361 tokens · 2 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>26,005 tokens · 2 anchor steps · 10s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New timed query: date choices plus 24-hour time choices, day-view title capture filtered by event time row prefix (row_text_prefix); relative dates supported; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -249,7 +260,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>15,564 / 15,564 tokens · 4 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>25,895 tokens · 4 anchor steps · 16s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New calendar info-retrieval anchor: search event title -&gt; open single result -&gt; capture event_location -&gt; finish with exact `=...` outcome (location only). Benchmark runner records bare single-step answer in interaction_cache for IR scoring; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -262,7 +273,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>15,613 / 15,587 tokens · 15 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>21,203 tokens · 15 anchor steps · 35s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Markor merge mission: graph capture reads each source note editor into c1/c2/c3, creates extensionless target note via cleared extension field, types merged contents with blank lines, Save then; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -275,7 +286,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>26,864 / 21,174 tokens · 4 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,508 tokens · 5 anchor steps · 18s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Joplin anchor: home -&gt; Search -&gt; title -&gt; result row checkbox desc to-do: &lt;title&gt; yields True, otherwise False; Joplin note-list password false-positive refined in SensitiveScreens; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -288,7 +299,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>16,065 / 16,117 tokens · 8 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,412 tokens · 8 anchor steps · 27s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Joplin meeting attendee query: searches title, opens note row via clickable_only + subtree_text selector, captures attendee count with text_regex/capture regex (people/attendees/individuals/participants), exact answer; verified seeds 30 (25) and 123 (100) all anchors, no handoffs.</p>
       </article>
@@ -301,7 +312,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>16,177 / 16,207 tokens · 8 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,554 tokens · 8 anchor steps · 27s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Joplin recipe ingredient quantity query: searches title, opens matching note, captures variable-filled amount/unit line for requested ingredient, exact answer; verified seeds 30 (3/4 cup spirulina) and 123 (2 teaspoons matcha powder) all anchors, no handoffs.</p>
       </article>
@@ -314,7 +325,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>24,722 / 17,287 tokens · 5 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,384 tokens · 5 anchor steps · 16s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Tasks high-priority due-date query: sort priority descending, match requested due-date label with row_text_id, capture first matching sorted row title via overwrite+first; verified seeds 30 (Marketing Campaign Launch) and 123 (Proposal Draft Submission) all anchors, no handoffs.</p>
       </article>
@@ -327,7 +338,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>16,561 / 16,528 tokens · 5 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,309 tokens · 5 anchor steps · 16s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Tasks high-priority query: Sort button -&gt; Sorting row -&gt; By priority -&gt; BACK -&gt; recapture first title via overwrite selector and kind-specific outcome; verified seeds 30 (Call client for follow-up) and 123 (Send report to manager) all anchors, no handoffs.</p>
       </article>
@@ -340,7 +351,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>25,085 / 34,102 tokens · 7 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>29,584 tokens · 7 anchor steps · 30s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Tasks next-week count: Sort -&gt; Grouping -&gt; By due date -&gt; BACK -&gt; scroll grouped list, capture distinct titles under next-week headers via preceding_id/reregex + unique count; verified seeds 30 and 123 answer 6 all anchors, no handoffs.</p>
       </article>
@@ -353,7 +364,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>16,411 / 16,399 tokens · 2 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,414 tokens · 1 anchor steps · 8s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Tasks due-date query: maps natural-language prompt dates to UI labels and captures matching task titles via row_text_id due_date widget; verified seeds 30 (Oct 24) and 123 (today) all anchors, no handoffs.</p>
       </article>
@@ -366,7 +377,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>16,434 / 29,930 tokens · 2 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,432 tokens · 1 anchor steps · 8s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Reuses Tasks due-date anchor for the incomplete-task wording: completes prompt date mapping and captures matching visible titles; verified seeds 30 (Oct 19) and 123 (Oct 16) all anchors, no handoffs.</p>
       </article>
@@ -379,7 +390,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>16,310 / 16,278 tokens · 4 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,474 tokens · 4 anchor steps · 16s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Joplin folder to-do count: Search -&gt; type:todo notebook:&lt;folder&gt; -&gt; results state matches query prefix + to-do checkbox rows -&gt; count capture answers exact total; verified seeds 30 (Ideas) and 123 (Recipes) all anchors, no handoffs.</p>
       </article>
@@ -392,7 +403,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>5,469 / 5,510 tokens · approval · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,560 tokens · 6 anchor steps · 23s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Pro Expense duplicate cleanup: opens Expense Logs, duplicate_row selector detects identical row signature (duplicate_row_id cd_expense) and taps second copy, detail delete -&gt; approval-gated CONFIRM; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -405,7 +416,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>5,477 / 5,508 tokens · approval · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,520 tokens · 10 anchor steps · 33s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Reuses duplicate-row expense cleanup over 40 noise rows plus perturbed near-duplicates: finds identical row signature and deletes second copy with approval; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -418,7 +429,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>17,952 / 17,945 tokens · 7 / 9 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,761 tokens · 5 anchor steps · 27s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Broccoli duplicate cleanup: duplicate_row card signature finds identical title+description cards, selects second copy, detail -&gt; More options -&gt; Delete -&gt; approval-gated DELETE; added sDupList alternate home state; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -431,7 +442,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>18,958 / 19,031 tokens · 1 step · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>21,044 tokens · 1 anchor steps · 10s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Broccoli constraint query: parses ingredient and verifies recipe list with no matching ingredient directions, finishes without changes; verified seeds 30 and 123 reward 1.0 all anchors, no handoffs.</p>
       </article>
@@ -444,7 +455,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>5,687 / 5,618 tokens · approval · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,831 tokens · 12 anchor steps · 37s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Reuses Broccoli duplicate-row cleanup with title-variant noise: selects second identical card, deletes via detail More options and approval-gated confirmation; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -457,7 +468,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>16,907 / 23,237 tokens · 9 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>21,069 tokens · 9 anchor steps · 25s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New OpenTracks anchor: onboarding next-arrow states -&gt; Search category -&gt; Submit -&gt; match row date label (row_text_id) -&gt; duration_minutes converts clock duration to minutes; verified seeds 30 (skiing 135) and 123 (running 240) all anchors, no handoffs.</p>
       </article>
@@ -470,7 +481,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>19,419 / 19,440 tokens · 15 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>32,004 tokens · 15 anchor steps · 43s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New OpenTracks activities-on-date query: maps date to list label, opens two matching rows, uses More options -&gt; Edit to capture Activity type for each, returns to list and answers both categories; fixed kind-specific exact outcome lookup; verified seeds 30 (snow boarding, cycling) and 123 (kayaking, climbing) all anchors, no handoffs.</p>
       </article>
@@ -483,7 +494,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>18,708 / 18,716 tokens · 9 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>32,443 tokens · 9 anchor steps · 27s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New OpenTracks date-interval total distance query: maps start/end dates to day numbers, expands range_regex UI date labels, sums matching row distances in meters with sum_distance_meters; verified seeds 30 (6502m) and 123 (5311m) all anchors, no handoffs.</p>
       </article>
@@ -496,7 +507,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>17,630 / 25,001 tokens · 9 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>45,179 tokens · 9 anchor steps · 27s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New OpenTracks weekly total duration query: same search flow, filters week rows with date regex, sums durations via sum_duration_minutes into minutes; verified seeds 30 (105) and 123 (160) all anchors, no handoffs.</p>
       </article>
@@ -509,7 +520,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>24,313 / 31,959 tokens · 9 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>21,120 tokens · 9 anchor steps · 28s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New OpenTracks longest-distance query: search category -&gt; submit -&gt; filter week-row distances with row_text_regex -&gt; max_distance_meters converts mi/ft and rounds maximum; maps navigate pattern tightened to stop claiming OpenTracks goals; verified seeds 30 (1207m) and 123 (2494m) all anchors, no handoffs.</p>
       </article>
@@ -522,7 +533,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>23,598 / 23,670 tokens · 9 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>21,125 tokens · 9 anchor steps · 25s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New OpenTracks weekly count query: same category search flow, counts result rows whose date labels are in current Monday-Sunday week via count capture; verified seeds 30 and 123 answer 2 all anchors, no handoffs.</p>
       </article>
@@ -535,7 +546,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>29,530 / 20,304 tokens · 16 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>29,655 tokens · 16 anchor steps · 51s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New receipt transcription anchor: opens receipt.png in Simple Gallery, reads OCR transaction lines (ISO dates no longer redacted as phones), prepends Date, Item, Amount header via selector prefix, then creates receipt.md in Markor; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -548,7 +559,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>19,742 / 19,825 tokens · 18 / 17 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,244 tokens · 18 anchor steps · 1m 7s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New video transcription anchor in VLC: opens the named Download video, strips player tips, isolates the yellow caption ink across several noisy frames with OCR voting, appends unique frame names in order, then creates and saves the .txt note in Markor; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -561,7 +572,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>20,381 / 29,101 tokens · 13 / 16 steps · approval · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>29,447 tokens · 13 anchor steps · 39s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Extended duplicate cleanup for 30-noise large groups: detects the group of five-plus same-title/description cards, captures its title, searches it, scrolls to the imported exact-duplicate pair at the tail, opens the last card, and deletes it with approval; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -574,7 +585,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>18,817 / 18,776 tokens · 14 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,329 tokens · 14 anchor steps · 43s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New browser maze anchor: opens task.html via Files and Chrome, reads the 4x4 wall/X/goal pixels on-device into a synthetic maze:next node with the next shortest-path direction and position, then taps Up/Down/Left/Right until Success!; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -587,7 +598,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>21,268 / 21,264 tokens · 29 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>21,426 tokens · 29 anchor steps · 1m 28s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New duration playlist anchor: reads on-device MediaStore durations, selects an 8-song subset totalling 45-50 minutes, exposes synthetic playlist:1..8 nodes captured into s1..s8, sorts titles alphabetically, creates the named playlist from song 1 and adds songs 2-8 while keeping row menus above the bottom bar; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -600,7 +611,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>28,574 / 20,198 tokens · 15 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,058 tokens · 18 anchor steps · 51s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New OsmAnd track anchor: parses 2-4 Liechtenstein waypoint names, maps each to latitude/longitude and a filename code, creates the GPX XML note in Markor via the new-file dialog and editor, then imports it through OsmAnd map menu -&gt; Plan a route -&gt; Import track and DocumentsUI device storage -&gt; Documents/Markor; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -613,7 +624,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>19,359 / 19,388 tokens · 15 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,262 tokens · 15 anchor steps · 47s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New browser colour-draw anchor: reads the three target swatches and palette buttons from screen colour hints, selects the nearest palette color, primes the WebView canvas via Submit, draws one pixel-aligned stroke per target color so exact palette RGB survives anti-aliasing, then submits to Success!; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -626,7 +637,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>19,839 / 19,790 tokens · 38 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,665 tokens · 38 anchor steps · 1m 50s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New image recipe-import anchor: launches Simple Gallery, opens DCIM, filters/searches recipes.jpg, reads OCR text via synthetic ocr:text node in reading order, joins wrapped text-block fields with collapse_whitespace, and fills/saves all three recipes in Broccoli; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -639,7 +650,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>19,661 / 19,896 tokens · 37 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,450 tokens · 37 anchor steps · 2m 6s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New image expense-import anchor: launches Simple Gallery, opens DCIM, searches expenses.jpg, reads OCR Expense blocks (tolerating OCR field-label spacing), maps categories to swipe groups, and saves all three expenses in Pro Expense; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -652,7 +663,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>19,428 / 19,448 tokens · 26 / 24 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,571 tokens · 26 anchor steps · 1m 3s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Markor expense-import anchor: reads my_expenses.txt in Markor, regex-filters rows whose note ends with Reimbursable., captures two rows, maps category names to swipe groups with map_values, strips the suffix from notes, and adds both expenses in Pro Expense; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -665,7 +676,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>19,623 / 19,440 tokens · 37 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,681 tokens · 37 anchor steps · 1m 30s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Markor recipe-import anchor: launches Markor, opens recipes.txt, captures all recipe fields from text-block or CSV editor text via occurrence + multi-group regex extraction, launches Broccoli, fills/saves three recipes; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -678,7 +689,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>19,530 / 19,494 tokens · 37 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,751 tokens · 37 anchor steps · 1m 31s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Prep-time filtered Markor recipe import: parses the requested prep time from the goal, regex-matches only matching text-block/CSV records among 43 rows, then fills/saves the three matches in Broccoli; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -691,7 +702,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>18,898 / 18,881 tokens · 9 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,372 tokens · 9 anchor steps · 27s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New completed-for-date query: opens Sort -&gt; Grouping -&gt; By due date, scrolls to the collapsed Completed section, expands it, and uses new generic selector limit=3 to capture the three newest completed titles; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -704,7 +715,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>17,557 / 17,583 tokens · 15 / 17 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,347 tokens · 15 anchor steps · 37s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New BrowserMultiply anchor: clears Chrome first-run (two welcome variants), launches Files Downloads -&gt; task.html -&gt; Chrome, captures five displayed numbers across sGame1..5, product_of computes product, types into answer form and submits to Success!; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -717,7 +728,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>17,800 / 17,514 tokens · 47 / 32 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,532 tokens · 46 anchor steps · 1m 48s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New VLC two-playlist mission: splits both file lists into dynamic variables, creates playlist1 via new-playlist field + existing row sequence, then playlist2 via new-playlist field on existing sheet + correct playlist2 row, with scrolled .mp4 list identification; verified seeds 30 (4+4 files) and 123 (3+2 files) all anchors, no handoffs; single-playlist VLC re-verified.</p>
       </article>
@@ -730,7 +741,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>15,775 / 15,801 tokens · 19 / 23 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,996 tokens · 18 anchor steps · 49s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New VLC anchor: onboarding skip/deny, Browse -&gt; Internal memory scroll -&gt; VLCVideos -&gt; per-file More Actions (row_text) -&gt; Add to playlist -&gt; new-playlist SAVE then existing playlist row for later files (final then). Verified seeds 30 (2 files) and 123 (3 files) all anchors, no handoffs.</p>
       </article>
@@ -743,7 +754,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>16,083 / 16,108 tokens · 18 / 26 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>21,528 tokens · 18 anchor steps · 51s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Retro Music save/export missions: create playlist (2-5 songs), then Playlists tab -&gt; playlist card More options -&gt; Save as file -&gt; DocumentsUI Downloads SAVE -&gt; &lt;playlist&gt;.m3u; DocumentsUI added as UI package; verified seeds 30 (3 songs) and 123 (5 songs) all anchors, no handoffs.</p>
       </article>
@@ -756,7 +767,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>14,351 / 14,377 tokens · 13 / 19 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>21,485 tokens · 13 anchor steps · 37s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Retro Music playlist creation missions: parses quoted playlist name and 2-5 songs; Add to playlist dialog creates New playlist on song 1 then taps existing playlist row by name (coordinate tap avoids dropdown guard); scroll search reverses on no-op; verified seeds 30 (3 songs) and 123 (4 songs) all anchors, no handoffs.</p>
       </article>
@@ -769,7 +780,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>13,011 / 12,904 tokens · 13 / 9 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>47,464 tokens · 13 anchor steps · 39s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Retro Music anchor: parses 2-5 named songs in order; new row_text selector finds each row three-dot menu, scrolls off-screen rows into view, taps Add to playing queue (final with then); verified seeds 30 (5 songs) and 123 (3 songs) all anchors, no handoffs.</p>
       </article>
@@ -782,7 +793,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>13,355 / 13,197 tokens · 31 / 30 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,884 tokens · 31 anchor steps · 1m 9s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Pro Expense multi-add mission: keep_lines text-block/CSV parsing, derived category swipe groups g1/g2/g3, variable-valued rules; fills three Expense Entry forms sequentially; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -795,7 +806,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>~66k–81k tokens (previous runs)</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>4,102 tokens · 9 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,292 tokens · 9 anchor steps · 27s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Created from four HOPA run records; Skip on first-run prompt, Don&#x27;t allow on notification ask; Save is read-classified.</p>
       </article>
@@ -808,7 +819,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>56,680 tokens · 7 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>4,617 tokens · 10 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,473 tokens · 10 anchor steps · 29s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Label popup read from screenshot + HOPA target keys; Home/Work choice; stops on unsaved editor.</p>
       </article>
@@ -821,7 +832,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>73,491 tokens · 9 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>~4,691 tokens across approval turns · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>35,069 tokens · 12 anchor steps · 39s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Internal-storage root path, Android 13 Delete &quot;&lt;file&gt;&quot;? dialog, scroll + header_title fix; approval asked and answered in benchmark mode.</p>
       </article>
@@ -834,7 +845,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>145,124 tokens · 17 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>6,023 tokens · 18 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,469 tokens · 18 anchor steps · 49s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Storage source -&gt; overflow Move to… picker -&gt; destination folder -&gt; MOVE -&gt; destination proof; source below-fold scroll reuses s6, post-move routing keyed on s10d, waits removed to fit the 20-step limit; verified seeds 30 and 123 (6,014 tokens on 123).</p>
       </article>
@@ -847,7 +858,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>27,606 tokens · 4 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>4,493 tokens · 3 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>25,845 tokens · 3 anchor steps · 19s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Camera anchor moved from MIUI com.android.camera to Pixel com.android.camera2; photo mode identified by progress_overlay + shutter landmarks.</p>
       </article>
@@ -860,7 +871,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>FAILED reward 0.0 · 13,757 tokens · 9 steps</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>4,523 tokens · 8 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,053 tokens · 8 anchor steps · 1m 2s · reward 1.0</strong></div>
         </div>
         <p class="done-note">MODE LIST opens the Camera/Video overlay; settings_cling identifies the open menu, recording_time_rect/recording_time identify video and recording; 30s default clip.</p>
       </article>
@@ -873,7 +884,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>65,879 tokens · 7 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>4,649 tokens · 5 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,770 tokens · 5 anchor steps · 16s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Markor anchor: new-item dialog, focused Name field, replace default with folder name, tap FOLDER; mirror dry-run DONE on s5.</p>
       </article>
@@ -886,7 +897,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>82,342 tokens · 10 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>4,943 tokens · 9 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,837 tokens · 9 anchor steps · 25s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New note flow for .md and .txt: explicit extension field (remembered default cannot change it), editor text, Save; mirror dry-run DONE on s8; verified with seeds 30 and 123.</p>
       </article>
@@ -899,7 +910,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>45,046 tokens · 5 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>5,088 tokens · 4 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,721 tokens · 4 anchor steps · 14s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Delete flow: exact target-visible state, scroll loop for below-fold rows, decoy prefix rejected, selection toolbar, approval-gated Confirm Delete (asked and answered in benchmark mode); verified with seeds 30 and 123.</p>
       </article>
@@ -912,7 +923,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>120,905 tokens · 11 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>1,840 tokens · 2 steps per approval turn · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,740 tokens · 11 anchor steps · 33s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Loops first visible note row -&gt; Delete -&gt; approval-gated Confirm Delete until no file rows remain; verified seeds 30 (3 notes/approvals) and 123; final approval turn reported 1,840 tokens and all stepSources anchors.</p>
       </article>
@@ -925,7 +936,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>44,097 tokens · 5 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>1,874 / 1,887 tokens · 1 step · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,780 tokens · 4 anchor steps · 15s · reward 1.0</strong></div>
         </div>
         <p class="done-note">First file row is the newest note under Markor&#x27;s date-sorted list; approval-gated Confirm Delete; s17 terminal gated by requires_typed s10; verified seeds 30 and 123.</p>
       </article>
@@ -938,7 +949,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>86,773 tokens · 10 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>6,784 / 6,578 tokens · 9 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,950 tokens · 9 anchor steps · 27s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Open note row -&gt; replace content -&gt; Save -&gt; Back -&gt; long-press -&gt; Rename -&gt; new name; terminal requires saved editor s21; verified seeds 30 and 123.</p>
       </article>
@@ -951,7 +962,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>FAILED reward 0.0 · 104,490 tokens · 12 steps</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>6,992 / 15,913 tokens · 9 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>31,676 tokens · 9 anchor steps · 29s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Prepend header + blank line via generic ${current_text} set_text token preserving visible note content; save/back/rename; verified seeds 30 and 123.</p>
       </article>
@@ -964,7 +975,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>37,252 / 46,123 tokens · 4 / 5 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>7,504 / 7,522 tokens · 4 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,803 tokens · 4 anchor steps · 14s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Top prepend and bottom append use ${current_text} to preserve visible note content; replace sets new text; saves to terminal editor state. Verified seeds 30 (top) and 123 (bottom) all anchors.</p>
       </article>
@@ -977,7 +988,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>FAILED reward 0.0 · 117,209 tokens · 14 steps</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>13,032 / 7,816 tokens · 10 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,866 tokens · 10 anchor steps · 27s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Creates note with explicit extension, long-presses editor, taps Paste in selection popup, saves with requires_typed s35; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -990,7 +1001,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>FAILED reward 0.0 · 124,756 tokens · 14 steps</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>7,970 / 8,006 tokens · 13 / 10 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,764 tokens · 13 anchor steps · 35s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Exact target row reveals scroll/decoy-safe; selection overflow Move dialog .. -&gt; destination folder -&gt; SELECT THIS FOLDER; back to root and destination proof; verified seeds 30 and 123.</p>
       </article>
@@ -1003,7 +1014,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>112,057 tokens · 13 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>6,946 / 6,934 tokens · 7 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,224 tokens · 9 anchor steps · 33s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Simple Draw Pro anchor: Save as base name + format radio (.png/.svg/.jpg), DocumentsUI picker to Pictures, SAVE then answer; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -1016,7 +1027,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>116,736 tokens · 15 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>12,777 / 7,061 tokens · 11 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,023 tokens · 11 anchor steps · 33s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Simple Gallery Pro anchor: search DCIM, long-press exact file, Copy to -&gt; Other folder -&gt; Internal -&gt; Download -&gt; OK; terminal selection gated by requires_typed s10; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -1029,7 +1040,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>36,045 tokens · 4 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>7,564 / 7,601 tokens · 5 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,122 tokens · 6 anchor steps · 18s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Goal: Turn wifi on. Settings switches checked/unchecked states; already-target Verify finishes without flipping; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -1042,7 +1053,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>7,567 / 7,550 tokens · 5 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,157 tokens · 3 anchor steps · 12s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Goal: Turn wifi on. (already ON) Settings switches checked/unchecked states; already-target Verify finishes without flipping; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -1055,7 +1066,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>7,580 / 7,581 tokens · 5 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,122 tokens · 5 anchor steps · 20s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Goal: Turn wifi off. Settings switches checked/unchecked states; already-target Verify finishes without flipping; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -1068,7 +1079,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>7,574 / 7,549 tokens · 5 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,117 tokens · 4 anchor steps · 15s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Goal: Turn wifi off. (already OFF) Settings switches checked/unchecked states; already-target Verify finishes without flipping; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -1081,7 +1092,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>7,576 / 7,596 tokens · 5 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,117 tokens · 6 anchor steps · 18s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Goal: Turn bluetooth on. Settings switches checked/unchecked states; already-target Verify finishes without flipping; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -1094,7 +1105,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>7,551 / 7,592 tokens · 5 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,134 tokens · 4 anchor steps · 14s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Goal: Turn bluetooth on. (already ON) Settings switches checked/unchecked states; already-target Verify finishes without flipping; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -1107,7 +1118,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>7,553 / 7,571 tokens · 5 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,125 tokens · 5 anchor steps · 17s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Goal: Turn bluetooth off. Settings switches checked/unchecked states; already-target Verify finishes without flipping; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -1120,7 +1131,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>7,564 / 7,570 tokens · 5 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,106 tokens · 5 anchor steps · 16s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Goal: Turn bluetooth off. (already OFF) Settings switches checked/unchecked states; already-target Verify finishes without flipping; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -1133,7 +1144,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately (model-only brightness failed)</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>7,403 / 7,425 tokens · 6 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,144 tokens · 6 anchor steps · 21s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Goal: Turn brightness to the max value. Settings search -&gt; Brightness level -&gt; Display page -&gt; SystemUI slider overlay swipe to exact edge; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -1146,7 +1157,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>7,404 / 7,398 tokens · 6 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,183 tokens · 6 anchor steps · 21s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Goal: Turn brightness to the max value. (already max) Settings search -&gt; Brightness level -&gt; Display page -&gt; SystemUI slider overlay swipe to exact edge; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -1159,7 +1170,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>7,414 / 7,451 tokens · 6 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,122 tokens · 6 anchor steps · 20s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Goal: Turn brightness to the min value. Settings search -&gt; Brightness level -&gt; Display page -&gt; SystemUI slider overlay swipe to exact edge; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -1172,7 +1183,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>7,463 / 7,413 tokens · 6 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,120 tokens · 6 anchor steps · 21s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Goal: Turn brightness to the min value. (already min) Settings search -&gt; Brightness level -&gt; Display page -&gt; SystemUI slider overlay swipe to exact edge; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -1185,7 +1196,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>7,962 / 7,901 tokens · 10 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>26,394 tokens · 12 anchor steps · 33s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Turns Wi-Fi off via Internet switch coordinate tap, Back x2 to Settings home, then Connected devices -&gt; Connection preferences -&gt; Bluetooth on; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -1198,7 +1209,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>134,756 tokens · 15 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>7,974 / 7,969 tokens · 4 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>26,060 tokens · 4 anchor steps · 29s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Simple Calendar Pro anchor using app-tasks system.addEvent channel -&gt; prefilled editor landing -&gt; Save -&gt; Disclaimer OK then; EventText accepts single-digit hour; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -1211,7 +1222,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>8,791 / 8,773 tokens · 4 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>26,032 tokens · 4 anchor steps · 27s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Create a calendar event for tomorrow. system.addEvent channel with computed date builtins, prefilled editor -&gt; Save -&gt; Disclaimer OK then; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -1224,7 +1235,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>8,824 / 8,804 tokens · 4 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>26,062 tokens · 4 anchor steps · 29s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Create a calendar event in two weeks. system.addEvent channel with computed date builtins, prefilled editor -&gt; Save -&gt; Disclaimer OK then; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -1237,7 +1248,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>13,374 / 8,935 tokens · 4 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>26,060 tokens · 4 anchor steps · 29s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Create a calendar event for this weekday. system.addEvent channel with computed date builtins, prefilled editor -&gt; Save -&gt; Disclaimer OK then; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -1250,7 +1261,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>FAILED reward 0.0 · 300,780 tokens · 30 steps</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>9,385 / 9,404 tokens · 6 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>26,149 tokens · 6 anchor steps · 35s · reward 1.0</strong></div>
         </div>
         <p class="done-note">system.addEvent prefill -&gt; repetition picker Daily/Weekly -&gt; editor shows rule + Forever -&gt; Save -&gt; Disclaimer OK; verified seeds 30 (weekly) and 123 (daily) all anchors.</p>
       </article>
@@ -1263,7 +1274,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>54,018 tokens · 5 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>2,790 / 2,784 tokens · final approval turn · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>25,961 tokens · 6 anchor steps · 23s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Search exact title -&gt; long-press single result -&gt; Delete -&gt; approval-gated Yes then; verified seeds 30 and 123 all anchors; benchmark used --benchmark-approval.</p>
       </article>
@@ -1276,7 +1287,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>55,968 tokens · 7 steps · reward 1.0 (approval)</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>9,005 / 9,008 tokens · 8 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,568 tokens · 7 anchor steps · 23s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Simple SMS Messenger anchor: Start a conversation -&gt; number -&gt; confirm -&gt; thread message -&gt; SMS send (executor approval) -&gt; sent bubble terminal; verified seeds 30 and 123 all anchors; benchmark used --benchmark-approval.</p>
       </article>
@@ -1289,7 +1300,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>9,059 / 8,991 tokens · 6 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,833 tokens · 5 anchor steps · 18s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Reply to a number. Opens existing thread (number row or first conversation) -&gt; shared typed/sent states -&gt; approval-gated SMS send -&gt; sent bubble; verified seeds 30 and 123 all anchors; --benchmark-approval.</p>
       </article>
@@ -1302,7 +1313,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>9,035 / 9,003 tokens · 6 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,535 tokens · 5 anchor steps · 16s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Reply to the most recent conversation. Opens existing thread (number row or first conversation) -&gt; shared typed/sent states -&gt; approval-gated SMS send -&gt; sent bubble; verified seeds 30 and 123 all anchors; --benchmark-approval.</p>
       </article>
@@ -1315,7 +1326,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>301,485 tokens · reward 0.0 (seed 30)</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>13,600 / 13,756 tokens · 29 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>21,870 tokens · 29 anchor steps · 1m 7s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Broccoli multi-recipe add mission: keep_lines parses multiline text-block/CSV goals; fills each New Recipe form sequentially, Back from saved detail to list, opens next form, third SAVE then; verified seeds 30 (text block) and 123 (CSV) all anchors, no handoffs.</p>
       </article>
@@ -1328,7 +1339,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>3,775 / 3,769 tokens · final approval turn · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,774 tokens · 19 anchor steps · 1m 12s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Extended Broccoli delete-three with search-filtered noisy path: filter title1 -&gt; delete approval -&gt; active search remains -&gt; replace query title2 -&gt; delete approval -&gt; title3 -&gt; delete approval (then); verified seeds 30 and 123 all anchors, no handoffs; --benchmark-approval; clean multi and single noisy re-verified.</p>
       </article>
@@ -1341,7 +1352,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>130,759 tokens · 16 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>12,037 / 12,038 tokens · 9 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>21,038 tokens · 9 anchor steps · 27s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Broccoli add-recipe mission: text-block/CSV goal -&gt; New Recipe form -&gt; direct set_text fields (set_text find support) -&gt; SAVE then; verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -1354,7 +1365,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>122,568 tokens · 14 steps · reward 0.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>3,740 / 3,731 tokens · final approval turn · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>25,950 tokens · 12 anchor steps · 57s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New absolute-date delete mission: maps 2023-10 dates to week-grid index (d+6), taps day cell, loops event editor -&gt; Delete -&gt; approval Yes until empty; verified seeds 30 and 123 all anchors, no handoffs; --benchmark-approval.</p>
       </article>
@@ -1367,7 +1378,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>69,003 tokens · 8 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>3,690 / 3,703 tokens · final approval turn · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>25,883 tokens · 9 anchor steps · 47s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New relative-day delete mission: child_index_template taps Monday-Saturday week-grid cell -&gt; loops day event -&gt; editor Delete -&gt; approval Yes until empty; verified seeds 30 and 123 all anchors, no handoffs; --benchmark-approval; add/delete-one re-verified.</p>
       </article>
@@ -1380,7 +1391,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>3,659 / 3,659 tokens · final approval turn · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,741 tokens · 13 anchor steps · 45s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Broccoli multi-delete mission: three named cards in order -&gt; detail More options -&gt; Delete -&gt; approval-gated DELETE x3 (third then); verified seeds 30 and 123 all anchors, no handoffs; --benchmark-approval; single delete re-verified.</p>
       </article>
@@ -1393,7 +1404,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>20,753 / 20,698 tokens · 16 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>34,486 tokens · 16 anchor steps · 43s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Planner splits into Markor create_note then Simple SMS send_sms; verified seeds 30 and 123 all anchors, no handoffs; --benchmark-approval.</p>
       </article>
@@ -1406,7 +1417,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>18,778 / 18,783 tokens · 6 / 7 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>32,439 tokens · 6 anchor steps · 23s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Planner splits into Settings wifi_on then target open_app; Settings open_app also finishes on s3on/s3off (already-open Wi-Fi page). Verified seeds 30 (settings) and 123 (contacts) all anchors, no handoffs.</p>
       </article>
@@ -1419,7 +1430,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>179,648 tokens · 20 steps · reward 0.0 (search failed)</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>15,452 / 11,215 tokens · 5 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>28,036 tokens · 5 anchor steps · 20s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New OsmAnd marker mission: known Liechtenstein names map to coordinates (or raw coords) -&gt; search -&gt; result -&gt; context Marker (then); verified seeds 30 (Planken name) and 123 (coords) all anchors, no handoffs.</p>
       </article>
@@ -1432,7 +1443,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>36,359 tokens · 10 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>3,555 / 3,574 tokens · final approval turn · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,440 tokens · 12 anchor steps · 43s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New multi-delete mission: home rows e1/e2/e3 in order -&gt; detail -&gt; delete -&gt; approval-gated CONFIRM x3 (third ends then); verified seeds 30 and 123 all anchors, no handoffs; --benchmark-approval; delete-one re-verified.</p>
       </article>
@@ -1445,7 +1456,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>model-only baseline failed</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>10,863 / 10,845 tokens · 8 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,149 tokens · 10 anchor steps · 25s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Clock timer anchor: pad hours/minutes/seconds to HHMMSS, split six digits into selector variables, tap six keypad digits, prove exact timer display without starting; verified seeds 30 and 123 all anchors.</p>
       </article>
@@ -1458,7 +1469,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>82,003 tokens · 10 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>10,903 / 10,871 tokens · 10 / 9 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,562 tokens · 10 anchor steps · 27s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Pro Expense add missions: parse text-block or CSV goal -&gt; Expense Entry name/amount -&gt; category swipe count by category group -&gt; exact category chip -&gt; note -&gt; Save (then); planner continuation lines support added; verified seeds 30 (Health Care) and 123 (CSV Entertainment) all anchors.</p>
       </article>
@@ -1471,7 +1482,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>142,790 tokens · 16 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>11,284 / 11,442 tokens · 11 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,763 tokens · 11 anchor steps · 29s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New forward-address mission: sender thread -&gt; copy address bubble -&gt; Done -&gt; Back -&gt; New conversation FAB -&gt; contact row by name -&gt; paste -&gt; approval-gated send (then); verified seeds 30 and 123 all anchors, no handoffs; --benchmark-approval.</p>
       </article>
@@ -1484,7 +1495,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>92,505 tokens · 11 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>10,651 / 10,727 tokens · 8 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,658 tokens · 8 anchor steps · 23s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New resend mission: open named conversation -&gt; long-press sent bubble -&gt; Copy to clipboard -&gt; Done -&gt; paste -&gt; approval-gated send (then); tracked clone states s11/s11copy/s7copy; verified seeds 30 and 123 all anchors, no handoffs; send/reply re-verified.</p>
       </article>
@@ -1497,7 +1508,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>60,666 tokens · 7 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>13,764 / 10,045 tokens · 7 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,829 tokens · 7 anchor steps · 27s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New OsmAnd anchor: map search -&gt; location result (max_y selector) -&gt; place context Add -&gt; Add Favorite name -&gt; Save (then); verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -1510,7 +1521,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>13,862 tokens · 4 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>3,252 / 3,242 tokens · final approval turn · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,407 tokens · 4 anchor steps · 16s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Pro Expense anchor: recent expense row -&gt; Expense Detail sheet -&gt; delete -&gt; approval-gated CONFIRM on Delete Items sheet (then); verified seeds 30 and 123 all anchors, no handoffs; --benchmark-approval.</p>
       </article>
@@ -1523,7 +1534,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>37,780 tokens · 5 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>9,657 / 9,650 tokens · 5 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>18,948 tokens · 14 anchor steps · 37s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Chrome anchor: home search box -&gt; focused URL bar -&gt; type requested text -&gt; long-press -&gt; Copy selection popup (then); verified seeds 30 and 123 all anchors, no handoffs.</p>
       </article>
@@ -1536,7 +1547,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>35,656 (contacts) / 27,914 (dialer) tokens · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>10,057 / 9,610 tokens · 1 step · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,352 tokens · 1 anchor steps · 8s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Open-app missions on Camera, Clock, Contacts, Settings and new Phone dialer anchor: launch app -&gt; finish on home; no blind permission allow. Verified seeds 30 (contacts) and 123 (dialer) all anchors, no handoffs.</p>
       </article>
@@ -1549,7 +1560,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>63,872 tokens · 8 steps · reward 1.0 (approval)</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>9,405 / 9,479 tokens · 7 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,591 tokens · 7 anchor steps · 21s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New clipboard SMS mission: new conversation -&gt; number -&gt; confirm -&gt; long-press message field -&gt; Paste popup -&gt; Paste -&gt; approval-gated SMS send (then); verified seeds 30 and 123 all anchors; --benchmark-approval; send/reply re-verified.</p>
       </article>
@@ -1562,7 +1573,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>not measured separately</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>2,951 / 2,932 tokens · final approval turn · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,707 tokens · 7 anchor steps · 33s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Broccoli anchor handles noisy lists: toolbar search -&gt; exact title -&gt; filtered card -&gt; More options -&gt; Delete -&gt; approval-gated DELETE; verified seeds 30 and 123 all anchors; --benchmark-approval; single-recipe re-verified.</p>
       </article>
@@ -1575,7 +1586,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>49,198 tokens · 6 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>2,961 / 2,956 tokens · final approval turn · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>20,717 tokens · 5 anchor steps · 19s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Broccoli recipe anchor: exact title card -&gt; More options -&gt; Delete -&gt; approval-gated DELETE on Delete this recipe? confirmation; verified seeds 30 and 123 all anchors; --benchmark-approval.</p>
       </article>
@@ -1588,7 +1599,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>27,651 tokens · 3 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>4,948 tokens · 3 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,112 tokens · 3 anchor steps · 13s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Clock anchor: Clock home -&gt; Stopwatch tab -&gt; Start; running identified by Pause and Lap content descriptions; verified with seeds 30 and 123.</p>
       </article>
@@ -1601,7 +1612,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>20,845 tokens · 2 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>4,987 tokens · 2 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,045 tokens · 2 anchor steps · 9s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Pause mission finishes on the paused Start screen and can pause a running stopwatch; verified with seeds 30 and 123.</p>
       </article>
@@ -1614,7 +1625,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>56,932 tokens · 7 steps · reward 1.0</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>5,361 tokens · 7 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>18,975 tokens · 7 anchor steps · 30s · reward 1.0</strong></div>
         </div>
         <p class="done-note">New Audio Recorder anchor: welcome/setup, record with 1.5s wait, deny notification ask, stop, Save default name; mirror DONE on s6; verified seeds 30 and 123.</p>
       </article>
@@ -1627,7 +1638,7 @@
         <div class="pipeline">
           <div><span class="phase-label">Model-only</span><strong>FAILED reward 0.0 · 145,932 tokens · 17 steps</strong></div>
           <div class="arrow">→</div>
-          <div><span class="phase-label">Planner + anchor</span><strong>5,430 tokens · 8 steps · reward 1.0</strong></div>
+          <div><span class="phase-label">Planner + anchor</span><strong>19,051 tokens · 8 anchor steps · 37s · reward 1.0</strong></div>
         </div>
         <p class="done-note">Named mission types requested filename into New name; app appends .m4a so evaluator expected file exists; started-clip screen requires a fresh recording (requires_typed) and permission denial matches notifications only; mirror and seeds 30/123 pass.</p>
       </article>
@@ -1647,350 +1658,350 @@
       <table>
         <thead><tr><th>Task</th><th>App / group</th><th>Template</th><th class="center">Difficulty</th><th class="center">Optimal steps</th><th class="center">Status</th></tr></thead>
         <tbody id="task-rows">      <tr data-status="done" data-group="Audio Recorder">
-        <td><strong>AudioRecorderRecordAudio</strong><div class="row-detail">audiorecorder · record_audio (new) · 5,361 tokens · 7 steps · reward 1.0</div></td>
+        <td><strong>AudioRecorderRecordAudio</strong><div class="row-detail">audiorecorder · record_audio (new) · 18,975 tokens · 7 anchor steps · 30s · reward 1.0</div></td>
         <td>Audio Recorder</td>
         <td class="template">Record an audio clip using Audio Recorder app and save it.</td>
         <td class="center">easy</td>
         <td class="center">6</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Audio Recorder">
-        <td><strong>AudioRecorderRecordAudioWithFileName</strong><div class="row-detail">audiorecorder · record_audio_named (new) · 5,430 tokens · 8 steps · reward 1.0</div></td>
+        <td><strong>AudioRecorderRecordAudioWithFileName</strong><div class="row-detail">audiorecorder · record_audio_named (new) · 19,051 tokens · 8 anchor steps · 37s · reward 1.0</div></td>
         <td>Audio Recorder</td>
         <td class="template">Record an audio clip and save it with name &quot;{file_name}&quot; using Audio Recorder app.</td>
         <td class="center">easy</td>
         <td class="center">10</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Chrome / Browser">
-        <td><strong>BrowserDraw</strong><div class="row-detail">browser · browser_draw (new) + nearest_color + pixel-aligned strokes · 19,359 / 19,388 tokens · 15 steps · reward 1.0</div></td>
+        <td><strong>BrowserDraw</strong><div class="row-detail">browser · browser_draw (new) + nearest_color + pixel-aligned strokes · 19,262 tokens · 15 anchor steps · 47s · reward 1.0</div></td>
         <td>Chrome / Browser</td>
         <td class="template">Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then create a drawing using the three colors shown at the top and hit submit.</td>
         <td class="center">easy</td>
         <td class="center">5</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Chrome / Browser">
-        <td><strong>BrowserMaze</strong><div class="row-detail">browser · browser_maze (new) + MazeHints pixel next move · 18,817 / 18,776 tokens · 14 steps · reward 1.0</div></td>
+        <td><strong>BrowserMaze</strong><div class="row-detail">browser · browser_maze (new) + MazeHints pixel next move · 19,329 tokens · 14 anchor steps · 43s · reward 1.0</div></td>
         <td>Chrome / Browser</td>
         <td class="template">Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then navigate the X to the bottom-right cell, by using the direction buttons.</td>
         <td class="center">easy</td>
         <td class="center">9</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Chrome / Browser">
-        <td><strong>BrowserMultiply</strong><div class="row-detail">browser · browser_multiply (new) · 17,557 / 17,583 tokens · 15 / 17 steps · reward 1.0</div></td>
+        <td><strong>BrowserMultiply</strong><div class="row-detail">browser · browser_multiply (new) · 19,347 tokens · 15 anchor steps · 37s · reward 1.0</div></td>
         <td>Chrome / Browser</td>
         <td class="template">Open the file task.html in Downloads in the file manager; when prompted open it with Chrome. Then click the button 5 times, remember the numbers displayed, and enter their product in the form.</td>
         <td class="center">hard</td>
         <td class="center">11</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Camera">
-        <td><strong>CameraTakePhoto</strong><div class="row-detail">camera · take_photo (Pixel camera2) · 4,493 tokens · 3 steps · reward 1.0</div></td>
+        <td><strong>CameraTakePhoto</strong><div class="row-detail">camera · take_photo (Pixel camera2) · 25,845 tokens · 3 anchor steps · 19s · reward 1.0</div></td>
         <td>Camera</td>
         <td class="template">Take one photo.</td>
         <td class="center">easy</td>
         <td class="center">2</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Camera">
-        <td><strong>CameraTakeVideo</strong><div class="row-detail">camera · take_video (Pixel camera2) · 4,523 tokens · 8 steps · reward 1.0</div></td>
+        <td><strong>CameraTakeVideo</strong><div class="row-detail">camera · take_video (Pixel camera2) · 19,053 tokens · 8 anchor steps · 1m 2s · reward 1.0</div></td>
         <td>Camera</td>
         <td class="template">Take one video.</td>
         <td class="center">medium</td>
         <td class="center">3</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Clock">
-        <td><strong>ClockStopWatchPausedVerify</strong><div class="row-detail">clock · pause_stopwatch (new) · 4,987 tokens · 2 steps · reward 1.0</div></td>
+        <td><strong>ClockStopWatchPausedVerify</strong><div class="row-detail">clock · pause_stopwatch (new) · 19,045 tokens · 2 anchor steps · 9s · reward 1.0</div></td>
         <td>Clock</td>
         <td class="template">Pause the stopwatch.</td>
         <td class="center">easy</td>
         <td class="center">1</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Clock">
-        <td><strong>ClockStopWatchRunning</strong><div class="row-detail">clock · run_stopwatch (new) · 4,948 tokens · 3 steps · reward 1.0</div></td>
+        <td><strong>ClockStopWatchRunning</strong><div class="row-detail">clock · run_stopwatch (new) · 19,112 tokens · 3 anchor steps · 13s · reward 1.0</div></td>
         <td>Clock</td>
         <td class="template">Run the stopwatch.</td>
         <td class="center">easy</td>
         <td class="center">3</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Clock">
-        <td><strong>ClockTimerEntry</strong><div class="row-detail">clock · set_timer (new) · 10,863 / 10,845 tokens · 8 steps · reward 1.0</div></td>
+        <td><strong>ClockTimerEntry</strong><div class="row-detail">clock · set_timer (new) · 19,149 tokens · 10 anchor steps · 25s · reward 1.0</div></td>
         <td>Clock</td>
         <td class="template">Create a timer with {hours} hours, {minutes} minutes, and {seconds} seconds. Do not start the timer.</td>
         <td class="center">easy</td>
         <td class="center">3</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Contacts">
-        <td><strong>ContactsAddContact</strong><div class="row-detail">contacts · add_contact · 4,102 tokens · 9 steps · reward 1.0</div></td>
+        <td><strong>ContactsAddContact</strong><div class="row-detail">contacts · add_contact · 19,292 tokens · 9 anchor steps · 27s · reward 1.0</div></td>
         <td>Contacts</td>
         <td class="template">Create a new contact for {name}. Their number is {number}.</td>
         <td class="center">easy</td>
         <td class="center">5</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Contacts">
-        <td><strong>ContactsNewContactDraft</strong><div class="row-detail">contacts · draft_contact (new) · 4,617 tokens · 10 steps · reward 1.0</div></td>
+        <td><strong>ContactsNewContactDraft</strong><div class="row-detail">contacts · draft_contact (new) · 19,473 tokens · 10 anchor steps · 29s · reward 1.0</div></td>
         <td>Contacts</td>
         <td class="template">Go to the new contact screen and enter the following details: First Name: {first}, Last Name: {last}, Phone: {phone}, Phone Label: {phone_label}. Do NOT hit save.</td>
         <td class="center">easy</td>
         <td class="center">6</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Pro Expense">
-        <td><strong>ExpenseAddMultiple</strong><div class="row-detail">expense · add_expense_three (new) + derive · 13,355 / 13,197 tokens · 31 / 30 steps · reward 1.0</div></td>
+        <td><strong>ExpenseAddMultiple</strong><div class="row-detail">expense · add_expense_three (new) + derive · 20,884 tokens · 31 anchor steps · 1m 9s · reward 1.0</div></td>
         <td>Pro Expense</td>
         <td class="template">Add the following expenses into the arduia pro expense: {expenses}</td>
         <td class="center">medium</td>
         <td class="center">20</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Pro Expense">
-        <td><strong>ExpenseAddMultipleFromGallery</strong><div class="row-detail">expense · add_expenses_from_gallery (new) + OCR text node · 19,661 / 19,896 tokens · 37 steps · reward 1.0</div></td>
+        <td><strong>ExpenseAddMultipleFromGallery</strong><div class="row-detail">expense · add_expenses_from_gallery (new) + OCR text node · 20,450 tokens · 37 anchor steps · 2m 6s · reward 1.0</div></td>
         <td>Pro Expense</td>
         <td class="template">Add the expenses from expenses.jpg in Simple Gallery Pro to pro expense.</td>
         <td class="center">hard</td>
         <td class="center">10</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Pro Expense">
-        <td><strong>ExpenseAddMultipleFromMarkor</strong><div class="row-detail">expense · add_expenses_from_markor (new) + map_values · 19,428 / 19,448 tokens · 26 / 24 steps · reward 1.0</div></td>
+        <td><strong>ExpenseAddMultipleFromMarkor</strong><div class="row-detail">expense · add_expenses_from_markor (new) + map_values · 20,571 tokens · 26 anchor steps · 1m 3s · reward 1.0</div></td>
         <td>Pro Expense</td>
         <td class="template">Go through the transactions in my_expenses.txt in Markor. Log the reimbursable transactions in the arduia pro expense.</td>
         <td class="center">hard</td>
         <td class="center">15</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Pro Expense">
-        <td><strong>ExpenseAddSingle</strong><div class="row-detail">expense · add_expense / swipe / swipe2 (new) · 10,903 / 10,871 tokens · 10 / 9 steps · reward 1.0</div></td>
+        <td><strong>ExpenseAddSingle</strong><div class="row-detail">expense · add_expense / swipe / swipe2 (new) · 20,562 tokens · 10 anchor steps · 27s · reward 1.0</div></td>
         <td>Pro Expense</td>
         <td class="template">Add the following expenses into the arduia pro expense: {expense}</td>
         <td class="center">easy</td>
         <td class="center">6</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Pro Expense">
-        <td><strong>ExpenseDeleteDuplicates</strong><div class="row-detail">expense · delete_duplicate_expenses (new) · 5,469 / 5,510 tokens · approval · reward 1.0</div></td>
+        <td><strong>ExpenseDeleteDuplicates</strong><div class="row-detail">expense · delete_duplicate_expenses (new) · 20,560 tokens · 6 anchor steps · 23s · reward 1.0</div></td>
         <td>Pro Expense</td>
         <td class="template">Delete all but one of any expenses in arduia pro expense that are exact duplicates, ensuring at least one instance of each unique expense remains.</td>
         <td class="center">medium</td>
         <td class="center">6</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Pro Expense">
-        <td><strong>ExpenseDeleteDuplicates2</strong><div class="row-detail">expense · delete_duplicate_expenses (new) · 5,477 / 5,508 tokens · approval · reward 1.0</div></td>
+        <td><strong>ExpenseDeleteDuplicates2</strong><div class="row-detail">expense · delete_duplicate_expenses (new) · 20,520 tokens · 10 anchor steps · 33s · reward 1.0</div></td>
         <td>Pro Expense</td>
         <td class="template">Delete all but one of any expenses in arduia pro expense that are exact duplicates, ensuring at least one instance of each unique expense remains.</td>
         <td class="center">medium</td>
         <td class="center">9</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Pro Expense">
-        <td><strong>ExpenseDeleteMultiple</strong><div class="row-detail">expense · delete_expense_three (new) · 3,555 / 3,574 tokens · final approval turn · reward 1.0</div></td>
+        <td><strong>ExpenseDeleteMultiple</strong><div class="row-detail">expense · delete_expense_three (new) · 20,440 tokens · 12 anchor steps · 43s · reward 1.0</div></td>
         <td>Pro Expense</td>
         <td class="template">Delete the following expenses from arduia pro expense: {expenses}.</td>
         <td class="center">easy</td>
         <td class="center">10</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Pro Expense">
-        <td><strong>ExpenseDeleteMultiple2</strong><div class="row-detail">expense · delete_expense_three + scroll find (new) · 3,900 / 3,891 tokens · 3 approvals · reward 1.0</div></td>
+        <td><strong>ExpenseDeleteMultiple2</strong><div class="row-detail">expense · delete_expense_three + scroll find (new) · 20,423 tokens · 23 anchor steps · 1m 6s · reward 1.0</div></td>
         <td>Pro Expense</td>
         <td class="template">Delete the following expenses from arduia pro expense: {expenses}.</td>
         <td class="center">hard</td>
         <td class="center">17</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Pro Expense">
-        <td><strong>ExpenseDeleteSingle</strong><div class="row-detail">expense · delete_expense_one (new) · 3,252 / 3,242 tokens · final approval turn · reward 1.0</div></td>
+        <td><strong>ExpenseDeleteSingle</strong><div class="row-detail">expense · delete_expense_one (new) · 20,407 tokens · 4 anchor steps · 16s · reward 1.0</div></td>
         <td>Pro Expense</td>
         <td class="template">Delete the following expenses from arduia pro expense: {expense}.</td>
         <td class="center">easy</td>
         <td class="center">3</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Files">
-        <td><strong>FilesDeleteFile</strong><div class="row-detail">files · delete_file_storage (new) · ~4,691 tokens across approval turns · reward 1.0</div></td>
+        <td><strong>FilesDeleteFile</strong><div class="row-detail">files · delete_file_storage (new) · 35,069 tokens · 12 anchor steps · 39s · reward 1.0</div></td>
         <td>Files</td>
         <td class="template">Delete the file {file_name} from the Android filesystem located in the {subfolder} folder within the sdk_gphone_x86_64 storage area.</td>
         <td class="center">medium</td>
         <td class="center">4</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Files">
-        <td><strong>FilesMoveFile</strong><div class="row-detail">files · move_file (new) · 6,023 tokens · 18 steps · reward 1.0</div></td>
+        <td><strong>FilesMoveFile</strong><div class="row-detail">files · move_file (new) · 19,469 tokens · 18 anchor steps · 49s · reward 1.0</div></td>
         <td>Files</td>
         <td class="template">Move the file {file_name} from {source_folder} within the sdk_gphone_x86_64 storage area to the {destination_folder} within the same sdk_gphone_x86_64 storage area in the Android filesystem.</td>
         <td class="center">medium</td>
         <td class="center">10</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Markor">
-        <td><strong>MarkorAddNoteHeader</strong><div class="row-detail">markor · add_note_header (new) · 6,992 / 15,913 tokens · 9 steps · reward 1.0</div></td>
+        <td><strong>MarkorAddNoteHeader</strong><div class="row-detail">markor · add_note_header (new) · 31,676 tokens · 9 anchor steps · 29s · reward 1.0</div></td>
         <td>Markor</td>
         <td class="template">Update the Markor note {file_name} by adding the following text, along with a new blank line before the existing content: &quot;{header}&quot;.</td>
         <td class="center">medium</td>
         <td class="center">6</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Markor">
-        <td><strong>MarkorChangeNoteContent</strong><div class="row-detail">markor · change_note_content (new) · 6,784 / 6,578 tokens · 9 steps · reward 1.0</div></td>
+        <td><strong>MarkorChangeNoteContent</strong><div class="row-detail">markor · change_note_content (new) · 20,950 tokens · 9 anchor steps · 27s · reward 1.0</div></td>
         <td>Markor</td>
         <td class="template">Update the content of {file_name} to &quot;{updated_content}&quot; in Markor.</td>
         <td class="center">medium</td>
         <td class="center">5</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Markor">
-        <td><strong>MarkorCreateFolder</strong><div class="row-detail">markor · create_folder (new) · 4,649 tokens · 5 steps · reward 1.0</div></td>
+        <td><strong>MarkorCreateFolder</strong><div class="row-detail">markor · create_folder (new) · 20,770 tokens · 5 anchor steps · 16s · reward 1.0</div></td>
         <td>Markor</td>
         <td class="template">Create a new folder in Markor named {folder_name}.</td>
         <td class="center">easy</td>
         <td class="center">4</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Markor">
-        <td><strong>MarkorCreateNote</strong><div class="row-detail">markor · create_note (new) · 4,943 tokens · 9 steps · reward 1.0</div></td>
+        <td><strong>MarkorCreateNote</strong><div class="row-detail">markor · create_note (new) · 20,837 tokens · 9 anchor steps · 25s · reward 1.0</div></td>
         <td>Markor</td>
         <td class="template">Create a new note in Markor named {file_name} with the following text: {text}</td>
         <td class="center">medium</td>
         <td class="center">8</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Markor">
-        <td><strong>MarkorCreateNoteAndSms</strong><div class="row-detail">markor create_note + simplesms send_sms (composite) · 20,753 / 20,698 tokens · 16 steps · reward 1.0</div></td>
+        <td><strong>MarkorCreateNoteAndSms</strong><div class="row-detail">markor create_note + simplesms send_sms (composite) · 34,486 tokens · 16 anchor steps · 43s · reward 1.0</div></td>
         <td>Markor</td>
         <td class="template">Create a new note in Markor named {file_name} with the following text: {text}. Share the entire content of the note with the phone number {number} via SMS using Simple SMS Messenger</td>
         <td class="center">hard</td>
         <td class="center">9</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Markor">
-        <td><strong>MarkorCreateNoteFromClipboard</strong><div class="row-detail">markor · create_note_from_clipboard (new) · 13,032 / 7,816 tokens · 10 steps · reward 1.0</div></td>
+        <td><strong>MarkorCreateNoteFromClipboard</strong><div class="row-detail">markor · create_note_from_clipboard (new) · 20,866 tokens · 10 anchor steps · 27s · reward 1.0</div></td>
         <td>Markor</td>
         <td class="template">Create a note in Markor named {file_name}. Perform a paste operation in the note and save the note.</td>
         <td class="center">medium</td>
         <td class="center">7</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Markor">
-        <td><strong>MarkorDeleteAllNotes</strong><div class="row-detail">markor · delete_all_notes (new) · 1,840 tokens · 2 steps per approval turn · reward 1.0</div></td>
+        <td><strong>MarkorDeleteAllNotes</strong><div class="row-detail">markor · delete_all_notes (new) · 20,740 tokens · 11 anchor steps · 33s · reward 1.0</div></td>
         <td>Markor</td>
         <td class="template">Delete all my notes in Markor.</td>
         <td class="center">easy</td>
         <td class="center">7</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Markor">
-        <td><strong>MarkorDeleteNewestNote</strong><div class="row-detail">markor · delete_newest_note (new) · 1,874 / 1,887 tokens · 1 step · reward 1.0</div></td>
+        <td><strong>MarkorDeleteNewestNote</strong><div class="row-detail">markor · delete_newest_note (new) · 20,780 tokens · 4 anchor steps · 15s · reward 1.0</div></td>
         <td>Markor</td>
         <td class="template">Delete the newest note in Markor.</td>
         <td class="center">easy</td>
         <td class="center">4</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Markor">
-        <td><strong>MarkorDeleteNote</strong><div class="row-detail">markor · delete_note (new) · 5,088 tokens · 4 steps · reward 1.0</div></td>
+        <td><strong>MarkorDeleteNote</strong><div class="row-detail">markor · delete_note (new) · 20,721 tokens · 4 anchor steps · 14s · reward 1.0</div></td>
         <td>Markor</td>
         <td class="template">Delete the note in Markor named {file_name}.</td>
         <td class="center">easy</td>
         <td class="center">5</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Markor">
-        <td><strong>MarkorEditNote</strong><div class="row-detail">markor · edit_note_top/bottom/replace (new) · 7,504 / 7,522 tokens · 4 steps · reward 1.0</div></td>
+        <td><strong>MarkorEditNote</strong><div class="row-detail">markor · edit_note_top/bottom/replace (new) · 20,803 tokens · 4 anchor steps · 14s · reward 1.0</div></td>
         <td>Markor</td>
         <td class="template">Edit {file_name} in Markor. Add to the top of the note {header}</td>
         <td class="center">easy</td>
         <td class="center">4</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Markor">
-        <td><strong>MarkorMergeNotes</strong><div class="row-detail">markor · merge_notes (new) + capture · 15,613 / 15,587 tokens · 15 steps · reward 1.0</div></td>
+        <td><strong>MarkorMergeNotes</strong><div class="row-detail">markor · merge_notes (new) + capture · 21,203 tokens · 15 anchor steps · 35s · reward 1.0</div></td>
         <td>Markor</td>
         <td class="template">Merge the contents of Markor notes {file1_name}, {file2_name} and {file3_name} (in the same order) into a new Markor note named {new_file_name} and save it. Add a new line between the content of each note.</td>
         <td class="center">hard</td>
         <td class="center">39</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Markor">
-        <td><strong>MarkorMoveNote</strong><div class="row-detail">markor · move_note (new) · 7,970 / 8,006 tokens · 13 / 10 steps · reward 1.0</div></td>
+        <td><strong>MarkorMoveNote</strong><div class="row-detail">markor · move_note (new) · 20,764 tokens · 13 anchor steps · 35s · reward 1.0</div></td>
         <td>Markor</td>
         <td class="template">In Markor, move the note {file_name} from {source_folder} to {destination_folder}.</td>
         <td class="center">medium</td>
         <td class="center">7</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Markor">
-        <td><strong>MarkorTranscribeReceipt</strong><div class="row-detail">markor · transcribe_receipt (new) + OCR prefix + date redaction fix · 29,530 / 20,304 tokens · 16 steps · reward 1.0</div></td>
+        <td><strong>MarkorTranscribeReceipt</strong><div class="row-detail">markor · transcribe_receipt (new) + OCR prefix + date redaction fix · 29,655 tokens · 16 anchor steps · 51s · reward 1.0</div></td>
         <td>Markor</td>
         <td class="template">Create a file in Markor, called receipt.md with the transactions from the receipt.png. Use Simple Gallery to view the receipt. Please enter transactions in csv format including the header &quot;Date, Item, Amount&quot;.</td>
         <td class="center">medium</td>
         <td class="center">9</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Markor">
-        <td><strong>MarkorTranscribeVideo</strong><div class="row-detail">vlc · transcribe_video (new) + yellow-frame OCR voting + append_unique · 19,742 / 19,825 tokens · 18 / 17 steps · reward 1.0</div></td>
+        <td><strong>MarkorTranscribeVideo</strong><div class="row-detail">vlc · transcribe_video (new) + yellow-frame OCR voting + append_unique · 20,244 tokens · 18 anchor steps · 1m 7s · reward 1.0</div></td>
         <td>Markor</td>
         <td class="template">Transcribe the contents of video {video_name} by watching it in VLC player (located in Download) and writing the sequence of strings shown on each frame to the text file {file_name} in Markor as a comma separated list. For example, if the first frame shows the text &quot;edna&quot; and the second frame shows the text &quot;pineapple&quot;, then the text file should contains only the following text: &quot;edna, pineapple&quot;.</td>
         <td class="center">hard</td>
         <td class="center">10</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Joplin (Notes)">
-        <td><strong>NotesIsTodo</strong><div class="row-detail">joplin · is_todo (new) · 26,864 / 21,174 tokens · 4 steps · reward 1.0</div></td>
+        <td><strong>NotesIsTodo</strong><div class="row-detail">joplin · is_todo (new) · 19,508 tokens · 5 anchor steps · 18s · reward 1.0</div></td>
         <td>Joplin (Notes)</td>
         <td class="template">Is the note titled &#x27;{title}&#x27; in the Joplin app marked as a todo item? Respond with either &#x27;True&#x27; if it is a todo or &#x27;False&#x27; if not.</td>
         <td class="center">easy</td>
         <td class="center">2</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Joplin (Notes)">
-        <td><strong>NotesMeetingAttendeeCount</strong><div class="row-detail">joplin · meeting_attendees (new) · 16,065 / 16,117 tokens · 8 steps · reward 1.0</div></td>
+        <td><strong>NotesMeetingAttendeeCount</strong><div class="row-detail">joplin · meeting_attendees (new) · 19,412 tokens · 8 anchor steps · 27s · reward 1.0</div></td>
         <td>Joplin (Notes)</td>
         <td class="template">How many attendees were present in the meeting titled &#x27;{title}&#x27; in the Joplin app? Express your answer as just a single number.</td>
         <td class="center">easy</td>
         <td class="center">3</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Joplin (Notes)">
-        <td><strong>NotesRecipeIngredientCount</strong><div class="row-detail">joplin · recipe_ingredient_quantity (new) · 16,177 / 16,207 tokens · 8 steps · reward 1.0</div></td>
+        <td><strong>NotesRecipeIngredientCount</strong><div class="row-detail">joplin · recipe_ingredient_quantity (new) · 19,554 tokens · 8 anchor steps · 27s · reward 1.0</div></td>
         <td>Joplin (Notes)</td>
         <td class="template">What quantity of {ingredient} do I need for the recipe &#x27;{title}&#x27; in the Joplin app? Express your answer in the format &lt;amount&gt; &lt;unit&gt; without using abbreviations.</td>
         <td class="center">easy</td>
         <td class="center">2</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Joplin (Notes)">
-        <td><strong>NotesTodoItemCount</strong><div class="row-detail">joplin · todo_count (new) + count capture · 16,310 / 16,278 tokens · 4 steps · reward 1.0</div></td>
+        <td><strong>NotesTodoItemCount</strong><div class="row-detail">joplin · todo_count (new) + count capture · 19,474 tokens · 4 anchor steps · 16s · reward 1.0</div></td>
         <td>Joplin (Notes)</td>
         <td class="template">How many to-dos do I have in the &#x27;{folder}&#x27; folder in the Joplin app? Express your answer as just a single number.</td>
         <td class="center">medium</td>
         <td class="center">5</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Open app">
-        <td><strong>OpenAppTaskEval</strong><div class="row-detail">camera/clock/contacts/settings/dialer · open_app (new) · 10,057 / 9,610 tokens · 1 step · reward 1.0</div></td>
+        <td><strong>OpenAppTaskEval</strong><div class="row-detail">camera/clock/contacts/settings/dialer · open_app (new) · 19,352 tokens · 1 anchor steps · 8s · reward 1.0</div></td>
         <td>Open app</td>
         <td class="template">Open the {app_name} app. Clear any pop-ups that may appear by granting all permissions that are required.</td>
         <td class="center">easy</td>
         <td class="center">2</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="OsmAnd">
-        <td><strong>OsmAndFavorite</strong><div class="row-detail">osmand · add_favorite (new) · 13,764 / 10,045 tokens · 7 steps · reward 1.0</div></td>
+        <td><strong>OsmAndFavorite</strong><div class="row-detail">osmand · add_favorite (new) · 19,829 tokens · 7 anchor steps · 27s · reward 1.0</div></td>
         <td>OsmAnd</td>
         <td class="template">Add a favorite location marker for {location} in the OsmAnd maps app.</td>
         <td class="center">medium</td>
         <td class="center">6</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="OsmAnd">
-        <td><strong>OsmAndMarker</strong><div class="row-detail">osmand · add_marker (new) · 15,452 / 11,215 tokens · 5 steps · reward 1.0</div></td>
+        <td><strong>OsmAndMarker</strong><div class="row-detail">osmand · add_marker (new) · 28,036 tokens · 5 anchor steps · 20s · reward 1.0</div></td>
         <td>OsmAnd</td>
         <td class="template">Add a location marker for {location} in the OsmAnd maps app.</td>
         <td class="center">hard</td>
         <td class="center">10</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="OsmAnd">
-        <td><strong>OsmAndTrack</strong><div class="row-detail">osmand · save_track (new) + Markor GPX and DocumentsUI import · 28,574 / 20,198 tokens · 15 steps · reward 1.0</div></td>
+        <td><strong>OsmAndTrack</strong><div class="row-detail">osmand · save_track (new) + Markor GPX and DocumentsUI import · 20,058 tokens · 18 anchor steps · 51s · reward 1.0</div></td>
         <td>OsmAnd</td>
         <td class="template">Save a track with waypoints Ruggell, Liechtenstein, Bendern, Liechtenstein in the OsmAnd maps app in the same order as listed.</td>
         <td class="center">hard</td>
         <td class="center">60</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Broccoli (Recipe)">
-        <td><strong>RecipeAddMultipleRecipes</strong><div class="row-detail">broccoli · add_recipe_three (new) + keep_lines · 13,600 / 13,756 tokens · 29 steps · reward 1.0</div></td>
+        <td><strong>RecipeAddMultipleRecipes</strong><div class="row-detail">broccoli · add_recipe_three (new) + keep_lines · 21,870 tokens · 29 anchor steps · 1m 7s · reward 1.0</div></td>
         <td>Broccoli (Recipe)</td>
         <td class="template">Add the following recipes into the Broccoli app: {recipes}</td>
         <td class="center">medium</td>
         <td class="center">34</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Broccoli (Recipe)">
-        <td><strong>RecipeAddMultipleRecipesFromImage</strong><div class="row-detail">broccoli · add_recipes_from_image (new) + OCR text node · 19,839 / 19,790 tokens · 38 steps · reward 1.0</div></td>
+        <td><strong>RecipeAddMultipleRecipesFromImage</strong><div class="row-detail">broccoli · add_recipes_from_image (new) + OCR text node · 20,665 tokens · 38 anchor steps · 1m 50s · reward 1.0</div></td>
         <td>Broccoli (Recipe)</td>
         <td class="template">Add the recipes from recipes.jpg in Simple Gallery Pro to the Broccoli recipe app.</td>
         <td class="center">hard</td>
         <td class="center">13</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Broccoli (Recipe)">
-        <td><strong>RecipeAddMultipleRecipesFromMarkor</strong><div class="row-detail">broccoli · add_recipes_from_markor (new) + pattern_any/occurrence · 19,623 / 19,440 tokens · 37 steps · reward 1.0</div></td>
+        <td><strong>RecipeAddMultipleRecipesFromMarkor</strong><div class="row-detail">broccoli · add_recipes_from_markor (new) + pattern_any/occurrence · 20,681 tokens · 37 anchor steps · 1m 30s · reward 1.0</div></td>
         <td>Broccoli (Recipe)</td>
         <td class="template">Add the recipes from recipes.txt in Markor to the Broccoli recipe app.</td>
         <td class="center">hard</td>
         <td class="center">24</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Broccoli (Recipe)">
-        <td><strong>RecipeAddMultipleRecipesFromMarkor2</strong><div class="row-detail">broccoli · add_recipes_from_markor_prep (new) + pattern_any/occurrence · 19,530 / 19,494 tokens · 37 steps · reward 1.0</div></td>
+        <td><strong>RecipeAddMultipleRecipesFromMarkor2</strong><div class="row-detail">broccoli · add_recipes_from_markor_prep (new) + pattern_any/occurrence · 20,751 tokens · 37 anchor steps · 1m 31s · reward 1.0</div></td>
         <td>Broccoli (Recipe)</td>
         <td class="template">Add the recipes from recipes.txt in Markor that take {prep_time} to prepare into the Broccoli recipe app.</td>
         <td class="center">hard</td>
         <td class="center">26</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Broccoli (Recipe)">
-        <td><strong>RecipeAddSingleRecipe</strong><div class="row-detail">broccoli · add_recipe (new) · 12,037 / 12,038 tokens · 9 steps · reward 1.0</div></td>
+        <td><strong>RecipeAddSingleRecipe</strong><div class="row-detail">broccoli · add_recipe (new) · 21,038 tokens · 9 anchor steps · 27s · reward 1.0</div></td>
         <td>Broccoli (Recipe)</td>
         <td class="template">Add the following recipes into the Broccoli app:
 {recipe}</td>
@@ -1998,462 +2009,462 @@
         <td class="center">12</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Broccoli (Recipe)">
-        <td><strong>RecipeDeleteDuplicateRecipes</strong><div class="row-detail">broccoli · delete_duplicate_recipes (new) · 17,952 / 17,945 tokens · 7 / 9 steps · reward 1.0</div></td>
+        <td><strong>RecipeDeleteDuplicateRecipes</strong><div class="row-detail">broccoli · delete_duplicate_recipes (new) · 20,761 tokens · 5 anchor steps · 27s · reward 1.0</div></td>
         <td>Broccoli (Recipe)</td>
         <td class="template">Delete all but one of any recipes in the Broccoli app that are exact duplicates, ensuring at least one instance of each unique recipe remains</td>
         <td class="center">easy</td>
         <td class="center">4</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Broccoli (Recipe)">
-        <td><strong>RecipeDeleteDuplicateRecipes2</strong><div class="row-detail">broccoli · delete_duplicate_recipes (new) · 5,687 / 5,618 tokens · approval · reward 1.0</div></td>
+        <td><strong>RecipeDeleteDuplicateRecipes2</strong><div class="row-detail">broccoli · delete_duplicate_recipes (new) · 20,831 tokens · 12 anchor steps · 37s · reward 1.0</div></td>
         <td>Broccoli (Recipe)</td>
         <td class="template">Delete all but one of any recipes in the Broccoli app that are exact duplicates, ensuring at least one instance of each unique recipe remains</td>
         <td class="center">medium</td>
         <td class="center">11</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Broccoli (Recipe)">
-        <td><strong>RecipeDeleteDuplicateRecipes3</strong><div class="row-detail">broccoli · delete_duplicate_recipes scan/search (new) + duplicate_row_min · 20,381 / 29,101 tokens · 13 / 16 steps · approval · reward 1.0</div></td>
+        <td><strong>RecipeDeleteDuplicateRecipes3</strong><div class="row-detail">broccoli · delete_duplicate_recipes scan/search (new) + duplicate_row_min · 29,447 tokens · 13 anchor steps · 39s · reward 1.0</div></td>
         <td>Broccoli (Recipe)</td>
         <td class="template">Delete all but one of any recipes in the Broccoli app that are exact duplicates, ensuring at least one instance of each unique recipe remains</td>
         <td class="center">medium</td>
         <td class="center">16</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Broccoli (Recipe)">
-        <td><strong>RecipeDeleteMultipleRecipes</strong><div class="row-detail">broccoli · delete_recipe_three (new) · 3,659 / 3,659 tokens · final approval turn · reward 1.0</div></td>
+        <td><strong>RecipeDeleteMultipleRecipes</strong><div class="row-detail">broccoli · delete_recipe_three (new) · 20,741 tokens · 13 anchor steps · 45s · reward 1.0</div></td>
         <td>Broccoli (Recipe)</td>
         <td class="template">Delete the following recipes from Broccoli app: {titles}.</td>
         <td class="center">easy</td>
         <td class="center">12</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Broccoli (Recipe)">
-        <td><strong>RecipeDeleteMultipleRecipesWithConstraint</strong><div class="row-detail">broccoli · delete_recipes_with_constraint (new) · 18,958 / 19,031 tokens · 1 step · reward 1.0</div></td>
+        <td><strong>RecipeDeleteMultipleRecipesWithConstraint</strong><div class="row-detail">broccoli · delete_recipes_with_constraint (new) · 21,044 tokens · 1 anchor steps · 10s · reward 1.0</div></td>
         <td>Broccoli (Recipe)</td>
         <td class="template">Delete the recipes from Broccoli app that use {ingredient} in the directions.</td>
         <td class="center">hard</td>
         <td class="center">20</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Broccoli (Recipe)">
-        <td><strong>RecipeDeleteMultipleRecipesWithNoise</strong><div class="row-detail">broccoli · delete_recipe_three noise search path (extended) · 3,775 / 3,769 tokens · final approval turn · reward 1.0</div></td>
+        <td><strong>RecipeDeleteMultipleRecipesWithNoise</strong><div class="row-detail">broccoli · delete_recipe_three noise search path (extended) · 20,774 tokens · 19 anchor steps · 1m 12s · reward 1.0</div></td>
         <td>Broccoli (Recipe)</td>
         <td class="template">Delete the following recipes from Broccoli app: {titles}.</td>
         <td class="center">medium</td>
         <td class="center">17</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Broccoli (Recipe)">
-        <td><strong>RecipeDeleteSingleRecipe</strong><div class="row-detail">broccoli · delete_recipe_one (new) · 2,961 / 2,956 tokens · final approval turn · reward 1.0</div></td>
+        <td><strong>RecipeDeleteSingleRecipe</strong><div class="row-detail">broccoli · delete_recipe_one (new) · 20,717 tokens · 5 anchor steps · 19s · reward 1.0</div></td>
         <td>Broccoli (Recipe)</td>
         <td class="template">Delete the following recipes from Broccoli app: {titles}.</td>
         <td class="center">easy</td>
         <td class="center">5</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Broccoli (Recipe)">
-        <td><strong>RecipeDeleteSingleWithRecipeWithNoise</strong><div class="row-detail">broccoli · delete_recipe_one + search (extended) · 2,951 / 2,932 tokens · final approval turn · reward 1.0</div></td>
+        <td><strong>RecipeDeleteSingleWithRecipeWithNoise</strong><div class="row-detail">broccoli · delete_recipe_one + search (extended) · 20,707 tokens · 7 anchor steps · 33s · reward 1.0</div></td>
         <td>Broccoli (Recipe)</td>
         <td class="template">Delete the following recipes from Broccoli app: {titles}.</td>
         <td class="center">easy</td>
         <td class="center">10</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Retro Music">
-        <td><strong>RetroCreatePlaylist</strong><div class="row-detail">retro · create_playlist_2..5 (new) · 14,351 / 14,377 tokens · 13 / 19 steps · reward 1.0</div></td>
+        <td><strong>RetroCreatePlaylist</strong><div class="row-detail">retro · create_playlist_2..5 (new) · 21,485 tokens · 13 anchor steps · 37s · reward 1.0</div></td>
         <td>Retro Music</td>
         <td class="template">Create a playlist in Retro Music titled &quot;{playlist_name}&quot; with the following songs, in order: {names}</td>
         <td class="center">medium</td>
         <td class="center">12</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Retro Music">
-        <td><strong>RetroPlayingQueue</strong><div class="row-detail">retro · add_queue_2..5 (new) + row_text · 13,011 / 12,904 tokens · 13 / 9 steps · reward 1.0</div></td>
+        <td><strong>RetroPlayingQueue</strong><div class="row-detail">retro · add_queue_2..5 (new) + row_text · 47,464 tokens · 13 anchor steps · 39s · reward 1.0</div></td>
         <td>Retro Music</td>
         <td class="template">Add the following songs, in order, {names} to my playing queue in Retro music.</td>
         <td class="center">easy</td>
         <td class="center">16</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Retro Music">
-        <td><strong>RetroPlaylistDuration</strong><div class="row-detail">retro · playlist_duration (new) + MediaHints 8-song subset · 21,268 / 21,264 tokens · 29 steps · reward 1.0</div></td>
+        <td><strong>RetroPlaylistDuration</strong><div class="row-detail">retro · playlist_duration (new) + MediaHints 8-song subset · 21,426 tokens · 29 anchor steps · 1m 28s · reward 1.0</div></td>
         <td>Retro Music</td>
         <td class="template">Create a playlist in Retro Music titled &quot;{playlist_name}&quot; with a duration between 45 and 50 minutes using the provided songs.</td>
         <td class="center">medium</td>
         <td class="center">15</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Retro Music">
-        <td><strong>RetroSavePlaylist</strong><div class="row-detail">retro · save_playlist_2..5 (new) · 16,083 / 16,108 tokens · 18 / 26 steps · reward 1.0</div></td>
+        <td><strong>RetroSavePlaylist</strong><div class="row-detail">retro · save_playlist_2..5 (new) · 21,528 tokens · 18 anchor steps · 51s · reward 1.0</div></td>
         <td>Retro Music</td>
         <td class="template">Create a playlist in Retro Music titled &quot;{playlist_name}&quot; with the following songs, in order: {names}. Then export the playlist to the Downloads directory on the device.</td>
         <td class="center">hard</td>
         <td class="center">25</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Simple Gallery">
-        <td><strong>SaveCopyOfReceiptTaskEval</strong><div class="row-detail">simplegallerypro · copy_receipt (new) · 12,777 / 7,061 tokens · 11 steps · reward 1.0</div></td>
+        <td><strong>SaveCopyOfReceiptTaskEval</strong><div class="row-detail">simplegallerypro · copy_receipt (new) · 19,023 tokens · 11 anchor steps · 33s · reward 1.0</div></td>
         <td>Simple Gallery</td>
         <td class="template">Copy {file_name} in DCIM and save a copy with the same name in Download</td>
         <td class="center">hard</td>
         <td class="center">8</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Simple Calendar Pro">
-        <td><strong>SimpleCalendarAddOneEvent</strong><div class="row-detail">simplecalendarpro · add_event (new) · 7,974 / 7,969 tokens · 4 steps · reward 1.0</div></td>
+        <td><strong>SimpleCalendarAddOneEvent</strong><div class="row-detail">simplecalendarpro · add_event (new) · 26,060 tokens · 4 anchor steps · 29s · reward 1.0</div></td>
         <td>Simple Calendar Pro</td>
         <td class="template">In Simple Calendar Pro, create a calendar event on {year}-{month}-{day} at {hour}h with the title &#x27;{event_title}&#x27; and the description &#x27;{event_description}&#x27;. The event should last for {duration_mins} mins.</td>
         <td class="center">hard</td>
         <td class="center">17</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Simple Calendar Pro">
-        <td><strong>SimpleCalendarAddOneEventInTwoWeeks</strong><div class="row-detail">simplecalendarpro · add_event_two_weeks (new) · 8,824 / 8,804 tokens · 4 steps · reward 1.0</div></td>
+        <td><strong>SimpleCalendarAddOneEventInTwoWeeks</strong><div class="row-detail">simplecalendarpro · add_event_two_weeks (new) · 26,062 tokens · 4 anchor steps · 29s · reward 1.0</div></td>
         <td>Simple Calendar Pro</td>
         <td class="template">In Simple Calendar Pro, create a calendar event in two weeks from today at {hour}h with the title &#x27;{event_title}&#x27; and the description &#x27;{event_description}&#x27;. The event should last for {duration_mins} mins.</td>
         <td class="center">medium</td>
         <td class="center">10</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Simple Calendar Pro">
-        <td><strong>SimpleCalendarAddOneEventRelativeDay</strong><div class="row-detail">simplecalendarpro · add_event_relative_day (new) · 13,374 / 8,935 tokens · 4 steps · reward 1.0</div></td>
+        <td><strong>SimpleCalendarAddOneEventRelativeDay</strong><div class="row-detail">simplecalendarpro · add_event_relative_day (new) · 26,060 tokens · 4 anchor steps · 29s · reward 1.0</div></td>
         <td>Simple Calendar Pro</td>
         <td class="template">In Simple Calendar Pro, create a calendar event for this {day_of_week} at {hour}h with the title &#x27;{event_title}&#x27; and the description &#x27;{event_description}&#x27;. The event should last for {duration_mins} mins.</td>
         <td class="center">easy</td>
         <td class="center">17</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Simple Calendar Pro">
-        <td><strong>SimpleCalendarAddOneEventTomorrow</strong><div class="row-detail">simplecalendarpro · add_event_tomorrow (new) · 8,791 / 8,773 tokens · 4 steps · reward 1.0</div></td>
+        <td><strong>SimpleCalendarAddOneEventTomorrow</strong><div class="row-detail">simplecalendarpro · add_event_tomorrow (new) · 26,032 tokens · 4 anchor steps · 27s · reward 1.0</div></td>
         <td>Simple Calendar Pro</td>
         <td class="template">In Simple Calendar Pro, create a calendar event for tomorrow at {hour}h with the title &#x27;{event_title}&#x27; and the description &#x27;{event_description}&#x27;. The event should last for {duration_mins} mins.</td>
         <td class="center">easy</td>
         <td class="center">13</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Simple Calendar Pro">
-        <td><strong>SimpleCalendarAddRepeatingEvent</strong><div class="row-detail">simplecalendarpro · add_event_repeating (new) · 9,385 / 9,404 tokens · 6 steps · reward 1.0</div></td>
+        <td><strong>SimpleCalendarAddRepeatingEvent</strong><div class="row-detail">simplecalendarpro · add_event_repeating (new) · 26,149 tokens · 6 anchor steps · 35s · reward 1.0</div></td>
         <td>Simple Calendar Pro</td>
         <td class="template">In Simple Calendar Pro, create a recurring calendar event titled &#x27;{event_title}&#x27; starting on {year}-{month}-{day} at {hour}h. The event recurs {repeat_rule}, forever, and lasts for {duration_mins} minutes each occurrence. The event description should be &#x27;{event_description}&#x27;.</td>
         <td class="center">easy</td>
         <td class="center">14</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Simple Calendar Pro">
-        <td><strong>SimpleCalendarAnyEventsOnDate</strong><div class="row-detail">simplecalendarpro · any_events_on_date (new) + capture all · 16,658 / 16,674 tokens · 2 steps · reward 1.0</div></td>
+        <td><strong>SimpleCalendarAnyEventsOnDate</strong><div class="row-detail">simplecalendarpro · any_events_on_date (new) + capture all · 26,029 tokens · 2 anchor steps · 10s · reward 1.0</div></td>
         <td>Simple Calendar Pro</td>
         <td class="template">Do I have any events {date} in Simple Calendar Pro? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.</td>
         <td class="center">easy</td>
         <td class="center">4</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Simple Calendar Pro">
-        <td><strong>SimpleCalendarDeleteEvents</strong><div class="row-detail">simplecalendarpro · delete_date_events (new) · 3,740 / 3,731 tokens · final approval turn · reward 1.0</div></td>
+        <td><strong>SimpleCalendarDeleteEvents</strong><div class="row-detail">simplecalendarpro · delete_date_events (new) · 25,950 tokens · 12 anchor steps · 57s · reward 1.0</div></td>
         <td>Simple Calendar Pro</td>
         <td class="template">In Simple Calendar Pro, delete all the calendar events on {year}-{month}-{day}</td>
         <td class="center">easy</td>
         <td class="center">7</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Simple Calendar Pro">
-        <td><strong>SimpleCalendarDeleteEventsOnRelativeDay</strong><div class="row-detail">simplecalendarpro · delete_day_events (new) · 3,690 / 3,703 tokens · final approval turn · reward 1.0</div></td>
+        <td><strong>SimpleCalendarDeleteEventsOnRelativeDay</strong><div class="row-detail">simplecalendarpro · delete_day_events (new) · 25,883 tokens · 9 anchor steps · 47s · reward 1.0</div></td>
         <td>Simple Calendar Pro</td>
         <td class="template">In Simple Calendar Pro, delete all events scheduled for this {day_of_week}.</td>
         <td class="center">medium</td>
         <td class="center">6</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Simple Calendar Pro">
-        <td><strong>SimpleCalendarDeleteOneEvent</strong><div class="row-detail">simplecalendarpro · delete_event_one (new) · 2,790 / 2,784 tokens · final approval turn · reward 1.0</div></td>
+        <td><strong>SimpleCalendarDeleteOneEvent</strong><div class="row-detail">simplecalendarpro · delete_event_one (new) · 25,961 tokens · 6 anchor steps · 23s · reward 1.0</div></td>
         <td>Simple Calendar Pro</td>
         <td class="template">In Simple Calendar Pro, delete the calendar event on {year}-{month}-{day} at {hour}h with the title &#x27;{event_title}&#x27;</td>
         <td class="center">easy</td>
         <td class="center">6</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Simple Calendar Pro">
-        <td><strong>SimpleCalendarEventOnDateAtTime</strong><div class="row-detail">simplecalendarpro · event_on_date_at_time (new) + row_text_prefix · 18,362 / 18,361 tokens · 2 steps · reward 1.0</div></td>
+        <td><strong>SimpleCalendarEventOnDateAtTime</strong><div class="row-detail">simplecalendarpro · event_on_date_at_time (new) + row_text_prefix · 26,005 tokens · 2 anchor steps · 10s · reward 1.0</div></td>
         <td>Simple Calendar Pro</td>
         <td class="template">What is on my schedule for {date} at {time} in Simple Calendar Pro? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.</td>
         <td class="center">medium</td>
         <td class="center">3</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Simple Calendar Pro">
-        <td><strong>SimpleCalendarEventsInNextWeek</strong><div class="row-detail">simplecalendarpro · events_next_week (new) + append · 21,928 / 21,945 tokens · 8 steps · reward 1.0</div></td>
+        <td><strong>SimpleCalendarEventsInNextWeek</strong><div class="row-detail">simplecalendarpro · events_next_week (new) + append · 25,994 tokens · 8 anchor steps · 29s · reward 1.0</div></td>
         <td>Simple Calendar Pro</td>
         <td class="template">What events do I have in the next week in Simple Calendar Pro? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.</td>
         <td class="center">easy</td>
         <td class="center">3</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Simple Calendar Pro">
-        <td><strong>SimpleCalendarEventsInTimeRange</strong><div class="row-detail">simplecalendarpro · events_in_time_range (new) · 20,535 / 20,526 tokens · 2 steps · reward 1.0</div></td>
+        <td><strong>SimpleCalendarEventsInTimeRange</strong><div class="row-detail">simplecalendarpro · events_in_time_range (new) · 26,039 tokens · 2 anchor steps · 18s · reward 1.0</div></td>
         <td>Simple Calendar Pro</td>
         <td class="template">Do I have any events between {start_time} and 8pm {date} in Simple Calendar Pro? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.</td>
         <td class="center">easy</td>
         <td class="center">2</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Simple Calendar Pro">
-        <td><strong>SimpleCalendarEventsOnDate</strong><div class="row-detail">simplecalendarpro · events_on_date (new) + capture all · 16,706 / 16,633 tokens · 2 steps · reward 1.0</div></td>
+        <td><strong>SimpleCalendarEventsOnDate</strong><div class="row-detail">simplecalendarpro · events_on_date (new) + capture all · 25,989 tokens · 2 anchor steps · 10s · reward 1.0</div></td>
         <td>Simple Calendar Pro</td>
         <td class="template">What events do I have {date} in Simple Calendar Pro? Answer with the titles only. If there are multiple titles, format your answer as a comma separated list.</td>
         <td class="center">medium</td>
         <td class="center">4</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Simple Calendar Pro">
-        <td><strong>SimpleCalendarFirstEventAfterStartTime</strong><div class="row-detail">simplecalendarpro · first_event_after_start_time (new) · 20,563 / 60,921 tokens · 2 steps · reward 1.0</div></td>
+        <td><strong>SimpleCalendarFirstEventAfterStartTime</strong><div class="row-detail">simplecalendarpro · first_event_after_start_time (new) · 74,412 tokens · 2 anchor steps · 12s · reward 1.0</div></td>
         <td>Simple Calendar Pro</td>
         <td class="template">What is my first event after {time} {date} in Simple Calendar Pro? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.</td>
         <td class="center">easy</td>
         <td class="center">2</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Simple Calendar Pro">
-        <td><strong>SimpleCalendarLocationOfEvent</strong><div class="row-detail">simplecalendarpro · event_location (new) + exact answer · 15,564 / 15,564 tokens · 4 steps · reward 1.0</div></td>
+        <td><strong>SimpleCalendarLocationOfEvent</strong><div class="row-detail">simplecalendarpro · event_location (new) + exact answer · 25,895 tokens · 4 anchor steps · 16s · reward 1.0</div></td>
         <td>Simple Calendar Pro</td>
         <td class="template">What is the location of my {title} event in Simple Calendar Pro? Answer with the location only.</td>
         <td class="center">easy</td>
         <td class="center">4</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Simple Calendar Pro">
-        <td><strong>SimpleCalendarNextEvent</strong><div class="row-detail">simplecalendarpro · next_event (new) + first/time regex · 21,613 / 21,608 tokens · 2 steps · reward 1.0</div></td>
+        <td><strong>SimpleCalendarNextEvent</strong><div class="row-detail">simplecalendarpro · next_event (new) + first/time regex · 25,962 tokens · 2 anchor steps · 12s · reward 1.0</div></td>
         <td>Simple Calendar Pro</td>
         <td class="template">What is my next upcoming event in Simple Calendar Pro? Answer with the title only. If there are multiples titles, format your answer in a comma separated list.</td>
         <td class="center">easy</td>
         <td class="center">4</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Simple Calendar Pro">
-        <td><strong>SimpleCalendarNextMeetingWithPerson</strong><div class="row-detail">simplecalendarpro · next_meeting_person (new) + capture pattern · 20,864 / 21,002 tokens · 4 steps · reward 1.0</div></td>
+        <td><strong>SimpleCalendarNextMeetingWithPerson</strong><div class="row-detail">simplecalendarpro · next_meeting_person (new) + capture pattern · 25,985 tokens · 4 anchor steps · 14s · reward 1.0</div></td>
         <td>Simple Calendar Pro</td>
         <td class="template">When is my next meeting with {person} in Simple Calendar Pro? Express your answer in the format &lt;month name&gt; &lt;day&gt; &lt;year&gt; &lt;hour in 24-hour format&gt;:&lt;minutes&gt;.</td>
         <td class="center">medium</td>
         <td class="center">5</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Simple Draw Pro">
-        <td><strong>SimpleDrawProCreateDrawing</strong><div class="row-detail">simpledrawpro · create_drawing (new) · 6,946 / 6,934 tokens · 7 steps · reward 1.0</div></td>
+        <td><strong>SimpleDrawProCreateDrawing</strong><div class="row-detail">simpledrawpro · create_drawing (new) · 19,224 tokens · 9 anchor steps · 33s · reward 1.0</div></td>
         <td>Simple Draw Pro</td>
         <td class="template">Create a new drawing in Simple Draw Pro. Name it {file_name}. Save it in the Pictures folder within the sdk_gphone_x86_64 storage area.</td>
         <td class="center">easy</td>
         <td class="center">9</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Other">
-        <td><strong>SimpleSmsReply</strong><div class="row-detail">simplesms · reply_number (new) · 9,059 / 8,991 tokens · 6 steps · reward 1.0</div></td>
+        <td><strong>SimpleSmsReply</strong><div class="row-detail">simplesms · reply_number (new) · 19,833 tokens · 5 anchor steps · 18s · reward 1.0</div></td>
         <td>Other</td>
         <td class="template">Reply to {number} with message: {message} in Simple SMS Messenger</td>
         <td class="center">easy</td>
         <td class="center">4</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Other">
-        <td><strong>SimpleSmsReplyMostRecent</strong><div class="row-detail">simplesms · reply_most_recent (new) · 9,035 / 9,003 tokens · 6 steps · reward 1.0</div></td>
+        <td><strong>SimpleSmsReplyMostRecent</strong><div class="row-detail">simplesms · reply_most_recent (new) · 19,535 tokens · 5 anchor steps · 16s · reward 1.0</div></td>
         <td>Other</td>
         <td class="template">Reply to the most recent text message using Simple SMS Messenger with message: {message}</td>
         <td class="center">medium</td>
         <td class="center">5</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Other">
-        <td><strong>SimpleSmsResend</strong><div class="row-detail">simplesms · resend_last (new) · 10,651 / 10,727 tokens · 8 steps · reward 1.0</div></td>
+        <td><strong>SimpleSmsResend</strong><div class="row-detail">simplesms · resend_last (new) · 19,658 tokens · 8 anchor steps · 23s · reward 1.0</div></td>
         <td>Other</td>
         <td class="template">Resend the message I just sent to {name} in Simple SMS Messenger</td>
         <td class="center">medium</td>
         <td class="center">6</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Other">
-        <td><strong>SimpleSmsSend</strong><div class="row-detail">simplesms · send_sms (new) · 9,005 / 9,008 tokens · 8 steps · reward 1.0</div></td>
+        <td><strong>SimpleSmsSend</strong><div class="row-detail">simplesms · send_sms (new) · 19,568 tokens · 7 anchor steps · 23s · reward 1.0</div></td>
         <td>Other</td>
         <td class="template">Send a text message using Simple SMS Messenger to {number} with message: {message}</td>
         <td class="center">medium</td>
         <td class="center">6</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Other">
-        <td><strong>SimpleSmsSendClipboardContent</strong><div class="row-detail">simplesms · send_sms_clipboard (new) · 9,405 / 9,479 tokens · 7 steps · reward 1.0</div></td>
+        <td><strong>SimpleSmsSendClipboardContent</strong><div class="row-detail">simplesms · send_sms_clipboard (new) · 19,591 tokens · 7 anchor steps · 21s · reward 1.0</div></td>
         <td>Other</td>
         <td class="template">Send a message to {number} with the clipboard content in Simple SMS Messenger</td>
         <td class="center">easy</td>
         <td class="center">6</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Other">
-        <td><strong>SimpleSmsSendReceivedAddress</strong><div class="row-detail">simplesms · send_received_address (new) · 11,284 / 11,442 tokens · 11 steps · reward 1.0</div></td>
+        <td><strong>SimpleSmsSendReceivedAddress</strong><div class="row-detail">simplesms · send_received_address (new) · 19,763 tokens · 11 anchor steps · 29s · reward 1.0</div></td>
         <td>Other</td>
         <td class="template">Text the address of the event to {name1} that {name2} just sent me in Simple SMS Messenger</td>
         <td class="center">medium</td>
         <td class="center">9</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="OpenTracks (Sports)">
-        <td><strong>SportsTrackerActivitiesCountForWeek</strong><div class="row-detail">opentracks · activities_count (new) · 23,598 / 23,670 tokens · 9 steps · reward 1.0</div></td>
+        <td><strong>SportsTrackerActivitiesCountForWeek</strong><div class="row-detail">opentracks · activities_count (new) · 21,125 tokens · 9 anchor steps · 25s · reward 1.0</div></td>
         <td>OpenTracks (Sports)</td>
         <td class="template">How many {category} activities did I do this week in the OpenTracks app? Express your answer as a single integer.</td>
         <td class="center">easy</td>
         <td class="center">3</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="OpenTracks (Sports)">
-        <td><strong>SportsTrackerActivitiesOnDate</strong><div class="row-detail">opentracks · activities_on_date (new) · 19,419 / 19,440 tokens · 15 steps · reward 1.0</div></td>
+        <td><strong>SportsTrackerActivitiesOnDate</strong><div class="row-detail">opentracks · activities_on_date (new) · 32,004 tokens · 15 anchor steps · 43s · reward 1.0</div></td>
         <td>OpenTracks (Sports)</td>
         <td class="template">What activities did I do {date} in the OpenTracks app? Answer with the category only. If there are multiples categories, format your answer in a comma separated list.</td>
         <td class="center">hard</td>
         <td class="center">10</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="OpenTracks (Sports)">
-        <td><strong>SportsTrackerActivityDuration</strong><div class="row-detail">opentracks · activity_duration (new) · 16,907 / 23,237 tokens · 9 steps · reward 1.0</div></td>
+        <td><strong>SportsTrackerActivityDuration</strong><div class="row-detail">opentracks · activity_duration (new) · 21,069 tokens · 9 anchor steps · 25s · reward 1.0</div></td>
         <td>OpenTracks (Sports)</td>
         <td class="template">How long was my {category} activity {date} in the OpenTracks app? Express your answer in minutes as a single integer.</td>
         <td class="center">easy</td>
         <td class="center">6</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="OpenTracks (Sports)">
-        <td><strong>SportsTrackerLongestDistanceActivity</strong><div class="row-detail">opentracks · longest_distance (new) · 24,313 / 31,959 tokens · 9 steps · reward 1.0</div></td>
+        <td><strong>SportsTrackerLongestDistanceActivity</strong><div class="row-detail">opentracks · longest_distance (new) · 21,120 tokens · 9 anchor steps · 28s · reward 1.0</div></td>
         <td>OpenTracks (Sports)</td>
         <td class="template">What was the longest distance covered in a {category} activity in the OpenTracks app this week? Express your answer in meters as a single integer.</td>
         <td class="center">easy</td>
         <td class="center">2</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="OpenTracks (Sports)">
-        <td><strong>SportsTrackerTotalDistanceForCategoryOverInterval</strong><div class="row-detail">opentracks · total_distance_interval (new) · 18,708 / 18,716 tokens · 9 steps · reward 1.0</div></td>
+        <td><strong>SportsTrackerTotalDistanceForCategoryOverInterval</strong><div class="row-detail">opentracks · total_distance_interval (new) · 32,443 tokens · 9 anchor steps · 27s · reward 1.0</div></td>
         <td>OpenTracks (Sports)</td>
         <td class="template">What was the total distance covered for {category} activities in the OpenTracks app from {start_date} to {end_date}? Express your answer in meters as a single integer.</td>
         <td class="center">hard</td>
         <td class="center">11</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="OpenTracks (Sports)">
-        <td><strong>SportsTrackerTotalDurationForCategoryThisWeek</strong><div class="row-detail">opentracks · total_duration_week (new) · 17,630 / 25,001 tokens · 9 steps · reward 1.0</div></td>
+        <td><strong>SportsTrackerTotalDurationForCategoryThisWeek</strong><div class="row-detail">opentracks · total_duration_week (new) · 45,179 tokens · 9 anchor steps · 27s · reward 1.0</div></td>
         <td>OpenTracks (Sports)</td>
         <td class="template">What was the total duration of {category} activities in the OpenTracks app this week? Express your answer in minutes as a single integer.</td>
         <td class="center">hard</td>
         <td class="center">8</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="System">
-        <td><strong>SystemBluetoothTurnOff</strong><div class="row-detail">settings · bluetooth_off (new) · 7,553 / 7,571 tokens · 5 steps · reward 1.0</div></td>
+        <td><strong>SystemBluetoothTurnOff</strong><div class="row-detail">settings · bluetooth_off (new) · 19,125 tokens · 5 anchor steps · 17s · reward 1.0</div></td>
         <td>System</td>
         <td class="template">Turn bluetooth {on_or_off}.</td>
         <td class="center">easy</td>
         <td class="center">2</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="System">
-        <td><strong>SystemBluetoothTurnOffVerify</strong><div class="row-detail">settings · bluetooth_off (Verify) (new) · 7,564 / 7,570 tokens · 5 steps · reward 1.0</div></td>
+        <td><strong>SystemBluetoothTurnOffVerify</strong><div class="row-detail">settings · bluetooth_off (Verify) (new) · 19,106 tokens · 5 anchor steps · 16s · reward 1.0</div></td>
         <td>System</td>
         <td class="template">Turn bluetooth {on_or_off}.</td>
         <td class="center">easy</td>
         <td class="center">2</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="System">
-        <td><strong>SystemBluetoothTurnOn</strong><div class="row-detail">settings · bluetooth_on (new) · 7,576 / 7,596 tokens · 5 steps · reward 1.0</div></td>
+        <td><strong>SystemBluetoothTurnOn</strong><div class="row-detail">settings · bluetooth_on (new) · 19,117 tokens · 6 anchor steps · 18s · reward 1.0</div></td>
         <td>System</td>
         <td class="template">Turn bluetooth {on_or_off}.</td>
         <td class="center">easy</td>
         <td class="center">2</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="System">
-        <td><strong>SystemBluetoothTurnOnVerify</strong><div class="row-detail">settings · bluetooth_on (Verify) (new) · 7,551 / 7,592 tokens · 5 steps · reward 1.0</div></td>
+        <td><strong>SystemBluetoothTurnOnVerify</strong><div class="row-detail">settings · bluetooth_on (Verify) (new) · 19,134 tokens · 4 anchor steps · 14s · reward 1.0</div></td>
         <td>System</td>
         <td class="template">Turn bluetooth {on_or_off}.</td>
         <td class="center">easy</td>
         <td class="center">2</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="System">
-        <td><strong>SystemBrightnessMax</strong><div class="row-detail">settings · brightness_max (new) · 7,403 / 7,425 tokens · 6 steps · reward 1.0</div></td>
+        <td><strong>SystemBrightnessMax</strong><div class="row-detail">settings · brightness_max (new) · 19,144 tokens · 6 anchor steps · 21s · reward 1.0</div></td>
         <td>System</td>
         <td class="template">Turn brightness to the {max_or_min} value.</td>
         <td class="center">easy</td>
         <td class="center">3</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="System">
-        <td><strong>SystemBrightnessMaxVerify</strong><div class="row-detail">settings · brightness_max (Verify) (new) · 7,404 / 7,398 tokens · 6 steps · reward 1.0</div></td>
+        <td><strong>SystemBrightnessMaxVerify</strong><div class="row-detail">settings · brightness_max (Verify) (new) · 19,183 tokens · 6 anchor steps · 21s · reward 1.0</div></td>
         <td>System</td>
         <td class="template">Turn brightness to the {max_or_min} value.</td>
         <td class="center">easy</td>
         <td class="center">2</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="System">
-        <td><strong>SystemBrightnessMin</strong><div class="row-detail">settings · brightness_min (new) · 7,414 / 7,451 tokens · 6 steps · reward 1.0</div></td>
+        <td><strong>SystemBrightnessMin</strong><div class="row-detail">settings · brightness_min (new) · 19,122 tokens · 6 anchor steps · 20s · reward 1.0</div></td>
         <td>System</td>
         <td class="template">Turn brightness to the {max_or_min} value.</td>
         <td class="center">easy</td>
         <td class="center">3</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="System">
-        <td><strong>SystemBrightnessMinVerify</strong><div class="row-detail">settings · brightness_min (Verify) (new) · 7,463 / 7,413 tokens · 6 steps · reward 1.0</div></td>
+        <td><strong>SystemBrightnessMinVerify</strong><div class="row-detail">settings · brightness_min (Verify) (new) · 19,120 tokens · 6 anchor steps · 21s · reward 1.0</div></td>
         <td>System</td>
         <td class="template">Turn brightness to the {max_or_min} value.</td>
         <td class="center">easy</td>
         <td class="center">3</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="System">
-        <td><strong>SystemCopyToClipboard</strong><div class="row-detail">chrome · copy_clipboard (new) · 9,657 / 9,650 tokens · 5 steps · reward 1.0</div></td>
+        <td><strong>SystemCopyToClipboard</strong><div class="row-detail">chrome · copy_clipboard (new) · 18,948 tokens · 14 anchor steps · 37s · reward 1.0</div></td>
         <td>System</td>
         <td class="template">Copy the following text to the clipboard: {clipboard_content}</td>
         <td class="center">easy</td>
         <td class="center">2</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="System">
-        <td><strong>SystemWifiTurnOff</strong><div class="row-detail">settings · wifi_off (new) · 7,580 / 7,581 tokens · 5 steps · reward 1.0</div></td>
+        <td><strong>SystemWifiTurnOff</strong><div class="row-detail">settings · wifi_off (new) · 19,122 tokens · 5 anchor steps · 20s · reward 1.0</div></td>
         <td>System</td>
         <td class="template">Turn wifi {on_or_off}.</td>
         <td class="center">easy</td>
         <td class="center">3</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="System">
-        <td><strong>SystemWifiTurnOffVerify</strong><div class="row-detail">settings · wifi_off (Verify) (new) · 7,574 / 7,549 tokens · 5 steps · reward 1.0</div></td>
+        <td><strong>SystemWifiTurnOffVerify</strong><div class="row-detail">settings · wifi_off (Verify) (new) · 19,117 tokens · 4 anchor steps · 15s · reward 1.0</div></td>
         <td>System</td>
         <td class="template">Turn wifi {on_or_off}.</td>
         <td class="center">easy</td>
         <td class="center">3</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="System">
-        <td><strong>SystemWifiTurnOn</strong><div class="row-detail">settings · wifi_on (new) · 7,564 / 7,601 tokens · 5 steps · reward 1.0</div></td>
+        <td><strong>SystemWifiTurnOn</strong><div class="row-detail">settings · wifi_on (new) · 19,122 tokens · 6 anchor steps · 18s · reward 1.0</div></td>
         <td>System</td>
         <td class="template">Turn wifi {on_or_off}.</td>
         <td class="center">easy</td>
         <td class="center">3</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="System">
-        <td><strong>SystemWifiTurnOnVerify</strong><div class="row-detail">settings · wifi_on (Verify) (new) · 7,567 / 7,550 tokens · 5 steps · reward 1.0</div></td>
+        <td><strong>SystemWifiTurnOnVerify</strong><div class="row-detail">settings · wifi_on (Verify) (new) · 19,157 tokens · 3 anchor steps · 12s · reward 1.0</div></td>
         <td>System</td>
         <td class="template">Turn wifi {on_or_off}.</td>
         <td class="center">easy</td>
         <td class="center">3</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Tasks.org">
-        <td><strong>TasksCompletedTasksForDate</strong><div class="row-detail">tasks · tasks_completed_for_date (new) + selector limit · 18,898 / 18,881 tokens · 9 steps · reward 1.0</div></td>
+        <td><strong>TasksCompletedTasksForDate</strong><div class="row-detail">tasks · tasks_completed_for_date (new) + selector limit · 20,372 tokens · 9 anchor steps · 27s · reward 1.0</div></td>
         <td>Tasks.org</td>
         <td class="template">Which tasks have I completed for {date} in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.</td>
         <td class="center">medium</td>
         <td class="center">5</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Tasks.org">
-        <td><strong>TasksDueNextWeek</strong><div class="row-detail">tasks · tasks_due_next_week (new) · 25,085 / 34,102 tokens · 7 steps · reward 1.0</div></td>
+        <td><strong>TasksDueNextWeek</strong><div class="row-detail">tasks · tasks_due_next_week (new) · 29,584 tokens · 7 anchor steps · 30s · reward 1.0</div></td>
         <td>Tasks.org</td>
         <td class="template">How many tasks do I have due next week in Tasks app? Express your answer as a single integer.</td>
         <td class="center">medium</td>
         <td class="center">6</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Tasks.org">
-        <td><strong>TasksDueOnDate</strong><div class="row-detail">tasks · tasks_due_on_date (new) · 16,411 / 16,399 tokens · 2 steps · reward 1.0</div></td>
+        <td><strong>TasksDueOnDate</strong><div class="row-detail">tasks · tasks_due_on_date (new) · 20,414 tokens · 1 anchor steps · 8s · reward 1.0</div></td>
         <td>Tasks.org</td>
         <td class="template">What tasks do I have due {date} in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.</td>
         <td class="center">easy</td>
         <td class="center">2</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Tasks.org">
-        <td><strong>TasksHighPriorityTasks</strong><div class="row-detail">tasks · tasks_high_priority (new) · 16,561 / 16,528 tokens · 5 steps · reward 1.0</div></td>
+        <td><strong>TasksHighPriorityTasks</strong><div class="row-detail">tasks · tasks_high_priority (new) · 20,309 tokens · 5 anchor steps · 16s · reward 1.0</div></td>
         <td>Tasks.org</td>
         <td class="template">What are my high priority tasks in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.</td>
         <td class="center">medium</td>
         <td class="center">2</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Tasks.org">
-        <td><strong>TasksHighPriorityTasksDueOnDate</strong><div class="row-detail">tasks · tasks_high_priority_due_on_date (new) · 24,722 / 17,287 tokens · 5 steps · reward 1.0</div></td>
+        <td><strong>TasksHighPriorityTasksDueOnDate</strong><div class="row-detail">tasks · tasks_high_priority_due_on_date (new) · 20,384 tokens · 5 anchor steps · 16s · reward 1.0</div></td>
         <td>Tasks.org</td>
         <td class="template">Which tasks with high priority are due {date} in the Tasks app? Answer with the title only. If there are multiples titles, format your answer in a comma separated list.</td>
         <td class="center">medium</td>
         <td class="center">5</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="Tasks.org">
-        <td><strong>TasksIncompleteTasksOnDate</strong><div class="row-detail">tasks · tasks_due_on_date (new) · 16,434 / 29,930 tokens · 2 steps · reward 1.0</div></td>
+        <td><strong>TasksIncompleteTasksOnDate</strong><div class="row-detail">tasks · tasks_due_on_date (new) · 20,432 tokens · 1 anchor steps · 8s · reward 1.0</div></td>
         <td>Tasks.org</td>
         <td class="template">What incomplete tasks do I have still have to do by {date} in Tasks app? Answer with the titles only. If there are multiples titles, format your answer in a comma separated list.</td>
         <td class="center">easy</td>
         <td class="center">2</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="System (composite)">
-        <td><strong>TurnOffWifiAndTurnOnBluetooth</strong><div class="row-detail">settings · wifi_off_bt_on (new) · 7,962 / 7,901 tokens · 10 steps · reward 1.0</div></td>
+        <td><strong>TurnOffWifiAndTurnOnBluetooth</strong><div class="row-detail">settings · wifi_off_bt_on (new) · 26,394 tokens · 12 anchor steps · 33s · reward 1.0</div></td>
         <td>System (composite)</td>
         <td class="template">Turn off WiFi, then enable bluetooth</td>
         <td class="center">medium</td>
         <td class="center">5</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="System (composite)">
-        <td><strong>TurnOnWifiAndOpenApp</strong><div class="row-detail">settings wifi_on + app open_app (composite) · 18,778 / 18,783 tokens · 6 / 7 steps · reward 1.0</div></td>
+        <td><strong>TurnOnWifiAndOpenApp</strong><div class="row-detail">settings wifi_on + app open_app (composite) · 32,439 tokens · 6 anchor steps · 23s · reward 1.0</div></td>
         <td>System (composite)</td>
         <td class="template">Turn on Wifi, then open the {app_name} app</td>
         <td class="center">easy</td>
         <td class="center">4</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="VLC">
-        <td><strong>VlcCreatePlaylist</strong><div class="row-detail">vlc · create_playlist_two/three (new) · 15,775 / 15,801 tokens · 19 / 23 steps · reward 1.0</div></td>
+        <td><strong>VlcCreatePlaylist</strong><div class="row-detail">vlc · create_playlist_two/three (new) · 19,996 tokens · 18 anchor steps · 49s · reward 1.0</div></td>
         <td>VLC</td>
         <td class="template">Create a playlist titled &quot;{playlist_name}&quot; with the following files in VLC (located in Internal Memory/VLCVideos), in order: {files}</td>
         <td class="center">medium</td>
         <td class="center">14</td>
         <td class="center"><span class="tag done">Done</span></td>
       </tr>      <tr data-status="done" data-group="VLC">
-        <td><strong>VlcCreateTwoPlaylists</strong><div class="row-detail">vlc · create_two_playlists (new) + split_lists · 17,800 / 17,514 tokens · 47 / 32 steps · reward 1.0</div></td>
+        <td><strong>VlcCreateTwoPlaylists</strong><div class="row-detail">vlc · create_two_playlists (new) + split_lists · 20,532 tokens · 46 anchor steps · 1m 48s · reward 1.0</div></td>
         <td>VLC</td>
         <td class="template">Create a playlist titled &quot;{playlist_name1}&quot; with the following files in VLC, in order: {files1}. And then, Create a playlist titled &quot;{playlist_name2}&quot; with the following files in VLC (located in Internal Memory/VLCVideos), in order: {files1}</td>
         <td class="center">medium</td>
