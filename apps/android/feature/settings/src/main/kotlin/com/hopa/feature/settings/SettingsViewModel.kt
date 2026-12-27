@@ -286,6 +286,17 @@ class SettingsViewModel @Inject constructor(
     }
 
     /**
+     * Turn the experimental 3-tier Anchor -> Hybrid (packed mmBERT + lazy CPU VLM)
+     * -> Remote escalation ladder on or off. Off by default.
+     */
+    fun setHybridLadder(value: Boolean) {
+        viewModelScope.launch {
+            preferences.setHybridLadder(value)
+            reload()
+        }
+    }
+
+    /**
      * Turn on text recognition for screens whose tree has no labels.
      * Off by default: capture is pixels, and the person must opt in.
      */

@@ -96,6 +96,7 @@ class ActScreenshotTest {
                     onStepSource = {},
                     onPlannerFirst = {},
                     onTreeRanker = {},
+                    onHybridLadder = {},
                     onOcr = {},
                     floatingHidden = floatingHidden,
                     onFloatingHiddenChange = {},

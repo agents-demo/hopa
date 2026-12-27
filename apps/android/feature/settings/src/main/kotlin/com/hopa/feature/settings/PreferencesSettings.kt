@@ -65,6 +65,10 @@ internal class PreferencesSettings(
         settings.update { it.copy(treeRanker = value) }
     }
 
+    suspend fun setHybridLadder(value: Boolean) {
+        settings.update { it.copy(hybridLadder = value) }
+    }
+
     suspend fun setOcr(value: Boolean) {
         settings.update { it.copy(ocr = value) }
     }
