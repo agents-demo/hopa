@@ -173,7 +173,7 @@ class HybridProgressTracker(
             """\b(?:don'?t know|cannot find|can'?t find|not visible|unable to|unclear|not sure|couldn'?t find)\b""",
         )
         private val MUTATING_GOAL_RE = Regex(
-            """(?i)^\s*(?:create|add|delete|remove|send|set|turn\s+(?:on|off)|enable|disable|toggle|move|copy|rename|save|reply|forward|schedule|log|record|edit|update|draw)\b""",
+            """(?i)^\s*(?:create|add|delete|remove|send|set|turn\s+(?:on|off)|turn\s+[\w\s-]{1,30}\s+(?:on|off)|switch\s+(?:on|off)|switch\s+[\w\s-]{1,30}\s+(?:on|off)|enable|disable|toggle|move|copy|rename|save|reply|forward|schedule|log|record|edit|update|draw)\b""",
         )
     }
 }

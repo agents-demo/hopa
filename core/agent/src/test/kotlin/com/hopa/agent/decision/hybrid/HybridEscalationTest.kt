@@ -77,6 +77,14 @@ class HybridEscalationTest {
             HybridFailureReason.PREMATURE_DONE,
             tracker.checkDoneClaim("Create a calendar event tomorrow", "Event created!"),
         )
+        assertEquals(
+            HybridFailureReason.PREMATURE_DONE,
+            tracker.checkDoneClaim("Turn wifi off.", "Done!"),
+        )
+        assertEquals(
+            HybridFailureReason.PREMATURE_DONE,
+            tracker.checkDoneClaim("Switch bluetooth on.", "Turned on."),
+        )
         // After a real screen-changing mutation, done claim passes Tier C.
         tracker.observeBeforeAction("FORM")
         tracker.recordAction("ui.tap", "tap|save")
