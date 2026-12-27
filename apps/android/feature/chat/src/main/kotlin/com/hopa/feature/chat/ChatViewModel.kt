@@ -583,7 +583,7 @@ class ChatViewModel @Inject constructor(
                 TurnSource.RECIPE ->
                     recordReplay(outcome, body, conversation.id, now, preferred)
                 TurnSource.MODEL, TurnSource.COMMAND, TurnSource.GRAPH, TurnSource.TREE,
-                TurnSource.SCENARIO,
+                TurnSource.HYBRID, TurnSource.SCENARIO,
                 ->
                     recordTurn(outcome, body, conversation.id, now, preferred, history)
             }

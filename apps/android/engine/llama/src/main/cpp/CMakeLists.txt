@@ -25,3 +25,17 @@ FetchContent_MakeAvailable(llama)
 add_library(hopa_llama SHARED src/hopa_llama.cpp)
 target_link_libraries(hopa_llama PRIVATE llama)
 target_compile_options(hopa_llama PRIVATE -O2 -fvisibility=hidden)
+
+# Packed prefix-shared attention mmBERT ranker (GGUF, CPU-only, zero HTTP/IPC).
+add_library(hopa_mmbert_packed SHARED src/hopa_mmbert_packed.cpp)
+target_link_libraries(hopa_mmbert_packed PRIVATE llama)
+target_compile_options(hopa_mmbert_packed PRIVATE -O2 -fvisibility=hidden)
+
+# In-process CPU-only VLM (GGUF + mtmd/mmproj, zero HTTP).
+add_library(hopa_vlm SHARED src/hopa_vlm.cpp)
+target_link_libraries(hopa_vlm PRIVATE llama)
+if(TARGET mtmd)
+    target_link_libraries(hopa_vlm PRIVATE mtmd)
+    target_compile_definitions(hopa_vlm PRIVATE HOPA_HAS_MTMD=1)
+endif()
+target_compile_options(hopa_vlm PRIVATE -O2 -fvisibility=hidden)

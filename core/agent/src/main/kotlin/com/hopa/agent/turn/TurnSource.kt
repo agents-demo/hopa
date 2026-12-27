@@ -23,6 +23,9 @@ enum class TurnSource {
     /** The on-device tree ranker chose at least one step. */
     TREE,
 
+    /** Packed mmBERT + lazy in-process local VLM handled at least one step. */
+    HYBRID,
+
     /** No surface could see the screen, so the turn did not start. */
     UNAVAILABLE,
 

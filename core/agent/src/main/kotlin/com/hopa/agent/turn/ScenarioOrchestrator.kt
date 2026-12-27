@@ -625,11 +625,15 @@ class ScenarioOrchestrator(
     ): StepOut {
         val anchorOut = anchorStep(request, tables, anchor, goal, mission, index, beforeStep, isCancelled)
         if (anchorOut.pending || anchorOut.result.error == null) return anchorOut
-        // A latched on-device tree fallback must end the turn honestly, not
+        // A latched on-device tree-only fallback must end the turn honestly, not
         // fall through to the general model loop (ADR-0037, decision 8).
-        val treeFallback = "tree" in anchorOut.result.sources ||
-            anchorOut.result.stepSources.values.any { it == "tree" }
-        if (treeFallback) return anchorOut
+        // A Hybrid (mmBERT + VLM) escalation explicitly releases the latch so
+        // Tier 3 remote can recover when Hybrid hits a Tier A/B/C failure.
+        val treeOnlyFallback = ("tree" in anchorOut.result.sources ||
+            anchorOut.result.stepSources.values.any { it == "tree" }) &&
+            "hybrid" !in anchorOut.result.sources &&
+            anchorOut.result.stepSources.values.none { it == "hybrid" }
+        if (treeOnlyFallback) return anchorOut
         val approvalInvolved = anchorOut.result.error?.code == ErrorCodes.REFUSED ||
             anchorOut.result.records.any { it.error == ErrorCodes.REFUSED || it.approved != null }
         if (approvalInvolved) return anchorOut

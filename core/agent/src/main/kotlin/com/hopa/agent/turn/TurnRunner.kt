@@ -976,6 +976,7 @@ class TurnRunner(
             TurnSource.GRAPH to "A known path for this app ran the steps.",
             TurnSource.SCENARIO to "A planned chain of anchor and app steps ran; each step reported what it did.",
             TurnSource.TREE to "The on-device ranker chose at least one step.",
+            TurnSource.HYBRID to "Packed mmBERT and the lazy local VLM handled at least one step.",
             TurnSource.UNAVAILABLE to "No screen answered.",
             TurnSource.BUDGET to "The daily budget is used.",
         )
@@ -990,6 +991,7 @@ class TurnRunner(
          */
         fun sourceOf(graphInChain: Boolean, sources: Set<String>): TurnSource = when {
             "recipe" in sources -> TurnSource.RECIPE
+            "hybrid" in sources -> TurnSource.HYBRID
             "tree" in sources -> TurnSource.TREE
             "model" in sources -> TurnSource.MODEL
             "command" in sources -> TurnSource.COMMAND
