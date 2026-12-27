@@ -57,6 +57,10 @@ internal class PreferencesSettings(
         }
     }
 
+    suspend fun setPlannerFirst(value: Boolean) {
+        settings.update { it.copy(plannerFirst = value) }
+    }
+
     suspend fun setTreeRanker(value: Boolean) {
         settings.update { it.copy(treeRanker = value) }
     }

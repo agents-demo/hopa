@@ -2,6 +2,52 @@
 
 ## Unreleased - app
 
+- A **Contacts anchor** (`spec/anchors/contacts`, mission `add_contact`): "Create a new
+  contact for <name>. Their number is <number>." becomes a deterministic flow (contacts
+  list, create contact, first name, last name, phone, Save, the contact's detail page)
+  shaped from the AndroidWorld `ContactsAddContact` runs. The first-run Google Account
+  prompt (Skip) and the notification permission ask (Don't allow) lead back to the list.
+  Registered in `AnchorCatalog.APPS` and `spec/app-tasks/app-tasks.v1.json`;
+  `spec/anchors/capabilities.v1.json` is regenerated. A single name, a non-ASCII name
+  or a number with spaces stays with the model.
+- Contacts **draft mission** (`draft_contact`): the AndroidWorld
+  `ContactsNewContactDraft` template ("Go to the new contact screen and enter the
+  following details: ... Do NOT hit save.") fills first name, last name, phone and a
+  Home/Work phone label through the label popup and stops on the unsaved editor. A draft
+  without a label or another label stays with the model. Benchmark: `ContactsAddContact`
+  and `ContactsNewContactDraft` both pass with every step from `anchors`; the draft run
+  uses 4,617 planner tokens vs 56,680 in model-only.
+- Android **Act → How HOPA acts → Steps → Auto** now has a **Planner first**
+  sub-option (on by default). When on, the configured planner runs before the
+  deterministic recipe, hand-written graph and canonical-command rungs; turn it
+  off to keep deterministic-first. Model and Graph modes are unchanged. The
+  benchmark debug driver accepts `plannerFirst`, and `run_hopa_task.py` defaults
+  to planner-first with `--deterministic-first` to opt out.
+- Payment classification matches payment words as whole words, so scrolling an
+  expense list or tapping a row named "Rent Payment"/"Freelance Payment" is not
+  mistaken for paying; a bare "Payment"/"Pay" control on a total still asks. A
+  refused approval now ends the turn with `E_REFUSED` instead of reporting the
+  step as successful, model steps receive the full task goal as well as the
+  current step, and on-device OCR also reads large image screens such as a
+  gallery photo viewer, upscaled for small digits and captured at higher JPEG
+  quality. Scenario model steps keep every field when copying records (including
+  the note) and strip a selection-only marker such as "Reimbursable." from the
+  destination note. Once a step's screen confirms it is done, the step stops
+  instead of exploring other filters, menus or screens. A screen-driven list
+  delete policy handles delete-duplicate and named-row delete goals on any
+  accessibility list with per-row Delete controls, confirming each deletion
+  through the normal executor gate. When an anchor abstains or loses the
+  screen before any approval, the same step is handed to the general model loop
+  instead of failing the task; a refused or approval-involved step, or a step
+  that latched to the on-device tree fallback, still ends honestly and is never
+  retried through another path. A blocked sign-in screen on a
+  normal app exposes only redacted field roles to the local credential policy;
+  when the request itself gives an email/phone and password, it fills and
+  submits a recognized sign-in form (password role plus submit control) without
+  exposing the password field to the model or taking a screenshot; typed
+  password values are redacted from run records. OTP, card, PIN,
+  password-change/reset screens, banking and password-manager packages stay
+  fully blocked.
 - Review fixes across the anchors and offline mode: an anchor approval refusal
   now ends the turn as `E_REFUSED` instead of a fallback handoff; System
   brightness max/min only finish when the SeekBar reports the matching endpoint;

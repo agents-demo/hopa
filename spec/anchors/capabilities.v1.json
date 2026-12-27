@@ -540,119 +540,116 @@
       "missions": [
         {
           "kind": "add_contact",
-          "description": "Create a new contact with a name and phone number (saving asks for approval).",
+          "description": "Create a new contact with a first name, a last name and a phone number, and save it.",
           "fields": {
-            "name": "text",
+            "firstname": "text",
+            "lastname": "text",
             "number": "text"
           },
           "choices": {},
           "defaults": {},
           "templates": [
-            "Create a new contact for {name}. Their number is {number}."
+            "Create a new contact for {firstname} {lastname}. Their number is {number}."
           ],
           "examples": [
-            "Create a new contact for Alice Johnson. Their number is +14155550123.",
-            "Open Contacts and create a new contact for Dana Lee. Their number is 555-123-4567."
+            "Create a new contact for Hugo Pereira. Their number is +13920741751.",
+            "Add O'Neil Watson-Jones as a new contact with the number +61412345678"
           ]
         },
         {
-          "kind": "new_contact_draft",
-          "description": "Open the new contact screen and fill first name, last name, phone and phone label without saving.",
+          "kind": "draft_contact",
+          "description": "Enter a new contact's first name, last name, phone number and phone label on the new contact screen without saving.",
           "fields": {
-            "first": "text",
-            "last": "text",
-            "phone": "text",
-            "phoneLabel": "text"
+            "firstname": "text",
+            "lastname": "text",
+            "number": "text",
+            "label": "choice"
           },
           "choices": {
-            "phoneLabel": [
+            "label": [
               "home",
-              "home fax",
-              "main",
-              "mobile",
-              "other",
-              "pager",
-              "work",
-              "work fax"
+              "work"
             ]
           },
           "defaults": {},
           "templates": [
-            "Go to the new contact screen and enter the following details: First Name: {first}, Last Name: {last}, Phone: {phone}, Phone Label: {phoneLabel}. Do NOT hit save."
+            "Go to the new contact screen and enter the following details: First Name: {firstname}, Last Name: {lastname}, Phone: {number}, Phone Label: {label}. Do NOT hit save."
           ],
           "examples": [
-            "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
-            "Open Contacts and go to the new contact screen and enter the following details: First Name: Dana, Last Name: Lee, Phone: +14155550123, Phone Label: Work. Do NOT hit save."
+            "Go to the new contact screen and enter the following details: First Name: Grace, Last Name: Taylor, Phone: 799-802-1530, Phone Label: Work. Do NOT hit save.",
+            "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 123-456-7890, Phone Label: Home. Do NOT hit save."
           ]
         }
       ],
       "tasks": [
         {
           "id": "add_contact",
-          "description": "Create a new contact with a name and phone number (saving asks for approval).",
+          "description": "Create a new contact with a first name, a last name and a phone number, and save it.",
           "params": {
-            "name": {
+            "firstname": {
               "type": "text",
               "required": true,
-              "description": "Contact name.",
+              "description": "The contact's first (given) name.",
               "values": [],
               "default": "",
-              "example": "Alice Johnson"
+              "example": "Maria"
+            },
+            "lastname": {
+              "type": "text",
+              "required": true,
+              "description": "The contact's last (family) name.",
+              "values": [],
+              "default": "",
+              "example": "da Silva"
             },
             "number": {
-              "type": "text",
+              "type": "phone",
               "required": true,
-              "description": "Phone number as written, with optional +country code.",
+              "description": "The phone number in international format with the leading plus, written without spaces.",
               "values": [],
               "default": "",
-              "example": "+14155550123"
+              "example": "+351912345678"
             }
           }
         },
         {
-          "id": "new_contact_draft",
-          "description": "Open the new contact screen and fill first name, last name, phone and phone label without saving.",
+          "id": "draft_contact",
+          "description": "Enter a new contact's first name, last name, phone number and phone label on the new contact screen without saving.",
           "params": {
-            "first": {
+            "firstname": {
               "type": "text",
               "required": true,
-              "description": "First name.",
+              "description": "The contact's first (given) name.",
               "values": [],
               "default": "",
-              "example": "Alice"
+              "example": "Grace"
             },
-            "last": {
+            "lastname": {
               "type": "text",
               "required": true,
-              "description": "Last name.",
+              "description": "The contact's last (family) name.",
               "values": [],
               "default": "",
-              "example": "Johnson"
+              "example": "Taylor"
             },
-            "phone": {
+            "number": {
               "type": "text",
               "required": true,
-              "description": "Phone number as written, with optional separators or +country code.",
+              "description": "The phone number as written (digits, optionally with hyphens).",
               "values": [],
               "default": "",
-              "example": "555-123-4567"
+              "example": "799-802-1530"
             },
-            "phone_label": {
+            "label": {
               "type": "enum",
               "required": true,
-              "description": "Phone number label.",
+              "description": "The phone label.",
               "values": [
-                "Mobile",
                 "Home",
-                "Work",
-                "Main",
-                "Work Fax",
-                "Home Fax",
-                "Pager",
-                "Other"
+                "Work"
               ],
-              "default": "Mobile",
-              "example": "Home"
+              "default": "",
+              "example": "Work"
             }
           }
         }

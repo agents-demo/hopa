@@ -83,6 +83,18 @@ class AnchorPlanSourceTest {
     }
 
     @Test
+    fun `a model step keeps copied records on following lines`() = runBlocking {
+        val reply = "model: add these recipes to Broccoli:\nRecipe: Soup\nIngredient: water\nRecipe: Salad\nIngredient: leaves"
+        val model = ScriptedModel(listOf(reply))
+        val planner = planner(model)
+
+        val step = planner.next("move recipes", emptyList(), emptyMap()).step as PlannedStep.Model
+
+        assertTrue(step.goal.contains("Recipe: Soup"), step.goal)
+        assertTrue(step.goal.contains("Recipe: Salad"), step.goal)
+    }
+
+    @Test
     fun `a done reply ends the goal with the model's answer`() = runBlocking {
         val model = ScriptedModel(listOf("done: everything is done"))
         val planner = planner(model)
@@ -366,7 +378,7 @@ class AnchorPlanSourceTest {
         val model = ScriptedGrammarModel("done: ok")
         planner(model).next("anything", emptyList(), emptyMap())
         val system = model.requests.single().messages.first().content
-        assertTrue(system.length < 5_000, "local planner prompt is ${system.length} chars")
+        assertTrue(system.length < 6_000, "local planner prompt is ${system.length} chars")
         assertFalse(system.contains("folder must be one of"), system)
     }
 
@@ -430,5 +442,58 @@ class AnchorPlanSourceTest {
         assertTrue(system.contains("gemini"), system)
         assertTrue(system.contains("camera"), system)
         assertFalse(system.contains("gmail"), system)
+    }
+
+    @Test
+    fun `a contacts mission becomes the anchor step`() = runBlocking {
+        val model = ScriptedModel(
+            listOf("contacts: Create a new contact for Hugo Pereira. Their number is +13920741751."),
+        )
+        val planner = planner(model)
+
+        val step = planner.next(
+            "Create a new contact for Hugo Pereira. Their number is +13920741751.",
+            emptyList(),
+            emptyMap(),
+        ).step as PlannedStep.Anchor
+
+        assertEquals("contacts", step.app)
+        assertEquals(
+            "Create a new contact for Hugo Pereira. Their number is +13920741751.",
+            step.mission,
+        )
+        val system = model.requests.single().messages.first().content
+        assertTrue(system.contains("contacts"), system)
+    }
+
+    @Test
+    fun `a contacts draft mission falls back to the general loop`() = runBlocking {
+        val reply = "contacts: Create a new contact draft for Hugo Pereira. Their number is +13920741751."
+        val model = ScriptedModel(listOf(reply))
+        val planner = planner(model)
+
+        val step = planner.next("create a draft contact", emptyList(), emptyMap()).step
+
+        assertTrue(step is PlannedStep.Model, "step=$step")
+        assertEquals(
+            "Create a new contact draft for Hugo Pereira. Their number is +13920741751.",
+            (step as PlannedStep.Model).goal,
+        )
+    }
+
+    @Test
+    fun `a contacts draft contact mission becomes the anchor step`() = runBlocking {
+        val goal = "Go to the new contact screen and enter the following details: " +
+            "First Name: Grace, Last Name: Taylor, Phone: 799-802-1530, " +
+            "Phone Label: Work. Do NOT hit save."
+        val model = ScriptedModel(listOf("contacts: $goal"))
+        val planner = planner(model)
+
+        val step = planner.next(goal, emptyList(), emptyMap()).step as PlannedStep.Anchor
+
+        assertEquals("contacts", step.app)
+        assertEquals(goal, step.mission)
+        val system = model.requests.single().messages.first().content
+        assertTrue(system.contains("draft_contact"), system)
     }
 }

@@ -21,6 +21,7 @@ import com.hopa.contracts.wire.Observation
 import com.hopa.contracts.wire.ObservationNode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
 import kotlin.coroutines.resume
 
@@ -30,7 +31,18 @@ class AccessibilityDevice(
     private val ocrEnabled: suspend () -> Boolean = { false },
 ) : DevicePort {
     private var refs: Map<String, AccessibilityNodeInfo> = emptyMap()
-    private val producer = com.hopa.observation.produce.ObservationProducer()
+
+    /**
+     * Benchmark-only opt-out from private-value redaction, toggled by the
+     * debug evaluation driver. The product keeps redaction on.
+     */
+    @Volatile
+    var revealPrivateValues: Boolean = false
+
+    private fun producer() = com.hopa.observation.produce.ObservationProducer(
+        redactPrivateValues = !revealPrivateValues,
+    )
+
     private var lastShot = 0L
 
     /** Set when the system refused the last capture; cleared per observation. */
@@ -49,11 +61,25 @@ class AccessibilityDevice(
         val reader = NodeTreeReader(service)
         val raw = reader.read()
         refs = reader.refs
-        val produced = producer.produce(raw)
+        val produced = producer().produce(raw)
         // Banking, password and one-time-code screens are never read or
-        // captured, even with accessibility on. Drop the refs too: a pointer to
-        // a field the person cannot see must not survive into a later tap.
+        // captured, even with accessibility on. A normal package's sign-in
+        // form may expose only its control roles (no labels/values) so the
+        // explicit-credential policy can fill it without a screenshot or model
+        // seeing the screen; sensitive packages keep no controls or refs.
         if (SensitiveScreens.isBlocked(produced.app, produced.text)) {
+            val form = if (SensitiveScreens.isSensitivePackage(produced.app)) {
+                null
+            } else {
+                // ObservationProducer drops password fields from the model's
+                // tree. Build the redacted form from the raw tree so the local
+                // credential policy can still see that control's role/ref.
+                SensitiveLoginForm.of(raw)
+            }
+            if (form != null) {
+                refs = reader.refs.filterKeys { it in form.refs }
+                return form.observation.copy(hash = ObservationHasher.hash(form.observation))
+            }
             refs = emptyMap()
             return blocked(produced)
         }
@@ -92,7 +118,7 @@ class AccessibilityDevice(
         if (!runCatching { ocrEnabled() }.getOrDefault(false)) {
             return observation
         }
-        if (!SparseOcrPolicy.shouldRead(observation.text)) {
+        if (!SparseOcrPolicy.shouldRead(observation.text, hasLargeImage(observation))) {
             return observation
         }
         captureBlocked = false
@@ -117,7 +143,7 @@ class AccessibilityDevice(
             refs = emptyMap()
             return blocked(observation)
         }
-        val redacted = producer.redactText(recognised).take(SparseOcrPolicy.MAX_OCR_CHARS)
+        val redacted = producer().redactText(recognised).take(SparseOcrPolicy.MAX_OCR_CHARS)
         val merged = SparseOcrPolicy.merge(observation.text, redacted)
         val updated = observation.copy(
             text = merged,
@@ -128,6 +154,38 @@ class AccessibilityDevice(
         // would make a no-op action look "verified". The model still reads the
         // merged text; change detection does not.
         return updated
+    }
+
+    /**
+     * A large image node with no text of its own (the gallery viewer, a saved
+     * photo, a custom-drawn canvas) hides its content from the tree even when
+     * the surrounding toolbar gives the screen plenty of labels.
+     */
+    private fun hasLargeImage(observation: Observation): Boolean {
+        val width = observation.screenSize.width
+        val height = observation.screenSize.height
+        if (width <= 0 || height <= 0) return false
+        val screenArea = width.toLong() * height.toLong()
+        val minArea = screenArea * 2 / 5
+        fun hasText(node: ObservationNode): Boolean =
+            node.text.isNotBlank() || node.description.isNotBlank() || node.children.any(::hasText)
+        fun walk(node: ObservationNode): Boolean {
+            val bounds = node.bounds
+            if (bounds != null && bounds.size == 4) {
+                val type = node.type.lowercase()
+                val imageLike = type.contains("imageview") ||
+                    type.contains("surface") ||
+                    type.contains("texture") ||
+                    type.contains("canvas")
+                if (imageLike && node.visible && !hasText(node)) {
+                    val area = (bounds[2] - bounds[0]).coerceAtLeast(0).toLong() *
+                        (bounds[3] - bounds[1]).coerceAtLeast(0).toLong()
+                    if (area >= minArea) return true
+                }
+            }
+            return node.children.any(::walk)
+        }
+        return walk(observation.tree)
     }
 
     override suspend fun tap(ref: String?, x: Int?, y: Int?) {
@@ -147,6 +205,24 @@ class AccessibilityDevice(
             ) {
                 delay(250)
                 return
+            }
+            // A non-clickable label often sits inside a clickable list row.
+            // Clicking the nearest clickable ancestor matches what a finger
+            // tap on the label would do and avoids text views that consume
+            // the touch without invoking the row handler.
+            var ancestor = runCatching { node.parent }.getOrNull()
+            var depth = 0
+            while (ancestor != null && depth < 4) {
+                val current = ancestor
+                if (runCatching {
+                        current.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                    }.getOrDefault(false)
+                ) {
+                    delay(250)
+                    return
+                }
+                ancestor = runCatching { current.parent }.getOrNull()
+                depth += 1
             }
             val bounds = android.graphics.Rect()
             node.getBoundsInScreen(bounds)
@@ -168,9 +244,40 @@ class AccessibilityDevice(
     }
 
     override suspend fun longPress(ref: String?, x: Int?, y: Int?) {
+        if (ref != null) {
+            // Some list items (DocumentsUI file cards, for example) handle a
+            // long press on a clickable ancestor rather than on the text node
+            // and do not advertise themselves as long-clickable. Try the
+            // accessibility long-click action up the ancestor chain first; it
+            // also works in views that ignore injected touch gestures.
+            var node = refs[ref] ?: throw IllegalArgumentException("stale ref $ref")
+            var depth = 0
+            while (depth < 6) {
+                runCatching { node.refresh() }
+                if (node.isVisibleToUser && node.isEnabled &&
+                    (node.isLongClickable || node.isClickable)
+                ) {
+                    val ok = runCatching {
+                        node.performAction(AccessibilityNodeInfo.ACTION_LONG_CLICK)
+                    }.getOrDefault(false)
+                    if (ok) {
+                        delay(500)
+                        return
+                    }
+                }
+                node = runCatching { node.parent }.getOrNull() ?: break
+                depth += 1
+            }
+        }
         val point = pointFor(ref, x, y)
-        GestureDispatcher(awaitService(ACTION_WAIT_MS)).longPress(point.first, point.second)
-        delay(250)
+        val dispatched = GestureDispatcher(awaitService(ACTION_WAIT_MS))
+            .longPress(point.first, point.second)
+        if (!dispatched) {
+            throw IllegalStateException("the long-press gesture was refused")
+        }
+        // dispatchGesture returns before the hold finishes; wait for the
+        // long-press to land before the after-observation reads the screen.
+        delay(1_200)
     }
 
     override suspend fun type(text: String, ref: String?) {
@@ -178,6 +285,14 @@ class AccessibilityDevice(
         // model often sends the text without a ref. Use the focused field, then
         // the first editable node, instead of failing and letting the loop repeat.
         val target = typingTarget(ref)
+        // ACTION_SET_TEXT replaces the whole value. Notes often end with a
+        // newline that is invisible in the rendered text; keep it when the
+        // model supplies the replacement text without one.
+        var value = text
+        if (!target.isPassword && value.isNotEmpty() && !value.endsWith("\n")) {
+            val existing = target.text?.toString().orEmpty()
+            if (existing.endsWith("\n")) value += "\n"
+        }
         target.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
         // Gmail's PeopleKit recipient field (and some custom editors) report
         // ACTION_SET_TEXT as done while ignoring it. The inverse also happens:
@@ -185,13 +300,13 @@ class AccessibilityDevice(
         // still returns the old hint, and apps commit the value asynchronously.
         // So poll for the value instead of trusting one look, and retry once
         // after re-focusing (a tap can land while the field is still settling).
-        if (setTextAndWait(target, text)) {
+        if (setTextAndWait(target, value)) {
             delay(150)
             return
         }
         target.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
         delay(150)
-        if (setTextAndWait(target, text)) {
+        if (setTextAndWait(target, value)) {
             delay(150)
             return
         }
@@ -204,13 +319,26 @@ class AccessibilityDevice(
         delay(100)
         val clipboard = context.getSystemService(ClipboardManager::class.java)
         val previous = clipboard.primaryClip
-        clipboard.setPrimaryClip(ClipData.newPlainText("HOPA", text))
-        runCatching { target.performAction(AccessibilityNodeInfo.ACTION_PASTE) }
-        val carried = waitForCarry(target, text)
-        restoreClipboard(clipboard, previous)
-        if (carried) {
-            delay(150)
-            return
+        try {
+            clipboard.setPrimaryClip(ClipData.newPlainText("HOPA", value))
+            val pasted = runCatching {
+                target.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+            }.getOrDefault(false)
+            if (target.isPassword) {
+                // Secure fields report bullets or empty, not the typed value.
+                if (pasted) {
+                    delay(150)
+                    return
+                }
+            } else {
+                val carried = waitForCarry(target, value)
+                if (carried) {
+                    delay(150)
+                    return
+                }
+            }
+        } finally {
+            restoreClipboard(clipboard, previous)
         }
         throw IllegalStateException("the field refused the text")
     }
@@ -221,7 +349,14 @@ class AccessibilityDevice(
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
         }
         val setText = target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
-        return setText && waitForCarry(target, text)
+        if (!setText) return false
+        // Secure password fields report their value as bullets or empty; the
+        // app has accepted the text once ACTION_SET_TEXT returns true.
+        if (target.isPassword) {
+            delay(150)
+            return true
+        }
+        return waitForCarry(target, text)
     }
 
     /** Leave no typed text on the system clipboard when there was none before. */
@@ -373,30 +508,32 @@ class AccessibilityDevice(
         val service = runCatching { awaitService(ACTION_WAIT_MS) }.getOrNull() ?: return null
         lastShot = now
         val frame = try {
-            suspendCancellableCoroutine<ByteArray?> { continuation ->
-                service.takeScreenshot(
-                    Display.DEFAULT_DISPLAY,
-                    context.mainExecutor,
-                    object : AccessibilityService.TakeScreenshotCallback {
-                        override fun onSuccess(result: AccessibilityService.ScreenshotResult) {
-                            val bitmap = Bitmap.wrapHardwareBuffer(
-                                result.hardwareBuffer,
-                                result.colorSpace,
-                            )
-                            val stream = ByteArrayOutputStream()
-                            bitmap?.compress(Bitmap.CompressFormat.JPEG, 88, stream)
-                            result.hardwareBuffer.close()
-                            continuation.resume(stream.toByteArray())
-                        }
+            withTimeoutOrNull(4_000) {
+                suspendCancellableCoroutine<ByteArray?> { continuation ->
+                    service.takeScreenshot(
+                        Display.DEFAULT_DISPLAY,
+                        context.mainExecutor,
+                        object : AccessibilityService.TakeScreenshotCallback {
+                            override fun onSuccess(result: AccessibilityService.ScreenshotResult) {
+                                val bitmap = Bitmap.wrapHardwareBuffer(
+                                    result.hardwareBuffer,
+                                    result.colorSpace,
+                                )
+                                val stream = ByteArrayOutputStream()
+                                bitmap?.compress(Bitmap.CompressFormat.JPEG, 95, stream)
+                                result.hardwareBuffer.close()
+                                if (continuation.isActive) continuation.resume(stream.toByteArray())
+                            }
 
-                        override fun onFailure(errorCode: Int) {
-                            // FLAG_SECURE lands here; say nothing rather than
-                            // capture something the app asked to hide.
-                            captureBlocked = true
-                            continuation.resume(null)
-                        }
-                    },
-                )
+                            override fun onFailure(errorCode: Int) {
+                                // FLAG_SECURE lands here; say nothing rather than
+                                // capture something the app asked to hide.
+                                captureBlocked = true
+                                if (continuation.isActive) continuation.resume(null)
+                            }
+                        },
+                    )
+                }
             }
         } catch (error: Exception) {
             null
@@ -417,7 +554,7 @@ class AccessibilityDevice(
      */
     override suspend fun screenshotForVision(): ByteArray? {
         val shot = screenshot() ?: return null
-        return ScreenOcr.redact(shot, producer::redactText)
+        return ScreenOcr.redact(shot, producer()::redactText)
     }
 
     override suspend fun apps(): List<InstalledApp> =

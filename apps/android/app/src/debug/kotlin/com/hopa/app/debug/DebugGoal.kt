@@ -8,7 +8,12 @@ import com.hopa.agent.plan.AppPlan
 import com.hopa.app.HopaApplication
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -20,7 +25,11 @@ import org.json.JSONObject
  * surface settings and writes `files/eval/configure-ack.json`.
  *
  * The approval gate stays the product gate: this driver never turns autonomy on
- * and never auto-approves a payment or an outward send.
+ * and never auto-approves a payment or an outward send unless the evaluation
+ * host explicitly opts into benchmark approval with the START_GOAL boolean
+ * extra `benchmarkApproval=true`. Normal debug and release runs keep the
+ * person's gate; only the debug-only evaluation path can simulate the person
+ * answering Allow for a benchmark task.
  */
 class DebugGoal : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -69,6 +78,7 @@ class DebugGoal : BroadcastReceiver() {
             screenPath = text("screenPath", intent.getStringExtra("screenPath").orEmpty()) ?: current.screenPath,
             stepSource = text("stepSource", intent.getStringExtra("stepSource").orEmpty()) ?: current.stepSource,
             stepSourceBeforeOffline = if (intent.hasExtra("stepSource")) "" else current.stepSourceBeforeOffline,
+            plannerFirst = flag("plannerFirst", true) ?: current.plannerFirst,
             decisionMode = text("decisionMode", intent.getStringExtra("decisionMode").orEmpty())
                 ?: current.decisionMode,
             useBridge = flag("useBridge", false) ?: false,
@@ -100,6 +110,7 @@ class DebugGoal : BroadcastReceiver() {
             put("model", next.model)
             put("screenPath", next.screenPath)
             put("stepSource", next.stepSource)
+            put("plannerFirst", next.plannerFirst)
             put("instantCommands", next.instantCommands)
             put("planFirst", next.planFirst)
             put("cloudFallback", next.cloudFallback)
@@ -132,6 +143,22 @@ class DebugGoal : BroadcastReceiver() {
         // The product gate, unchanged: trust only what the person configured.
         container.useGate(settings.trustedApps.toList())
         container.useDecisions(settings.decisionMode, settings.shadowDecisions)
+        val benchmarkApproval = intent.getBooleanExtra("benchmarkApproval", false)
+        val revealPrivateValues = intent.getBooleanExtra("benchmarkRevealPrivateValues", false)
+        container.device.revealPrivateValues = revealPrivateValues
+        val approvalWatcher = if (benchmarkApproval) {
+            CoroutineScope(Dispatchers.IO).launch {
+                container.pendingApproval.collect { request ->
+                    if (request != null) {
+                        Log.i(TAG, "benchmarkApproval allowing ${request.title}")
+                        delay(50)
+                        container.resolveApproval(true)
+                    }
+                }
+            }
+        } else {
+            null
+        }
         val device = container.surfaces(settings)
         try {
             val planLines = intent.getStringExtra("plan").orEmpty()
@@ -182,6 +209,8 @@ class DebugGoal : BroadcastReceiver() {
             )
             writeResult(context, id, outcomeJson(id, goal, started, outcome))
         } finally {
+            approvalWatcher?.cancel()
+            container.device.revealPrivateValues = false
             container.releaseSurfaces()
         }
     }

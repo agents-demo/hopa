@@ -1,95 +1,122 @@
 {
   "name": "Contacts",
   "package": "com.google.android.contacts",
+  "ui_packages": [
+    "com.google.android.permissioncontroller"
+  ],
   "home_state": "s1",
   "home_states": [
-    "s1"
+    "s1",
+    "s2",
+    "s3"
   ],
   "strip_app_prefix": [
-    "open contacts and",
-    "open contacts to",
     "open the contacts app and",
-    "open the contacts app to",
+    "open contacts app and",
+    "open contacts and",
     "launch contacts and",
+    "go to contacts and",
+    "in contacts,",
+    "open contacts to",
+    "open the contacts app to",
     "launch contacts to",
     "launch the contacts app and",
     "launch the contacts app to"
   ],
   "strip_app_suffix": [
-    "on contacts",
-    "in contacts",
+    "in the contacts app",
     "on the contacts app",
-    "in the contacts app"
+    "in my contacts app",
+    "in the contacts",
+    "on contacts",
+    "in contacts"
   ],
   "missions": [
     {
       "kind": "add_contact",
-      "pattern": "^(?:please\\s+)?create\\s+(?:a\\s+)?new\\s+contact\\s+for\\s+(?P<name>[A-Za-z][A-Za-z .'-]{0,59}?)\\s*[.,]\\s*their\\s+number\\s+is\\s+(?P<number>\\+?[0-9() .-]{5,}(?P<phoneTail>[0-9]{4}))\\s*[.!]?\\s*$",
+      "pattern": "^(?:please\\s+)?(?:create|add|save)\\s+(?:a\\s+)?(?:new\\s+)?contact\\s+(?!draft\\b)(?:for\\s+)?(?!for\\b)(?P<firstname>[A-Za-z][A-Za-z'-]*)\\s+(?P<lastname>[A-Za-z][A-Za-z '-]*?)(?:\\s*[.,;:]\\s*|\\s+(?:with|whose)\\s+(?:the\\s+)?)(?:(?:their|his|her)\\s+)?(?:phone\\s+|mobile\\s+)?(?:number\\s+)?(?:is|:)?\\s*(?P<number>\\+?[0-9][0-9-]{5,14}[0-9])\\s*[.!]?$",
       "fields": {
-        "name": "text",
+        "firstname": "text",
+        "lastname": "text",
         "number": "text"
-      },
-      "fill": {
-        "phone": "number"
-      },
-      "engine_task": "create contact"
+      }
     },
     {
-      "kind": "new_contact_draft",
-      "pattern": "^(?:please\\s+)?go\\s+to\\s+the\\s+new\\s+contact\\s+screen\\s+and\\s+enter\\s+the\\s+following\\s+details\\s*:\\s*first\\s+name\\s*:\\s*(?P<first>[A-Za-z][A-Za-z .'-]{0,59}?)\\s*,\\s*last\\s+name\\s*:\\s*(?P<last>[A-Za-z][A-Za-z .'-]{0,59}?)\\s*,\\s*phone\\s*:\\s*(?P<phone>\\+?[0-9() .-]{5,}(?P<phoneTail>[0-9]{4}))\\s*,\\s*phone\\s+label\\s*:\\s*(?P<phoneLabel>[A-Za-z][A-Za-z ]{0,19}?)\\s*[.]?\\s*(?:do\\s+not|don'?t)\\s+hit\\s+save\\s*[.!]?\\s*$",
+      "kind": "add_contact",
+      "pattern": "^(?:please\\s+)?(?:save|add)\\s+(?P<number>\\+?[0-9][0-9-]{5,14}[0-9])\\s+as\\s+(?:a\\s+)?(?:new\\s+)?(?:contact\\s+)?(?:for\\s+)?(?!for\\b)(?P<firstname>[A-Za-z][A-Za-z'-]*)\\s+(?P<lastname>[A-Za-z][A-Za-z '-]*?)(?:\\s+in\\s+(?:my\\s+)?contacts?)?\\s*[.!]?$",
       "fields": {
-        "first": "text",
-        "last": "text",
-        "phone": "text",
-        "phoneLabel": "text"
+        "firstname": "text",
+        "lastname": "text",
+        "number": "text"
+      }
+    },
+    {
+      "kind": "add_contact",
+      "pattern": "^(?:please\\s+)?(?:add|create)\\s+(?P<firstname>[A-Za-z][A-Za-z'-]*)\\s+(?P<lastname>[A-Za-z][A-Za-z '-]*?)\\s+as\\s+(?:a\\s+)?(?:new\\s+)?contact\\s+(?:with\\s+(?:the\\s+)?)?(?:phone\\s+|mobile\\s+)?number\\s+(?P<number>\\+?[0-9][0-9-]{5,14}[0-9])\\s*[.!]?$",
+      "fields": {
+        "firstname": "text",
+        "lastname": "text",
+        "number": "text"
+      }
+    },
+    {
+      "kind": "draft_contact",
+      "pattern": "^go to the new contact screen and enter the following details:\\s*first name:\\s*(?P<firstname>[A-Za-z][A-Za-z .'-]{0,59}?),\\s*last name:\\s*(?P<lastname>[A-Za-z][A-Za-z .'-]{0,59}?),\\s*phone:\\s*(?P<number>\\+?[0-9][0-9-]{5,14}[0-9]),\\s*phone label:\\s*(?P<label>home|work)\\.\\s*do not hit save\\.?$",
+      "fields": {
+        "firstname": "text",
+        "lastname": "text",
+        "number": "text",
+        "label": "choice"
       },
       "choices": {
-        "phoneLabel": {
-          "mobile": "Mobile",
+        "label": {
           "home": "Home",
-          "work": "Work",
-          "main": "Main",
-          "work fax": "Work Fax",
-          "home fax": "Home Fax",
-          "pager": "Pager",
-          "other": "Other"
+          "work": "Work"
         }
-      },
-      "engine_task": "fill new contact draft",
-      "fill": {
-        "phone_label": "phoneLabel"
       }
     }
   ],
-  "task_mask": true,
   "mask_vars": [
-    "name",
+    "firstname",
+    "lastname",
     "number",
-    "first",
-    "last",
-    "phone",
-    "phoneLabel",
-    "phone_label"
+    "label"
   ],
+  "task_mask": true,
   "label_cues": {
     "add_contact": [
+      "contact",
       "create"
     ],
-    "new_contact_draft": [
+    "draft_contact": [
+      "contact",
       "draft",
       "details"
     ]
   },
   "kind_terminals": {
-    "add_contact": [],
-    "new_contact_draft": [
-      "s12"
+    "add_contact": [
+      "s11"
+    ],
+    "draft_contact": [
+      "s13",
+      "x12"
     ]
   },
   "finish_states": [
-    "s12"
+    "s11",
+    "s13",
+    "x12"
   ],
-  "out_of_scope_vars": {},
-  "error_texts": [],
+  "out_of_scope_vars": {
+    "firstname": "a contact needs both a first and a last name in these patterns; a single name goes to the general model",
+    "number": "the number is typed as written; a number with spaces matches no pattern and goes to the general model",
+    "label": "the draft task handles only the Home and Work phone labels; any other label goes to the general model"
+  },
+  "error_texts": [
+    "Couldn't save contact",
+    "Something went wrong",
+    "Contact not saved"
+  ],
   "evidence_prefix": "contacts"
 }

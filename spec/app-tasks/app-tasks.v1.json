@@ -1373,69 +1373,68 @@
       "tasks": [
         {
           "id": "add_contact",
-          "description": "Create a new contact with a name and phone number (saving asks for approval).",
+          "description": "Create a new contact with a first name, a last name and a phone number, and save it.",
           "params": {
-            "name": {
+            "firstname": {
               "type": "text",
               "required": true,
-              "description": "Contact name.",
-              "example": "Alice Johnson"
+              "description": "The contact's first (given) name.",
+              "example": "Maria"
+            },
+            "lastname": {
+              "type": "text",
+              "required": true,
+              "description": "The contact's last (family) name.",
+              "example": "da Silva"
             },
             "number": {
-              "type": "text",
+              "type": "phone",
               "required": true,
-              "description": "Phone number as written, with optional +country code.",
-              "example": "+14155550123"
+              "description": "The phone number in international format with the leading plus, written without spaces.",
+              "example": "+351912345678"
             }
           },
           "anchor": {
             "kind": "add_contact",
-            "mission": "Create a new contact for {name}. Their number is {number}."
+            "mission": "Create a new contact for {firstname} {lastname}. Their number is {number}."
           }
         },
         {
-          "id": "new_contact_draft",
-          "description": "Open the new contact screen and fill first name, last name, phone and phone label without saving.",
+          "id": "draft_contact",
+          "description": "Enter a new contact's first name, last name, phone number and phone label on the new contact screen without saving.",
           "params": {
-            "first": {
+            "firstname": {
               "type": "text",
               "required": true,
-              "description": "First name.",
-              "example": "Alice"
+              "description": "The contact's first (given) name.",
+              "example": "Grace"
             },
-            "last": {
+            "lastname": {
               "type": "text",
               "required": true,
-              "description": "Last name.",
-              "example": "Johnson"
+              "description": "The contact's last (family) name.",
+              "example": "Taylor"
             },
-            "phone": {
+            "number": {
               "type": "text",
               "required": true,
-              "description": "Phone number as written, with optional separators or +country code.",
-              "example": "555-123-4567"
+              "description": "The phone number as written (digits, optionally with hyphens).",
+              "example": "799-802-1530"
             },
-            "phone_label": {
+            "label": {
               "type": "enum",
               "required": true,
               "values": [
-                "Mobile",
                 "Home",
-                "Work",
-                "Main",
-                "Work Fax",
-                "Home Fax",
-                "Pager",
-                "Other"
+                "Work"
               ],
-              "default": "Mobile",
-              "description": "Phone number label.",
-              "example": "Home"
+              "description": "The phone label.",
+              "example": "Work"
             }
           },
           "anchor": {
-            "kind": "new_contact_draft",
-            "mission": "Go to the new contact screen and enter the following details: First Name: {first}, Last Name: {last}, Phone: {phone}, Phone Label: {phone_label}. Do NOT hit save."
+            "kind": "draft_contact",
+            "mission": "Go to the new contact screen and enter the following details: First Name: {firstname}, Last Name: {lastname}, Phone: {number}, Phone Label: {label}. Do NOT hit save."
           }
         },
         {

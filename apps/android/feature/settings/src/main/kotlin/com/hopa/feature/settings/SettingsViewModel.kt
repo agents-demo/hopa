@@ -239,6 +239,13 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setPlannerFirst(value: Boolean) {
+        viewModelScope.launch {
+            preferences.setPlannerFirst(value)
+            reload()
+        }
+    }
+
     /**
      * Turn the experimental tree ranker on or off. Turning it on with no model
      * downloads it first; a failed download leaves the switch off and says why.

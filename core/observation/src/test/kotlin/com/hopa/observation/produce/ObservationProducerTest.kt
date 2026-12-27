@@ -69,6 +69,15 @@ class ObservationProducerTest {
     }
 
     @Test
+    fun benchmark_producer_can_keep_private_values_visible() {
+        val text = "phone +49 151 2345678, mail a@b.com"
+        val produced = ObservationProducer(redactPrivateValues = false)
+            .produce(observation(text = text))
+        assertTrue(produced.text.contains("+49 151 2345678"))
+        assertTrue(produced.text.contains("a@b.com"))
+    }
+
+    @Test
     fun the_node_cap_keeps_the_focus_path() {
         val children = (0 until 500).map { index ->
             ObservationNode(type = "text", id = "n$index", text = "row $index", focused = index == 450)
@@ -87,6 +96,136 @@ class ObservationProducerTest {
         val produced = producer.produce(observation(text = "a".repeat(7_000)))
         assertEquals(6_000, produced.text.length)
         assertTrue(produced.truncated)
+    }
+
+    @Test
+    fun a_full_screen_modal_hides_the_page_behind_it() {
+        val feed = ObservationNode(
+            id = "feed",
+            bounds = listOf(0, 128, 1080, 2339),
+            children = listOf(ObservationNode(type = "Button", text = "background card")),
+        )
+        val dialog = ObservationNode(
+            type = "Dialog",
+            description = "Note detail",
+            id = "detail-modal",
+            bounds = listOf(0, 128, 1080, 2339),
+            children = listOf(ObservationNode(type = "Button", text = "Close")),
+        )
+        val tree = ObservationNode(
+            type = "WebView",
+            bounds = listOf(0, 0, 1080, 2400),
+            children = listOf(feed, dialog),
+        )
+        val produced = producer.produce(observation(text = "background card\nNote detail\nClose", tree = tree))
+        val ids = mutableListOf<String>()
+        collectIds(produced.tree, ids)
+        assertTrue(ids.contains("detail-modal"))
+        assertFalse(ids.contains("feed"))
+        assertFalse(produced.text.contains("background card"))
+        assertTrue(produced.text.contains("Close"))
+    }
+
+    @Test
+    fun a_small_dialog_does_not_hide_the_page() {
+        val feed = ObservationNode(
+            id = "feed",
+            bounds = listOf(0, 128, 1080, 2339),
+            children = listOf(ObservationNode(type = "Button", text = "card")),
+        )
+        val dialog = ObservationNode(
+            type = "Dialog",
+            id = "small-dialog",
+            bounds = listOf(300, 900, 780, 1400),
+            children = listOf(ObservationNode(type = "Button", text = "OK")),
+        )
+        val tree = ObservationNode(
+            type = "WebView",
+            bounds = listOf(0, 0, 1080, 2400),
+            children = listOf(feed, dialog),
+        )
+        val produced = producer.produce(observation(tree = tree))
+        val ids = mutableListOf<String>()
+        collectIds(produced.tree, ids)
+        assertTrue(ids.contains("feed"))
+        assertTrue(ids.contains("small-dialog"))
+    }
+
+    @Test
+    fun a_large_non_modal_container_with_dialog_wording_is_not_pruned() {
+        val page = ObservationNode(
+            id = "feed",
+            bounds = listOf(0, 128, 1080, 2339),
+            children = listOf(
+                ObservationNode(type = "Button", text = "Open dialog"),
+                ObservationNode(type = "Button", text = "Keep me"),
+            ),
+        )
+        val tree = ObservationNode(
+            type = "WebView",
+            bounds = listOf(0, 0, 1080, 2400),
+            children = listOf(page),
+        )
+        val produced = producer.produce(observation(tree = tree))
+        val ids = mutableListOf<String>()
+        collectIds(produced.tree, ids)
+        assertTrue(ids.contains("feed"))
+    }
+
+    @Test
+    fun a_file_browser_container_named_dialog_is_not_a_modal() {
+        val toolbar = ObservationNode(
+            id = "action_rename_selected_item",
+            description = "Rename",
+            bounds = listOf(660, 138, 765, 264),
+            clickable = true,
+        )
+        val files = ObservationNode(
+            id = "ui__filesystem_dialog__root",
+            bounds = listOf(0, 275, 1080, 2190),
+            children = listOf(ObservationNode(text = "note.md")),
+        )
+        val page = ObservationNode(
+            id = "main__view_pager_container",
+            bounds = listOf(0, 128, 1080, 2337),
+            children = listOf(toolbar, files),
+        )
+        val produced = producer.produce(observation(tree = page))
+        val descriptions = mutableListOf<String>()
+        val texts = mutableListOf<String>()
+        fun collect(node: ObservationNode) {
+            if (node.description.isNotEmpty()) descriptions += node.description
+            if (node.text.isNotEmpty()) texts += node.text
+            node.children.forEach(::collect)
+        }
+        collect(produced.tree)
+        assertTrue(descriptions.contains("Rename"))
+        assertTrue(texts.contains("note.md"))
+    }
+
+    @Test
+    fun modal_text_drops_secret_nodes_and_is_idempotent() {
+        val dialog = ObservationNode(
+            type = "Dialog",
+            id = "detail-modal",
+            bounds = listOf(0, 128, 1080, 2339),
+            children = listOf(
+                ObservationNode(type = "EditText", description = "password", text = "hunter2"),
+                ObservationNode(type = "Button", text = "Close"),
+            ),
+        )
+        val tree = ObservationNode(
+            type = "WebView",
+            bounds = listOf(0, 0, 1080, 2400),
+            children = listOf(dialog),
+        )
+        val first = producer.produce(observation(tree = tree))
+        val second = producer.produce(first)
+        assertFalse(first.text.contains("hunter2"))
+        assertFalse(first.text.contains("password"))
+        assertTrue(first.text.contains("Close"))
+        assertEquals(first.text, second.text)
+        assertEquals(first.hash, second.hash)
     }
 
     @Test

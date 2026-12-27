@@ -7,6 +7,24 @@ import org.junit.jupiter.api.Test
 
 class SettingsDefaultsTest {
     @Test
+    fun `a fresh settings file starts with planner first on`() {
+        val settings = DataStoreSettingsRepository.settingsFrom(emptyPreferences())
+
+        assertEquals(true, settings.plannerFirst)
+    }
+
+    @Test
+    fun `a stored planner first off is read back`() {
+        val prefs = mutablePreferencesOf(
+            DataStoreSettingsRepository.PLANNER_FIRST to false,
+        )
+
+        val settings = DataStoreSettingsRepository.settingsFrom(prefs)
+
+        assertEquals(false, settings.plannerFirst)
+    }
+
+    @Test
     fun `a settings file with no gateway starts at the shipped address`() {
         val settings = DataStoreSettingsRepository.settingsFrom(emptyPreferences())
 

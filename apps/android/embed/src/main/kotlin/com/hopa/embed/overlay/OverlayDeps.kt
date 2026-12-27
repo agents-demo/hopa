@@ -132,6 +132,7 @@ class OverlayDeps(
                         replay = active.replaySkills,
                         instantCommands = active.instantCommands,
                         useGraphs = active.stepSource != "model",
+                        plannerFirst = active.stepSource == "auto" && active.plannerFirst,
                         graphFallback = active.stepSource != "graph",
                         scenarioPlans = active.stepSource != "model",
                         cloudFallback = active.stepSourceBeforeOffline.isBlank() && runtime.config.cloudFallback,

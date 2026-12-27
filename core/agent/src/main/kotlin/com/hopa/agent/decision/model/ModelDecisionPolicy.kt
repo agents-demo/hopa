@@ -23,6 +23,8 @@ import com.hopa.contracts.error.HopaError
 import com.hopa.contracts.model.ModelMessage
 import com.hopa.contracts.model.ModelRequest
 import com.hopa.contracts.wire.Observation
+import com.hopa.contracts.wire.ObservationNode
+import com.hopa.observation.tree.NodeAnchor
 
 /**
  * The language-model policy: it builds the prompt from the observation, asks the
@@ -58,7 +60,20 @@ class ModelDecisionPolicy(
             ?: context.taskGoal.takeIf { it.isNotBlank() }
             ?: context.goal
         val goalPrompt = context.taskGoal.takeIf { it.isNotBlank() && it != context.goal }
-            ?.let { "FULL GOAL: $it\n\nCURRENT STEP: ${context.goal}" }
+            ?.let {
+                "FULL GOAL: $it\n\nCURRENT STEP: ${context.goal}\n\n" +
+                    "Do only the CURRENT STEP now; the full goal's other steps run after this one. " +
+                    "When the current step is done, reply with one short plain-text sentence. " +
+                    "Once the screen confirms it is achieved, stop; do not keep exploring other " +
+                    "filters, menus or screens. Use the list already shown and do not change a " +
+                    "date filter unless the step asks for a different period. " +
+                    "If a detail it asks for is not on the screen or file, say it is not shown. " +
+                    "When reading records from a file, image or list, report every field shown for " +
+                    "each matching record, including category and note. When copying records into " +
+                    "another app, keep every field (name, amount, category, note) and leave out " +
+                    "any marker or instruction that only selected the row and is not part of the " +
+                    "record itself."
+            }
             ?: context.goal
         val task = TaskClass.of(routeGoal)
         val preferred = context.routePreferences
@@ -193,6 +208,38 @@ class ModelDecisionPolicy(
                 )
                 continue
             }
+            val candidateAction = parsed.decision?.action
+            val unknownRef = candidateAction
+                ?.takeIf { it.kind in SCREEN_REF_KINDS }
+                ?.ref
+                ?.takeIf { ref -> ref.isNotBlank() }
+                ?.takeIf { ref ->
+                    observation != null &&
+                        hasAnyRef(observation.tree) &&
+                        NodeAnchor.find(observation.tree, ref) == null
+                }
+            if (unknownRef != null) {
+                if (attempt < MAX_PARSE_ATTEMPTS) {
+                    conversation += ModelMessage("assistant", reply.text)
+                    conversation += ModelMessage(
+                        "user",
+                        "The ref \"$unknownRef\" is not in the current ELEMENTS. Use a ref that " +
+                            "is listed in the latest ELEMENTS, or answer without an action.",
+                    )
+                    continue
+                }
+                return DecisionOutcome(
+                    Decision.Failed(
+                        HopaError(
+                            ErrorCodes.SCHEMA,
+                            "ref \"$unknownRef\" is not in the current screen",
+                        ),
+                    ),
+                    usage,
+                    raw = reply.text,
+                    policy = name,
+                )
+            }
             proposed = attemptProposed
             outcome = parsed
             break
@@ -306,5 +353,15 @@ class ModelDecisionPolicy(
         const val STEP_LIMIT =
             "You have reached the step limit. Summarize what happened and answer in plain text."
         const val MAX_PARSE_ATTEMPTS = 3
+        fun hasAnyRef(node: ObservationNode): Boolean =
+            node.ref.isNotBlank() || node.children.any(::hasAnyRef)
+
+        val SCREEN_REF_KINDS = setOf(
+            "ui.tap",
+            "ui.doubleTap",
+            "ui.longPress",
+            "ui.type",
+            "ui.scroll",
+        )
     }
 }

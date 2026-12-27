@@ -16,6 +16,14 @@ class SparseOcrPolicyTest {
     }
 
     @Test
+    fun a_large_image_is_read_even_when_the_toolbar_has_text() {
+        val toolbar = "expenses.jpg Rotate Properties More options Toggle favorite Edit Share Delete " +
+            "Slideshow Print Resize Show on map Open with Copy to Move to Rename Hide"
+        assertFalse(SparseOcrPolicy.shouldRead(toolbar))
+        assertTrue(SparseOcrPolicy.shouldRead(toolbar, largeImage = true))
+    }
+
+    @Test
     fun the_ocr_text_is_marked_and_appended() {
         assertEquals(
             "OCR TEXT:\nHello",

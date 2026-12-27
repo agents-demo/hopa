@@ -972,4 +972,274 @@ class AnchorDecisionPolicyTest {
         assertEquals("ui.tap", next.action.kind)
         assertEquals("n", next.action.ref)
     }
+
+    private val c = "com.google.android.contacts:id/"
+    private val contactsGoal = "Create a new contact for Hugo Pereira. Their number is +13920741751."
+
+    private fun contactsPolicy(): AnchorDecisionPolicy {
+        val contacts = AnchorCatalog.load(listOf("contacts")).single()
+        val parsed = MissionParser.parse(contacts, contactsGoal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        return AnchorDecisionPolicy(contactsGoal, listOf(contacts), mission = parsed)
+    }
+
+    private fun contactsList() = screen(
+        "com.google.android.contacts",
+        ObservationNode(
+            ref = "fab",
+            type = BUTTON,
+            id = c + "floating_action_button",
+            description = "Create contact",
+            clickable = true,
+        ),
+        ObservationNode(type = EDIT, id = c + "open_search_bar", text = "Search contacts", clickable = true),
+        ObservationNode(id = c + "nav_manage", description = "Fix & manage", clickable = true),
+    )
+
+    private fun contactsEditor(
+        first: String = "First name",
+        last: String = "Last name",
+        phone: String = "Phone",
+        focused: String = "",
+        phoneFilled: Boolean = false,
+        label: String? = null,
+        labelMenu: Boolean = false,
+        emptyPhoneField: Boolean = false,
+    ) = screen(
+        "com.google.android.contacts",
+        ObservationNode(ref = "save", type = BUTTON, id = c + "toolbar_button", text = "Save", clickable = true),
+        ObservationNode(id = c + "contact_editor_fragment"),
+        ObservationNode(text = "Create contact"),
+        ObservationNode(
+            ref = "first",
+            type = EDIT,
+            text = first,
+            clickable = true,
+            focused = focused == "first",
+        ),
+        ObservationNode(
+            ref = "last",
+            type = EDIT,
+            text = last,
+            clickable = true,
+            focused = focused == "last",
+        ),
+        ObservationNode(
+            ref = "phone",
+            type = EDIT,
+            text = phone,
+            clickable = true,
+            focused = focused == "phone",
+        ),
+        *if (phoneFilled) arrayOf(ObservationNode(id = c + "delete_button")) else emptyArray(),
+        *if (label != null) {
+            arrayOf(
+                ObservationNode(
+                    ref = "spinner",
+                    type = "android.widget.Spinner",
+                    text = label,
+                    description = "$label Phone",
+                    clickable = true,
+                ),
+            )
+        } else {
+            emptyArray()
+        },
+        *if (labelMenu) {
+            arrayOf(
+                ObservationNode(
+                    ref = "menu-mobile",
+                    type = "android.widget.CheckedTextView",
+                    id = "android:id/text1",
+                    text = "Mobile",
+                    clickable = true,
+                ),
+                ObservationNode(
+                    ref = "menu-home",
+                    type = "android.widget.CheckedTextView",
+                    id = "android:id/text1",
+                    text = "Home",
+                    clickable = true,
+                ),
+                ObservationNode(
+                    ref = "menu-work",
+                    type = "android.widget.CheckedTextView",
+                    id = "android:id/text1",
+                    text = "Work",
+                    clickable = true,
+                ),
+            )
+        } else {
+            emptyArray()
+        },
+        *if (emptyPhoneField) {
+            arrayOf(ObservationNode(ref = "phone-2", type = EDIT, text = "Phone", clickable = true))
+        } else {
+            emptyArray()
+        },
+    )
+
+    private fun contactsDetail(name: String) = screen(
+        "com.google.android.contacts",
+        ObservationNode(id = c + "menu_insert_or_edit", description = "Edit contact", clickable = true),
+        ObservationNode(id = c + "contact_card"),
+        ObservationNode(id = c + "large_title", text = name),
+    )
+
+    @Test
+    fun `contacts add mission walks the list, the editor and the detail page`() {
+        val p = contactsPolicy()
+        // The scenario step launches the app from wherever the phone is.
+        val launch =
+            p.on(contactsGoal, screen("com.android.launcher", ObservationNode(text = "Home"))) as Decision.Act
+        assertEquals("ui.launch", launch.action.kind)
+        assertEquals("com.google.android.contacts", launch.action.app)
+
+        val fab = p.on(contactsGoal, contactsList()) as Decision.Act
+        assertEquals("ui.tap", fab.action.kind)
+        assertEquals("fab", fab.action.ref)
+
+        assertEquals("first", (p.on(contactsGoal, contactsEditor()) as Decision.Act).action.ref)
+        val first = p.on(contactsGoal, contactsEditor(focused = "first")) as Decision.Act
+        assertEquals("ui.type", first.action.kind)
+        assertEquals("Hugo", first.action.text)
+        assertEquals("first", first.action.ref)
+
+        assertEquals("last", (p.on(contactsGoal, contactsEditor(first = "Hugo")) as Decision.Act).action.ref)
+        val last = p.on(contactsGoal, contactsEditor(first = "Hugo", focused = "last")) as Decision.Act
+        assertEquals("ui.type", last.action.kind)
+        assertEquals("Pereira", last.action.text)
+        assertEquals("last", last.action.ref)
+
+        assertEquals(
+            "phone",
+            (p.on(contactsGoal, contactsEditor(first = "Hugo", last = "Pereira")) as Decision.Act).action.ref,
+        )
+        val phone =
+            p.on(contactsGoal, contactsEditor(first = "Hugo", last = "Pereira", focused = "phone")) as Decision.Act
+        assertEquals("ui.type", phone.action.kind)
+        assertEquals("+13920741751", phone.action.text)
+        assertEquals("phone", phone.action.ref)
+
+        // The app shows the number formatted; the field's delete button marks it filled.
+        val save = p.on(
+            contactsGoal,
+            contactsEditor(
+                first = "Hugo",
+                last = "Pereira",
+                phone = "+1 392-074-1751",
+                phoneFilled = true,
+            ),
+        ) as Decision.Act
+        assertEquals("ui.tap", save.action.kind)
+        assertEquals("save", save.action.ref)
+
+        val done = p.on(contactsGoal, contactsDetail("Hugo Pereira")) as Decision.Say
+        assertNull(done.error)
+        assertTrue(done.answer.contains("Contact detail page"), done.answer)
+    }
+
+    @Test
+    fun `contacts first-run prompt and notification ask lead back to the list`() {
+        val p = contactsPolicy()
+        p.on(contactsGoal, screen("com.android.launcher", ObservationNode(text = "Home")))
+        val promo = screen(
+            "com.google.android.contacts",
+            ObservationNode(id = "android:id/product_lockup", clickable = true),
+            ObservationNode(id = "android:id/product_name", text = "Contacts"),
+            ObservationNode(ref = "skip", type = BUTTON, id = "android:id/button2", text = "Skip", clickable = true),
+            ObservationNode(id = "android:id/button1", type = BUTTON, text = "Sign in", clickable = true),
+        )
+        assertEquals("skip", (p.on(contactsGoal, promo) as Decision.Act).action.ref)
+
+        val q = contactsPolicy()
+        q.on(contactsGoal, screen("com.android.launcher", ObservationNode(text = "Home")))
+        val ask = screen(
+            "com.google.android.permissioncontroller",
+            ObservationNode(id = "com.android.permissioncontroller:id/grant_dialog", clickable = true),
+            ObservationNode(
+                ref = "allow",
+                type = BUTTON,
+                id = "com.android.permissioncontroller:id/permission_allow_button",
+                text = "Allow",
+                clickable = true,
+            ),
+            ObservationNode(
+                ref = "deny",
+                type = BUTTON,
+                id = "com.android.permissioncontroller:id/permission_deny_button",
+                text = "Don\u2019t allow",
+                clickable = true,
+            ),
+            ObservationNode(
+                id = "com.android.permissioncontroller:id/permission_message",
+                text = "Allow Contacts to send you notifications?",
+            ),
+        )
+        assertEquals("deny", (q.on(contactsGoal, ask) as Decision.Act).action.ref)
+    }
+
+    @Test
+    fun `contacts draft mission selects the phone label and stops before save`() {
+        val goal = "Go to the new contact screen and enter the following details: " +
+            "First Name: Grace, Last Name: Taylor, Phone: 799-802-1530, " +
+            "Phone Label: Work. Do NOT hit save."
+        val contacts = AnchorCatalog.load(listOf("contacts")).single()
+        val parsed = MissionParser.parse(contacts, goal)
+        assertEquals("OK", parsed.status, parsed.reason)
+        val p = AnchorDecisionPolicy(goal, listOf(contacts), mission = parsed)
+        p.on(goal, screen("com.android.launcher", ObservationNode(text = "Home")))
+        p.on(goal, contactsList())
+        assertEquals("first", (p.on(goal, contactsEditor()) as Decision.Act).action.ref)
+        assertEquals("ui.type", (p.on(goal, contactsEditor(focused = "first")) as Decision.Act).action.kind)
+        assertEquals("last", (p.on(goal, contactsEditor(first = "Grace")) as Decision.Act).action.ref)
+        assertEquals(
+            "ui.type",
+            (p.on(goal, contactsEditor(first = "Grace", focused = "last")) as Decision.Act).action.kind,
+        )
+        assertEquals(
+            "phone",
+            (p.on(goal, contactsEditor(first = "Grace", last = "Taylor")) as Decision.Act).action.ref,
+        )
+        assertEquals(
+            "ui.type",
+            (p.on(goal, contactsEditor(first = "Grace", last = "Taylor", focused = "phone")) as Decision.Act)
+                .action.kind,
+        )
+        val filled = contactsEditor(
+            first = "Grace",
+            last = "Taylor",
+            phone = "799-802-1530",
+            phoneFilled = true,
+            label = "Mobile",
+        )
+        // The phone label defaults to Mobile; the draft mission opens its menu.
+        val spin = p.on(goal, filled) as Decision.Act
+        assertEquals("ui.tap", spin.action.kind)
+        assertEquals("spinner", spin.action.ref)
+        // The popup rows are android:id/text1 CheckedTextViews in the tree.
+        val menu = contactsEditor(
+            first = "Grace",
+            last = "Taylor",
+            phone = "799-802-1530",
+            phoneFilled = true,
+            label = "Mobile",
+            labelMenu = true,
+        )
+        val pick = p.on(goal, menu) as Decision.Act
+        assertEquals("ui.tap", pick.action.kind)
+        assertEquals("menu-work", pick.action.ref)
+        // The editor shows the Work label and never taps Save.
+        val final = contactsEditor(
+            first = "Grace",
+            last = "Taylor",
+            phone = "799-802-1530",
+            phoneFilled = true,
+            label = "Work",
+            emptyPhoneField = true,
+        )
+        val done = p.on(goal, final) as Decision.Say
+        assertNull(done.error)
+        assertTrue(done.answer.contains("not saved"), done.answer)
+    }
 }

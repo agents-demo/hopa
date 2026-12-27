@@ -367,10 +367,23 @@ class AnchorPlanSource(
         available: List<AnchorCapability>,
         goal: String,
     ): PlannedStep? {
-        val line = firstLine(reply) ?: return null
+        val trimmed = reply.trim()
+        val line = firstLine(trimmed) ?: return null
         val colon = line.indexOf(':')
         val target = if (colon > 0) line.substring(0, colon).trim() else line.trim()
-        val text = if (colon > 0) line.substring(colon + 1).trim() else ""
+        val firstText = if (colon > 0) line.substring(colon + 1).trim() else ""
+        // A general-loop step often carries copied records (recipes, notes,
+        // addresses) that run past one line. Keep continuation lines as part
+        // of the same step instead of dropping them after the first line.
+        val continuation = trimmed.lineSequence()
+            .dropWhile { it.trim().isEmpty() || it.trim() == line }
+            .joinToString("\n") { it.trimEnd() }
+            .trim()
+        val joined = listOf(firstText, continuation).filter { it.isNotEmpty() }.joinToString("\n")
+        val text = when (target.lowercase()) {
+            "done", "model" -> joined
+            else -> firstText
+        }
         when (target.lowercase()) {
             "done" -> return PlannedStep.Done(text)
             "model" -> return PlannedStep.Model(text.ifBlank { goal })
@@ -424,12 +437,31 @@ class AnchorPlanSource(
                 "nothing else.\n",
         )
         append(
+            "A model step that only gathers information for a later step must ask for the values " +
+                "the GOAL needs, not list every row or item on the screen. Keep its wording short. " +
+                "If it reads records for a later app step, carry every field they show (name, " +
+                "amount, category, note) into the next step, leaving out any marker or " +
+                "instruction that only selected the row and is not part of the record.\n",
+        )
+        append(
+            "Preserve the GOAL's exact format and separators in each model step: if it asks for " +
+                "a blank line between merged notes, commas between titles, or a specific field " +
+                "order, state that same format instead of rewording it as simple lines.\n",
+        )
+        append(
+            "If a SUCCESS step answer explicitly says the task is complete, reply " +
+                "\"done: <that answer>\" immediately; never plan a verification pass just to " +
+                "re-check the app.\n",
+        )
+        append(
             "One step per reply. Use the results of the steps already done; never invent new values. " +
                 "An app marked [sends] still asks the person before an outward send runs.\n",
         )
         append(
             "Reply with exactly one line: either \"lookup: <app id>\" or " +
-                "\"<target>: <text>\", where target is one of the app ids below, \"model\" or \"done\".\n\n",
+                "\"<target>: <text>\", where target is one of the app ids below, \"model\" or \"done\". " +
+                "A model step that carries copied records may continue its text on following lines; " +
+                "they are read as part of the same step.\n\n",
         )
         append("SUPPORTED ANCHOR APPS:\n")
         append(AnchorCapabilityCatalog.compactDigest(capabilities))
@@ -467,10 +499,29 @@ class AnchorPlanSource(
                 "(including the final send), write \"done: <the answer the person reads>\" and plan " +
                 "nothing else.\n",
         )
+        append(
+            "A model step that only gathers information for a later step must ask for the values " +
+                "the GOAL needs, not list every row or item on the screen. Keep its wording short. " +
+                "If it reads records for a later app step, carry every field they show (name, " +
+                "amount, category, note) into the next step, leaving out any marker or " +
+                "instruction that only selected the row and is not part of the record.\n",
+        )
+        append(
+            "Preserve the GOAL's exact format and separators in each model step: if it asks for " +
+                "a blank line between merged notes, commas between titles, or a specific field " +
+                "order, state that same format instead of rewording it as simple lines.\n",
+        )
+        append(
+            "If a SUCCESS step answer explicitly says the task is complete, reply " +
+                "\"done: <that answer>\" immediately; never plan a verification pass just to " +
+                "re-check the app.\n",
+        )
         append("One step per reply. Use the results of the steps already done; never invent new values.\n")
         append(
             "Reply with exactly one line: either \"lookup: <app id>\" or " +
-                "\"<target>: <text>\", where target is one of the app ids below, \"model\" or \"done\".\n\n",
+                "\"<target>: <text>\", where target is one of the app ids below, \"model\" or \"done\". " +
+                "A model step that carries copied records may continue its text on following lines; " +
+                "they are read as part of the same step.\n\n",
         )
         append("SUPPORTED ANCHOR APPS:\n")
         append(AnchorCapabilityCatalog.indexDigest(capabilities))
@@ -523,7 +574,7 @@ class AnchorPlanSource(
         return """
             root ::= ws target ": " text nl? ws
             target ::= ${targets.joinToString(" | ") { "\"$it\"" }}
-            text ::= [^\n]{1,240}
+            text ::= [^\n]{1,2000}
             ws ::= [ \t]*
             nl ::= "\n"
         """.trimIndent()

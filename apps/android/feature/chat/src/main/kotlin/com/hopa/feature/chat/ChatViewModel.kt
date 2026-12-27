@@ -415,10 +415,15 @@ class ChatViewModel @Inject constructor(
         if (com.hopa.catalog.routing.AppFunctionIntent.asks(goal)) {
             return ""
         }
+        if (settings.stepSource == "graph") {
+            return "Anchors only"
+        }
+        if (settings.stepSource == "auto" && settings.plannerFirst) {
+            return ""
+        }
         val target = runCatching { container.graphTarget(goal) }.getOrNull()
         return when {
             target != null -> "Anchors \u00B7 ${target.name}"
-            settings.stepSource == "graph" -> "Anchors only"
             else -> ""
         }
     }

@@ -34,6 +34,13 @@ class ScrollGeometryTest {
     }
 
     @Test
+    fun a_low_anchor_stays_above_the_system_gesture_inset() {
+        val points = geometry.swipe(screen, "down", anchorX = 540, anchorY = 1900)
+        assertTrue(points[1] <= screen.height - 200, "start was ${points[1]}")
+        assertTrue(points[3] >= 100, "end was ${points[3]}")
+    }
+
+    @Test
     fun an_unknown_direction_still_scrolls_down() {
         assertEquals(
             geometry.swipe(screen, "down").toList(),

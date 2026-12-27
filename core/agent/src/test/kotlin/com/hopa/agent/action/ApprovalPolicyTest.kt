@@ -120,6 +120,183 @@ class ApprovalPolicyTest {
     }
 
     @Test
+    fun a_blank_add_button_in_an_expense_list_is_not_a_payment() {
+        val action = Action(kind = "ui.tap", ref = "e67")
+        val observation = Observation(
+            id = "obs-expense",
+            timestamp = 0,
+            screenSize = ScreenSize(1080, 2400),
+            app = "com.arduia.expense",
+            text = "Rent Payment\n145.51\nUSD",
+            tree = ObservationNode(
+                ref = "e0",
+                type = "root",
+                children = listOf(
+                    ObservationNode(
+                        ref = "e67",
+                        type = "ImageButton",
+                        id = "com.arduia.expense:id/fb_main_add",
+                        clickable = true,
+                    ),
+                ),
+            ),
+        )
+        assertEquals(RiskLevel.READ, policy.classify(action, observation))
+        assertFalse(policy.requiresApproval(action, observation))
+    }
+
+    @Test
+    fun a_pay_button_id_on_a_billing_screen_still_asks() {
+        val action = Action(kind = "ui.tap", ref = "pay")
+        val observation = Observation(
+            id = "obs-pay",
+            timestamp = 0,
+            screenSize = ScreenSize(1080, 2400),
+            app = "com.example.shop",
+            text = "Checkout\nTotal $19.99",
+            tree = ObservationNode(
+                ref = "e0",
+                type = "root",
+                children = listOf(
+                    ObservationNode(
+                        ref = "pay",
+                        type = "ImageButton",
+                        id = "com.example.shop:id/pay_button",
+                        clickable = true,
+                    ),
+                ),
+            ),
+        )
+        assertEquals(RiskLevel.PAYMENT, policy.classify(action, observation))
+        assertTrue(policy.requiresApproval(action, observation))
+    }
+
+    @Test
+    fun scrolling_an_expense_list_named_payment_is_not_a_payment() {
+        val action = Action(kind = "ui.scroll", direction = "down")
+        val observation = screen("Rent Payment\n145.51\nUSD\nFreelance Payment\n\$145.98")
+        assertEquals(RiskLevel.READ, policy.classify(action, observation))
+        assertFalse(policy.requiresApproval(action, observation))
+    }
+
+    @Test
+    fun swiping_or_scrolling_a_payment_or_receipt_image_is_not_a_payment() {
+        val observation = screen("Order\nTotal \$19.99\nPay now")
+        for (kind in listOf("ui.swipe", "ui.scroll")) {
+            val action = Action(kind = kind, direction = "down")
+            assertEquals(RiskLevel.READ, policy.classify(action, observation), kind)
+            assertFalse(policy.requiresApproval(action, observation), kind)
+        }
+    }
+
+    @Test
+    fun a_coordinate_gesture_on_a_receipt_image_is_not_a_payment() {
+        val observation = Observation(
+            id = "obs-receipt",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            text = "OCR TEXT:\nFuture Tech LLC\nMonitor Stand, \$33.22\nThank you for your purchase!",
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(
+                        ref = "e9",
+                        type = "ImageView",
+                        id = "com.simplemobiletools.gallery.pro:id/subsampling_view",
+                        clickable = true,
+                        bounds = listOf(0, 0, 1080, 2400),
+                    ),
+                ),
+            ),
+        )
+        val action = Action(kind = "ui.doubleTap", x = 540, y = 1200)
+        assertEquals(RiskLevel.READ, policy.classify(action, observation))
+    }
+
+    @Test
+    fun tapping_outside_a_popup_on_a_receipt_image_is_not_a_payment() {
+        // The OCR text of the receipt in the gallery carries an amount and
+        // "purchase", but tapping the popup's dimmed backdrop is not buying
+        // anything: the accessibility tree only has the popup's own entries.
+        val observation = Observation(
+            id = "obs-receipt-popup",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            text = "OCR TEXT:\nreceipt.png\nFuture Tech LLC\nMonitor Stand, \$33.22\n" +
+                "Thank you for your purchase!\nRotate right\nRotate left",
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(
+                        ref = "e4",
+                        type = "LinearLayout",
+                        clickable = true,
+                        bounds = listOf(565, 274, 1080, 400),
+                        children = listOf(ObservationNode(text = "Rotate right")),
+                    ),
+                    ObservationNode(
+                        ref = "e8",
+                        type = "LinearLayout",
+                        clickable = true,
+                        bounds = listOf(565, 400, 1080, 526),
+                        children = listOf(ObservationNode(text = "Rotate left")),
+                    ),
+                ),
+            ),
+        )
+        val action = Action(kind = "ui.tap", x = 300, y = 400)
+        assertEquals(RiskLevel.READ, policy.classify(action, observation))
+    }
+
+    @Test
+    fun tapping_a_transaction_named_payment_is_not_a_payment() {
+        val action = Action(kind = "ui.tap", ref = "row")
+        val observation = Observation(
+            id = "obs-expense-row",
+            timestamp = 0,
+            screenSize = ScreenSize(1080, 2400),
+            text = "Freelance Payment\n\$145.98",
+            tree = ObservationNode(
+                ref = "e0",
+                type = "root",
+                children = listOf(
+                    ObservationNode(
+                        ref = "row",
+                        type = "RelativeLayout",
+                        clickable = true,
+                        children = listOf(
+                            ObservationNode(text = "Freelance Payment"),
+                            ObservationNode(text = "\$145.98"),
+                        ),
+                    ),
+                ),
+            ),
+        )
+        assertEquals(RiskLevel.READ, policy.classify(action, observation))
+        assertFalse(policy.requiresApproval(action, observation))
+    }
+
+    @Test
+    fun a_bare_payment_button_on_a_total_still_asks() {
+        val action = Action(kind = "ui.tap", ref = "pay")
+        val observation = Observation(
+            id = "obs-pay-label",
+            timestamp = 0,
+            screenSize = ScreenSize(1080, 2400),
+            text = "Total \$10.00\nPayment",
+            tree = ObservationNode(
+                ref = "e0",
+                type = "root",
+                children = listOf(
+                    ObservationNode(ref = "pay", type = "Button", text = "Payment", clickable = true),
+                ),
+            ),
+        )
+        assertEquals(RiskLevel.PAYMENT, policy.classify(action, observation))
+        assertTrue(policy.requiresApproval(action, observation))
+    }
+
+    @Test
     fun typing_on_a_payment_screen_still_asks_wherever_the_amount_is() {
         // Typing keeps the whole-screen check: a card field on a checkout page
         // must stay gated even when the amount and the pay button sit in other
@@ -215,6 +392,134 @@ class ApprovalPolicyTest {
         )
         assertEquals(RiskLevel.PAYMENT, policy.classify(action, observation))
         assertTrue(policy.requiresApproval(action, observation))
+    }
+
+    @Test
+    fun an_unlabeled_control_on_a_checkout_screen_still_asks() {
+        val observation = Observation(
+            id = "obs-blank",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            text = "Total \$20.00\nOrder",
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(ref = "target", type = "View", clickable = true),
+                ),
+            ),
+        )
+        val action = Action(kind = "ui.tap", ref = "target")
+        assertEquals(RiskLevel.PAYMENT, policy.classify(action, observation))
+    }
+
+    @Test
+    fun an_id_only_pay_button_on_a_total_screen_asks() {
+        val observation = Observation(
+            id = "obs-id-pay",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            text = "Total \$19.99",
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(
+                        ref = "target",
+                        type = "ImageButton",
+                        id = "com.example.shop:id/pay_button",
+                        clickable = true,
+                    ),
+                ),
+            ),
+        )
+        val action = Action(kind = "ui.tap", ref = "target")
+        assertEquals(RiskLevel.PAYMENT, policy.classify(action, observation))
+    }
+
+    @Test
+    fun a_compound_pay_now_label_is_still_a_payment() {
+        val observation = Observation(
+            id = "obs-compound",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(ref = "total", type = "View", children = listOf(ObservationNode(text = "Total \$5.00"))),
+                    ObservationNode(ref = "target", type = "Button", text = "PayNow", clickable = true),
+                ),
+            ),
+        )
+        val action = Action(kind = "ui.tap", ref = "target")
+        assertEquals(RiskLevel.PAYMENT, policy.classify(action, observation))
+    }
+
+    @Test
+    fun a_payment_word_on_the_summary_still_gates_a_confirm_button() {
+        val observation = Observation(
+            id = "obs-payment-confirm",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(ref = "summary", type = "View", children = listOf(
+                        ObservationNode(text = "Total \$10.00"),
+                        ObservationNode(text = "Payment"),
+                    )),
+                    ObservationNode(ref = "target", type = "Button", text = "Confirm", clickable = true),
+                ),
+            ),
+        )
+        val action = Action(kind = "ui.tap", ref = "target")
+        assertEquals(RiskLevel.PAYMENT, policy.classify(action, observation))
+    }
+
+    @Test
+    fun comment_post_and_reply_actions_ask() {
+        val observation = Observation(
+            id = "obs-comment",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            text = "Comments 2\nAdd a thought or question",
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(ref = "post", type = "Button", text = "Post", clickable = true),
+                    ObservationNode(ref = "reply", type = "Button", text = "Reply", clickable = true),
+                    ObservationNode(ref = "submit", type = "Button", text = "Submit", clickable = true),
+                ),
+            ),
+        )
+        for (ref in listOf("post", "reply", "submit")) {
+            val action = Action(kind = "ui.tap", ref = ref)
+            assertEquals(RiskLevel.SENSITIVE, policy.classify(action, observation), ref)
+            assertTrue(policy.requiresApproval(action, observation), ref)
+        }
+    }
+
+    @Test
+    fun a_generic_submit_without_a_conversation_context_stays_read() {
+        val observation = Observation(
+            id = "obs-form",
+            timestamp = 1,
+            screenSize = ScreenSize(1080, 2400),
+            text = "Canvas",
+            tree = ObservationNode(
+                type = "root",
+                children = listOf(
+                    ObservationNode(ref = "submit", type = "Button", text = "Submit", clickable = true),
+                    ObservationNode(ref = "post", type = "Button", text = "Post", clickable = true),
+                ),
+            ),
+        )
+        assertEquals(
+            RiskLevel.READ,
+            policy.classify(Action(kind = "ui.tap", ref = "submit"), observation),
+        )
+        assertEquals(
+            RiskLevel.READ,
+            policy.classify(Action(kind = "ui.tap", ref = "post"), observation),
+        )
     }
 
     @Test

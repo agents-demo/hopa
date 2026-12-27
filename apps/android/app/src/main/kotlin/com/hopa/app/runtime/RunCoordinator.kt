@@ -167,6 +167,7 @@ class RunCoordinator(
             replay = active.replaySkills,
             instantCommands = !typed && active.instantCommands,
             useGraphs = (offlineGraphOnly || !typed) && active.stepSource != "model",
+            plannerFirst = allowModel && !typed && active.stepSource == "auto" && active.plannerFirst,
             graphFallback = allowModel && !typed && active.stepSource != "graph",
             // Planner-routed anchor chains (ADR-0037) ride the same Steps
             // setting as the anchors: off in Model-only steps.

@@ -1,204 +1,69 @@
 {
   "name": "Contacts - next-state cases",
-  "provenance": "Case inputs follow the Contacts mission templates in app.json: 'Create a new contact for Alice Johnson. Their number is +14155550123.' (add_contact) and 'Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.' (new_contact_draft). 'calls' is the UI history (last element = current state in graph.json); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must produce, or 'ask_model' when the engine must fall back to the model. The rules key on the mission kind and progress state, never on concrete contact values. The Save tap in add_contact is approval-gated; the draft mission ends on s12 without saving. Illustrative, NOT held-out evaluation data.",
+  "provenance": "DRAFT, not yet reviewed or shipped. Case inputs follow the Contacts mission templates in app.json ('Create a new contact for ${firstname} ${lastname}. Their number is ${number}.' and the draft task 'Go to the new contact screen and enter the following details: First Name: ${firstname}, Last Name: ${lastname}, Phone: ${number}, Phone Label: ${label}. Do NOT hit save.'). 'calls' is the UI history (last element = current state in graph.json); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must produce, or 'ask_model' when the engine must fall back to the model. The rules key on the mission kind, never on the concrete values, so any values behave identically. Illustrative, NOT held-out evaluation data. Additional cases (x-prefixed state ids) exercise the live Google Contacts 4.94.17 rules added alongside the AndroidWorld emulator flow.",
   "cases": [
     {
-      "id": "c01-add-home-open-create",
-      "task": "Create a new contact for Alice Johnson. Their number is +14155550123.",
+      "id": "c01-first-run-skip-sign-in",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "s2"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c02-permission-ask-deny",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "s3"
+      ],
+      "options": [
+        "s1",
+        "finish"
+      ],
+      "expected": "s1"
+    },
+    {
+      "id": "c03-list-open-editor",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
       "kind": "add_contact",
       "question": "",
       "calls": [
         "s1"
       ],
       "options": [
-        "s2",
+        "s4",
         "finish"
       ],
-      "expected": "s2"
+      "expected": "s4"
     },
     {
-      "id": "c02-add-chooser-default-account",
-      "task": "Create a new contact for Alice Johnson. Their number is +14155550123.",
+      "id": "c04-editor-focus-first-name",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
       "kind": "add_contact",
       "question": "",
       "calls": [
-        "s1",
-        "s2"
+        "s4"
       ],
       "options": [
-        "s3",
-        "finish"
-      ],
-      "expected": "s3"
-    },
-    {
-      "id": "c03-add-type-name",
-      "task": "Create a new contact for Alice Johnson. Their number is +14155550123.",
-      "kind": "add_contact",
-      "question": "",
-      "calls": [
-        "s1",
-        "s2",
-        "s3"
-      ],
-      "options": [
-        "s4a",
-        "s5",
-        "finish"
-      ],
-      "expected": "s4a"
-    },
-    {
-      "id": "c04-add-close-keyboard",
-      "task": "Create a new contact for Alice Johnson. Their number is +14155550123.",
-      "kind": "add_contact",
-      "question": "",
-      "calls": [
-        "s1",
-        "s2",
-        "s3",
-        "s4a"
-      ],
-      "options": [
-        "s4b",
-        "finish"
-      ],
-      "expected": "s4b"
-    },
-    {
-      "id": "c04-add-focus-phone",
-      "task": "Create a new contact for Alice Johnson. Their number is +14155550123.",
-      "kind": "add_contact",
-      "question": "",
-      "calls": [
-        "s1",
-        "s2",
-        "s3",
-        "s4a",
-        "s4b"
-      ],
-      "options": [
-        "s8",
-        "finish"
-      ],
-      "expected": "s8"
-    },
-    {
-      "id": "c05-add-type-phone",
-      "task": "Create a new contact for Alice Johnson. Their number is +14155550123.",
-      "kind": "add_contact",
-      "question": "",
-      "calls": [
-        "s1",
-        "s2",
-        "s3",
-        "s4a",
-        "s4b",
-        "s8"
-      ],
-      "options": [
-        "s9",
-        "finish"
-      ],
-      "expected": "s9"
-    },
-    {
-      "id": "c06-add-close-keyboard",
-      "task": "Create a new contact for Alice Johnson. Their number is +14155550123.",
-      "kind": "add_contact",
-      "question": "",
-      "calls": [
-        "s1",
-        "s2",
-        "s3",
-        "s4a",
-        "s4b",
-        "s8",
-        "s9"
-      ],
-      "options": [
-        "s10",
-        "finish"
-      ],
-      "expected": "s10"
-    },
-    {
-      "id": "c07-add-ask-save",
-      "task": "Create a new contact for Alice Johnson. Their number is +14155550123.",
-      "kind": "add_contact",
-      "question": "",
-      "calls": [
-        "s1",
-        "s2",
-        "s3",
-        "s4a",
-        "s4b",
-        "s8",
-        "s9",
-        "s10"
-      ],
-      "options": [
-        "s10",
-        "s11",
-        "finish"
-      ],
-      "expected": "s10"
-    },
-    {
-      "id": "c08-draft-home-open-create",
-      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
-      "kind": "new_contact_draft",
-      "question": "",
-      "calls": [
-        "s1"
-      ],
-      "options": [
-        "s2",
-        "finish"
-      ],
-      "expected": "s2"
-    },
-    {
-      "id": "c09-draft-chooser-default-account",
-      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
-      "kind": "new_contact_draft",
-      "question": "",
-      "calls": [
-        "s1",
-        "s2"
-      ],
-      "options": [
-        "s3",
-        "finish"
-      ],
-      "expected": "s3"
-    },
-    {
-      "id": "c10-draft-show-more",
-      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
-      "kind": "new_contact_draft",
-      "question": "",
-      "calls": [
-        "s1",
-        "s2",
-        "s3"
-      ],
-      "options": [
-        "s4a",
         "s5",
         "finish"
       ],
       "expected": "s5"
     },
     {
-      "id": "c11-draft-type-first",
-      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
-      "kind": "new_contact_draft",
+      "id": "c05-first-name-focused-type",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
       "question": "",
       "calls": [
-        "s1",
-        "s2",
-        "s3",
         "s5"
       ],
       "options": [
@@ -208,54 +73,26 @@
       "expected": "s6"
     },
     {
-      "id": "c12-draft-type-last",
-      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
-      "kind": "new_contact_draft",
+      "id": "c06-first-name-typed-focus-last",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
       "question": "",
       "calls": [
-        "s1",
-        "s2",
-        "s3",
-        "s5",
         "s6"
       ],
       "options": [
-        "s7a",
+        "s7",
         "finish"
       ],
-      "expected": "s7a"
+      "expected": "s7"
     },
     {
-      "id": "c13a-draft-close-keyboard",
-      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
-      "kind": "new_contact_draft",
+      "id": "c07-last-name-focused-type",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
       "question": "",
       "calls": [
-        "s1",
-        "s2",
-        "s3",
-        "s5",
-        "s6",
-        "s7a"
-      ],
-      "options": [
-        "s7b",
-        "finish"
-      ],
-      "expected": "s7b"
-    },
-    {
-      "id": "c13-draft-focus-phone",
-      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
-      "kind": "new_contact_draft",
-      "question": "",
-      "calls": [
-        "s1",
-        "s2",
-        "s3",
-        "s5",
-        "s6",
-        "s7b"
+        "s7"
       ],
       "options": [
         "s8",
@@ -264,18 +101,11 @@
       "expected": "s8"
     },
     {
-      "id": "c14-draft-type-phone",
-      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
-      "kind": "new_contact_draft",
+      "id": "c08-names-typed-focus-phone",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
       "question": "",
       "calls": [
-        "s1",
-        "s2",
-        "s3",
-        "s5",
-        "s6",
-        "s7a",
-        "s7b",
         "s8"
       ],
       "options": [
@@ -285,18 +115,11 @@
       "expected": "s9"
     },
     {
-      "id": "c15-draft-close-keyboard",
-      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
-      "kind": "new_contact_draft",
+      "id": "c09-phone-focused-type",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
       "question": "",
       "calls": [
-        "s1",
-        "s2",
-        "s3",
-        "s5",
-        "s6",
-        "s7b",
-        "s8",
         "s9"
       ],
       "options": [
@@ -306,68 +129,482 @@
       "expected": "s10"
     },
     {
-      "id": "c16-draft-open-label",
-      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
-      "kind": "new_contact_draft",
+      "id": "c10-phone-typed-save",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
       "question": "",
       "calls": [
-        "s1",
-        "s2",
-        "s3",
-        "s5",
-        "s6",
-        "s7b",
-        "s8",
-        "s9",
         "s10"
       ],
       "options": [
-        "s10",
         "s11",
         "finish"
       ],
       "expected": "s11"
     },
     {
-      "id": "c17-draft-pick-label",
-      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
-      "kind": "new_contact_draft",
+      "id": "c11-editor-already-open",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
       "question": "",
       "calls": [
-        "s1",
-        "s2",
-        "s3",
+        "s4"
+      ],
+      "options": [
         "s5",
-        "s6",
-        "s7b",
-        "s8",
-        "s9",
-        "s10",
+        "finish"
+      ],
+      "expected": "s5"
+    },
+    {
+      "id": "c12-detail-page-abstains",
+      "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
         "s11"
       ],
       "options": [
+        "finish"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c13-unrelated-task-abstains",
+      "task": "Delete the contact Hugo Pereira",
+      "kind": "",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c14-draft-list-open-editor",
+      "task": "Go to the new contact screen and enter the following details: First Name: ${firstname}, Last Name: ${lastname}, Phone: ${number}, Phone Label: ${label}. Do NOT hit save.",
+      "kind": "draft_contact",
+      "question": "",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s4",
+        "finish"
+      ],
+      "expected": "s4"
+    },
+    {
+      "id": "c15-draft-editor-phone-typed-open-label",
+      "task": "Go to the new contact screen and enter the following details: First Name: ${firstname}, Last Name: ${lastname}, Phone: ${number}, Phone Label: ${label}. Do NOT hit save.",
+      "kind": "draft_contact",
+      "question": "",
+      "calls": [
+        "s10"
+      ],
+      "options": [
+        "s11",
         "s12",
         "finish"
       ],
       "expected": "s12"
     },
     {
-      "id": "c18-draft-done-no-save",
-      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
-      "kind": "new_contact_draft",
+      "id": "c16-draft-label-popup-pick-label",
+      "task": "Go to the new contact screen and enter the following details: First Name: ${firstname}, Last Name: ${lastname}, Phone: ${number}, Phone Label: ${label}. Do NOT hit save.",
+      "kind": "draft_contact",
       "question": "",
       "calls": [
-        "s1",
-        "s2",
-        "s3",
-        "s5",
-        "s6",
-        "s7b",
-        "s8",
-        "s9",
-        "s10",
-        "s11",
         "s12"
+      ],
+      "options": [
+        "s13",
+        "finish"
+      ],
+      "expected": "s13"
+    },
+    {
+      "id": "c17-draft-final-abstains",
+      "task": "Go to the new contact screen and enter the following details: First Name: ${firstname}, Last Name: ${lastname}, Phone: ${number}, Phone Label: ${label}. Do NOT hit save.",
+      "kind": "draft_contact",
+      "question": "",
+      "calls": [
+        "s13"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "ask_model"
+    },
+    {
+      "id": "c01-add-home-open-create",
+      "task": "Create a new contact for Alice Johnson. Their number is +14155550123.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "x1"
+      ],
+      "options": [
+        "x2",
+        "finish"
+      ],
+      "expected": "x2"
+    },
+    {
+      "id": "c02-add-chooser-default-account",
+      "task": "Create a new contact for Alice Johnson. Their number is +14155550123.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "x1",
+        "x2"
+      ],
+      "options": [
+        "x3",
+        "finish"
+      ],
+      "expected": "x3"
+    },
+    {
+      "id": "c03-add-type-name",
+      "task": "Create a new contact for Alice Johnson. Their number is +14155550123.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "x1",
+        "x2",
+        "x3"
+      ],
+      "options": [
+        "x4a",
+        "x5",
+        "finish"
+      ],
+      "expected": "x4a"
+    },
+    {
+      "id": "c04-add-close-keyboard",
+      "task": "Create a new contact for Alice Johnson. Their number is +14155550123.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "x1",
+        "x2",
+        "x3",
+        "x4a"
+      ],
+      "options": [
+        "x4b",
+        "finish"
+      ],
+      "expected": "x4b"
+    },
+    {
+      "id": "c04-add-focus-phone",
+      "task": "Create a new contact for Alice Johnson. Their number is +14155550123.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "x1",
+        "x2",
+        "x3",
+        "x4a",
+        "x4b"
+      ],
+      "options": [
+        "x8",
+        "finish"
+      ],
+      "expected": "x8"
+    },
+    {
+      "id": "c05-add-type-phone",
+      "task": "Create a new contact for Alice Johnson. Their number is +14155550123.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "x1",
+        "x2",
+        "x3",
+        "x4a",
+        "x4b",
+        "x8"
+      ],
+      "options": [
+        "x9",
+        "finish"
+      ],
+      "expected": "x9"
+    },
+    {
+      "id": "c06-add-close-keyboard",
+      "task": "Create a new contact for Alice Johnson. Their number is +14155550123.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "x1",
+        "x2",
+        "x3",
+        "x4a",
+        "x4b",
+        "x8",
+        "x9"
+      ],
+      "options": [
+        "x10",
+        "finish"
+      ],
+      "expected": "x10"
+    },
+    {
+      "id": "c07-add-ask-save",
+      "task": "Create a new contact for Alice Johnson. Their number is +14155550123.",
+      "kind": "add_contact",
+      "question": "",
+      "calls": [
+        "x1",
+        "x2",
+        "x3",
+        "x4a",
+        "x4b",
+        "x8",
+        "x9",
+        "x10"
+      ],
+      "options": [
+        "x10",
+        "x11",
+        "finish"
+      ],
+      "expected": "x10"
+    },
+    {
+      "id": "c08-draft-home-open-create",
+      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
+      "kind": "draft_contact",
+      "question": "",
+      "calls": [
+        "x1"
+      ],
+      "options": [
+        "x2",
+        "finish"
+      ],
+      "expected": "x2"
+    },
+    {
+      "id": "c09-draft-chooser-default-account",
+      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
+      "kind": "draft_contact",
+      "question": "",
+      "calls": [
+        "x1",
+        "x2"
+      ],
+      "options": [
+        "x3",
+        "finish"
+      ],
+      "expected": "x3"
+    },
+    {
+      "id": "c10-draft-show-more",
+      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
+      "kind": "draft_contact",
+      "question": "",
+      "calls": [
+        "x1",
+        "x2",
+        "x3"
+      ],
+      "options": [
+        "x4a",
+        "x5",
+        "finish"
+      ],
+      "expected": "x5"
+    },
+    {
+      "id": "c11-draft-type-first",
+      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
+      "kind": "draft_contact",
+      "question": "",
+      "calls": [
+        "x1",
+        "x2",
+        "x3",
+        "x5"
+      ],
+      "options": [
+        "x6",
+        "finish"
+      ],
+      "expected": "x6"
+    },
+    {
+      "id": "c12-draft-type-last",
+      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
+      "kind": "draft_contact",
+      "question": "",
+      "calls": [
+        "x1",
+        "x2",
+        "x3",
+        "x5",
+        "x6"
+      ],
+      "options": [
+        "x7a",
+        "finish"
+      ],
+      "expected": "x7a"
+    },
+    {
+      "id": "c13a-draft-close-keyboard",
+      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
+      "kind": "draft_contact",
+      "question": "",
+      "calls": [
+        "x1",
+        "x2",
+        "x3",
+        "x5",
+        "x6",
+        "x7a"
+      ],
+      "options": [
+        "x7b",
+        "finish"
+      ],
+      "expected": "x7b"
+    },
+    {
+      "id": "c13-draft-focus-phone",
+      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
+      "kind": "draft_contact",
+      "question": "",
+      "calls": [
+        "x1",
+        "x2",
+        "x3",
+        "x5",
+        "x6",
+        "x7b"
+      ],
+      "options": [
+        "x8",
+        "finish"
+      ],
+      "expected": "x8"
+    },
+    {
+      "id": "c14-draft-type-phone",
+      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
+      "kind": "draft_contact",
+      "question": "",
+      "calls": [
+        "x1",
+        "x2",
+        "x3",
+        "x5",
+        "x6",
+        "x7a",
+        "x7b",
+        "x8"
+      ],
+      "options": [
+        "x9",
+        "finish"
+      ],
+      "expected": "x9"
+    },
+    {
+      "id": "c15-draft-close-keyboard",
+      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
+      "kind": "draft_contact",
+      "question": "",
+      "calls": [
+        "x1",
+        "x2",
+        "x3",
+        "x5",
+        "x6",
+        "x7b",
+        "x8",
+        "x9"
+      ],
+      "options": [
+        "x10",
+        "finish"
+      ],
+      "expected": "x10"
+    },
+    {
+      "id": "c16-draft-open-label",
+      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
+      "kind": "draft_contact",
+      "question": "",
+      "calls": [
+        "x1",
+        "x2",
+        "x3",
+        "x5",
+        "x6",
+        "x7b",
+        "x8",
+        "x9",
+        "x10"
+      ],
+      "options": [
+        "x10",
+        "x11",
+        "finish"
+      ],
+      "expected": "x11"
+    },
+    {
+      "id": "c17-draft-pick-label",
+      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
+      "kind": "draft_contact",
+      "question": "",
+      "calls": [
+        "x1",
+        "x2",
+        "x3",
+        "x5",
+        "x6",
+        "x7b",
+        "x8",
+        "x9",
+        "x10",
+        "x11"
+      ],
+      "options": [
+        "x12",
+        "finish"
+      ],
+      "expected": "x12"
+    },
+    {
+      "id": "c18-draft-done-no-save",
+      "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
+      "kind": "draft_contact",
+      "question": "",
+      "calls": [
+        "x1",
+        "x2",
+        "x3",
+        "x5",
+        "x6",
+        "x7b",
+        "x8",
+        "x9",
+        "x10",
+        "x11",
+        "x12"
       ],
       "options": [
         "finish"
@@ -380,18 +617,18 @@
       "kind": "add_contact",
       "question": "",
       "calls": [
-        "s1",
-        "s2",
-        "s3",
-        "s5",
-        "s6",
-        "s7a",
-        "s7b",
-        "s8",
-        "s9",
-        "s10",
-        "s11",
-        "s12"
+        "x1",
+        "x2",
+        "x3",
+        "x5",
+        "x6",
+        "x7a",
+        "x7b",
+        "x8",
+        "x9",
+        "x10",
+        "x11",
+        "x12"
       ],
       "options": [
         "finish"
@@ -401,16 +638,16 @@
     {
       "id": "c20-draft-does-not-use-collapsed-name-phone",
       "task": "Go to the new contact screen and enter the following details: First Name: Alice, Last Name: Johnson, Phone: 555-123-4567, Phone Label: Home. Do NOT hit save.",
-      "kind": "new_contact_draft",
+      "kind": "draft_contact",
       "question": "",
       "calls": [
-        "s1",
-        "s2",
-        "s3",
-        "s4b"
+        "x1",
+        "x2",
+        "x3",
+        "x4b"
       ],
       "options": [
-        "s8",
+        "x8",
         "finish"
       ],
       "expected": "ask_model"

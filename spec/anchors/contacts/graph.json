@@ -2,23 +2,932 @@
   "meta": {
     "app": "Contacts",
     "package": "com.google.android.contacts",
-    "device": "Xiaomi M2102J20SG (Android 12 / API 31)",
-    "screen": "1080x2179",
-    "sdk": "31",
-    "app_version": "4.94.17.1045479007",
-    "states": "14",
-    "transitions": "15",
-    "task": "Create a contact from a name and phone number (save is approval-gated), or fill the new-contact form with first name, last name, phone and phone label without saving",
-    "note": "Captured from live uiautomator dumps of com.google.android.contacts 4.94.17.1045479007 on the connected test device (1080x2179). Cold launch opens the Contacts list (s1); Create contact opens the save-location chooser (s2) on the first run and opens the new-contact form directly (s3) once the default has been remembered; the chooser is kept so both paths are covered. The collapsed Name field holds the full name as '<value>, Name'; Show more expands separate First name and Last name fields. The phone field starts prefilled with the device region's +972 and Google Contacts reformats typed numbers by region (for example +1 415-555-0123), so phone verification checks the last four digits captured as phoneTail. With the keyboard open, lower fields (the phone field in the name steps, and the phone label row in the phone step) are occluded and absent from the accessibility tree; BACK closes the keyboard and reveals them. Tapping the phone label opens the default 'Mobile' label editor; its dropdown lists Mobile, Work, Home, Main, Work Fax, Home Fax, Pager, Other and Custom. Save is approval-gated because creating a contact changes account data and ends the turn with a fixed result; the draft mission finishes on s12 without ever tapping Save. The one-time first-launch sync promo sheet was dismissed while capturing; it is not represented. No contact was saved during capture.",
-    "generated_from": "live uiautomator dumps of com.google.android.contacts",
-    "templating": "${name} is the full name in the collapsed Name field; ${first}, ${last}, ${phone}, ${phoneLabel} are the draft fields; ${phoneTail} is the last four digits of the parsed phone number and must still appear in the formatted field",
-    "synthetic_states": [
-      "finish"
-    ]
+    "device": "AndroidWorld AVD (sdk_gphone64_x86_64 emulator) / Xiaomi M2102J20SG (Android 12)",
+    "screen": "1080x2400 / 1080x2179",
+    "sdk": "33/13 / 31",
+    "app_version": "4.1.17.505591926 / 4.94.17.1045479007",
+    "states": "27",
+    "transitions": "28",
+    "task": "Create a new contact for ${firstname} ${lastname}. Their number is ${number}.",
+    "note": "DRAFT, not yet reviewed or shipped. The step order and the controls come from the run records of four HOPA model runs of AndroidWorld ContactsAddContact on 2026-12-24 (all four solved the task; three of them met a first-run screen on the way that the other one never saw) and one model run of AndroidWorld ContactsNewContactDraft (2026-12-24). The screen landmarks come from live uiautomator dumps of each screen on the same emulator; the phone-label popup was read from the model run's target keys and a live screenshot because uiautomator dump omits that separate window. Selectors only, no coordinates. Nothing here is approval-gated: every step of the traced runs was classified read, and creating or drafting a contact is the task itself. The editor reformats a phone number as it is typed (+13920741751 shows as +1 392-074-1751), so the phone-entered state is recognised by its delete button and the missing hint, never by the typed digits. Also includes the live Google Contacts 4.94.17.1045479007 states from the Xiaomi M2102J20SG (Android 12, 1080x2179): collapsed Name field, BACK keyboard dismissal, save-location chooser and the approval-gated Save transition for add_contact, and expanded-field draft flow ending on x12. The two UI generations are distinguished by their selectors and variable templates; rules key on the mission kind and progress state.",
+    "generated_from": "HOPA run records (hopa_eval_results/ContactsAddContact_*.json) and live uiautomator dumps of com.google.android.contacts on the AndroidWorld emulator",
+    "capture_task": "AndroidWorld ContactsAddContact: Create a new contact for Hugo Pereira. Their number is +13920741751.",
+    "templating": "${firstname} = first name as it will be typed, ${lastname} = last name as it will be typed (may contain spaces), ${number} = phone number as written (a leading + is kept)",
+    "synthetic_states": []
   },
   "states": [
     {
       "id": "s1",
+      "label": "Contacts list - search bar, Create contact button, bottom navigation",
+      "final": false,
+      "identify": {
+        "priority": 60,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "floating_action_button"
+          },
+          {
+            "kind": "has_id",
+            "value": "open_search_bar"
+          },
+          {
+            "kind": "has_id",
+            "value": "nav_manage"
+          },
+          {
+            "kind": "none_id",
+            "value": "toolbar_button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar_root",
+          "app_bar_layout",
+          "attribution_header",
+          "bottom_nav",
+          "chip_group",
+          "chips_container",
+          "cliv_name_textview",
+          "contact_list",
+          "contact_list_anchor",
+          "contact_list_fragment",
+          "contacts",
+          "contacts_list_container",
+          "content",
+          "divider",
+          "drawer_layout",
+          "floating_action_button",
+          "highlights",
+          "list",
+          "more_options",
+          "nav_host_container",
+          "nav_manage",
+          "navigation_bar_item_active_indicator_view",
+          "navigation_bar_item_icon_container",
+          "navigation_bar_item_icon_view",
+          "navigation_bar_item_labels_group",
+          "navigation_bar_item_large_label_view",
+          "navigation_bar_item_small_label_view",
+          "og_apd_internal_image_view",
+          "og_selected_account_disc_apd",
+          "og_tooltip_scrim_view",
+          "open_search_bar",
+          "open_search_bar_text_view",
+          "root",
+          "selected_account_disc",
+          "swipe_refresh"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s4",
+          "op": "click",
+          "action": "ui.click(desc='Create contact')",
+          "target": "the Create contact button (round button above the bottom navigation)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.contacts:id/floating_action_button",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "A first-run tooltip scrim (og_tooltip_scrim_view) covers the list in the tree; the Create contact button still takes the tap",
+        "Phone contacts / Email contacts / Company chips filter the list; the mission does not use them",
+        "Tapping a contact row opens that contact's detail page (s11 without matching name)"
+      ]
+    },
+    {
+      "id": "s2",
+      "label": "First run - 'Back up & organize your contacts with Google' (Skip / Sign in)",
+      "final": false,
+      "identify": {
+        "priority": 70,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "product_lockup"
+          },
+          {
+            "kind": "text",
+            "value": "Contacts",
+            "id": "product_name"
+          },
+          {
+            "kind": "text",
+            "value": "Skip",
+            "id": "button2"
+          },
+          {
+            "kind": "text",
+            "value": "Sign in",
+            "id": "button1"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar_root",
+          "appbar",
+          "button1",
+          "button2",
+          "content",
+          "icon",
+          "product_lockup",
+          "product_name",
+          "root",
+          "text1",
+          "text2"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(text='Skip')",
+          "target": "Skip on the Google Account sign-in prompt (never Sign in)",
+          "find": {
+            "by": "resource-id",
+            "value": "android:id/button2",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "Sign in (android:id/button1) starts a Google sign-in flow that is out of scope; HOPA never signs a person in from here",
+        "One traced run saw this screen, the other three did not: it shows on the first launch after a fresh install or cleared app data"
+      ]
+    },
+    {
+      "id": "s3",
+      "label": "Permission ask - 'Allow Contacts to send you notifications?'",
+      "final": false,
+      "identify": {
+        "priority": 75,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "grant_dialog"
+          },
+          {
+            "kind": "has_id",
+            "value": "permission_allow_button"
+          },
+          {
+            "kind": "text_contains",
+            "value": "Contacts",
+            "id": "permission_message"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "content",
+          "content_container",
+          "grant_dialog",
+          "grant_singleton",
+          "permission_allow_button",
+          "permission_deny_and_dont_ask_again_button",
+          "permission_deny_button",
+          "permission_icon",
+          "permission_message"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(text=\"Don't allow\")",
+          "target": "Don't allow on the notification permission ask",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.permissioncontroller:id/permission_deny_button",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s1",
+          "op": "click",
+          "action": "ui.click(text=\"Don't allow\")",
+          "target": "Don't allow when Android asks a second time (the button then also stops future asks)",
+          "find": {
+            "by": "resource-id",
+            "value": "com.android.permissioncontroller:id/permission_deny_and_dont_ask_again_button",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "The dialog belongs to com.google.android.permissioncontroller, listed in ui_packages",
+        "Allow (permission_allow_button) is never tapped: a permission is the person's decision and the mission needs none",
+        "Two traced runs met this ask (once with each deny button); the ask is a cold-start screen, not an answer to anything the mission did"
+      ]
+    },
+    {
+      "id": "s4",
+      "label": "Create contact editor - every field empty",
+      "final": false,
+      "identify": {
+        "priority": 90,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "toolbar_button"
+          },
+          {
+            "kind": "has_id",
+            "value": "contact_editor_fragment"
+          },
+          {
+            "kind": "text",
+            "value": "Create contact"
+          },
+          {
+            "kind": "text",
+            "value": "First name"
+          },
+          {
+            "kind": "text",
+            "value": "Last name"
+          },
+          {
+            "kind": "text",
+            "value": "Phone"
+          },
+          {
+            "kind": "none_id",
+            "value": "delete_button"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar_root",
+          "button_change_photo",
+          "contact_editor_fragment",
+          "contact_editor_scroller",
+          "content",
+          "date_view",
+          "editor_fields_container",
+          "editors",
+          "expansion_view",
+          "expansion_view_container",
+          "header_container",
+          "kind_editors",
+          "kind_icon",
+          "kind_section_views",
+          "menu_save",
+          "photo",
+          "photo_actions_view_group",
+          "photo_editor",
+          "photo_icon",
+          "photo_update_clickable",
+          "raw_contacts_editor_view",
+          "text_input_end_icon",
+          "toolbar",
+          "toolbar_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s5",
+          "op": "click",
+          "action": "ui.click(text='First name')",
+          "target": "the First name field",
+          "find": {
+            "by": "text",
+            "value": "First name",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "The name fields carry no resource id in the tree; their hint text is the selector",
+        "Cancel (desc 'Cancel', top left) leaves without saving",
+        "Show more name fields (expansion_view) opens phonetic and more name rows; the mission does not use them",
+        "Phone, Email and Significant date rows each have a label spinner (Mobile / Home) and a delete button that appears only once the field has content"
+      ]
+    },
+    {
+      "id": "s5",
+      "label": "Editor - First name field focused, still empty",
+      "final": false,
+      "identify": {
+        "priority": 92,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "toolbar_button"
+          },
+          {
+            "kind": "focused_text",
+            "value": "First name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar_root",
+          "button_change_photo",
+          "contact_editor_fragment",
+          "contact_editor_scroller",
+          "content",
+          "editor_fields_container",
+          "editors",
+          "expansion_view",
+          "expansion_view_container",
+          "header_container",
+          "kind_editors",
+          "kind_icon",
+          "kind_section_views",
+          "menu_save",
+          "photo",
+          "photo_actions_view_group",
+          "photo_editor",
+          "photo_icon",
+          "photo_update_clickable",
+          "raw_contacts_editor_view",
+          "toolbar",
+          "toolbar_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s6",
+          "op": "set_text",
+          "action": "ui.type(first name)",
+          "target": "First name",
+          "text": "${firstname}"
+        }
+      ],
+      "explored": [
+        "The keyboard covers the rows below Company; they stay in the tree"
+      ]
+    },
+    {
+      "id": "s6",
+      "label": "Editor - first name entered",
+      "final": false,
+      "identify": {
+        "priority": 94,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "toolbar_button"
+          },
+          {
+            "kind": "text",
+            "value": "${firstname}"
+          },
+          {
+            "kind": "text",
+            "value": "Last name"
+          },
+          {
+            "kind": "text",
+            "value": "Phone"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar_root",
+          "button_change_photo",
+          "contact_editor_fragment",
+          "contact_editor_scroller",
+          "content",
+          "editor_fields_container",
+          "editors",
+          "expansion_view",
+          "expansion_view_container",
+          "header_container",
+          "kind_editors",
+          "kind_icon",
+          "kind_section_views",
+          "menu_save",
+          "photo",
+          "photo_actions_view_group",
+          "photo_editor",
+          "photo_icon",
+          "photo_update_clickable",
+          "raw_contacts_editor_view",
+          "toolbar",
+          "toolbar_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s7",
+          "op": "click",
+          "action": "ui.click(text='Last name')",
+          "target": "the Last name field",
+          "find": {
+            "by": "text",
+            "value": "Last name",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s7",
+      "label": "Editor - Last name field focused, still empty",
+      "final": false,
+      "identify": {
+        "priority": 96,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "toolbar_button"
+          },
+          {
+            "kind": "text",
+            "value": "${firstname}"
+          },
+          {
+            "kind": "focused_text",
+            "value": "Last name"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar_root",
+          "button_change_photo",
+          "contact_editor_fragment",
+          "contact_editor_scroller",
+          "content",
+          "editor_fields_container",
+          "editors",
+          "expansion_view",
+          "expansion_view_container",
+          "header_container",
+          "kind_editors",
+          "kind_icon",
+          "kind_section_views",
+          "menu_save",
+          "photo",
+          "photo_actions_view_group",
+          "photo_editor",
+          "photo_icon",
+          "photo_update_clickable",
+          "raw_contacts_editor_view",
+          "toolbar",
+          "toolbar_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s8",
+          "op": "set_text",
+          "action": "ui.type(last name)",
+          "target": "Last name",
+          "text": "${lastname}"
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s8",
+      "label": "Editor - first and last name entered",
+      "final": false,
+      "identify": {
+        "priority": 98,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "toolbar_button"
+          },
+          {
+            "kind": "text",
+            "value": "${firstname}"
+          },
+          {
+            "kind": "text",
+            "value": "${lastname}"
+          },
+          {
+            "kind": "text",
+            "value": "Phone"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar_root",
+          "button_change_photo",
+          "contact_editor_fragment",
+          "contact_editor_scroller",
+          "content",
+          "editor_fields_container",
+          "editors",
+          "expansion_view",
+          "expansion_view_container",
+          "header_container",
+          "kind_editors",
+          "kind_icon",
+          "kind_section_views",
+          "menu_save",
+          "photo",
+          "photo_actions_view_group",
+          "photo_editor",
+          "photo_icon",
+          "photo_update_clickable",
+          "raw_contacts_editor_view",
+          "toolbar",
+          "toolbar_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s9",
+          "op": "click",
+          "action": "ui.click(text='Phone')",
+          "target": "the Phone field",
+          "find": {
+            "by": "text",
+            "value": "Phone",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": []
+    },
+    {
+      "id": "s9",
+      "label": "Editor - Phone field focused, still empty",
+      "final": false,
+      "identify": {
+        "priority": 100,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "toolbar_button"
+          },
+          {
+            "kind": "text",
+            "value": "${firstname}"
+          },
+          {
+            "kind": "text",
+            "value": "${lastname}"
+          },
+          {
+            "kind": "focused_text",
+            "value": "Phone"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar_root",
+          "button_change_photo",
+          "contact_editor_fragment",
+          "contact_editor_scroller",
+          "content",
+          "editor_fields_container",
+          "editors",
+          "expansion_view",
+          "expansion_view_container",
+          "header_container",
+          "kind_editors",
+          "kind_icon",
+          "kind_section_views",
+          "menu_save",
+          "photo",
+          "photo_actions_view_group",
+          "photo_editor",
+          "photo_icon",
+          "photo_update_clickable",
+          "raw_contacts_editor_view",
+          "text_input_end_icon",
+          "toolbar",
+          "toolbar_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s10",
+          "op": "set_text",
+          "action": "ui.type(phone number)",
+          "target": "Phone",
+          "text": "${number}"
+        }
+      ],
+      "explored": [
+        "The page scrolls so the Phone row stays above the keyboard"
+      ]
+    },
+    {
+      "id": "s10",
+      "label": "Editor - phone number entered (shown formatted) and Save ready",
+      "final": false,
+      "identify": {
+        "priority": 102,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "toolbar_button"
+          },
+          {
+            "kind": "text",
+            "value": "${firstname}"
+          },
+          {
+            "kind": "text",
+            "value": "${lastname}"
+          },
+          {
+            "kind": "has_id",
+            "value": "delete_button"
+          },
+          {
+            "kind": "none_text",
+            "value": "Phone"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar_root",
+          "button_change_photo",
+          "contact_editor_fragment",
+          "contact_editor_scroller",
+          "content",
+          "date_view",
+          "delete_button",
+          "delete_button_container",
+          "editor_fields_container",
+          "editors",
+          "expansion_view",
+          "expansion_view_container",
+          "header_container",
+          "kind_editors",
+          "kind_icon",
+          "kind_section_views",
+          "menu_save",
+          "photo",
+          "photo_actions_view_group",
+          "photo_editor",
+          "photo_icon",
+          "photo_update_clickable",
+          "raw_contacts_editor_view",
+          "text_input_end_icon",
+          "toolbar",
+          "toolbar_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s11",
+          "op": "click",
+          "action": "ui.click(text='Save')",
+          "target": "Save in the toolbar",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.contacts:id/toolbar_button",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s12",
+          "op": "click",
+          "action": "ui.click(desc='Mobile Phone')",
+          "target": "the phone label spinner (Mobile by default)",
+          "find": {
+            "by": "desc",
+            "value": "Mobile Phone",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "The editor formats the number while it is typed (+13920741751 shows as +1 392-074-1751), so the typed digits are never a landmark here",
+        "delete_button_container (desc 'Delete Mobile Phone') empties the phone field",
+        "A draft mission taps the Spinner instead of Save; the label popup is its own window (android:id/text1 rows)"
+      ]
+    },
+    {
+      "id": "s11",
+      "label": "Contact detail page - the new contact is saved",
+      "final": true,
+      "identify": {
+        "priority": 110,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "menu_insert_or_edit"
+          },
+          {
+            "kind": "has_id",
+            "value": "contact_card"
+          },
+          {
+            "kind": "text",
+            "value": "${firstname} ${lastname}",
+            "id": "large_title"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar_root",
+          "action_buttons",
+          "app_bar_layout",
+          "cards",
+          "cards_container",
+          "collapsing_toolbar",
+          "contact_card",
+          "contact_create_date_text",
+          "contact_list_detail_container",
+          "contact_list_fragment",
+          "contacts_list_container",
+          "container",
+          "content",
+          "content_area",
+          "content_scroll_view",
+          "drawer_layout",
+          "header",
+          "icon",
+          "icon_alternate",
+          "large_title",
+          "large_title_container",
+          "menu_insert_or_edit",
+          "menu_star",
+          "monogram_photo",
+          "name_container",
+          "name_separator",
+          "nav_host_container",
+          "photo_container",
+          "photo_header",
+          "qc_header_container",
+          "root",
+          "sub_header",
+          "title",
+          "title_bar",
+          "toolbar",
+          "verb_call",
+          "verb_text",
+          "verb_video",
+          "verbs_container",
+          "verbs_row_container",
+          "verbs_separator"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "The number shows formatted in the Contact info card (header), so it is not a landmark either",
+        "If the app is already on this page for the wanted contact when the mission starts, the goal is already met and the anchor finishes without tapping anything"
+      ]
+    },
+    {
+      "id": "s12",
+      "label": "Editor - phone label popup open (Mobile / Home / Work / ...)",
+      "final": false,
+      "identify": {
+        "priority": 104,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "toolbar_button"
+          },
+          {
+            "kind": "text",
+            "value": "${firstname}"
+          },
+          {
+            "kind": "text",
+            "value": "${lastname}"
+          },
+          {
+            "kind": "has_id",
+            "value": "text1"
+          },
+          {
+            "kind": "text",
+            "value": "${label}"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar_root",
+          "button_change_photo",
+          "contact_editor_fragment",
+          "contact_editor_scroller",
+          "content",
+          "delete_button",
+          "delete_button_container",
+          "editor_fields_container",
+          "editors",
+          "expansion_view",
+          "expansion_view_container",
+          "header_container",
+          "kind_editors",
+          "kind_icon",
+          "kind_section_views",
+          "menu_save",
+          "photo",
+          "photo_actions_view_group",
+          "photo_editor",
+          "photo_icon",
+          "photo_update_clickable",
+          "raw_contacts_editor_view",
+          "text_input_end_icon",
+          "toolbar",
+          "toolbar_button"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s13",
+          "op": "click",
+          "action": "ui.click(text='${label}')",
+          "target": "the wanted phone label in the popup",
+          "find": {
+            "by": "text",
+            "value": "${label}",
+            "match": "exact"
+          }
+        }
+      ],
+      "explored": [
+        "The popup rows are android:id/text1 CheckedTextViews in a separate window; uiautomator dump omits them but HOPA's accessibility tree carries them (text Mobile, Home, Work, Work Fax, Home Fax, Pager, Other, Custom, Callback, Car, ...)",
+        "Picking the label keeps the draft on the editor; Save is never tapped"
+      ]
+    },
+    {
+      "id": "s13",
+      "label": "Contact editor - draft filled with the chosen phone label, not saved",
+      "final": true,
+      "identify": {
+        "priority": 108,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "toolbar_button"
+          },
+          {
+            "kind": "text",
+            "value": "${firstname}"
+          },
+          {
+            "kind": "text",
+            "value": "${lastname}"
+          },
+          {
+            "kind": "has_id",
+            "value": "delete_button"
+          },
+          {
+            "kind": "desc",
+            "value": "${label} Phone"
+          },
+          {
+            "kind": "none_id",
+            "value": "text1"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "action_bar_root",
+          "contact_editor_fragment",
+          "contact_editor_scroller",
+          "content",
+          "delete_button",
+          "delete_button_container",
+          "editor_fields_container",
+          "editors",
+          "expansion_view",
+          "expansion_view_container",
+          "header_container",
+          "kind_editors",
+          "kind_icon",
+          "kind_section_views",
+          "menu_save",
+          "photo",
+          "photo_actions_view_group",
+          "photo_editor",
+          "photo_icon",
+          "photo_update_clickable",
+          "raw_contacts_editor_view",
+          "text_input_end_icon",
+          "toolbar",
+          "toolbar_button"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "After picking a label the editor shows it in the Spinner (text Work, desc Work Phone) and adds an empty phone row below; the phone number itself is never a landmark",
+        "The task is a draft: finishing here succeeds only because Save was never tapped"
+      ]
+    },
+    {
+      "id": "x1",
       "label": "Contacts list (home, empty or populated)",
       "final": false,
       "identify": {
@@ -52,7 +961,7 @@
       },
       "transitions": [
         {
-          "to": "s2",
+          "to": "x2",
           "op": "click",
           "action": "ui.click(desc='Create contact')",
           "target": "Create contact floating action button",
@@ -68,7 +977,7 @@
       ]
     },
     {
-      "id": "s2",
+      "id": "x2",
       "label": "Choose where to save contacts (account chooser bottom sheet)",
       "final": false,
       "identify": {
@@ -90,7 +999,7 @@
       },
       "transitions": [
         {
-          "to": "s3",
+          "to": "x3",
           "op": "click",
           "action": "ui.click(text='Device & Google', tap=clickable_ancestor)",
           "target": "first save location (Device & Google)",
@@ -107,7 +1016,7 @@
       ]
     },
     {
-      "id": "s3",
+      "id": "x3",
       "label": "New contact form collapsed, blank (Name placeholder, phone +972)",
       "final": false,
       "identify": {
@@ -133,11 +1042,11 @@
       },
       "transitions": [
         {
-          "to": "s4a",
+          "to": "x4a",
           "op": "set_text",
           "action": "ui.type(name)",
           "target": "Name field in the collapsed new-contact form",
-          "text": "${name}",
+          "text": "${firstname} ${lastname}",
           "find": {
             "by": "desc",
             "value": "Name",
@@ -145,7 +1054,7 @@
           }
         },
         {
-          "to": "s5",
+          "to": "x5",
           "op": "click",
           "action": "ui.click(desc='Show more', tap=clickable_ancestor)",
           "target": "Show more chevron beside the Name field",
@@ -162,7 +1071,7 @@
       ]
     },
     {
-      "id": "s4a",
+      "id": "x4a",
       "label": "New contact form collapsed, name entered, keyboard open (phone off-screen)",
       "final": false,
       "identify": {
@@ -174,7 +1083,7 @@
           },
           {
             "kind": "text",
-            "value": "${name}, Name"
+            "value": "${firstname} ${lastname}, Name"
           },
           {
             "kind": "none_text",
@@ -184,7 +1093,7 @@
       },
       "transitions": [
         {
-          "to": "s4b",
+          "to": "x4b",
           "op": "press",
           "action": "ui.back(close keyboard)",
           "target": "close the keyboard to reveal the phone field",
@@ -196,7 +1105,7 @@
       ]
     },
     {
-      "id": "s4b",
+      "id": "x4b",
       "label": "New contact form collapsed, name entered, phone visible +972",
       "final": false,
       "identify": {
@@ -208,7 +1117,7 @@
           },
           {
             "kind": "text",
-            "value": "${name}, Name"
+            "value": "${firstname} ${lastname}, Name"
           },
           {
             "kind": "desc",
@@ -222,7 +1131,7 @@
       },
       "transitions": [
         {
-          "to": "s8",
+          "to": "x8",
           "op": "click",
           "action": "ui.click(phone field showing +972)",
           "target": "phone number field in the collapsed new-contact form",
@@ -238,7 +1147,7 @@
       ]
     },
     {
-      "id": "s5",
+      "id": "x5",
       "label": "New contact form expanded, blank (First name / Last name placeholders)",
       "final": false,
       "identify": {
@@ -264,11 +1173,11 @@
       },
       "transitions": [
         {
-          "to": "s6",
+          "to": "x6",
           "op": "set_text",
           "action": "ui.type(first)",
           "target": "First name field in the expanded new-contact form",
-          "text": "${first}",
+          "text": "${firstname}",
           "find": {
             "by": "desc",
             "value": "First name",
@@ -281,7 +1190,7 @@
       ]
     },
     {
-      "id": "s6",
+      "id": "x6",
       "label": "New contact form expanded, first name entered",
       "final": false,
       "identify": {
@@ -293,7 +1202,7 @@
           },
           {
             "kind": "text",
-            "value": "${first}, First name"
+            "value": "${firstname}, First name"
           },
           {
             "kind": "text",
@@ -303,11 +1212,11 @@
       },
       "transitions": [
         {
-          "to": "s7a",
+          "to": "x7a",
           "op": "set_text",
           "action": "ui.type(last)",
           "target": "Last name field in the expanded new-contact form",
-          "text": "${last}",
+          "text": "${lastname}",
           "find": {
             "by": "desc",
             "value": "Last name",
@@ -320,7 +1229,7 @@
       ]
     },
     {
-      "id": "s7a",
+      "id": "x7a",
       "label": "New contact form expanded, names entered, keyboard open (phone off-screen)",
       "final": false,
       "identify": {
@@ -332,11 +1241,11 @@
           },
           {
             "kind": "text",
-            "value": "${first}, First name"
+            "value": "${firstname}, First name"
           },
           {
             "kind": "text",
-            "value": "${last}, Last name"
+            "value": "${lastname}, Last name"
           },
           {
             "kind": "none_text",
@@ -346,7 +1255,7 @@
       },
       "transitions": [
         {
-          "to": "s7b",
+          "to": "x7b",
           "op": "press",
           "action": "ui.back(close keyboard)",
           "target": "close the keyboard to reveal the phone field",
@@ -358,7 +1267,7 @@
       ]
     },
     {
-      "id": "s7b",
+      "id": "x7b",
       "label": "New contact form expanded, first and last names entered, phone visible +972",
       "final": false,
       "identify": {
@@ -370,11 +1279,11 @@
           },
           {
             "kind": "text",
-            "value": "${first}, First name"
+            "value": "${firstname}, First name"
           },
           {
             "kind": "text",
-            "value": "${last}, Last name"
+            "value": "${lastname}, Last name"
           },
           {
             "kind": "text",
@@ -384,7 +1293,7 @@
       },
       "transitions": [
         {
-          "to": "s8",
+          "to": "x8",
           "op": "click",
           "action": "ui.click(phone field showing +972)",
           "target": "phone number field in the expanded new-contact form",
@@ -400,7 +1309,7 @@
       ]
     },
     {
-      "id": "s8",
+      "id": "x8",
       "label": "New contact form, phone field focused with default +972 prefix",
       "final": false,
       "identify": {
@@ -418,11 +1327,11 @@
       },
       "transitions": [
         {
-          "to": "s9",
+          "to": "x9",
           "op": "set_text",
           "action": "ui.type(phone)",
           "target": "focused phone number field (replaces the +972 prefix)",
-          "text": "${phone}",
+          "text": "${number}",
           "find": {
             "by": "text",
             "value": "+972",
@@ -435,7 +1344,7 @@
       ]
     },
     {
-      "id": "s9",
+      "id": "x9",
       "label": "New contact form, phone entered, keyboard open (label row hidden)",
       "final": false,
       "identify": {
@@ -450,10 +1359,6 @@
             "value": "Delete Mobile phone:"
           },
           {
-            "kind": "text_contains",
-            "value": "${phoneTail}"
-          },
-          {
             "kind": "none_text",
             "value": "Mobile"
           }
@@ -461,7 +1366,7 @@
       },
       "transitions": [
         {
-          "to": "s10",
+          "to": "x10",
           "op": "press",
           "action": "ui.back(close keyboard)",
           "target": "close the keyboard to reveal the phone label row",
@@ -473,7 +1378,7 @@
       ]
     },
     {
-      "id": "s10",
+      "id": "x10",
       "label": "New contact form, phone entered, label row visible (default Mobile)",
       "final": false,
       "identify": {
@@ -488,10 +1393,6 @@
             "value": "Delete Mobile phone:"
           },
           {
-            "kind": "text_contains",
-            "value": "${phoneTail}"
-          },
-          {
             "kind": "text",
             "value": "Mobile"
           }
@@ -499,7 +1400,7 @@
       },
       "transitions": [
         {
-          "to": "s10",
+          "to": "x10",
           "op": "click",
           "action": "ui.click(text='Save', tap=clickable_ancestor)",
           "target": "save the new contact",
@@ -513,7 +1414,7 @@
           "then": "Done: contact saved."
         },
         {
-          "to": "s11",
+          "to": "x11",
           "op": "click",
           "action": "ui.click(label field showing Mobile)",
           "target": "phone label field (opens the label dropdown)",
@@ -530,7 +1431,7 @@
       ]
     },
     {
-      "id": "s11",
+      "id": "x11",
       "label": "Phone label dropdown open (Mobile, Work, Home, Main, Work Fax, Home Fax, Pager, Other, Custom)",
       "final": false,
       "identify": {
@@ -580,13 +1481,13 @@
       },
       "transitions": [
         {
-          "to": "s12",
+          "to": "x12",
           "op": "click",
           "action": "ui.click(text=phone_label, tap=clickable_ancestor)",
-          "target": "phone label option ${phoneLabel}",
+          "target": "phone label option ${label}",
           "find": {
             "by": "text",
-            "value": "${phoneLabel}",
+            "value": "${label}",
             "match": "exact",
             "tap": "clickable_ancestor"
           }
@@ -597,7 +1498,7 @@
       ]
     },
     {
-      "id": "s12",
+      "id": "x12",
       "label": "New contact draft filled with requested first name, last name, phone and phone label (not saved)",
       "final": true,
       "identify": {
@@ -609,19 +1510,15 @@
           },
           {
             "kind": "text",
-            "value": "${first}, First name"
+            "value": "${firstname}, First name"
           },
           {
             "kind": "text",
-            "value": "${last}, Last name"
-          },
-          {
-            "kind": "text_contains",
-            "value": "${phoneTail}"
+            "value": "${lastname}, Last name"
           },
           {
             "kind": "desc_prefix",
-            "value": "Delete ${phoneLabel} phone:"
+            "value": "Delete ${label} phone:"
           }
         ]
       },

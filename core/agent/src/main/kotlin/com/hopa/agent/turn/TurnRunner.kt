@@ -6,8 +6,11 @@ import com.hopa.agent.decision.DecisionRuntime
 import com.hopa.agent.decision.StepPolicy
 import com.hopa.agent.decision.anchor.AnchorApprovalStore
 import com.hopa.agent.decision.anchor.AnchorDecisionPolicy
+import com.hopa.agent.decision.camera.CameraVideoDecisionPolicy
 import com.hopa.agent.decision.canvas.ColorCanvasDecisionPolicy
 import com.hopa.agent.decision.command.CommandDecisionPolicy
+import com.hopa.agent.decision.credentials.CredentialLoginDecisionPolicy
+import com.hopa.agent.decision.list.ListDeleteDecisionPolicy
 import com.hopa.agent.decision.fallback.FallbackDecisionPolicy
 import com.hopa.agent.decision.graph.ChainDecisionPolicy
 import com.hopa.agent.decision.graph.HandGraphDecisionPolicy
@@ -410,12 +413,17 @@ class TurnRunner(
         // - or routes the step to the general loop when no anchor covers it.
         // Commands, graphs and the plan gate ran ahead of it; the anchors do
         // not double-route inside the loop (the planner is the only router).
-        // The deterministic rungs go first: a stored recipe, a hand-written
-        // graph or a canonical command already knows the path, so the planner
-        // is not asked at all (no extra model call on "open settings" or a
-        // replayed recipe). The planner routes the remaining goals.
+        // The deterministic rungs go first by default: a stored recipe, a
+        // hand-written graph or a canonical command already knows the path, so
+        // the planner is not asked at all (no extra model call on "open
+        // settings" or a replayed recipe). Planner-first asks the planner even
+        // for those goals, letting the model route them to an anchor or the
+        // general loop before any deterministic shortcut. The planner routes
+        // the remaining goals.
         val deterministic = recipe != null || known != null || commandCanAnswer
-        if (planner != null && request.scenarioPlans && request.useGraphs && !graphOnly && !deterministic) {
+        if (planner != null && request.scenarioPlans && request.useGraphs && !graphOnly &&
+            (request.plannerFirst || !deterministic)
+        ) {
             // An approved plan is the plan: run its steps as written instead
             // of asking the planner to write the same plan again.
             val approved = if (planApproved) approvedScenarioPlan(request) else null
@@ -464,7 +472,10 @@ class TurnRunner(
                     graph,
                     anchorRung,
                     command,
+                    CameraVideoDecisionPolicy(),
                     ColorCanvasDecisionPolicy(),
+                    ListDeleteDecisionPolicy(),
+                    CredentialLoginDecisionPolicy(),
                     tree,
                     model,
                     cloud,
@@ -703,7 +714,10 @@ class TurnRunner(
             listOfNotNull(
                 recipe,
                 command,
+                CameraVideoDecisionPolicy(),
                 ColorCanvasDecisionPolicy(),
+                ListDeleteDecisionPolicy(),
+                CredentialLoginDecisionPolicy(),
                 tree,
                 model,
                 cloud,
@@ -730,6 +744,9 @@ class TurnRunner(
             traceId = request.traceId,
             context = TurnContext(
                 goal = goal,
+                // The planner's step names one app, but the model must still
+                // know the whole task so it gathers only what later steps need.
+                taskGoal = request.goal.takeIf { it.isNotBlank() && it != goal }.orEmpty(),
                 history = request.history,
                 memory = request.memory,
                 skills = request.skills,
@@ -896,6 +913,11 @@ class TurnRunner(
         if (records.any { it.error == ErrorCodes.REFUSED }) {
             return false
         }
+        // A recipe must replay cleanly; do not bake a failed or unexecuted
+        // step from a recovered anchor/model fallback into the stored path.
+        if (records.any { !it.executed || it.error != null }) {
+            return false
+        }
         if (records.any { it.approved == true || it.classification == "sensitive" }) {
             return false
         }
@@ -906,6 +928,10 @@ class TurnRunner(
             return false
         }
         if (records.any { !it.action.ref.isNullOrBlank() && it.targetKey.isNullOrBlank() }) {
+            return false
+        }
+        // A record with a redacted credential is not a replayable recipe.
+        if (records.any { it.action.text == "[redacted]" }) {
             return false
         }
         return runCatching {

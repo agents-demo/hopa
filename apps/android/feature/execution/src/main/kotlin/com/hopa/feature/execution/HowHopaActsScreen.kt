@@ -75,6 +75,7 @@ fun HowHopaActsScreen(
     onOpenSetup: () -> Unit,
     onOpenDecisions: () -> Unit,
     onStepSource: (String) -> Unit,
+    onPlannerFirst: (Boolean) -> Unit,
     onTreeRanker: (Boolean) -> Unit,
     onOcr: (Boolean) -> Unit,
     floatingHidden: Boolean,
@@ -257,10 +258,43 @@ fun HowHopaActsScreen(
                     onSelect = onStepSource,
                 )
                 Text(
-                    stepSourceNote(state.settings.stepSource),
+                    stepSourceNote(state.settings.stepSource, state.settings.plannerFirst),
                     fontSize = 12.sp,
                     color = HopaColor.TextHint,
                 )
+                if (state.settings.stepSource == "auto") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                "Planner first",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = HopaColor.TextPrimary,
+                            )
+                            Text(
+                                if (state.settings.plannerFirst) {
+                                    "Ask the planner before deterministic paths."
+                                } else {
+                                    "Run deterministic paths first; the planner handles the rest."
+                                },
+                                fontSize = 11.sp,
+                                color = HopaColor.TextHint,
+                            )
+                        }
+                        Switch(
+                            checked = state.settings.plannerFirst,
+                            onCheckedChange = onPlannerFirst,
+                        )
+                    }
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -468,10 +502,15 @@ private fun decisionLabel(id: String?): String = when (id) {
     else -> id
 }
 
-private fun stepSourceNote(source: String): String = when (source) {
+private fun stepSourceNote(source: String, plannerFirst: Boolean): String = when (source) {
     "model" -> "The model writes every step, as before."
     "graph" -> "Graph only: Settings, Clock and Camera; other goals are refused."
-    else -> "A graph first for Settings, Clock and Camera; the model for everything else."
+    else ->
+        if (plannerFirst) {
+            "Planner first: the model plans the next app; anchors or the model carry it out."
+        } else {
+            "A graph first for Settings, Clock and Camera; the planner for everything else."
+        }
 }
 
 private fun treeRankerNote(state: SettingsUiState): String = when {

@@ -24,10 +24,12 @@ class PreferencesSettingsTest {
         preferences.setNotifications(false)
         preferences.setReplaySkills(false)
         preferences.setPlanFirst(true)
+        preferences.setPlannerFirst(false)
 
         assertEquals(false, settings.current().notifyAnswers)
         assertEquals(false, settings.current().replaySkills)
         assertEquals(true, settings.current().planFirst)
+        assertEquals(false, settings.current().plannerFirst)
     }
 
     @Test

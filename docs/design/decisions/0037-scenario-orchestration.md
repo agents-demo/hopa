@@ -49,10 +49,11 @@ app at a time, executed app by app, orchestrated by one runner:
      anchor apps installed on the phone when the installed list is known.
 3. **An anchor-supported app runs its formalized mission through the normal
    step loop** (`AnchorDecisionPolicy` -> `ActionExecutor`) with the anchor as
-   the step's ONLY decider. The model never drives a step of an app the
-   planner handed to its anchor: an anchor that abstains or loses the screen
-   fails the step honestly and the scenario stops. The gate is unchanged -
-   anchors stay deciders, never executors.
+   the step's first decider. When the anchor abstains or loses the screen before
+   any approval, the same step is handed to the general model loop (with the
+   same gate); a refused approval or an approval-involved step is never retried
+   through the model, and stops honestly. The gate is unchanged - anchors stay
+   deciders, never executors.
 4. **The loop waits for the anchor result and plans the next step.** A
    finished screen's scalar values (`collect_value` in the app spec, e.g.
    Maps' ETA at the transit terminals) flow back to the planner, which
@@ -74,8 +75,9 @@ app at a time, executed app by app, orchestrated by one runner:
    approval transitions (a delete) still ask through the anchor's option
    question and resume - exactly once - through the shared approval store; a
    question nobody answered ends the turn with the options.
-7. **Stop on failure.** A failed or handed-over step stops the scenario with
-   an honest report; the orchestrator never guesses its way into the next app.
+7. **Stop on failure.** A step that still fails after its fallback (or whose
+   approval was refused) stops the scenario with an honest report; the
+   orchestrator never guesses its way into the next app.
 
 8. **Anchor fallback to the on-device decision model** (2026-12-15 revision,
    Decisions 3 and 7 above): when an anchor step hits an error state, a state

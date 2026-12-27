@@ -16,6 +16,14 @@ class SystemPromptTest {
     }
 
     @Test
+    fun toggles_and_modal_fields_are_described() {
+        val prompt = SystemPromptBuilder().build()
+        assertTrue(prompt.contains("Tap each requested toggle ONCE"))
+        assertTrue(prompt.contains("do not close the dialog before submitting"))
+        assertTrue(prompt.contains("ui.type replaces the whole value of a text field"))
+    }
+
+    @Test
     fun the_web_rule_follows_the_capability() {
         val withWeb = SystemPromptBuilder().build(webAvailable = true)
         val withoutWeb = SystemPromptBuilder().build(webAvailable = false)

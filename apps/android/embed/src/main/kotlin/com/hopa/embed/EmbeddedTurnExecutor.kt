@@ -30,6 +30,7 @@ internal class EmbeddedTurnExecutor(
             replay = current.settings.replaySkills,
             instantCommands = current.settings.instantCommands,
             useGraphs = current.settings.stepSource != "model",
+            plannerFirst = current.settings.stepSource == "auto" && current.settings.plannerFirst,
             graphFallback = current.settings.stepSource != "graph",
             cloudFallback = current.settings.stepSourceBeforeOffline.isBlank() && config.cloudFallback,
             planFirst = false,

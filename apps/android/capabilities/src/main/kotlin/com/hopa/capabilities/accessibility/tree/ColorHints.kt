@@ -43,7 +43,7 @@ object ColorHints {
             for (child in node.children) walk(child)
         }
         walk(observation.tree)
-        return unlabelledButtons >= 4 || swatchText
+        return unlabelledButtons >= 12 || swatchText
     }
 
     fun enrich(observation: Observation, frame: ByteArray?): Observation {
