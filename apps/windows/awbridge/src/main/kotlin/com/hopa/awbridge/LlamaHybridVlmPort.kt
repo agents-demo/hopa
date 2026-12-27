@@ -61,6 +61,7 @@ class LlamaHybridVlmPort(
                 prompt = prompt,
                 images = images,
                 maxTokens = maxTokens,
+                grammar = ACTION_GRAMMAR,
                 temperature = 0.0f,
             )
         } catch (err: Throwable) {
@@ -121,15 +122,16 @@ class LlamaHybridVlmPort(
             append("Context: ").append(handoffNote).append('\n')
         }
         append(
-            "Return ONLY one compact JSON object using normalized [0..1000] coordinates when clicking:\n" +
-                "{\"action\":\"click\",\"x\":500,\"y\":500,\"why\":\"...\"} or " +
-                "{\"action\":\"type\",\"text\":\"...\",\"why\":\"...\"} or " +
-                "{\"action\":\"scroll\",\"direction\":\"down\",\"why\":\"...\"} or " +
-                "{\"action\":\"back\",\"why\":\"...\"} or " +
-                "{\"action\":\"home\",\"why\":\"...\"} or " +
-                "{\"action\":\"open\",\"app\":\"com.android.settings\",\"why\":\"...\"} or " +
-                "{\"action\":\"done\",\"answer\":\"...\",\"why\":\"...\"} or " +
-                "{\"action\":\"fail\",\"why\":\"...\"}",
+            "Respond with ONE JSON object (normalized coordinates 0..1000). Valid actions:\n" +
+                "- click: {\"action\":\"click\",\"x\":500,\"y\":500,\"why\":\"short reason\"}\n" +
+                "- type: {\"action\":\"type\",\"text\":\"value\",\"why\":\"short reason\"}\n" +
+                "- scroll: {\"action\":\"scroll\",\"direction\":\"down\",\"why\":\"short reason\"}\n" +
+                "- back: {\"action\":\"back\",\"why\":\"short reason\"}\n" +
+                "- home: {\"action\":\"home\",\"why\":\"short reason\"}\n" +
+                "- open: {\"action\":\"open\",\"app\":\"com.android.settings\",\"why\":\"short reason\"}\n" +
+                "- done: {\"action\":\"done\",\"answer\":\"final answer\",\"why\":\"short reason\"}\n" +
+                "- fail: {\"action\":\"fail\",\"why\":\"short reason\"}\n" +
+                "JSON:",
         )
     }
 
@@ -185,5 +187,27 @@ class LlamaHybridVlmPort(
         if (start < 0 || end <= start) return null
         val slice = raw.substring(start, end + 1)
         return runCatching { json.parseToJsonElement(slice).jsonObject }.getOrNull()
+    }
+
+    companion object {
+        /**
+         * Strict GBNF grammar constraining CPU VLM decoding to exactly one valid
+         * action JSON object with integer [0..1000] coordinates (eliminates malformed
+         * prose/multi-object outputs observed on unconstrained home-screen decodes).
+         */
+        val ACTION_GRAMMAR: String = """
+            root   ::= click | type | scroll | nav | open | done | fail
+            click  ::= "{\"action\":\"click\",\"x\":" int1k ",\"y\":" int1k ",\"why\":" str "}"
+            type   ::= "{\"action\":\"type\",\"text\":" str ",\"why\":" str "}"
+            scroll ::= "{\"action\":\"scroll\",\"direction\":" dir ",\"why\":" str "}"
+            nav    ::= "{\"action\":\"" ("back" | "home") "\",\"why\":" str "}"
+            open   ::= "{\"action\":\"open\",\"app\":" str ",\"why\":" str "}"
+            done   ::= "{\"action\":\"done\",\"answer\":" str ",\"why\":" str "}"
+            fail   ::= "{\"action\":\"fail\",\"why\":" str "}"
+            dir    ::= "\"up\"" | "\"down\"" | "\"left\"" | "\"right\""
+            int1k  ::= "1000" | [1-9] [0-9] [0-9] | [1-9] [0-9] | [0-9]
+            str    ::= "\"" char* "\""
+            char   ::= [^"\\\n\r\t] | "\\" ["\\/bfnrt]
+        """.trimIndent()
     }
 }

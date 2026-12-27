@@ -138,19 +138,47 @@ def _forest_to_obs_tree(forest):
 
 def _dispatch(method, params, device, use_full_tree=False):
     if method == "device.observe":
-        obs = device.observe()
         if use_full_tree:
             try:
-                st = device.env.get_state(wait_to_stabilize=False)
-                obs = dict(obs)
-                obs["tree"] = _forest_to_obs_tree(st.forest)
-                # Prefer non-systemui window package when foreground matches app.
+                st = device.env.get_state(wait_to_stabilize=True)
+                w, h = device.env.logical_screen_size
+                tree = _forest_to_obs_tree(st.forest)
                 fg = device.foreground()
-                if fg:
-                    obs["app"] = fg
+                if not fg:
+                    fg = next(
+                        (
+                            getattr(el, "package_name", "")
+                            for el in (st.ui_elements or ())
+                            if getattr(el, "package_name", "") not in ("", "com.android.systemui")
+                        ),
+                        "",
+                    )
+                # Compact diagnostic summary for anchor state matching.
+                cues = []
+                def _walk(n):
+                    nid = n.get("id") or ""
+                    ntxt = n.get("text") or ""
+                    if any(k in nid for k in ("settings_homepage_container", "homepage_title", "search_action_bar", "action_bar", "switch_widget", "title")):
+                        if ntxt or "switch_widget" in nid or "container" in nid or "action_bar" in nid:
+                            tag = f"{nid.split('/')[-1]}={ntxt!r}" if ntxt else nid.split("/")[-1]
+                            if n.get("checked"):
+                                tag += "[checked]"
+                            cues.append(tag)
+                    for c in n.get("children") or ():
+                        _walk(c)
+                _walk(tree)
+                print(f"      [obs-full] app={fg!r} cues={cues[:10]}", flush=True)
+                return {
+                    "width": int(w),
+                    "height": int(h),
+                    "app": fg,
+                    "focus": "",
+                    "text": "",
+                    "tree": tree,
+                }
             except Exception as exc:
                 print(f"    [warn] full_tree fallback: {exc}", flush=True)
-        return obs
+        return device.observe()
     if method == "device.tap":
         if use_full_tree:
             print(f"      [tap] {params}", flush=True)
@@ -354,6 +382,20 @@ def main():
             },
             "wall_s": 120,
             "eval_aw": True,
+            "full_tree": True,
+        },
+        "anchor_bt": {
+            "task": "SystemBluetoothTurnOff",
+            "goal_override": "Turn bluetooth off.",
+            "cmd_extra": {
+                "run_id": "smoke-anchor-bt",
+                "max_steps": 15,
+                "force_hybrid": False,
+                "has_remote_fallback": False,
+            },
+            "wall_s": 120,
+            "eval_aw": True,
+            "full_tree": True,
         },
         "hybrid_fallback": {
             "task": "SystemWifiTurnOff",
@@ -367,6 +409,22 @@ def main():
             },
             "wall_s": 240,
             "eval_aw": False,
+            "full_tree": False,
+        },
+        "hybrid_home_gbnf": {
+            "task": "SystemWifiTurnOff",
+            "goal_override": "Turn wifi off.",
+            "start_home": True,
+            "cmd_extra": {
+                "run_id": "smoke-hybrid-home-gbnf",
+                "max_steps": 1,
+                "force_hybrid": True,
+                "force_mmbert_miss": True,
+                "has_remote_fallback": False,
+            },
+            "wall_s": 240,
+            "eval_aw": False,
+            "full_tree": False,
         },
         "hybrid_to_remote": {
             "task": "SystemWifiTurnOff",
@@ -381,6 +439,7 @@ def main():
             },
             "wall_s": 120,
             "eval_aw": False,
+            "full_tree": False,
         },
     }
 
@@ -392,8 +451,8 @@ def main():
             task = make_task(spec["task"], seed=11)
             task.initialize_task(env)
             goal = spec.get("goal_override") or task.goal
-            if name == "anchor_pass":
-                # Reset to home before running so anchor launches Settings itself.
+            if spec.get("full_tree") or spec.get("start_home"):
+                # Reset to home before running so anchor launches Settings (or VLM sees home screen).
                 device.home()
                 time.sleep(1.0)
             else:
@@ -410,7 +469,7 @@ def main():
                 cmd,
                 device,
                 wall_s=spec["wall_s"],
-                use_full_tree=(name == "anchor_pass"),
+                use_full_tree=bool(spec.get("full_tree")),
             )
             if spec.get("eval_aw"):
                 try:
