@@ -83,8 +83,7 @@ desktop.ini
 # OpenCode local skills and config
 .opencode/
 
-# Installed agent skills (local only, reinstalled via `npx skills add`)
-.agents/skills/
+# Installed agent skill lockfile (local only, reinstalled via `npx skills add`)
 skills-lock.json
 
 # hvigor-generated module constants
