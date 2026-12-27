@@ -183,6 +183,31 @@
   .code-block .s { color: #a5e3c0; }
   .code-block .c { color: #8b97aa; }
 
+  .skill-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin-top: 12px; }
+  .skill-step {
+    position: relative; border: 1px solid var(--line); border-radius: 14px;
+    background: var(--surface-2); padding: 16px 17px;
+  }
+  .skill-step .step-head { display: flex; align-items: center; gap: 9px; margin-bottom: 5px; }
+  .step-badge {
+    flex: 0 0 28px; height: 28px; border-radius: 999px; display: inline-flex;
+    align-items: center; justify-content: center;
+    background: var(--violet-soft); color: var(--violet);
+    border: 1px solid #dacbff; font-weight: 800; font-size: 12px;
+  }
+  .skill-step h3 { margin: 0; font-size: 15px; letter-spacing: -0.01em; }
+  .skill-step p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+  .skill-step .out {
+    margin-top: 9px; padding-top: 8px; border-top: 1px dashed var(--line);
+    font-family: var(--mono); font-size: 11px; color: #6a6354; line-height: 1.5;
+  }
+  .skill-step .out b { font-family: var(--sans); font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: var(--violet); display: block; margin-bottom: 2px; }
+  .skill-pipeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+  .skill-pipeline .stage { border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; background: var(--surface); }
+  .skill-pipeline .stage b { display: block; font-size: 12px; color: var(--ink); }
+  .skill-pipeline .stage span { display: block; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+  .skill-pipeline .stage em { display: block; font-style: normal; font-family: var(--mono); font-size: 10.5px; color: var(--violet); margin-top: 5px; }
+
   .timeline { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
   .timeline li { display: flex; gap: 10px; align-items: baseline; font-size: 13.5px; color: var(--muted); }
   .timeline .num { flex: 0 0 28px; height: 24px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: var(--green-soft); color: var(--green); font-weight: 800; font-size: 11px; }
@@ -193,7 +218,7 @@
   .footer code { font-size: 11px; }
 
   @media (max-width: 820px) {
-    .grid-3, .modes { grid-template-columns: 1fr; }
+    .grid-3, .modes, .skill-grid, .skill-pipeline { grid-template-columns: 1fr; }
     .two-col, .explorer-controls { grid-template-columns: 1fr; }
     .branch { grid-template-columns: 1fr; }
     .wrap { padding: 26px 14px 50px; }
@@ -211,7 +236,8 @@
       sub-option (on by default). Everything below it is <strong>automatic</strong>: with Planner
       first on, the model planner routes first; with it off, deterministic paths run first.
       Anchors are the deterministic paths the planner can hand a task to — Contacts now has one
-      (<code>add_contact</code>), added from the <code>ContactsAddContact</code> runs.
+      (<code>add_contact</code>), added from the <code>ContactsAddContact</code> runs with the
+      <code>hopa-anchor-from-runs</code> skill described in section 6.
     </p>
   </header>
 
@@ -452,8 +478,105 @@ contacts: Create a new contact for Hugo Pereira. Their number is +13920741751.
     </div>
   </section>
 
+  <section class="card section" aria-labelledby="skill-title">
+    <h2 id="skill-title">6 · The <code>hopa-anchor-from-runs</code> skill</h2>
+    <p class="sub">How a task that keeps running in the general model loop is turned into a checked, benchmark-proven decision anchor. The skill lives at <code>.opencode/skills/hopa-anchor-from-runs/SKILL.md</code>; the worked example is the Contacts <code>add_contact</code> anchor.</p>
+
+    <div class="callout violet">
+      <h3>When to invoke it</h3>
+      <p>Use it when a HOPA Android goal for an app without an anchor keeps running in the general model loop and you want the anchor to handle it next time, or when adding or editing a decision anchor in <code>spec/anchors/&lt;app&gt;/</code> from HOPA run records on the AndroidWorld emulator. The skill is a workflow for writing data and proving it — not a generator that hides the engine contract.</p>
+    </div>
+
+    <div class="skill-pipeline" aria-label="Anchor from runs pipeline">
+      <div class="stage"><b>1 · Observe</b><span>Run records + live screens</span><em>hopa_eval_results/*.json → uiautomator dump</em></div>
+      <div class="stage"><b>2 · Model</b><span>Mission, states, rules, fixtures</span><em>spec/anchors/&lt;app&gt;/*.json</em></div>
+      <div class="stage"><b>3 · Validate</b><span>Python mirror dry-run</span><em>scripts/mirror_engine.py → DONE on &lt;state&gt;</em></div>
+      <div class="stage"><b>4 · Prove</b><span>Kotlin gates + benchmark run</span><em>stepSources=anchors · handoffs={} · reward 1.0</em></div>
+    </div>
+
+    <div class="grid-3" style="margin-top:16px">
+      <article class="card summary-card">
+        <span class="tag auto">Inputs</span>
+        <h3>What it starts from</h3>
+        <p>Run records from <code>hopa_eval_results/&lt;Task&gt;_*.json</code> — each record has <code>kind</code>, <code>ref</code>, <code>text</code>, <code>app</code> and <code>targetKey</code>; <code>goal</code>, <code>stepSources</code> and <code>usage</code> show the planner/model path. Plus the emulator with the app, <code>adb</code>, and the engine contract files read before writing JSON: <code>AnchorModels</code>, <code>AnchorLoader</code>, <code>MissionParser</code>, <code>ScreenMatcher</code>, <code>AnchorEngine</code> and <code>AnchorDecisionPolicy.decide()</code>.</p>
+      </article>
+      <article class="card summary-card">
+        <span class="tag anchor">Output</span>
+        <h3>What it produces</h3>
+        <p>A new directory in <code>spec/anchors/&lt;app&gt;/</code>: mission patterns and fields in <code>app.json</code>, a prioritized state graph in <code>graph.json</code>, one voting rule per transition in <code>rules.json</code>, and parse/rule fixtures in <code>prompts.json</code> and <code>cases.json</code>. Then the app is wired into <code>AnchorCatalog.APPS</code>, the task catalog, and the generated capability manifest.</p>
+      </article>
+      <article class="card summary-card">
+        <span class="tag safe">Proof</span>
+        <h3>When it is done</h3>
+        <p>The Kotlin tests and schema/structure checks pass, and a fresh AndroidWorld benchmark run has reward <strong>1.0</strong>, every <code>stepSources</code> value equal to <code>anchors</code>, <code>handoffs: {}</code>, and an answer that is the anchor's <code>Done: …</code>. Run the default seed as a second instance.</p>
+      </article>
+    </div>
+
+    <h3 style="margin:22px 0 0;font-size:17px">The eight-step workflow</h3>
+    <div class="skill-grid">
+      <article class="skill-step">
+        <div class="step-head"><span class="step-badge">1</span><h3>Align every successful trace</h3></div>
+        <p>Compare runs of the same goal across seeds; differences are signal. Read the AndroidWorld task's <code>initialize_task</code> to know the real starting screen (e.g. Contacts clears the provider, so the list starts empty).</p>
+        <div class="out"><b>Evidence</b>trace diffs · task setup · start state</div>
+      </article>
+      <article class="skill-step">
+        <div class="step-head"><span class="step-badge">2</span><h3>Read every screen live</h3></div>
+        <p>Run records give the step order and tapped control (<code>targetKey</code>), never the screen landmarks. Dump each screen with <code>uiautomator dump</code> once from a cold start (<code>pm clear</code>) and once from the task's starting state.</p>
+        <div class="out"><b>Output</b>real screen landmarks · package/id facts · cold-start variants</div>
+      </article>
+      <article class="skill-step">
+        <div class="step-head"><span class="step-badge">3</span><h3>Write the anchor files</h3></div>
+        <p>Write <code>app.json</code> (mission patterns, fields, <code>ui_packages</code>, home/terminal states), <code>graph.json</code> (states, conditions, priorities, transitions, captures, optional <code>kinds</code> scoping), <code>rules.json</code> (one voting rule per transition), and fixtures: OK + near-miss <code>NEEDS_MODEL</code>/<code>NEEDS_USER</code> prompts and <code>cases.json</code> history/options/expected cases.</p>
+        <div class="out"><b>Files</b>spec/anchors/&lt;app&gt;/{app,graph,rules,prompts,cases}.json</div>
+      </article>
+      <article class="skill-step">
+        <div class="step-head"><span class="step-badge">4</span><h3>Validate before Kotlin</h3></div>
+        <p>Mirror <code>MissionParser</code>, <code>AnchorEngine.predict</code> and <code>ScreenMatcher.holds</code> in Python over the draft JSON: fixture prompts, rule cases, extra near-miss probes and reachability. Then dry-run against the live app from the task's starting state with unseen values and expect <code>DONE on &lt;final state&gt;</code>.</p>
+        <div class="out"><b>Command</b>python3 .opencode/skills/hopa-anchor-from-runs/scripts/mirror_engine.py --app &lt;app&gt; --serial emulator-5554 "&lt;unseen goal&gt;"</div>
+      </article>
+      <article class="skill-step">
+        <div class="step-head"><span class="step-badge">5</span><h3>Wire it in, test first</h3></div>
+        <p>Write failing tests first: a goal routes to the app in <code>AnchorCatalogTargetTest</code>, a near-miss routes to <code>null</code>, a reply becomes an <code>AnchorPlanSource</code> step, a screen walk is covered in <code>AnchorDecisionPolicyTest</code>, and a planner-to-anchor run in <code>ScenarioOrchestratorTest</code>. Then add the app to <code>AnchorCatalog.APPS</code>, add the task template to <code>spec/app-tasks/app-tasks.v1.json</code>, and regenerate the capability manifest.</p>
+        <div class="out"><b>Wiring</b>APPS + app-tasks + spec/anchors/capabilities.v1.json</div>
+      </article>
+      <article class="skill-step">
+        <div class="step-head"><span class="step-badge">6</span><h3>Run the gates</h3></div>
+        <p>Run <code>./gradlew :decision:test :agent:test</code>; <code>check-app-tasks.py</code>; <code>build-anchor-capabilities.py --check</code>; <code>check-android-structure.py</code>; <code>check-tree.py</code>; ktlint on changed modules. A user-visible change also updates <code>README.md</code> and <code>CHANGELOG.md</code> in the same commit.</p>
+        <div class="out"><b>Gate</b>tests + schemas + generated data + structure</div>
+      </article>
+      <article class="skill-step">
+        <div class="step-head"><span class="step-badge">7</span><h3>Prove it on the benchmark</h3></div>
+        <p>Build the debug APK with <code>./gradlew :app:assembleDebug "-Phopa.fastDebug=true"</code> from <code>apps/android</code>, install it with <code>adb install -r</code>, then run <code>run_hopa_task.py --task &lt;Task&gt; --seed &lt;new seed&gt;</code> from the AndroidWorld workspace. Check the newest result JSON: reward 1.0, all steps <code>anchors</code>, no handoffs, anchor's <code>Done: …</code> answer. Repeat with the default seed.</p>
+        <div class="out"><b>Contract</b>reward 1.0 · stepSources all anchors · handoffs {} · fresh seed + default seed</div>
+      </article>
+      <article class="skill-step">
+        <div class="step-head"><span class="step-badge">8</span><h3>Leave a learning and commit</h3></div>
+        <p>Save what the session learned with <code>trail note</code> (after the user's yes), run <code>trail check</code>, then commit the anchor, tests, generated data and docs together. The skill itself is explicit that an anchor is a decision policy, never an executor.</p>
+        <div class="out"><b>Finish</b>.trail/learnings/ + clean commit</div>
+      </article>
+    </div>
+
+    <div class="two-col" style="margin-top:16px">
+      <div class="callout">
+        <h3>Emulator traps encoded in the skill</h3>
+        <ul class="timeline" style="margin-top:8px">
+          <li><span class="num">!</span><span><b>uiautomator rebinds accessibility services</b> and can crash AndroidWorld's forwarder. Switch to HOPA's service around screen reads, restore the exact original string, force-stop the forwarder, and confirm it is bound with no crashed services.</span></li>
+          <li><span class="num">!</span><span><b>pm clear brings first-run back.</b> Deny permission asks once more; never force-stop an app while a live permission dialog is open.</span></li>
+          <li><span class="num">!</span><span><b>uiautomator omits PopupWindow content.</b> Read popups from a screenshot plus the model run's <code>targetKey</code>s; select by exact option text.</span></li>
+          <li><span class="num">!</span><span><b>Do not key a state on collapsing headers.</b> DocumentsUI's breadcrumb disappears after scrolling; use the persistent <code>header_title</code> and dump after the scroll.</span></li>
+          <li><span class="num">!</span><span><b>HOPA's tree can keep hidden nodes</b> that <code>uiautomator</code> omits. Prefer positive landmarks over <code>none_*</code> conditions on persistent containers.</span></li>
+          <li><span class="num">!</span><span><b>Stopwatch screens never reach idle</b> for <code>uiautomator</code>; use HOPA's tree/benchmark for running state and clear Clock afterward.</span></li>
+        </ul>
+      </div>
+      <div class="callout green">
+        <h3>Safety and review rules</h3>
+        <p>Anchors choose decisions; every action still goes through <code>ActionExecutor</code> and its approval gate. Payment always asks and is never remembered; outward sends need approval and proof from the Sent snapshot. Approval flags follow observed classifications; system prompts are answered in the narrowest way (Skip, Don't allow — never Sign in or Allow). Unsupported shapes stay with the model and get pinned as <code>NEEDS_MODEL</code> fixtures. The anchor data defines mission patterns, state conditions and voting rules; it does not add bypass flags or auto-approval hooks.</p>
+      </div>
+    </div>
+  </section>
+
   <section class="card section" aria-labelledby="example-title">
-    <h2 id="example-title">6 · What happened on ContactsAddContact</h2>
+    <h2 id="example-title">7 · What happened on ContactsAddContact</h2>
     <p class="sub">Auto + Planner first on, run through <code>run_hopa_task.py</code>: before the Contacts anchor existed, and after it landed. Both scored 1.0; the route changed.</p>
     <div class="two-col">
       <div>
@@ -518,7 +641,7 @@ contacts: Create a new contact for Hugo Pereira. Their number is +13920741751.
   </section>
 
   <section class="card section" aria-labelledby="matrix-title">
-    <h2 id="matrix-title">7 · Quick decision matrix</h2>
+    <h2 id="matrix-title">8 · Quick decision matrix</h2>
     <p class="sub">How the setting maps to the turn request.</p>
     <div style="overflow-x:auto">
       <table>
@@ -557,7 +680,7 @@ contacts: Create a new contact for Hugo Pereira. Their number is +13920741751.
   </section>
 
   <section class="card section" aria-labelledby="source-title">
-    <h2 id="source-title">8 · Source map</h2>
+    <h2 id="source-title">9 · Source map</h2>
     <p class="sub">Where this behavior lives in the repository.</p>
     <div style="overflow-x:auto">
       <table>
@@ -573,7 +696,9 @@ contacts: Create a new contact for Hugo Pereira. Their number is +13920741751.
           <tr><td><code>core/agent/.../plan/AnchorPlanSource.kt</code></td><td>Model planner: reads goal + anchor capabilities, picks next app/mission or general model step.</td></tr>
           <tr><td><code>core/agent/.../turn/ScenarioOrchestrator.kt</code></td><td>Runs planned steps app by app; anchor steps, model steps, handoffs, results and collected values.</td></tr>
           <tr><td><code>core/agent/.../decision/anchor/AnchorDecisionPolicy.kt</code></td><td>Anchor decision policy; produces steps for <code>ActionExecutor</code>; never executes directly.</td></tr>
-          <tr><td><code>spec/anchors/contacts/{app,graph,rules,prompts,cases}.json</code></td><td>New Contacts anchor: mission <code>add_contact</code> with 2 mission patterns, 11 states, 10 rules, 18 parse fixtures and 13 rule cases.</td></tr>
+          <tr><td><code>.opencode/skills/hopa-anchor-from-runs/SKILL.md</code></td><td>The <code>hopa-anchor-from-runs</code> workflow: align traces, live screen reads, anchor JSON files, Python mirror dry-run, test-first wiring, gates, benchmark proof, trail learning; includes emulator traps and safety review points.</td></tr>
+          <tr><td><code>.opencode/skills/hopa-anchor-from-runs/scripts/mirror_engine.py</code></td><td>Python mirror of <code>MissionParser</code>, <code>ScreenMatcher</code>, <code>AnchorEngine.predict</code> and the scenario-step <code>AnchorDecisionPolicy.decide</code>; dry-runs a draft anchor over adb against the live app and reports <code>DONE on &lt;state&gt;</code>.</td></tr>
+          <tr><td><code>spec/anchors/contacts/{app,graph,rules,prompts,cases}.json</code></td><td>Worked example Contacts anchor: mission <code>add_contact</code> with 2 mission patterns, 11 states, 10 rules, 18 parse fixtures and 13 rule cases.</td></tr>
           <tr><td><code>core/decision/.../anchor/AnchorCatalog.kt</code></td><td><code>APPS</code> lists <code>contacts</code> (10 anchor apps); the catalog loads the anchor files from the build resources.</td></tr>
           <tr><td><code>spec/app-tasks/app-tasks.v1.json</code></td><td><code>contacts.add_contact</code> task: parameters and template <code>Create a new contact for {firstname} {lastname}. Their number is {number}.</code></td></tr>
           <tr><td><code>spec/anchors/capabilities.v1.json</code></td><td>Generated model-facing anchor capability manifest (now includes the <code>contacts</code> · <code>add_contact</code> entry).</td></tr>
@@ -585,8 +710,8 @@ contacts: Create a new contact for Hugo Pereira. Their number is +13920741751.
 
   <p class="footer">
     Generated for the HOPA Android benchmark work · describes <code>stepSource</code>, Auto's <strong>Planner first</strong>
-    sub-option, planner routing, anchors (including the new Contacts <code>add_contact</code> anchor) and the
-    <code>ContactsAddContact</code> runs on AndroidWorld.
+    sub-option, planner routing, anchors (including the Contacts <code>add_contact</code> anchor), the
+    <code>hopa-anchor-from-runs</code> skill workflow and the <code>ContactsAddContact</code> runs on AndroidWorld.
   </p>
 </div>
 
