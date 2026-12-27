@@ -40,8 +40,8 @@ class HybridVlmDecisionPolicy(
     private val minTopLogit: Double = DEFAULT_MIN_TOP_LOGIT,
     private val topKForVlm: Int = 8,
     private val clock: () -> Long = { System.currentTimeMillis() },
-    /** Optional hook reporting unsatisfied form/date/time rows for Tier C false-done checks. */
-    private val hasUnsatisfiedFields: (DecisionInput) -> Boolean = { false },
+    /** Hook reporting unsatisfied form/date/time/picker/unsaved-editor state for Tier C false-done checks. */
+    private val hasUnsatisfiedFields: (DecisionInput) -> Boolean = { HybridGenericGuards.hasUnsatisfiedFormState(it) },
     private val onOutcome: (String) -> Unit = {},
 ) : DecisionPolicy {
 
