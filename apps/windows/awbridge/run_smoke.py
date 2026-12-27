@@ -16,9 +16,11 @@ import sys
 import time
 from pathlib import Path
 
-HOPA_DEV = Path(r"C:\h00408159\projects\hopa_dev")
-HOPA_PY = Path(r"C:\h00408159\projects\hopa\integrations\androidworld")
-sys.path.insert(0, str(HOPA_PY))
+HOPA_DEV = Path(__file__).resolve().parents[3]
+HOPA_REPO = Path(os.environ.get("HOPA_REPO", str(HOPA_DEV.parent / "hopa")))
+HOPA_PY = HOPA_REPO / "integrations/androidworld"
+if HOPA_PY.is_dir():
+    sys.path.insert(0, str(HOPA_PY))
 
 from android_world import registry  # noqa: E402
 from android_world.env import env_launcher  # noqa: E402
@@ -26,13 +28,13 @@ from aw_agent_mai_fallback import AWDeviceWithScreenshot  # noqa: E402
 from run_task import setup_emulator_baseline  # noqa: E402
 
 
-DEFAULT_BIN = HOPA_DEV / "apps/windows/awbridge/build/install/hopa-windows-awbridge/bin/hopa-windows-awbridge.bat"
-DEFAULT_DLL_DIR = HOPA_DEV / "build/host-native"
-DEFAULT_SPEC_DIR = HOPA_DEV / "spec/anchors"
-DEFAULT_MMBERT = Path(r"C:\h00408159\projects\hopa\integrations\androidworld\build\models\mmbert\c1_last_f32.gguf")
-DEFAULT_VLM = Path(r"C:\h00408159\projects\hopa\integrations\androidworld\build\models\holo-3.1-4b\Holo-3.1-4B-q4_k_m.gguf")
-DEFAULT_MMPROJ = Path(r"C:\h00408159\projects\hopa\integrations\androidworld\build\models\holo-3.1-4b\Holo-3.1-4B-q8_0.mmproj")
-DEFAULT_ADB = r"C:\Android\platform-tools\adb.exe"
+DEFAULT_BIN = Path(os.environ.get("HOPA_AWBRIDGE_BIN", str(HOPA_DEV / "apps/windows/awbridge/build/install/hopa-windows-awbridge/bin/hopa-windows-awbridge.bat")))
+DEFAULT_DLL_DIR = Path(os.environ.get("HOPA_HOST_NATIVE_DIR", str(HOPA_DEV / "build/host-native")))
+DEFAULT_SPEC_DIR = Path(os.environ.get("HOPA_SPEC_DIR", str(HOPA_DEV / "spec/anchors")))
+DEFAULT_MMBERT = Path(os.environ.get("HOPA_MMBERT_GGUF", str(HOPA_PY / "build/models/mmbert/c1_last_f32.gguf")))
+DEFAULT_VLM = Path(os.environ.get("HOPA_VLM_GGUF", str(HOPA_PY / "build/models/holo-3.1-4b/Holo-3.1-4B-q4_k_m.gguf")))
+DEFAULT_MMPROJ = Path(os.environ.get("HOPA_MMPROJ_GGUF", str(HOPA_PY / "build/models/holo-3.1-4b/Holo-3.1-4B-q8_0.mmproj")))
+DEFAULT_ADB = os.environ.get("HOPA_ADB", r"C:\Android\platform-tools\adb.exe")
 
 
 def _forest_to_obs_tree(forest):
@@ -141,6 +143,9 @@ def _dispatch(method, params, device, use_full_tree=False):
         if use_full_tree:
             try:
                 st = device.env.get_state(wait_to_stabilize=True)
+                # Populate screenshot cache so lazy VLM fallback in full_tree mode receives live pixels.
+                device.last_pixels = getattr(st, "pixels", None)
+                device._last_png_bytes = None
                 w, h = device.env.logical_screen_size
                 tree = _forest_to_obs_tree(st.forest)
                 fg = device.foreground()
@@ -345,6 +350,8 @@ def main():
     ap.add_argument("--console-port", type=int, default=5554)
     ap.add_argument("--out", type=Path, default=HOPA_DEV / "build/modeb_smoke_results.json")
     ap.add_argument("--cases", default="anchor_pass,hybrid_fallback,hybrid_to_remote")
+    ap.add_argument("--auto-approve", action="store_true", help="Explicitly auto-approve non-send benchmark prompts (deny by default).")
+    ap.add_argument("--min-top-logit", type=float, default=-15.0)
     args = ap.parse_args()
 
     selected = [c.strip() for c in args.cases.split(",") if c.strip()]
@@ -363,10 +370,11 @@ def main():
         "mmbert_gguf": str(args.mmbert),
         "vlm_gguf": str(args.vlm),
         "mmproj_gguf": str(args.mmproj),
-        "auto_approve": True,
+        "auto_approve": bool(args.auto_approve),
         "allow_anchor_launch": True,
         "image_max_tokens": 512,
         "vlm_max_tokens": 128,
+        "min_top_logit": float(args.min_top_logit),
         "threads": 6,
     }
 
@@ -440,6 +448,72 @@ def main():
             "wall_s": 120,
             "eval_aw": False,
             "full_tree": False,
+        },
+        # Real end-to-end ladder cases (no force_hybrid / no force_mmbert_miss / no force_premature_done).
+        "wifi_on": {
+            "task": "SystemWifiTurnOn",
+            "cmd_extra": {
+                "run_id": "ladder-wifi-on",
+                "anchor_apps": ["settings", "clock"],
+                "max_steps": 15,
+                "hybrid_max_steps": 3,
+                "has_remote_fallback": True,
+            },
+            "wall_s": 180,
+            "eval_aw": True,
+            "full_tree": True,
+        },
+        "bt_on": {
+            "task": "SystemBluetoothTurnOn",
+            "cmd_extra": {
+                "run_id": "ladder-bt-on",
+                "anchor_apps": ["settings", "clock"],
+                "max_steps": 15,
+                "hybrid_max_steps": 3,
+                "has_remote_fallback": True,
+            },
+            "wall_s": 180,
+            "eval_aw": True,
+            "full_tree": True,
+        },
+        "clock_sw": {
+            "task": "ClockStopWatchRunning",
+            "cmd_extra": {
+                "run_id": "ladder-clock-sw",
+                "anchor_apps": ["settings", "clock"],
+                "max_steps": 15,
+                "hybrid_max_steps": 3,
+                "has_remote_fallback": True,
+            },
+            "wall_s": 180,
+            "eval_aw": True,
+            "full_tree": True,
+        },
+        "brightness_max": {
+            "task": "SystemBrightnessMax",
+            "cmd_extra": {
+                "run_id": "ladder-brightness-max",
+                "anchor_apps": ["settings", "clock"],
+                "max_steps": 18,
+                "hybrid_max_steps": 2,
+                "has_remote_fallback": True,
+            },
+            "wall_s": 240,
+            "eval_aw": True,
+            "full_tree": True,
+        },
+        "markor_escalate": {
+            "task": "MarkorCreateNote",
+            "cmd_extra": {
+                "run_id": "ladder-markor-escalate",
+                "anchor_apps": ["settings", "clock"],
+                "max_steps": 6,
+                "hybrid_max_steps": 2,
+                "has_remote_fallback": True,
+            },
+            "wall_s": 240,
+            "eval_aw": True,
+            "full_tree": True,
         },
     }
 

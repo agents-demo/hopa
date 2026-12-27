@@ -966,7 +966,7 @@ class TurnRunner(
         "I stopped after ${timeoutMillis / 1_000} seconds."
     }
 
-    private companion object {
+    internal companion object {
         /** One sentence per source, for the turn-level trail entry. */
         val SOURCE_WHY = mapOf(
             TurnSource.RECIPE to "A recipe that worked before matched this request, so it was replayed.",
@@ -991,9 +991,9 @@ class TurnRunner(
          */
         fun sourceOf(graphInChain: Boolean, sources: Set<String>): TurnSource = when {
             "recipe" in sources -> TurnSource.RECIPE
+            "model" in sources -> TurnSource.MODEL
             "hybrid" in sources -> TurnSource.HYBRID
             "tree" in sources -> TurnSource.TREE
-            "model" in sources -> TurnSource.MODEL
             "command" in sources -> TurnSource.COMMAND
             "anchors" in sources -> TurnSource.GRAPH
             sources.isEmpty() && graphInChain -> TurnSource.GRAPH

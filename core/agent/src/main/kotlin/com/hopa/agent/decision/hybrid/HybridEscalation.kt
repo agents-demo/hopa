@@ -63,6 +63,7 @@ class HybridProgressTracker(
     private var scrollStallStreak: Int = 0
     private var cycleHits: Int = 0
     private val recentHashes = ArrayDeque<String>()
+    private val recentActions = ArrayDeque<String>()
 
     var stepsTaken: Int = 0
         private set
@@ -135,12 +136,18 @@ class HybridProgressTracker(
     }
 
     /** Record the action that Hybrid is about to execute. */
-    fun recordAction(kind: String, signature: String) {
+    fun recordAction(kind: String, signature: String, label: String = "") {
         startIfNeeded()
         stepsTaken++
         lastActionKind = kind
         lastActionSig = signature
+        val entry = label.ifBlank { kind }.trim().take(60)
+        recentActions.addLast(entry)
+        while (recentActions.size > 6) recentActions.removeFirst()
     }
+
+    /** Compact prior-actions string formatted for packed mmBERT `prior_actions:` prefix. */
+    fun historyText(): String = recentActions.joinToString("; ")
 
     /**
      * Tier C false-done checks run before accepting Hybrid's claim that the goal

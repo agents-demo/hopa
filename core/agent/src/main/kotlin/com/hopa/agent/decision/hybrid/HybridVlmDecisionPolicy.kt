@@ -27,10 +27,17 @@ import java.util.Locale
  */
 class HybridVlmDecisionPolicy(
     private val scorer: suspend () -> ActionScorer?,
+    /**
+     * Optional history-aware packed scorer hook (`PackedMmBertScorer.scoreWithHistory`)
+     * matching `c1_last_f32.gguf`'s training prefix `| prior_actions: `.
+     */
+    private val scoreWithHistory: (suspend (goal: String, history: String, screen: String, candidates: List<String>) -> FloatArray)? = null,
     private val vlm: HybridVlmPort? = null,
     private val budget: HybridBudget = HybridBudget(),
     private val minProbability: Double = 0.30,
     private val minMargin: Double = 0.10,
+    /** Raw-logit OOD floor matching hopa's benchmark guard; prevents softmax over weak negative logits. */
+    private val minTopLogit: Double = DEFAULT_MIN_TOP_LOGIT,
     private val topKForVlm: Int = 8,
     private val clock: () -> Long = { System.currentTimeMillis() },
     /** Optional hook reporting unsatisfied form/date/time rows for Tier C false-done checks. */
@@ -92,13 +99,18 @@ class HybridVlmDecisionPolicy(
         if (observation != null) {
             val candidates = TreeCandidates.build(input.context.goal, observation)
             if (candidates.size >= 2) {
-                val engine = runCatching { scorer() }.getOrNull()
-                if (engine != null) {
+                val engine = if (scoreWithHistory != null) null else runCatching { scorer() }.getOrNull()
+                if (scoreWithHistory != null || engine != null) {
                     val summary = TreeCandidates.summary(observation)
+                    val history = tracker.historyText()
                     val labels = candidates.map { it.label }
                     val scores = runCatching {
                         withContext(Dispatchers.Default) {
-                            engine.score(input.context.goal, summary, labels)
+                            if (scoreWithHistory != null) {
+                                scoreWithHistory.invoke(input.context.goal, history, summary, labels)
+                            } else {
+                                engine!!.score(input.context.goal, summary, labels)
+                            }
                         }
                     }.getOrNull()
                     if (scores != null && scores.size >= candidates.size) {
@@ -111,19 +123,25 @@ class HybridVlmDecisionPolicy(
                             minConfidence = minProbability,
                             minMargin = minMargin,
                         )
-                        mmbertMiss = assess.missReason ?: "unusable_candidate"
-                        if (assess.topIndex >= 0 && assess.missReason == null) {
+                        val topLogit = if (assess.topIndex >= 0) scores[assess.topIndex].toDouble() else Double.NEGATIVE_INFINITY
+                        val ood = !topLogit.isFinite() || topLogit < minTopLogit
+                        mmbertMiss = when {
+                            assess.missReason != null -> assess.missReason
+                            ood -> "ood_low_logit"
+                            else -> "unusable_candidate"
+                        }
+                        if (assess.topIndex >= 0 && assess.missReason == null && !ood) {
                             val chosen = candidates[assess.topIndex]
                             val action = safeActionFor(chosen, input.context.goal)
                             if (action != null) {
                                 val sig = actionSig(action)
-                                tracker.recordAction(action.kind, sig)
-                                onOutcome("mmbert act: ${chosen.label} p=${fmt(assess.topProbability)}")
+                                tracker.recordAction(action.kind, sig, chosen.label)
+                                onOutcome("mmbert act: ${chosen.label} p=${fmt(assess.topProbability)} logit=${fmt(topLogit)}")
                                 return HybridEval.Outcome(
                                     DecisionOutcome(
                                         decision = Decision.Act(action),
                                         policy = name,
-                                        why = "Packed mmBERT picked ${chosen.label} (p=${fmt(assess.topProbability)}).",
+                                        why = "Packed mmBERT picked ${chosen.label} (p=${fmt(assess.topProbability)}, logit=${fmt(topLogit)}).",
                                     ),
                                 )
                             }
@@ -160,7 +178,7 @@ class HybridVlmDecisionPolicy(
 
         return when (reply) {
             is VlmStepReply.Act -> {
-                tracker.recordAction(reply.action.kind, actionSig(reply.action))
+                tracker.recordAction(reply.action.kind, actionSig(reply.action), reply.why.ifBlank { reply.action.kind })
                 onOutcome("vlm act: ${reply.action.kind}")
                 HybridEval.Outcome(
                     DecisionOutcome(
@@ -233,16 +251,36 @@ class HybridVlmDecisionPolicy(
         }
     }
 
-    private fun screenSignature(obs: Observation): String = buildString {
-        append(obs.app)
-        append('|')
-        append(obs.tree.text)
-        append('|')
-        append(obs.tree.children.size)
-        for (c in obs.tree.children.take(12)) {
-            append(':')
-            append(c.id.ifBlank { c.text.take(16) })
+    /**
+     * Content-aware screen fingerprint covering visible node ids, text,
+     * descriptions, and checked flags so typing, row selection, and toggles
+     * count as real screen changes (avoiding spurious NO_PROGRESS_LOOP flags).
+     */
+    internal fun screenSignature(obs: Observation): String {
+        val sb = StringBuilder(256)
+        sb.append(obs.app).append('|')
+        var visited = 0
+        fun walk(node: com.hopa.contracts.wire.ObservationNode, depth: Int) {
+            if (visited >= 64 || depth > 24) return
+            if (!node.visible) return
+            val id = node.id.substringAfterLast('/')
+            val txt = node.text.trim().take(32)
+            val desc = node.description.trim().take(24)
+            if (id.isNotEmpty() || txt.isNotEmpty() || desc.isNotEmpty() || node.checked) {
+                sb.append(id).append('=')
+                    .append(txt).append('/')
+                    .append(desc).append('#')
+                    .append(if (node.checked) '1' else '0')
+                    .append(';')
+                visited++
+            }
+            for (c in node.children) {
+                if (visited >= 64) return
+                walk(c, depth + 1)
+            }
         }
+        walk(obs.tree, 0)
+        return sb.toString()
     }
 
     private fun actionSig(action: Action): String =
@@ -250,8 +288,9 @@ class HybridVlmDecisionPolicy(
 
     private fun fmt(v: Double): String = String.format(Locale.US, "%.2f", v)
 
-    private companion object {
-        val RISKY = listOf(
+    companion object {
+        const val DEFAULT_MIN_TOP_LOGIT = -15.0
+        private val RISKY = listOf(
             "send", "delete", "remove", "erase", "reset", "uninstall", "format",
             "buy", "pay", "purchase", "checkout", "confirm", "authorize",
             "call", "dial", "share", "post", "publish", "block", "report",

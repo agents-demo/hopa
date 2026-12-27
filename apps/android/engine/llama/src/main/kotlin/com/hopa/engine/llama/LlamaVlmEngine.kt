@@ -26,7 +26,11 @@ class LlamaVlmEngine(
 ) : Closeable {
 
     private val lock = Mutex()
+    private val handleLock = Any()
+    @Volatile
     private var handle: Long = 0L
+    private var inFlight: Boolean = false
+    private var releasePending: Boolean = false
     private var loadedModel: String = ""
     private var loadedMmproj: String = ""
 
@@ -37,14 +41,29 @@ class LlamaVlmEngine(
         if (libraryLoaded) nativeVlmCancel()
     }
 
-    /** Free the lazy-loaded VLM + mmproj weights immediately. */
+    /**
+     * Free the lazy-loaded VLM + mmproj weights safely. If a native decode is
+     * currently in flight, cancels it and defers `nativeVlmFree` until the
+     * decode unwinds so no use-after-free can occur.
+     */
     fun release() {
-        val current = handle
-        if (current != 0L) {
-            handle = 0L
-            loadedModel = ""
-            loadedMmproj = ""
-            nativeVlmFree(current)
+        val toFree: Long = synchronized(handleLock) {
+            if (inFlight) {
+                releasePending = true
+                0L
+            } else {
+                releasePending = false
+                val current = handle
+                handle = 0L
+                loadedModel = ""
+                loadedMmproj = ""
+                current
+            }
+        }
+        if (toFree != 0L) {
+            nativeVlmFree(toFree)
+        } else if (synchronized(handleLock) { releasePending }) {
+            cancel()
         }
     }
 
@@ -76,19 +95,42 @@ class LlamaVlmEngine(
                 error("no mmproj vision projector configured for multimodal call")
             }
             ensureLoadedLocked(mPath, vPath)
+            val activeHandle = synchronized(handleLock) {
+                inFlight = true
+                releasePending = false
+                handle
+            }
+            check(activeHandle != 0L) { "local VLM released before decode started" }
             val sink = onToken?.let { cb -> TokenSink { piece -> cb(piece) } }
-            nativeVlmComplete(
-                handle = handle,
-                prompt = prompt,
-                images = images.toTypedArray(),
-                maxTokens = maxTokens,
-                grammar = grammar,
-                temperature = temperature,
-                topP = topP,
-                topK = topK,
-                repeatPenalty = repeatPenalty,
-                sink = sink,
-            ) ?: error("native VLM inference failed")
+            try {
+                nativeVlmComplete(
+                    handle = activeHandle,
+                    prompt = prompt,
+                    images = images.toTypedArray(),
+                    maxTokens = maxTokens,
+                    grammar = grammar,
+                    temperature = temperature,
+                    topP = topP,
+                    topK = topK,
+                    repeatPenalty = repeatPenalty,
+                    sink = sink,
+                ) ?: error("native VLM inference failed")
+            } finally {
+                val deferredFree: Long = synchronized(handleLock) {
+                    inFlight = false
+                    if (releasePending) {
+                        releasePending = false
+                        val cur = handle
+                        handle = 0L
+                        loadedModel = ""
+                        loadedMmproj = ""
+                        cur
+                    } else {
+                        0L
+                    }
+                }
+                if (deferredFree != 0L) nativeVlmFree(deferredFree)
+            }
         }
     }
 

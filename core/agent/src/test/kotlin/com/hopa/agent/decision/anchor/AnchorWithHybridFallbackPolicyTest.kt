@@ -166,6 +166,102 @@ class AnchorWithHybridFallbackPolicyTest {
         assertEquals(1, vlm.released)
     }
 
+    @Test
+    fun refused_anchor_error_never_escalates_to_hybrid_or_remote() = runBlocking {
+        val vlm = FakeVlm(ArrayDeque())
+        val hybrid = HybridVlmDecisionPolicy(scorer = { null }, vlm = vlm)
+        val policy = AnchorWithHybridFallbackPolicy(
+            anchor = unknownAnchor(),
+            hybrid = hybrid,
+            hasRemoteFallback = { true },
+        )
+
+        val refused = com.hopa.agent.decision.DecisionOutcome(
+            decision = Decision.Failed(com.hopa.contracts.error.HopaError(ErrorCodes.REFUSED, "user denied")),
+            policy = "anchors",
+        )
+        val out = policy.routeInitialAnchorOutcome(refused, lastFailureWire = "anchor_error", input = input(screen("b1", "Delete"), step = 0))
+        val failed = out.decision as Decision.Failed
+        assertEquals(ErrorCodes.REFUSED, failed.error.code)
+        assertEquals(0, vlm.calls)
+        assertEquals(0, vlm.released)
+    }
+
+    @Test
+    fun ask_decision_from_anchor_stays_final() = runBlocking {
+        val vlm = FakeVlm(ArrayDeque())
+        val hybrid = HybridVlmDecisionPolicy(scorer = { null }, vlm = vlm)
+        val policy = AnchorWithHybridFallbackPolicy(
+            anchor = unknownAnchor(),
+            hybrid = hybrid,
+            hasRemoteFallback = { true },
+        )
+
+        val ask = com.hopa.agent.decision.DecisionOutcome(
+            decision = Decision.Ask("Send this email?", listOf("Yes", "No"), needsApproval = true),
+            policy = "anchors",
+        )
+        val out = policy.routeInitialAnchorOutcome(ask, lastFailureWire = "ask_model", input = input(screen("b1", "Send"), step = 0))
+        assertTrue(out.decision is Decision.Ask)
+        assertEquals(0, vlm.calls)
+        assertEquals(0, vlm.released)
+    }
+
+    @Test
+    fun turn_source_prefers_model_over_hybrid_for_escalated_turn() {
+        assertEquals(
+            com.hopa.agent.turn.TurnSource.MODEL,
+            com.hopa.agent.turn.TurnRunner.sourceOf(
+                graphInChain = true,
+                sources = setOf("anchors", "hybrid", "model"),
+            ),
+        )
+        assertEquals(
+            com.hopa.agent.turn.TurnSource.HYBRID,
+            com.hopa.agent.turn.TurnRunner.sourceOf(
+                graphInChain = true,
+                sources = setOf("anchors", "hybrid"),
+            ),
+        )
+    }
+
+    @Test
+    fun history_hook_and_ood_logit_floor_and_content_signature_work() = runBlocking {
+        val seenHistories = mutableListOf<String>()
+        val vlm = FakeVlm(ArrayDeque(listOf(VlmStepReply.Act(Action(kind = "ui.back")))))
+        val hybrid = HybridVlmDecisionPolicy(
+            scorer = { null },
+            scoreWithHistory = { _, history, _, candidates ->
+                seenHistories += history
+                if (seenHistories.size == 1) {
+                    // Valid strong logit: mmBERT acts and records history.
+                    FloatArray(candidates.size) { idx -> if (idx == 0) 3.0f else -5.0f }
+                } else {
+                    // Strongly negative logits below OOD floor (-15.0): skip softmax, call VLM.
+                    FloatArray(candidates.size) { idx -> if (idx == 0) -16.0f else -25.0f }
+                }
+            },
+            minTopLogit = -15.0,
+            vlm = vlm,
+        )
+
+        val s1 = screen("b1", "Open")
+        val s2 = screen("b1", "Opened detail") // Same resource ref/id, different node text!
+        val sig1 = hybrid.screenSignature(s1)
+        val sig2 = hybrid.screenSignature(s2)
+        assertTrue(sig1 != sig2, "screenSignature must detect node text changes")
+
+        val out1 = hybrid.decide(input(s1, step = 0))
+        assertTrue(out1.decision is Decision.Act)
+        assertEquals("", seenHistories[0])
+        assertEquals(0, vlm.calls)
+
+        val out2 = hybrid.decide(input(s2, step = 1))
+        assertTrue(out2.decision is Decision.Act)
+        assertTrue(seenHistories[1].contains("click Open"), "expected prior action in history, got: ${seenHistories[1]}")
+        assertEquals(1, vlm.calls)
+    }
+
     private fun unknownAnchor(): AnchorDecisionPolicy = AnchorDecisionPolicy(
         goal = "Create a calendar event",
         apps = listOf(

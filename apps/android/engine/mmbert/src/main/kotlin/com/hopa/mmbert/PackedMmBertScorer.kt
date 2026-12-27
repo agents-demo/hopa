@@ -15,6 +15,8 @@ class PackedMmBertScorer private constructor(
     private var handle: Long,
 ) : ActionScorer, Closeable {
 
+    private val lock = Any()
+
     override fun score(goal: String, screen: String, candidates: List<String>): FloatArray =
         scoreWithHistory(goal = goal, history = "", screen = screen, candidates = candidates)
 
@@ -26,7 +28,7 @@ class PackedMmBertScorer private constructor(
         history: String,
         screen: String,
         candidates: List<String>,
-    ): FloatArray {
+    ): FloatArray = synchronized(lock) {
         check(handle != 0L) { "PackedMmBertScorer is closed" }
         require(candidates.size >= 2) { "packed scoring requires at least 2 candidates" }
         val prefixedGoal = if (goal.startsWith(GOAL_PREFIX)) goal else "$GOAL_PREFIX$goal"
@@ -44,7 +46,7 @@ class PackedMmBertScorer private constructor(
             ?: error("packed mmBERT evaluation failed")
     }
 
-    override fun close() {
+    override fun close() = synchronized(lock) {
         val current = handle
         if (current != 0L) {
             handle = 0L

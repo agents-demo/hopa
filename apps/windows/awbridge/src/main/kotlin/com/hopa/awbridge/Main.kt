@@ -94,7 +94,8 @@ private fun loadAnchors(specRoot: File, appFilter: List<String>): List<AnchorApp
  */
 private class RemoteObserverPolicy(
     private val rpc: RpcChannel,
-    private val answerText: String = "Remote Tier 3 received escalated task cleanly.",
+    private val handoffSummary: () -> JsonObject,
+    private val answerText: String = "Remote Tier 3 observer received escalated task (stub: no cloud endpoint configured).",
 ) : DecisionPolicy {
     override val name: String = "remote"
     var calls: Int = 0
@@ -108,12 +109,14 @@ private class RemoteObserverPolicy(
                 put("step", input.step)
                 put("goal", input.context.goal)
                 put("app", input.observation?.app.orEmpty())
+                put("screenshot_available", !input.screenshot.isNullOrBlank())
+                put("handoff_summary", handoffSummary())
             },
         )
         return DecisionOutcome(
             decision = Decision.Say(answerText),
             policy = name,
-            why = "Tier 3 remote observer handled monotone escalation.",
+            why = "Tier 3 remote observer handled monotone escalation (local stub).",
         )
     }
 }
@@ -137,6 +140,7 @@ fun main() {
     val forceMmbertMiss = cmd["force_mmbert_miss"]?.jsonPrimitive?.booleanOrNull ?: false
     val minProb = cmd["min_probability"]?.jsonPrimitive?.doubleOrNull ?: 0.30
     val minMargin = cmd["min_margin"]?.jsonPrimitive?.doubleOrNull ?: 0.10
+    val minTopLogit = cmd["min_top_logit"]?.jsonPrimitive?.doubleOrNull ?: HybridVlmDecisionPolicy.DEFAULT_MIN_TOP_LOGIT
     val imageMaxTokens = cmd["image_max_tokens"]?.jsonPrimitive?.intOrNull ?: LlamaVlmEngine.DEFAULT_IMAGE_MAX_TOKENS
     val vlmMaxTokens = cmd["vlm_max_tokens"]?.jsonPrimitive?.intOrNull ?: 192
     val hybridMaxSteps = cmd["hybrid_max_steps"]?.jsonPrimitive?.intOrNull ?: HybridBudget.DEFAULT_MAX_STEPS
@@ -250,13 +254,38 @@ fun main() {
                 allowLaunch = allowAnchorLaunch,
             )
 
+            val historyScorer: (suspend (String, String, String, List<String>) -> FloatArray)? = rawScorer?.let { inner ->
+                { g, h, s, cands ->
+                    val t0 = System.currentTimeMillis()
+                    mmbertCalls++
+                    val res = inner.scoreWithHistory(g, h, s, cands)
+                    val dt = System.currentTimeMillis() - t0
+                    mmbertTotalMs += dt
+                    rpc.notify(
+                        "mmbert_call",
+                        buildJsonObject {
+                            put("call", mmbertCalls)
+                            put("n_candidates", cands.size)
+                            put("history_len", h.length)
+                            put("elapsed_ms", dt)
+                            put("top_logit", res.maxOrNull()?.toDouble() ?: Double.NaN)
+                        },
+                    )
+                    if (forceMmbertMiss) FloatArray(res.size) { 0.0f } else res
+                }
+            }
+
+            var falseDoneBlocked = 0
             val hybridPolicy = HybridVlmDecisionPolicy(
                 scorer = { wrappedScorer },
+                scoreWithHistory = historyScorer,
                 vlm = vlmPort,
                 budget = HybridBudget(maxSteps = hybridMaxSteps),
                 minProbability = minProb,
                 minMargin = minMargin,
+                minTopLogit = minTopLogit,
                 onOutcome = { msg ->
+                    if (msg.contains("false-done blocked")) falseDoneBlocked++
                     hybridLog += msg
                     rpc.notify("hybrid_event", buildJsonObject { put("msg", msg) })
                 },
@@ -273,7 +302,19 @@ fun main() {
                 },
             )
 
-            val remoteObserver = RemoteObserverPolicy(rpc)
+            val remoteObserver = RemoteObserverPolicy(
+                rpc = rpc,
+                handoffSummary = {
+                    buildJsonObject {
+                        put("route_log", JsonArray(routeLog.map { JsonPrimitive(it) }))
+                        put("hybrid_log", JsonArray(hybridLog.map { JsonPrimitive(it) }))
+                        put("mmbert_calls", mmbertCalls)
+                        put("vlm_calls", vlmPort?.calls ?: 0)
+                        put("history", hybridPolicy.tracker.historyText())
+                        put("tracker", hybridPolicy.tracker.summary())
+                    }
+                },
+            )
             val policy = if (hasRemoteFallback) {
                 ChainDecisionPolicy(listOf(ladder, remoteObserver))
             } else {
@@ -303,12 +344,24 @@ fun main() {
                 else -> "none"
             }
 
+            val hybridSteps = hybridPolicy.tracker.stepsTaken
+            val remoteSteps = remoteObserver.calls
+            val anchorSteps = (result.records.size - hybridSteps).coerceAtLeast(0)
             rpc.notify(
                 "done",
                 buildJsonObject {
                     put("answer", result.answer)
                     put("error", result.error?.message)
                     put("resolved_by", resolvedBy)
+                    put(
+                        "steps_by_tier",
+                        buildJsonObject {
+                            put("anchor", anchorSteps)
+                            put("hybrid", hybridSteps)
+                            put("remote", remoteSteps)
+                        },
+                    )
+                    put("false_done_blocked", falseDoneBlocked)
                     put("route_log", JsonArray(routeLog.map { JsonPrimitive(it) }))
                     put("hybrid_log", JsonArray(hybridLog.map { JsonPrimitive(it) }))
                     put("anchors_loaded", anchors.size)

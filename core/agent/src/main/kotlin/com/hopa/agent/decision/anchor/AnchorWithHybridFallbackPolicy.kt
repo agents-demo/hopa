@@ -54,28 +54,7 @@ class AnchorWithHybridFallbackPolicy(
         val latched = trigger
         if (latched == null) {
             val anchorOutcome = anchor.decide(input)
-            val decision = anchorOutcome.decision
-            // Anchor succeeded, asked the user, or was refused -> final for this step.
-            if (decision is Decision.Act || decision is Decision.Ask) {
-                return anchorOutcome
-            }
-            if (decision is Decision.Failed && decision.error.code == ErrorCodes.REFUSED) {
-                return anchorOutcome
-            }
-            val foundTrigger = anchor.lastFailure?.wire ?: if (decision is Decision.NoPath) {
-                TRIGGER_NO_PATH
-            } else {
-                null
-            }
-            if (foundTrigger == null) {
-                return anchorOutcome
-            }
-            if (!hybridEnabled()) {
-                return anchorOutcome
-            }
-            trigger = foundTrigger
-            onRoute("hybrid:$foundTrigger step=${input.step}")
-            return runHybridStep(foundTrigger, input)
+            return routeInitialAnchorOutcome(anchorOutcome, anchor.lastFailure?.wire, input)
         }
 
         if (!hybridEnabled()) {
@@ -84,6 +63,32 @@ class AnchorWithHybridFallbackPolicy(
             return decide(input)
         }
         return runHybridStep(latched, input)
+    }
+
+    internal suspend fun routeInitialAnchorOutcome(
+        anchorOutcome: DecisionOutcome,
+        lastFailureWire: String?,
+        input: DecisionInput,
+    ): DecisionOutcome {
+        val decision = anchorOutcome.decision
+        // Anchor succeeded, asked the user, or was refused -> final for this step.
+        if (decision is Decision.Act || decision is Decision.Ask) {
+            return anchorOutcome
+        }
+        if (decision is Decision.Failed && decision.error.code == ErrorCodes.REFUSED) {
+            return anchorOutcome
+        }
+        val foundTrigger = lastFailureWire ?: if (decision is Decision.NoPath) {
+            TRIGGER_NO_PATH
+        } else {
+            null
+        }
+        if (foundTrigger == null || !hybridEnabled()) {
+            return anchorOutcome
+        }
+        trigger = foundTrigger
+        onRoute("hybrid:$foundTrigger step=${input.step}")
+        return runHybridStep(foundTrigger, input)
     }
 
     private suspend fun runHybridStep(anchorTrigger: String, input: DecisionInput): DecisionOutcome {
