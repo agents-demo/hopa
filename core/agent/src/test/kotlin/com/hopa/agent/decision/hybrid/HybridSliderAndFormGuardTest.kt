@@ -154,6 +154,57 @@ class HybridSliderAndFormGuardTest {
         assertTrue(vlmCalled, "Save must be blocked on mmBERT fast path when goal says Do NOT hit save")
     }
 
+    @Test
+    fun policy_completes_after_save_on_dup_type_and_blocks_hallucinated_goal_app_relaunch() = runBlocking {
+        // 1. Markor regression: after formguard redirects dup-type to Save, another dup-type completes cleanly instead of corrupting the file.
+        val noteGoal = "Create a new note in Markor named test.md with the following text: hello body"
+        val notePolicy = HybridVlmDecisionPolicy(
+            scorer = { ActionScorer { _, _, cands -> FloatArray(cands.size) { -18f } } },
+            vlm = object : HybridVlmPort {
+                override suspend fun decideStep(input: DecisionInput, topCandidates: List<String>, handoffNote: String): VlmStepReply =
+                    VlmStepReply.Act(Action(kind = "ui.type", text = "hello body"), "repeat body")
+                override fun release() = Unit
+            },
+        )
+        val noteObs = obs(
+            "net.gsantner.markor",
+            ObservationNode(ref = "body", type = "android.widget.EditText", text = "body", visible = true),
+            ObservationNode(ref = "save", type = "android.widget.ImageButton", id = "net.gsantner.markor:id/action_save", description = "Save", clickable = true, visible = true),
+        )
+        val noteObsFilled = obs(
+            "net.gsantner.markor",
+            ObservationNode(ref = "body", type = "android.widget.EditText", text = "hello body", visible = true),
+            ObservationNode(ref = "save", type = "android.widget.ImageButton", id = "net.gsantner.markor:id/action_save", description = "Save", clickable = true, visible = true),
+        )
+        notePolicy.evaluate(DecisionInput(TurnContext(goal = noteGoal, platform = "android"), noteObs, step = 1)) // autofill
+        val saveEv = notePolicy.evaluate(DecisionInput(TurnContext(goal = noteGoal, platform = "android"), noteObsFilled, step = 2))
+        assertEquals("save", ((saveEv as HybridVlmDecisionPolicy.HybridEval.Outcome).value.decision as Decision.Act).action.ref)
+        val doneEv = notePolicy.evaluate(DecisionInput(TurnContext(goal = noteGoal, platform = "android"), noteObsFilled, step = 3))
+        assertTrue(doneEv is HybridVlmDecisionPolicy.HybridEval.Outcome)
+        assertTrue((doneEv as HybridVlmDecisionPolicy.HybridEval.Outcome).value.decision is Decision.Say)
+
+        // 2. Calendar regression: hallucinated `open com.simplecalendar` while already inside `com.simplemobiletools.calendar.pro` is blocked.
+        val calGoal = "In Simple Calendar Pro, create an event tomorrow."
+        val calPolicy = HybridVlmDecisionPolicy(
+            scorer = { ActionScorer { _, _, cands -> FloatArray(cands.size) { -18f } } },
+            vlm = object : HybridVlmPort {
+                override suspend fun decideStep(input: DecisionInput, topCandidates: List<String>, handoffNote: String): VlmStepReply =
+                    VlmStepReply.Act(Action(kind = "ui.launch", app = "com.simplecalendar"), "reopen calendar")
+                override fun release() = Unit
+            },
+        )
+        val calObs = obs(
+            "com.simplemobiletools.calendar.pro",
+            ObservationNode(ref = "fab", type = "android.widget.Button", text = "New Event", clickable = true, visible = true),
+        )
+        val first = calPolicy.evaluate(DecisionInput(TurnContext(goal = calGoal, platform = "android"), calObs, step = 1))
+        assertTrue(first is HybridVlmDecisionPolicy.HybridEval.Outcome)
+        assertEquals("ui.scroll", ((first as HybridVlmDecisionPolicy.HybridEval.Outcome).value.decision as Decision.Act).action.kind)
+        val second = calPolicy.evaluate(DecisionInput(TurnContext(goal = calGoal, platform = "android"), calObs, step = 2))
+        assertTrue(second is HybridVlmDecisionPolicy.HybridEval.Escalate)
+        assertEquals(HybridFailureReason.NO_PROGRESS_LOOP, (second as HybridVlmDecisionPolicy.HybridEval.Escalate).reason)
+    }
+
     private fun obs(app: String, vararg kids: ObservationNode): Observation = Observation(
         id = "o1",
         timestamp = 0,

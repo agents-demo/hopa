@@ -329,12 +329,16 @@ class HybridVlmDecisionPolicy(
 
         return when (reply) {
             is VlmStepReply.Act -> {
-                // Guard duplicate ui.launch on the already-open foreground app (or typo'd package).
+                // Guard duplicate/hallucinated ui.launch on the already-open foreground app.
                 if (reply.action.kind == "ui.launch" && observation != null) {
                     val target = reply.action.app.orEmpty().trim()
                     val cur = observation.app.trim()
+                    val goalPkg = HybridHelpers.resolveTargetAppPackage(goal)
+                    val alreadyInGoalApp = !HybridHelpers.isLauncherApp(cur) &&
+                        goalPkg != null && cur.equals(goalPkg, ignoreCase = true)
                     if (target.isEmpty() || target.equals(cur, ignoreCase = true) ||
-                        target.contains(".android.android.", ignoreCase = true)
+                        target.contains(".android.android.", ignoreCase = true) ||
+                        (alreadyInGoalApp && !target.equals(goalPkg, ignoreCase = true))
                     ) {
                         dupActionHits++
                         onOutcome("vlm blocked dup launch ($dupActionHits): $target")
@@ -350,7 +354,7 @@ class HybridVlmDecisionPolicy(
                     }
                 }
                 // Guard duplicate VLM ui.type of an already auto-filled value:
-                // tap Save if allowed, report done if save is prohibited & form filled, else only escalate after 2 repeats.
+                // tap Save if allowed, report done if already saved or save is prohibited, else escalate on 2nd repeat.
                 if (reply.action.kind == "ui.type" &&
                     HybridFormGuard.isDuplicateFillText(reply.action.text, filledAutoFillValues)
                 ) {
@@ -366,6 +370,16 @@ class HybridVlmDecisionPolicy(
                                 decision = Decision.Act(saveAct),
                                 policy = name,
                                 why = "Redirected duplicate type of already-filled value to Save button.",
+                            ),
+                        )
+                    }
+                    if (saveNode != null && lastTapId == saveNode.ref) {
+                        onOutcome("vlm saved entry complete (skipped post-save dup type)")
+                        return HybridEval.Outcome(
+                            DecisionOutcome(
+                                decision = Decision.Say("Entered and saved the requested details."),
+                                policy = name,
+                                why = "Save already tapped; skipped duplicate re-type of filled value.",
                             ),
                         )
                     }
@@ -388,6 +402,11 @@ class HybridVlmDecisionPolicy(
                             ),
                         )
                     }
+                    // Do NOT fall through to reset dupActionHits or execute the corrupting duplicate type.
+                    return HybridEval.Escalate(
+                        HybridFailureReason.NO_PROGRESS_LOOP,
+                        "Skipped duplicate re-type of already auto-filled value '${reply.action.text?.take(32)}'",
+                    )
                 }
                 if (reply.action.kind == "ui.tap") {
                     lastTapLabel = reply.why.take(40)
