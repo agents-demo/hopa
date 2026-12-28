@@ -127,6 +127,7 @@ object HybridHelpers {
         extracted: Map<String, String>,
         usedSlots: Set<String>,
         filledRefs: Set<String>,
+        goal: String = "",
     ): AutoFillPick? {
         if (obs == null || extracted.isEmpty()) return null
         val remaining = extracted.filterKeys { it !in usedSlots && it !in NON_TEXT_FORM_SLOTS }
@@ -139,7 +140,9 @@ object HybridHelpers {
             val idTail = n.id.substringAfterLast(":id/")
             val meta = "$idTail ${n.description} ${n.text}"
             if (PASSWORD_FIELD_RE.containsMatchIn(meta)) continue
-            if (SEARCH_FIELD_RE.containsMatchIn("$idTail ${n.description}")) continue
+            if (goal.isNotEmpty() && HybridFormGuard.isUnrelatedSearchField(goal, n)) continue
+            if (goal.isEmpty() && SEARCH_FIELD_RE.containsMatchIn("$idTail ${n.description}")) continue
+            if (HybridFormGuard.isPickerInput(n) || HybridFormGuard.isDropdownField(n)) continue
             val label = n.text.ifBlank { n.description }.ifBlank { idTail }
             val match = HybridParamExtractor.matchFieldSlot(label, idTail, remaining) ?: continue
             val (slot, value) = match

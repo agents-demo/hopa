@@ -119,6 +119,12 @@ class LlamaHybridVlmPort(
                 append(idx + 1).append(". ").append(c).append('\n')
             }
         }
+        input.observation?.let { obs ->
+            val elements = formatVisibleElements(obs)
+            if (elements.isNotEmpty()) {
+                append("Visible UI elements (0..1000 bboxes):\n").append(elements).append('\n')
+            }
+        }
         if (handoffNote.isNotBlank()) {
             append("Context: ").append(handoffNote).append('\n')
         }
@@ -126,14 +132,49 @@ class LlamaHybridVlmPort(
             "Respond with ONE JSON object (normalized coordinates 0..1000). Valid actions:\n" +
                 "- click: {\"action\":\"click\",\"x\":500,\"y\":500,\"why\":\"short reason\"}\n" +
                 "- type: {\"action\":\"type\",\"text\":\"value\",\"x\":500,\"y\":300,\"why\":\"short reason\"} (x,y optional: center of target input field)\n" +
+                "- drag: {\"action\":\"drag\",\"x1\":200,\"y1\":500,\"x2\":950,\"y2\":500,\"why\":\"drag slider/element\"}\n" +
                 "- scroll: {\"action\":\"scroll\",\"direction\":\"down\",\"why\":\"short reason\"}\n" +
                 "- back: {\"action\":\"back\",\"why\":\"short reason\"}\n" +
                 "- home: {\"action\":\"home\",\"why\":\"short reason\"}\n" +
                 "- open: {\"action\":\"open\",\"app\":\"com.android.settings\",\"why\":\"short reason\"}\n" +
-                "- done: {\"action\":\"done\",\"answer\":\"final answer\",\"why\":\"short reason\"}\n" +
+                "- done: {\"action\":\"done\",\"answer\":\"<summary>\",\"why\":\"short reason\"}\n" +
                 "- fail: {\"action\":\"fail\",\"why\":\"short reason\"}\n" +
                 "JSON:",
         )
+    }
+
+    /** Compact single-line visible element dump with normalized `[0..1000]` bboxes (1 screenshot kept). */
+    internal fun formatVisibleElements(obs: com.hopa.contracts.wire.Observation, limit: Int = 28): String {
+        val w = obs.screenSize.width.takeIf { it > 0 } ?: 1080
+        val h = obs.screenSize.height.takeIf { it > 0 } ?: 2400
+        val lines = ArrayList<String>(limit)
+        fun walk(n: com.hopa.contracts.wire.ObservationNode, depth: Int) {
+            if (lines.size >= limit || depth > 28 || !n.visible) return
+            val label = n.text.ifBlank { n.description }.trim().replace(Regex("""\s+"""), " ").take(36)
+            val idTail = n.id.substringAfterLast(":id/")
+            val cls = n.type.substringAfterLast('.')
+            val isInteractive = n.clickable || n.scrollable ||
+                cls.contains("EditText", ignoreCase = true) ||
+                cls.contains("SeekBar", ignoreCase = true)
+            val b = n.bounds
+            if ((isInteractive || label.isNotEmpty()) && b != null && b.size >= 4 && b[2] > b[0] && b[3] > b[1]) {
+                val x1 = ((b[0] * 1000.0) / w).roundToInt().coerceIn(0, 1000)
+                val y1 = ((b[1] * 1000.0) / h).roundToInt().coerceIn(0, 1000)
+                val x2 = ((b[2] * 1000.0) / w).roundToInt().coerceIn(0, 1000)
+                val y2 = ((b[3] * 1000.0) / h).roundToInt().coerceIn(0, 1000)
+                val tag = if (label.isNotEmpty()) "\"$label\"" else idTail.take(24)
+                if (tag.isNotEmpty()) {
+                    val chk = if (n.checked) " [checked]" else ""
+                    lines += "[${n.ref}] $cls $tag$chk @$x1,$y1,$x2,$y2"
+                }
+            }
+            for (c in n.children) {
+                if (lines.size >= limit) return
+                walk(c, depth + 1)
+            }
+        }
+        walk(obs.tree, 0)
+        return lines.joinToString("\n")
     }
 
     internal fun parseReply(raw: String, input: DecisionInput): VlmStepReply {
@@ -172,6 +213,20 @@ class LlamaHybridVlmPort(
                 }
                 VlmStepReply.Act(Action(kind = "ui.type", text = text), why)
             }
+            "drag" -> {
+                val x1 = obj["x1"]?.jsonPrimitive?.intOrNull
+                val y1 = obj["y1"]?.jsonPrimitive?.intOrNull
+                val x2 = obj["x2"]?.jsonPrimitive?.intOrNull
+                val y2 = obj["y2"]?.jsonPrimitive?.intOrNull
+                if (x1 == null || y1 == null || x2 == null || y2 == null) {
+                    return VlmStepReply.Failed(HybridFailureReason.MALFORMED_OUTPUT, "drag missing x1/y1/x2/y2: $obj")
+                }
+                val px1 = ((x1.coerceIn(0, 1000) / 1000.0) * (w - 1)).roundToInt()
+                val py1 = ((y1.coerceIn(0, 1000) / 1000.0) * (h - 1)).roundToInt()
+                val px2 = ((x2.coerceIn(0, 1000) / 1000.0) * (w - 1)).roundToInt()
+                val py2 = ((y2.coerceIn(0, 1000) / 1000.0) * (h - 1)).roundToInt()
+                VlmStepReply.Act(Action(kind = "ui.swipe", x = px1, y = py1, toX = px2, toY = py2), why)
+            }
             "scroll", "swipe" -> {
                 val dir = obj["direction"]?.jsonPrimitive?.contentOrNull?.lowercase() ?: "down"
                 VlmStepReply.Act(Action(kind = "ui.scroll", direction = dir), why)
@@ -209,9 +264,10 @@ class LlamaHybridVlmPort(
          * prose/multi-object outputs observed on unconstrained home-screen decodes).
          */
         val ACTION_GRAMMAR: String = """
-            root   ::= click | type | scroll | nav | open | done | fail
+            root   ::= click | type | drag | scroll | nav | open | done | fail
             click  ::= "{\"action\":\"click\",\"x\":" int1k ",\"y\":" int1k ",\"why\":" str "}"
             type   ::= "{\"action\":\"type\",\"text\":" str ( ",\"x\":" int1k ",\"y\":" int1k )? ",\"why\":" str "}"
+            drag   ::= "{\"action\":\"drag\",\"x1\":" int1k ",\"y1\":" int1k ",\"x2\":" int1k ",\"y2\":" int1k ",\"why\":" str "}"
             scroll ::= "{\"action\":\"scroll\",\"direction\":" dir ",\"why\":" str "}"
             nav    ::= "{\"action\":\"" ("back" | "home") "\",\"why\":" str "}"
             open   ::= "{\"action\":\"open\",\"app\":" str ",\"why\":" str "}"

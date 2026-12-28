@@ -69,6 +69,9 @@ class HybridProgressTracker(
     var stepsTaken: Int = 0
         private set
 
+    var deterministicSteps: Int = 0
+        private set
+
     var effectiveMutations: Int = 0
         private set
 
@@ -137,9 +140,14 @@ class HybridProgressTracker(
     }
 
     /** Record the action that Hybrid is about to execute. */
-    fun recordAction(kind: String, signature: String, label: String = "") {
+    fun recordAction(
+        kind: String,
+        signature: String,
+        label: String = "",
+        countTowardStepLimit: Boolean = true,
+    ) {
         startIfNeeded()
-        stepsTaken++
+        if (countTowardStepLimit) stepsTaken++ else deterministicSteps++
         lastActionKind = kind
         lastActionSig = signature
         val entry = label.ifBlank { kind }.trim().take(60)
@@ -171,7 +179,7 @@ class HybridProgressTracker(
     }
 
     fun summary(): String =
-        "steps=$stepsTaken/${budget.maxSteps} elapsed=${elapsedMillis()}ms " +
+        "steps=$stepsTaken/${budget.maxSteps} det=$deterministicSteps elapsed=${elapsedMillis()}ms " +
             "mutations=$effectiveMutations noop=$noOpStreak cycles=$cycleHits"
 
     companion object {

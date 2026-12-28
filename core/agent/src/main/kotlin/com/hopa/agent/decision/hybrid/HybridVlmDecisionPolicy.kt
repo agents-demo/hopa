@@ -56,7 +56,10 @@ class HybridVlmDecisionPolicy(
     private val datePickerSession = DatePickerSession()
     private val timePickerSession = TimePickerSession()
     private val usedAutoFillSlots = mutableSetOf<String>()
+    private val filledAutoFillValues = mutableSetOf<String>()
     private val filledRefs = mutableSetOf<String>()
+    private val slidSliderKeys = mutableSetOf<String>()
+    private var prohibitedVerbs: Set<String> = emptySet()
     private var lastTapLabel: String = ""
     private var lastTapId: String = ""
 
@@ -106,7 +109,10 @@ class HybridVlmDecisionPolicy(
             datePickerSession.reset()
             timePickerSession.reset()
             usedAutoFillSlots.clear()
+            filledAutoFillValues.clear()
             filledRefs.clear()
+            slidSliderKeys.clear()
+            prohibitedVerbs = HybridFormGuard.prohibitedCommitVerbs(goal)
             lastTapLabel = ""
             lastTapId = ""
         }
@@ -122,7 +128,7 @@ class HybridVlmDecisionPolicy(
             if (targetPkg != null && launchedTargetApp != targetPkg && targetPkg !in input.launchedApps) {
                 launchedTargetApp = targetPkg
                 val action = Action(kind = "ui.launch", app = targetPkg)
-                tracker.recordAction(action.kind, actionSig(action), "open $targetPkg")
+                tracker.recordAction(action.kind, actionSig(action), "open $targetPkg", countTowardStepLimit = false)
                 onOutcome("hybrid open_app: $targetPkg")
                 return HybridEval.Outcome(
                     DecisionOutcome(
@@ -134,19 +140,19 @@ class HybridVlmDecisionPolicy(
             }
         }
 
-        // 0b. Deterministic DatePicker / TimePicker state machines (mode toggle -> fields -> OK).
+        // 0b. Deterministic DatePicker / TimePicker state machines (exempt from VLM step budget).
         datePickerSession.planNext(observation, cachedParams)?.let { (act, why) ->
-            tracker.recordAction(act.kind, actionSig(act), why)
+            tracker.recordAction(act.kind, actionSig(act), why, countTowardStepLimit = false)
             onOutcome("hybrid datepicker: $why")
             return HybridEval.Outcome(DecisionOutcome(decision = Decision.Act(act), policy = name, why = why))
         }
         timePickerSession.planNext(observation, cachedParams, lastTapLabel, lastTapId)?.let { (act, why) ->
-            tracker.recordAction(act.kind, actionSig(act), why)
+            tracker.recordAction(act.kind, actionSig(act), why, countTowardStepLimit = false)
             onOutcome("hybrid timepicker: $why")
             return HybridEval.Outcome(DecisionOutcome(decision = Decision.Act(act), policy = name, why = why))
         }
         HybridHelpers.timePickerModeToggleAction(observation)?.let { toggleAction ->
-            tracker.recordAction(toggleAction.kind, actionSig(toggleAction), "timepicker text mode")
+            tracker.recordAction(toggleAction.kind, actionSig(toggleAction), "timepicker text mode", countTowardStepLimit = false)
             onOutcome("hybrid timepicker: mode toggle")
             return HybridEval.Outcome(
                 DecisionOutcome(
@@ -157,13 +163,14 @@ class HybridVlmDecisionPolicy(
             )
         }
 
-        // 0c. Deterministic form-filling via HybridParamExtractor.matchFieldSlot (0 ms, 0 VLM calls).
+        // 0c. Deterministic form-filling via HybridParamExtractor + HybridFormGuard (0 ms, 0 VLM calls).
         if (observation != null && !HybridHelpers.isLauncherApp(observation.app)) {
-            HybridHelpers.nextAutoFillAction(observation, cachedParams, usedAutoFillSlots, filledRefs)?.let { pick ->
+            HybridHelpers.nextAutoFillAction(observation, cachedParams, usedAutoFillSlots, filledRefs, goal)?.let { pick ->
                 usedAutoFillSlots += pick.slot
+                filledAutoFillValues += pick.value
                 pick.action.ref?.let { filledRefs += it }
                 val why = "auto-fill ${pick.slot} -> ${pick.fieldLabel}"
-                tracker.recordAction(pick.action.kind, actionSig(pick.action), why)
+                tracker.recordAction(pick.action.kind, actionSig(pick.action), why, countTowardStepLimit = false)
                 onOutcome("hybrid autofill: ${pick.slot}=${pick.value.take(24)}")
                 return HybridEval.Outcome(
                     DecisionOutcome(
@@ -173,6 +180,14 @@ class HybridVlmDecisionPolicy(
                     ),
                 )
             }
+        }
+
+        // 0d. Deterministic SeekBar slider drag (e.g. brightness max/min/N%, exempt from VLM step budget).
+        HybridSliderRule.findAndPlan(observation, goal, slidSliderKeys)?.let { (act, key, why) ->
+            slidSliderKeys += key
+            tracker.recordAction(act.kind, actionSig(act), why, countTowardStepLimit = false)
+            onOutcome("hybrid slider: $why")
+            return HybridEval.Outcome(DecisionOutcome(decision = Decision.Act(act), policy = name, why = why))
         }
 
         // 1. Try fast packed-attention mmBERT ranking first (zero VLM load when confident!).
@@ -257,8 +272,10 @@ class HybridVlmDecisionPolicy(
                 "mmBERT skipped ($mmbertMiss) and no local VLM is configured",
             )
         val paramHint = HybridParamExtractor.formatSummary(cachedParams)
+        val recentHint = tracker.historyText()
         val note = buildString {
             append("mmbert_miss=").append(mmbertMiss).append("; ").append(tracker.summary())
+            if (recentHint.isNotEmpty()) append("; recent=[").append(recentHint).append(']')
             if (paramHint.isNotEmpty()) append("; params={").append(paramHint).append('}')
             if (usedAutoFillSlots.isNotEmpty()) append("; already_filled={").append(usedAutoFillSlots.joinToString(",")).append('}')
         }
@@ -275,6 +292,45 @@ class HybridVlmDecisionPolicy(
 
         return when (reply) {
             is VlmStepReply.Act -> {
+                // Guard duplicate ui.launch on the already-open foreground app (or typo'd package).
+                if (reply.action.kind == "ui.launch" && observation != null) {
+                    val target = reply.action.app.orEmpty().trim()
+                    val cur = observation.app.trim()
+                    if (target.isEmpty() || target.equals(cur, ignoreCase = true) ||
+                        target.contains(".android.android.", ignoreCase = true)
+                    ) {
+                        onOutcome("vlm blocked dup launch: $target")
+                        return HybridEval.Escalate(
+                            HybridFailureReason.NO_PROGRESS_LOOP,
+                            "VLM tried to launch already-open or malformed app '$target' (current='$cur')",
+                        )
+                    }
+                }
+                // Guard duplicate VLM ui.type of an already auto-filled value: tap Save if safe, else escalate.
+                if (reply.action.kind == "ui.type" &&
+                    HybridFormGuard.isDuplicateFillText(reply.action.text, filledAutoFillValues)
+                ) {
+                    val saveNode = HybridFormGuard.findSafeSaveNode(observation, goal)
+                    if (saveNode != null && lastTapId != saveNode.ref) {
+                        val saveAct = HybridPickerHelpers.tapOf(saveNode)
+                        lastTapLabel = saveNode.text.ifBlank { saveNode.description }.ifBlank { "Save" }
+                        lastTapId = saveNode.ref
+                        tracker.recordAction(saveAct.kind, actionSig(saveAct), "save after autofill")
+                        onOutcome("hybrid formguard: dup-type redirected to Save")
+                        return HybridEval.Outcome(
+                            DecisionOutcome(
+                                decision = Decision.Act(saveAct),
+                                policy = name,
+                                why = "Redirected duplicate type of already-filled value to Save button.",
+                            ),
+                        )
+                    }
+                    onOutcome("vlm blocked dup type: ${reply.action.text?.take(24)}")
+                    return HybridEval.Escalate(
+                        HybridFailureReason.NO_PROGRESS_LOOP,
+                        "VLM repeated already auto-filled value '${reply.action.text?.take(32)}'",
+                    )
+                }
                 if (reply.action.kind == "ui.tap") {
                     lastTapLabel = reply.why.take(40)
                     lastTapId = reply.action.ref.orEmpty()
@@ -329,6 +385,11 @@ class HybridVlmDecisionPolicy(
         if (candidate.kind == TreeCandidate.Kind.DONE) return null
         val text = "${candidate.label} ${candidate.screenLabel}".lowercase(Locale.US)
         if (RISKY.any { text.contains(it) }) return null
+        if (candidate.kind == TreeCandidate.Kind.TAP &&
+            HybridFormGuard.matchesProhibitedCommit(candidate.screenLabel, prohibitedVerbs)
+        ) {
+            return null
+        }
         if (candidate.kind == TreeCandidate.Kind.TYPE) {
             val g = goal.lowercase(Locale.US)
             if (TYPING.none { g.contains(it) } || HybridHelpers.isRawGoalEcho(candidate.text, goal)) {
