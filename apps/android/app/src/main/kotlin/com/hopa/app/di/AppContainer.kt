@@ -1319,11 +1319,12 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
                 val hybridPolicy = com.hopa.agent.decision.anchor.AnchorWithHybridFallbackPolicy(
                     anchor = anchor,
                     hybrid = com.hopa.agent.decision.hybrid.HybridVlmDecisionPolicy(
-                        scorer = { packedTreeScorer() ?: treeScorer() },
+                        // Do NOT fall back to ONNX treeScorer(): Hybrid emits shared_policy.py strings
+                        // trained exclusively for packed GGUF c1_last_f32.gguf.
+                        scorer = { packedTreeScorer() },
                         scoreWithHistory = { goal, history, screen, candidates ->
                             packedTreeScorer()?.scoreWithHistory(goal, history, screen, candidates)
-                                ?: treeScorer()?.score(goal, screen, candidates)
-                                ?: error("no scorer available")
+                                ?: error("packed mmBERT scorer unavailable")
                         },
                         vlm = null, // Wired once Holo-3.1-4B + mmproj catalogue entries land.
                         onOutcome = { line -> android.util.Log.i("HopaHybridFallback", line) },
