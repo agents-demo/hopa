@@ -283,6 +283,43 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         }
     }
 
+    private val localVlmModelFile: java.io.File
+        get() = java.io.File(context.filesDir, "models/${com.hopa.app.hybrid.AndroidLlamaHybridVlmPort.VLM_MODEL_FILE}")
+
+    private val localVlmMmprojFile: java.io.File
+        get() = java.io.File(context.filesDir, "models/${com.hopa.app.hybrid.AndroidLlamaHybridVlmPort.VLM_MMPROJ_FILE}")
+
+    private val hybridVlmEngine: com.hopa.engine.llama.LlamaVlmEngine by lazy {
+        com.hopa.engine.llama.LlamaVlmEngine(
+            modelPath = { localVlmModelFile.takeIf { it.isFile }?.absolutePath },
+            mmprojPath = { localVlmMmprojFile.takeIf { it.isFile }?.absolutePath },
+            imageMaxTokens = com.hopa.engine.llama.LlamaVlmEngine.DEFAULT_IMAGE_MAX_TOKENS,
+            thermalStatus = {
+                runCatching {
+                    val pm = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
+                    pm.currentThermalStatus
+                }.getOrDefault(0)
+            },
+        )
+    }
+
+    /**
+     * Lazy on-device CPU-only VLM adapter (`libhopa_vlm.so` + `tools/mtmd`, zero HTTP).
+     * Checks weight presence per call so models pushed/downloaded to `filesDir/models/`
+     * are picked up without restarting the app, and fails closed if missing.
+     */
+    fun hybridVlmPort(): com.hopa.agent.decision.hybrid.HybridVlmPort =
+        com.hopa.app.hybrid.AndroidLlamaHybridVlmPort(
+            engine = hybridVlmEngine,
+            isAvailable = {
+                com.hopa.engine.llama.LlamaVlmEngine.libraryLoaded &&
+                    localVlmModelFile.isFile &&
+                    localVlmMmprojFile.isFile
+            },
+            screenshotProvider = { device.screenshot() },
+            onEvent = { line -> android.util.Log.i("HopaHybridVlm", line) },
+        )
+
     override val ramGb: Int
         get() = run {
             val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
@@ -1326,7 +1363,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
                             packedTreeScorer()?.scoreWithHistory(goal, history, screen, candidates)
                                 ?: error("packed mmBERT scorer unavailable")
                         },
-                        vlm = null, // Wired once Holo-3.1-4B + mmproj catalogue entries land.
+                        vlm = hybridVlmPort(),
                         onOutcome = { line -> android.util.Log.i("HopaHybridFallback", line) },
                     ),
                     hasRemoteFallback = { settings.settings.first().cloudFallback },
