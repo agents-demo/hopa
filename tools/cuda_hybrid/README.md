@@ -15,7 +15,48 @@ git clone -b dev/benchmark https://github.com/agents-demo/hopa.git hopa_dev
 cd hopa_dev
 ```
 
-## 2. Build CUDA `llama-server` (VLM) and `scorer_server` (mmBERT)
+## 2. Install Android CLI Tools & Emulator (Linux)
+
+Download the official command-line tools from [developer.android.com/studio](https://developer.android.com/studio#downloads) and install the SDK packages, NDK, and AVD:
+
+```bash
+export ANDROID_HOME="$HOME/Android/Sdk"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+mkdir -p "$ANDROID_HOME/cmdline-tools"
+
+curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux_latest.zip -o /tmp/cmdtools.zip
+unzip -q /tmp/cmdtools.zip -d /tmp/cmdtools_tmp
+mv /tmp/cmdtools_tmp/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
+rm -rf /tmp/cmdtools.zip /tmp/cmdtools_tmp
+
+export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+
+yes | sdkmanager --licenses
+sdkmanager \
+  "platform-tools" \
+  "emulator" \
+  "build-tools;35.0.0" \
+  "platforms;android-33" \
+  "platforms;android-35" \
+  "ndk;27.2.12479018" \
+  "system-images;android-33;google_apis;x86_64"
+
+# Create the AndroidWorld AVD (note: give it >= 8 GB RAM and 10 GB+ data)
+avdmanager create avd -n AndroidWorldAvd \
+  -k "system-images;android-33;google_apis;x86_64" \
+  -d pixel_6
+
+# Start the emulator (KVM recommended for speed)
+emulator -avd AndroidWorldAvd \
+  -memory 8192 -cores 4 \
+  -no-window -no-audio -no-boot-anim -no-snapshot-save \
+  -gpu swiftshader_indirect \
+  -port 5554 -grpc 8554 &
+
+adb -s emulator-5554 wait-for-device
+```
+
+## 3. Build CUDA `llama-server` (VLM) and `scorer_server` (mmBERT)
 
 ```bash
 # CUDA llama-server for Holo-3.1-4B-q4_k_m.gguf + Holo-3.1-4B-q8_0.mmproj
@@ -35,7 +76,7 @@ python3 tools/cuda_hybrid/mmbert_http_server.py \
   --threads 8 --host 127.0.0.1 --port 8081 &
 ```
 
-## 3. Build & Install HOPA Debug APK
+## 4. Build & Install HOPA Debug APK
 
 ```bash
 cd apps/android
@@ -44,7 +85,7 @@ adb -s emulator-5554 install -r app/build/outputs/apk/debug/app-debug.apk
 cd ../..
 ```
 
-## 4. Configure `.env` (gitignored)
+## 5. Configure `.env` (gitignored)
 
 ```env
 HOPA_MODEL_PROVIDER=deepseek
@@ -62,7 +103,7 @@ HOPA_HYBRID_VLM_MODEL_PATH=/path/to/models/Holo-3.1-4B-q4_k_m.gguf
 HOPA_HYBRID_VLM_MMPROJ_PATH=/path/to/models/Holo-3.1-4B-q8_0.mmproj
 ```
 
-## 5. Run AndroidWorld (1 or 4 parallel emulators)
+## 6. Run AndroidWorld (1 or 4 parallel emulators)
 
 ```bash
 # Single emulator — smoke check 5 tasks:
