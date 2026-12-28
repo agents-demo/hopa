@@ -382,6 +382,9 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     @Volatile
     private var selectedModel: String = ""
 
+    @Volatile
+    private var cloudFallbackEnabled: Boolean = false
+
     init {
         com.hopa.privacy.TurnLog.attach(
             com.hopa.privacy.TurnLogFile(context),
@@ -391,7 +394,10 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
         kotlinx.coroutines.CoroutineScope(
             kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default,
         ).launch {
-            settings.settings.collect { current -> selectedModel = current.activeModelId }
+            settings.settings.collect { current ->
+                selectedModel = current.activeModelId
+                cloudFallbackEnabled = current.cloudFallback
+            }
         }
     }
 
@@ -1366,7 +1372,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
                         vlm = hybridVlmPort(),
                         onOutcome = { line -> android.util.Log.i("HopaHybridFallback", line) },
                     ),
-                    hasRemoteFallback = { settings.settings.first().cloudFallback },
+                    hasRemoteFallback = { cloudFallbackEnabled },
                     enabled = { settings.settings.first().hybridLadder },
                     onRoute = { line -> android.util.Log.i("HopaHybridFallback", line) },
                 )

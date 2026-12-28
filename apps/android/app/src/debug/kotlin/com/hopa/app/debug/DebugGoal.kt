@@ -90,6 +90,7 @@ class DebugGoal : BroadcastReceiver() {
             vision = flag("vision", current.vision) ?: current.vision,
             ocr = flag("ocr", current.ocr) ?: current.ocr,
             treeRanker = flag("treeRanker", false) ?: false,
+            hybridLadder = flag("hybridLadder", current.hybridLadder) ?: current.hybridLadder,
             notifyAnswers = false,
         )
         container.settings.update { next }
@@ -114,6 +115,7 @@ class DebugGoal : BroadcastReceiver() {
             put("instantCommands", next.instantCommands)
             put("planFirst", next.planFirst)
             put("cloudFallback", next.cloudFallback)
+            put("hybridLadder", next.hybridLadder)
             put("vision", next.vision)
             put("accessibilityAllowed", next.accessibilityAllowed)
             put("hasKey", !key.isNullOrBlank())
