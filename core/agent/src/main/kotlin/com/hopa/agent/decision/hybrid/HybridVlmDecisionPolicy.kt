@@ -55,6 +55,7 @@ class HybridVlmDecisionPolicy(
     private var cachedParams: Map<String, String> = emptyMap()
     private val datePickerSession = DatePickerSession()
     private val timePickerSession = TimePickerSession()
+    private val queryBuffer = QueryObservationBuffer()
     private val usedAutoFillSlots = mutableSetOf<String>()
     private val filledAutoFillValues = mutableSetOf<String>()
     private val filledRefs = mutableSetOf<String>()
@@ -94,6 +95,20 @@ class HybridVlmDecisionPolicy(
         runCatching { vlm?.release() }
     }
 
+    /** Compact diagnostic summary passed to Tier 3 remote on escalation (P1 #5). */
+    fun escalationSummary(): String = buildString {
+        append(tracker.summary())
+        val recent = tracker.historyText()
+        if (recent.isNotEmpty()) append("; recent=[").append(recent.take(260)).append(']')
+        val params = HybridParamExtractor.formatSummary(cachedParams)
+        if (params.isNotEmpty()) append("; params={").append(params.take(180)).append('}')
+        if (usedAutoFillSlots.isNotEmpty()) {
+            append("; filled={").append(usedAutoFillSlots.joinToString(",")).append('}')
+        }
+        val q = queryBuffer.summary()
+        if (q.isNotEmpty()) append("; seen=[").append(q.take(220)).append(']')
+    }
+
     suspend fun evaluate(input: DecisionInput): HybridEval {
         if (input.atStepLimit) {
             return HybridEval.Escalate(
@@ -113,6 +128,7 @@ class HybridVlmDecisionPolicy(
             launchedTargetApp = null
             datePickerSession.reset()
             timePickerSession.reset()
+            queryBuffer.reset()
             usedAutoFillSlots.clear()
             filledAutoFillValues.clear()
             filledRefs.clear()
@@ -125,6 +141,10 @@ class HybridVlmDecisionPolicy(
             dupActionHits = 0
             triedSaveOnUnsatisfied = false
             lastMaxNodeScore = null
+        }
+        val isQuery = HybridQueryGoal.isQueryGoal(goal)
+        if (isQuery) {
+            queryBuffer.observe(observation)
         }
         val screenHash = observation?.let(::screenSignature).orEmpty()
         val loopFail = tracker.observeBeforeAction(screenHash)
@@ -208,9 +228,15 @@ class HybridVlmDecisionPolicy(
 
         // 1. Try fast packed-attention mmBERT ranking using hopa's EXACT trained format (shared_policy.py).
         //    Once the local VLM latches onto a flow, mmBERT stays out of the way so it can't hijack mid-flow.
+        //    For read-only query goals, mmBERT has no "answer" candidate so hand control to VLM from step >= 1.
         val topCandidates = mutableListOf<String>()
-        var mmbertMiss = if (vlmLatched) "vlm_latched" else "no_observation"
-        if (observation != null && !vlmLatched) {
+        val forceQueryVlm = isQuery && input.step >= 1
+        var mmbertMiss = when {
+            vlmLatched -> "vlm_latched"
+            forceQueryVlm -> "query_goal"
+            else -> "no_observation"
+        }
+        if (observation != null && !vlmLatched && !forceQueryVlm) {
             val view = PackedMmBertCandidates.build(observation)
             if (view.rows.size >= 2) {
                 val engine = if (scoreWithHistory != null) null else runCatching { scorer() }.getOrNull()
@@ -312,6 +338,11 @@ class HybridVlmDecisionPolicy(
         val recentHint = tracker.historyText()
         val note = buildString {
             append("mmbert_miss=").append(mmbertMiss).append("; ").append(tracker.summary())
+            if (isQuery) {
+                append("; query_mode=true")
+                val seenText = queryBuffer.summary()
+                if (seenText.isNotEmpty()) append("; seen_text=[").append(seenText).append(']')
+            }
             if (recentHint.isNotEmpty()) append("; recent=[").append(recentHint).append(']')
             if (paramHint.isNotEmpty()) append("; params={").append(paramHint).append('}')
             if (usedAutoFillSlots.isNotEmpty()) append("; already_filled={").append(usedAutoFillSlots.joinToString(",")).append('}')

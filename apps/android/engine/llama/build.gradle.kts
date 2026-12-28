@@ -7,6 +7,7 @@ plugins {
 val evalAbi = providers.gradleProperty("hopa.abi").orNull?.trim()?.takeIf { it.isNotEmpty() }
 val overrideNdk = providers.gradleProperty("hopa.ndk").orNull?.trim()?.takeIf { it.isNotEmpty() }
 val overrideLlamaSrc = providers.gradleProperty("hopa.llamaSrc").orNull?.trim()?.takeIf { it.isNotEmpty() }
+val enableX86Avx2 = providers.gradleProperty("hopa.x86Avx2").orNull?.equals("true", ignoreCase = true) == true
 
 android {
     namespace = "com.hopa.localmodel"
@@ -28,6 +29,9 @@ android {
                 arguments += listOf("-DANDROID_STL=c++_shared")
                 if (overrideLlamaSrc != null) {
                     arguments += "-DLLAMA_SRC_DIR=$overrideLlamaSrc"
+                }
+                if (enableX86Avx2) {
+                    arguments += "-DHOPA_X86_AVX2=ON"
                 }
             }
         }

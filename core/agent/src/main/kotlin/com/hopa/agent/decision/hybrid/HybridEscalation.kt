@@ -27,8 +27,10 @@ enum class HybridFailureReason(val wire: String) {
 }
 
 /**
- * Locked Hybrid tier budget (from integration plan Section 5):
- * 12 steps or 240s wall-clock, reserving the remainder of the turn for Tier 3 remote.
+ * Hybrid tier budget defaults:
+ * 20 steps or 360s wall-clock, reserving the remainder of the turn for Tier 3 remote.
+ * `maxNoOpStreak` stays strictly below AgentLoop's 3-repeat guard so Hybrid escalates
+ * cleanly before AgentLoop blocks the turn.
  */
 data class HybridBudget(
     val maxSteps: Int = DEFAULT_MAX_STEPS,
@@ -38,12 +40,12 @@ data class HybridBudget(
     val maxCycleHits: Int = DEFAULT_MAX_CYCLE_HITS,
 ) {
     companion object {
-        const val DEFAULT_MAX_STEPS = 12
-        const val DEFAULT_BUDGET_MS = 240_000L
+        const val DEFAULT_MAX_STEPS = 20
+        const val DEFAULT_BUDGET_MS = 360_000L
         /** Strictly below AgentLoop's 3-repeat skip/stop guard so Hybrid escalates cleanly to Tier 3. */
         const val DEFAULT_MAX_NOOP_STREAK = 2
-        const val DEFAULT_MAX_SCROLL_STALLS = 2
-        const val DEFAULT_MAX_CYCLE_HITS = 2
+        const val DEFAULT_MAX_SCROLL_STALLS = 3
+        const val DEFAULT_MAX_CYCLE_HITS = 3
     }
 }
 

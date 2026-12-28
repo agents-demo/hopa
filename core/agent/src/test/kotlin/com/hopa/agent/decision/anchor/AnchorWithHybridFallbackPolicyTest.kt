@@ -86,10 +86,9 @@ class AnchorWithHybridFallbackPolicyTest {
         val first = policy.decide(input(screen("b1", "Open"), step = 0))
         assertEquals(Decision.NoPath, first.decision) // Releases latch for Tier 3 remote.
         assertEquals(1, vlm.released)
-        assertEquals(
-            listOf("anchors+hybrid: anchor_no_path", "hybrid: no_progress_loop"),
-            first.handoffs,
-        )
+        assertTrue(first.handoffs.contains("anchors+hybrid: anchor_no_path"))
+        assertTrue(first.handoffs.contains("hybrid: no_progress_loop"))
+        assertTrue(first.handoffs.any { it.startsWith("hybrid_summary: ") })
 
         // Monotone: next step skips Anchor and Hybrid completely, stays on remote.
         val second = policy.decide(input(screen("b2", "Other"), step = 1))

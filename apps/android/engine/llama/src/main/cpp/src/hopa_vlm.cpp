@@ -6,9 +6,19 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <string>
 #include <vector>
+
+#ifdef __ANDROID__
+#include <android/log.h>
+#define VLM_LOGI(...) __android_log_print(ANDROID_LOG_INFO, "HopaVlmNative", __VA_ARGS__)
+#define VLM_LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "HopaVlmNative", __VA_ARGS__)
+#else
+#define VLM_LOGI(...) ((void)0)
+#define VLM_LOGE(...) ((void)0)
+#endif
 
 #include "llama.h"
 #ifdef HOPA_HAS_MTMD
@@ -110,10 +120,15 @@ Java_com_hopa_engine_llama_LlamaVlmEngine_nativeVlmLoad(
     llama_backend_init();
 
     const int safeThreads = std::max(1, static_cast<int>(threads));
+    const auto t0 = std::chrono::steady_clock::now();
     llama_model_params mp = llama_model_default_params();
     mp.n_gpu_layers = 0;  // CPU-only in this phase.
     llama_model * model = llama_model_load_from_file(modelPath.c_str(), mp);
-    if (model == nullptr) return 0;
+    if (model == nullptr) {
+        VLM_LOGE("model load failed: %s", modelPath.c_str());
+        return 0;
+    }
+    const auto t1 = std::chrono::steady_clock::now();
 
     llama_context_params cp = llama_context_default_params();
     cp.n_ctx = static_cast<uint32_t>(std::max(1024, static_cast<int>(contextTokens)));
@@ -122,9 +137,11 @@ Java_com_hopa_engine_llama_LlamaVlmEngine_nativeVlmLoad(
     cp.n_threads_batch = safeThreads;
     llama_context * context = llama_init_from_model(model, cp);
     if (context == nullptr) {
+        VLM_LOGE("context init failed");
         llama_model_free(model);
         return 0;
     }
+    const auto t2 = std::chrono::steady_clock::now();
 
     auto * session = new VlmSession{model, context, llama_model_get_vocab(model)};
 #ifdef HOPA_HAS_MTMD
@@ -139,6 +156,7 @@ Java_com_hopa_engine_llama_LlamaVlmEngine_nativeVlmLoad(
         }
         session->mtmd = mtmd_init_from_file(mmprojPath.c_str(), model, vp);
         if (session->mtmd == nullptr) {
+            VLM_LOGE("mtmd init failed: %s", mmprojPath.c_str());
             llama_free(context);
             llama_model_free(model);
             delete session;
@@ -146,6 +164,15 @@ Java_com_hopa_engine_llama_LlamaVlmEngine_nativeVlmLoad(
         }
     }
 #endif
+    const auto t3 = std::chrono::steady_clock::now();
+    const auto ms = [](auto a, auto b) {
+        return std::chrono::duration_cast<std::chrono::milliseconds>(b - a).count();
+    };
+    VLM_LOGI("loaded threads=%d ctx=%d imgMaxTok=%d modelMs=%lld ctxMs=%lld mtmdMs=%lld",
+             safeThreads, static_cast<int>(cp.n_ctx), static_cast<int>(imageMaxTokens),
+             static_cast<long long>(ms(t0, t1)),
+             static_cast<long long>(ms(t1, t2)),
+             static_cast<long long>(ms(t2, t3)));
     return reinterpret_cast<jlong>(session);
 }
 
@@ -206,6 +233,12 @@ Java_com_hopa_engine_llama_LlamaVlmEngine_nativeVlmComplete(
     if (prompt.empty()) return env->NewStringUTF("");
     const std::string grammarText = to_string(env, grammarJ);
     const jsize imageCount = imagesJ != nullptr ? env->GetArrayLength(imagesJ) : 0;
+    const auto tStart = std::chrono::steady_clock::now();
+    const auto ms = [](auto a, auto b) {
+        return std::chrono::duration_cast<std::chrono::milliseconds>(b - a).count();
+    };
+    VLM_LOGI("complete start imgs=%d promptLen=%zu maxTok=%d",
+             static_cast<int>(imageCount), prompt.size(), static_cast<int>(maxTokens));
 
     bool prefillOk = true;
 #ifdef HOPA_HAS_MTMD
@@ -226,16 +259,23 @@ Java_com_hopa_engine_llama_LlamaVlmEngine_nativeVlmComplete(
                         false,
                         mtmd_helper_init_opt_default());
                 if (wrap.bitmap != nullptr) bitmaps.push_back(wrap.bitmap);
+                VLM_LOGI("bitmap[%d] bytes=%d ok=%d", static_cast<int>(i), static_cast<int>(len), wrap.bitmap != nullptr ? 1 : 0);
             }
             if (raw != nullptr) env->ReleaseByteArrayElements(arr, raw, JNI_ABORT);
             env->DeleteLocalRef(arr);
         }
+        const auto tBmp = std::chrono::steady_clock::now();
         std::vector<const mtmd_bitmap *> constBitmaps(bitmaps.begin(), bitmaps.end());
         mtmd_input_chunks * chunks = mtmd_input_chunks_init();
         mtmd_input_text inputText{prompt.c_str(), prompt.size(), true, true};
         const int32_t tokRc = mtmd_tokenize(
                 session->mtmd, chunks, &inputText,
                 constBitmaps.data(), constBitmaps.size());
+        const auto tTok = std::chrono::steady_clock::now();
+        VLM_LOGI("mtmd_tokenize rc=%d bmpMs=%lld tokMs=%lld",
+                 static_cast<int>(tokRc),
+                 static_cast<long long>(ms(tStart, tBmp)),
+                 static_cast<long long>(ms(tBmp, tTok)));
         llama_pos nPast = 0;
         if (tokRc == 0) {
             prefillOk = mtmd_helper_eval_chunks(
@@ -244,6 +284,10 @@ Java_com_hopa_engine_llama_LlamaVlmEngine_nativeVlmComplete(
         } else {
             prefillOk = false;
         }
+        const auto tEval = std::chrono::steady_clock::now();
+        VLM_LOGI("mtmd_eval ok=%d nPast=%d evalMs=%lld",
+                 prefillOk ? 1 : 0, static_cast<int>(nPast),
+                 static_cast<long long>(ms(tTok, tEval)));
         mtmd_input_chunks_free(chunks);
         for (mtmd_bitmap * bmp : bitmaps) mtmd_bitmap_free(bmp);
     } else
@@ -279,12 +323,15 @@ Java_com_hopa_engine_llama_LlamaVlmEngine_nativeVlmComplete(
         sinkMethod = env->GetMethodID(sinkClass, "onToken", "(Ljava/lang/String;)V");
     }
 
+    const auto tDecStart = std::chrono::steady_clock::now();
     llama_sampler * chain = build_sampler(
             session->vocab, grammarText, temperature, topP, topK, repeatPenalty);
     std::string out;
+    int32_t genCount = 0;
     for (int32_t gen = 0; gen < maxTokens && !g_vlm_cancel.load(); ++gen) {
         llama_token tok = llama_sampler_sample(chain, session->context, -1);
         if (llama_vocab_is_eog(session->vocab, tok)) break;
+        ++genCount;
         char piece[256];
         const int32_t len = llama_token_to_piece(session->vocab, tok, piece, sizeof(piece), 0, true);
         if (len > 0) {
@@ -301,6 +348,12 @@ Java_com_hopa_engine_llama_LlamaVlmEngine_nativeVlmComplete(
 
     llama_sampler_free(chain);
     if (sinkClass != nullptr) env->DeleteLocalRef(sinkClass);
+    const auto tEnd = std::chrono::steady_clock::now();
+    VLM_LOGI("complete done genTok=%d decMs=%lld totalMs=%lld outLen=%zu",
+             static_cast<int>(genCount),
+             static_cast<long long>(ms(tDecStart, tEnd)),
+             static_cast<long long>(ms(tStart, tEnd)),
+             out.size());
     return env->NewStringUTF(out.c_str());
 }
 

@@ -106,15 +106,17 @@ class AnchorWithHybridFallbackPolicy(
                 // Lazy lifecycle: always free VLM weights before handing off to Tier 3.
                 hybrid.release()
                 val wire = ev.reason.wire
+                val summary = hybrid.escalationSummary()
                 onRoute("escalate:$wire step=${input.step}")
-                val handoffs = anchorHandoff + "${hybrid.name}: $wire"
+                val handoffs = anchorHandoff + "${hybrid.name}: $wire" +
+                    if (summary.isNotBlank()) listOf("hybrid_summary: $summary") else emptyList()
                 if (hasRemoteFallback()) {
                     escalatedReason = wire
                     DecisionOutcome(
                         decision = Decision.NoPath,
                         policy = hybrid.name,
                         handoffs = handoffs,
-                        why = "Hybrid failed ($wire: ${ev.detail}); escalating to remote model.",
+                        why = "Hybrid failed ($wire: ${ev.detail}); escalating to remote model. $summary",
                     )
                 } else {
                     DecisionOutcome(

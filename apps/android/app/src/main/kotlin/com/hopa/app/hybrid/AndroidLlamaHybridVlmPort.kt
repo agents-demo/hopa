@@ -49,6 +49,9 @@ class AndroidLlamaHybridVlmPort(
         val imgBytes = runCatching { screenshotProvider() }.getOrNull()
         val images = if (imgBytes != null && imgBytes.isNotEmpty()) listOf(imgBytes) else emptyList()
         val prompt = buildPrompt(input, topCandidates, handoffNote, hasImage = images.isNotEmpty())
+        val imgSize = imgBytes?.size ?: 0
+        onEvent("local vlm start step=${input.step} imgBytes=$imgSize promptLen=${prompt.length}")
+        val t0 = System.currentTimeMillis()
 
         val raw = try {
             engine.complete(
@@ -65,10 +68,10 @@ class AndroidLlamaHybridVlmPort(
             } else {
                 HybridFailureReason.NATIVE_ERROR
             }
-            onEvent("local vlm error (${reason.wire}): ${msg.take(120)}")
+            onEvent("local vlm error (${reason.wire}) ms=${System.currentTimeMillis() - t0}: ${msg.take(120)}")
             return VlmStepReply.Failed(reason, msg.ifBlank { err::class.simpleName ?: "local vlm error" })
         }
-        onEvent("local vlm step=${input.step} img=${images.isNotEmpty()} len=${raw.length}")
+        onEvent("local vlm step=${input.step} img=${images.isNotEmpty()} ms=${System.currentTimeMillis() - t0} len=${raw.length} raw=${raw.take(120)}")
         return parseReply(raw, input)
     }
 
@@ -88,6 +91,11 @@ class AndroidLlamaHybridVlmPort(
         input.observation?.app?.takeIf { it.isNotBlank() }?.let {
             append("App: ").append(it).append('\n')
         }
+        val elementHints = HybridHelpers.compactElementHints(input.observation, maxItems = 12)
+        if (elementHints.isNotEmpty()) {
+            append("Interactive elements [x,y in 0..1000]:\n")
+            elementHints.forEach { append("- ").append(it).append('\n') }
+        }
         if (topCandidates.isNotEmpty()) {
             append("Top ranked UI candidates:\n")
             topCandidates.forEachIndexed { idx, c ->
@@ -96,13 +104,21 @@ class AndroidLlamaHybridVlmPort(
         }
         if (handoffNote.isNotBlank()) {
             append("Context: ").append(handoffNote).append('\n')
+            if (handoffNote.contains("query_mode=true")) {
+                append(
+                    "QUERY TASK: This is a read-only question. Scroll to gather all needed facts, " +
+                        "then reply with {\"action\":\"done\",\"answer\":\"<exact factual answer>\",\"why\":\"grounded evidence\"}.\n",
+                )
+            }
         }
         append(
             "Respond with ONE JSON object (normalized coordinates 0..1000). Valid actions:\n" +
                 "- click: {\"action\":\"click\",\"x\":500,\"y\":500,\"why\":\"short reason\"}\n" +
+                "- long_press: {\"action\":\"long_press\",\"x\":500,\"y\":500,\"why\":\"open context menu/selection\"}\n" +
                 "- type: {\"action\":\"type\",\"text\":\"value\",\"x\":500,\"y\":300,\"why\":\"short reason\"} (x,y optional: center of target input field)\n" +
                 "- drag: {\"action\":\"drag\",\"x1\":200,\"y1\":500,\"x2\":950,\"y2\":500,\"why\":\"drag slider/element\"}\n" +
                 "- scroll: {\"action\":\"scroll\",\"direction\":\"down\",\"why\":\"short reason\"}\n" +
+                "- wait: {\"action\":\"wait\",\"why\":\"wait for UI to finish loading\"}\n" +
                 "- back: {\"action\":\"back\",\"why\":\"short reason\"}\n" +
                 "- home: {\"action\":\"home\",\"why\":\"short reason\"}\n" +
                 "- open: {\"action\":\"open\",\"app\":\"com.android.settings\",\"why\":\"short reason\"}\n" +
@@ -129,8 +145,21 @@ class AndroidLlamaHybridVlmPort(
                 }
                 val px = ((nx.coerceIn(0, 1000) / 1000.0) * (w - 1)).roundToInt()
                 val py = ((ny.coerceIn(0, 1000) / 1000.0) * (h - 1)).roundToInt()
-                VlmStepReply.Act(Action(kind = "ui.tap", x = px, y = py), why)
+                val snapped = HybridHelpers.snapTapToNode(input.observation, px, py)
+                VlmStepReply.Act(Action(kind = "ui.tap", ref = snapped.ref, x = snapped.x, y = snapped.y), why)
             }
+            "long_press", "longpress" -> {
+                val nx = obj["x"]?.jsonPrimitive?.intOrNull
+                val ny = obj["y"]?.jsonPrimitive?.intOrNull
+                if (nx == null || ny == null) {
+                    return VlmStepReply.Failed(HybridFailureReason.MALFORMED_OUTPUT, "long_press missing x/y: $obj")
+                }
+                val px = ((nx.coerceIn(0, 1000) / 1000.0) * (w - 1)).roundToInt()
+                val py = ((ny.coerceIn(0, 1000) / 1000.0) * (h - 1)).roundToInt()
+                val snapped = HybridHelpers.snapTapToNode(input.observation, px, py)
+                VlmStepReply.Act(Action(kind = "ui.longPress", ref = snapped.ref, x = snapped.x, y = snapped.y), why)
+            }
+            "wait" -> VlmStepReply.Act(Action(kind = "ui.wait", timeoutMs = 1_500), why)
             "type" -> {
                 val text = obj["text"]?.jsonPrimitive?.contentOrNull
                     ?: return VlmStepReply.Failed(HybridFailureReason.MALFORMED_OUTPUT, "type missing text: $obj")
@@ -196,11 +225,13 @@ class AndroidLlamaHybridVlmPort(
         const val VLM_MMPROJ_FILE = "Holo-3.1-4B-q8_0.mmproj"
 
         val ACTION_GRAMMAR: String = """
-            root   ::= click | type | drag | scroll | nav | open | done | fail
+            root   ::= click | lpress | type | drag | scroll | wait | nav | open | done | fail
             click  ::= "{\"action\":\"click\",\"x\":" int1k ",\"y\":" int1k ",\"why\":" str "}"
+            lpress ::= "{\"action\":\"long_press\",\"x\":" int1k ",\"y\":" int1k ",\"why\":" str "}"
             type   ::= "{\"action\":\"type\",\"text\":" str ( ",\"x\":" int1k ",\"y\":" int1k )? ",\"why\":" str "}"
             drag   ::= "{\"action\":\"drag\",\"x1\":" int1k ",\"y1\":" int1k ",\"x2\":" int1k ",\"y2\":" int1k ",\"why\":" str "}"
             scroll ::= "{\"action\":\"scroll\",\"direction\":" dir ",\"why\":" str "}"
+            wait   ::= "{\"action\":\"wait\",\"why\":" str "}"
             nav    ::= "{\"action\":\"" ("back" | "home") "\",\"why\":" str "}"
             open   ::= "{\"action\":\"open\",\"app\":" str ",\"why\":" str "}"
             done   ::= "{\"action\":\"done\",\"answer\":" str ",\"why\":" str "}"

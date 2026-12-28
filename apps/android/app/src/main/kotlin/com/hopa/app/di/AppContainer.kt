@@ -385,6 +385,21 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
     @Volatile
     private var cloudFallbackEnabled: Boolean = false
 
+    @Volatile
+    private var hybridLadderEnabled: Boolean = false
+
+    /**
+     * Eval-only host URLs set by `DebugGoal` (`CONFIGURE`) to offload Hybrid
+     * mmBERT and VLM onto a Linux CUDA host over `adb reverse`. Always empty on
+     * normal phone runs, which keep on-device JNI `PackedMmBertScorer` and
+     * `LlamaVlmEngine`.
+     */
+    @Volatile
+    var evalHybridMmbertUrl: String = ""
+
+    @Volatile
+    var evalHybridVlmUrl: String = ""
+
     init {
         com.hopa.privacy.TurnLog.attach(
             com.hopa.privacy.TurnLogFile(context),
@@ -397,6 +412,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
             settings.settings.collect { current ->
                 selectedModel = current.activeModelId
                 cloudFallbackEnabled = current.cloudFallback
+                hybridLadderEnabled = current.hybridLadder
             }
         }
     }
@@ -1361,17 +1377,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
                 )
                 val hybridPolicy = com.hopa.agent.decision.anchor.AnchorWithHybridFallbackPolicy(
                     anchor = anchor,
-                    hybrid = com.hopa.agent.decision.hybrid.HybridVlmDecisionPolicy(
-                        // Do NOT fall back to ONNX treeScorer(): Hybrid emits shared_policy.py strings
-                        // trained exclusively for packed GGUF c1_last_f32.gguf.
-                        scorer = { packedTreeScorer() },
-                        scoreWithHistory = { goal, history, screen, candidates ->
-                            packedTreeScorer()?.scoreWithHistory(goal, history, screen, candidates)
-                                ?: error("packed mmBERT scorer unavailable")
-                        },
-                        vlm = hybridVlmPort(),
-                        onOutcome = { line -> android.util.Log.i("HopaHybridFallback", line) },
-                    ),
+                    hybrid = newHybridPolicy(),
                     hasRemoteFallback = { cloudFallbackEnabled },
                     enabled = { settings.settings.first().hybridLadder },
                     onRoute = { line -> android.util.Log.i("HopaHybridFallback", line) },
@@ -1388,7 +1394,57 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
                         }
                 }
             },
+            hybridChain = {
+                if (hybridLadderEnabled) {
+                    com.hopa.agent.decision.hybrid.HybridChainDecisionPolicy(
+                        hybrid = newHybridPolicy(),
+                        hasRemoteFallback = { cloudFallbackEnabled },
+                        enabled = { settings.settings.first().hybridLadder },
+                        onRoute = { line -> android.util.Log.i("HopaHybridFallback", line) },
+                    )
+                } else {
+                    null
+                }
+            },
             taskTool = taskTool,
+        )
+    }
+
+    /** Fresh Tier 2 Hybrid policy (packed mmBERT + lazy VLM) per turn/step. */
+    private fun newHybridPolicy(): com.hopa.agent.decision.hybrid.HybridVlmDecisionPolicy {
+        val mmbertUrl = evalHybridMmbertUrl.trim()
+        val vlmUrl = evalHybridVlmUrl.trim()
+        val remoteScorer = if (mmbertUrl.isNotEmpty()) {
+            com.hopa.app.hybrid.HttpPackedMmBertClient(
+                baseUrl = mmbertUrl,
+                onEvent = { line -> android.util.Log.i("HopaHybridMmbert", line) },
+            )
+        } else {
+            null
+        }
+        val vlmPort = if (vlmUrl.isNotEmpty()) {
+            com.hopa.app.hybrid.HttpHybridVlmPort(
+                baseUrl = vlmUrl,
+                screenshotProvider = { device.screenshot() },
+                onEvent = { line -> android.util.Log.i("HopaHybridVlm", line) },
+            )
+        } else {
+            hybridVlmPort()
+        }
+        return com.hopa.agent.decision.hybrid.HybridVlmDecisionPolicy(
+            // Do NOT fall back to ONNX treeScorer(): Hybrid emits shared_policy.py strings
+            // trained exclusively for packed GGUF c1_last_f32.gguf.
+            scorer = { remoteScorer ?: packedTreeScorer() },
+            scoreWithHistory = { goal, history, screen, candidates ->
+                if (remoteScorer != null) {
+                    remoteScorer.scoreWithHistory(goal, history, screen, candidates)
+                } else {
+                    packedTreeScorer()?.scoreWithHistory(goal, history, screen, candidates)
+                        ?: error("packed mmBERT scorer unavailable")
+                }
+            },
+            vlm = vlmPort,
+            onOutcome = { line -> android.util.Log.i("HopaHybridFallback", line) },
         )
     }
 

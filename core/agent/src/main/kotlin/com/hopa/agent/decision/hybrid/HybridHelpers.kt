@@ -193,6 +193,113 @@ object HybridHelpers {
     }
 
     /**
+     * Snap result from [snapTapToNode], mirroring `mai_ui_fallback.py:snap_point_to_element`.
+     */
+    data class SnappedTap(
+        val x: Int,
+        val y: Int,
+        val ref: String?,
+        val label: String,
+    )
+
+    /**
+     * Snap a raw pixel tap to the smallest visible interactable element containing
+     * or within [maxDistPx] of `(px, py)`. Preserves exact `(px, py)` for `SeekBar`
+     * widgets so slider positions are never pulled back to center.
+     */
+    fun snapTapToNode(
+        obs: Observation?,
+        px: Int,
+        py: Int,
+        maxDistPx: Int = 24,
+    ): SnappedTap {
+        if (obs == null) return SnappedTap(px, py, null, "")
+        val w = obs.screenSize.width.takeIf { it > 0 } ?: 1080
+        val h = obs.screenSize.height.takeIf { it > 0 } ?: 2400
+        val screenArea = w.toLong() * h.toLong()
+        val nodes = HybridPickerHelpers.visibleNonIme(obs.tree)
+        val interactable = nodes.filter { n ->
+            val b = n.bounds
+            b != null && b.size >= 4 && b[2] > b[0] && b[3] > b[1] &&
+                (n.clickable || n.focused || n.checked || EDITABLE_TYPE_RE.containsMatchIn(n.type) ||
+                    n.type.contains("SeekBar", ignoreCase = true))
+        }
+        val containing = interactable.mapNotNull { n ->
+            val b = n.bounds!!
+            if (px in b[0]..b[2] && py in b[1]..b[3]) {
+                val area = (b[2] - b[0]).toLong() * (b[3] - b[1]).toLong()
+                // Ignore full-screen container frames when smaller controls exist.
+                if (screenArea > 0 && area > (screenArea * 9L) / 10L) null else area to n
+            } else {
+                null
+            }
+        }.sortedBy { it.first }
+
+        val match = containing.firstOrNull()?.second ?: run {
+            var best: ObservationNode? = null
+            var bestDistSq = maxDistPx.toLong() * maxDistPx.toLong()
+            for (n in interactable) {
+                val b = n.bounds!!
+                val dx = when {
+                    px < b[0] -> (b[0] - px).toLong()
+                    px > b[2] -> (px - b[2]).toLong()
+                    else -> 0L
+                }
+                val dy = when {
+                    py < b[1] -> (b[1] - py).toLong()
+                    py > b[3] -> (py - b[3]).toLong()
+                    else -> 0L
+                }
+                val dSq = dx * dx + dy * dy
+                if (dSq <= bestDistSq) {
+                    bestDistSq = dSq
+                    best = n
+                }
+            }
+            best
+        } ?: return SnappedTap(px, py, null, "")
+
+        val b = match.bounds!!
+        val isSlider = match.type.contains("SeekBar", ignoreCase = true)
+        val sx = if (isSlider) px else (b[0] + b[2]) / 2
+        val sy = if (isSlider) py else (b[1] + b[3]) / 2
+        val label = match.text.ifBlank { match.description }.ifBlank { match.id.substringAfterLast('/') }
+        return SnappedTap(
+            x = sx,
+            y = sy,
+            ref = if (isSlider) null else match.ref.takeIf { it.isNotBlank() },
+            label = label.take(64),
+        )
+    }
+
+    /**
+     * Compact list of up to [maxItems] visible interactive elements with normalized
+     * `[0..1000]` center coordinates to ground single-screenshot VLM actions.
+     */
+    fun compactElementHints(obs: Observation?, maxItems: Int = 12): List<String> {
+        if (obs == null || maxItems <= 0) return emptyList()
+        val w = obs.screenSize.width.takeIf { it > 0 } ?: 1080
+        val h = obs.screenSize.height.takeIf { it > 0 } ?: 2400
+        val out = ArrayList<String>(maxItems)
+        for (n in HybridPickerHelpers.visibleNonIme(obs.tree)) {
+            if (out.size >= maxItems) break
+            val isActionable = n.clickable || EDITABLE_TYPE_RE.containsMatchIn(n.type) || n.checked ||
+                n.type.contains("SeekBar", ignoreCase = true)
+            if (!isActionable) continue
+            val b = n.bounds
+            if (b == null || b.size < 4 || b[2] <= b[0] || b[3] <= b[1]) continue
+            val label = n.text.ifBlank { n.description }.ifBlank { n.id.substringAfterLast('/') }
+                .trim().replace(Regex("\\s+"), " ").take(40)
+            if (label.isEmpty()) continue
+            val nx = (((b[0] + b[2]) / 2.0) / w * 1000.0).toInt().coerceIn(0, 1000)
+            val ny = (((b[1] + b[3]) / 2.0) / h * 1000.0).toInt().coerceIn(0, 1000)
+            val kind = n.type.substringAfterLast('.')
+            out += "$label ($kind) @ [$nx,$ny]"
+        }
+        return out
+    }
+
+    /**
      * True when [candidateText] looks like a raw copy/prefix of [goal] rather than an
      * extracted field value (prevents pasting instructions into `Phone:` / `EditText`).
      */

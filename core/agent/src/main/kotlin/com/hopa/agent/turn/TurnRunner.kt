@@ -88,6 +88,12 @@ class TurnRunner(
     /** The tree ranker rung, between commands and the model; null disables it. */
     private val tree: DecisionPolicy? = null,
     /**
+     * Optional per-turn factory returning the Hybrid (packed mmBERT + lazy VLM)
+     * chain policy when `hybridLadder` is enabled. Used for non-anchor goals in
+     * both `modelStep` and the classic turn chain so they don't bypass Hybrid.
+     */
+    private val hybridChain: (() -> DecisionPolicy?)? = null,
+    /**
      * Wraps an anchor rung with the on-device decision-model fallback (anchor
      * error, timeout or ASK_MODEL latches to the tree ranker); null keeps the
      * anchor alone, exactly as before.
@@ -455,6 +461,7 @@ class TurnRunner(
             )
             return outcome.copy(usage = outcome.usage.plus(preUsage))
         }
+        val hybrid = if (graphOnly) null else hybridChain?.invoke()
         val policy = when {
             graphOnly -> ChainDecisionPolicy(
                 listOfNotNull(
@@ -476,21 +483,25 @@ class TurnRunner(
                     ColorCanvasDecisionPolicy(),
                     ListDeleteDecisionPolicy(),
                     CredentialLoginDecisionPolicy(),
-                    tree,
+                    hybrid ?: tree,
                     model,
                     cloud,
                 ),
             )
         }
-        val outcome = fromModel(
-            request,
-            started,
-            isCancelled,
-            tables,
-            policy,
-            graph != null || anchor != null,
-            beforeStep,
-        )
+        val outcome = try {
+            fromModel(
+                request,
+                started,
+                isCancelled,
+                tables,
+                policy,
+                graph != null || anchor != null,
+                beforeStep,
+            )
+        } finally {
+            (hybrid as? java.io.Closeable)?.close()
+        }
         return outcome.copy(usage = outcome.usage.plus(preUsage))
     }
 
@@ -710,6 +721,7 @@ class TurnRunner(
         } else {
             null
         }
+        val hybrid = hybridChain?.invoke()
         val policy = ChainDecisionPolicy(
             listOfNotNull(
                 recipe,
@@ -718,7 +730,7 @@ class TurnRunner(
                 ColorCanvasDecisionPolicy(),
                 ListDeleteDecisionPolicy(),
                 CredentialLoginDecisionPolicy(),
-                tree,
+                hybrid ?: tree,
                 model,
                 cloud,
             ),
@@ -739,31 +751,35 @@ class TurnRunner(
             ),
             trail = trail,
         )
-        return loop.run(
-            runId = "${request.runId}-model",
-            traceId = request.traceId,
-            context = TurnContext(
-                goal = goal,
-                // The planner's step names one app, but the model must still
-                // know the whole task so it gathers only what later steps need.
-                taskGoal = request.goal.takeIf { it.isNotBlank() && it != goal }.orEmpty(),
-                history = request.history,
-                memory = request.memory,
-                skills = request.skills,
-                installedApps = request.installedApps,
-                platform = request.platform,
-                vision = request.vision,
-                appFunctions = request.appFunctions,
-                providers = request.providers,
-                phoneAccess = request.phoneAccess,
-                routePreferences = request.routePreferences,
-                stopOnAppFailure = false,
-                planSteps = emptyList(),
-            ),
-            isCancelled = isCancelled,
-            onProgress = request.onProgress,
-            beforeStep = beforeStep,
-        )
+        return try {
+            loop.run(
+                runId = "${request.runId}-model",
+                traceId = request.traceId,
+                context = TurnContext(
+                    goal = goal,
+                    // The planner's step names one app, but the model must still
+                    // know the whole task so it gathers only what later steps need.
+                    taskGoal = request.goal.takeIf { it.isNotBlank() && it != goal }.orEmpty(),
+                    history = request.history,
+                    memory = request.memory,
+                    skills = request.skills,
+                    installedApps = request.installedApps,
+                    platform = request.platform,
+                    vision = request.vision,
+                    appFunctions = request.appFunctions,
+                    providers = request.providers,
+                    phoneAccess = request.phoneAccess,
+                    routePreferences = request.routePreferences,
+                    stopOnAppFailure = false,
+                    planSteps = emptyList(),
+                ),
+                isCancelled = isCancelled,
+                onProgress = request.onProgress,
+                beforeStep = beforeStep,
+            )
+        } finally {
+            (hybrid as? java.io.Closeable)?.close()
+        }
     }
 
     private suspend fun fromModel(
