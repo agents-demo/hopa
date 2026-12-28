@@ -15,7 +15,7 @@
         "click Battery",
         "navigate back"
       ],
-      "ref_ms": 197.72,
+      "ref_ms": 131.65,
       "ref_trimmed": 0,
       "ref_prefix_tokens": 27,
       "ref_scores": [
@@ -40,7 +40,7 @@
         "navigate back",
         "task complete done"
       ],
-      "ref_ms": 172.11,
+      "ref_ms": 45.17,
       "ref_trimmed": 0,
       "ref_prefix_tokens": 48,
       "ref_scores": [
@@ -71,7 +71,7 @@
         "navigate home",
         "task complete done"
       ],
-      "ref_ms": 435.7,
+      "ref_ms": 61.55,
       "ref_trimmed": 0,
       "ref_prefix_tokens": 46,
       "ref_scores": [
@@ -87,6 +87,109 @@
         -12.555952,
         -24.250662,
         -14.352795
+      ]
+    },
+    {
+      "name": "min_two_candidates",
+      "goal": "Run the stopwatch.",
+      "history": "",
+      "screen": "Stopwatch | 00:00 | Start",
+      "candidates": [
+        "click Start",
+        "navigate back"
+      ],
+      "ref_ms": 17.12,
+      "ref_trimmed": 0,
+      "ref_prefix_tokens": 20,
+      "ref_scores": [
+        4.724003,
+        -3.375587
+      ]
+    },
+    {
+      "name": "unicode_and_punctuation",
+      "goal": "Save note titled Caf\u00e9_R\u00e9sum\u00e9.md",
+      "history": "open Markor; type Caf\u00e9 \u2014 r\u00e9sum\u00e9",
+      "screen": "Markor | Save \u2713 | Cancel \u2715 | Editor | Wi\u2011Fi",
+      "candidates": [
+        "click Save \u2713",
+        "click Cancel \u2715",
+        "navigate back"
+      ],
+      "ref_ms": 32.98,
+      "ref_trimmed": 0,
+      "ref_prefix_tokens": 42,
+      "ref_scores": [
+        -3.897244,
+        -8.846235,
+        -9.882701
+      ]
+    },
+    {
+      "name": "history_left_trim",
+      "goal": "Turn bluetooth off.",
+      "history": "step 0: click Settings row 0 and open submenu item alpha beta gamma; step 1: click Settings row 1 and open submenu item alpha beta gamma; step 2: click Settings row 2 and open submenu item alpha beta gamma; step 3: click Settings row 3 and open submenu item alpha beta gamma; step 4: click Settings row 4 and open submenu item alpha beta gamma; step 5: click Settings row 5 and open submenu item alpha beta gamma; step 6: click Settings row 6 and open submenu item alpha beta gamma; step 7: click Settings row 7 and open submenu item alpha beta gamma; step 8: click Settings row 8 and open submenu item alpha beta gamma; step 9: click Settings row 9 and open submenu item alpha beta gamma; step 10: click Settings row 10 and open submenu item alpha beta gamma; step 11: click Settings row 11 and open submenu item alpha beta gamma; step 12: click Settings row 12 and open submenu item alpha beta gamma; step 13: click Settings row 13 and open submenu item alpha beta gamma; step 14: click Settings row 14 and open submenu item alpha beta gamma; step 15: click Settings row 15 and open submenu item alpha beta gamma; step 16: click Settings row 16 and open submenu item alpha beta gamma; step 17: click Settings row 17 and open submenu item alpha beta gamma; step 18: click Settings row 18 and open submenu item alpha beta gamma; step 19: click Settings row 19 and open submenu item alpha beta gamma; step 20: click Settings row 20 and open submenu item alpha beta gamma; step 21: click Settings row 21 and open submenu item alpha beta gamma; step 22: click Settings row 22 and open submenu item alpha beta gamma; step 23: click Settings row 23 and open submenu item alpha beta gamma; step 24: click Settings row 24 and open submenu item alpha beta gamma; step 25: click Settings row 25 and open submenu item alpha beta gamma; step 26: click Settings row 26 and open submenu item alpha beta gamma; step 27: click Settings row 27 and open submenu item alpha beta gamma; step 28: click Settings row 28 and open submenu item alpha beta gamma; step 29: click Settings row 29 and open submenu item alpha beta gamma; step 30: click Settings row 30 and open submenu item alpha beta gamma; step 31: click Settings row 31 and open submenu item alpha beta gamma; step 32: click Settings row 32 and open submenu item alpha beta gamma; step 33: click Settings row 33 and open submenu item alpha beta gamma; step 34: click Settings row 34 and open submenu item alpha beta gamma; step 35: click Settings row 35 and open submenu item alpha beta gamma; step 36: click Settings row 36 and open submenu item alpha beta gamma; step 37: click Settings row 37 and open submenu item alpha beta gamma; step 38: click Settings row 38 and open submenu item alpha beta gamma; step 39: click Settings row 39 and open submenu item alpha beta gamma",
+      "screen": "Connected devices | Connection preferences | Bluetooth | Pair new device",
+      "candidates": [
+        "click Connection preferences",
+        "click Bluetooth",
+        "click Pair new device",
+        "navigate back"
+      ],
+      "ref_ms": 439.6,
+      "ref_trimmed": 1,
+      "ref_prefix_tokens": 492,
+      "ref_scores": [
+        -7.774341,
+        -6.536823,
+        -9.216625,
+        -8.226504
+      ]
+    },
+    {
+      "name": "history_and_screen_trim",
+      "goal": "Open Display settings and adjust brightness level to max.",
+      "history": "step 0: click Settings row 0 and open submenu item alpha beta gamma; step 1: click Settings row 1 and open submenu item alpha beta gamma; step 2: click Settings row 2 and open submenu item alpha beta gamma; step 3: click Settings row 3 and open submenu item alpha beta gamma; step 4: click Settings row 4 and open submenu item alpha beta gamma; step 5: click Settings row 5 and open submenu item alpha beta gamma; step 6: click Settings row 6 and open submenu item alpha beta gamma; step 7: click Settings row 7 and open submenu item alpha beta gamma; step 8: click Settings row 8 and open submenu item alpha beta gamma; step 9: click Settings row 9 and open submenu item alpha beta gamma; step 10: click Settings row 10 and open submenu item alpha beta gamma; step 11: click Settings row 11 and open submenu item alpha beta gamma; step 12: click Settings row 12 and open submenu item alpha beta gamma; step 13: click Settings row 13 and open submenu item alpha beta gamma; step 14: click Settings row 14 and open submenu item alpha beta gamma; step 15: click Settings row 15 and open submenu item alpha beta gamma; step 16: click Settings row 16 and open submenu item alpha beta gamma; step 17: click Settings row 17 and open submenu item alpha beta gamma; step 18: click Settings row 18 and open submenu item alpha beta gamma; step 19: click Settings row 19 and open submenu item alpha beta gamma; step 20: click Settings row 20 and open submenu item alpha beta gamma; step 21: click Settings row 21 and open submenu item alpha beta gamma; step 22: click Settings row 22 and open submenu item alpha beta gamma; step 23: click Settings row 23 and open submenu item alpha beta gamma; step 24: click Settings row 24 and open submenu item alpha beta gamma; step 25: click Settings row 25 and open submenu item alpha beta gamma; step 26: click Settings row 26 and open submenu item alpha beta gamma; step 27: click Settings row 27 and open submenu item alpha beta gamma; step 28: click Settings row 28 and open submenu item alpha beta gamma; step 29: click Settings row 29 and open submenu item alpha beta gamma; step 30: click Settings row 30 and open submenu item alpha beta gamma; step 31: click Settings row 31 and open submenu item alpha beta gamma; step 32: click Settings row 32 and open submenu item alpha beta gamma; step 33: click Settings row 33 and open submenu item alpha beta gamma; step 34: click Settings row 34 and open submenu item alpha beta gamma; step 35: click Settings row 35 and open submenu item alpha beta gamma; step 36: click Settings row 36 and open submenu item alpha beta gamma; step 37: click Settings row 37 and open submenu item alpha beta gamma; step 38: click Settings row 38 and open submenu item alpha beta gamma; step 39: click Settings row 39 and open submenu item alpha beta gamma",
+      "screen": "Row 0 description text for long list screen overflow verification alpha beta gamma | Row 1 description text for long list screen overflow verification alpha beta gamma | Row 2 description text for long list screen overflow verification alpha beta gamma | Row 3 description text for long list screen overflow verification alpha beta gamma | Row 4 description text for long list screen overflow verification alpha beta gamma | Row 5 description text for long list screen overflow verification alpha beta gamma | Row 6 description text for long list screen overflow verification alpha beta gamma | Row 7 description text for long list screen overflow verification alpha beta gamma | Row 8 description text for long list screen overflow verification alpha beta gamma | Row 9 description text for long list screen overflow verification alpha beta gamma | Row 10 description text for long list screen overflow verification alpha beta gamma | Row 11 description text for long list screen overflow verification alpha beta gamma | Row 12 description text for long list screen overflow verification alpha beta gamma | Row 13 description text for long list screen overflow verification alpha beta gamma | Row 14 description text for long list screen overflow verification alpha beta gamma | Row 15 description text for long list screen overflow verification alpha beta gamma | Row 16 description text for long list screen overflow verification alpha beta gamma | Row 17 description text for long list screen overflow verification alpha beta gamma | Row 18 description text for long list screen overflow verification alpha beta gamma | Row 19 description text for long list screen overflow verification alpha beta gamma | Row 20 description text for long list screen overflow verification alpha beta gamma | Row 21 description text for long list screen overflow verification alpha beta gamma | Row 22 description text for long list screen overflow verification alpha beta gamma | Row 23 description text for long list screen overflow verification alpha beta gamma | Row 24 description text for long list screen overflow verification alpha beta gamma | Row 25 description text for long list screen overflow verification alpha beta gamma | Row 26 description text for long list screen overflow verification alpha beta gamma | Row 27 description text for long list screen overflow verification alpha beta gamma | Row 28 description text for long list screen overflow verification alpha beta gamma | Row 29 description text for long list screen overflow verification alpha beta gamma | Row 30 description text for long list screen overflow verification alpha beta gamma | Row 31 description text for long list screen overflow verification alpha beta gamma | Row 32 description text for long list screen overflow verification alpha beta gamma | Row 33 description text for long list screen overflow verification alpha beta gamma | Row 34 description text for long list screen overflow verification alpha beta gamma | Row 35 description text for long list screen overflow verification alpha beta gamma | Row 36 description text for long list screen overflow verification alpha beta gamma | Row 37 description text for long list screen overflow verification alpha beta gamma | Row 38 description text for long list screen overflow verification alpha beta gamma | Row 39 description text for long list screen overflow verification alpha beta gamma | Row 40 description text for long list screen overflow verification alpha beta gamma | Row 41 description text for long list screen overflow verification alpha beta gamma | Row 42 description text for long list screen overflow verification alpha beta gamma | Row 43 description text for long list screen overflow verification alpha beta gamma | Row 44 description text for long list screen overflow verification alpha beta gamma",
+      "candidates": [
+        "click Display",
+        "click Brightness level",
+        "scroll down list",
+        "navigate back",
+        "task complete done"
+      ],
+      "ref_ms": 449.69,
+      "ref_trimmed": 1,
+      "ref_prefix_tokens": 493,
+      "ref_scores": [
+        -10.08881,
+        -9.501008,
+        -10.647962,
+        -10.486673,
+        -10.073311
+      ]
+    },
+    {
+      "name": "calendar_picker_context",
+      "goal": "Create a calendar event tomorrow at 3:30 pm titled Dentist.",
+      "history": "open Simple Calendar Pro; click Add event; type Dentist",
+      "screen": "New event | Dentist | December 27 (Sun) | 14:00 | 15:00 | Save",
+      "candidates": [
+        "click December 27 (Sun)",
+        "click 14:00",
+        "click 15:00",
+        "click Save",
+        "navigate back"
+      ],
+      "ref_ms": 69.02,
+      "ref_trimmed": 0,
+      "ref_prefix_tokens": 65,
+      "ref_scores": [
+        -5.449159,
+        -4.459075,
+        -5.299901,
+        -5.906682,
+        -7.242333
       ]
     }
   ]

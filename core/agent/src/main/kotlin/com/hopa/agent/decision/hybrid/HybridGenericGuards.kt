@@ -24,8 +24,9 @@ object HybridGenericGuards {
     private val HHMM_24_RE = Regex("""^(\d{2}):(\d{2})$""")
     private val DATE_RID_RE = Regex("""(?i)(?:^|[_:/])(?:event_)?(?:start_)?date$""")
     private val START_TIME_RID_RE = Regex("""(?i)(?:^|[_:/])(?:event_)?start_time$""")
+    // Modal picker dialogs only (exclude persistent `calendar_view` month/week screens).
     private val PICKER_RE = Regex(
-        """(?i)(?:date_?picker|time_?picker|radial_picker|material_timepicker|material_calendar|numberpicker|calendar_view)""",
+        """(?i)(?:date_?picker|time_?picker|radial_picker|material_timepicker|material_calendar|numberpicker)""",
     )
     private val SAVE_CONTROL_RE = Regex(
         """(?i)(?:\bsave\b|\bdone\b|\bconfirm\b|action_save|menu_save|save_button|save_note|btn_save)""",

@@ -51,6 +51,13 @@ class HybridGenericGuardsTest {
         )
         assertTrue(HybridGenericGuards.hasUnsatisfiedFormState(input("Create event tomorrow", pickerObs), baseDate))
 
+        // Persistent month/week calendar_view must NOT be mistaken for a modal picker dialog.
+        val calendarHomeObs = obs(
+            ObservationNode(ref = "cv", type = "android.view.View", id = "com.example:id/calendar_view", visible = true),
+        )
+        assertFalse(HybridGenericGuards.isPickerDialogOpen(calendarHomeObs))
+        assertFalse(HybridGenericGuards.hasUnsatisfiedFormState(input("Check events tomorrow", calendarHomeObs), baseDate))
+
         val dirtyEditorObs = obs(
             ObservationNode(ref = "e", type = "android.widget.EditText", text = "Shopping list", visible = true),
             ObservationNode(ref = "s", type = "android.widget.ImageButton", id = "net.gsantner.markor:id/action_save", description = "Save", clickable = true, visible = true),
