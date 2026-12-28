@@ -259,7 +259,7 @@ class HybridHelpersAndExtractorTest {
                 launchedApps = setOf("net.gsantner.markor"),
             ),
         )
-        // With single clickable icon and negative score, or risky/unusable candidate, force VLM check on empty-payload edit field.
+        // Step 3: deterministic form-filling enters Phone directly (0 VLM calls!).
         val editGoal = "Enter the following details: Phone: 783-873-2360. Do NOT hit save."
         val editObs = obs(
             "com.google.android.contacts",
@@ -267,10 +267,150 @@ class HybridHelpersAndExtractorTest {
         )
         val third = policy.evaluate(DecisionInput(TurnContext(goal = editGoal, platform = "android"), editObs, step = 3))
         assertTrue(third is HybridVlmDecisionPolicy.HybridEval.Outcome)
-        assertTrue(vlmCalls >= 1, "raw-goal/empty TYPE must fall back to VLM instead of typing into Phone:")
+        val autoAct = ((third as HybridVlmDecisionPolicy.HybridEval.Outcome).value.decision as Decision.Act).action
+        assertEquals("ui.type", autoAct.kind)
+        assertEquals("phone", autoAct.ref)
+        assertEquals("783-873-2360", autoAct.text)
+        assertEquals(0, vlmCalls)
+
+        // Step 4: once Phone slot is already used, raw-goal echo is rejected and routes to VLM with params hint.
+        val fourthObs = obs(
+            "com.google.android.contacts",
+            ObservationNode(ref = "notes", type = "android.widget.EditText", text = "Company", clickable = true, visible = true),
+        )
+        val fourth = policy.evaluate(DecisionInput(TurnContext(goal = editGoal, platform = "android"), fourthObs, step = 4))
+        assertTrue(fourth is HybridVlmDecisionPolicy.HybridEval.Outcome)
+        assertTrue(vlmCalls >= 1, "raw-goal TYPE must fall back to VLM instead of dumping instruction text")
         assertTrue(lastHandoffNote.contains("params={"), "expected params hint in VLM handoffNote, got: $lastHandoffNote")
         assertTrue(lastHandoffNote.contains("phone=783-873-2360"), "expected extracted phone in handoffNote, got: $lastHandoffNote")
         assertNotNull(second)
+    }
+
+    @Test
+    fun nextAutoFillAction_fills_contact_and_expense_fields_without_repeating() {
+        val contactGoal = "Go to the new contact screen and enter: First Name: Charlie, Last Name: Adams, Phone: 783-873-2360, Phone Label: Work."
+        val params = HybridParamExtractor.extract(contactGoal, baseDate)
+        val screen = obs(
+            "com.google.android.contacts",
+            ObservationNode(ref = "fn", type = "android.widget.EditText", text = "First name", visible = true),
+            ObservationNode(ref = "ln", type = "android.widget.EditText", text = "Last name", visible = true),
+            ObservationNode(ref = "ph", type = "android.widget.EditText", text = "Phone", visible = true),
+            ObservationNode(ref = "srch", type = "android.widget.EditText", id = "pkg:id/search_src_text", text = "Search", visible = true),
+        )
+        val used = mutableSetOf<String>()
+        val filled = mutableSetOf<String>()
+
+        val p1 = HybridHelpers.nextAutoFillAction(screen, params, used, filled)!!
+        assertEquals("first_name", p1.slot)
+        assertEquals("Charlie", p1.value)
+        assertEquals("fn", p1.action.ref)
+        used += p1.slot; filled += p1.action.ref!!
+
+        val p2 = HybridHelpers.nextAutoFillAction(screen, params, used, filled)!!
+        assertEquals("last_name", p2.slot)
+        assertEquals("Adams", p2.value)
+        assertEquals("ln", p2.action.ref)
+        used += p2.slot; filled += p2.action.ref!!
+
+        val p3 = HybridHelpers.nextAutoFillAction(screen, params, used, filled)!!
+        assertEquals("phone", p3.slot)
+        assertEquals("783-873-2360", p3.value)
+        assertEquals("ph", p3.action.ref)
+        used += p3.slot; filled += p3.action.ref!!
+
+        // Search box & already-used slots must NOT be filled again.
+        assertNull(HybridHelpers.nextAutoFillAction(screen, params, used, filled))
+    }
+
+    @Test
+    fun date_and_time_picker_sessions_drive_dialogs_to_ok() {
+        val dp = DatePickerSession()
+        val calParams = mapOf("date" to "2023-10-28", "start_time" to "22:15", "duration" to "15")
+        val dateObs = obs(
+            "com.simplemobiletools.calendar.pro",
+            ObservationNode(ref = "cal", type = "android.widget.DatePicker", id = "pkg:id/material_calendar", visible = true),
+            ObservationNode(ref = "d28", type = "android.widget.TextView", text = "28", description = "28 October 2023", clickable = true, visible = true),
+            ObservationNode(ref = "ok", type = "android.widget.Button", id = "pkg:id/confirm_button", text = "OK", clickable = true, visible = true),
+        )
+        val (selAct, _) = dp.planNext(dateObs, calParams)!!
+        assertEquals("ui.tap", selAct.kind)
+        assertEquals("d28", selAct.ref)
+        val (okAct, _) = dp.planNext(dateObs, calParams)!!
+        assertEquals("ui.tap", okAct.kind)
+        assertEquals("ok", okAct.ref)
+
+        val tp = TimePickerSession()
+        val radialObs = obs(
+            "com.simplemobiletools.calendar.pro",
+            ObservationNode(ref = "t", type = "android.view.View", id = "pkg:id/material_timepicker_container", visible = true),
+            ObservationNode(ref = "mode", type = "android.widget.Button", id = "pkg:id/material_timepicker_mode_button", description = "Switch to text input mode", clickable = true, visible = true),
+        )
+        val (toggleAct, _) = tp.planNext(radialObs, calParams, lastTapLabel = "Start time")!!
+        assertEquals("ui.tap", toggleAct.kind)
+        assertEquals("mode", toggleAct.ref)
+
+        val textObs = obs(
+            "com.simplemobiletools.calendar.pro",
+            ObservationNode(ref = "t", type = "android.view.View", id = "pkg:id/material_timepicker_container", visible = true),
+            ObservationNode(ref = "h", type = "android.widget.EditText", id = "pkg:id/material_hour_text_input", text = "09", visible = true),
+            ObservationNode(ref = "m", type = "android.widget.EditText", id = "pkg:id/material_minute_text_input", text = "00", visible = true),
+            ObservationNode(ref = "ok", type = "android.widget.Button", id = "pkg:id/material_timepicker_ok_button", text = "OK", clickable = true, visible = true),
+        )
+        val (hAct, _) = tp.planNext(textObs, calParams)!!
+        assertEquals("ui.type", hAct.kind)
+        assertEquals("h", hAct.ref)
+        assertEquals("22", hAct.text)
+        val (mAct, _) = tp.planNext(textObs, calParams)!!
+        assertEquals("ui.type", mAct.kind)
+        assertEquals("m", mAct.ref)
+        assertEquals("15", mAct.text)
+        val (tOk, _) = tp.planNext(textObs, calParams)!!
+        assertEquals("ui.tap", tOk.kind)
+        assertEquals("ok", tOk.ref)
+    }
+
+    @Test
+    fun policy_blocks_weak_back_logit_and_routes_to_vlm() = runBlocking {
+        var vlmCalled = false
+        val policy = HybridVlmDecisionPolicy(
+            scorer = {
+                ActionScorer { _, _, candidates ->
+                    // Score "navigate back" highest at -12.0 (above -15.0 OOD floor, below -10.0 nav floor).
+                    FloatArray(candidates.size) { i ->
+                        if (candidates[i] == "navigate back") -12.0f else -20.0f
+                    }
+                }
+            },
+            vlm = object : HybridVlmPort {
+                override suspend fun decideStep(input: DecisionInput, topCandidates: List<String>, handoffNote: String): VlmStepReply {
+                    vlmCalled = true
+                    assertTrue(handoffNote.contains("weak_nav_logit"), "expected weak_nav_logit, got: $handoffNote")
+                    return VlmStepReply.Act(Action(kind = "ui.tap", ref = "save"), "vlm tap")
+                }
+                override fun release() = Unit
+            },
+        )
+        val screen = obs(
+            "com.simplemobiletools.calendar.pro",
+            ObservationNode(ref = "save", type = "android.widget.Button", text = "Save", clickable = true, visible = true),
+        )
+        val ev = policy.evaluate(DecisionInput(TurnContext(goal = "Add event tomorrow", platform = "android"), screen, step = 1))
+        assertTrue(vlmCalled, "weak BACK logit must fall through to VLM instead of backing out")
+        assertTrue(ev is HybridVlmDecisionPolicy.HybridEval.Outcome)
+        val act = ((ev as HybridVlmDecisionPolicy.HybridEval.Outcome).value.decision as Decision.Act).action
+        assertEquals("save", act.ref)
+    }
+
+    @Test
+    fun findEditableAt_resolves_containing_and_nearest_edit_text() {
+        val screen = obs(
+            "com.google.android.contacts",
+            ObservationNode(ref = "e1", type = "android.widget.EditText", bounds = listOf(100, 400, 900, 520), visible = true),
+            ObservationNode(ref = "e2", type = "android.widget.EditText", bounds = listOf(100, 700, 900, 820), visible = true),
+        )
+        assertEquals("e1", HybridHelpers.findEditableAt(screen, 500, 460)?.ref)
+        assertEquals("e2", HybridHelpers.findEditableAt(screen, 500, 850)?.ref)
+        assertNull(HybridHelpers.findEditableAt(screen, 500, 1500))
     }
 
     private fun obs(app: String, vararg kids: ObservationNode): Observation = Observation(

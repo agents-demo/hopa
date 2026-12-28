@@ -178,10 +178,10 @@ class HybridProgressTracker(
         private val READ_ONLY_KINDS = setOf("ui.observe", "ui.wait")
         private val MUTATION_KINDS = setOf("ui.tap", "ui.click", "ui.type", "ui.long_press", "ui.scroll", "ui.swipe", "ui.back", "ui.launch", "ui.key")
         private val UNPROVEN_ANSWER_RE = Regex(
-            """\b(?:don'?t know|cannot find|can'?t find|not visible|unable to|unclear|not sure|couldn'?t find)\b""",
+            """\b(?:don'?t know|cannot find|can'?t find|not visible|unable to|unclear|not sure|couldn'?t find)\b|^final answer$""",
         )
         private val MUTATING_GOAL_RE = Regex(
-            """(?i)^\s*(?:create|add|delete|remove|send|set|turn\s+(?:on|off)|turn\s+[\w\s-]{1,30}\s+(?:on|off)|switch\s+(?:on|off)|switch\s+[\w\s-]{1,30}\s+(?:on|off)|enable|disable|toggle|move|copy|rename|save|reply|forward|schedule|log|record|edit|update|draw)\b""",
+            """(?i)^\s*(?:create|add|delete|remove|send|set|adjust|increase|decrease|maximize|minimize|turn\s+(?:on|off)|turn\s+[\w\s-]{1,30}\s+(?:on|off|to|up|down|max|min)|switch\s+(?:on|off)|switch\s+[\w\s-]{1,30}\s+(?:on|off|to)|enable|disable|toggle|move|copy|rename|save|reply|forward|schedule|log|record|edit|update|draw)\b""",
         )
     }
 }

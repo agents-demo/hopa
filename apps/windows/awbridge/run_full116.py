@@ -151,8 +151,9 @@ def main():
     ap.add_argument("--limit", type=int, default=116)
     ap.add_argument("--max-steps", type=int, default=25)
     ap.add_argument("--hybrid-max-steps", type=int, default=12)
+    ap.add_argument("--hybrid-max-wall-s", type=int, default=720)
     ap.add_argument("--min-top-logit", type=float, default=-15.0)
-    ap.add_argument("--wall-s", type=int, default=480)
+    ap.add_argument("--wall-s", type=int, default=840)
     ap.add_argument("--seed", type=int, default=11)
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--results-jsonl", type=Path, default=rs.HOPA_DEV / "build/modeb_full116.results.jsonl")
@@ -225,6 +226,7 @@ def main():
                         "goal": goal,
                         "max_steps": args.max_steps,
                         "hybrid_max_steps": args.hybrid_max_steps,
+                        "hybrid_max_wall_s": args.hybrid_max_wall_s,
                     })
                     out = rs.run_bridge_case(
                         args.bin,

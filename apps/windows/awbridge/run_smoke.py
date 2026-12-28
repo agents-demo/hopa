@@ -146,8 +146,19 @@ def _dispatch(method, params, device, use_full_tree=False):
                 # Populate screenshot cache so lazy VLM fallback in full_tree mode receives live pixels.
                 device.last_pixels = getattr(st, "pixels", None)
                 device._last_png_bytes = None
+                device.els = list(getattr(st, "ui_elements", None) or ())
                 w, h = device.env.logical_screen_size
                 tree = _forest_to_obs_tree(st.forest)
+                centers = {}
+                def _index_centers(n):
+                    b = n.get("bounds")
+                    r = n.get("ref")
+                    if r and b and len(b) == 4:
+                        centers[r] = ((int(b[0]) + int(b[2])) // 2, (int(b[1]) + int(b[3])) // 2)
+                    for c in n.get("children") or ():
+                        _index_centers(c)
+                _index_centers(tree)
+                device._full_tree_centers = centers
                 fg = device.foreground()
                 if not fg:
                     fg = next(
@@ -196,7 +207,18 @@ def _dispatch(method, params, device, use_full_tree=False):
         device.long_press(params.get("ref"), params.get("x"), params.get("y"))
         return {}
     if method == "device.type":
-        device.type(params["text"], params.get("ref"))
+        ref = params.get("ref")
+        x, y = params.get("x"), params.get("y")
+        if (x is None or y is None) and ref:
+            xy = getattr(device, "_full_tree_centers", {}).get(ref)
+            if xy is not None:
+                x, y = xy
+        if x is not None and y is not None and not (isinstance(ref, str) and ref.startswith("i")):
+            device._pending_vlm_type_coord = (int(x), int(y))
+            ref = None
+        if use_full_tree:
+            print(f"      [type] ref={params.get('ref')} xy=({x},{y}) len={len(params['text'])}", flush=True)
+        device.type(params["text"], ref)
         return {}
     if method == "device.swipe":
         device.swipe(params["x1"], params["y1"], params["x2"], params["y2"])

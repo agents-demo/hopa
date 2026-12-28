@@ -86,9 +86,12 @@ class RpcDevice(private val rpc: RpcChannel) : DevicePort {
     }
 
     override suspend fun type(text: String, ref: String?) {
+        val p = point(ref, null, null)
         rpc.call("device.type", buildJsonObject {
             put("text", text)
             put("ref", ref?.let { JsonPrimitive(it) } ?: JsonNull)
+            put("x", p.first?.let { JsonPrimitive(it) } ?: JsonNull)
+            put("y", p.second?.let { JsonPrimitive(it) } ?: JsonNull)
         })
     }
 

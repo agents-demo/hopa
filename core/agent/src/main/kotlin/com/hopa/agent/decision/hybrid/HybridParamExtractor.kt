@@ -142,7 +142,11 @@ object HybridParamExtractor {
     }
 
     /** Match a visible field label/resource-id to the best extracted slot value (or null). */
-    fun matchFieldValue(fieldLabel: String, fieldId: String, extracted: Map<String, String>): String? {
+    fun matchFieldValue(fieldLabel: String, fieldId: String, extracted: Map<String, String>): String? =
+        matchFieldSlot(fieldLabel, fieldId, extracted)?.second
+
+    /** Match a visible field label/resource-id to `(slotKey, value)` (or null). */
+    fun matchFieldSlot(fieldLabel: String, fieldId: String, extracted: Map<String, String>): Pair<String, String>? {
         if (extracted.isEmpty()) return null
         val rawTokens = cleanTokens("$fieldLabel $fieldId")
         if (rawTokens.isEmpty()) return null
@@ -158,7 +162,7 @@ object HybridParamExtractor {
                 bestKey = key
             }
         }
-        return bestKey?.let { extracted[it] }
+        return bestKey?.let { it to extracted.getValue(it) }
     }
 
     /** Compact one-line summary for VLM prompt grounding. */

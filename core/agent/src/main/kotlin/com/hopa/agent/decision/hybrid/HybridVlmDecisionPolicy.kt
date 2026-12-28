@@ -38,6 +38,8 @@ class HybridVlmDecisionPolicy(
     private val minMargin: Double = 0.10,
     /** Raw-logit OOD floor matching hopa's benchmark guard; prevents softmax over weak negative logits. */
     private val minTopLogit: Double = DEFAULT_MIN_TOP_LOGIT,
+    /** Stricter logit floor for mmBERT BACK/HOME actions so weak scores don't back out of forms. */
+    private val minNavLogit: Double = DEFAULT_MIN_NAV_LOGIT,
     private val topKForVlm: Int = 8,
     private val clock: () -> Long = { System.currentTimeMillis() },
     /** Hook reporting unsatisfied form/date/time/picker/unsaved-editor state for Tier C false-done checks. */
@@ -51,6 +53,12 @@ class HybridVlmDecisionPolicy(
     private var launchedTargetApp: String? = null
     private var cachedGoal: String? = null
     private var cachedParams: Map<String, String> = emptyMap()
+    private val datePickerSession = DatePickerSession()
+    private val timePickerSession = TimePickerSession()
+    private val usedAutoFillSlots = mutableSetOf<String>()
+    private val filledRefs = mutableSetOf<String>()
+    private var lastTapLabel: String = ""
+    private var lastTapId: String = ""
 
     sealed interface HybridEval {
         data class Outcome(val value: DecisionOutcome) : HybridEval
@@ -95,6 +103,12 @@ class HybridVlmDecisionPolicy(
             cachedGoal = goal
             cachedParams = HybridParamExtractor.extract(goal)
             launchedTargetApp = null
+            datePickerSession.reset()
+            timePickerSession.reset()
+            usedAutoFillSlots.clear()
+            filledRefs.clear()
+            lastTapLabel = ""
+            lastTapId = ""
         }
         val screenHash = observation?.let(::screenSignature).orEmpty()
         val loopFail = tracker.observeBeforeAction(screenHash)
@@ -120,7 +134,17 @@ class HybridVlmDecisionPolicy(
             }
         }
 
-        // 0b. Material TimePicker radial-clock helper: switch to keyboard text-input mode.
+        // 0b. Deterministic DatePicker / TimePicker state machines (mode toggle -> fields -> OK).
+        datePickerSession.planNext(observation, cachedParams)?.let { (act, why) ->
+            tracker.recordAction(act.kind, actionSig(act), why)
+            onOutcome("hybrid datepicker: $why")
+            return HybridEval.Outcome(DecisionOutcome(decision = Decision.Act(act), policy = name, why = why))
+        }
+        timePickerSession.planNext(observation, cachedParams, lastTapLabel, lastTapId)?.let { (act, why) ->
+            tracker.recordAction(act.kind, actionSig(act), why)
+            onOutcome("hybrid timepicker: $why")
+            return HybridEval.Outcome(DecisionOutcome(decision = Decision.Act(act), policy = name, why = why))
+        }
         HybridHelpers.timePickerModeToggleAction(observation)?.let { toggleAction ->
             tracker.recordAction(toggleAction.kind, actionSig(toggleAction), "timepicker text mode")
             onOutcome("hybrid timepicker: mode toggle")
@@ -131,6 +155,24 @@ class HybridVlmDecisionPolicy(
                     why = "Switched Material TimePicker to keyboard input mode.",
                 ),
             )
+        }
+
+        // 0c. Deterministic form-filling via HybridParamExtractor.matchFieldSlot (0 ms, 0 VLM calls).
+        if (observation != null && !HybridHelpers.isLauncherApp(observation.app)) {
+            HybridHelpers.nextAutoFillAction(observation, cachedParams, usedAutoFillSlots, filledRefs)?.let { pick ->
+                usedAutoFillSlots += pick.slot
+                pick.action.ref?.let { filledRefs += it }
+                val why = "auto-fill ${pick.slot} -> ${pick.fieldLabel}"
+                tracker.recordAction(pick.action.kind, actionSig(pick.action), why)
+                onOutcome("hybrid autofill: ${pick.slot}=${pick.value.take(24)}")
+                return HybridEval.Outcome(
+                    DecisionOutcome(
+                        decision = Decision.Act(pick.action),
+                        policy = name,
+                        why = "Filled '${pick.fieldLabel}' with extracted ${pick.slot}.",
+                    ),
+                )
+            }
         }
 
         // 1. Try fast packed-attention mmBERT ranking first (zero VLM load when confident!).
@@ -172,20 +214,30 @@ class HybridVlmDecisionPolicy(
                         }
                         if (assess.topIndex >= 0 && assess.missReason == null && !ood) {
                             val chosen = candidates[assess.topIndex]
-                            val action = safeActionFor(chosen, input.context.goal)
-                            if (action != null) {
-                                val sig = actionSig(action)
-                                tracker.recordAction(action.kind, sig, chosen.label)
-                                onOutcome("mmbert act: ${chosen.label} p=${fmt(assess.topProbability)} logit=${fmt(topLogit)}")
-                                return HybridEval.Outcome(
-                                    DecisionOutcome(
-                                        decision = Decision.Act(action),
-                                        policy = name,
-                                        why = "Packed mmBERT picked ${chosen.label} (p=${fmt(assess.topProbability)}, logit=${fmt(topLogit)}).",
-                                    ),
-                                )
+                            val weakNav = (chosen.kind == TreeCandidate.Kind.BACK || chosen.kind == TreeCandidate.Kind.HOME) &&
+                                topLogit < minNavLogit
+                            if (weakNav) {
+                                mmbertMiss = "weak_nav_logit"
+                            } else {
+                                val action = safeActionFor(chosen, input.context.goal)
+                                if (action != null) {
+                                    if (action.kind == "ui.tap") {
+                                        lastTapLabel = chosen.screenLabel
+                                        lastTapId = chosen.ref.orEmpty()
+                                    }
+                                    val sig = actionSig(action)
+                                    tracker.recordAction(action.kind, sig, chosen.label)
+                                    onOutcome("mmbert act: ${chosen.label} p=${fmt(assess.topProbability)} logit=${fmt(topLogit)}")
+                                    return HybridEval.Outcome(
+                                        DecisionOutcome(
+                                            decision = Decision.Act(action),
+                                            policy = name,
+                                            why = "Packed mmBERT picked ${chosen.label} (p=${fmt(assess.topProbability)}, logit=${fmt(topLogit)}).",
+                                        ),
+                                    )
+                                }
+                                mmbertMiss = if (chosen.kind == TreeCandidate.Kind.DONE) "goal_done_candidate" else "risky_or_unresolved"
                             }
-                            mmbertMiss = if (chosen.kind == TreeCandidate.Kind.DONE) "goal_done_candidate" else "risky_or_unresolved"
                         }
                     } else {
                         mmbertMiss = "scorer_error"
@@ -208,6 +260,7 @@ class HybridVlmDecisionPolicy(
         val note = buildString {
             append("mmbert_miss=").append(mmbertMiss).append("; ").append(tracker.summary())
             if (paramHint.isNotEmpty()) append("; params={").append(paramHint).append('}')
+            if (usedAutoFillSlots.isNotEmpty()) append("; already_filled={").append(usedAutoFillSlots.joinToString(",")).append('}')
         }
         val reply = runCatching { vlmPort.decideStep(input, topCandidates, note) }
             .getOrElse { err ->
@@ -222,6 +275,10 @@ class HybridVlmDecisionPolicy(
 
         return when (reply) {
             is VlmStepReply.Act -> {
+                if (reply.action.kind == "ui.tap") {
+                    lastTapLabel = reply.why.take(40)
+                    lastTapId = reply.action.ref.orEmpty()
+                }
                 tracker.recordAction(reply.action.kind, actionSig(reply.action), reply.why.ifBlank { reply.action.kind })
                 onOutcome("vlm act: ${reply.action.kind}")
                 HybridEval.Outcome(
@@ -336,6 +393,7 @@ class HybridVlmDecisionPolicy(
 
     companion object {
         const val DEFAULT_MIN_TOP_LOGIT = -15.0
+        const val DEFAULT_MIN_NAV_LOGIT = -10.0
         private val RISKY = listOf(
             "send", "delete", "remove", "erase", "reset", "uninstall", "format",
             "buy", "pay", "purchase", "checkout", "confirm", "authorize",

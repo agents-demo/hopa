@@ -42,6 +42,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.io.File
 import java.io.PrintStream
@@ -144,6 +145,7 @@ fun main() {
     val imageMaxTokens = cmd["image_max_tokens"]?.jsonPrimitive?.intOrNull ?: LlamaVlmEngine.DEFAULT_IMAGE_MAX_TOKENS
     val vlmMaxTokens = cmd["vlm_max_tokens"]?.jsonPrimitive?.intOrNull ?: 192
     val hybridMaxSteps = cmd["hybrid_max_steps"]?.jsonPrimitive?.intOrNull ?: HybridBudget.DEFAULT_MAX_STEPS
+    val hybridMaxWallMs = cmd["hybrid_max_wall_s"]?.jsonPrimitive?.longOrNull?.let { it * 1000L } ?: HybridBudget.DEFAULT_BUDGET_MS
     val threads = cmd["threads"]?.jsonPrimitive?.intOrNull ?: Runtime.getRuntime().availableProcessors().coerceIn(2, 6)
 
     val specDir = File(cmd["spec_dir"]?.jsonPrimitive?.contentOrNull ?: "spec/anchors")
@@ -280,7 +282,7 @@ fun main() {
                 scorer = { wrappedScorer },
                 scoreWithHistory = historyScorer,
                 vlm = vlmPort,
-                budget = HybridBudget(maxSteps = hybridMaxSteps),
+                budget = HybridBudget(maxSteps = hybridMaxSteps, budgetMillis = hybridMaxWallMs),
                 minProbability = minProb,
                 minMargin = minMargin,
                 minTopLogit = minTopLogit,

@@ -2,6 +2,7 @@ package com.hopa.awbridge
 
 import com.hopa.agent.decision.DecisionInput
 import com.hopa.agent.decision.hybrid.HybridFailureReason
+import com.hopa.agent.decision.hybrid.HybridHelpers
 import com.hopa.agent.decision.hybrid.HybridVlmPort
 import com.hopa.agent.decision.hybrid.VlmStepReply
 import com.hopa.contracts.wire.Action
@@ -124,7 +125,7 @@ class LlamaHybridVlmPort(
         append(
             "Respond with ONE JSON object (normalized coordinates 0..1000). Valid actions:\n" +
                 "- click: {\"action\":\"click\",\"x\":500,\"y\":500,\"why\":\"short reason\"}\n" +
-                "- type: {\"action\":\"type\",\"text\":\"value\",\"why\":\"short reason\"}\n" +
+                "- type: {\"action\":\"type\",\"text\":\"value\",\"x\":500,\"y\":300,\"why\":\"short reason\"} (x,y optional: center of target input field)\n" +
                 "- scroll: {\"action\":\"scroll\",\"direction\":\"down\",\"why\":\"short reason\"}\n" +
                 "- back: {\"action\":\"back\",\"why\":\"short reason\"}\n" +
                 "- home: {\"action\":\"home\",\"why\":\"short reason\"}\n" +
@@ -157,6 +158,18 @@ class LlamaHybridVlmPort(
             "type" -> {
                 val text = obj["text"]?.jsonPrimitive?.contentOrNull
                     ?: return VlmStepReply.Failed(HybridFailureReason.MALFORMED_OUTPUT, "type missing text: $obj")
+                val nx = obj["x"]?.jsonPrimitive?.intOrNull
+                val ny = obj["y"]?.jsonPrimitive?.intOrNull
+                if (nx != null && ny != null) {
+                    val px = ((nx.coerceIn(0, 1000) / 1000.0) * (w - 1)).roundToInt()
+                    val py = ((ny.coerceIn(0, 1000) / 1000.0) * (h - 1)).roundToInt()
+                    val hit = HybridHelpers.findEditableAt(input.observation, px, py)
+                    if (hit != null) {
+                        return VlmStepReply.Act(Action(kind = "ui.type", ref = hit.ref, x = px, y = py, text = text), why)
+                    }
+                    // No matching EditText under (px, py): tap to focus first rather than typing blindly.
+                    return VlmStepReply.Act(Action(kind = "ui.tap", x = px, y = py), why.ifBlank { "focus field before typing" })
+                }
                 VlmStepReply.Act(Action(kind = "ui.type", text = text), why)
             }
             "scroll", "swipe" -> {
@@ -198,7 +211,7 @@ class LlamaHybridVlmPort(
         val ACTION_GRAMMAR: String = """
             root   ::= click | type | scroll | nav | open | done | fail
             click  ::= "{\"action\":\"click\",\"x\":" int1k ",\"y\":" int1k ",\"why\":" str "}"
-            type   ::= "{\"action\":\"type\",\"text\":" str ",\"why\":" str "}"
+            type   ::= "{\"action\":\"type\",\"text\":" str ( ",\"x\":" int1k ",\"y\":" int1k )? ",\"why\":" str "}"
             scroll ::= "{\"action\":\"scroll\",\"direction\":" dir ",\"why\":" str "}"
             nav    ::= "{\"action\":\"" ("back" | "home") "\",\"why\":" str "}"
             open   ::= "{\"action\":\"open\",\"app\":" str ",\"why\":" str "}"

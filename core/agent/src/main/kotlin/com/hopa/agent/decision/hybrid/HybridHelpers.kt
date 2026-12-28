@@ -104,6 +104,91 @@ object HybridHelpers {
         )
     }
 
+    data class AutoFillPick(
+        val slot: String,
+        val value: String,
+        val action: Action,
+        val fieldLabel: String,
+    )
+
+    private val EDITABLE_TYPE_RE = Regex("""(?i)(?:edittext|textfield|autocomplete)""")
+    private val SEARCH_FIELD_RE = Regex("""(?i)(?:search|query|filter)""")
+    private val PASSWORD_FIELD_RE = Regex("""(?i)(?:password|passwd|pin_input|otp|cvv)""")
+    private val NON_TEXT_FORM_SLOTS: Set<String> = setOf("date", "start_date", "end_date", "start_time", "end_time", "time", "duration")
+
+    /**
+     * Deterministic form-filling fast path: match a visible editable field against
+     * unused extracted goal slots using [HybridParamExtractor.matchFieldSlot].
+     * Skips already-filled fields, password/OTP inputs, search bars, and date/time slots
+     * (which are handled by [DatePickerSession] / [TimePickerSession]).
+     */
+    fun nextAutoFillAction(
+        obs: Observation?,
+        extracted: Map<String, String>,
+        usedSlots: Set<String>,
+        filledRefs: Set<String>,
+    ): AutoFillPick? {
+        if (obs == null || extracted.isEmpty()) return null
+        val remaining = extracted.filterKeys { it !in usedSlots && it !in NON_TEXT_FORM_SLOTS }
+        if (remaining.isEmpty()) return null
+        val nodes = HybridPickerHelpers.visibleNonIme(obs.tree)
+        for (n in nodes) {
+            if (!EDITABLE_TYPE_RE.containsMatchIn(n.type)) continue
+            val ref = n.ref.takeIf { it.isNotBlank() } ?: continue
+            if (ref in filledRefs) continue
+            val idTail = n.id.substringAfterLast(":id/")
+            val meta = "$idTail ${n.description} ${n.text}"
+            if (PASSWORD_FIELD_RE.containsMatchIn(meta)) continue
+            if (SEARCH_FIELD_RE.containsMatchIn("$idTail ${n.description}")) continue
+            val label = n.text.ifBlank { n.description }.ifBlank { idTail }
+            val match = HybridParamExtractor.matchFieldSlot(label, idTail, remaining) ?: continue
+            val (slot, value) = match
+            if (value.isBlank()) continue
+            val curText = n.text.trim()
+            if (curText.equals(value.trim(), ignoreCase = true)) continue
+            // If node text already holds a different previously-typed slot value, don't overwrite it.
+            if (curText.isNotEmpty() && extracted.values.any { it.equals(curText, ignoreCase = true) }) continue
+            return AutoFillPick(
+                slot = slot,
+                value = value,
+                action = Action(kind = "ui.type", ref = ref, text = value),
+                fieldLabel = label.take(32),
+            )
+        }
+        return null
+    }
+
+    /**
+     * Find a visible editable node containing `(px, py)` (or nearest within `maxDistPx`).
+     * Used to resolve VLM coordinate-targeted `type` calls into concrete `ui.type(ref=...)`.
+     */
+    fun findEditableAt(obs: Observation?, px: Int, py: Int, maxDistPx: Int = 240): ObservationNode? {
+        if (obs == null) return null
+        val editables = HybridPickerHelpers.visibleNonIme(obs.tree)
+            .filter { EDITABLE_TYPE_RE.containsMatchIn(it.type) && it.ref.isNotBlank() && it.bounds != null && it.bounds!!.size >= 4 }
+        // Exact bounding-box hit first.
+        editables.firstOrNull { n ->
+            val b = n.bounds!!
+            px in b[0]..b[2] && py in b[1]..b[3]
+        }?.let { return it }
+        // Nearest editable center within tolerance.
+        var best: ObservationNode? = null
+        var bestDistSq = maxDistPx.toLong() * maxDistPx.toLong()
+        for (n in editables) {
+            val b = n.bounds!!
+            val cx = (b[0] + b[2]) / 2L
+            val cy = (b[1] + b[3]) / 2L
+            val dx = cx - px
+            val dy = cy - py
+            val dSq = dx * dx + dy * dy
+            if (dSq <= bestDistSq) {
+                bestDistSq = dSq
+                best = n
+            }
+        }
+        return best
+    }
+
     /**
      * True when [candidateText] looks like a raw copy/prefix of [goal] rather than an
      * extracted field value (prevents pasting instructions into `Phone:` / `EditText`).
