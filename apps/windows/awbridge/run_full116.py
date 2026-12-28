@@ -190,6 +190,7 @@ def main():
         "auto_approve": False,  # Deny-by-default for safety across send/delete tasks.
         "allow_anchor_launch": True,
         "has_remote_fallback": True,
+        "env_file": str(rs.HOPA_DEV / ".env"),
         "image_max_tokens": 512,
         "vlm_max_tokens": 128,
         "min_top_logit": float(args.min_top_logit),

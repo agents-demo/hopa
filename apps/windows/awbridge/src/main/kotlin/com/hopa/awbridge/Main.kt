@@ -304,21 +304,38 @@ fun main() {
                 },
             )
 
+            val handoffSummary: () -> JsonObject = {
+                buildJsonObject {
+                    put("route_log", JsonArray(routeLog.map { JsonPrimitive(it) }))
+                    put("hybrid_log", JsonArray(hybridLog.map { JsonPrimitive(it) }))
+                    put("mmbert_calls", mmbertCalls)
+                    put("vlm_calls", vlmPort?.calls ?: 0)
+                    put("history", hybridPolicy.tracker.historyText())
+                    put("tracker", hybridPolicy.tracker.summary())
+                }
+            }
+            val remoteStub = cmd["remote_stub"]?.jsonPrimitive?.booleanOrNull ?: false
+            val remoteCfg = if (hasRemoteFallback && !remoteStub) {
+                RemoteModelConfig.load(cmd["env_file"]?.jsonPrimitive?.contentOrNull)
+            } else {
+                null
+            }
+            val liveRemote = remoteCfg?.let { cfg ->
+                RemoteModelPolicy(
+                    model = cfg.buildClient(),
+                    modelName = cfg.model,
+                    rpc = rpc,
+                    handoffSummary = handoffSummary,
+                    maxCalls = cmd["remote_max_steps"]?.jsonPrimitive?.intOrNull ?: 8,
+                )
+            }
             val remoteObserver = RemoteObserverPolicy(
                 rpc = rpc,
-                handoffSummary = {
-                    buildJsonObject {
-                        put("route_log", JsonArray(routeLog.map { JsonPrimitive(it) }))
-                        put("hybrid_log", JsonArray(hybridLog.map { JsonPrimitive(it) }))
-                        put("mmbert_calls", mmbertCalls)
-                        put("vlm_calls", vlmPort?.calls ?: 0)
-                        put("history", hybridPolicy.tracker.historyText())
-                        put("tracker", hybridPolicy.tracker.summary())
-                    }
-                },
+                handoffSummary = handoffSummary,
             )
+            val remotePolicy: DecisionPolicy = liveRemote ?: remoteObserver
             val policy = if (hasRemoteFallback) {
-                ChainDecisionPolicy(listOf(ladder, remoteObserver))
+                ChainDecisionPolicy(listOf(ladder, remotePolicy))
             } else {
                 ladder
             }
@@ -338,16 +355,17 @@ fun main() {
             // Ensure lazy VLM weights are always freed at turn end.
             hybridPolicy.release()
 
+            val remoteCallsCount = liveRemote?.calls ?: remoteObserver.calls
             val totalMs = System.currentTimeMillis() - tStart
             val resolvedBy = when {
-                remoteObserver.calls > 0 -> "remote"
+                remoteCallsCount > 0 -> "remote"
                 hybridLog.isNotEmpty() || mmbertCalls > 0 || (vlmPort?.calls ?: 0) > 0 -> "hybrid"
                 result.error == null && result.records.isNotEmpty() -> "anchor"
                 else -> "none"
             }
 
             val hybridSteps = hybridPolicy.tracker.stepsTaken
-            val remoteSteps = remoteObserver.calls
+            val remoteSteps = remoteCallsCount
             val anchorSteps = (result.records.size - hybridSteps).coerceAtLeast(0)
             rpc.notify(
                 "done",
@@ -376,7 +394,18 @@ fun main() {
                     put("vlm_load_transitions", vlmPort?.loadTransitions ?: 0)
                     put("vlm_releases", vlmPort?.releases ?: 0)
                     put("vlm_is_loaded_after_turn", vlmEngine.isLoaded)
-                    put("remote_calls", remoteObserver.calls)
+                    put("remote_calls", remoteCallsCount)
+                    put("remote_mode", if (liveRemote != null) "live" else "stub")
+                    put("remote_model", liveRemote?.modelName ?: "")
+                    put("remote_error", liveRemote?.lastError)
+                    put(
+                        "remote_tokens",
+                        buildJsonObject {
+                            put("prompt", liveRemote?.promptTokens ?: 0)
+                            put("completion", liveRemote?.completionTokens ?: 0)
+                            put("total", liveRemote?.totalTokens ?: 0)
+                        },
+                    )
                     put("screenshots_captured", device.screenshotCount)
                     put("elapsed_ms", totalMs)
                     put("chain_ok", recorder.verify(runId))
