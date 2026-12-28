@@ -109,14 +109,20 @@ class HybridSliderAndFormGuardTest {
         assertEquals("save", saveAct.ref)
         assertTrue(lastNote.contains("recent=["), "expected recent history in VLM handoffNote, got: $lastNote")
 
-        // 3. Duplicate ui.launch on already-open app and typo'd package both escalate cleanly.
-        val dupLaunch = policy.evaluate(DecisionInput(TurnContext(goal = contactGoal, platform = "android"), editorObs, step = 10))
-        assertTrue(dupLaunch is HybridVlmDecisionPolicy.HybridEval.Escalate)
-        assertEquals(HybridFailureReason.NO_PROGRESS_LOOP, (dupLaunch as HybridVlmDecisionPolicy.HybridEval.Escalate).reason)
-
-        val typoLaunch = policy.evaluate(DecisionInput(TurnContext(goal = contactGoal, platform = "android"), editorObs, step = 11))
-        assertTrue(typoLaunch is HybridVlmDecisionPolicy.HybridEval.Escalate)
-        assertEquals(HybridFailureReason.NO_PROGRESS_LOOP, (typoLaunch as HybridVlmDecisionPolicy.HybridEval.Escalate).reason)
+        // 3. Duplicate ui.launch on already-open app / typo escalates on the 2nd repeat (1st gently skips).
+        val afterSaveObs = obs(
+            "net.gsantner.markor",
+            ObservationNode(ref = "saved", type = "android.widget.TextView", text = "test.md saved", visible = true),
+        )
+        val dupLaunch1 = policy.evaluate(DecisionInput(TurnContext(goal = contactGoal, platform = "android"), afterSaveObs, step = 10))
+        assertTrue(dupLaunch1 is HybridVlmDecisionPolicy.HybridEval.Outcome)
+        val afterScrollObs = obs(
+            "net.gsantner.markor",
+            ObservationNode(ref = "saved2", type = "android.widget.TextView", text = "scrolled list", visible = true),
+        )
+        val typoLaunch2 = policy.evaluate(DecisionInput(TurnContext(goal = contactGoal, platform = "android"), afterScrollObs, step = 11))
+        assertTrue(typoLaunch2 is HybridVlmDecisionPolicy.HybridEval.Escalate)
+        assertEquals(HybridFailureReason.NO_PROGRESS_LOOP, (typoLaunch2 as HybridVlmDecisionPolicy.HybridEval.Escalate).reason)
     }
 
     @Test

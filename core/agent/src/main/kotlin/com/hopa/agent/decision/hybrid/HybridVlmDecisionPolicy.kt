@@ -59,9 +59,14 @@ class HybridVlmDecisionPolicy(
     private val filledAutoFillValues = mutableSetOf<String>()
     private val filledRefs = mutableSetOf<String>()
     private val slidSliderKeys = mutableSetOf<String>()
+    private val recentJsonActions = ArrayDeque<String>()
     private var prohibitedVerbs: Set<String> = emptySet()
     private var lastTapLabel: String = ""
     private var lastTapId: String = ""
+    private var vlmLatched: Boolean = false
+    private var dupActionHits: Int = 0
+    private var triedSaveOnUnsatisfied: Boolean = false
+    private var lastMaxNodeScore: Double? = null
 
     sealed interface HybridEval {
         data class Outcome(val value: DecisionOutcome) : HybridEval
@@ -112,14 +117,25 @@ class HybridVlmDecisionPolicy(
             filledAutoFillValues.clear()
             filledRefs.clear()
             slidSliderKeys.clear()
+            recentJsonActions.clear()
             prohibitedVerbs = HybridFormGuard.prohibitedCommitVerbs(goal)
             lastTapLabel = ""
             lastTapId = ""
+            vlmLatched = false
+            dupActionHits = 0
+            triedSaveOnUnsatisfied = false
+            lastMaxNodeScore = null
         }
         val screenHash = observation?.let(::screenSignature).orEmpty()
         val loopFail = tracker.observeBeforeAction(screenHash)
         if (loopFail != null) {
-            return HybridEval.Escalate(loopFail, "progress stalled (${tracker.summary()})")
+            // Mirror hopa: give the local VLM a chance on loops/stalls before escalating to remote.
+            if (vlm != null && !vlmLatched) {
+                vlmLatched = true
+                onOutcome("vlm latched on ${loopFail.wire}")
+            } else {
+                return HybridEval.Escalate(loopFail, "progress stalled (${tracker.summary()})")
+            }
         }
 
         // 0a. Generic launcher fast path: launch target app directly instead of scoring launcher icons.
@@ -128,7 +144,7 @@ class HybridVlmDecisionPolicy(
             if (targetPkg != null && launchedTargetApp != targetPkg && targetPkg !in input.launchedApps) {
                 launchedTargetApp = targetPkg
                 val action = Action(kind = "ui.launch", app = targetPkg)
-                tracker.recordAction(action.kind, actionSig(action), "open $targetPkg", countTowardStepLimit = false)
+                recordStep(action, "open $targetPkg", countTowardStepLimit = false)
                 onOutcome("hybrid open_app: $targetPkg")
                 return HybridEval.Outcome(
                     DecisionOutcome(
@@ -142,17 +158,17 @@ class HybridVlmDecisionPolicy(
 
         // 0b. Deterministic DatePicker / TimePicker state machines (exempt from VLM step budget).
         datePickerSession.planNext(observation, cachedParams)?.let { (act, why) ->
-            tracker.recordAction(act.kind, actionSig(act), why, countTowardStepLimit = false)
+            recordStep(act, why, countTowardStepLimit = false)
             onOutcome("hybrid datepicker: $why")
             return HybridEval.Outcome(DecisionOutcome(decision = Decision.Act(act), policy = name, why = why))
         }
         timePickerSession.planNext(observation, cachedParams, lastTapLabel, lastTapId)?.let { (act, why) ->
-            tracker.recordAction(act.kind, actionSig(act), why, countTowardStepLimit = false)
+            recordStep(act, why, countTowardStepLimit = false)
             onOutcome("hybrid timepicker: $why")
             return HybridEval.Outcome(DecisionOutcome(decision = Decision.Act(act), policy = name, why = why))
         }
         HybridHelpers.timePickerModeToggleAction(observation)?.let { toggleAction ->
-            tracker.recordAction(toggleAction.kind, actionSig(toggleAction), "timepicker text mode", countTowardStepLimit = false)
+            recordStep(toggleAction, "timepicker text mode", countTowardStepLimit = false)
             onOutcome("hybrid timepicker: mode toggle")
             return HybridEval.Outcome(
                 DecisionOutcome(
@@ -170,7 +186,7 @@ class HybridVlmDecisionPolicy(
                 filledAutoFillValues += pick.value
                 pick.action.ref?.let { filledRefs += it }
                 val why = "auto-fill ${pick.slot} -> ${pick.fieldLabel}"
-                tracker.recordAction(pick.action.kind, actionSig(pick.action), why, countTowardStepLimit = false)
+                recordStep(pick.action, why, countTowardStepLimit = false)
                 onOutcome("hybrid autofill: ${pick.slot}=${pick.value.take(24)}")
                 return HybridEval.Outcome(
                     DecisionOutcome(
@@ -185,73 +201,93 @@ class HybridVlmDecisionPolicy(
         // 0d. Deterministic SeekBar slider drag (e.g. brightness max/min/N%, exempt from VLM step budget).
         HybridSliderRule.findAndPlan(observation, goal, slidSliderKeys)?.let { (act, key, why) ->
             slidSliderKeys += key
-            tracker.recordAction(act.kind, actionSig(act), why, countTowardStepLimit = false)
+            recordStep(act, why, countTowardStepLimit = false)
             onOutcome("hybrid slider: $why")
             return HybridEval.Outcome(DecisionOutcome(decision = Decision.Act(act), policy = name, why = why))
         }
 
-        // 1. Try fast packed-attention mmBERT ranking first (zero VLM load when confident!).
+        // 1. Try fast packed-attention mmBERT ranking using hopa's EXACT trained format (shared_policy.py).
+        //    Once the local VLM latches onto a flow, mmBERT stays out of the way so it can't hijack mid-flow.
         val topCandidates = mutableListOf<String>()
-        var mmbertMiss = "no_observation"
-        if (observation != null) {
-            val candidates = TreeCandidates.build(input.context.goal, observation)
-            if (candidates.size >= 2) {
+        var mmbertMiss = if (vlmLatched) "vlm_latched" else "no_observation"
+        if (observation != null && !vlmLatched) {
+            val view = PackedMmBertCandidates.build(observation)
+            if (view.rows.size >= 2) {
                 val engine = if (scoreWithHistory != null) null else runCatching { scorer() }.getOrNull()
                 if (scoreWithHistory != null || engine != null) {
-                    val summary = TreeCandidates.summary(observation)
-                    val history = tracker.historyText()
-                    val labels = candidates.map { it.label }
-                    val scores = runCatching {
+                    val history = PackedMmBertCandidates.formatHistory(recentJsonActions.toList())
+                    val labels = view.labels
+                    val rawScores = runCatching {
                         withContext(Dispatchers.Default) {
                             if (scoreWithHistory != null) {
-                                scoreWithHistory.invoke(input.context.goal, history, summary, labels)
+                                scoreWithHistory.invoke(input.context.goal, history, view.screen, labels)
                             } else {
-                                engine!!.score(input.context.goal, summary, labels)
+                                engine!!.score(input.context.goal, view.screen, labels)
                             }
                         }
                     }.getOrNull()
-                    if (scores != null && scores.size >= candidates.size) {
-                        val rankedIdx = candidates.indices
+                    if (rawScores != null && rawScores.size >= view.rows.size) {
+                        val scores = rawScores.copyOf(view.rows.size)
+                        // Track top raw node logit (for commit OOD guard parity with aw_policy_p3).
+                        lastMaxNodeScore = (0 until view.nodeCount)
+                            .map { scores[it].toDouble() }
+                            .filter { it.isFinite() }
+                            .maxOrNull()
+
+                        // Rank-time masking (satisfied date/time rows -> -1e30; unsatisfied + Save -> VLM).
+                        val forceVlmForUnsat = if (!HybridPickerHelpers.isTimePickerOpen(observation) &&
+                            !HybridPickerHelpers.isDatePickerOpen(observation)
+                        ) {
+                            PackedMmBertCandidates.applyRankTimeMasks(view, scores, goal, cachedParams)
+                        } else {
+                            false
+                        }
+
+                        val rankedIdx = view.rows.indices
                             .filter { scores[it].isFinite() && scores[it] > ScorerConfidence.VETO_FLOOR }
                             .sortedByDescending { scores[it] }
                         rankedIdx.take(topKForVlm).forEach { topCandidates += labels[it] }
-                        val assess = ScorerConfidence.assess(
-                            scores = scores.copyOf(candidates.size),
-                            minConfidence = minProbability,
-                            minMargin = minMargin,
-                        )
-                        val topLogit = if (assess.topIndex >= 0) scores[assess.topIndex].toDouble() else Double.NEGATIVE_INFINITY
-                        val ood = !topLogit.isFinite() || topLogit < minTopLogit
-                        mmbertMiss = when {
-                            assess.missReason != null -> assess.missReason
-                            ood -> "ood_low_logit"
-                            else -> "unusable_candidate"
-                        }
-                        if (assess.topIndex >= 0 && assess.missReason == null && !ood) {
-                            val chosen = candidates[assess.topIndex]
-                            val weakNav = (chosen.kind == TreeCandidate.Kind.BACK || chosen.kind == TreeCandidate.Kind.HOME) &&
-                                topLogit < minNavLogit
-                            if (weakNav) {
-                                mmbertMiss = "weak_nav_logit"
-                            } else {
-                                val action = safeActionFor(chosen, input.context.goal)
-                                if (action != null) {
-                                    if (action.kind == "ui.tap") {
-                                        lastTapLabel = chosen.screenLabel
-                                        lastTapId = chosen.ref.orEmpty()
+
+                        if (forceVlmForUnsat) {
+                            mmbertMiss = "unsatisfied_save_vetoed"
+                        } else {
+                            val assess = ScorerConfidence.assess(
+                                scores = scores,
+                                minConfidence = minProbability,
+                                minMargin = minMargin,
+                            )
+                            val topLogit = if (assess.topIndex >= 0) scores[assess.topIndex].toDouble() else Double.NEGATIVE_INFINITY
+                            val ood = !topLogit.isFinite() || topLogit < minTopLogit
+                            mmbertMiss = when {
+                                assess.missReason != null -> assess.missReason
+                                ood -> "ood_low_logit"
+                                else -> "unusable_candidate"
+                            }
+                            if (assess.topIndex >= 0 && assess.missReason == null && !ood) {
+                                val chosen = view.rows[assess.topIndex]
+                                val weakNav = (chosen.kind == PackedMmBertCandidates.Kind.BACK ||
+                                    chosen.kind == PackedMmBertCandidates.Kind.HOME) && topLogit < minNavLogit
+                                if (weakNav) {
+                                    mmbertMiss = "weak_nav_logit"
+                                } else {
+                                    val action = safeActionForRow(chosen, input.context.goal, input.launchedApps)
+                                    if (action != null) {
+                                        if (action.kind == "ui.tap") {
+                                            lastTapLabel = chosen.text.substringBefore(" | ")
+                                            lastTapId = chosen.node?.id.orEmpty()
+                                        }
+                                        recordStep(action, chosen.text)
+                                        onOutcome("mmbert act: ${chosen.text.take(48)} p=${fmt(assess.topProbability)} logit=${fmt(topLogit)}")
+                                        return HybridEval.Outcome(
+                                            DecisionOutcome(
+                                                decision = Decision.Act(action),
+                                                policy = name,
+                                                why = "Packed mmBERT picked ${chosen.text.take(48)} (p=${fmt(assess.topProbability)}, logit=${fmt(topLogit)}).",
+                                            ),
+                                        )
                                     }
-                                    val sig = actionSig(action)
-                                    tracker.recordAction(action.kind, sig, chosen.label)
-                                    onOutcome("mmbert act: ${chosen.label} p=${fmt(assess.topProbability)} logit=${fmt(topLogit)}")
-                                    return HybridEval.Outcome(
-                                        DecisionOutcome(
-                                            decision = Decision.Act(action),
-                                            policy = name,
-                                            why = "Packed mmBERT picked ${chosen.label} (p=${fmt(assess.topProbability)}, logit=${fmt(topLogit)}).",
-                                        ),
-                                    )
+                                    mmbertMiss = "risky_or_unresolved"
                                 }
-                                mmbertMiss = if (chosen.kind == TreeCandidate.Kind.DONE) "goal_done_candidate" else "risky_or_unresolved"
                             }
                         }
                     } else {
@@ -265,12 +301,13 @@ class HybridVlmDecisionPolicy(
             }
         }
 
-        // 2. Lazy-load in-process local VLM only when mmBERT cannot safely act.
+        // 2. Lazy-load in-process local VLM only when mmBERT cannot safely act (latch sticky on handoff).
         val vlmPort = vlm
             ?: return HybridEval.Escalate(
                 HybridFailureReason.LOW_CONFIDENCE_NO_VLM,
                 "mmBERT skipped ($mmbertMiss) and no local VLM is configured",
             )
+        if (!vlmLatched) vlmLatched = true
         val paramHint = HybridParamExtractor.formatSummary(cachedParams)
         val recentHint = tracker.historyText()
         val note = buildString {
@@ -299,14 +336,21 @@ class HybridVlmDecisionPolicy(
                     if (target.isEmpty() || target.equals(cur, ignoreCase = true) ||
                         target.contains(".android.android.", ignoreCase = true)
                     ) {
-                        onOutcome("vlm blocked dup launch: $target")
-                        return HybridEval.Escalate(
-                            HybridFailureReason.NO_PROGRESS_LOOP,
-                            "VLM tried to launch already-open or malformed app '$target' (current='$cur')",
-                        )
+                        dupActionHits++
+                        onOutcome("vlm blocked dup launch ($dupActionHits): $target")
+                        if (dupActionHits >= 2) {
+                            return HybridEval.Escalate(
+                                HybridFailureReason.NO_PROGRESS_LOOP,
+                                "VLM repeatedly tried to launch already-open/malformed app '$target' (current='$cur')",
+                            )
+                        }
+                        val waitAct = Action(kind = "ui.scroll", direction = "down")
+                        recordStep(waitAct, "skip dup launch $target")
+                        return HybridEval.Outcome(DecisionOutcome(decision = Decision.Act(waitAct), policy = name, why = "Skipped duplicate launch of $target."))
                     }
                 }
-                // Guard duplicate VLM ui.type of an already auto-filled value: tap Save if safe, else escalate.
+                // Guard duplicate VLM ui.type of an already auto-filled value:
+                // tap Save if allowed, report done if save is prohibited & form filled, else only escalate after 2 repeats.
                 if (reply.action.kind == "ui.type" &&
                     HybridFormGuard.isDuplicateFillText(reply.action.text, filledAutoFillValues)
                 ) {
@@ -315,7 +359,7 @@ class HybridVlmDecisionPolicy(
                         val saveAct = HybridPickerHelpers.tapOf(saveNode)
                         lastTapLabel = saveNode.text.ifBlank { saveNode.description }.ifBlank { "Save" }
                         lastTapId = saveNode.ref
-                        tracker.recordAction(saveAct.kind, actionSig(saveAct), "save after autofill")
+                        recordStep(saveAct, "save after autofill")
                         onOutcome("hybrid formguard: dup-type redirected to Save")
                         return HybridEval.Outcome(
                             DecisionOutcome(
@@ -325,17 +369,32 @@ class HybridVlmDecisionPolicy(
                             ),
                         )
                     }
-                    onOutcome("vlm blocked dup type: ${reply.action.text?.take(24)}")
-                    return HybridEval.Escalate(
-                        HybridFailureReason.NO_PROGRESS_LOOP,
-                        "VLM repeated already auto-filled value '${reply.action.text?.take(32)}'",
-                    )
+                    dupActionHits++
+                    onOutcome("vlm blocked dup type ($dupActionHits): ${reply.action.text?.take(24)}")
+                    if (dupActionHits >= 2) {
+                        return HybridEval.Escalate(
+                            HybridFailureReason.NO_PROGRESS_LOOP,
+                            "VLM repeated already auto-filled value '${reply.action.text?.take(32)}'",
+                        )
+                    }
+                    // On first duplicate re-type when Save is explicitly prohibited (e.g. Contacts draft), accept completion.
+                    if ("save" in prohibitedVerbs) {
+                        onOutcome("vlm draft complete (save prohibited)")
+                        return HybridEval.Outcome(
+                            DecisionOutcome(
+                                decision = Decision.Say("Entered requested draft details (save skipped as requested)."),
+                                policy = name,
+                                why = "All draft fields filled and save is prohibited by goal.",
+                            ),
+                        )
+                    }
                 }
                 if (reply.action.kind == "ui.tap") {
                     lastTapLabel = reply.why.take(40)
                     lastTapId = reply.action.ref.orEmpty()
                 }
-                tracker.recordAction(reply.action.kind, actionSig(reply.action), reply.why.ifBlank { reply.action.kind })
+                dupActionHits = 0
+                recordStep(reply.action, reply.why.ifBlank { reply.action.kind })
                 onOutcome("vlm act: ${reply.action.kind}")
                 HybridEval.Outcome(
                     DecisionOutcome(
@@ -359,6 +418,25 @@ class HybridVlmDecisionPolicy(
                     hasUnsatisfiedFields = runCatching { hasUnsatisfiedFields(input) }.getOrDefault(false),
                 )
                 if (falseDone != null) {
+                    // When saving is allowed and a visible Save button exists, tap Save once instead of immediately escalating.
+                    if (falseDone == HybridFailureReason.UNSATISFIED_FIELDS && !triedSaveOnUnsatisfied) {
+                        val saveNode = HybridFormGuard.findSafeSaveNode(observation, goal)
+                        if (saveNode != null) {
+                            triedSaveOnUnsatisfied = true
+                            val saveAct = HybridPickerHelpers.tapOf(saveNode)
+                            lastTapLabel = saveNode.text.ifBlank { saveNode.description }.ifBlank { "Save" }
+                            lastTapId = saveNode.ref
+                            recordStep(saveAct, "save before done")
+                            onOutcome("hybrid formguard: unsatisfied done redirected to Save")
+                            return HybridEval.Outcome(
+                                DecisionOutcome(
+                                    decision = Decision.Act(saveAct),
+                                    policy = name,
+                                    why = "Tapped visible Save button before accepting done claim.",
+                                ),
+                            )
+                        }
+                    }
                     onOutcome("vlm false-done blocked: ${falseDone.wire}")
                     return HybridEval.Escalate(
                         falseDone,
@@ -379,6 +457,33 @@ class HybridVlmDecisionPolicy(
                 HybridEval.Escalate(reply.reason, reply.detail.ifBlank { tracker.summary() })
             }
         }
+    }
+
+    private fun recordStep(action: Action, label: String, countTowardStepLimit: Boolean = true) {
+        tracker.recordAction(action.kind, actionSig(action), label, countTowardStepLimit = countTowardStepLimit)
+        recentJsonActions.addLast(PackedMmBertCandidates.formatActionJson(action))
+        while (recentJsonActions.size > PackedMmBertCandidates.HIST_N) recentJsonActions.removeFirst()
+    }
+
+    private fun safeActionForRow(row: PackedMmBertCandidates.Row, goal: String, alreadyLaunched: Set<String>): Action? {
+        val text = row.text.lowercase(Locale.US)
+        if (row.kind == PackedMmBertCandidates.Kind.NODE) {
+            if (RISKY.any { text.contains(it) }) return null
+            if (HybridFormGuard.matchesProhibitedCommit(row.node?.text.orEmpty().ifBlank { row.node?.description.orEmpty() }, prohibitedVerbs)) {
+                return null
+            }
+            val n = row.node ?: return null
+            val isEditable = n.type.contains("edittext", ignoreCase = true) ||
+                n.type.contains("textfield", ignoreCase = true) ||
+                n.type.contains("autocomplete", ignoreCase = true) ||
+                n.type.contains("searchview", ignoreCase = true)
+            if (isEditable) {
+                val g = goal.lowercase(Locale.US)
+                if (TYPING.none { g.contains(it) }) return null
+            }
+        }
+        val targetPkg = HybridHelpers.resolveTargetAppPackage(goal)
+        return PackedMmBertCandidates.toAction(row, goal, targetPkg, alreadyLaunched)
     }
 
     private fun safeActionFor(candidate: TreeCandidate, goal: String): Action? {

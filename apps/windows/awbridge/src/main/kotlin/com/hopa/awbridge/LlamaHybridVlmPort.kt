@@ -119,12 +119,6 @@ class LlamaHybridVlmPort(
                 append(idx + 1).append(". ").append(c).append('\n')
             }
         }
-        input.observation?.let { obs ->
-            val elements = formatVisibleElements(obs)
-            if (elements.isNotEmpty()) {
-                append("Visible UI elements (0..1000 bboxes):\n").append(elements).append('\n')
-            }
-        }
         if (handoffNote.isNotBlank()) {
             append("Context: ").append(handoffNote).append('\n')
         }

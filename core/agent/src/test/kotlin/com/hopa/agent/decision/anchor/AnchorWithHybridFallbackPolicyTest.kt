@@ -253,12 +253,15 @@ class AnchorWithHybridFallbackPolicyTest {
 
         val out1 = hybrid.decide(input(s1, step = 0))
         assertTrue(out1.decision is Decision.Act)
-        assertEquals("", seenHistories[0])
+        assertEquals(" | prior_actions: ", seenHistories[0])
         assertEquals(0, vlm.calls)
 
         val out2 = hybrid.decide(input(s2, step = 1))
         assertTrue(out2.decision is Decision.Act)
-        assertTrue(seenHistories[1].contains("click Open"), "expected prior action in history, got: ${seenHistories[1]}")
+        assertTrue(
+            seenHistories[1].startsWith(" | prior_actions: ") && seenHistories[1].contains("\"action_type\":\"click\""),
+            "expected JSON prior action in history, got: ${seenHistories[1]}",
+        )
         assertEquals(1, vlm.calls)
     }
 

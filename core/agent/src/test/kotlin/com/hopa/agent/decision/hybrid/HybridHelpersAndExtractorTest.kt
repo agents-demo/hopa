@@ -375,9 +375,9 @@ class HybridHelpersAndExtractorTest {
         val policy = HybridVlmDecisionPolicy(
             scorer = {
                 ActionScorer { _, _, candidates ->
-                    // Score "navigate back" highest at -12.0 (above -15.0 OOD floor, below -10.0 nav floor).
+                    // Score "action: navigate back" highest at -12.0 (above -15.0 OOD floor, below -10.0 nav floor).
                     FloatArray(candidates.size) { i ->
-                        if (candidates[i] == "navigate back") -12.0f else -20.0f
+                        if (candidates[i] == "action: navigate back") -12.0f else -20.0f
                     }
                 }
             },

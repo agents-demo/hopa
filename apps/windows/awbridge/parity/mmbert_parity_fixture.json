@@ -191,6 +191,117 @@
         -5.906682,
         -7.242333
       ]
+    },
+    {
+      "name": "hopa_settings_wifi_off",
+      "goal": "Turn wifi off.",
+      "history": " | prior_actions: ",
+      "screen": "Search settings | search_action_bar ; Network & internet | title ; Connected devices | title ; Apps | title ; Battery | title ; Storage | title",
+      "candidates": [
+        "Search settings | search_action_bar",
+        "Network & internet | title",
+        "Connected devices | title",
+        "Apps | title",
+        "Battery | title",
+        "Storage | title",
+        "action: scroll up",
+        "action: scroll down",
+        "action: scroll left",
+        "action: scroll right",
+        "action: navigate back",
+        "action: navigate home",
+        "action: open app"
+      ],
+      "ref_ms": 179.02,
+      "ref_trimmed": 0,
+      "ref_prefix_tokens": 47,
+      "ref_scores": [
+        -15.933231,
+        -18.615759,
+        -20.832067,
+        -19.130619,
+        -22.222824,
+        -19.214125,
+        -16.160446,
+        -20.290699,
+        -22.641256,
+        -20.45636,
+        -16.551666,
+        -19.976025,
+        -19.584902
+      ]
+    },
+    {
+      "name": "hopa_settings_with_json_history",
+      "goal": "Turn wifi off.",
+      "history": " | prior_actions: {\"action_type\":\"open_app\",\"app_name\":\"com.android.settings\"} ; {\"action_type\":\"click\",\"x\":500,\"y\":600}",
+      "screen": "Internet | title ; Calls & SMS | title ; SIMs | title ; Airplane mode | title ; Hotspot & tethering | title ; VPN | title",
+      "candidates": [
+        "Internet | title",
+        "Calls & SMS | title",
+        "SIMs | title",
+        "Airplane mode | title",
+        "Hotspot & tethering | title",
+        "VPN | title",
+        "action: scroll up",
+        "action: scroll down",
+        "action: scroll left",
+        "action: scroll right",
+        "action: navigate back",
+        "action: navigate home",
+        "action: open app"
+      ],
+      "ref_ms": 254.66,
+      "ref_trimmed": 0,
+      "ref_prefix_tokens": 84,
+      "ref_scores": [
+        2.340818,
+        -5.914505,
+        -5.599656,
+        -4.537887,
+        -5.766534,
+        -6.269864,
+        -6.797906,
+        -3.868983,
+        -6.706214,
+        -5.668077,
+        -4.578055,
+        -10.136308,
+        -9.652981
+      ]
+    },
+    {
+      "name": "hopa_calendar_home",
+      "goal": "In Simple Calendar Pro, create a calendar event on 2023-10-28 at 22h with the title 'Workshop on Annual Report'.",
+      "history": " | prior_actions: {\"action_type\":\"open_app\",\"app_name\":\"com.simplemobiletools.calendar.pro\"}",
+      "screen": "New Event | calendar_fab ; Search | menu_search ; Change view | change_view",
+      "candidates": [
+        "New Event | calendar_fab",
+        "Search | menu_search",
+        "Change view | change_view",
+        "action: scroll up",
+        "action: scroll down",
+        "action: scroll left",
+        "action: scroll right",
+        "action: navigate back",
+        "action: navigate home",
+        "action: open app"
+      ],
+      "ref_ms": 272.37,
+      "ref_trimmed": 0,
+      "ref_prefix_tokens": 88,
+      "ref_scores": [
+        5.299373,
+        -4.713006,
+        -5.533732,
+        -6.653837,
+        -6.767362,
+        -7.63393,
+        -6.524101,
+        -4.794893,
+        -8.708522,
+        -7.196738
+      ]
     }
   ]
 }
