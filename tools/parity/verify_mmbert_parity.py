@@ -1,7 +1,7 @@
 """Repo-tracked parity gate comparing PackedMmBertScorer (JNI) vs scorer_server.exe golden logits.
 
 Usage:
-    python apps/windows/awbridge/parity/verify_mmbert_parity.py
+    python tools/parity/verify_mmbert_parity.py
 """
 import argparse
 import json
@@ -11,7 +11,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-HOPA_DEV = Path(__file__).resolve().parents[4]
+HOPA_DEV = Path(__file__).resolve().parents[2]
 HOPA_REPO = Path(os.environ.get("HOPA_REPO", str(HOPA_DEV.parent / "hopa")))
 DEFAULT_FIXTURE = Path(__file__).resolve().parent / "mmbert_parity_fixture.json"
 DEFAULT_MODEL = Path(
@@ -23,7 +23,9 @@ DEFAULT_MODEL = Path(
 DEFAULT_DLL_DIR = Path(
     os.environ.get("HOPA_HOST_NATIVE_DIR", str(HOPA_DEV / "build/host-native"))
 )
-DEFAULT_LIB_DIR = HOPA_DEV / "apps/windows/awbridge/build/install/hopa-windows-awbridge/lib"
+DEFAULT_LIB_DIR = Path(
+    os.environ.get("HOPA_MMBERT_LIB_DIR", str(HOPA_DEV / "build/mmbert-lib"))
+)
 
 JAVA_DRIVER = r"""
 import com.hopa.mmbert.PackedMmBertScorer;

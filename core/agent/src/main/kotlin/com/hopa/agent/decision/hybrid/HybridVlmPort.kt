@@ -7,7 +7,6 @@ import com.hopa.contracts.wire.Action
  * Port for the lazy-loaded, in-process local VLM used behind packed mmBERT.
  *
  * Production Android wires this to `LlamaVlmEngine` (JNI `mtmd`, CPU-only, zero HTTP);
- * Mode B host JVM `awbridge` wires the exact same interface to the host native library;
  * unit tests pass deterministic fakes.
  */
 interface HybridVlmPort {

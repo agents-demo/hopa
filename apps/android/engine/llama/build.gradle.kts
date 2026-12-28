@@ -5,12 +5,14 @@ plugins {
 
 // One ABI for an emulator-only local build keeps the native build and APK smaller.
 val evalAbi = providers.gradleProperty("hopa.abi").orNull?.trim()?.takeIf { it.isNotEmpty() }
+val overrideNdk = providers.gradleProperty("hopa.ndk").orNull?.trim()?.takeIf { it.isNotEmpty() }
+val overrideLlamaSrc = providers.gradleProperty("hopa.llamaSrc").orNull?.trim()?.takeIf { it.isNotEmpty() }
 
 android {
     namespace = "com.hopa.localmodel"
     compileSdk = 37
     compileSdkMinor = 1
-    ndkVersion = "28.2.13676358"
+    ndkVersion = overrideNdk ?: "28.2.13676358"
 
     defaultConfig {
         minSdk = 29
@@ -24,6 +26,9 @@ android {
             cmake {
                 cppFlags += listOf("-std=c++17")
                 arguments += listOf("-DANDROID_STL=c++_shared")
+                if (overrideLlamaSrc != null) {
+                    arguments += "-DLLAMA_SRC_DIR=$overrideLlamaSrc"
+                }
             }
         }
     }
