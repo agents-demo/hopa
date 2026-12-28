@@ -69,6 +69,12 @@ class HttpHybridVlmPort(
             put("model", model)
             put("temperature", 0.0)
             put("max_tokens", maxTokens)
+            // Holo-3.1-4B / Qwen3 enables thinking mode by default in llama-server,
+            // which puts tokens into reasoning_content and leaves content empty.
+            put("reasoning_format", "none")
+            putJsonObject("chat_template_kwargs") {
+                put("enable_thinking", false)
+            }
             put("grammar", AndroidLlamaHybridVlmPort.ACTION_GRAMMAR)
             putJsonArray("messages") {
                 addJsonObject {

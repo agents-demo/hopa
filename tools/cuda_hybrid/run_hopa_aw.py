@@ -255,7 +255,9 @@ def main() -> None:
             task = task_cls(task_cls.generate_random_params())
             task.initialize_task(env)
             ensure_a11y(args.adb, serial)
-            # env.reset resets clock to 2023-10-15, which breaks HTTPS TLS certs.
+            # env.reset/load_and_setup_env can drop adb reverse tunnels and
+            # resets the clock to 2023-10-15 (breaking HTTPS TLS certs).
+            setup_reverse(args.adb, serial, [mmbert_url, vlm_url])
             sync_clock(args.adb, serial)
             time.sleep(1.0)
 
