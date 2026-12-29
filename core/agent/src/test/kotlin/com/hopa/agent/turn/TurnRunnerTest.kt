@@ -241,6 +241,7 @@ class TurnRunnerTest {
             surfaceError: String = "",
             cloudFallback: Boolean = false,
             screenCharLimit: Int = 0,
+            directChat: Boolean = false,
         ): TurnRequest = TurnRequest(
             goal = goal,
             device = device,
@@ -256,6 +257,7 @@ class TurnRunnerTest {
             surfaceError = surfaceError,
             cloudFallback = cloudFallback,
             screenCharLimit = screenCharLimit,
+            directChat = directChat,
         )
     }
 
@@ -278,6 +280,24 @@ class TurnRunnerTest {
     private fun store(): RecipeStore = RecipeStore(File(folder, "recipes.txt"))
 
     // ── Tests ─────────────────────────────────────────────────────────────────
+
+    @Test
+    fun a_text_only_turn_answers_once_without_observing_the_device() = runBlocking {
+        val harness = Harness(
+            screens = listOf(labelled("Settings")),
+            replies = listOf("OK"),
+        )
+
+        val outcome = harness.runner.run(harness.request("say OK", directChat = true))
+
+        assertEquals(TurnSource.MODEL, outcome.source)
+        assertEquals("OK", outcome.answer)
+        assertEquals(0, harness.device.observed)
+        assertTrue(harness.device.taps.isEmpty())
+        assertEquals(1, harness.policy.calls)
+        val system = harness.policy.requests.single().messages.first().content
+        assertTrue(system.contains("plain, concise"))
+    }
 
     @Test
     fun a_plan_comes_back_before_anything_is_tapped() = runBlocking {

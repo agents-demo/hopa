@@ -107,30 +107,14 @@ class RunCoordinator(
         appPlan: com.hopa.agent.plan.AppPlan? = null,
         budgetMillis: Long? = null,
     ): TurnRequest = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val facts = runCatching { container.memory.promptText() }.getOrDefault("")
-            .let { text ->
-                // A watch that just answered a question can say how hard the
-                // body is working: one sentence, dropped when it is stale.
-                val vitals = com.hopa.app.service.WatchVitals.promptText()
-                when {
-                    vitals.isEmpty() -> text
-                    text.isEmpty() -> vitals
-                    else -> "$text\n$vitals"
-                }
-            }
-        val choices = runCatching { container.usage.promptText() }.getOrDefault("")
-        val clock = java.time.ZonedDateTime.now()
-            .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm z"))
         val routePreferences = runCatching { container.usage.all() }
             .getOrDefault(emptyList())
             .map { RoutePreference(it.task, it.packageName, it.count, it.lastUsed) }
         // An explicit "call the app function" request must reach the model with
         // the typed catalogue; a graph that opens the app cannot return a value.
         val typed = com.hopa.catalog.routing.AppFunctionIntent.asks(goal)
-        val character = "Character: ${settings.tone} tone, ${settings.chattiness} length."
-        val memory = listOf(extraMemory, "Current time: $clock", choices, facts, character)
-            .filter { it.isNotBlank() }
-            .joinToString("\n\n")
+        val compact = settings.provider.trim().equals("on-device", ignoreCase = true)
+        val memory = promptMemory(extraMemory, settings)
         container.engine.request(
             goal = goal,
             device = device,
@@ -141,8 +125,11 @@ class RunCoordinator(
             memory = memory,
             skills = runCatching { container.skills.promptText() }.getOrDefault(""),
             vision = settings.vision,
-            compactPrompt = settings.provider.trim().equals("on-device", ignoreCase = true),
-            appFunctions = appFunctions ?: typedFunctions(device, goal),
+            compactPrompt = compact,
+            // The compact prompt carries no typed-function block, so paying
+            // for the platform catalogue and a dead helper connect on every
+            // local turn only slowed the first token down.
+            appFunctions = appFunctions ?: if (compact && !typed) "" else typedFunctions(device, goal),
             providers = runCatching { container.providerPrompt() }.getOrDefault(""),
             phoneAccess = phoneAccess ?: (device.sourceName != "fallback"),
             routePreferences = routePreferences,
@@ -291,6 +278,63 @@ class RunCoordinator(
             )
         }
         return outcome
+    }
+
+    /** Shared phone facts the prompt carries for a device turn or a text reply. */
+    private suspend fun promptMemory(extraMemory: String, settings: AppSettings): String {
+        val facts = runCatching { container.memory.promptText() }.getOrDefault("")
+            .let { text ->
+                // A watch that just answered a question can say how hard the
+                // body is working: one sentence, dropped when it is stale.
+                val vitals = com.hopa.app.service.WatchVitals.promptText()
+                when {
+                    vitals.isEmpty() -> text
+                    text.isEmpty() -> vitals
+                    else -> "$text\n$vitals"
+                }
+            }
+        val choices = runCatching { container.usage.promptText() }.getOrDefault("")
+        val clock = java.time.ZonedDateTime.now()
+            .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm z"))
+        val character = "Character: ${settings.tone} tone, ${settings.chattiness} length."
+        return listOf(extraMemory, "Current time: $clock", choices, facts, character)
+            .filter { it.isNotBlank() }
+            .joinToString("\n\n")
+    }
+
+    /**
+     * One text-only message: no screen, no helper, no app routes, no action
+     * loop. The model gets the conversation and one direct-answer prompt.
+     */
+    suspend fun textRequest(
+        goal: String,
+        settings: AppSettings,
+        runId: String,
+        traceId: String,
+        history: List<ModelMessage> = emptyList(),
+        onProgress: ((String) -> Unit)? = null,
+    ): TurnRequest = withContext(Dispatchers.IO) {
+        TurnRequest(
+            goal = goal,
+            device = UnavailableDevicePort(),
+            runId = runId,
+            traceId = traceId,
+            history = history,
+            memory = promptMemory("", settings),
+            platform = "android",
+            compactPrompt = settings.provider.trim().equals("on-device", ignoreCase = true),
+            onProgress = onProgress,
+            timeoutMillis = 60_000,
+            replay = false,
+            instantCommands = false,
+            useGraphs = false,
+            graphFallback = false,
+            scenarioPlans = false,
+            cloudFallback = settings.cloudFallback,
+            directChat = true,
+            surfaceName = "",
+            surfaceAvailable = true,
+        )
     }
 
     /**

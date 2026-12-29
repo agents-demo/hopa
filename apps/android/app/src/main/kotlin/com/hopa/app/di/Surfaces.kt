@@ -38,7 +38,13 @@ object Surfaces {
         return opened(
             start = {
                 if (preferred == ScreenPath.AUTO || preferred == ScreenPath.BACKGROUND) {
-                    attempt { container.backgroundDevice() }
+                    // AUTO uses the hidden screen only when it is already up;
+                    // starting it on every message cost a 15 s pair timeout on
+                    // phones that never set it up. Explicit "hidden screen"
+                    // mode still starts it.
+                    attempt {
+                        container.backgroundDevice(start = preferred == ScreenPath.BACKGROUND)
+                    }
                 } else {
                     null
                 }

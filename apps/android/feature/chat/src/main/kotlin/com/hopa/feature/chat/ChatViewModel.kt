@@ -489,6 +489,33 @@ class ChatViewModel @Inject constructor(
             }
             val preferred = ScreenPath.of(current.screenPath)
 
+            // A message that only talks to the assistant ("say OK", a greeting,
+            // a plain question) is one model call with no screen. Opening the
+            // hidden screen or the device loop for it made a short answer wait
+            // on helper timeouts and run taps it never needed.
+            if (attachment == null && plan == null &&
+                com.hopa.agent.turn.TextOnlyGoal.matches(body)
+            ) {
+                val request = container.textRequest(
+                    goal = body,
+                    settings = current,
+                    history = history,
+                    runId = "run-$now",
+                    traceId = UUID.randomUUID().toString(),
+                    onProgress = { line ->
+                        _state.update { it.copy(liveStep = line) }
+                        container.updateRun(line)
+                    },
+                )
+                val outcome = try {
+                    container.runTurn(request) { container.runGate.isCancelled() }
+                } finally {
+                    container.stopRunService()
+                }
+                recordTurn(outcome, body, conversation.id, now, preferred, history)
+                return@launch
+            }
+
             // Plan-first gate: show the plan before anything is tapped. A plan
             // asks for steps, so no surface is opened and nothing is observed.
             if (current.planFirst && planApprovedFor != body && graphTarget == null) {

@@ -20,6 +20,10 @@ object CompactSystemPrompt {
         system.openLink, system.share, app.function.
 
         Rules:
+        - If the request needs no action on the phone (a greeting, a question, or asking you
+          to say, write, translate or answer something), reply with one short plain sentence
+          and no JSON. Do not tap or open apps for it.
+        - Only use a JSON action when changing the phone or an app is required.
         - Use only refs listed on the CURRENT SCREEN.
         - Tap a text field before typing into it.
         - If the last action did not change the screen, try a different action.

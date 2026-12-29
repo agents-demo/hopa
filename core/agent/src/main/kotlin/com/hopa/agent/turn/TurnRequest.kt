@@ -31,6 +31,11 @@ data class TurnRequest(
     val vision: Boolean = false,
     /** A local model receives the short rules and compact screen list. */
     val compactPrompt: Boolean = false,
+    /**
+     * A text-only message ("say OK", a greeting, a plain question): answer
+     * once with the model and never open or touch the screen.
+     */
+    val directChat: Boolean = false,
     /** Typed functions the foreground app publishes, already formatted. */
     val appFunctions: String = "",
     /** Documented provider operations, already formatted; empty when none. */

@@ -51,6 +51,20 @@ class HelperSupervisorTest {
     }
 
     @Test
+    fun a_failure_is_reused_until_the_retry_window_passes() = runBlocking {
+        var now = 0L
+        val helper = FakeHelper(answering = false, startSucceeds = false, clock = { now })
+
+        assertTrue(helper.supervisor.ensure() is HelperStatus.Failed)
+        assertTrue(helper.supervisor.ensure() is HelperStatus.Failed)
+        assertEquals(1, helper.starts)
+
+        now += 30_001L
+        assertTrue(helper.supervisor.ensure() is HelperStatus.Failed)
+        assertEquals(2, helper.starts)
+    }
+
+    @Test
     fun health_reports_a_helper_that_died_after_it_ran() = runBlocking {
         val helper = FakeHelper(answering = true)
         assertEquals(HelperStatus.Running, helper.supervisor.health())
@@ -77,6 +91,7 @@ class HelperSupervisorTest {
         var answering: Boolean,
         private val startSucceeds: Boolean = true,
         private val startBinds: Boolean = true,
+        private val clock: () -> Long = { 0L },
     ) {
         var starts = 0
         var stops = 0
@@ -96,6 +111,7 @@ class HelperSupervisorTest {
             },
             pause = { pauses += 1 },
             attempts = 3,
+            clock = clock,
         )
     }
 }

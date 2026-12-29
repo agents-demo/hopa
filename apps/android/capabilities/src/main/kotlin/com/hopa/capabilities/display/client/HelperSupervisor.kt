@@ -24,18 +24,36 @@ class HelperSupervisor(
     private val pause: suspend (Long) -> Unit,
     private val settleMs: Long = SETTLE_MS,
     private val attempts: Int = ATTEMPTS,
+    private val retryAfterMs: Long = RETRY_AFTER_MS,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     private val lock = Mutex()
     private val _status = MutableStateFlow<HelperStatus>(HelperStatus.Stopped)
     val status: StateFlow<HelperStatus> = _status.asStateFlow()
 
+    @Volatile
+    private var failedAt: Long? = null
+
     /**
      * Make sure a helper answers, starting one if needed. Called before a turn
      * opens the background display, so every turn begins with an answer or a
      * reason, never with a socket that "looks" connected.
+     *
+     * A failed start can take a long time (adbd's TLS connect waits for its
+     * timeout), so the same failure is reused for [retryAfterMs] instead of
+     * paying that wait on every message in `auto` mode. Explicit setup passes
+     * [force] to retry immediately.
      */
-    suspend fun ensure(): HelperStatus = lock.withLock {
+    suspend fun ensure(force: Boolean = false): HelperStatus = lock.withLock {
+        val failed = _status.value
+        if (!force &&
+            failed is HelperStatus.Failed &&
+            failedAt?.let { clock() - it < retryAfterMs } == true
+        ) {
+            return@withLock failed
+        }
         if (answers()) {
+            failedAt = null
             return@withLock HelperStatus.Running
         }
         _status.value = HelperStatus.Starting
@@ -46,6 +64,7 @@ class HelperSupervisor(
         // adbd answers "started" before the socket is bound; give it a moment.
         repeat(attempts) {
             if (answers()) {
+                failedAt = null
                 return@withLock HelperStatus.Running
             }
             pause(settleMs)
@@ -58,12 +77,26 @@ class HelperSupervisor(
      * while the app was away is named instead of being called running.
      */
     suspend fun health(): HelperStatus = lock.withLock {
-        if (answers()) HelperStatus.Running else fail("The hidden screen stopped answering.")
+        if (answers()) {
+            failedAt = null
+            HelperStatus.Running
+        } else {
+            fail("The hidden screen stopped answering.")
+        }
+    }
+
+    /** Forget a recent failure after an explicit setup step paired or started a helper. */
+    fun clearFailure() {
+        failedAt = null
+        if (_status.value is HelperStatus.Failed) {
+            _status.value = HelperStatus.Stopped
+        }
     }
 
     /** The display was released: drop the socket and say so. */
     fun release() {
         runCatching { stop() }
+        failedAt = null
         _status.value = HelperStatus.Stopped
     }
 
@@ -76,6 +109,7 @@ class HelperSupervisor(
     }
 
     private fun fail(reason: String): HelperStatus {
+        failedAt = clock()
         _status.value = HelperStatus.Failed(reason)
         return _status.value
     }
@@ -84,5 +118,6 @@ class HelperSupervisor(
         /** Longer than adbd needs to fork app_process and bind the socket. */
         const val SETTLE_MS = 500L
         const val ATTEMPTS = 10
+        const val RETRY_AFTER_MS = 30_000L
     }
 }

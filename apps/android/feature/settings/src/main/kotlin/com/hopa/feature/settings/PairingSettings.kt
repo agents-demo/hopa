@@ -96,7 +96,9 @@ internal class PairingSettings(
         return when {
             current.bridgeUrl.isBlank() -> "Bridge: set an address first"
             token.isBlank() -> "Bridge: pair first, then start the helper"
-            else -> when (val status = withContext(Dispatchers.IO) { deps.helper.ensure() }) {
+            else -> when (
+                val status = withContext(Dispatchers.IO) { deps.helper.ensure(force = true) }
+            ) {
                 is HelperStatus.Running -> "Hidden screen is ready"
                 is HelperStatus.Failed -> "Hidden screen: ${status.reason}"
                 else -> "Hidden screen: not started"

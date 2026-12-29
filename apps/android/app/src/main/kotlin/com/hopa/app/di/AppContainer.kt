@@ -739,9 +739,24 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
      * The supervisor starts one when nothing answers and reports why when it
      * cannot, so a turn never drives a socket that only looks connected.
      */
-    override suspend fun backgroundDevice(): DevicePort? =
+    override suspend fun backgroundDevice(): DevicePort? = backgroundDevice(start = true)
+
+    /**
+     * [start] false is the cheap `auto` check: use the hidden screen only if it
+     * is already running. Starting it can wait on adbd's TLS connect timeout,
+     * which must not sit in front of every chat message.
+     */
+    suspend fun backgroundDevice(start: Boolean): DevicePort? =
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            val status = helper.ensure()
+            val status = if (start) {
+                helper.ensure()
+            } else {
+                if (helper.status.value !is com.hopa.capabilities.display.client.HelperStatus.Running) {
+                    lastBackgroundError = "the hidden screen is not running"
+                    return@withContext null
+                }
+                helper.health()
+            }
             if (status !is com.hopa.capabilities.display.client.HelperStatus.Running) {
                 lastBackgroundError = (status as? com.hopa.capabilities.display.client.HelperStatus.Failed)
                     ?.reason
@@ -767,6 +782,9 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
      */
     suspend fun typedCallsDevice(): DevicePort? =
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            if (helper.status.value !is com.hopa.capabilities.display.client.HelperStatus.Running) {
+                return@withContext null
+            }
             val answers = runCatching { shell.connect() }.getOrDefault(false)
             if (!answers) {
                 null
@@ -809,6 +827,8 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
             }
             val started = wireless.connectAndStartHelper(displayToken.value)
             if (started.contains("ready") && shell.connect()) {
+                helper.clearFailure()
+                helper.health()
                 "Wireless shell is ready; the hidden screen can be used"
             } else {
                 started
@@ -1141,6 +1161,23 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
             history = history,
             onProgress = onProgress,
             appPlan = appPlan,
+        )
+
+    override suspend fun textRequest(
+        goal: String,
+        settings: com.hopa.stores.AppSettings,
+        runId: String,
+        traceId: String,
+        history: List<com.hopa.contracts.model.ModelMessage>,
+        onProgress: ((String) -> Unit)?,
+    ): com.hopa.agent.turn.TurnRequest =
+        runs.textRequest(
+            goal = goal,
+            settings = settings,
+            runId = runId,
+            traceId = traceId,
+            history = history,
+            onProgress = onProgress,
         )
 
     override suspend fun runTurn(

@@ -16,6 +16,7 @@ import com.hopa.agent.decision.graph.HandGraphDecisionPolicy
 import com.hopa.agent.decision.graph.SayDecisionPolicy
 import com.hopa.agent.decision.list.ListDeleteDecisionPolicy
 import com.hopa.agent.decision.model.ModelDecisionPolicy
+import com.hopa.agent.decision.model.ModelReplyText
 import com.hopa.agent.goal.GoalVerification
 import com.hopa.agent.goal.GoalVerifier
 import com.hopa.agent.loop.AgentLoop
@@ -25,11 +26,15 @@ import com.hopa.agent.plan.MissionPlanStep
 import com.hopa.agent.plan.PlanSource
 import com.hopa.agent.plan.SingleAppTaskBreaker
 import com.hopa.agent.plan.StepPlanner
+import com.hopa.agent.prompt.ContextBudget
+import com.hopa.agent.prompt.DirectChatPrompt
 import com.hopa.agent.recipe.RecipeDecisionPolicy
 import com.hopa.agent.recipe.RecipeStore
 import com.hopa.catalog.store.CatalogSnapshot
 import com.hopa.contracts.error.ErrorCodes
 import com.hopa.contracts.error.HopaError
+import com.hopa.contracts.model.ModelMessage
+import com.hopa.contracts.model.ModelRequest
 import com.hopa.contracts.ports.Clock
 import com.hopa.contracts.ports.DevicePort
 import com.hopa.contracts.turn.PlanStep
@@ -206,6 +211,9 @@ class TurnRunner(
         // receipt must name the one this turn actually routed with.
         val tables = knowledge()
 
+        if (request.directChat) {
+            return directAnswer(request, started, tables.version)
+        }
         if (!request.surfaceAvailable) {
             return TurnOutcome(
                 source = TurnSource.UNAVAILABLE,
@@ -495,7 +503,71 @@ class TurnRunner(
         runCatching { MissionParser.parse(app, goal).status == "OK" }.getOrDefault(false)
     }
 
-/** Answers with the steps to approve; the person's yes sends a new request. */
+    /**
+     * A text-only message is one model call with no screen and no loop. It can
+     * never act, so no approval gate is skipped by it.
+     */
+    private suspend fun directAnswer(request: TurnRequest, started: Long, knowledgeVersion: String): TurnOutcome {
+        val history = ContextBudget().fit(request.history)
+        val last = history.lastOrNull()
+        val messages = buildList {
+            add(ModelMessage("system", DirectChatPrompt.withMemory(request.memory)))
+            addAll(history)
+            if (last == null || last.role != "user" || last.content != request.goal) {
+                add(ModelMessage("user", request.goal))
+            }
+        }
+        suspend fun ask(policy: StepPolicy): com.hopa.contracts.model.ModelReply? =
+            withTimeoutOrNull(request.timeoutMillis) {
+                policy.next(ModelRequest(messages))
+            }
+        suspend fun attempt(policy: StepPolicy): Result<com.hopa.contracts.model.ModelReply?> = try {
+            Result.success(ask(policy))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
+            Result.failure(error)
+        }
+        var lastError: Throwable? = null
+        var reply = attempt(steps).onFailure { error -> lastError = error }.getOrNull()
+        val fallback = fallbackSteps
+        if (reply == null && request.cloudFallback && fallback != null) {
+            reply = attempt(fallback).onFailure { error -> lastError = error }.getOrNull()
+        }
+        if (reply == null) {
+            val failure = lastError
+            val timedOut = failure == null
+            val message = failure?.message ?: "no model answer"
+            return TurnOutcome(
+                source = TurnSource.MODEL,
+                answer = if (timedOut) {
+                    stoppedAfter(request.timeoutMillis)
+                } else {
+                    "I could not answer: $message"
+                },
+                error = if (timedOut) {
+                    HopaError(ErrorCodes.TIMEOUT, "the turn ran out of time")
+                } else {
+                    HopaError(ErrorCodes.MODEL, message)
+                },
+                knowledgeVersion = knowledgeVersion,
+                surfaceName = request.surfaceName,
+                millis = clock.nowMillis() - started,
+            )
+        }
+        val answer = ModelReplyText.clean(reply.text).trim().ifBlank { "Done." }
+        return TurnOutcome(
+            source = TurnSource.MODEL,
+            answer = answer,
+            usage = reply.usage,
+            knowledgeVersion = knowledgeVersion,
+            surfaceName = request.surfaceName,
+            millis = clock.nowMillis() - started,
+            stepSources = mapOf(0 to "model"),
+        )
+    }
+
+    /** Answers with the steps to approve; the person's yes sends a new request. */
     private suspend fun plan(request: TurnRequest, started: Long): TurnOutcome {
         val steps = plans
             ?.let { source -> runCatching { source.plan(request.goal) }.getOrDefault(emptyList()) }

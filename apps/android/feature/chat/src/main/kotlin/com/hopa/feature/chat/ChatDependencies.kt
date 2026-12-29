@@ -103,6 +103,16 @@ interface ChatDependencies {
         appPlan: com.hopa.agent.plan.AppPlan? = null,
     ): TurnRequest
 
+    /** A text-only message: one model answer, no screen and no actions. */
+    suspend fun textRequest(
+        goal: String,
+        settings: AppSettings,
+        runId: String,
+        traceId: String,
+        history: List<com.hopa.contracts.model.ModelMessage> = emptyList(),
+        onProgress: ((String) -> Unit)? = null,
+    ): TurnRequest
+
     suspend fun runTurn(
         request: TurnRequest,
         isCancelled: () -> Boolean = { false },
