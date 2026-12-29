@@ -47,7 +47,8 @@ A compact JWS (JWT) signed with Ed25519, header
 `{"alg":"EdDSA","typ":"JWT","kid":...}`.
 
 - Verified against keys from `HOPA_DM_JWKS_FILE` (reloaded when the file
-  changes) or `HOPA_DM_JWKS_URL` (cached 10 minutes); exactly one of file or URL.
+  changes) or `HOPA_DM_JWKS_URL` (cached 10 minutes; `https://` only, or
+  `http://` on loopback); exactly one of file or URL.
 - `iss` equals `HOPA_DM_ISSUER` exactly; `aud` is exactly `"hopa"`; `sub` is the
   DigitalMate account id (1-128 bytes of `[A-Za-z0-9._:-]`), the `account_id`
   the client's `session.open` returns (D8).
@@ -56,7 +57,9 @@ A compact JWS (JWT) signed with Ed25519, header
   protection.
 - Any other claim is ignored. A wrong `alg`, a missing or unknown `kid`, a bad
   signature, a reused `jti`, a wrong audience or issuer, or an expired token
-  answers 401 `E_AUTH` with no detail in the body.
+  answers 401 `E_AUTH` with no detail in the body; the reason (`signature`,
+  `expired`, `audience`, `issuer`, `kid`, `replay`, `malformed`) goes to the
+  backend log with the hashed `sub` only.
 
 ### 2. The exchange
 
@@ -97,15 +100,17 @@ accounts that have an identity (a trigger keeps them required otherwise), adds
 The personal content key is created on the phone, never on the server or the
 link host.
 
-- On the first exchange the phone generates the content key, self-wraps it, and
-  posts the self-wrap to `POST /v1/personal-key-wraps`; it keeps the key in
-  Keystore, as HOPA sign-up does today.
+- On the first exchange the phone generates the content key and sends the
+  self-wrap in the exchange request (`selfWrappedKey`); the backend stores it in
+  the same transaction, as sign-up does today. The phone keeps the key in
+  Keystore.
 - The link host signs in with platform `digitalmate-server` and never sends a
-  self-wrap. It polls `GET /v1/personal-key-wraps` until the phone stores a
-  wrap, then unwraps and keeps the key.
+  `selfWrappedKey`. It polls `GET /v1/personal-key-wraps` until the phone stores
+  a wrap, then unwraps and keeps the key.
 - The phone tracks which devices it has wrapped the key to in a local record
-  (D6), and lets the user Allow or Deny each waiting device; Allow posts the
-  wrap (an upsert), Deny revokes the device.
+  (D6), and lets the user Allow or Deny each waiting device. `POST
+  /v1/personal-key-wraps` is used only on Allow, to wrap for another device (an
+  upsert); Deny revokes the device.
 
 ### 4. The plugin and the link host
 
@@ -114,21 +119,26 @@ An external DigitalMate plugin `dm-hopa`, loaded through the
 small HOPA link host built on `core/backend`. Approvals stay split: DigitalMate
 approves the hand-off to `hopa_send_task`; HOPA approves the action on the
 phone; neither answers for the other. Everything runs on loopback for the local
-bring-up.
+bring-up. There is no auth on the TRC bring-up; keep everything on loopback and
+stopped when idle.
 
-### Owner decisions D1-D9
+### Decisions D1-D9
 
-| # | Decision | Outcome |
+D4-D9 are **decided by the owner (2026-12-27)**. D1-D3 are **spec
+recommendations, adopted by this ADR when accepted** (D1 is a deferral: the
+production issuer is a separate TRC contract change, planned later).
+
+| # | Decision | Status |
 |---|---|---|
-| D1 | Who issues assertions in production | TRC's account owners (cloud gateway), with Ed25519 keys published as a JWKS; a separate TRC contract change, planned later |
-| D2 | Signing algorithm | EdDSA (Ed25519); ES256 only if a library on either side lacks EdDSA |
-| D3 | Where the plugin lives | HOPA `services/dm-plugin` now; TRC `plugins/hopa/` when stable, through TRC design review |
-| D4 | HOPA QR pairing in DigitalMate mode | Keep it on for the Windows PC until the PC signs in with DigitalMate too; a QR-paired PC without a wrap appears in the phone's Allow/Deny list like the server |
-| D5 | DigitalMate's approval for the HOPA tools | `hopa_send_task` always asks, with the plugin's own card (device and goal, through `approval_request`); `hopa_devices` and `hopa_task_status` are in the ceiling's `allow` and run without a card |
-| D6 | How the phone knows a device waits for its key | The phone tracks it locally (FR-012); no `keyHeld` field in `GET /v1/devices` |
-| D7 | Users of the plugin in v1 | One configured principal; per-user links through `run_owner` later |
-| D8 | The assertion's `sub` | The `account_id` that the client's `session.open` returns, locally and in production (D1) |
-| D9 | Where the phone's remote-task code lives | Inside `:embed`, sharing its internal `RunGate` |
+| D1 | Who issues assertions in production | Spec recommendation; TRC's account owners (cloud gateway), with Ed25519 keys published as a JWKS; a separate TRC contract change, planned later |
+| D2 | Signing algorithm | Spec recommendation; EdDSA (Ed25519); ES256 only if a library on either side lacks EdDSA |
+| D3 | Where the plugin lives | Spec recommendation; HOPA `services/dm-plugin` now; TRC `plugins/hopa/` when stable, through TRC design review |
+| D4 | HOPA QR pairing in DigitalMate mode | Decided by the owner (2026-12-27); keep it on for the Windows PC until the PC signs in with DigitalMate too; a QR-paired PC without a wrap appears in the phone's Allow/Deny list like the server |
+| D5 | DigitalMate's approval for the HOPA tools | Decided by the owner (2026-12-27); `hopa_send_task` always asks, with the plugin's own card (device and goal, through `approval_request`); `hopa_devices` and `hopa_task_status` are in the ceiling's `allow` and run without a card |
+| D6 | How the phone knows a device waits for its key | Decided by the owner (2026-12-27); the phone tracks it locally (FR-012); no `keyHeld` field in `GET /v1/devices` |
+| D7 | Users of the plugin in v1 | Decided by the owner (2026-12-27); one configured principal; per-user links through `run_owner` later |
+| D8 | The assertion's `sub` | Decided by the owner (2026-12-27); the `account_id` that the client's `session.open` returns, locally and in production (D1) |
+| D9 | Where the phone's remote-task code lives | Decided by the owner (2026-12-27); inside `:embed`, sharing its internal `RunGate` |
 
 ## Consequences
 
