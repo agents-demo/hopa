@@ -141,6 +141,7 @@ class RunCoordinator(
             memory = memory,
             skills = runCatching { container.skills.promptText() }.getOrDefault(""),
             vision = settings.vision,
+            compactPrompt = settings.provider.trim().equals("on-device", ignoreCase = true),
             appFunctions = appFunctions ?: typedFunctions(device, goal),
             providers = runCatching { container.providerPrompt() }.getOrDefault(""),
             phoneAccess = phoneAccess ?: (device.sourceName != "fallback"),

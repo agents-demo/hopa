@@ -8,6 +8,8 @@ import com.hopa.agent.decision.DecisionOutcome
 import com.hopa.agent.decision.DecisionPolicy
 import com.hopa.agent.decision.StepPolicy
 import com.hopa.agent.prompt.AppCatalogBlock
+import com.hopa.agent.prompt.CompactScreenRenderer
+import com.hopa.agent.prompt.CompactSystemPrompt
 import com.hopa.agent.prompt.ContextBudget
 import com.hopa.agent.prompt.InstalledAppsBlock
 import com.hopa.agent.prompt.PlanBlock
@@ -41,6 +43,9 @@ class ModelDecisionPolicy(
     private val parser: DecisionParser = DecisionParser(),
     /** 0 keeps the whole screen; a local model passes a smaller ceiling. */
     private val screenLimit: Int = 0,
+    /** A local model gets the short system prompt and compact screen list. */
+    private val compact: Boolean = false,
+    private val compactScreenRenderer: CompactScreenRenderer = CompactScreenRenderer(),
 ) : DecisionPolicy {
     override val name: String = "model"
 
@@ -95,23 +100,31 @@ class ModelDecisionPolicy(
         } else {
             ""
         }
-        val system = promptBuilder.build(
-            memory = context.memory,
-            skills = context.skills,
-            apps = listOf(
-                AppCatalogBlock.text(targets),
-                installed,
-                typedFunctions(context.appFunctions),
-            ).filter { it.isNotEmpty() }.joinToString("\n\n"),
-            plan = PlanBlock.text(context.planSteps, planStep),
-            providers = context.providers,
-            routerHint = RouterHint.text(route, input.webAvailable, input.visibleWeb),
-            surfaceAvailable = observation != null,
-            webAvailable = input.webAvailable,
-            visibleWeb = input.visibleWeb,
-            phoneAccess = context.phoneAccess,
-            vision = context.vision,
-        )
+        val system = if (compact) {
+            val appList = installed.take(COMPACT_APPS_CHARS).takeIf { it.isNotBlank() }
+                ?.let { "\n\nAPPS:\n$it" }
+                .orEmpty()
+            CompactSystemPrompt.TEXT + appList
+        } else {
+            promptBuilder.build(
+                memory = context.memory,
+                skills = context.skills,
+                apps = listOf(
+                    AppCatalogBlock.text(targets),
+                    installed,
+                    typedFunctions(context.appFunctions),
+                ).filter { it.isNotEmpty() }.joinToString("\n\n"),
+                plan = PlanBlock.text(context.planSteps, planStep),
+                providers = context.providers,
+                routerHint = RouterHint.text(route, input.webAvailable, input.visibleWeb),
+                surfaceAvailable = observation != null,
+                webAvailable = input.webAvailable,
+                visibleWeb = input.visibleWeb,
+                phoneAccess = context.phoneAccess,
+                vision = context.vision,
+            )
+        }
+        val notesForModel = budget.fit(input.notes).let { if (compact) it.takeLast(COMPACT_NOTES) else it }
         val messages = buildList {
             add(ModelMessage("system", system))
             addAll(budget.fit(context.history))
@@ -119,7 +132,7 @@ class ModelDecisionPolicy(
             // Old notes are trimmed like history: every step's screen would
             // otherwise pile up into hundreds of thousands of prompt tokens.
             // The latest screen is always placed last so it is unambiguous.
-            addAll(budget.fit(input.notes))
+            addAll(notesForModel)
             observation?.let { add(ModelMessage("user", screenFor(it))) }
             if (input.atStepLimit) {
                 add(ModelMessage("user", STEP_LIMIT))
@@ -329,7 +342,7 @@ class ModelDecisionPolicy(
      * not believe it saw everything.
      */
     private fun screenFor(observation: Observation): String {
-        val text = screenRenderer.render(observation)
+        val text = if (compact) compactScreenRenderer.render(observation) else screenRenderer.render(observation)
         if (screenLimit <= 0 || text.length <= screenLimit) {
             return text
         }
@@ -353,6 +366,8 @@ class ModelDecisionPolicy(
         const val STEP_LIMIT =
             "You have reached the step limit. Summarize what happened and answer in plain text."
         const val MAX_PARSE_ATTEMPTS = 3
+        const val COMPACT_APPS_CHARS = 1_600
+        const val COMPACT_NOTES = 3
         fun hasAnyRef(node: ObservationNode): Boolean =
             node.ref.isNotBlank() || node.children.any(::hasAnyRef)
 

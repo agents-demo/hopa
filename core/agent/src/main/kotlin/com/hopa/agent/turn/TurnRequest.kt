@@ -29,6 +29,8 @@ data class TurnRequest(
     val installedApps: List<InstalledApp> = emptyList(),
     val platform: String = "",
     val vision: Boolean = false,
+    /** A local model receives the short rules and compact screen list. */
+    val compactPrompt: Boolean = false,
     /** Typed functions the foreground app publishes, already formatted. */
     val appFunctions: String = "",
     /** Documented provider operations, already formatted; empty when none. */
