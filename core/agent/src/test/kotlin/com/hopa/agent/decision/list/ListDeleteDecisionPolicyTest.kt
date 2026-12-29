@@ -13,12 +13,13 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class ListDeleteDecisionPolicyTest {
-    private fun observation(vararg children: ObservationNode): Observation = Observation(
-        id = "obs",
-        timestamp = 0,
-        screenSize = ScreenSize(1080, 2400),
-        tree = ObservationNode(type = "root", children = children.toList()),
-    )
+    private fun observation(vararg children: ObservationNode): Observation =
+        Observation(
+            id = "obs",
+            timestamp = 0,
+            screenSize = ScreenSize(1080, 2400),
+            tree = ObservationNode(type = "root", children = children.toList()),
+        )
 
     private fun row(name: String, date: String, amount: String, deleteRef: String): ObservationNode =
         ObservationNode(

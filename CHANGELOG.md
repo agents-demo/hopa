@@ -6,7 +6,9 @@
   through the phone GPU with a CPU fallback, while the existing llama.cpp GGUF
   models (Qwen3 and imported files) keep working through the same picker. The
   fast tier now recommends Gemma 4 E2B on 6 GB phones; the model catalogue and
-  download store accept `.litertlm` files beside `.gguf`.
+  download store accept `.litertlm` files beside `.gguf`. On-device turns use
+  a short system prompt and a compact ref/label screen list instead of the full
+  multi-app prompt and OCR tree.
 - Payment classification matches payment words as whole words, so scrolling an
   expense list or tapping a row named "Rent Payment"/"Freelance Payment" is not
   mistaken for paying; a bare "Payment"/"Pay" control on a total still asks. A

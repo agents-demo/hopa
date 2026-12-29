@@ -444,7 +444,11 @@ class ApprovalPolicyTest {
             tree = ObservationNode(
                 type = "root",
                 children = listOf(
-                    ObservationNode(ref = "total", type = "View", children = listOf(ObservationNode(text = "Total \$5.00"))),
+                    ObservationNode(
+                        ref = "total",
+                        type = "View",
+                        children = listOf(ObservationNode(text = "Total \$5.00")),
+                    ),
                     ObservationNode(ref = "target", type = "Button", text = "PayNow", clickable = true),
                 ),
             ),
@@ -462,10 +466,14 @@ class ApprovalPolicyTest {
             tree = ObservationNode(
                 type = "root",
                 children = listOf(
-                    ObservationNode(ref = "summary", type = "View", children = listOf(
-                        ObservationNode(text = "Total \$10.00"),
-                        ObservationNode(text = "Payment"),
-                    )),
+                    ObservationNode(
+                        ref = "summary",
+                        type = "View",
+                        children = listOf(
+                            ObservationNode(text = "Total \$10.00"),
+                            ObservationNode(text = "Payment"),
+                        ),
+                    ),
                     ObservationNode(ref = "target", type = "Button", text = "Confirm", clickable = true),
                 ),
             ),

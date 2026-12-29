@@ -83,7 +83,8 @@ class AnchorPlanSourceTest {
 
     @Test
     fun `a model step keeps copied records on following lines`() = runBlocking {
-        val reply = "model: add these recipes to Broccoli:\nRecipe: Soup\nIngredient: water\nRecipe: Salad\nIngredient: leaves"
+        val reply = "model: add these recipes to Broccoli:\nRecipe: Soup\nIngredient: water\n" +
+            "Recipe: Salad\nIngredient: leaves"
         val model = ScriptedModel(listOf(reply))
         val planner = planner(model)
 
