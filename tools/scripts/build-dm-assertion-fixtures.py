@@ -8,6 +8,10 @@ deployment.
 
 The assertions are JWS in compact serialization (JWTs), signed with the
 ``cryptography`` package independently of the Kotlin verifier they will test.
+Every accept case carries a distinct ``jti`` (only the replay case reuses the
+``valid`` case's), so a test may replay all cases against one ``assertion_uses``
+table without a false replay. The per-case ``reason`` field uses the contract's
+verifier log-reason vocabulary (see ``reasonConvention`` in the document).
 ``--check`` fails when the committed file is stale, and verifies every case's
 signature and claim rules against the contract before writing anything, so the
 fixture is self-proving.
@@ -203,7 +207,7 @@ case(
 
 case(
     "iat-too-future",
-    "`iat` is more than 60 s in the future",
+    "`iat` is more than 60 s in the future (verifier reason `expired`)",
     make(claims={"iat": NOW + 61, "exp": NOW + 181}),
     "reject",
     reason="expired",
@@ -214,10 +218,10 @@ case(
 case(
     "iat-within-leeway",
     "`iat` exactly 60 s in the future is accepted (leeway edge)",
-    make(claims={"iat": NOW + 60, "exp": NOW + 180}),
+    make(claims={"iat": NOW + 60, "exp": NOW + 180, "jti": "iat-leeway-0000000001"}),
     "accept",
     header=DEFAULT_HEADER,
-    claims=dict(DEFAULT_CLAIMS, iat=NOW + 60, exp=NOW + 180),
+    claims=dict(DEFAULT_CLAIMS, iat=NOW + 60, exp=NOW + 180, jti="iat-leeway-0000000001"),
 )
 
 case(
@@ -233,15 +237,15 @@ case(
 case(
     "expired-within-leeway",
     "`exp` exactly 60 s in the past is accepted (leeway edge)",
-    make(claims={"iat": NOW - 300, "exp": NOW - 60}),
+    make(claims={"iat": NOW - 300, "exp": NOW - 60, "jti": "exp-leeway-0000000001"}),
     "accept",
     header=DEFAULT_HEADER,
-    claims=dict(DEFAULT_CLAIMS, iat=NOW - 300, exp=NOW - 60),
+    claims=dict(DEFAULT_CLAIMS, iat=NOW - 300, exp=NOW - 60, jti="exp-leeway-0000000001"),
 )
 
 case(
     "lifetime-too-long",
-    "`exp - iat` is greater than 300",
+    "`exp - iat` is greater than 300 (verifier reason `expired`)",
     make(claims={"iat": NOW, "exp": NOW + 301}),
     "reject",
     reason="expired",
@@ -252,10 +256,10 @@ case(
 case(
     "lifetime-at-300",
     "`exp - iat` exactly 300 is accepted",
-    make(claims={"iat": NOW, "exp": NOW + 300}),
+    make(claims={"iat": NOW, "exp": NOW + 300, "jti": "lifetime-300-0000000001"}),
     "accept",
     header=DEFAULT_HEADER,
-    claims=dict(DEFAULT_CLAIMS, iat=NOW, exp=NOW + 300),
+    claims=dict(DEFAULT_CLAIMS, iat=NOW, exp=NOW + 300, jti="lifetime-300-0000000001"),
 )
 
 case(
@@ -289,6 +293,15 @@ case(
 )
 
 case(
+    "sub-128",
+    "`sub` exactly 128 bytes is accepted (upper bound)",
+    make(claims={"sub": "a" * 128, "jti": "sub-128-00000000000001"}),
+    "accept",
+    header=DEFAULT_HEADER,
+    claims=dict(DEFAULT_CLAIMS, sub="a" * 128, jti="sub-128-00000000000001"),
+)
+
+case(
     "jti-too-short",
     "`jti` is shorter than 16 bytes",
     make(claims={"jti": "a" * 15}),
@@ -319,6 +332,24 @@ case(
 )
 
 case(
+    "jti-16",
+    "`jti` exactly 16 bytes is accepted (lower bound)",
+    make(claims={"jti": "c" * 16}),
+    "accept",
+    header=DEFAULT_HEADER,
+    claims=dict(DEFAULT_CLAIMS, jti="c" * 16),
+)
+
+case(
+    "jti-64",
+    "`jti` exactly 64 bytes is accepted (upper bound)",
+    make(claims={"jti": "d" * 64}),
+    "accept",
+    header=DEFAULT_HEADER,
+    claims=dict(DEFAULT_CLAIMS, jti="d" * 64),
+)
+
+case(
     "name-over-100",
     "`name` is longer than 100 characters",
     make(claims={"name": "a" * 101}),
@@ -328,13 +359,33 @@ case(
     claims=dict(DEFAULT_CLAIMS, name="a" * 101),
 )
 
+_name_absent_claims = {k: v for k, v in DEFAULT_CLAIMS.items() if k != "name"}
+_name_absent_claims["jti"] = "name-absent-0000000001"
+case(
+    "name-absent",
+    "`name` is optional; an assertion without it is accepted",
+    sign(DEFAULT_HEADER, _name_absent_claims),
+    "accept",
+    header=DEFAULT_HEADER,
+    claims=_name_absent_claims,
+)
+
+case(
+    "name-100",
+    "`name` exactly 100 characters is accepted (upper bound)",
+    make(claims={"name": "e" * 100, "jti": "name-100-000000000001"}),
+    "accept",
+    header=DEFAULT_HEADER,
+    claims=dict(DEFAULT_CLAIMS, name="e" * 100, jti="name-100-000000000001"),
+)
+
 case(
     "unknown-claim-ignored",
     "an unknown extra claim is ignored",
-    make(claims={"extra": {"foo": "bar"}}),
+    make(claims={"extra": {"foo": "bar"}, "jti": "extra-claim-0000000001"}),
     "accept",
     header=DEFAULT_HEADER,
-    claims=dict(DEFAULT_CLAIMS, extra={"foo": "bar"}),
+    claims=dict(DEFAULT_CLAIMS, extra={"foo": "bar"}, jti="extra-claim-0000000001"),
 )
 
 case(
@@ -401,6 +452,14 @@ def document() -> dict:
             "kid": KID,
         },
         "jwks": jwks(),
+        "reasonConvention": (
+            "`reason` uses the verifier log-reason vocabulary from "
+            "contracts/dm-identity-assertion.md (signature, expired, audience, "
+            "issuer, kid, replay, malformed). Time-based rejections (iat more "
+            "than 60 s future, exp beyond the 60 s leeway, exp - iat over 300) "
+            "all map to `expired`; alg/kid/body and claim-shape failures map to "
+            "`malformed`."
+        ),
         "cases": CASES,
     }
 
@@ -490,6 +549,9 @@ def check() -> int:
             if verdict == "":
                 accepted += 1
                 if jti:
+                    if jti in seen:
+                        failures += 1
+                        print(f"FAIL  {entry['name']}: duplicate jti across accept cases ({jti})", file=sys.stderr)
                     seen.add(jti)
             else:
                 failures += 1
