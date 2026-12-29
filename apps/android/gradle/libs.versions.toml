@@ -35,7 +35,7 @@ camerax = "1.7.0"
 mlkitBarcodeScanning = "17.3.0"
 mlkitTextRecognition = "16.0.1"
 onnxruntime = "1.32.0"
-litertlm = "0.18.1"
+litertlm = "0.21.0"
 carApp = "1.7.0"
 
 [libraries]
