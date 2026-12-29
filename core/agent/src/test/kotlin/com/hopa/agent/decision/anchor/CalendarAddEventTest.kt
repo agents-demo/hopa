@@ -98,8 +98,10 @@ class CalendarAddEventTest {
 
     private fun drawerScreen() = screen(
         CAL,
-        ObservationNode(ref = "d1", id = ID + "logo_lockup_container"),
+        ObservationNode(ref = "d0", description = "Day view", clickable = true),
+        ObservationNode(ref = "d1", description = "Week view", clickable = true),
         ObservationNode(ref = "d2", description = "Month view", clickable = true),
+        ObservationNode(ref = "d3", description = "Settings", clickable = true),
     )
 
     /** The month grid the home row kept from the last visit: no state matches it. */

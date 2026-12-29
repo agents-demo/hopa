@@ -1,6 +1,6 @@
 {
   "name": "Google Maps navigation - next-state cases",
-  "provenance": "Case inputs follow the command templates 'navigate from ${src} to ${dst} by ...' and 'search for ${something}' / 'find ${something}'. Navigation modes are car, public transportation (bus/train), walking, bicycle - the modes the graph in map_tree.json can reach; any other method is represented by the single ${method} template (c16 at the route screen, c17 at the transit screen) with expected 'ask_model'. Query tasks use the generic ${something} placeholder: the rules match the 'search'/'find' intent word, never the query text, so any query behaves identically. The captured source and destination addresses are templated as ${src} / ${dst}, matching map_tree.json; substitute real addresses to replay a concrete route. 'calls' is the UI operation history; its last element is the current state id from map_tree.json. 'options' is the set of next states the agent is choosing between at that step, taken from the map_tree.json transitions of the current state (s9 cases consider only the mode tabs plus the synthetic 'finish'). 'expected' is the outcome the loaded rules must produce: a next state, or 'ask_model' when the engine must fall back to the model. These cases are illustrative, NOT held-out evaluation data.",
+  "provenance": "Case inputs follow the command templates 'navigate from ${src} to ${dst} by ...' and 'search for ${something}' / 'find ${something}'. Navigation modes are car, public transportation (bus/train), walking, bicycle - the modes the graph in map_tree.json can reach; any other method is represented by the single ${method} template (c16 at the route screen, c17 at the transit screen) with expected 'ask_model'. Query tasks use the generic ${something} placeholder: the rules match the 'search'/'find' intent word, never the query text, so any query behaves identically. The captured source and destination addresses are templated as ${src} / ${dst}, matching map_tree.json; substitute real addresses to replay a concrete route. 'calls' is the UI operation history; its last element is the current state id from map_tree.json. 'options' is the set of next states the agent is choosing between at that step, taken from the map_tree.json transitions of the current state (s9 cases consider only the mode tabs plus the synthetic 'finish'). 'expected' is the outcome the loaded rules must produce: a next state, or 'ask_model' when the engine must fall back to the model. These cases are illustrative, NOT held-out evaluation data. Open/Timeline/Settings cases were added for the 2026-12-29 App Link and UI flows and use the per-case mission kind.",
   "cases": [
     {
       "id": "c01-home",
@@ -961,6 +961,126 @@
       "options": [
         "finish",
         "s66"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c52-open-app-home",
+      "task": "Open Google Maps",
+      "question": "",
+      "kind": "open_app",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "s70",
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c53-open-timeline-account",
+      "task": "Open Google Maps and go to \"Timeline\"",
+      "question": "",
+      "kind": "open_timeline",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "s70"
+      ],
+      "expected": "s70"
+    },
+    {
+      "id": "c54-open-timeline-row",
+      "task": "Open Google Maps and go to \"Timeline\"",
+      "question": "",
+      "kind": "open_timeline",
+      "calls": [
+        "s1",
+        "s70"
+      ],
+      "options": [
+        "s69",
+        "s71"
+      ],
+      "expected": "s69"
+    },
+    {
+      "id": "c55-open-timeline-shown",
+      "task": "Open Google Maps and go to \"Timeline\"",
+      "question": "",
+      "kind": "open_timeline",
+      "calls": [
+        "s1",
+        "s70",
+        "s69"
+      ],
+      "options": [
+        "finish"
+      ],
+      "expected": "finish"
+    },
+    {
+      "id": "c56-open-settings-account",
+      "task": "Open settings on Google Maps",
+      "question": "",
+      "kind": "open_settings",
+      "calls": [
+        "s1"
+      ],
+      "options": [
+        "s2",
+        "s70"
+      ],
+      "expected": "s70"
+    },
+    {
+      "id": "c57-open-settings-scroll",
+      "task": "Open settings on Google Maps",
+      "question": "",
+      "kind": "open_settings",
+      "calls": [
+        "s1",
+        "s70"
+      ],
+      "options": [
+        "s69",
+        "s71"
+      ],
+      "expected": "s71"
+    },
+    {
+      "id": "c58-open-settings-tap",
+      "task": "Open settings on Google Maps",
+      "question": "",
+      "kind": "open_settings",
+      "calls": [
+        "s1",
+        "s70",
+        "s71"
+      ],
+      "options": [
+        "s69",
+        "s72"
+      ],
+      "expected": "s72"
+    },
+    {
+      "id": "c59-open-settings-shown",
+      "task": "Open settings on Google Maps",
+      "question": "",
+      "kind": "open_settings",
+      "calls": [
+        "s1",
+        "s70",
+        "s71",
+        "s72"
+      ],
+      "options": [
+        "finish"
       ],
       "expected": "finish"
     }

@@ -1,0 +1,328 @@
+{
+  "name": "Google Maps - prompt parsing cases",
+  "provenance": "The AitW Google Maps prompts (GoogleApps, General, Single, Install non-install prompts) plus paraphrases and abstentions, and the result parse_mission must give, checked offline by test_anchor_replay.py (PromptCases covers every apps/*/prompts.json) and the Kotlin AnchorFixturesTest. status: OK (kind + vars must match), NEEDS_MODEL (no pattern covers it; notification toggles and install/uninstall stay with the model).",
+  "prompts": [
+    {
+      "prompt": "Open maps",
+      "status": "OK",
+      "kind": "open_app",
+      "vars": {}
+    },
+    {
+      "prompt": "Open Google Maps",
+      "status": "OK",
+      "kind": "open_app",
+      "vars": {}
+    },
+    {
+      "prompt": "Open the map",
+      "status": "OK",
+      "kind": "open_app",
+      "vars": {}
+    },
+    {
+      "prompt": "Go to Maps",
+      "status": "OK",
+      "kind": "open_app",
+      "vars": {}
+    },
+    {
+      "prompt": "Go to Google maps",
+      "status": "OK",
+      "kind": "open_app",
+      "vars": {}
+    },
+    {
+      "prompt": "open app \"Google Maps\"",
+      "status": "OK",
+      "kind": "open_app",
+      "vars": {}
+    },
+    {
+      "prompt": "Open Maps and search for coffee",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "coffee",
+        "src": "coffee",
+        "dst": "coffee"
+      }
+    },
+    {
+      "prompt": "Search for Italian restaurants on Maps",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "Italian restaurants",
+        "src": "Italian restaurants",
+        "dst": "Italian restaurants"
+      }
+    },
+    {
+      "prompt": "Open Google Maps and go to \"Timeline\"",
+      "status": "OK",
+      "kind": "open_timeline",
+      "vars": {}
+    },
+    {
+      "prompt": "Go to Timeline",
+      "status": "OK",
+      "kind": "open_timeline",
+      "vars": {}
+    },
+    {
+      "prompt": "Search for pizza restaurants on Maps",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "pizza restaurants",
+        "src": "pizza restaurants",
+        "dst": "pizza restaurants"
+      }
+    },
+    {
+      "prompt": "Search for Mexican restaurants on Maps",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "Mexican restaurants",
+        "src": "Mexican restaurants",
+        "dst": "Mexican restaurants"
+      }
+    },
+    {
+      "prompt": "Search for sushi restaurants on Maps",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "sushi restaurants",
+        "src": "sushi restaurants",
+        "dst": "sushi restaurants"
+      }
+    },
+    {
+      "prompt": "Find coffee shops on Maps",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "coffee shops",
+        "src": "coffee shops",
+        "dst": "coffee shops"
+      }
+    },
+    {
+      "prompt": "Search for vegetarian restaurants on Maps",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "vegetarian restaurants",
+        "src": "vegetarian restaurants",
+        "dst": "vegetarian restaurants"
+      }
+    },
+    {
+      "prompt": "Open settings on Google Maps",
+      "status": "OK",
+      "kind": "open_settings",
+      "vars": {}
+    },
+    {
+      "prompt": "Search for seafood restaurants on Google Maps",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "seafood restaurants",
+        "src": "seafood restaurants",
+        "dst": "seafood restaurants"
+      }
+    },
+    {
+      "prompt": "Find a good burger place on Maps",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "a good burger place",
+        "src": "a good burger place",
+        "dst": "a good burger place"
+      }
+    },
+    {
+      "prompt": "Search for the best burger restaurants on Maps",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "the best burger restaurants",
+        "src": "the best burger restaurants",
+        "dst": "the best burger restaurants"
+      }
+    },
+    {
+      "prompt": "Search for the best pizza restaurants on Maps",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "the best pizza restaurants",
+        "src": "the best pizza restaurants",
+        "dst": "the best pizza restaurants"
+      }
+    },
+    {
+      "prompt": "Search for top rated burger restaurants on Maps",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "top rated burger restaurants",
+        "src": "top rated burger restaurants",
+        "dst": "top rated burger restaurants"
+      }
+    },
+    {
+      "prompt": "Search for top rated burger restaurants on Google Maps",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "top rated burger restaurants",
+        "src": "top rated burger restaurants",
+        "dst": "top rated burger restaurants"
+      }
+    },
+    {
+      "prompt": "Search for top rated pizza restaurants on Maps",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "top rated pizza restaurants",
+        "src": "top rated pizza restaurants",
+        "dst": "top rated pizza restaurants"
+      }
+    },
+    {
+      "prompt": "Search for good Italian restaurants on Maps",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "good Italian restaurants",
+        "src": "good Italian restaurants",
+        "dst": "good Italian restaurants"
+      }
+    },
+    {
+      "prompt": "Search for 5 star sushi restaurants on Maps",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "5 star sushi restaurants",
+        "src": "5 star sushi restaurants",
+        "dst": "5 star sushi restaurants"
+      }
+    },
+    {
+      "prompt": "Search for a good pizza place on Maps",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "a good pizza place",
+        "src": "a good pizza place",
+        "dst": "a good pizza place"
+      }
+    },
+    {
+      "prompt": "Search for top rated sushi restaurants on Maps",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "top rated sushi restaurants",
+        "src": "top rated sushi restaurants",
+        "dst": "top rated sushi restaurants"
+      }
+    },
+    {
+      "prompt": "Search for good pizza restaurants on Maps",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "good pizza restaurants",
+        "src": "good pizza restaurants",
+        "dst": "good pizza restaurants"
+      }
+    },
+    {
+      "prompt": "Search for top rated seafood restaurants on Google Maps",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "top rated seafood restaurants",
+        "src": "top rated seafood restaurants",
+        "dst": "top rated seafood restaurants"
+      }
+    },
+    {
+      "prompt": "Find bubble tea near me",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "bubble tea near me",
+        "src": "bubble tea near me",
+        "dst": "bubble tea near me"
+      }
+    },
+    {
+      "prompt": "Search for bubble tea",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "bubble tea",
+        "src": "bubble tea",
+        "dst": "bubble tea"
+      }
+    },
+    {
+      "prompt": "Search for bubble tea near me",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "bubble tea near me",
+        "src": "bubble tea near me",
+        "dst": "bubble tea near me"
+      }
+    },
+    {
+      "prompt": "Search for coffee near me",
+      "status": "OK",
+      "kind": "search",
+      "vars": {
+        "query": "coffee near me",
+        "src": "coffee near me",
+        "dst": "coffee near me"
+      }
+    },
+    {
+      "prompt": "Turn on notifications for the Google Maps app",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Turn off notifications for the Google Maps app",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Toggle notifications for the Google Maps app",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "install app \"Google Maps\"",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "uninstall \"Google Maps\"",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "open app \"Google Maps\" (install if not already installed)",
+      "status": "NEEDS_MODEL"
+    },
+    {
+      "prompt": "Play some music",
+      "status": "NEEDS_MODEL"
+    }
+  ]
+}

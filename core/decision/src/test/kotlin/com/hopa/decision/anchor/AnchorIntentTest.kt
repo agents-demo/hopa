@@ -69,16 +69,33 @@ class AnchorIntentTest {
         assertEquals("https://www.google.com/maps/search/?api=1&query=coffee%20near%20me", search.url)
         assertEquals(setOf("s64"), search.landing)
         assertNull(search.toAction().app?.let { it.takeIf { app -> app != "com.google.android.apps.maps" } })
+
+        val open = intent(maps, "Open Google Maps")!!
+        assertEquals("https://www.google.com/maps", open.url)
+        assertEquals(setOf("s1"), open.landing)
+        val timeline = intent(maps, "Open Google Maps and go to \"Timeline\"")!!
+        assertEquals("https://www.google.com/maps/timeline", timeline.url)
+        assertEquals(setOf("s69"), timeline.landing)
+        // Settings has no public App Link or API; the UI anchor owns it.
+        assertNull(intent(maps, "Open settings on Google Maps"))
     }
 
     @Test
-    fun `calendar day links and the event template link`() {
-        val today = intent(calendar, "Do I have any events today?")!!
-        assertEquals("https://calendar.google.com/calendar/r/day/2026/11/29", today.url)
-        assertEquals(setOf("s4"), today.landing)
-        val tomorrow = intent(calendar, "What's on my calendar tomorrow?")!!
-        assertEquals("https://calendar.google.com/calendar/r/day/2026/11/30", tomorrow.url)
-        assertEquals(setOf("s5"), tomorrow.landing)
+    fun `calendar month links and the event template link`() {
+        // Calendar day-view links only move the date and keep the remembered
+        // view; they are not reliable landing entries for the day queries.
+        assertNull(intent(calendar, "Do I have any events today?"))
+        assertNull(intent(calendar, "What's on my calendar tomorrow?"))
+
+        val month = intent(calendar, "Show me the second week of next month")!!
+        assertEquals("https://calendar.google.com/calendar/r/month/2026/12/1", month.url)
+        assertEquals(setOf("s3"), month.landing)
+        val rest = intent(calendar, "What's on my calendar for the rest of the month?")!!
+        assertEquals("https://calendar.google.com/calendar/r/month/2026/11/29", rest.url)
+        assertEquals(setOf("s1"), rest.landing)
+        val open = intent(calendar, "Open the calendar app")!!
+        assertEquals("https://calendar.google.com/calendar/r/", open.url)
+        assertEquals(setOf("s1"), open.landing)
 
         val add = intent(calendar, "Open calendar and add my birthday in 2/7/2027")!!
         assertEquals(
@@ -89,10 +106,10 @@ class AnchorIntentTest {
         assertEquals(setOf("a3"), add.landing)
         assertEquals(setOf("a6"), add.progress)
 
-        // No documented deep link reaches the month/week/schedule view directly.
-        assertNull(intent(calendar, "Show me the second week of next month"))
+        // No documented deep link reaches the day/week/schedule view directly.
         assertNull(intent(calendar, "When is my next appointment?"))
         assertNull(intent(calendar, "Show me events next week"))
+        assertNull(intent(calendar, "Open the calendar app, open the side menu, and click the \"Day\" option"))
     }
 
     @Test
@@ -233,6 +250,36 @@ class AnchorIntentTest {
         assertNull(intent(whatsapp, "Mute the WhatsApp chat with Alice for 8 hours"))
         assertNull(intent(whatsapp, "Save 14155550100 as \"Delivery\" in WhatsApp"))
         assertNull(intent(whatsapp, "Turn off WhatsApp read receipts"))
+    }
+
+    @Test
+    fun `maps route screens identify the active travel mode`() {
+        fun routes(heading: String, vararg extra: ObservationNode) = ScreenMatcher.flatten(
+            ObservationNode(
+                ref = "root",
+                children = listOf(
+                    ObservationNode(ref = "tabs", id = "com.google.android.apps.maps:id/directions_mode_tabs"),
+                    ObservationNode(ref = "heading", text = heading),
+                    ObservationNode(ref = "d", description = "Driving mode: 1 hr"),
+                    ObservationNode(ref = "w", description = "Walking mode: 2 hr"),
+                    ObservationNode(ref = "b", description = "Bicycling mode: 3 hr"),
+                ) + extra.toList(),
+            ),
+        )
+        assertEquals("s9", ScreenMatcher.identify(maps.graph, routes("Drive"), emptyMap()))
+        assertEquals("s11", ScreenMatcher.identify(maps.graph, routes("Walk"), emptyMap()))
+        assertEquals("s50", ScreenMatcher.identify(maps.graph, routes("Bicycle"), emptyMap()))
+        assertEquals(
+            "s66",
+            ScreenMatcher.identify(
+                maps.graph,
+                routes(
+                    "Public transport",
+                    ObservationNode(ref = "duration", description = "Duration 58 min"),
+                ),
+                emptyMap(),
+            ),
+        )
     }
 
     @Test

@@ -222,6 +222,7 @@ class AppTaskCatalog(
         val out = LinkedHashMap<String, String>()
         out["today_slash"] = now.format(slash)
         out["tomorrow_slash"] = now.plusDays(1).format(slash)
+        out["next_month_slash"] = now.withDayOfMonth(1).plusMonths(1).format(slash)
         out["today_ymd"] = now.format(compact)
         out["tomorrow_ymd"] = now.plusDays(1).format(compact)
         val date = args["date"]?.takeIf { it.isNotBlank() }?.let { AnchorDates.parseMissionDate(it) }
@@ -390,8 +391,16 @@ class AppTaskCatalog(
 
     companion object {
         const val ANCHOR_TASK = "anchor"
-        private val BUILTINS =
-            setOf("today_slash", "tomorrow_slash", "today_ymd", "tomorrow_ymd", "date_ymd", "date_input", "event_start")
+        private val BUILTINS = setOf(
+            "today_slash",
+            "tomorrow_slash",
+            "next_month_slash",
+            "today_ymd",
+            "tomorrow_ymd",
+            "date_ymd",
+            "date_input",
+            "event_start",
+        )
         private const val RESOURCE = "/app-tasks/app-tasks.v1.json"
         private const val HEX = "0123456789ABCDEF"
         private val json = Json { ignoreUnknownKeys = true }

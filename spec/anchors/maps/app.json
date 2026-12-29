@@ -2,10 +2,21 @@
   "name": "Google Maps",
   "package": "com.google.android.apps.maps",
   "home_state": "s1",
+  "strip_app_prefix": [
+    "open google maps and",
+    "open the google maps app and",
+    "launch google maps and",
+    "open maps and",
+    "open the maps app and",
+    "open the map and",
+    "go to google maps and",
+    "go to maps and",
+    "open google maps to",
+    "open maps to"
+  ],
   "strip_app_suffix": [
-    "on google maps",
-    "in google maps",
-    "on maps"
+    "on maps",
+    "in maps"
   ],
   "mask_vars": [
     "src",
@@ -40,11 +51,11 @@
   "missions": [
     {
       "kind": "navigate",
-      "pattern": "^.*?\\bfrom (?P<src>(?!\\d{1,2}[/\\-.]\\d{1,2}[/\\-.]\\d{2,4}).+?) to (?P<dst>(?!\\d{1,2}[/\\-.]\\d{1,2}[/\\-.]\\d{2,4}).+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$"
+      "pattern": "^.*?\\bfrom (?P<src>(?!\\d{1,2}[/\\-.]\\d{1,2}[/\\-.]\\d{2,4}).+?) to (?P<dst>(?!\\d{1,2}[/\\-.]\\d{1,2}[/\\-.]\\d{2,4}).+?)(?:\\s+(?:on|in)\\s+google\\s+maps)?(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$"
     },
     {
       "kind": "search",
-      "pattern": "^.*?\\bsearch for (?!.*\\b(?:emails?|mails?|calendar|settings|bluetooth|wifi|battery|podcast|music|folder|file|download|week|month|instagram)\\b)(?!.*\\b(?:today|tonight|tomorrow|weekend)\\b$)(?P<query>.+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$",
+      "pattern": "^.*?\\bsearch for (?!.*\\b(?:emails?|mails?|calendar|settings|bluetooth|wifi|battery|podcast|music|folder|file|download|week|month|instagram)\\b)(?!.*\\b(?:today|tonight|tomorrow|weekend)\\b$)(?P<query>.+?)(?:\\s+(?:on|in)\\s+google\\s+maps)?(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$",
       "fill": {
         "src": "query",
         "dst": "query"
@@ -53,7 +64,7 @@
     },
     {
       "kind": "search",
-      "pattern": "^.*?\\bfind (?:me )?(?!.*\\b(?:emails?|mails?|calendar|settings|bluetooth|wifi|battery|podcast|music|folder|file|download|week|month|instagram)\\b)(?!.*\\b(?:today|tonight|tomorrow|weekend)\\b$)(?P<query>.+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$",
+      "pattern": "^.*?\\bfind (?:me )?(?!.*\\b(?:emails?|mails?|calendar|settings|bluetooth|wifi|battery|podcast|music|folder|file|download|week|month|instagram)\\b)(?!.*\\b(?:today|tonight|tomorrow|weekend)\\b$)(?P<query>.+?)(?:\\s+(?:on|in)\\s+google\\s+maps)?(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$",
       "fill": {
         "src": "query",
         "dst": "query"
@@ -62,12 +73,37 @@
     },
     {
       "kind": "search",
-      "pattern": "^.*?\\b(?:what'?s|what is|where'?s|where is|show me|recommend(?: me)?|suggest(?: me)?|looking for)\\s+(?!.*\\b(?:emails?|mails?|calendar|settings|bluetooth|wifi|battery|podcast|music|folder|file|download|week|month|instagram)\\b)(?!.*\\b(?:today|tonight|tomorrow|weekend)\\b$)(?P<query>.+?)(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$",
+      "pattern": "^.*?\\b(?:what'?s|what is|where'?s|where is|show me|recommend(?: me)?|suggest(?: me)?|looking for)\\s+(?!.*\\b(?:emails?|mails?|calendar|settings|bluetooth|wifi|battery|podcast|music|folder|file|download|week|month|instagram)\\b)(?!.*\\b(?:today|tonight|tomorrow|weekend)\\b$)(?P<query>.+?)(?:\\s+(?:on|in)\\s+google\\s+maps)?(?:\\s+by\\s+(?P<bymode>.+?)|\\s+on\\s+(?P<onword>.+?)|\\s+at\\s+(?P<time>.+?))?$",
       "fill": {
         "src": "query",
         "dst": "query"
       },
       "engine_task": "search for ${query}"
+    },
+    {
+      "kind": "open_app",
+      "pattern": "^(?:please\\s+)?(?:open|launch|go\\s+to)\\s+(?:the\\s+)?(?:google\\s+)?maps?(?:\\s+app)?[.!]?$",
+      "fields": {}
+    },
+    {
+      "kind": "open_app",
+      "pattern": "^(?:please\\s+)?open\\s+app\\s+\"?google\\s+maps\"?[.!]?$",
+      "fields": {}
+    },
+    {
+      "kind": "open_timeline",
+      "pattern": "^(?:please\\s+)?(?:open\\s+(?:google\\s+)?maps\\s+and\\s+)?(?:go\\s+to|open)\\s+(?:the\\s+)?\"?timeline\"?[.!]?$",
+      "fields": {}
+    },
+    {
+      "kind": "open_settings",
+      "pattern": "^(?:please\\s+)?open\\s+(?:the\\s+)?(?:google\\s+maps\\s+|maps\\s+)?settings\\s+(?:on|in)\\s+(?:google\\s+)?maps[.!]?$",
+      "fields": {}
+    },
+    {
+      "kind": "open_settings",
+      "pattern": "^(?:please\\s+)?(?:open|go\\s+to)\\s+(?:the\\s+)?(?:google\\s+)?maps(?:\\s+app)?\\s+settings[.!]?$",
+      "fields": {}
     }
   ],
   "mode_cues": {
@@ -166,12 +202,24 @@
       "recommend",
       "suggest",
       "looking"
+    ],
+    "open": [
+      "open",
+      "launch"
+    ],
+    "timeline": [
+      "timeline"
+    ],
+    "settings": [
+      "settings"
     ]
   },
   "out_of_scope_vars": {
-    "time": "departure time is not applied yet; the route is planned without it"
+    "time": "departure time is not applied yet; the route is planned without it",
+    "notifications": "Google Maps app notification settings live in Android Settings and are not changed by this anchor"
   },
   "finish_states": [
+    "s1",
     "s9",
     "s10",
     "s11",
@@ -179,7 +227,9 @@
     "s50",
     "s65",
     "s66",
-    "s67"
+    "s67",
+    "s69",
+    "s72"
   ],
   "collect_value": {
     "states": [

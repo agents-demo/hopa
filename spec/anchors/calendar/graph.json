@@ -9,7 +9,7 @@
     "states": "22",
     "transitions": "37",
     "task": "Calendar navigation: show the month grid (a month shows every week at once, so 'the Nth week of next month' resolves to the next-month grid), the day view for today/tomorrow, the week view for this week / next week / this weekend, the schedule for the next appointment or meeting",
-    "note": "Captured with the device date 2026-11-29 (Sunday). Date literals in DOMs are capture-stamped; the operational graph.json generalizes them via template variables the driver computes from the device date (app.json date_vars). Date-dependent identify conditions use ${...} templates computed by the replay driver from the device date (app.json date_vars); capture date 2026-11-29 (Sunday).",
+    "note": "Captured with the device date 2026-11-29 (Sunday). Date literals in DOMs are capture-stamped; the operational graph.json generalizes them via template variables the driver computes from the device date (app.json date_vars). Date-dependent identify conditions use ${...} templates computed by the replay driver from the device date (app.json date_vars); capture date 2026-11-29 (Sunday). Re-probed on M2102J20SG (Android 12, Google Calendar 2026.48.0) on 2026-12-29: calendar.google.com month links land the requested month grid, day/week paths only move the date in the remembered view (so day/week/schedule tasks stay UI), the event-template link lands the prefilled editor, and the navigation drawer is identified by its Day/Month/Settings rows.",
     "generated_from": "capture.xml",
     "capture_task": "Calendar navigation: show a month/week/day or the agenda for today / tomorrow / this weekend / this week / next week / the Nth week of next month / the next event",
     "templating": "${first_cell_day}/${next_first_cell_day} month grid cells; ${today_prefix}/${tomorrow_prefix}/${day_after_prefix} day-view headers; ${week_start_prefix}/${week_end_prefix} and ${next_week_start_prefix}/${next_week_end_prefix} week-view headers; ${next_month_header} the schedule's month section header",
@@ -128,8 +128,16 @@
         "priority": 95,
         "conditions": [
           {
-            "kind": "has_id",
-            "value": "logo_lockup_container"
+            "kind": "desc",
+            "value": "Day view"
+          },
+          {
+            "kind": "desc",
+            "value": "Month view"
+          },
+          {
+            "kind": "desc",
+            "value": "Settings"
           }
         ]
       },
@@ -246,7 +254,8 @@
       "explored": [
         "Refresh -> refreshes the current view, drawer closes (cycle)",
         "Help & feedback -> browser help page (not recorded)",
-        "calendar checkboxes (My calendar/Tasks/Birthdays/Holidays): toggle, no new screen"
+        "calendar checkboxes (My calendar/Tasks/Birthdays/Holidays): toggle, no new screen",
+        "Re-probed on Google Calendar 2026.48.0 (M2102J20SG, 2026-12-29): the drawer no longer exposes logo_lockup_container, so the Day/Month/Settings row descriptions identify the open drawer across both builds."
       ]
     },
     {

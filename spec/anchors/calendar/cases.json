@@ -1,6 +1,6 @@
 {
   "name": "Google Calendar - next-state cases",
-  "provenance": "Case inputs are the calendar navigation prompts of app.json (show_month / events_today / events_tomorrow / events_weekend / events_this_week / events_next_week / next_event), one trajectory per prompt through graph.json (built from capture.xml, Google Calendar 2026.44.0, emulator-5554, device date 2026-11-29). 'calls' is the UI history (last element = current state); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must produce, or 'ask_model' when the engine must fall back to the model. Illustrative, NOT held-out evaluation data. Note: the month grid shows every week of the month at once, so all 'Nth week of next month' prompts share one trajectory (s1 -> s3 -> finish); the parsed week number is carried in the mission variables but does not change the plan.",
+  "provenance": "Case inputs are the calendar navigation prompts of app.json (show_month / events_today / events_tomorrow / events_weekend / events_this_week / events_next_week / next_event / events_this_month / open_app / day_view), one trajectory per prompt through graph.json (built from capture.xml, Google Calendar 2026.44.0, emulator-5554, device date 2026-11-29; re-probed on 2026.48.0). 'calls' is the UI history (last element = current state); 'options' are that state's graph transitions plus 'finish'; 'expected' is the next state the rules must produce, or 'ask_model' when the engine must fall back to the model. Illustrative, NOT held-out evaluation data. Note: the month grid shows every week of the month at once, so all 'Nth week of next month' prompts share one trajectory (s1 -> s3 -> finish); the parsed week number is carried in the mission variables but does not change the plan.",
   "cases": [
     {"id": "c01-second-week-open", "task": "Show me the second week of next month", "question": "", "kind": "show_month",
      "calls": ["s1"], "options": ["a1", "s2", "s3", "s9", "finish"], "expected": "s3"},
@@ -93,6 +93,16 @@
     {"id": "c45-add-event-ok", "task": "Open calendar and add my birthday in 2/7/2027", "question": "", "kind": "add_event",
       "calls": ["s1", "a1", "a2", "a3", "a4", "a5", "a6"], "options": ["a3", "finish"], "expected": "a3"},
     {"id": "c46-add-event-save", "task": "Open calendar and add my birthday in 2/7/2027", "question": "", "kind": "add_event",
-      "calls": ["s1", "a1", "a2", "a3", "a4", "a5", "a6", "a3"], "options": ["a4", "a8", "finish"], "expected": "a8"}
+      "calls": ["s1", "a1", "a2", "a3", "a4", "a5", "a6", "a3"], "options": ["a4", "a8", "finish"], "expected": "a8"},
+    {"id": "c47-day-view-drawer", "task": "Open the calendar app, open the side menu, and click the \"Day\" option", "question": "", "kind": "day_view",
+      "calls": ["s1"], "options": ["a1", "s2", "s3", "s9", "finish"], "expected": "s2"},
+    {"id": "c48-day-view-day", "task": "Open the calendar app, open the side menu, and click the \"Day\" option", "question": "", "kind": "day_view",
+      "calls": ["s1", "s2"], "options": ["s1", "s4", "s6", "s7", "s13", "s14", "finish"], "expected": "s4"},
+    {"id": "c49-day-view-shown", "task": "Open the calendar app, open the side menu, and click the \"Day\" option", "question": "", "kind": "day_view",
+      "calls": ["s1", "s2", "s4"], "options": ["s2", "s5", "finish"], "expected": "finish"},
+    {"id": "c50-this-month-shown", "task": "What's on my calendar for the rest of the month?", "question": "", "kind": "events_this_month",
+      "calls": ["s1"], "options": ["a1", "s2", "s3", "s9", "finish"], "expected": "finish"},
+    {"id": "c51-open-app-shown", "task": "Open the calendar app", "question": "", "kind": "open_app",
+      "calls": ["s1"], "options": ["a1", "s2", "s3", "s9", "finish"], "expected": "finish"}
   ]
 }

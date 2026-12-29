@@ -256,6 +256,13 @@ address in one tap.
   manifest (`spec/anchors/capabilities.v1.json`); external models can look up
   one app's shapes with a skill request instead of relying on hard-coded
   prompt hints.
+- Google Calendar and Google Maps have anchors for their common app tasks:
+  opening the app, calendar month/day/week/schedule views and event queries
+  (adding an event uses the Calendar event-template link, then the internal
+  `system.addEvent` editor), and Maps search, directions, Timeline, opening and
+  Settings. Verified App Links run first (month links, event template, Maps
+  URLs and Timeline); unverified views such as Calendar's day/week/schedule and
+  Maps Settings stay on the UI anchor.
 - Android System settings have their own anchor (Wi-Fi on/off, Bluetooth
   on/off, brightness max/min). When Wi-Fi is turned off, HOPA switches Steps to
   graph-only (no model calls) and restores the configured model mode when

@@ -2,6 +2,23 @@
 
 ## Unreleased - app
 
+- The Google Calendar and Google Maps anchors now cover the AitW app prompts
+  with verified entry channels first and UI fallback only where no reliable
+  entry exists. Calendar adds open, month grid (`calendar.google.com/calendar/r/month/...`
+  landing the next-month state), day option, weekend/this-week/next-week,
+  rest-of-week/month and next appointment/meeting missions; the unverified
+  day-view links are removed because Calendar only moves the date while keeping
+  the remembered view, and `add_event` keeps the event-template link plus the
+  internal `system.addEvent` editor fallback. Maps adds open, Timeline
+  (`https://www.google.com/maps/timeline`), and Settings (account-sheet UI
+  anchor, since no public Settings link exists), keeps the verified search and
+  directions URLs, and fixes route-state identification so each mode tab's
+  active heading picks the right terminal (Drive/Walk/Bicycle/Public transport)
+  even though every route screen carries all four mode descriptions. The Maps
+  prompt fixtures are added, `prompts.json` covers the prompts and
+  out-of-scope install/notification cases, the app-task catalog and generated
+  capability manifest are updated, and `next_month_slash` is a shared date
+  token for calendar month links.
 - The core agent loop step budget is 50 (`LoopConfig.maxSteps`) for model and
   anchor steps alike; the old 14/28 per-mode caps are gone. The AndroidWorld
   benchmark drivers leave `--max-steps` at 0 by default so they use the core

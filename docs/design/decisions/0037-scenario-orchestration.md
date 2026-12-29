@@ -113,10 +113,13 @@ app at a time, executed app by app, orchestrated by one runner:
    question resume; no link or intent is hardcoded in Kotlin.
    The catalog's channels currently cover Gmail's prefill-only `ACTION_SENDTO`
    / `mailto:` compose and the `mail.google.com` App Link inbox; Maps URLs for
-   search and directions carrying origin, destination and travel mode;
-   Calendar day-view App Links for today/tomorrow, the event-template link and
-   the internal `system.addEvent` editor fallback; Instagram App Links for
-   profile, post, hashtag, location, story camera and home plus the text
+   home, search and directions carrying origin, destination and travel mode,
+   plus the `google.com/maps/timeline` App Link (Maps settings has no public
+   App Link and uses the account-sheet UI anchor); Calendar month-view App
+   Links, the event-template link and the internal `system.addEvent` editor
+   fallback (Calendar's day/week paths only move the date in the remembered
+   view, so day/week/schedule queries use the UI anchor); Instagram App Links
+   for profile, post, hashtag, location, story camera and home plus the text
    `ACTION_SEND` share to Direct (prefill only); WhatsApp `wa.me` links,
    `whatsapp://send?text=`, text `ACTION_SEND` and verified group-invite,
    channel, event and call-link App Links (prefill/navigation only); Agoda

@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import re
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,7 +28,7 @@ CATALOG = ROOT / "spec" / "app-tasks" / "app-tasks.v1.json"
 SCHEMA = ROOT / "spec" / "schemas" / "app-tasks.schema.json"
 ANCHORS = ROOT / "spec" / "anchors"
 
-BUILTINS = {"today_slash", "tomorrow_slash", "date_ymd", "event_start"}
+BUILTINS = {"today_slash", "tomorrow_slash", "next_month_slash", "date_ymd", "event_start"}
 ALLOWED_SCHEMES = ("https:", "http:", "mailto:", "whatsapp:")
 PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
@@ -48,6 +49,9 @@ def example_values(task: dict, today: str, tomorrow: str, compact: str) -> dict[
     values = {name: spec.get("example", "") for name, spec in task.get("params", {}).items()}
     values["today_slash"] = today
     values["tomorrow_slash"] = tomorrow
+    year, month, day = (int(part) for part in today.split("/"))
+    next_first = (date(year, month, day).replace(day=28) + timedelta(days=4)).replace(day=1)
+    values["next_month_slash"] = f"{next_first.year}/{next_first.month}/{next_first.day}"
     if "date" in values and values["date"]:
         # The examples are M/D/Y; the calendar links use yyyyMMdd.
         parts = values["date"].split("/")

@@ -5,10 +5,10 @@
     "device": "medium_phone (emulator-5554)",
     "screen": "1080x2400",
     "sdk": "36",
-    "states": "68",
-    "transitions": "72",
-    "task": "Navigate from ${src} to ${dst} [by car | walk | public transport, optional; no mode = Google Maps' default] or Search for ${query} (the query fills both address slots)",
-    "note": "Origin = ${src}; destination = ${dst}. Addresses are templated: replace the placeholders with real addresses before replaying. The search results state s64 is live-discovered (2026-11-23). Destination-first path (2026-12-10): the current Directions button opens the start-location picker s68, so the destination place page s4 is searched first and the start is typed in s8.",
+    "states": "72",
+    "transitions": "86",
+    "task": "Navigate from ${src} to ${dst} [by car | walk | public transport, optional; no mode = Google Maps' default], Search for ${query}, open Maps, open Timeline, or open Maps settings",
+    "note": "Origin = ${src}; destination = ${dst}. Addresses are templated: replace the placeholders with real addresses before replaying. The search results state s64 is live-discovered (2026-11-23). Destination-first path (2026-12-10): the current Directions button opens the start-location picker s68, so the destination place page s4 is searched first and the start is typed in s8. Re-probed on M2102J20SG (Android 12, Google Maps 26.50.01) on 2026-12-29: the Maps URLs open the explicit in-app screens, https://www.google.com/maps/timeline lands the Timeline screen s69, and Settings is reached through the account sheet s70 -> s71 -> s72 (no public Settings App Link). Route state identification uses the active mode heading (Drive/Walk/Bicycle/Public transport) because every route screen carries all mode tab descriptions.",
     "generated_from": "capture.xml",
     "capture_task": "Route from \"${src}\" to \"${dst}\"",
     "templating": "${src} = origin, ${dst} = destination; substitute real addresses before replaying",
@@ -87,6 +87,17 @@
           "find": {
             "by": "resource-id",
             "value": "com.google.android.apps.maps:id/search_omnibox_text_box",
+            "match": "exact"
+          }
+        },
+        {
+          "to": "s70",
+          "op": "click",
+          "action": "ui.click(account and settings button, desc='Account and settings.')",
+          "target": "Google account avatar / settings button on map home",
+          "find": {
+            "by": "resource-id",
+            "value": "com.google.android.apps.maps:id/selected_account_disc",
             "match": "exact"
           }
         }
@@ -595,6 +606,10 @@
           {
             "kind": "desc_prefix",
             "value": "Driving mode"
+          },
+          {
+            "kind": "text",
+            "value": "Drive"
           }
         ]
       },
@@ -884,6 +899,10 @@
           {
             "kind": "desc_prefix",
             "value": "Walking mode"
+          },
+          {
+            "kind": "text",
+            "value": "Walk"
           }
         ]
       },
@@ -2558,6 +2577,10 @@
           {
             "kind": "desc_prefix",
             "value": "Bicycling mode"
+          },
+          {
+            "kind": "text",
+            "value": "Bicycle"
           }
         ]
       },
@@ -3485,6 +3508,245 @@
         }
       ],
       "explored": []
+    },
+    {
+      "id": "s69",
+      "label": "Timeline screen (Timeline is off)",
+      "final": false,
+      "identify": {
+        "priority": 94,
+        "conditions": [
+          {
+            "kind": "text",
+            "value": "Timeline"
+          },
+          {
+            "kind": "text",
+            "value": "Trips"
+          },
+          {
+            "kind": "text",
+            "value": "Insights"
+          },
+          {
+            "kind": "text",
+            "value": "Places"
+          },
+          {
+            "kind": "text",
+            "value": "Cities"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.apps.maps:id/action_bar_root",
+          "com.google.android.apps.maps:id/compass_container",
+          "com.google.android.apps.maps:id/fullscreens_group",
+          "com.google.android.apps.maps:id/gmmactivity_root_layout",
+          "com.google.android.apps.maps:id/home_bottom_sheet_container",
+          "com.google.android.apps.maps:id/mainmap_container",
+          "com.google.android.apps.maps:id/map_frame",
+          "com.google.android.apps.maps:id/sidequest_container"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "Google Maps https://www.google.com/maps/timeline App Link and account sheet 'Your Timeline' row land here; the onboarding sheet and the Timeline-is-off state share the header and tabs.",
+        "No mission changes Timeline settings; the screen is terminal for open_timeline."
+      ]
+    },
+    {
+      "id": "s70",
+      "label": "Account sheet (Maps menu, unscrolled)",
+      "final": false,
+      "identify": {
+        "priority": 90,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.apps.maps:id/og_bento_toolbar_close_button"
+          },
+          {
+            "kind": "text",
+            "value": "Your Timeline"
+          },
+          {
+            "kind": "none_text",
+            "value": "Help & feedback"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.apps.maps:id/account_management_card",
+          "com.google.android.apps.maps:id/action_bar_root",
+          "com.google.android.apps.maps:id/og_bento_account_management_container",
+          "com.google.android.apps.maps:id/og_bento_account_management_header_container",
+          "com.google.android.apps.maps:id/og_bento_card_stack_container",
+          "com.google.android.apps.maps:id/og_bento_card_stack_content",
+          "com.google.android.apps.maps:id/og_bento_card_title",
+          "com.google.android.apps.maps:id/og_bento_container",
+          "com.google.android.apps.maps:id/og_bento_container_with_toolbar",
+          "com.google.android.apps.maps:id/og_bento_main_scroll_content",
+          "com.google.android.apps.maps:id/og_bento_toolbar_close_button",
+          "com.google.android.apps.maps:id/og_compact_header",
+          "com.google.android.apps.maps:id/selected_account_disc"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s71",
+          "op": "swipe",
+          "action": "ui.swipe(account sheet up, long)",
+          "target": "account sheet scrolled down until Settings and Help & feedback are on screen",
+          "find": null,
+          "move": {
+            "from": [
+              540,
+              1800
+            ],
+            "to": [
+              540,
+              500
+            ],
+            "duration_ms": 300
+          }
+        },
+        {
+          "to": "s69",
+          "op": "click",
+          "action": "ui.click(account sheet row 'Your Timeline')",
+          "target": "account sheet row 'Your Timeline'",
+          "find": {
+            "by": "text",
+            "value": "Your Timeline",
+            "match": "exact",
+            "within_ids": [
+              "com.google.android.apps.maps:id/og_bento_card_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Opened by tapping selected_account_disc on map home s1; Settings is below the fold until one upward swipe."
+      ]
+    },
+    {
+      "id": "s71",
+      "label": "Account sheet (Maps menu, scrolled to Settings)",
+      "final": false,
+      "identify": {
+        "priority": 91,
+        "conditions": [
+          {
+            "kind": "has_id",
+            "value": "com.google.android.apps.maps:id/og_bento_toolbar_close_button"
+          },
+          {
+            "kind": "text",
+            "value": "Settings"
+          },
+          {
+            "kind": "text",
+            "value": "Help & feedback"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.apps.maps:id/action_bar_root",
+          "com.google.android.apps.maps:id/og_bento_account_menu_title_text",
+          "com.google.android.apps.maps:id/og_bento_card_stack_content",
+          "com.google.android.apps.maps:id/og_bento_card_title",
+          "com.google.android.apps.maps:id/og_bento_container",
+          "com.google.android.apps.maps:id/og_bento_container_with_toolbar",
+          "com.google.android.apps.maps:id/og_bento_main_scroll_content",
+          "com.google.android.apps.maps:id/og_bento_policy_footer_container",
+          "com.google.android.apps.maps:id/og_bento_privacy_policy_button",
+          "com.google.android.apps.maps:id/og_bento_toolbar_close_button",
+          "com.google.android.apps.maps:id/og_bento_tos_button",
+          "com.google.android.apps.maps:id/selected_account_disc"
+        ]
+      },
+      "transitions": [
+        {
+          "to": "s72",
+          "op": "click",
+          "action": "ui.click(account sheet row 'Settings')",
+          "target": "account sheet row 'Settings'",
+          "find": {
+            "by": "text",
+            "value": "Settings",
+            "match": "exact",
+            "within_ids": [
+              "com.google.android.apps.maps:id/og_bento_card_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        },
+        {
+          "to": "s69",
+          "op": "click",
+          "action": "ui.click(account sheet row 'Your Timeline')",
+          "target": "account sheet row 'Your Timeline'",
+          "find": {
+            "by": "text",
+            "value": "Your Timeline",
+            "match": "exact",
+            "within_ids": [
+              "com.google.android.apps.maps:id/og_bento_card_title"
+            ],
+            "tap": "clickable_ancestor"
+          }
+        }
+      ],
+      "explored": [
+        "Settings row becomes visible and clickable after one upward swipe on the account sheet; Help & feedback marks the scrolled position."
+      ]
+    },
+    {
+      "id": "s72",
+      "label": "Maps settings page",
+      "final": false,
+      "identify": {
+        "priority": 95,
+        "conditions": [
+          {
+            "kind": "desc",
+            "value": "Settings page"
+          },
+          {
+            "kind": "text",
+            "value": "Settings"
+          },
+          {
+            "kind": "has_id",
+            "value": "com.google.android.apps.maps:id/settings_custom_preference_container_layout"
+          }
+        ]
+      },
+      "signature": {
+        "resource_ids": [
+          "com.google.android.apps.maps:id/action_bar_root",
+          "com.google.android.apps.maps:id/compass_container",
+          "com.google.android.apps.maps:id/custom_slider_container",
+          "com.google.android.apps.maps:id/fullscreens_group",
+          "com.google.android.apps.maps:id/gmmactivity_root_layout",
+          "com.google.android.apps.maps:id/home_bottom_sheet_container",
+          "com.google.android.apps.maps:id/mainmap_container",
+          "com.google.android.apps.maps:id/recycler_view",
+          "com.google.android.apps.maps:id/settings_compose_view",
+          "com.google.android.apps.maps:id/settings_custom_preference_container_layout",
+          "com.google.android.apps.maps:id/sidequest_container",
+          "com.google.android.apps.maps:id/terra_navigation_header_close_button"
+        ]
+      },
+      "transitions": [],
+      "explored": [
+        "Opened from the scrolled account sheet's Settings row; lists App & display, Navigation, Your vehicles, Location & privacy, Offline maps, Notifications, About & terms."
+      ]
     }
   ]
 }

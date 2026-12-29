@@ -250,30 +250,64 @@
           ]
         },
         {
-          "kind": "events_next_week",
-          "description": "Events next week",
+          "kind": "day_view",
+          "description": "Open the calendar's Day view for today.",
           "fields": {},
           "choices": {},
           "defaults": {},
-          "templates": [],
+          "templates": [
+            "Open the calendar app, open the side menu, and click the \"Day\" option"
+          ],
           "examples": [
+            "Open the calendar app, open the side menu, and click the \"Day\" option",
+            "Show me the day view"
+          ]
+        },
+        {
+          "kind": "events_next_week",
+          "description": "Read next week's events in the week view.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
             "Show me events next week"
+          ],
+          "examples": [
+            "Show me events next week",
+            "Go to calendar. Show me events next week"
+          ]
+        },
+        {
+          "kind": "events_this_month",
+          "description": "Read the current month's events for the rest of the month.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "What's on my calendar for the rest of the month?"
+          ],
+          "examples": [
+            "What's on my calendar for the rest of the month?",
+            "Show me this month's events"
           ]
         },
         {
           "kind": "events_this_week",
-          "description": "Events this week",
+          "description": "Read this week's events in the week view.",
           "fields": {},
           "choices": {},
           "defaults": {},
-          "templates": [],
-          "examples": [
+          "templates": [
             "Show me this week's events?"
+          ],
+          "examples": [
+            "Show me this week's events?",
+            "Open the calendar and show me this week's events?"
           ]
         },
         {
           "kind": "events_today",
-          "description": "Open today's calendar day view.",
+          "description": "Read today's events in the calendar day view.",
           "fields": {},
           "choices": {},
           "defaults": {},
@@ -287,7 +321,7 @@
         },
         {
           "kind": "events_tomorrow",
-          "description": "Open tomorrow's calendar day view.",
+          "description": "Read tomorrow's events in the calendar day view.",
           "fields": {},
           "choices": {},
           "defaults": {},
@@ -301,51 +335,71 @@
         },
         {
           "kind": "events_weekend",
-          "description": "Events weekend",
+          "description": "Read this weekend's events in the week view.",
           "fields": {},
           "choices": {},
           "defaults": {},
-          "templates": [],
+          "templates": [
+            "Do I have any events this weekend?"
+          ],
           "examples": [
             "Do I have any events this weekend?"
           ]
         },
         {
           "kind": "next_event",
-          "description": "Next event",
+          "description": "Open the schedule view for the next appointment or meeting.",
           "fields": {},
           "choices": {},
           "defaults": {},
-          "templates": [],
+          "templates": [
+            "When is my next appointment?"
+          ],
           "examples": [
             "When is my next appointment?",
             "When is my next meeting?"
           ]
         },
         {
+          "kind": "open_app",
+          "description": "Open Google Calendar.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Open the calendar app"
+          ],
+          "examples": [
+            "Open the calendar app",
+            "Open the calendar"
+          ]
+        },
+        {
           "kind": "show_month",
-          "description": "Show month",
+          "description": "Show the calendar month grid for next month.",
           "fields": {
             "week": "text"
           },
           "choices": {},
           "defaults": {},
-          "templates": [],
+          "templates": [
+            "Show me the {week} week of next month"
+          ],
           "examples": [
             "Show me the second week of next month",
-            "Show me the fourth week of next month"
+            "Open calendar and show me the second week of next month"
           ]
         }
       ],
       "tasks": [
         {
           "id": "events_today",
-          "description": "Open today's calendar day view.",
+          "description": "Read today's events in the calendar day view.",
           "params": {}
         },
         {
           "id": "events_tomorrow",
-          "description": "Open tomorrow's calendar day view.",
+          "description": "Read tomorrow's events in the calendar day view.",
           "params": {}
         },
         {
@@ -369,6 +423,60 @@
               "example": "2/7/2027"
             }
           }
+        },
+        {
+          "id": "show_month",
+          "description": "Show the calendar month grid for next month.",
+          "params": {
+            "week": {
+              "type": "enum",
+              "required": true,
+              "description": "Week of next month named in the request.",
+              "values": [
+                "first",
+                "second",
+                "third",
+                "fourth"
+              ],
+              "default": "",
+              "example": "second"
+            }
+          }
+        },
+        {
+          "id": "day_view",
+          "description": "Open the calendar's Day view for today.",
+          "params": {}
+        },
+        {
+          "id": "events_weekend",
+          "description": "Read this weekend's events in the week view.",
+          "params": {}
+        },
+        {
+          "id": "events_this_week",
+          "description": "Read this week's events in the week view.",
+          "params": {}
+        },
+        {
+          "id": "events_next_week",
+          "description": "Read next week's events in the week view.",
+          "params": {}
+        },
+        {
+          "id": "events_this_month",
+          "description": "Read the current month's events for the rest of the month.",
+          "params": {}
+        },
+        {
+          "id": "next_event",
+          "description": "Open the schedule view for the next appointment or meeting.",
+          "params": {}
+        },
+        {
+          "id": "open_app",
+          "description": "Open Google Calendar.",
+          "params": {}
         }
       ]
     },
@@ -1782,6 +1890,47 @@
           "examples": []
         },
         {
+          "kind": "open_app",
+          "description": "Open Google Maps.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Open Google Maps"
+          ],
+          "examples": [
+            "Open maps",
+            "Open Google Maps"
+          ]
+        },
+        {
+          "kind": "open_settings",
+          "description": "Open Google Maps settings through the account sheet.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Open settings on Google Maps"
+          ],
+          "examples": [
+            "Open settings on Google Maps"
+          ]
+        },
+        {
+          "kind": "open_timeline",
+          "description": "Open Google Maps Timeline.",
+          "fields": {},
+          "choices": {},
+          "defaults": {},
+          "templates": [
+            "Open Google Maps and go to \"Timeline\""
+          ],
+          "examples": [
+            "Open Google Maps and go to \"Timeline\"",
+            "Go to Timeline"
+          ]
+        },
+        {
           "kind": "search",
           "description": "Search Maps for a place or category.",
           "fields": {},
@@ -1790,7 +1939,10 @@
           "templates": [
             "search for {query}"
           ],
-          "examples": []
+          "examples": [
+            "Open Maps and search for coffee",
+            "Search for Italian restaurants on Maps"
+          ]
         }
       ],
       "tasks": [
@@ -1843,6 +1995,21 @@
               "example": "coffee near me"
             }
           }
+        },
+        {
+          "id": "open_app",
+          "description": "Open Google Maps.",
+          "params": {}
+        },
+        {
+          "id": "open_timeline",
+          "description": "Open Google Maps Timeline.",
+          "params": {}
+        },
+        {
+          "id": "open_settings",
+          "description": "Open Google Maps settings through the account sheet.",
+          "params": {}
         }
       ]
     },

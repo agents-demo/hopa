@@ -87,6 +87,23 @@ class AppTaskCatalogTest {
         )!!
         assertFalse(unsupported.ok)
         assertTrue(unsupported.channels.isEmpty())
+
+        val open = catalog.resolve(AppTask("maps", "open_app"), now)!!
+        assertTrue(open.ok, open.problems.toString())
+        assertEquals("https://www.google.com/maps", open.channels.single().toAction().url)
+        assertEquals(setOf("s1"), open.channels.single().landing)
+
+        val timeline = catalog.resolve(AppTask("maps", "open_timeline"), now)!!
+        assertTrue(timeline.ok, timeline.problems.toString())
+        assertEquals("https://www.google.com/maps/timeline", timeline.channels.single().toAction().url)
+        assertEquals(setOf("s69"), timeline.channels.single().landing)
+
+        val settings = catalog.resolve(AppTask("maps", "open_settings"), now)!!
+        assertTrue(settings.ok, settings.problems.toString())
+        assertTrue(settings.channels.isEmpty())
+        val settingsMission = MissionParser.parse(anchors.getValue("maps"), settings.anchorMission)
+        assertEquals("OK", settingsMission.status, settingsMission.reason)
+        assertEquals("open_settings", settingsMission.kind)
     }
 
     @Test
@@ -112,18 +129,34 @@ class AppTaskCatalogTest {
     }
 
     @Test
-    fun `day links keep literal date slashes and resolve the device date`() {
+    fun `calendar month links resolve the device date and day queries stay on the UI anchor`() {
         val today = catalog.resolve(AppTask("calendar", "events_today"), now)!!
         assertTrue(today.ok, today.problems.toString())
-        assertEquals(
-            "https://calendar.google.com/calendar/r/day/2026/11/29",
-            today.channels.single().toAction().url,
-        )
+        assertTrue(today.channels.isEmpty())
         val tomorrow = catalog.resolve(AppTask("calendar", "events_tomorrow"), now)!!
+        assertTrue(tomorrow.ok, tomorrow.problems.toString())
+        assertTrue(tomorrow.channels.isEmpty())
+
+        val month = catalog.resolve(AppTask("calendar", "show_month", mapOf("week" to "second")), now)!!
+        assertTrue(month.ok, month.problems.toString())
         assertEquals(
-            "https://calendar.google.com/calendar/r/day/2026/11/30",
-            tomorrow.channels.single().toAction().url,
+            "https://calendar.google.com/calendar/r/month/2026/12/1",
+            month.channels.single().toAction().url,
         )
+        assertEquals(setOf("s3"), month.channels.single().landing)
+
+        val rest = catalog.resolve(AppTask("calendar", "events_this_month"), now)!!
+        assertTrue(rest.ok, rest.problems.toString())
+        assertEquals(
+            "https://calendar.google.com/calendar/r/month/2026/11/29",
+            rest.channels.single().toAction().url,
+        )
+        assertEquals(setOf("s1"), rest.channels.single().landing)
+
+        val open = catalog.resolve(AppTask("calendar", "open_app"), now)!!
+        assertTrue(open.ok, open.problems.toString())
+        assertEquals("https://calendar.google.com/calendar/r/", open.channels.single().toAction().url)
+        assertEquals(setOf("s1"), open.channels.single().landing)
     }
 
     @Test

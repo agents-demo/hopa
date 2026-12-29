@@ -217,6 +217,52 @@
           }
         },
         {
+          "id": "open_app",
+          "description": "Open Google Maps.",
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://www.google.com/maps",
+              "landing": [
+                "s1"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "open_app",
+            "mission": "Open Google Maps"
+          }
+        },
+        {
+          "id": "open_timeline",
+          "description": "Open Google Maps Timeline.",
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://www.google.com/maps/timeline",
+              "landing": [
+                "s69"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "open_timeline",
+            "mission": "Open Google Maps and go to \"Timeline\""
+          }
+        },
+        {
+          "id": "open_settings",
+          "description": "Open Google Maps settings through the account sheet.",
+          "anchor": {
+            "kind": "open_settings",
+            "mission": "Open settings on Google Maps"
+          }
+        },
+        {
           "id": "anchor",
           "description": "Run any other task for this app from the user's request text using the app's UI anchor.",
           "params": {
@@ -242,18 +288,7 @@
       "tasks": [
         {
           "id": "events_today",
-          "description": "Open today's calendar day view.",
-          "channels": [
-            {
-              "type": "deeplink",
-              "action": "system.openLink",
-              "android_action": "android.intent.action.VIEW",
-              "url": "https://calendar.google.com/calendar/r/day/{today_slash}",
-              "landing": [
-                "s4"
-              ]
-            }
-          ],
+          "description": "Read today's events in the calendar day view.",
           "anchor": {
             "kind": "events_today",
             "mission": "Do I have any events today?"
@@ -261,18 +296,7 @@
         },
         {
           "id": "events_tomorrow",
-          "description": "Open tomorrow's calendar day view.",
-          "channels": [
-            {
-              "type": "deeplink",
-              "action": "system.openLink",
-              "android_action": "android.intent.action.VIEW",
-              "url": "https://calendar.google.com/calendar/r/day/{tomorrow_slash}",
-              "landing": [
-                "s5"
-              ]
-            }
-          ],
+          "description": "Read tomorrow's events in the calendar day view.",
           "anchor": {
             "kind": "events_tomorrow",
             "mission": "What's on my calendar tomorrow?"
@@ -323,6 +347,117 @@
           "anchor": {
             "kind": "add_event",
             "mission": "add {title} in {date}"
+          }
+        },
+        {
+          "id": "show_month",
+          "description": "Show the calendar month grid for next month.",
+          "params": {
+            "week": {
+              "type": "enum",
+              "required": true,
+              "values": [
+                "first",
+                "second",
+                "third",
+                "fourth"
+              ],
+              "description": "Week of next month named in the request.",
+              "example": "second"
+            }
+          },
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://calendar.google.com/calendar/r/month/{next_month_slash}",
+              "landing": [
+                "s3"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "show_month",
+            "mission": "Show me the {week} week of next month"
+          }
+        },
+        {
+          "id": "day_view",
+          "description": "Open the calendar's Day view for today.",
+          "anchor": {
+            "kind": "day_view",
+            "mission": "Open the calendar app, open the side menu, and click the \"Day\" option"
+          }
+        },
+        {
+          "id": "events_weekend",
+          "description": "Read this weekend's events in the week view.",
+          "anchor": {
+            "kind": "events_weekend",
+            "mission": "Do I have any events this weekend?"
+          }
+        },
+        {
+          "id": "events_this_week",
+          "description": "Read this week's events in the week view.",
+          "anchor": {
+            "kind": "events_this_week",
+            "mission": "Show me this week's events?"
+          }
+        },
+        {
+          "id": "events_next_week",
+          "description": "Read next week's events in the week view.",
+          "anchor": {
+            "kind": "events_next_week",
+            "mission": "Show me events next week"
+          }
+        },
+        {
+          "id": "events_this_month",
+          "description": "Read the current month's events for the rest of the month.",
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://calendar.google.com/calendar/r/month/{today_slash}",
+              "landing": [
+                "s1"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "events_this_month",
+            "mission": "What's on my calendar for the rest of the month?"
+          }
+        },
+        {
+          "id": "next_event",
+          "description": "Open the schedule view for the next appointment or meeting.",
+          "anchor": {
+            "kind": "next_event",
+            "mission": "When is my next appointment?"
+          }
+        },
+        {
+          "id": "open_app",
+          "description": "Open Google Calendar.",
+          "channels": [
+            {
+              "type": "deeplink",
+              "action": "system.openLink",
+              "android_action": "android.intent.action.VIEW",
+              "url": "https://calendar.google.com/calendar/r/",
+              "landing": [
+                "s1"
+              ]
+            }
+          ],
+          "anchor": {
+            "kind": "open_app",
+            "mission": "Open the calendar app"
           }
         },
         {

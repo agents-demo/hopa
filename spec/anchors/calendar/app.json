@@ -3,6 +3,17 @@
   "package": "com.google.android.calendar",
   "home_state": "s1",
   "date_vars": true,
+  "strip_app_prefix": [
+    "open the calendar app and",
+    "open calendar and",
+    "open the calendar and",
+    "open calendar to",
+    "open the calendar to",
+    "go to calendar and",
+    "go to calendar.",
+    "launch calendar and",
+    "launch the calendar and"
+  ],
   "home_via": {
     "drawer_state": "s2",
     "drawer_button": {
@@ -57,6 +68,41 @@
     {
       "kind": "events_this_week",
       "pattern": "^(?:please\\s+)?show\\s+me\\s+this\\s+week'?s\\s+events\\s*\\??$",
+      "fields": {}
+    },
+    {
+      "kind": "events_this_week",
+      "pattern": "^(?:please\\s+)?(?:do\\s+i\\s+have\\s+any\\s+events|what'?s\\s+on\\s+my\\s+calendar|what\\s+is\\s+on\\s+my\\s+calendar)\\s+for\\s+the\\s+rest\\s+of\\s+the\\s+week\\s*\\??$",
+      "fields": {}
+    },
+    {
+      "kind": "events_this_month",
+      "pattern": "^(?:please\\s+)?(?:what'?s\\s+on\\s+my\\s+calendar|what\\s+is\\s+on\\s+my\\s+calendar)\\s+for\\s+the\\s+rest\\s+of\\s+the\\s+month\\s*\\??$",
+      "fields": {}
+    },
+    {
+      "kind": "events_this_month",
+      "pattern": "^(?:please\\s+)?show\\s+me\\s+this\\s+month'?s\\s+events\\s*\\??$",
+      "fields": {}
+    },
+    {
+      "kind": "open_app",
+      "pattern": "^(?:please\\s+)?(?:open|launch|go\\s+to)\\s+(?:the\\s+)?(?:google\\s+)?calendar(?:\\s+app)?[.!]?$",
+      "fields": {}
+    },
+    {
+      "kind": "open_app",
+      "pattern": "^(?:please\\s+)?open\\s+app\\s+\"?google\\s+calendar\"?[.!]?$",
+      "fields": {}
+    },
+    {
+      "kind": "day_view",
+      "pattern": "^(?:please\\s+)?open\\s+the\\s+calendar\\s+app,\\s+open\\s+the\\s+side\\s+menu,\\s+and\\s+click\\s+the\\s+\"?day\"?\\s+option[.!]?$",
+      "fields": {}
+    },
+    {
+      "kind": "day_view",
+      "pattern": "^(?:please\\s+)?(?:open\\s+(?:the\\s+)?day\\s+view|show\\s+(?:me\\s+)?(?:the\\s+)?day\\s+view)[.!]?$",
       "fields": {}
     },
     {
@@ -118,6 +164,13 @@
     ],
     "meeting": [
       "meeting"
+    ],
+    "day": [
+      "day"
+    ],
+    "open": [
+      "open",
+      "launch"
     ]
   },
   "finish_states": [
@@ -149,6 +202,15 @@
     ],
     "next_event": [
       "s6"
+    ],
+    "events_this_month": [
+      "s1"
+    ],
+    "open_app": [
+      "s1"
+    ],
+    "day_view": [
+      "s4"
     ]
   },
   "out_of_scope_vars": {
