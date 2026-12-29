@@ -46,12 +46,23 @@ alter table pending_pairings add constraint pending_pairings_platform_check
 -- with null phone/password and its identity row later in the same transaction
 -- and still commit (T205), while a standalone account lacking both fails at
 -- commit.
+--
+-- Because the trigger fires at commit, it must judge the live row, not the
+-- event-time NEW image: an earlier statement in the same transaction may have
+-- restored the credentials or deleted the account since this event fired. The
+-- function re-reads the account by id and returns when it is gone.
 create or replace function account_phone_password_guard() returns trigger
 language plpgsql as $$
 declare
+    live         accounts%rowtype;
     has_identity boolean;
 begin
-    if new.phone is not null and new.password_hash is not null then
+    select * into live from accounts where id = new.id;
+    if not found then
+        return new;
+    end if;
+
+    if live.phone is not null and live.password_hash is not null then
         return new;
     end if;
 
@@ -62,11 +73,11 @@ begin
         return new;
     end if;
 
-    if new.phone is null then
+    if live.phone is null then
         raise exception 'an account without a DigitalMate identity needs a phone'
             using errcode = '23514';
     end if;
-    if new.password_hash is null then
+    if live.password_hash is null then
         raise exception 'an account without a DigitalMate identity needs a password'
             using errcode = '23514';
     end if;
@@ -79,13 +90,51 @@ after insert or update on accounts
 deferrable initially deferred
 for each row execute function account_phone_password_guard();
 
--- The app role needs the new auth tables (T205: look up, insert and update an
--- identity; record and sweep assertion uses). On a deployment whose runtime
+-- Deleting an identity must not leave an account with neither credentials nor
+-- an identity. The deleted row is already gone when this deferred trigger runs
+-- at commit, so it re-reads the account and confirms a credential or another
+-- identity still stands. (v1 writes one identity per account and never updates
+-- or deletes it; this guard makes that invariant safe even so.)
+create or replace function account_identity_delete_guard() returns trigger
+language plpgsql as $$
+declare
+    live             accounts%rowtype;
+    still_identified boolean;
+begin
+    select * into live from accounts where id = old.account_id;
+    if not found then
+        return old;
+    end if;
+
+    if live.phone is not null and live.password_hash is not null then
+        return old;
+    end if;
+
+    select exists (
+        select 1 from account_identities i where i.account_id = old.account_id
+    ) into still_identified;
+    if still_identified then
+        return old;
+    end if;
+
+    raise exception 'an account without a DigitalMate identity needs a phone and password'
+        using errcode = '23514';
+end
+$$;
+
+create constraint trigger account_identity_delete_guard
+after delete on account_identities
+deferrable initially deferred
+for each row execute function account_identity_delete_guard();
+
+-- The app role needs the new auth tables (T205: look up and insert an identity;
+-- record and sweep assertion uses). Identities are written once at provisioning
+-- and never updated, so the grant has no UPDATE. On a deployment whose runtime
 -- role owns the tables the grant is a no-op; it covers a separate app role.
 do $$
 begin
     if exists (select from pg_roles where rolname = 'hopa_app') then
-        grant select, insert, update on account_identities to hopa_app;
+        grant select, insert on account_identities to hopa_app;
         grant select, insert, delete on assertion_uses to hopa_app;
     end if;
 end

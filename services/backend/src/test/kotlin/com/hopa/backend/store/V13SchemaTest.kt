@@ -162,6 +162,14 @@ class V13SchemaTest {
             db.read { connection -> updatePhone(connection, updateId, null) }
         }
         assertEquals("23514", nullUpdate.sqlState)
+
+        // Updating a standalone account to a null password is rejected too.
+        val updatePasswordId = UUID.randomUUID().toString()
+        db.read { connection -> insertAccount(connection, updatePasswordId, uniquePhone(), "hash") }
+        val nullPasswordUpdate = assertThrows<SQLException> {
+            db.read { connection -> updatePassword(connection, updatePasswordId, null) }
+        }
+        assertEquals("23514", nullPasswordUpdate.sqlState)
     }
 
     @Test
@@ -171,7 +179,7 @@ class V13SchemaTest {
 
         db.read { connection ->
             insertAccount(connection, accountId, null, null)
-            insertIdentity(connection, accountId, "issuer", "subject")
+            insertIdentity(connection, accountId, "issuer", UUID.randomUUID().toString())
         }
 
         assertEquals(1, db.read { it.singleInt("select count(*) from accounts where id = '$accountId'") })
@@ -219,6 +227,88 @@ class V13SchemaTest {
         }
     }
 
+    @Test
+    fun `a standalone account may null and restore its credentials in one transaction`() {
+        val db = PostgresHarness.appDatabase()
+        val id = UUID.randomUUID().toString()
+        val phone = uniquePhone()
+
+        db.read { connection ->
+            insertAccount(connection, id, phone, "hash")
+            updatePhone(connection, id, null)
+            updatePhone(connection, id, phone)
+        }
+
+        assertEquals(1, db.read { it.singleInt("select count(*) from accounts where id = '$id' and phone = '$phone'") })
+    }
+
+    @Test
+    fun `an account inserted without credentials and deleted in one transaction commits`() {
+        val db = PostgresHarness.appDatabase()
+        val id = UUID.randomUUID().toString()
+
+        db.read { connection ->
+            insertAccount(connection, id, null, null)
+            deleteAccount(connection, id)
+        }
+
+        assertEquals(0, db.read { it.singleInt("select count(*) from accounts where id = '$id'") })
+    }
+
+    @Test
+    fun `an identity account may null its credentials via update`() {
+        val db = PostgresHarness.appDatabase()
+        val id = UUID.randomUUID().toString()
+
+        db.read { connection ->
+            insertAccount(connection, id, uniquePhone(), "hash")
+            insertIdentity(connection, id, "issuer", UUID.randomUUID().toString())
+        }
+        db.read { connection -> updateCredentials(connection, id, null, null) }
+
+        assertEquals(
+            1,
+            db.read {
+                it.singleInt("select count(*) from accounts where id = '$id' and phone is null and password_hash is null")
+            },
+        )
+    }
+
+    @Test
+    fun `deleting the last identity of a credential-less account is refused`() {
+        val db = PostgresHarness.appDatabase()
+        val id = UUID.randomUUID().toString()
+
+        db.read { connection ->
+            insertAccount(connection, id, null, null)
+            insertIdentity(connection, id, "issuer", UUID.randomUUID().toString())
+        }
+
+        val ex = assertThrows<SQLException> { db.read { connection -> deleteIdentity(connection, id) } }
+        assertEquals("23514", ex.sqlState)
+    }
+
+    @Test
+    fun `the guard triggers are deferrable and initially deferred`() {
+        val db = PostgresHarness.appDatabase()
+
+        val flags = db.read { connection ->
+            connection.strings(
+                "select tgname || ':' || tgdeferrable || ':' || tginitdeferred from pg_trigger " +
+                    "where tgname in ('account_phone_password_guard', 'account_identity_delete_guard') " +
+                    "and not tgisinternal order by tgname",
+            )
+        }
+
+        assertEquals(
+            listOf(
+                "account_identity_delete_guard:true:true",
+                "account_phone_password_guard:true:true",
+            ),
+            flags,
+        )
+    }
+
     private fun insertAccount(connection: Connection, id: String, phone: String?, passwordHash: String?) {
         connection.prepareStatement("insert into accounts(id, phone, password_hash) values (?::uuid, ?, ?)").use {
             it.setString(1, id)
@@ -243,6 +333,37 @@ class V13SchemaTest {
         connection.prepareStatement("update accounts set phone = ? where id = ?::uuid").use {
             it.setString(1, phone)
             it.setString(2, id)
+            it.executeUpdate()
+        }
+    }
+
+    private fun updatePassword(connection: Connection, id: String, passwordHash: String?) {
+        connection.prepareStatement("update accounts set password_hash = ? where id = ?::uuid").use {
+            it.setString(1, passwordHash)
+            it.setString(2, id)
+            it.executeUpdate()
+        }
+    }
+
+    private fun updateCredentials(connection: Connection, id: String, phone: String?, passwordHash: String?) {
+        connection.prepareStatement("update accounts set phone = ?, password_hash = ? where id = ?::uuid").use {
+            it.setString(1, phone)
+            it.setString(2, passwordHash)
+            it.setString(3, id)
+            it.executeUpdate()
+        }
+    }
+
+    private fun deleteAccount(connection: Connection, id: String) {
+        connection.prepareStatement("delete from accounts where id = ?::uuid").use {
+            it.setString(1, id)
+            it.executeUpdate()
+        }
+    }
+
+    private fun deleteIdentity(connection: Connection, accountId: String) {
+        connection.prepareStatement("delete from account_identities where account_id = ?::uuid").use {
+            it.setString(1, accountId)
             it.executeUpdate()
         }
     }
