@@ -6,6 +6,7 @@ import com.hopa.agent.decision.DecisionRuntime
 import com.hopa.agent.decision.StepPolicy
 import com.hopa.agent.decision.anchor.AnchorApprovalStore
 import com.hopa.agent.decision.anchor.AnchorDecisionPolicy
+import com.hopa.agent.decision.calendar.CalendarEventDecisionPolicy
 import com.hopa.agent.decision.camera.CameraVideoDecisionPolicy
 import com.hopa.agent.decision.canvas.ColorCanvasDecisionPolicy
 import com.hopa.agent.decision.command.CommandDecisionPolicy
@@ -309,8 +310,11 @@ class TurnRunner(
         // With a planner the anchors are routed by the orchestrator instead, so
         // the classic chain drops the anchor rung: the model never drives a
         // step of an app the planner already handed to its anchor.
+        // The model planner adds a second model call per step. On-device models
+        // stay on the classic one-call-per-action ladder instead.
+        val plannerActive = planner != null && !request.compactPrompt
         val anchor =
-            if ((planner == null || graphOnly) && request.useGraphs &&
+            if ((!plannerActive || graphOnly) && request.useGraphs &&
                 (coveredByAnchors(request.goal) || approvals.peek(request.goal) != null)
             ) {
                 AnchorDecisionPolicy(
@@ -349,9 +353,13 @@ class TurnRunner(
         } == true
         val planApproved = request.planApproved ||
             request.appPlan?.state == com.hopa.agent.plan.PlanState.APPROVED
+        // Calendar event creation has one deterministic system flow on-device:
+        // open the prefilled editor with system.addEvent, tap Save and finish.
+        // A stored recipe from an older failed attempt must not shadow it.
+        val calendarEvent = if (request.compactPrompt) calendarEventGoal(request) else null
         // A goal a graph covers needs no plan: its steps are written already.
         if (!graphOnly && request.planFirst && !planApproved && known == null && !commandCanAnswer &&
-            anchor == null
+            anchor == null && calendarEvent == null
         ) {
             return plan(request, started)
         }
@@ -362,7 +370,9 @@ class TurnRunner(
         // what you see") needs the answer from the final screen, so replaying
         // taps alone would replace the answer with a canned sentence; keep it
         // on the model path.
-        val recipe = if (!graphOnly && request.replay && !asksForReport(request.goal)) {
+        val recipe = if (
+            !graphOnly && request.replay && calendarEvent == null && !asksForReport(request.goal)
+        ) {
             runCatching { recipes?.find(request.goal) }.getOrNull()
                 ?.takeIf { it.replayable }
                 ?.takeIf { it.supports(request.installedApps) }
@@ -380,7 +390,7 @@ class TurnRunner(
         // the task catalog, tries deeplink/intent/internal API and falls back
         // to the app's anchor. A multi-app request answers `multi` and goes to
         // the model orchestrator below.
-        if (planner == null && taskBreaker != null && taskTool != null &&
+        if (planner == null && !request.compactPrompt && taskBreaker != null && taskTool != null &&
             request.scenarioPlans && request.useGraphs && !graphOnly
         ) {
             val now = Instant.ofEpochMilli(clock.nowMillis())
@@ -430,7 +440,7 @@ class TurnRunner(
         // is not asked at all (no extra model call on "open settings" or a
         // replayed recipe). The planner routes the remaining goals.
         val deterministic = recipe != null || known != null || commandCanAnswer
-        if (planner != null && request.scenarioPlans && request.useGraphs && !graphOnly && !deterministic) {
+        if (plannerActive && request.scenarioPlans && request.useGraphs && !graphOnly && !deterministic) {
             // An approved plan is the plan: run its steps as written instead
             // of asking the planner to write the same plan again.
             val approved = if (planApproved) approvedScenarioPlan(request) else null
@@ -476,6 +486,7 @@ class TurnRunner(
             else -> ChainDecisionPolicy(
                 listOfNotNull(
                     recipe,
+                    calendarEvent,
                     graph,
                     anchorRung,
                     command,
@@ -503,6 +514,14 @@ class TurnRunner(
 
     /** A goal whose answer comes from the final screen, not from its taps. */
     private fun asksForReport(goal: String): Boolean = REPORT_GOAL.containsMatchIn(goal)
+
+    private fun calendarEventGoal(request: TurnRequest): CalendarEventDecisionPolicy? {
+        val zone = ZoneId.systemDefault()
+        val nowLocal = Instant.ofEpochMilli(clock.nowMillis())
+            .atZone(zone)
+            .toLocalDateTime()
+        return CalendarEventDecisionPolicy.create(request.goal, request.installedApps, nowLocal, zone)
+    }
 
     /** True when some anchor app has a pattern this goal fully matches. */
     private fun coveredByAnchors(goal: String): Boolean = anchors.any { app ->
@@ -981,6 +1000,12 @@ class TurnRunner(
         if (error != null || options.isNotEmpty() || asksForReport(request.goal)) {
             return false
         }
+        // Event creation changes external state; replaying an old recording is
+        // both unnecessary (the system editor is deterministic) and creates
+        // duplicates. Keep these goals out of the recipe store.
+        if (request.compactPrompt && calendarEventGoal(request) != null) {
+            return false
+        }
         // A turn that ended on a refusal is not a working recipe: replaying it
         // would put the same question to the person again. A recipe also never
         // bakes a person's approval in: the gate has to ask again on replay,
@@ -1067,6 +1092,7 @@ class TurnRunner(
             "tree" in sources -> TurnSource.TREE
             "model" in sources -> TurnSource.MODEL
             "command" in sources -> TurnSource.COMMAND
+            "calendar" in sources -> TurnSource.COMMAND
             "anchors" in sources -> TurnSource.GRAPH
             "recipe" in sources -> TurnSource.RECIPE
             sources.isEmpty() && graphInChain -> TurnSource.GRAPH

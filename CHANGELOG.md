@@ -2,6 +2,13 @@
 
 ## Unreleased - app
 
+- On-device turns no longer run the model planner, so local actions take one
+  model call per step instead of chaining planner and loop calls. Calendar event
+  creation on-device now uses a deterministic flow: `system.addEvent` opens the
+  prefilled editor, HOPA taps Save (preferring Samsung Calendar on Galaxy
+  phones, with Google Calendar and a header-tap fallback), and the turn finishes
+  without a model call. Stale or failed calendar event recipes are not replayed
+  or stored.
 - Android on-device answers can run LiteRT-LM models (Gemma 4 E2B / E4B)
   through the phone GPU with a CPU fallback, while the existing llama.cpp GGUF
   models (Qwen3 and imported files) keep working through the same picker. The
