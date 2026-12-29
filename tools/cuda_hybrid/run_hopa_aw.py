@@ -144,6 +144,7 @@ def configure_hopa(
     hybrid_enabled: bool = True,
     mmbert_enabled: bool = True,
     vlm_enabled: bool = True,
+    replay_skills: bool = False,
     launch_app: bool = True,
 ) -> dict:
     if launch_app:
@@ -166,6 +167,7 @@ def configure_hopa(
             "--es", "screenPath", "auto",
             "--es", "stepSource", step_source,
             "--ez", "plannerFirst", "true" if planner_first else "false",
+            "--ez", "replaySkills", "true" if replay_skills else "false",
             "--ez", "cloudFallback", "true" if cloud_fallback else "false",
             "--ez", "vision", "true" if vision else "false",
             "--ez", "hybridLadder", "true" if hybrid_enabled else "false",
@@ -208,6 +210,7 @@ def main() -> None:
     ap.add_argument("--model", default="")
     ap.add_argument("--no-cloud-fallback", action="store_true")
     ap.add_argument("--no-anchors", action="store_true", help="Disable Tier 1 anchors & graphs (stepSource=model, keeps Hybrid + remote)")
+    ap.add_argument("--replay-skills", action="store_true", help="Allow HOPA recipes.txt replay (off by default for clean benchmarks)")
     ap.add_argument("--no-hybrid", action="store_true", help="Skip Hybrid tier and jump directly from Anchor to remote model")
     ap.add_argument("--no-mmbert", action="store_true", help="Disable mmBERT sub-tier inside Hybrid (run VLM directly)")
     ap.add_argument("--no-vlm", action="store_true", help="Disable local VLM sub-tier inside Hybrid (mmBERT only)")
@@ -274,6 +277,7 @@ def main() -> None:
         hybrid_enabled=hybrid_enabled,
         mmbert_enabled=mmbert_enabled,
         vlm_enabled=vlm_enabled,
+        replay_skills=args.replay_skills,
     )
 
     env = env_launcher.load_and_setup_env(
@@ -330,6 +334,7 @@ def main() -> None:
                 hybrid_enabled=hybrid_enabled,
                 mmbert_enabled=mmbert_enabled,
                 vlm_enabled=vlm_enabled,
+                replay_skills=args.replay_skills,
                 launch_app=False,
             )
             time.sleep(1.0)
