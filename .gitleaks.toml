@@ -14,7 +14,10 @@ paths = [
   '''services/evals/bench/tasks/.*''',
   # Ed25519 test vectors: public keys and signatures derived from fixed,
   # published seeds by tools/scripts/build-approval-signature-fixtures.py.
-  '''spec/fixtures/approval-signatures\.json'''
+  '''spec/fixtures/approval-signatures\.json''',
+  # Ed25519 test-only DigitalMate assertion vectors: JWTs and a public key
+  # derived from a fixed, published seed by tools/scripts/build-dm-assertion-fixtures.py.
+  '''spec/fixtures/dm-assertion\.json'''
 ]
 regexes = [
   '''harmony-clt-[0-9A-Za-z.\-]+''',

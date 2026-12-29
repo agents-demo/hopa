@@ -97,7 +97,7 @@ python anchor_scenario.py --list                                    # device sce
 - Sources: `services/brain/knowledge/{apps,sites}/*.md`, `spec/policy/approval.v1.json`, `spec/prompts/rules.v1.json`.
 - Generated and committed: `spec/catalog/catalog.v1.json`, `core/catalog/src/main/kotlin/com/hopa/catalog/data/*.kt`, and the Harmony `AppCatalog.ets`/`PolicyData.ets`/`PromptRules.ets`. Never hand-edit; run the generator and commit both sides. Do not reformat generated files (`catalog` deliberately has no ktlint).
 - The three Kotlin copies are opt-in: pass `--kotlin <path>` to `build-app-catalog.py`, `build-policy-data.py` or `build-prompt-rules.py` when updating/checking them.
-- Checks: `python tools/scripts/build-app-catalog.py --check`, `build-policy-data.py --check`, `build-prompt-rules.py --check`, `build-knowledge-bundle.py --check`, `build-anchor-capabilities.py --check`, `build-a2ui-fixtures.py --check`, `build-approval-signature-fixtures.py --check`.
+- Checks: `python tools/scripts/build-app-catalog.py --check`, `build-policy-data.py --check`, `build-prompt-rules.py --check`, `build-knowledge-bundle.py --check`, `build-anchor-capabilities.py --check`, `build-a2ui-fixtures.py --check`, `build-approval-signature-fixtures.py --check`, `build-dm-assertion-fixtures.py --check`.
 - `spec/anchors/<app>/` and the local-only `anchor/apps/<app>/` workspace must stay byte-identical (`tools/checks/check-anchor-copies.py`, skipped when the workspace is absent).
 - `collect_value` and the generated `spec/anchors/capabilities.v1.json` are Python↔Kotlin parity surfaces: change the local `anchor/anchor_replay.py` workspace and `core/decision/anchor` (plus their tests) together; regenerate capabilities with `tools/scripts/build-anchor-capabilities.py`.
 

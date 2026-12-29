@@ -457,8 +457,9 @@ def document() -> dict:
             "contracts/dm-identity-assertion.md (signature, expired, audience, "
             "issuer, kid, replay, malformed). Time-based rejections (iat more "
             "than 60 s future, exp beyond the 60 s leeway, exp - iat over 300) "
-            "all map to `expired`; alg/kid/body and claim-shape failures map to "
-            "`malformed`."
+            "map to `expired`; a missing or unknown `kid` maps to `kid`; a "
+            "non-EdDSA `alg`, a non-compact JWS, or a claim-shape failure "
+            "(sub/jti/name or a missing iat/exp) maps to `malformed`."
         ),
         "cases": CASES,
     }
@@ -575,7 +576,9 @@ def check() -> int:
     if "--check" in sys.argv:
         if OUT.exists() and OUT.read_text(encoding="utf-8") == text and failures == 0:
             return 0
-        if OUT.exists() and OUT.read_text(encoding="utf-8") != text:
+        if not OUT.exists():
+            print(f"{OUT.relative_to(ROOT)} is missing; run tools/scripts/build-dm-assertion-fixtures.py", file=sys.stderr)
+        elif OUT.read_text(encoding="utf-8") != text:
             print(f"{OUT.relative_to(ROOT)} is stale; run tools/scripts/build-dm-assertion-fixtures.py", file=sys.stderr)
         return 1
 
