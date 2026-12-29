@@ -113,11 +113,13 @@ def configure_hopa(
     cloud_fallback: bool,
     planner_first: bool,
     vision: bool,
+    launch_app: bool = True,
 ) -> dict:
-    adb_cmd(adb_bin, serial, "shell", "am start -n com.hopa.android/com.hopa.app.MainActivity")
-    time.sleep(8.0)
-    adb_cmd(adb_bin, serial, "shell", "input keyevent KEYCODE_HOME")
-    time.sleep(1.5)
+    if launch_app:
+        adb_cmd(adb_bin, serial, "shell", "am start -n com.hopa.android/com.hopa.app.MainActivity")
+        time.sleep(8.0)
+        adb_cmd(adb_bin, serial, "shell", "input keyevent KEYCODE_HOME")
+        time.sleep(1.5)
 
     ack_path = "/sdcard/Android/data/com.hopa.android/files/eval/configure-ack.json"
     adb_cmd(adb_bin, serial, "shell", f"rm -f {ack_path}")
@@ -259,6 +261,21 @@ def main() -> None:
             # resets the clock to 2023-10-15 (breaking HTTPS TLS certs).
             setup_reverse(args.adb, serial, [mmbert_url, vlm_url])
             sync_clock(args.adb, serial)
+            # Re-send full CONFIGURE with resetBudget=true so the 400k daily
+            # TokenBudget never blocks later benchmark tasks (all flags preserved).
+            configure_hopa(
+                args.adb,
+                serial,
+                endpoint=endpoint,
+                model=model,
+                api_key=api_key,
+                mmbert_url=mmbert_url,
+                vlm_url=vlm_url,
+                cloud_fallback=not args.no_cloud_fallback,
+                planner_first=not args.no_planner_first,
+                vision=not args.no_vision,
+                launch_app=False,
+            )
             time.sleep(1.0)
 
             goal = str(task.goal)
