@@ -20,27 +20,57 @@ class AnchorFixturesTest {
 
     private val app = AnchorCatalog.load(listOf("gmail")).single()
 
+    private data class CaseVariant(val deviceModel: String?, val casesFile: String)
+
+    private fun caseVariants(name: String): List<CaseVariant> {
+        val graph = Json.parseToJsonElement(read(name, "graph.json")).jsonObject
+        val models = (graph["models"] as? JsonObject) ?: JsonObject(emptyMap())
+        val variants = mutableListOf(CaseVariant(null, "cases.json"))
+        for ((model, element) in models) {
+            val entry = element as? JsonObject ?: continue
+            val cases = entry["cases"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: "cases.json"
+            variants += CaseVariant(model, cases)
+        }
+        return variants
+    }
+
     @Test
     fun `every case gives the expected next state`() {
         for (name in AnchorCatalog.APPS) {
-            val rules = AnchorCatalog.load(listOf(name)).single().rules
-            val cases = Json.parseToJsonElement(read(name, "cases.json")).jsonObject.getValue("cases").jsonArray
-            for (element in cases) {
-                val case = element.jsonObject
-                val calls = case.getValue("calls").jsonArray.map { it.jsonPrimitive.content }
-                val options = case.getValue("options").jsonArray.map { it.jsonPrimitive.content }.toSet()
-                val prediction = AnchorEngine.predict(
-                    rules,
-                    case.text("task"),
-                    calls,
-                    options,
-                    question = case.text("question"),
-                    kind = case.text("kind"),
-                )
-                val actual = if (prediction.askModel) "ask_model" else prediction.chosen
-                assertEquals(case.text("expected"), actual, "$name ${case.text("id")}")
+            for (variant in caseVariants(name)) {
+                val rules = AnchorCatalog.load(listOf(name), variant.deviceModel).single().rules
+                val cases = Json.parseToJsonElement(read(name, variant.casesFile))
+                    .jsonObject.getValue("cases").jsonArray
+                for (element in cases) {
+                    val case = element.jsonObject
+                    val calls = case.getValue("calls").jsonArray.map { it.jsonPrimitive.content }
+                    val options = case.getValue("options").jsonArray.map { it.jsonPrimitive.content }.toSet()
+                    val prediction = AnchorEngine.predict(
+                        rules,
+                        case.text("task"),
+                        calls,
+                        options,
+                        question = case.text("question"),
+                        kind = case.text("kind"),
+                    )
+                    val actual = if (prediction.askModel) "ask_model" else prediction.chosen
+                    assertEquals(case.text("expected"), actual, "$name ${variant.deviceModel} ${case.text("id")}")
+                }
             }
         }
+    }
+
+    @Test
+    fun `a graph variant selects its phone model package and states`() {
+        val pixel = AnchorCatalog.load(listOf("camera"), "sdk_gphone64_x86_64").single()
+        assertEquals("com.android.camera2", pixel.packageName)
+        assertEquals("sdk_gphone64_x86_64", pixel.model)
+        assertEquals(setOf("s1", "s2", "s3", "s4", "s5", "s6"), pixel.graph.states.keys)
+
+        val miui = AnchorCatalog.load(listOf("camera"), "M2102J20SG").single()
+        assertEquals("com.android.camera", miui.packageName)
+        assertEquals("M2102J20SG", miui.model)
+        assertEquals(setOf("s1", "s2", "s3", "s4", "s5"), miui.graph.states.keys)
     }
 
     @Test
@@ -156,10 +186,18 @@ class AnchorFixturesTest {
 
     @Test
     fun `graph transitions point at existing states`() {
-        for (loaded in AnchorCatalog.load()) {
+        val models = AnchorCatalog.APPS.flatMap { name ->
+            caseVariants(name).map { variant -> name to variant.deviceModel }
+        }.distinct()
+        for ((name, model) in models) {
+            val loaded = AnchorCatalog.load(listOf(name), model).single()
             for (state in loaded.graph.states.values) {
                 for (tr in state.transitions) {
-                    assertEquals(true, tr.to in loaded.graph.states, "${loaded.name} ${state.id} -> ${tr.to}")
+                    assertEquals(
+                        true,
+                        tr.to in loaded.graph.states,
+                        "${loaded.name} ${loaded.model} ${state.id} -> ${tr.to}",
+                    )
                 }
             }
         }

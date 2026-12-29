@@ -271,6 +271,10 @@ address in one tap.
   Android Files (directly in Chrome where there is no chooser, or through the
   system "Open with" chooser where one appears); the site flow uses the
   catalog's `https://` link with a Chrome address-bar fallback.
+- The Camera anchor is phone-model aware: it takes a photo or records an
+  N-second video on the emulator's AOSP/Pixel Camera (`com.android.camera2`) and
+  keeps the MIUI Camera (`com.android.camera`) variant for the M2102J20SG
+  phone, selected from the graph's model map using the device model.
 - The bridge is for a trusted network, and pairing one device means it may act
   on the others in the pool.
 - The mascot shows thinking, waiting, success and failure — and celebrates only

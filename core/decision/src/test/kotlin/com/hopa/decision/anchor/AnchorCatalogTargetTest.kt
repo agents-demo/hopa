@@ -120,6 +120,13 @@ class AnchorCatalogTargetTest {
     }
 
     @Test
+    fun `AndroidWorld camera capture goals route to the camera anchor`() {
+        assertEquals("Camera", AnchorCatalog.target(apps, "Take one photo.")?.name)
+        assertEquals("Camera", AnchorCatalog.target(apps, "Take one video.")?.name)
+        assertEquals("com.android.camera2", AnchorCatalog.target(apps, "Take one photo.")?.app)
+    }
+
+    @Test
     fun `a contact draft goal routes to the contacts anchor`() {
         assertEquals(
             "Contacts",

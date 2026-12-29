@@ -52,6 +52,12 @@ describe the decisions and invariants that are easy to get wrong.
   engine expects them.
 - Describe provenance in metadata (app version, device class, capture date).
   Do not include a device serial or account-specific value.
+- When one app has different UI or package per phone model, set
+  `meta.model` on the default graph and add a top-level `models` map:
+  `{"<Build.MODEL>": {"package": "...", "graph": "graph.<model>.json",
+  "rules": "rules.<model>.json", "cases": "cases.<model>.json"}}`.
+  `AnchorCatalog.load(deviceModel = Build.MODEL)` selects the matching variant;
+  keep each variant's `graph.json` `meta.model` and `meta.package` in sync.
 
 ## `prompts.json`
 

@@ -102,6 +102,13 @@ data class AnchorApp(
      * `anchor/anchor_replay.py`.
      */
     val collectValue: ValueSpec? = null,
+    /**
+     * The phone model the loaded graph was captured on (`graph.json`
+     * `meta.model`); empty when the graph does not declare one. A graph can
+     * ship variants for several phone models in its `models` map, selected at
+     * load time by [AnchorCatalog.load] from the device's model.
+     */
+    val model: String = "",
 ) {
     /** True when [state] is the primary or an alternate home screen. */
     fun isHomeState(state: String?): Boolean = state != null && (state == homeState || state in homeStates)

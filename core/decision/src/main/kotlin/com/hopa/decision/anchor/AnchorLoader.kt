@@ -25,13 +25,15 @@ object AnchorLoader {
     // mind when extending app.json mission patterns.
     private val group = Regex("""\(\?P?<([A-Za-z][A-Za-z0-9_]*)>""")
 
-    fun load(appJson: String, graphJson: String, rulesJson: String): AnchorApp {
+    fun load(appJson: String, graphJson: String, rulesJson: String, packageName: String? = null): AnchorApp {
         val app = json.parseToJsonElement(appJson).jsonObject
-        val graph = graph(json.parseToJsonElement(graphJson).jsonObject)
+        val graphObject = json.parseToJsonElement(graphJson).jsonObject
+        val graph = graph(graphObject)
+        val meta = graphObject["meta"] as? JsonObject
         val rules = json.parseToJsonElement(rulesJson).jsonObject.array("rules").map { rule(it.jsonObject) }
         return AnchorApp(
             name = app.string("name"),
-            packageName = app.string("package"),
+            packageName = packageName?.takeIf { it.isNotBlank() } ?: app.string("package"),
             uiPackages = app.array("ui_packages").map { it.text() }.toSet(),
             homeState = app.string("home_state"),
             homeStates = app.array("home_states").map { it.text() }.toSet(),
@@ -74,6 +76,7 @@ object AnchorLoader {
             timeWords = app.array("time_words").map { it.text() }.toSet(),
             maskVars = app.array("mask_vars").map { it.text() },
             dates = (app["dates"] as? JsonObject)?.let { DatesSpec(fields = it.array("fields").map { f -> f.text() }) },
+            model = (meta?.get("model") as? JsonPrimitive)?.contentOrNull.orEmpty(),
             verifySend = (app["verify_send"] as? JsonObject)?.let { verify ->
                 val folder = verify["folder"]?.text()?.takeIf { it.isNotBlank() }
                 SendVerify(

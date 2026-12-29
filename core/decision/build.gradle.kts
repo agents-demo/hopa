@@ -34,7 +34,7 @@ dependencies {
 val anchorData = tasks.register<Sync>("anchorData") {
     into(layout.buildDirectory.dir("anchor-data/main"))
     from(file("../../spec/anchors")) {
-        include("*/app.json", "*/graph.json", "*/rules.json", "capabilities.v1.json")
+        include("*/app.json", "*/graph*.json", "*/rules*.json", "capabilities.v1.json")
         into("anchors")
     }
     // Single-app task catalog (ADR-0037): the one JSON file the one-app tool

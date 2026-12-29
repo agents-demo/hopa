@@ -6,6 +6,14 @@
   anchor steps alike; the old 14/28 per-mode caps are gone. The AndroidWorld
   benchmark drivers leave `--max-steps` at 0 by default so they use the core
   default unless an explicit override is passed.
+- The Camera anchor is phone-model aware: `graph.json` records `meta.model` and a
+  `models` map from phone model to package, graph, rules and cases.
+  `AnchorCatalog.load(deviceModel = Build.MODEL)` selects the matching variant.
+  The default camera graph covers the AndroidWorld emulator's AOSP/Pixel Camera
+  (`com.android.camera2`, mode list via the MODE LIST button), while the
+  `M2102J20SG` variant keeps the MIUI Camera (`com.android.camera`) mode-strip
+  flow. Both `CameraTakePhoto` and `CameraTakeVideo` pass AndroidWorld on the
+  emulator with every step decided by the camera anchor.
 - The Chrome anchor (`spec/anchors/chrome`, `com.android.chrome`) covers the supplied
   browser prompts: `BrowserOpen` ("Open file {file}" / "Open Downloads/task.html") and
   `BrowserUrl` ("Open site {url}" / "Open site google.com"). `BrowserUrl` uses the

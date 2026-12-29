@@ -547,7 +547,7 @@ class AppContainer @Inject constructor(@ApplicationContext context: Context) : C
      * the warm-up lands.
      */
     private val anchorsDeferred = appScope.async {
-        AnchorCatalog.load().also { anchorsLoaded = it }
+        AnchorCatalog.load(deviceModel = Build.MODEL).also { anchorsLoaded = it }
     }
     @Volatile
     private var anchorsLoaded: List<AnchorApp>? = null
